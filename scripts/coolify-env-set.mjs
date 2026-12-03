@@ -112,7 +112,7 @@ async function main() {
   }
 
   if (deploy) {
-    const deployRes = await fetch(`${COOLIFY_URL}/api/v1/deploy?uuid=${app.uuid}&force=false`, { headers });
+    const deployRes = await fetch(`${COOLIFY_URL}/api/v1/deploy?uuid=${app.uuid}&force=false`, { method: 'POST', headers });
     const body = await deployRes.json();
     if (!deployRes.ok) throw new Error(`Deploy: ${deployRes.status} ${JSON.stringify(body)}`);
     console.log(`${appName}: redeploy encolado`);

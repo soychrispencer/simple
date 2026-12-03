@@ -85,7 +85,7 @@ async function main() {
   const uuids = targets.map((a) => a.uuid).join(',');
   const deployRes = await fetch(
     `${COOLIFY_URL}/api/v1/deploy?uuid=${uuids}&force=${force}`,
-    { headers },
+    { method: 'POST', headers },
   );
   const body = await deployRes.json();
 

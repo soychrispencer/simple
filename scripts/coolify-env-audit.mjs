@@ -273,7 +273,7 @@ async function deleteEnv(uuid, envUuid) {
 async function deployApps(uuids, { force = false } = {}) {
   const deployRes = await fetch(
     `${COOLIFY_URL}/api/v1/deploy?uuid=${uuids.join(',')}&force=${force ? 'true' : 'false'}`,
-    { headers },
+    { method: 'POST', headers },
   );
   const body = await deployRes.json();
   if (!deployRes.ok) throw new Error(`Deploy: ${deployRes.status} ${JSON.stringify(body)}`);
