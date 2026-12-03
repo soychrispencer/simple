@@ -4515,7 +4515,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             userId: user.id,
             accountId: profile.accountId ?? null,
         }, randomBytes(16).toString('hex'));
-        const url = oauth2Client.generateAuthUrl({ access_type: 'offline', scope: ['https://www.googleapis.com/auth/calendar'], state, prompt: 'consent' });
+        const url = oauth2Client.generateAuthUrl({ access_type: 'offline', scope: ['https://www.googleapis.com/auth/calendar.events'], state, prompt: 'consent' });
         return c.redirect(url);
     });
 
@@ -4531,11 +4531,9 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             const oauth2Client = getGoogleOAuth2Client();
             const { tokens } = await oauth2Client.getToken(code);
             oauth2Client.setCredentials(tokens);
-            const calendarApi = google.calendar({ version: 'v3', auth: oauth2Client });
-            const calList = await calendarApi.calendarList.list({ minAccessRole: 'owner' });
-            const primaryCal = calList.data.items?.find((c: any) => c.primary) ?? calList.data.items?.[0];
+            // calendar.events no permite listar calendarios: se usa el alias del calendario principal.
             const saved = await saveAgendaOAuthProfileTokens(oauthContext, {
-                googleCalendarId: primaryCal?.id ?? null,
+                googleCalendarId: 'primary',
                 googleAccessToken: tokens.access_token ?? null,
                 googleRefreshToken: tokens.refresh_token ?? null,
                 googleTokenExpiry: tokens.expiry_date ? new Date(tokens.expiry_date) : null,

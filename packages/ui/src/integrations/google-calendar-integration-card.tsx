@@ -91,7 +91,7 @@ export function GoogleCalendarIntegrationCard({
                 icon={<IconCalendar size={18} style={{ color: '#4285F4' }} />}
                 title="Google Calendar"
                 connected={connected}
-                connectedAccountLabel={connected ? calendarId : undefined}
+                connectedAccountLabel={connected ? (calendarId === 'primary' ? 'Calendario principal' : calendarId) : undefined}
                 loading={loading}
                 busy={disconnecting}
                 locked={locked && !connected}

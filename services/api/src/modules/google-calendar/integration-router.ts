@@ -1,7 +1,6 @@
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 import { eq } from 'drizzle-orm';
-import { google } from 'googleapis';
 import { db } from '../../db/index.js';
 import { users } from '../../db/schema.js';
 import { getGoogleOAuth2Client } from '../../lib/google-auth.js';
@@ -129,7 +128,7 @@ export function createGoogleCalendarIntegrationRouter(deps: GoogleCalendarIntegr
         );
         const url = oauth2Client.generateAuthUrl({
             access_type: 'offline',
-            scope: ['https://www.googleapis.com/auth/calendar'],
+            scope: ['https://www.googleapis.com/auth/calendar.events'],
             state: nonce,
             prompt: 'consent',
         });
@@ -171,12 +170,9 @@ export function createGoogleCalendarIntegrationRouter(deps: GoogleCalendarIntegr
             );
             const { tokens } = await oauth2Client.getToken(code);
             oauth2Client.setCredentials(tokens);
-            const calendarApi = google.calendar({ version: 'v3', auth: oauth2Client });
-            const calList = await calendarApi.calendarList.list({ minAccessRole: 'owner' });
-            const primaryCal = calList.data.items?.find((item) => item.primary) ?? calList.data.items?.[0];
-
+            // calendar.events no permite listar calendarios: se usa el alias del calendario principal.
             await db.update(users).set({
-                googleCalendarId: primaryCal?.id ?? null,
+                googleCalendarId: 'primary',
                 googleCalendarAccessToken: tokens.access_token ?? null,
                 googleCalendarRefreshToken: tokens.refresh_token ?? null,
                 googleCalendarTokenExpiry: tokens.expiry_date ? new Date(tokens.expiry_date) : null,
