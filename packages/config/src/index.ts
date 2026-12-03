@@ -9,7 +9,8 @@ export type SimpleAppId =
     | 'simpleagenda'
     | 'simpleserenatas'
     | 'simpletickets'
-    | 'simpleresto';
+    | 'simpleresto'
+    | 'simplefans';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Storage Provider (abstraction layer for file uploads)
@@ -232,6 +233,18 @@ const SIMPLE_APP_BRANDS: Record<SimpleAppId, SimpleAppBrand> = {
         keywords: ['SimpleResto', 'restaurante', 'POS', 'carta digital', 'pedidos', 'Chile'],
         accentLight: '#F4B400',
         accentDark: '#F4B400',
+    },
+    simplefans: {
+        id: 'simplefans',
+        name: 'SimpleFans',
+        shortName: 'Fans',
+        title: 'SimpleFans | Tus fans, tu contenido',
+        description: 'Comunidad exclusiva para conectar con creadores reales e IA verificados, contenido privado y sesiones en vivo.',
+        category: 'social',
+        siteUrl: 'http://localhost:3008',
+        keywords: ['SimpleFans', 'creadores', 'suscripciones', 'colaboraciones', 'LATAM', 'perfiles IA'],
+        accentLight: '#0284C7',
+        accentDark: '#38BDF8',
     },
 };
 

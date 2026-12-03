@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull } from 'drizzle-orm';
+import { and, desc, eq, isNull, or } from 'drizzle-orm';
 import { db } from '../../db/index.js';
 import { accountUsers, accounts } from '../../db/schema.js';
 import {
@@ -6,6 +6,7 @@ import {
     publicProfiles,
     serenataProviderGroups,
 } from '../../db/schema.js';
+import { fansCreatorProfiles } from '../../db/schema/fans.js';
 import { getAgendaProfile } from '../agenda/plan-limits.js';
 import {
     lockSocialIntegrationWriteAccess,
@@ -31,6 +32,18 @@ async function resolveSerenataProviderGroup(userId: string) {
     return db.query.serenataProviderGroups.findFirst({
         where: eq(serenataProviderGroups.ownerUserId, userId),
         orderBy: [desc(serenataProviderGroups.updatedAt)],
+    });
+}
+
+async function resolveFansProfileForOperator(userId: string, profileId?: string | null) {
+    return db.query.fansCreatorProfiles.findFirst({
+        where: profileId
+            ? and(
+                eq(fansCreatorProfiles.id, profileId),
+                or(eq(fansCreatorProfiles.userId, userId), eq(fansCreatorProfiles.operatorUserId, userId)),
+            )
+            : or(eq(fansCreatorProfiles.userId, userId), eq(fansCreatorProfiles.operatorUserId, userId)),
+        orderBy: [desc(fansCreatorProfiles.createdAt)],
     });
 }
 
@@ -122,6 +135,10 @@ export async function userHasMercadoPagoOperatorTarget(
         const profile = await findMarketplaceOperatorProfile(userId, vertical, accountId);
         return Boolean(profile);
     }
+    if (vertical === 'fans') {
+        const profile = await resolveFansProfileForOperator(userId, accountId);
+        return Boolean(profile);
+    }
     const group = await resolveSerenataProviderGroup(userId);
     return Boolean(group);
 }
@@ -141,6 +158,14 @@ export async function getMercadoPagoOperatorStatus(
 
     if (vertical === 'autos' || vertical === 'propiedades') {
         const profile = await findMarketplaceOperatorProfile(userId, vertical, accountId);
+        return {
+            connected: Boolean(profile?.mpAccessToken),
+            userId: profile?.mpUserId ?? null,
+        };
+    }
+
+    if (vertical === 'fans') {
+        const profile = await resolveFansProfileForOperator(userId, accountId);
         return {
             connected: Boolean(profile?.mpAccessToken),
             userId: profile?.mpUserId ?? null,
@@ -169,6 +194,11 @@ export async function getMercadoPagoOperatorAccessToken(
 
     if (vertical === 'autos' || vertical === 'propiedades') {
         const profile = await findMarketplaceOperatorProfile(userId, vertical, accountId);
+        return profile?.mpAccessToken ?? null;
+    }
+
+    if (vertical === 'fans') {
+        const profile = await resolveFansProfileForOperator(userId, accountId);
         return profile?.mpAccessToken ?? null;
     }
 
@@ -241,6 +271,15 @@ export async function saveMercadoPagoOperatorTokens(
         return;
     }
 
+    if (vertical === 'fans') {
+        const profile = await resolveFansProfileForOperator(userId, accountId);
+        if (!profile) throw new Error('Crea tu perfil en SimpleFans antes de conectar Mercado Pago.');
+        await db.update(fansCreatorProfiles)
+            .set({ ...patch, mpConnectedAt: now })
+            .where(eq(fansCreatorProfiles.id, profile.id));
+        return;
+    }
+
     const group = await resolveSerenataProviderGroup(userId);
     if (!group) throw new Error('Crea tu perfil de mariachi antes de conectar MercadoPago.');
     await db.update(serenataProviderGroups).set(patch).where(eq(serenataProviderGroups.id, group.id));
@@ -304,6 +343,15 @@ export async function disconnectMercadoPagoOperator(
                     .where(eq(publicProfiles.id, profile.id));
             }
         });
+        return;
+    }
+
+    if (vertical === 'fans') {
+        const profile = await resolveFansProfileForOperator(userId, accountId);
+        if (!profile) return;
+        await db.update(fansCreatorProfiles)
+            .set({ ...MP_NULL_FIELDS, mpConnectedAt: null, updatedAt: now })
+            .where(eq(fansCreatorProfiles.id, profile.id));
         return;
     }
 

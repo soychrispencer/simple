@@ -84,9 +84,14 @@ export function createMercadoPagoIntegrationRouter(deps: MercadoPagoIntegrationR
         const vertical = parseVerticalQuery(deps.asString(c.req.query('vertical')));
         if (!vertical) return c.json({ ok: false, error: 'Vertical no soportada' }, 400);
 
-        const accountId = await getCurrentAccountId(user.id);
+        const queryProfileId = deps.asString(c.req.query('profileId'));
+        const accountId = vertical === 'fans'
+            ? (queryProfileId || await getCurrentAccountId(user.id))
+            : await getCurrentAccountId(user.id);
         const origin = deps.resolveBrowserOrigin(c);
-        const fallbackReturn = origin ? `${origin}/panel/mi-cuenta/integraciones` : null;
+        const fallbackReturn = origin
+            ? (vertical === 'fans' ? `${origin}/studio?tab=wallet` : `${origin}/panel/mi-cuenta/integraciones`)
+            : null;
         const status = await getMercadoPagoOperatorStatus(user.id, vertical, accountId);
         const eligible = await deps.userCanConnectMercadoPago(user, vertical, accountId);
         const hasTarget = await userHasMercadoPagoOperatorTarget(user.id, vertical, accountId);
@@ -115,14 +120,17 @@ export function createMercadoPagoIntegrationRouter(deps: MercadoPagoIntegrationR
         const vertical = parseVerticalQuery(deps.asString(c.req.query('vertical')));
         if (!vertical) return c.json({ ok: false, error: 'Vertical no soportada' }, 400);
 
-        const accountId = await getCurrentAccountId(user.id);
+        const queryProfileId = deps.asString(c.req.query('profileId'));
+        const accountId = vertical === 'fans'
+            ? (queryProfileId || await getCurrentAccountId(user.id))
+            : await getCurrentAccountId(user.id);
         if (!await canManageIntegration(user, vertical, accountId)) {
             return c.json({ ok: false, error: 'Solo dueños y administradores pueden conectar MercadoPago para este espacio.' }, 403);
         }
         const eligible = await deps.userCanConnectMercadoPago(user, vertical, accountId);
         if (!eligible) {
             const origin = deps.resolveBrowserOrigin(c) ?? getMercadoPagoOperatorAppOrigin(vertical);
-            const target = new URL(`${origin}/panel/mi-cuenta/integraciones`);
+            const target = new URL(vertical === 'fans' ? `${origin}/studio` : `${origin}/panel/mi-cuenta/integraciones`);
             target.searchParams.set('mp', 'upgrade');
             return c.redirect(target.toString());
         }
@@ -137,13 +145,13 @@ export function createMercadoPagoIntegrationRouter(deps: MercadoPagoIntegrationR
 
         const hasTarget = await userHasMercadoPagoOperatorTarget(user.id, vertical, accountId);
         if (!hasTarget) {
-            return c.json({ ok: false, error: 'Completa tu perfil de negocio antes de conectar MercadoPago.' }, 400);
+            return c.json({ ok: false, error: 'Completa tu perfil antes de conectar MercadoPago.' }, 400);
         }
 
         const origin = deps.resolveBrowserOrigin(c);
         if (!origin) return c.json({ ok: false, error: 'Origin no autorizado' }, 403);
 
-        const fallbackReturn = `${origin}/panel/mi-cuenta/integraciones`;
+        const fallbackReturn = vertical === 'fans' ? `${origin}/studio?tab=wallet` : `${origin}/panel/mi-cuenta/integraciones`;
         const returnTo = deps.sanitizeBrowserReturnUrl(
             deps.asString(c.req.query('returnTo')) || fallbackReturn,
             fallbackReturn,
@@ -189,7 +197,7 @@ export function createMercadoPagoIntegrationRouter(deps: MercadoPagoIntegrationR
 
         const vertical = attempt?.vertical ?? state?.vertical ?? 'agenda';
         const fallbackOrigin = state?.origin ?? getMercadoPagoOperatorAppOrigin(vertical);
-        const fallbackReturn = new URL('/panel/mi-cuenta/integraciones', fallbackOrigin).toString();
+        const fallbackReturn = new URL(vertical === 'fans' ? '/studio?tab=wallet' : '/panel/mi-cuenta/integraciones', fallbackOrigin).toString();
         const returnTo = attempt?.returnTo ?? fallbackReturn;
 
         const redirectWithStatus = (status: 'connected' | 'error' | 'upgrade', message?: string) => {
@@ -264,7 +272,10 @@ export function createMercadoPagoIntegrationRouter(deps: MercadoPagoIntegrationR
         const vertical = parseVerticalQuery(verticalRaw || deps.asString(c.req.query('vertical')));
         if (!vertical) return c.json({ ok: false, error: 'Vertical no soportada' }, 400);
 
-        const accountId = await getCurrentAccountId(user.id);
+        const queryProfileId = deps.asString(c.req.query('profileId'));
+        const accountId = vertical === 'fans'
+            ? (queryProfileId || await getCurrentAccountId(user.id))
+            : await getCurrentAccountId(user.id);
         if (!await canManageIntegration(user, vertical, accountId)) {
             return c.json({ ok: false, error: 'Solo dueños y administradores pueden desconectar MercadoPago para este espacio.' }, 403);
         }

@@ -89,6 +89,12 @@ export type PanelAccountPersonalDataSectionProps = {
     emailSecurityHref?: string;
     /** Navegación in-app a Seguridad (p. ej. Serenatas con pestañas). */
     onEditEmail?: () => void;
+    /** Texto descriptivo opcional para el bloque de datos personales. */
+    personalDescription?: string;
+    /** Validación de teléfono ('cl' por defecto o 'international' E.164). */
+    phoneMode?: 'cl' | 'international';
+    /** Mostrar tarjetas de plataformas del ecosistema en Seguridad. */
+    showEcosystemPlatforms?: boolean;
 };
 
 type NoticeState = { tone: 'success' | 'warning' | 'error'; text: string } | null;
@@ -98,17 +104,23 @@ function splitDisplayName(name: string) {
     return { firstName: parts[0] ?? '', lastName: parts.slice(1).join(' ') };
 }
 
-function normalizeChileMobilePhone(phone: string) {
+function normalizePhoneInput(phone: string, mode: 'cl' | 'international') {
     const cleaned = phone.replace(/[^\d+]/g, '');
     if (!cleaned) return '';
+    if (mode === 'international') {
+        const digits = cleaned.replace(/\+/g, '');
+        return digits ? `+${digits}` : '';
+    }
     if (cleaned.startsWith('+')) return cleaned;
     if (cleaned.startsWith('569')) return `+${cleaned}`;
     if (cleaned.startsWith('9')) return `+56${cleaned}`;
     return cleaned;
 }
 
-function isValidChileMobilePhone(phone: string) {
-    return phone === '' || /^\+569\d{8}$/.test(phone);
+function isValidPhoneForMode(phone: string, mode: 'cl' | 'international') {
+    if (phone === '') return true;
+    if (mode === 'international') return /^\+\d{7,15}$/.test(phone);
+    return /^\+569\d{8}$/.test(phone);
 }
 
 function isValidEmail(email: string) {
@@ -178,6 +190,9 @@ export function PanelAccountPersonalDataSection({
     onUnauthorized,
     emailSecurityHref = '/panel/mi-cuenta/seguridad',
     onEditEmail,
+    personalDescription = 'Nombre, contacto y foto de tu Cuenta Simple. Tu residencia y direcciones están en la pestaña Ubicación.',
+    phoneMode = 'cl',
+    showEcosystemPlatforms = true,
 }: PanelAccountPersonalDataSectionProps) {
     const initialName = user?.name ?? '';
     const initialPhone = user?.phone ?? '';
@@ -250,10 +265,10 @@ export function PanelAccountPersonalDataSection({
 
     const profileDirty = useMemo(() => {
         const normalizedName = [firstName, lastName].map((part) => part.trim()).filter(Boolean).join(' ');
-        const normalizedPhone = normalizeChileMobilePhone(phone);
+        const normalizedPhone = normalizePhoneInput(phone, phoneMode);
         return normalizedName !== (user?.name ?? '').trim()
-            || normalizedPhone !== normalizeChileMobilePhone(user?.phone ?? '');
-    }, [firstName, lastName, phone, user?.name, user?.phone]);
+            || normalizedPhone !== normalizePhoneInput(user?.phone ?? '', phoneMode);
+    }, [firstName, lastName, phone, phoneMode, user?.name, user?.phone]);
 
     const canSavePersonal = profileDirty;
 
@@ -274,14 +289,19 @@ export function PanelAccountPersonalDataSection({
 
     const saveProfile = async () => {
         const normalizedName = [firstName, lastName].map((part) => part.trim()).filter(Boolean).join(' ');
-        const normalizedPhone = normalizeChileMobilePhone(phone);
+        const normalizedPhone = normalizePhoneInput(phone, phoneMode);
 
         if (normalizedName.length < 2) {
             setNotice({ tone: 'error', text: 'Ingresa tu nombre para guardar los cambios.' });
             return;
         }
-        if (!isValidChileMobilePhone(normalizedPhone)) {
-            setNotice({ tone: 'error', text: 'Ingresa un teléfono válido con formato +569XXXXXXXX.' });
+        if (!isValidPhoneForMode(normalizedPhone, phoneMode)) {
+            setNotice({
+                tone: 'error',
+                text: phoneMode === 'international'
+                    ? 'Ingresa un teléfono válido con código de país (ej: +56912345678).'
+                    : 'Ingresa un teléfono válido con formato +569XXXXXXXX.',
+            });
             return;
         }
 
@@ -426,7 +446,7 @@ export function PanelAccountPersonalDataSection({
             <PanelCard>
                 <PanelBlockHeader
                     title="Datos personales"
-                    description="Nombre, contacto y foto de tu Cuenta Simple. Tu residencia y direcciones están en la pestaña Ubicación."
+                    description={personalDescription}
                     actions={
                         <PanelStatusBadge
                             label={isVerified ? 'Correo verificado' : 'Correo pendiente'}
@@ -503,8 +523,8 @@ export function PanelAccountPersonalDataSection({
                                 className="form-input"
                                 value={phone}
                                 onChange={(event) => setPhone(event.target.value.replace(/[^\d+]/g, ''))}
-                                onBlur={() => setPhone((current) => normalizeChileMobilePhone(current))}
-                                placeholder="+56912345678"
+                                onBlur={() => setPhone((current) => normalizePhoneInput(current, phoneMode))}
+                                placeholder={phoneMode === 'international' ? '+56912345678 / +52...' : '+56912345678'}
                                 inputMode="tel"
                                 autoComplete="tel"
                             />
@@ -655,7 +675,7 @@ export function PanelAccountPersonalDataSection({
                 </PanelPersonalDataList>
             </PanelCard>
 
-            {platformAccesses.length > 0 ? (
+            {showEcosystemPlatforms && platformAccesses.length > 0 ? (
                 <PanelCard>
                     <PanelBlockHeader
                         title="Plataformas del ecosistema"

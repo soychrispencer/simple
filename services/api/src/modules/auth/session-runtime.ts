@@ -24,15 +24,24 @@ export function createAuthSessionRuntime(deps: AuthSessionRuntimeDeps) {
         const token = getCookie(c, deps.sessionCookie);
         if (!token) return null;
         let userId: string | null = null;
+        let issuedAtSeconds: number | null = null;
         try {
             const payload = jwt.verify(token, deps.sessionSecret) as jwt.JwtPayload;
             userId = typeof payload.sub === 'string' ? payload.sub : null;
+            issuedAtSeconds = typeof payload.iat === 'number' ? payload.iat : null;
         } catch {
             // Invalid tokens are treated as unauthenticated sessions.
         }
         if (!userId) return null;
         const user = await deps.getUserById(userId);
         if (!user || !deps.canAuthenticateUser(user)) return null;
+        if (
+            user.sessionValidAfter
+            && issuedAtSeconds !== null
+            && issuedAtSeconds * 1000 < user.sessionValidAfter.getTime()
+        ) {
+            return null;
+        }
         const account = await deps.ensurePrimaryAccountForUser(user);
         return deps.applyRuntimeRole({
             ...user,

@@ -153,6 +153,7 @@ import {
     type PortalKey,
 } from './modules/listings/portals.js';
 import { listPaymentOrdersForAccountFromDb, listPaymentOrdersForUserFromDb } from './modules/payments/queries.js';
+import { fansCreatorProfiles } from './db/schema/fans.js';
 
 import { db, pgClient } from './db/index.js';
 import { applyPostJournalMigrations } from './db/apply-post-journal-migrations.js';
@@ -247,6 +248,7 @@ import { createMessageServiceDeps } from './modules/messages/message-service-fac
 import { makeInstagramStatePayload, parseInstagramStatePayload } from './modules/instagram/oauth-state.js';
 import { createSubscriptionAccess } from './modules/subscriptions/access.js';
 import { createAdminRouter, listAdminUsersSnapshot, listAdminListingsSnapshot } from './modules/admin/index.js';
+import { createAdminFansRouter, createFansRouter } from './modules/fans/index.js';
 import { createPermanentlyDeleteUser } from './modules/admin/permanently-delete-user.js';
 import {
     adCampaignToResponse,
@@ -1083,6 +1085,7 @@ function mapUserRowToAppUser(user: typeof users.$inferSelect): AppUser {
         provider: user.provider ?? undefined,
         providerId: user.providerId ?? undefined,
         lastLoginAt: user.lastLoginAt ?? null,
+        sessionValidAfter: user.sessionValidAfter ?? null,
         primaryAccountId: defaultAccountIdByUserId.get(user.id) ?? null,
         timezone: user.timezone ?? 'America/Santiago',
         dstEnabled: user.dstEnabled ?? false,
@@ -2964,6 +2967,18 @@ async function userCanConnectMercadoPagoOperator(
     if (vertical === 'autos' || vertical === 'propiedades') {
         return userCanUsePublicProfile(user, vertical, accountId);
     }
+    if (vertical === 'fans') {
+        const profile = await db.query.fansCreatorProfiles.findFirst({
+            where: accountId
+                ? and(
+                    eq(fansCreatorProfiles.id, accountId),
+                    or(eq(fansCreatorProfiles.userId, user.id), eq(fansCreatorProfiles.operatorUserId, user.id)),
+                )
+                : or(eq(fansCreatorProfiles.userId, user.id), eq(fansCreatorProfiles.operatorUserId, user.id)),
+            columns: { id: true },
+        });
+        return Boolean(profile);
+    }
     const plan = await resolveActiveSerenataBillingPlan(user.id);
     if (plan === 'pro') return true;
     const owner = await db.query.serenataOwners.findFirst({
@@ -2984,6 +2999,18 @@ async function getMercadoPagoOperatorPlanId(
     }
     if (vertical === 'autos' || vertical === 'propiedades') {
         return getEffectivePlanId(user, vertical, accountId);
+    }
+    if (vertical === 'fans') {
+        const profile = await db.query.fansCreatorProfiles.findFirst({
+            where: accountId
+                ? and(
+                    eq(fansCreatorProfiles.id, accountId),
+                    or(eq(fansCreatorProfiles.userId, user.id), eq(fansCreatorProfiles.operatorUserId, user.id)),
+                )
+                : or(eq(fansCreatorProfiles.userId, user.id), eq(fansCreatorProfiles.operatorUserId, user.id)),
+            columns: { saasPlan: true },
+        });
+        return profile?.saasPlan ?? 'free';
     }
     return await resolveActiveSerenataBillingPlan(user.id);
 }
@@ -3280,6 +3307,18 @@ app.route('/api/serenatas', createSerenatasRouter({
     app.route('/api/agenda', createAgendaRouter(agendaDeps));
     app.route('/api/public/agenda', createPublicAgendaRouter(agendaDeps));
 }
+
+app.route('/api/fans', createFansRouter({
+    db,
+    authUser,
+    requireVerifiedSession,
+    setSession,
+}));
+app.route('/api/admin/fans', createAdminFansRouter({
+    db,
+    authUser,
+    isAdminRole,
+}));
 
 // ─────────────────────────────────────────────────────────────────────────────
 // SimpleAgenda — recordatorios por email (cron)

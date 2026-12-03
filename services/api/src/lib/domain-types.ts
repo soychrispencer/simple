@@ -104,6 +104,7 @@ export type AppUser = {
     providerId?: string; // ID from OAuth provider
     hasPassword?: boolean;
     lastLoginAt?: Date | null;
+    sessionValidAfter?: Date | null;
     primaryAccountId?: string | null;
     timezone?: string;
     residenceCountryCode?: string;

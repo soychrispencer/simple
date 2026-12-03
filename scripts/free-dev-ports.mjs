@@ -16,6 +16,7 @@ const DEFAULT_PORTS = [
     { port: 3003, label: 'simplepropiedades' },
     { port: 3004, label: 'simpleagenda' },
     { port: 3005, label: 'simpleserenatas' },
+    { port: 3008, label: 'simplefans' },
 ];
 const DEV_ALL_ARGUMENTS = '--names simpleadmin,simpleplataforma,simpleautos,simplepropiedades,simpleagenda,simpleserenatas,api';
 

@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+/* SimpleFans — Editorial Ink (#111111) + Electric Sky (#0284C7 / #38BDF8) */
+
+@source "../../../../packages/ui/src";
+@source "../../../../packages/auth/src";
+@import "../../../../packages/ui/src/theme-base.css";
+
+:root {
+    --accent: #0284C7;
+    --accent-subtle: rgba(2, 132, 199, 0.12);
+    --accent-soft: rgba(2, 132, 199, 0.08);
+    --accent-border: rgba(2, 132, 199, 0.24);
+    --accent-contrast: #ffffff;
+    --accent-surface: #111111;
+    --accent-surface-fg: #ffffff;
+    --fans-ink: #111111;
+    --fans-ink-contrast: #ffffff;
+    --fans-ai: #7C3AED;
+    --fans-ai-subtle: rgba(124, 58, 237, 0.12);
+    --fans-adult: #E11D48;
+    --fans-adult-subtle: rgba(225, 29, 72, 0.12);
+}
+
+.dark,
+[data-theme="dark"] {
+    --accent: #38BDF8;
+    --accent-subtle: rgba(56, 189, 248, 0.16);
+    --accent-soft: rgba(56, 189, 248, 0.10);
+    --accent-border: rgba(56, 189, 248, 0.30);
+    --accent-contrast: #06131E;
+    --accent-surface: #F4F4F5;
+    --accent-surface-fg: #111111;
+    --fans-ink: #F4F4F5;
+    --fans-ink-contrast: #111111;
+    --fans-ai: #A78BFA;
+    --fans-ai-subtle: rgba(167, 139, 250, 0.16);
+    --fans-adult: #FB7185;
+    --fans-adult-subtle: rgba(251, 113, 133, 0.16);
+}
+
+@layer utilities {
+    .no-scrollbar::-webkit-scrollbar {
+        display: none;
+    }
+    .no-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+    }
+}

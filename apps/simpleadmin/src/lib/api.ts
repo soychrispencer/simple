@@ -10,7 +10,7 @@ export type AdminSessionUser = {
     avatar?: string | null;
 };
 
-export type AdminVertical = 'autos' | 'propiedades' | 'agenda' | 'serenatas';
+export type AdminVertical = 'autos' | 'propiedades' | 'agenda' | 'serenatas' | 'fans';
 export type AdminUserRole = 'user' | 'admin' | 'superadmin';
 export type AdminUserStatus = 'active' | 'verified' | 'suspended';
 
@@ -24,7 +24,7 @@ export type AdminVerticalSignal = {
 };
 
 export type AdminPlatformAccess = {
-    app: 'simpleagenda' | 'simpleautos' | 'simplepropiedades' | 'simpleserenatas';
+    app: 'simpleagenda' | 'simpleautos' | 'simplepropiedades' | 'simpleserenatas' | 'simplefans';
     label: string;
     vertical: AdminVertical;
     role: string;
@@ -44,6 +44,7 @@ export type AdminUserSubscriptions = {
     serenatas?: { planId: string | null; planName: string | null; status: AdminSubscriptionStatus; expiresAt: string | null; providerStatus?: string | null; billingCycle?: string | null };
     serenatasProvider?: { planId: string | null; planName: string | null; status: AdminSubscriptionStatus; expiresAt: string | null; providerStatus?: string | null; billingCycle?: string | null };
     serenatasMusician?: { planId: string | null; planName: string | null; status: AdminSubscriptionStatus; expiresAt: string | null; providerStatus?: string | null; billingCycle?: string | null };
+    fans?: { planId: string | null; planName: string | null; status: AdminSubscriptionStatus; expiresAt: string | null; providerStatus?: string | null; billingCycle?: string | null };
 };
 
 export type AdminAccountSnapshot = {
@@ -537,4 +538,156 @@ export async function updateAdminListingStatus(
         id: data.id ?? listingId,
         status: data.status ?? status,
     };
+}
+
+export type AdminFansOverviewResponse = {
+    summary: {
+        totalCreators: number;
+        humanCreators: number;
+        aiCreators: number;
+        pendingKycCount: number;
+        pendingPostsCount: number;
+        openReportsCount: number;
+        totalGrossLedgerUnits: number;
+        totalSimpleCommissionUnits: number;
+    };
+    verifications: Array<{
+        id: string;
+        profileId: string;
+        kind: string;
+        fullLegalName: string;
+        birthDate: string;
+        documentCountry: string;
+        documentLast4: string | null;
+        livenessSelfieConfirmed: boolean;
+        likenessContractAccepted: boolean;
+        twinRealPersonEmail: string | null;
+        evidenceNotes: string | null;
+        status: string;
+        handle: string;
+        displayName: string;
+        creatorKind: string;
+        contentLane: string;
+        applicantEmail: string | null;
+        documentFrontUrl?: string | null;
+        selfieUrl?: string | null;
+    }>;
+    postsInReview: Array<{
+        id: string;
+        caption: string;
+        postType: string;
+        visibility: string;
+        contentLane: string;
+        moderationStatus: string;
+        handle: string;
+        displayName: string;
+        creatorKind: string;
+    }>;
+    reports: Array<{
+        id: string;
+        reason: string;
+        details: string | null;
+        status: string;
+        resolutionNote: string | null;
+        targetProfileId: string;
+        targetPostId: string | null;
+        targetHandle: string;
+        targetDisplayName: string;
+        targetCreatorKind: string;
+        reporterEmail: string | null;
+    }>;
+    profiles: Array<{
+        id: string;
+        handle: string;
+        displayName: string;
+        creatorKind: string;
+        contentLane: string;
+        verificationStatus: string;
+        saasPlan: string;
+        saasStatus?: string;
+        saasExpiresAt?: string | null;
+        saasTrialEndsAt?: string | null;
+        billingState?: {
+            effectiveStatus: string;
+            daysRemaining: number | null;
+        };
+        isPublished: boolean;
+        followersCount: number;
+        subscribersCount: number;
+    }>;
+    plans?: Array<{
+        id: 'starter' | 'creator' | 'studio';
+        name: string;
+        priceMonthlyUsd: number;
+        storageQuotaBytes: number;
+        maxFileSizeBytes: number;
+        maxProfiles: number;
+        maxCollabsPerPost: number;
+        maxAgencyMembers: number;
+        trialDays: number;
+        graceDays: number;
+        customDomainAllowed: boolean;
+        coStreamingAllowed: boolean;
+    }>;
+};
+
+export async function updateAdminFansPlan(
+    planId: 'starter' | 'creator' | 'studio',
+    input: {
+        name?: string;
+        priceMonthlyUsd?: number;
+        storageQuotaGb?: number;
+        maxProfiles?: number;
+        trialDays?: number;
+        graceDays?: number;
+    },
+): Promise<void> {
+    await expectOk(`/api/admin/fans/plans/${encodeURIComponent(planId)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(input),
+    });
+}
+
+export async function fetchAdminFansOverview(): Promise<AdminFansOverviewResponse> {
+    return expectOk<AdminFansOverviewResponse>('/api/admin/fans/overview');
+}
+
+export async function decideAdminFansVerification(
+    verificationId: string,
+    input: { decision: 'approve' | 'reject'; reason?: string; unlockAdultLane?: boolean },
+): Promise<void> {
+    await expectOk(`/api/admin/fans/verifications/${encodeURIComponent(verificationId)}/decision`, {
+        method: 'POST',
+        body: JSON.stringify(input),
+    });
+}
+
+export async function decideAdminFansPost(
+    postId: string,
+    input: { status: 'published' | 'rejected'; reason?: string },
+): Promise<void> {
+    await expectOk(`/api/admin/fans/posts/${encodeURIComponent(postId)}/decision`, {
+        method: 'POST',
+        body: JSON.stringify(input),
+    });
+}
+
+export async function resolveAdminFansReport(
+    reportId: string,
+    input: { action: 'dismiss' | 'warn_hide_post' | 'suspend_and_refund'; resolutionNote?: string },
+): Promise<void> {
+    await expectOk(`/api/admin/fans/reports/${encodeURIComponent(reportId)}/resolve`, {
+        method: 'POST',
+        body: JSON.stringify(input),
+    });
+}
+
+export async function setAdminFansProfileStatus(
+    profileId: string,
+    input: { isPublished: boolean; verificationStatus?: 'verified' | 'suspended' | 'pending' },
+): Promise<void> {
+    await expectOk(`/api/admin/fans/profiles/${encodeURIComponent(profileId)}/status`, {
+        method: 'POST',
+        body: JSON.stringify(input),
+    });
 }

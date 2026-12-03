@@ -77,6 +77,12 @@ export const PLAN_OPTIONS: Record<AdminVertical, Array<{ value: string; label: s
     autos: [{ value: 'free', label: 'Gratis' }, { value: 'pro', label: 'Pro' }, { value: 'enterprise', label: 'Enterprise' }],
     propiedades: [{ value: 'free', label: 'Gratis' }, { value: 'pro', label: 'Pro' }, { value: 'enterprise', label: 'Enterprise' }],
     serenatas: [{ value: 'free', label: 'Gratis' }, { value: 'pro', label: 'Pro' }],
+    fans: [
+        { value: 'free', label: 'Gratis' },
+        { value: 'impulse', label: 'Impulso' },
+        { value: 'pro', label: 'Pro' },
+        { value: 'studio', label: 'Estudio' },
+    ],
 };
 
 export const SERENATAS_PROFILE_OPTIONS: Array<{ value: SerenatasProfile; label: string }> = [

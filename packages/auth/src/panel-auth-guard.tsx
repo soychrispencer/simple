@@ -30,6 +30,10 @@ const ACCESS_COPY: Partial<Record<SimpleAppId, { title: string; description: str
         title: 'Tu agenda profesional, conectada a tu negocio',
         description: 'Administra servicios, clientes y agenda desde el espacio de trabajo que elijas.',
     },
+    simplefans: {
+        title: 'Tu comunidad, tus reglas, 0% comisión Simple',
+        description: 'Publica en feed vertical, colabora con otros creadores y monetiza con suscripciones fijas.',
+    },
 };
 
 export function PanelAuthGuard({ children, appLabel, brandAppId, allowAnonymous = false, allowUnverifiedSuperadmin = false }: PanelAuthGuardProps) {

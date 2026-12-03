@@ -17,6 +17,7 @@ const targets = [
   'apps/simplepropiedades/.env.local',
   'apps/simpleagenda/.env.local',
   'apps/simpleserenatas/.env.local',
+  'apps/simplefans/.env.local',
 ];
 
 let created = 0;

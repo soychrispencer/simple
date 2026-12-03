@@ -10,6 +10,7 @@
         "typecheck": "tsc --noEmit",
         "start": "node dist/server.js",
         "db:seed": "tsx scripts/seed-admin-users.ts",
+        "db:seed:fans-demo": "tsx scripts/seed-simplefans-demo.ts",
         "db:seed:marketplace": "tsx scripts/seed-marketplace-staging.ts",
         "db:seed:serenatas-demo": "tsx scripts/seed-serenatas-marketplace-demo.ts",
         "db:seed:admin-demos": "tsx scripts/seed-admin-public-demos.ts",

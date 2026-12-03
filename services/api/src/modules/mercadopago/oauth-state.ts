@@ -1,6 +1,6 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 
-export type MercadoPagoOperatorVertical = 'agenda' | 'autos' | 'propiedades' | 'serenatas';
+export type MercadoPagoOperatorVertical = 'agenda' | 'autos' | 'propiedades' | 'serenatas' | 'fans';
 
 type MercadoPagoOAuthAttempt = {
     nonce: string;
@@ -20,7 +20,7 @@ type MercadoPagoOAuthState = {
 const STATE_TTL_MS = 10 * 60 * 1000;
 
 export function parseMercadoPagoOperatorVertical(raw: string | undefined): MercadoPagoOperatorVertical | null {
-    if (raw === 'agenda' || raw === 'autos' || raw === 'propiedades' || raw === 'serenatas') {
+    if (raw === 'agenda' || raw === 'autos' || raw === 'propiedades' || raw === 'serenatas' || raw === 'fans') {
         return raw;
     }
     return null;

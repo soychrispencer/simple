@@ -10,6 +10,7 @@ import {
     IconCreditCard,
     IconLayoutDashboard,
     IconMessageCircle,
+    IconSparkles,
     IconUsers,
 } from '@tabler/icons-react';
 import { MarketplaceHeader } from '@simple/marketplace-header';
@@ -21,6 +22,7 @@ const ADMIN_NAV_BASE = [
     { href: '/resumen', label: 'Resumen', icon: IconLayoutDashboard },
     { href: '/publicaciones', label: 'Publicaciones', icon: IconBuildingStore },
     { href: '/conversaciones', label: 'Conversaciones', icon: IconMessageCircle },
+    { href: '/fans', label: 'SimpleFans', icon: IconSparkles },
 ];
 
 function adminRoleLabel(role: AdminSessionUser['role']) {

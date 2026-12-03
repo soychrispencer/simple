@@ -96,19 +96,20 @@ export function createAuthRouter(deps: AuthRouterDeps) {
     // Store cleanup function for graceful shutdown
     (app as any).cleanup = () => clearInterval(cleanupInterval);
 
-    type SimpleUserApp = 'simpleagenda' | 'simpleautos' | 'simplepropiedades' | 'simpleserenatas';
+    type SimpleUserApp = 'simpleagenda' | 'simpleautos' | 'simplepropiedades' | 'simpleserenatas' | 'simplefans';
     type SignupSource = {
         app: 'simpleadmin' | 'simpleplataforma' | SimpleUserApp | 'unknown';
         primaryVertical: 'agenda' | 'autos' | 'propiedades' | null;
     };
 
-    const userFacingApps: SimpleUserApp[] = ['simpleagenda', 'simpleautos', 'simplepropiedades', 'simpleserenatas'];
+    const userFacingApps: SimpleUserApp[] = ['simpleagenda', 'simpleautos', 'simplepropiedades', 'simpleserenatas', 'simplefans'];
 
     const appLabels: Record<SimpleUserApp, string> = {
         simpleagenda: 'SimpleAgenda',
         simpleautos: 'SimpleAutos',
         simplepropiedades: 'SimplePropiedades',
         simpleserenatas: 'SimpleSerenatas',
+        simplefans: 'SimpleFans',
     };
 
     // Product-access labels only; business permissions come from profiles and account memberships.
@@ -117,23 +118,28 @@ export function createAuthRouter(deps: AuthRouterDeps) {
         simpleautos: 'publisher',
         simplepropiedades: 'publisher',
         simpleserenatas: 'user',
+        simplefans: 'user',
     };
 
     function resolveSignupSource(origin: string | null): SignupSource {
         if (!origin) return { app: 'unknown', primaryVertical: null };
         let hostname: string;
+        let port = '';
         try {
-            hostname = new URL(origin).hostname.toLowerCase();
+            const parsed = new URL(origin);
+            hostname = parsed.hostname.toLowerCase();
+            port = parsed.port;
         } catch {
             return { app: 'unknown', primaryVertical: null };
         }
 
-        if (hostname.includes('admin.simpleplataforma')) return { app: 'simpleadmin', primaryVertical: null };
-        if (hostname.includes('simpleagenda')) return { app: 'simpleagenda', primaryVertical: 'agenda' };
-        if (hostname.includes('simpleautos')) return { app: 'simpleautos', primaryVertical: 'autos' };
-        if (hostname.includes('simplepropiedades')) return { app: 'simplepropiedades', primaryVertical: 'propiedades' };
-        if (hostname.includes('simpleserenatas')) return { app: 'simpleserenatas', primaryVertical: null };
-        if (hostname.includes('simpleplataforma')) return { app: 'simpleplataforma', primaryVertical: null };
+        if (hostname.includes('admin.simpleplataforma') || port === '3000') return { app: 'simpleadmin', primaryVertical: null };
+        if (hostname.includes('simpleagenda') || port === '3004') return { app: 'simpleagenda', primaryVertical: 'agenda' };
+        if (hostname.includes('simpleautos') || port === '3002') return { app: 'simpleautos', primaryVertical: 'autos' };
+        if (hostname.includes('simplepropiedades') || port === '3003') return { app: 'simplepropiedades', primaryVertical: 'propiedades' };
+        if (hostname.includes('simpleserenatas') || port === '3005') return { app: 'simpleserenatas', primaryVertical: null };
+        if (hostname.includes('simplefans') || port === '3008') return { app: 'simplefans', primaryVertical: null };
+        if (hostname.includes('simpleplataforma') || port === '3001') return { app: 'simpleplataforma', primaryVertical: null };
         return { app: 'unknown', primaryVertical: null };
     }
 
@@ -857,6 +863,24 @@ export function createAuthRouter(deps: AuthRouterDeps) {
     app.post('/logout', (c) => {
         deps.clearSession(c);
         return c.json({ ok: true });
+    });
+
+    app.post('/sessions/revoke-others', async (c) => {
+        const sessionUser = await deps.authUser(c);
+        if (!sessionUser) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        const nowSec = Math.floor(Date.now() / 1000);
+        const validAfter = new Date(nowSec * 1000);
+        try {
+            await deps.db
+                .update(deps.tables.users)
+                .set({ sessionValidAfter: validAfter, updatedAt: new Date() })
+                .where(deps.eq(deps.tables.users.id, sessionUser.id));
+            deps.setSession(c, sessionUser.id);
+            return c.json({ ok: true, revokedBefore: validAfter.toISOString() });
+        } catch (error) {
+            console.error('[auth] revoke-others failed', { userId: sessionUser.id, error });
+            return c.json({ ok: false, error: 'No pudimos cerrar las otras sesiones.' }, 500);
+        }
     });
 
     app.delete('/me', async (c) => {

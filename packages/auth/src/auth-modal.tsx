@@ -47,6 +47,7 @@ function getPanelReturnTo(currentApp?: string | null): string | undefined {
     const { pathname, search, hash } = window.location;
     if (pathname === '/panel' || pathname.startsWith('/panel/')) return `${pathname}${search}${hash}`;
     if (currentApp === 'simplepropiedades') return '/panel';
+    if (currentApp === 'simplefans') return '/studio';
     if (['simpleagenda', 'simpleautos', 'simpleserenatas'].includes(currentApp ?? '')) return '/panel';
     return undefined;
 }

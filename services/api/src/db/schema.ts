@@ -38,6 +38,7 @@ export const users = pgTable('users', {
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
   lastLoginAt: timestamp('last_login_at'),
+  sessionValidAfter: timestamp('session_valid_after'),
 });
 
 export const accounts = pgTable('accounts', {
@@ -2025,5 +2026,7 @@ export const accountListingAssignments = pgTable('account_listing_assignments', 
     table.vertical,
   ),
 }));
+
+export * from './schema/fans.js';
 
 // ═══════════════════════════════════════════════════════════════════════════════

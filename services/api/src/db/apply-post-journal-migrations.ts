@@ -152,6 +152,18 @@ export const POST_JOURNAL_TAGS = [
     '0185_agenda_nps_public_reviews',
     '0186_agenda_whatsapp_reminders',
     '0187_agenda_whatsapp_consent_and_optouts',
+    '0188_simplefans_foundation',
+    '0189_simplefans_upgrades',
+    '0190_simplefans_crud_comments_analytics',
+    '0191_simplefans_real_payout_connections',
+    '0192_simplefans_superior_ux',
+    '0193_simplefans_featured_creators',
+    '0194_simplefans_creator_plans_trial',
+    '0195_simplefans_agency_roles_and_studio',
+    '0196_simplefans_creator_single_profile',
+    '0197_simplefans_post_views_metric',
+    '0198_simplefans_promo_links_active',
+    '0199_simplefans_account_settings',
 ] as const;
 
 export type PostJournalTag = (typeof POST_JOURNAL_TAGS)[number];
