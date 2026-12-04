@@ -138,11 +138,18 @@ function resolveAppFromBrowser(): SimplePlatformApp | null {
     return null;
 }
 
+// Sin límite, una petición colgada (red móvil, proxy, SMTP lento en el API) deja el modal
+// en "Creando..." para siempre. Con esto el usuario recibe un error y puede reintentar.
+const AUTH_REQUEST_TIMEOUT_MS = 45_000;
+
 async function authRequest(path: string, init?: RequestInit, appId?: SimplePlatformApp | null): Promise<{ status: number; data: AuthApiResponse | null }> {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), AUTH_REQUEST_TIMEOUT_MS);
     try {
         const currentApp = appId ?? resolveAppFromBrowser();
         const response = await fetch(`${API_BASE}${path}`, {
             ...init,
+            signal: controller.signal,
             credentials: 'include',
             headers: {
                 'Content-Type': 'application/json',
@@ -168,6 +175,8 @@ async function authRequest(path: string, init?: RequestInit, appId?: SimplePlatf
         const message = error instanceof Error ? error.message : String(error);
         console.error('[AUTH] Fetch error:', path, message);
         return { status: 0, data: null };
+    } finally {
+        clearTimeout(timeoutId);
     }
 }
 
@@ -266,7 +275,10 @@ export function AuthProvider({ children, appId }: { children: ReactNode; appId?:
             }
             if (!data?.user) {
                 setAuthLoading(false);
-                return { ok: false, error: data?.error, status };
+                const errorMsg = data?.error || (status === 0
+                    ? 'No pudimos conectar con el servidor. Revisa tu conexión e inténtalo nuevamente.'
+                    : undefined);
+                return { ok: false, error: errorMsg, status };
             }
             commitUser(data.user);
             setAuthLoading(false);

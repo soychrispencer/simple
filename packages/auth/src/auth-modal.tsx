@@ -250,12 +250,27 @@ export function AuthModal({
             });
         }
         if (!window.grecaptcha) return null;
+        // ready()/execute() pueden no resolver nunca (navegadores in-app de Instagram/WhatsApp,
+        // bloqueadores, red lenta): sin este límite el registro queda cargando indefinidamente.
         return new Promise<string | null>((resolve) => {
-            window.grecaptcha?.ready(() => {
-                window.grecaptcha?.execute(siteKey, { action: 'register' })
-                    .then(resolve)
-                    .catch(() => resolve(null));
-            });
+            const timeoutId = window.setTimeout(() => resolve(null), 8000);
+            const done = (token: string | null) => {
+                window.clearTimeout(timeoutId);
+                resolve(token);
+            };
+            try {
+                window.grecaptcha?.ready(() => {
+                    try {
+                        window.grecaptcha?.execute(siteKey, { action: 'register' })
+                            .then(done)
+                            .catch(() => done(null));
+                    } catch {
+                        done(null);
+                    }
+                });
+            } catch {
+                done(null);
+            }
         });
     };
 
@@ -317,17 +332,23 @@ export function AuthModal({
         }
         setSubmitting(true);
         const returnTo = continuation ?? getPanelReturnTo(currentApp);
-        const captchaToken = await getCaptchaToken();
-        const result = await register({
-            name,
-            phone: normalizedPhone,
-            email,
-            password,
-            termsAccepted,
-            captchaToken,
-            returnTo,
-        });
-        setSubmitting(false);
+        let result: Awaited<ReturnType<typeof register>>;
+        try {
+            const captchaToken = await getCaptchaToken();
+            result = await register({
+                name,
+                phone: normalizedPhone,
+                email,
+                password,
+                termsAccepted,
+                captchaToken,
+                returnTo,
+            });
+        } catch {
+            result = { ok: false, error: 'No pudimos completar el registro. Inténtalo nuevamente.' };
+        } finally {
+            setSubmitting(false);
+        }
         if (!result.ok || !result.user) {
             setError(result.error || 'No pudimos completar el registro.');
         } else {

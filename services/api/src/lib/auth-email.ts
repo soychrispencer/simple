@@ -98,6 +98,11 @@ export function getAuthMailerTransporter() {
         host: asString(process.env.SMTP_HOST),
         port: Number(process.env.SMTP_PORT ?? 587),
         secure: asString(process.env.SMTP_SECURE).toLowerCase() === 'true',
+        // Defaults de nodemailer: 2 min de conexión y 10 min de socket. El registro espera este
+        // envío, así que un SMTP lento dejaba la petición colgada en vez de fallar.
+        connectionTimeout: 10_000,
+        greetingTimeout: 10_000,
+        socketTimeout: 20_000,
         auth: asString(process.env.SMTP_USER)
             ? {
                 user: asString(process.env.SMTP_USER),

@@ -276,6 +276,7 @@ export function createAuthRouter(deps: AuthRouterDeps) {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
                 body: params,
+                signal: AbortSignal.timeout(8_000),
             });
             const data = await response.json().catch(() => null) as { success?: boolean; score?: number } | null;
             if (!data?.success) return false;
