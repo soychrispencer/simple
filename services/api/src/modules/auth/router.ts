@@ -262,6 +262,24 @@ export function createAuthRouter(deps: AuthRouterDeps) {
         return /^\+569\d{8}$/.test(normalized) ? normalized : null;
     }
 
+    /**
+     * Crear la cuenta nunca depende de que el SMTP responda a tiempo (patrón de ecosistemas como
+     * Mercado Libre/Uber: cuenta primero, verificación después). Reintenta una vez y deja registro.
+     */
+    function deliverEmailVerificationInBackground(userId: string, email: string, origin: string, returnTo?: string | null): void {
+        void (async () => {
+            for (let attempt = 1; attempt <= 2; attempt += 1) {
+                try {
+                    await deps.issueEmailVerification(userId, email, origin, returnTo);
+                    return;
+                } catch (error) {
+                    console.error(`[auth] email verification delivery failed (attempt ${attempt}/2)`, { userId, error });
+                    if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 5_000));
+                }
+            }
+        })();
+    }
+
     async function verifyCaptchaToken(token: unknown, remoteIp?: string): Promise<boolean> {
         const secret = deps.asString(process.env.RECAPTCHA_SECRET_KEY);
         if (!secret) return true;
@@ -524,15 +542,7 @@ export function createAuthRouter(deps: AuthRouterDeps) {
             ) {
                 const passwordMatches = await deps.bcrypt.compare(parsed.data.password, existing.passwordHash);
                 if (passwordMatches) {
-                    try {
-                        await deps.issueEmailVerification(existing.id, normalizedEmail, origin, parsed.data.returnTo);
-                    } catch (error) {
-                        console.error('Email verification resend on register error:', error);
-                        return c.json({
-                            ok: false,
-                            error: 'Tu cuenta ya existe, pero no pudimos reenviar el correo de verificación. Inténtalo en unos minutos desde «Iniciar sesión».',
-                        }, 502);
-                    }
+                    deliverEmailVerificationInBackground(existing.id, normalizedEmail, origin, parsed.data.returnTo);
                     await deps.touchUserLastLoginAt(existing.id);
                     const personalAccount = await deps.ensurePrimaryAccountForUser(existing);
                     await upsertPlatformAccess({
@@ -631,23 +641,9 @@ export function createAuthRouter(deps: AuthRouterDeps) {
 
         const shouldSendVerificationEmail = process.env.NODE_ENV === 'production' || deps.isAuthEmailConfigured();
         if (shouldSendVerificationEmail) {
-            try {
-                await deps.issueEmailVerification(newUser.id, normalizedEmail, origin, parsed.data.returnTo);
-            } catch (error) {
-                console.error('Email verification delivery error:', error);
-                try {
-                    if (deps.permanentlyDeleteUser) {
-                        await deps.permanentlyDeleteUser(newUser.id);
-                    } else {
-                        await deps.db.delete(deps.tables.emailVerificationTokens).where(deps.eq(deps.tables.emailVerificationTokens.userId, newUser.id));
-                        await deps.db.delete(deps.tables.userPlatformAccess).where(deps.eq(deps.tables.userPlatformAccess.userId, newUser.id));
-                        await deps.db.delete(deps.tables.users).where(deps.eq(deps.tables.users.id, newUser.id));
-                    }
-                } catch (rollbackError) {
-                    console.error('Email verification rollback failed:', rollbackError);
-                }
-                return c.json({ ok: false, error: 'No pudimos enviar el correo de verificación. Inténtalo nuevamente en unos minutos.' }, 502);
-            }
+            // La cuenta ya existe: el correo sale en segundo plano y el usuario puede
+            // reenviarlo desde la pantalla de verificación si no le llega.
+            deliverEmailVerificationInBackground(newUser.id, normalizedEmail, origin, parsed.data.returnTo);
         } else {
             await deps.db.update(deps.tables.users).set({ status: 'verified' }).where(deps.eq(deps.tables.users.id, newUser.id));
             newUser.status = 'verified';
