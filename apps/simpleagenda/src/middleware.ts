@@ -28,6 +28,7 @@ function isBypassPath(pathname: string): boolean {
         || pathname.startsWith('/api')
         || pathname.startsWith('/uploads')
         || pathname.startsWith('/cancelar')
+        || pathname.startsWith('/mi-cita')
         || pathname.startsWith('/nps')
         || pathname === '/favicon.ico'
         || pathname === '/icon'

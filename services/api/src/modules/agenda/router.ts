@@ -3251,7 +3251,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             const agendaAppUrl = asString(process.env.AGENDA_APP_URL) || 'https://simpleagenda.app';
             let svcName: string|null = null;
             if (firstAppt.serviceId) { const svc = await db.query.agendaServices.findFirst({ where: eq(agendaServices.id, firstAppt.serviceId) }); svcName = svc?.name ?? null; }
-            void sendBookingConfirmationEmail(firstAppt.clientEmail, { appointmentId: firstAppt.id, clientName: firstAppt.clientName ?? 'Paciente', professionalName: profile.displayName ?? 'el profesional', slug: profile.slug, serviceName: svcName, startsAt: firstAppt.startsAt, endsAt: firstAppt.endsAt, durationMinutes: firstAppt.durationMinutes, modality: firstAppt.modality, price: firstAppt.price, currency: firstAppt.currency, timezone: tz, status: 'confirmed', seriesDates: seriesId ? appointmentsList.map((a: any) => a.startsAt) : null, seriesFrequency: seriesId ? effectiveFrequency : null, paymentMethods: null, cancelUrl: `${agendaAppUrl}/cancelar?appt=${firstAppt.id}&slug=${profile.slug}`, appUrl: agendaAppUrl }).catch((err: any) => console.error('[agenda] Failed to send confirmation email:', err));
+            void sendBookingConfirmationEmail(firstAppt.clientEmail, { appointmentId: firstAppt.id, clientName: firstAppt.clientName ?? 'Paciente', professionalName: profile.displayName ?? 'el profesional', slug: profile.slug, serviceName: svcName, startsAt: firstAppt.startsAt, endsAt: firstAppt.endsAt, durationMinutes: firstAppt.durationMinutes, modality: firstAppt.modality, price: firstAppt.price, currency: firstAppt.currency, timezone: tz, status: 'confirmed', seriesDates: seriesId ? appointmentsList.map((a: any) => a.startsAt) : null, seriesFrequency: seriesId ? effectiveFrequency : null, paymentMethods: null, cancelUrl: `${agendaAppUrl}/mi-cita?appt=${firstAppt.id}&slug=${profile.slug}`, appUrl: agendaAppUrl }).catch((err: any) => console.error('[agenda] Failed to send confirmation email:', err));
         }
         const { insertPlatformNotifications } = await import('../platform/notifications-service.js');
         void insertPlatformNotifications({
@@ -4290,7 +4290,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             professionalName: profile.displayName ?? 'el profesional',
             timezone: profile.timezone ?? 'America/Santiago',
             serviceName,
-            cancelUrl: `${baseUrl}/cancelar?appt=${appointment.id}&slug=${profile.slug}`,
+            cancelUrl: `${baseUrl}/mi-cita?appt=${appointment.id}&slug=${profile.slug}`,
             appUrl: baseUrl,
         }).catch((error: unknown) => console.error('[agenda] Payment confirmation email error:', error));
     }
@@ -4954,7 +4954,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             const fmtT = (d: Date) => d.toLocaleTimeString('es-CL', { hour:'2-digit', minute:'2-digit', hour12:false, timeZone:tz });
             const fmtD = (d: Date) => d.toLocaleDateString('es-CL', { weekday:'long', day:'numeric', month:'long', timeZone:tz });
             const dateLabel = `${fmtD(appt.startsAt)} a las ${fmtT(appt.startsAt)}`;
-            const cancelUrl = `${agendaAppUrl}/cancelar?appt=${appt.id}&slug=${profile.slug}`;
+            const cancelUrl = `${agendaAppUrl}/mi-cita?appt=${appt.id}&slug=${profile.slug}`;
             try {
                 if (appt.clientEmail) await sendAppointmentReminderEmail(appt.clientEmail, { clientName: appt.clientName ?? 'Paciente', professionalName: profile.displayName ?? 'el profesional', dateLabel, modality: appt.modality, meetingUrl: appt.meetingUrl, location: appt.location, cancelUrl });
                 sent++;
@@ -5943,7 +5943,7 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
                             ? profile.bankTransferData : null,
                         instructions: profile.advancePaymentInstructions ?? null,
                     } : null,
-                    cancelUrl: `${baseUrl}/cancelar?appt=${updated.id}&slug=${profile.slug}`,
+                    cancelUrl: `${baseUrl}/mi-cita?appt=${updated.id}&slug=${profile.slug}`,
                     appUrl: baseUrl,
                 }).catch((error: unknown) => console.error('[agenda] Reschedule confirmation email error:', error));
             }
@@ -6442,7 +6442,7 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
                 bankTransferData: (!appointment.bookingPaymentMethod || appointment.bookingPaymentMethod === 'transfer') && profile.acceptsTransfer ? ((profile.bankTransferData ?? null) as Record<string,string>|null) : null,
                 instructions: profile.advancePaymentInstructions ?? null,
                 checkoutUrl,
-            }, cancelUrl: `${baseUrl}/cancelar?appt=${appointment.id}&slug=${profile.slug}`, appUrl: baseUrl }).catch((err: any) => console.error('[agenda] Failed to send booking confirmation email:', err));
+            }, cancelUrl: `${baseUrl}/mi-cita?appt=${appointment.id}&slug=${profile.slug}`, appUrl: baseUrl }).catch((err: any) => console.error('[agenda] Failed to send booking confirmation email:', err));
         }
         await logAudit({ professionalId: profile.id, entityType: 'appointment', entityId: appointment.id, action: 'create', metadata: { source: 'public_booking', seriesId: publicSeriesId, occurrences: insertedAppointments.length, serviceId, serviceName, clientName: typeof body.clientName === 'string' ? body.clientName.slice(0,100) : null }, ctx: c });
         void (async () => {

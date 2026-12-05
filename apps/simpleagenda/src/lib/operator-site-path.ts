@@ -6,6 +6,7 @@ const RESERVED_TOP_LEVEL_SEGMENTS = new Set([
     'privacidad',
     'terminos',
     'cancelar',
+    'mi-cita',
     'nps',
 ]);
 

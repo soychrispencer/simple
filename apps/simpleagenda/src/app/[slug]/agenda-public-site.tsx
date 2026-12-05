@@ -307,7 +307,7 @@ export function AgendaPublicSite({ profile, previewMode = false }: { profile: Ag
                             hasCustomAccent={hasCustomAccent}
                             embedded
                             // En el diseño "booking" el flujo va suelto al final de la página, sin panel.
-                            showIdleHint={normalizeOperatorSiteLayout(profile.appearance?.layout) !== 'booking'}
+                            showIdleHint={false}
                         />
                     )}
             />

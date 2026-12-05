@@ -1,52 +1,62 @@
 'use client';
 
+/**
+ * Sitio público del profesional (SimpleAgenda).
+ *
+ * Pensado para reemplazar la página web del profesional: un solo sistema de diseño
+ * (tipografía, tarjetas, botones, ritmo de secciones) con tres composiciones:
+ *  - booking   («Agenda»):     portada dividida con tarjeta de reserva rápida.
+ *  - portfolio («Portafolio»): portada editorial a pantalla completa.
+ *  - studio    («Estudio»):    portada centrada y sobria con imagen panorámica.
+ * El resto de las secciones es común para que los tres diseños se sientan de la misma familia.
+ * Estilos: operator-site-pro.css (clases `sp-`).
+ */
+
 import Image from 'next/image';
-import Link from 'next/link';
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
+    IconArrowRight,
+    IconArrowUpRight,
     IconBrandWhatsapp,
     IconBuildingBank,
     IconCalendarEvent,
+    IconCheck,
+    IconChevronDown,
+    IconClock,
     IconCreditCard,
+    IconDeviceLaptop,
     IconLink,
     IconMail,
     IconMapPin,
+    IconMenu2,
+    IconMoon,
     IconPhone,
+    IconStarFilled,
+    IconSun,
     IconWorld,
+    IconX,
 } from '@tabler/icons-react';
 import {
     DEFAULT_OPERATOR_SITE_COLOR_MODE,
     DEFAULT_OPERATOR_SITE_LAYOUT,
     normalizeOperatorSiteColorMode,
     normalizeOperatorSiteLayout,
-    resolveOperatorSiteIndustry,
     resolveAppMediaUrl,
+    resolveOperatorSiteIndustry,
     type OperatorSiteLayout,
-    type OperatorSiteIndustryGuide,
 } from '@simple/utils';
-import { OperatorSiteAboutSection } from './operator-site-about.js';
-import { OperatorSiteBookingHeroCard } from './operator-site-booking-hero-card.js';
-import { OperatorSiteThemeShell, type OperatorSiteAccentFallback } from './operator-site-theme-shell.js';
+import { OperatorSiteThemeShell, useOperatorSiteTheme, type OperatorSiteAccentFallback } from './operator-site-theme-shell.js';
 import { OperatorSiteReveal } from './operator-site-reveal.js';
-import { OperatorSiteScheduleSection, OperatorSiteScheduleSidebar } from './operator-site-schedule.js';
-import { OperatorSiteOffersBlock } from './operator-site-catalog.js';
-import { OperatorSiteServiceGrid } from './operator-site-service-grid.js';
-import { OperatorSiteStudioBento } from './operator-site-studio-bento.js';
-import { OperatorSiteNav } from './operator-site-nav.js';
-import { OperatorSiteFooter } from './operator-site-footer.js';
-import { OperatorSiteMarquee } from './operator-site-marquee.js';
 import { socialIcon } from './operator-site-icons.js';
-import type { AgendaOperatorSiteProps, OperatorSiteCatalog, OperatorSiteSocialLink } from './types.js';
+import type {
+    AgendaOperatorSiteProps,
+    OperatorSiteCatalog,
+    OperatorSiteSchedule,
+    OperatorSiteServiceItem,
+    OperatorSiteSocialLink,
+} from './types.js';
 
-const ALL_NAV_ITEMS = [
-    { id: 'inicio', label: 'Inicio' },
-    { id: 'sobre-mi', label: 'Sobre mí' },
-    { id: 'servicios', label: 'Servicios' },
-    { id: 'horarios', label: 'Horarios' },
-    { id: 'ubicacion', label: 'Ubicación' },
-    { id: 'contacto', label: 'Contacto' },
-    { id: 'pagos', label: 'Pagos' },
-] as const;
+type Profile = AgendaOperatorSiteProps['profile'];
 
 /**
  * El color automático conserva el teal como marca y el lima como énfasis;
@@ -54,143 +64,867 @@ const ALL_NAV_ITEMS = [
  */
 const AGENDA_SITE_ACCENT: OperatorSiteAccentFallback = {
     light: 'var(--agenda-green, #002E32)',
-    dark: 'var(--agenda-green, #002E32)',
+    dark: 'var(--agenda-lime, #B8DB3A)',
     lightInk: 'var(--agenda-green, #002E32)',
     darkInk: 'var(--agenda-lime, #B8DB3A)',
     lightContrast: 'var(--agenda-white, #FFFFFF)',
-    darkContrast: 'var(--agenda-white, #FFFFFF)',
+    darkContrast: 'var(--agenda-green, #002E32)',
 };
 
-const BOOKING_SECTION_ID = 'servicios';
+const SERVICES_ID = 'servicios';
 
 function scrollToSection(id: string) {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-type HeroSignal = {
-    label: string;
-    value: string;
-};
+/* ── Formato ─────────────────────────────────────────────────────────────── */
 
-function PaymentMethodsBlock({ pm, layout }: { pm: AgendaOperatorSiteProps['profile']['paymentMethods']; layout: OperatorSiteLayout }) {
-    const hasMercadoPago = pm.mpConnected || pm.acceptsMp;
-    const hasTransfer = Boolean(pm.acceptsTransfer || pm.bankTransferData);
-    const hasPaymentLink = Boolean(pm.paymentLinkUrl);
-
-    if (!hasMercadoPago && !hasTransfer && !hasPaymentLink) return null;
-
-    return (
-        <OperatorSiteReveal variant={layout === 'portfolio' ? 'fade-right' : 'fade-up'}>
-            <section id="pagos" className="os-section os-section--payments">
-                <div className="os-section__inner">
-                    <p className="os-section__label">Pagos</p>
-                    <h2 className="os-section__title">Medios de pago</h2>
-                    <div className="os-glass" style={{ padding: '1.25rem' }}>
-                        <div className="flex flex-col gap-3">
-                            {pm.requiresAdvancePayment ? (
-                                <p className="text-xs rounded-xl px-3 py-2" style={{ background: 'var(--accent-subtle)', color: 'var(--accent-ink)' }}>
-                                    Puede solicitarse pago anticipado al reservar.
-                                </p>
-                            ) : null}
-                            {hasMercadoPago ? (
-                                <div className="os-contact-card">
-                                    <span className="os-contact-card__icon" style={{ background: 'rgba(0,158,227,0.12)', color: '#009EE3' }}>
-                                        <IconCreditCard size={16} />
-                                    </span>
-                                    <div>
-                                        <p className="text-sm font-semibold text-(--fg)">Mercado Pago</p>
-                                        <p className="text-xs text-(--fg-muted)">
-                                            {pm.mpConnected ? 'Tarjeta o débito al reservar.' : 'Acepta Mercado Pago.'}
-                                        </p>
-                                    </div>
-                                </div>
-                            ) : null}
-                            {hasTransfer ? (
-                                <div className="os-contact-card">
-                                    <span className="os-contact-card__icon">
-                                        <IconBuildingBank size={16} />
-                                    </span>
-                                    <div>
-                                        <p className="text-sm font-semibold text-(--fg)">Transferencia</p>
-                                        <p className="text-xs text-(--fg-muted)">Datos de transferencia al confirmar tu reserva.</p>
-                                    </div>
-                                </div>
-                            ) : null}
-                            {hasPaymentLink && pm.paymentLinkUrl ? (
-                                <a href={pm.paymentLinkUrl} target="_blank" rel="noopener noreferrer" className="os-contact-card">
-                                    <span className="os-contact-card__icon">
-                                        <IconLink size={16} />
-                                    </span>
-                                    <div className="min-w-0">
-                                        <p className="text-sm font-semibold text-(--fg)">Link de pago</p>
-                                        <p className="text-xs text-(--accent) truncate">{pm.paymentLinkUrl}</p>
-                                    </div>
-                                </a>
-                            ) : null}
-                        </div>
-                    </div>
-                </div>
-            </section>
-        </OperatorSiteReveal>
-    );
+function formatPrice(price: string | null, currency: string): string | null {
+    if (!price) return null;
+    const value = Number.parseFloat(price);
+    if (!Number.isFinite(value) || value <= 0) return null;
+    try {
+        return new Intl.NumberFormat('es-CL', { style: 'currency', currency: currency || 'CLP', maximumFractionDigits: 0 }).format(value);
+    } catch {
+        return `$${Math.round(value).toLocaleString('es-CL')}`;
+    }
 }
 
-function formatPublicCityRegion(city?: string | null, region?: string | null): string {
+function formatDuration(minutes: number): string {
+    if (minutes < 60) return `${minutes} min`;
+    const hours = Math.floor(minutes / 60);
+    const rest = minutes % 60;
+    return rest ? `${hours} h ${rest} min` : `${hours} h`;
+}
+
+function formatCityRegion(city?: string | null, region?: string | null): string {
     const cleanRegion = region && !/^[a-z]{2}-\d+$/i.test(region.trim()) ? region.trim() : null;
     return [city?.trim() || null, cleanRegion].filter(Boolean).join(', ');
 }
 
-function LocationSection({ profile, layout }: { profile: AgendaOperatorSiteProps['profile']; layout: OperatorSiteLayout }) {
-    const cityRegion = formatPublicCityRegion(profile.city, profile.region);
-    const showGeneralLocation = profile.locations.length === 0 && Boolean(cityRegion);
+function mapsSearchUrl(query: string): string {
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+}
+
+/* ── Modalidad ───────────────────────────────────────────────────────────── */
+
+type Modality = {
+    online: boolean;
+    inPerson: boolean;
+    /** «Online y presencial», «Atención online», «Atención presencial». */
+    label: string;
+    short: string;
+};
+
+function resolveModality(profile: Profile, services: OperatorSiteServiceItem[]): Modality | null {
+    const online = Boolean(profile.servesOnline) || services.some((service) => service.isOnline);
+    const inPerson = profile.servesPresential === true || services.some((service) => service.isPresential);
+    if (online && inPerson) return { online, inPerson, label: 'Online y presencial', short: 'Online y presencial' };
+    if (online) return { online, inPerson, label: 'Atención online', short: 'Online' };
+    if (inPerson) return { online, inPerson, label: 'Atención presencial', short: 'Presencial' };
+    return null;
+}
+
+/* ── Piezas pequeñas ─────────────────────────────────────────────────────── */
+
+function SectionHeading({
+    eyebrow,
+    title,
+    lead,
+    align = 'start',
+    action,
+}: {
+    eyebrow: string;
+    title: ReactNode;
+    lead?: ReactNode;
+    align?: 'start' | 'center';
+    action?: ReactNode;
+}) {
+    return (
+        <div className={`sp-heading${align === 'center' ? ' sp-heading--center' : ''}`}>
+            <div className="sp-heading__text">
+                <p className="sp-eyebrow">{eyebrow}</p>
+                <h2 className="sp-heading__title">{title}</h2>
+                {lead ? <p className="sp-heading__lead">{lead}</p> : null}
+            </div>
+            {action ? <div className="sp-heading__action">{action}</div> : null}
+        </div>
+    );
+}
+
+function Portrait({ profile, className = '', priority = false, sizes }: { profile: Profile; className?: string; priority?: boolean; sizes: string }) {
+    const avatarUrl = resolveAppMediaUrl(profile.avatarUrl);
+    const coverUrl = resolveAppMediaUrl(profile.coverUrl);
+    const src = avatarUrl || coverUrl;
+    const initials = profile.displayName
+        .split(/\s+/)
+        .filter((part) => /^[\p{L}]/u.test(part) && !/^(dr|dra|ps|sr|sra)\.?$/i.test(part))
+        .slice(0, 2)
+        .map((part) => part.charAt(0).toUpperCase())
+        .join('') || profile.displayName.charAt(0).toUpperCase();
 
     return (
-        <OperatorSiteReveal delayMs={80} variant={layout === 'studio' ? 'fade-right' : 'fade-up'}>
-            <section id="ubicacion" className="os-section os-section--location">
-                <div className="os-section__inner">
-                    <p className="os-section__label">Ubicación</p>
-                    <h2 className="os-section__title">Dónde atiendo</h2>
-                    <div className="flex flex-col gap-3">
-                        {showGeneralLocation ? (
-                            <div className="os-location-card">
-                                <span className="os-contact-card__icon">
-                                    <IconMapPin size={16} />
+        <div className={`sp-portrait ${className}`.trim()}>
+            {src ? (
+                <Image src={src} alt={profile.displayName} fill priority={priority} sizes={sizes} className="sp-portrait__img" />
+            ) : (
+                <span className="sp-portrait__initials" aria-hidden="true">{initials}</span>
+            )}
+        </div>
+    );
+}
+
+function ModalityChips({ online, inPerson, size = 'md' }: { online: boolean; inPerson: boolean; size?: 'sm' | 'md' }) {
+    return (
+        <span className={`sp-modality-chips sp-modality-chips--${size}`}>
+            {online ? (
+                <span className="sp-chip sp-chip--online">
+                    <IconDeviceLaptop size={size === 'sm' ? 13 : 15} aria-hidden /> Online
+                </span>
+            ) : null}
+            {inPerson ? (
+                <span className="sp-chip sp-chip--inperson">
+                    <IconMapPin size={size === 'sm' ? 13 : 15} aria-hidden /> Presencial
+                </span>
+            ) : null}
+        </span>
+    );
+}
+
+function Stars({ value }: { value: number }) {
+    return (
+        <span className="sp-stars" aria-label={`${value.toFixed(1)} de 5`}>
+            {[1, 2, 3, 4, 5].map((star) => (
+                <IconStarFilled key={star} size={14} className={star <= Math.round(value) ? 'sp-stars__on' : 'sp-stars__off'} aria-hidden />
+            ))}
+        </span>
+    );
+}
+
+/* ── Navegación ──────────────────────────────────────────────────────────── */
+
+type NavItem = { id: string; label: string };
+
+function ThemeToggle() {
+    const theme = useOperatorSiteTheme();
+    if (!theme) return null;
+    const dark = theme.color === 'dark';
+    return (
+        <button
+            type="button"
+            className="sp-icon-btn"
+            onClick={theme.onToggle}
+            aria-label={dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+        >
+            {dark ? <IconSun size={17} /> : <IconMoon size={17} />}
+        </button>
+    );
+}
+
+function SiteNav({
+    profile,
+    items,
+    scrolled,
+    onBook,
+}: {
+    profile: Profile;
+    items: NavItem[];
+    scrolled: boolean;
+    onBook: () => void;
+}) {
+    const [open, setOpen] = useState(false);
+
+    useEffect(() => {
+        if (!open) return;
+        const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false); };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [open]);
+
+    const go = (id: string) => {
+        setOpen(false);
+        scrollToSection(id);
+    };
+
+    return (
+        <header className={`sp-nav${scrolled ? ' sp-nav--scrolled' : ''}${open ? ' sp-nav--open' : ''}`}>
+            <div className="sp-nav__bar">
+                <button type="button" className="sp-nav__brand" onClick={() => go('inicio')}>
+                    <Portrait profile={profile} className="sp-nav__avatar" sizes="36px" />
+                    <span className="sp-nav__name">{profile.displayName}</span>
+                </button>
+                <nav className="sp-nav__links" aria-label="Secciones">
+                    {items.map((item) => (
+                        <button key={item.id} type="button" className="sp-nav__link" onClick={() => go(item.id)}>
+                            {item.label}
+                        </button>
+                    ))}
+                </nav>
+                <div className="sp-nav__actions">
+                    <ThemeToggle />
+                    <button type="button" className="sp-btn sp-btn--primary sp-btn--sm sp-nav__cta" onClick={onBook}>
+                        Reservar hora
+                    </button>
+                    <button
+                        type="button"
+                        className="sp-icon-btn sp-nav__menu"
+                        aria-label={open ? 'Cerrar menú' : 'Abrir menú'}
+                        aria-expanded={open}
+                        onClick={() => setOpen((value) => !value)}
+                    >
+                        {open ? <IconX size={18} /> : <IconMenu2 size={18} />}
+                    </button>
+                </div>
+            </div>
+            {open ? (
+                <div className="sp-nav__sheet">
+                    {items.map((item) => (
+                        <button key={item.id} type="button" className="sp-nav__sheet-link" onClick={() => go(item.id)}>
+                            {item.label}
+                            <IconArrowRight size={16} aria-hidden />
+                        </button>
+                    ))}
+                    <button type="button" className="sp-btn sp-btn--primary sp-btn--block" onClick={() => { setOpen(false); onBook(); }}>
+                        <IconCalendarEvent size={18} aria-hidden /> Reservar hora
+                    </button>
+                </div>
+            ) : null}
+        </header>
+    );
+}
+
+/* ── Portada ─────────────────────────────────────────────────────────────── */
+
+type HeroProps = {
+    layout: OperatorSiteLayout;
+    profile: Profile;
+    businessLabel: string;
+    headline: string | null;
+    subheadline: string | null;
+    modality: Modality | null;
+    locationLabel: string;
+    services: OperatorSiteServiceItem[];
+    whatsappHref: string | null;
+    onBook: () => void;
+    onServiceBook?: (serviceId: string) => void;
+};
+
+function HeroMeta({ profile, businessLabel, locationLabel }: Pick<HeroProps, 'profile' | 'businessLabel' | 'locationLabel'>) {
+    const items = [profile.profession || businessLabel, locationLabel].filter(Boolean);
+    return (
+        <p className="sp-hero__meta">
+            {items.map((item, index) => (
+                <Fragment key={item}>
+                    {index > 0 ? <span className="sp-hero__dot" aria-hidden>•</span> : null}
+                    <span>{item}</span>
+                </Fragment>
+            ))}
+        </p>
+    );
+}
+
+function HeroTrust({ profile, modality, services }: Pick<HeroProps, 'profile' | 'modality' | 'services'>) {
+    const summary = profile.reviewSummary;
+    return (
+        <ul className="sp-hero__trust">
+            {modality ? (
+                <li>
+                    {modality.online && !modality.inPerson ? <IconDeviceLaptop size={16} aria-hidden /> : <IconMapPin size={16} aria-hidden />}
+                    {modality.label}
+                </li>
+            ) : null}
+            {summary && summary.count > 0 ? (
+                <li>
+                    <IconStarFilled size={15} className="sp-stars__on" aria-hidden />
+                    {summary.averageStars.toFixed(1)} · {summary.count} {summary.count === 1 ? 'reseña' : 'reseñas'}
+                </li>
+            ) : null}
+            {services.length > 0 ? (
+                <li>
+                    <IconCheck size={16} aria-hidden />
+                    Reserva online
+                </li>
+            ) : null}
+        </ul>
+    );
+}
+
+function HeroActions({ whatsappHref, onBook, inverted = false }: { whatsappHref: string | null; onBook: () => void; inverted?: boolean }) {
+    return (
+        <div className="sp-hero__actions">
+            <button type="button" className={`sp-btn sp-btn--primary sp-btn--lg${inverted ? ' sp-btn--on-media' : ''}`} onClick={onBook}>
+                <IconCalendarEvent size={19} aria-hidden /> Reservar hora
+            </button>
+            {whatsappHref ? (
+                <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className={`sp-btn sp-btn--ghost sp-btn--lg${inverted ? ' sp-btn--ghost-media' : ''}`}>
+                    <IconBrandWhatsapp size={19} aria-hidden /> WhatsApp
+                </a>
+            ) : null}
+        </div>
+    );
+}
+
+function QuickBookCard({ services, modality, onServiceBook, onViewAll }: {
+    services: OperatorSiteServiceItem[];
+    modality: Modality | null;
+    onServiceBook?: (serviceId: string) => void;
+    onViewAll: () => void;
+}) {
+    const top = services.slice(0, 3);
+    if (top.length === 0) return null;
+    return (
+        <div className="sp-quickbook">
+            <div className="sp-quickbook__head">
+                <p className="sp-quickbook__title">Reserva en línea</p>
+                {modality ? <span className="sp-quickbook__badge">{modality.short}</span> : null}
+            </div>
+            <ul className="sp-quickbook__list">
+                {top.map((service) => {
+                    const price = formatPrice(service.price, service.currency);
+                    return (
+                        <li key={service.id}>
+                            <button type="button" className="sp-quickbook__item" onClick={() => onServiceBook?.(service.id)}>
+                                <span className="sp-quickbook__name">{service.name}</span>
+                                <span className="sp-quickbook__meta">
+                                    {formatDuration(service.durationMinutes)}{price ? ` · ${price}` : ''}
                                 </span>
-                                <div>
-                                    <p className="text-sm font-semibold text-(--fg)">Ciudad de atención</p>
-                                    <p className="text-sm text-(--fg-secondary)">{cityRegion}</p>
-                                </div>
-                            </div>
-                        ) : null}
-                        {profile.locations.map((loc) => {
-                            const locArea = formatPublicCityRegion(loc.city, loc.region);
-                            const mapUrl = loc.googleMapsUrl
-                                || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([loc.addressLine, loc.city, loc.region].filter(Boolean).join(', '))}`;
-                            return (
-                                <a
-                                    key={loc.id}
-                                    href={mapUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="os-location-card"
-                                >
-                                    <span className="os-contact-card__icon">
-                                        <IconMapPin size={16} />
-                                    </span>
-                                    <div className="min-w-0">
-                                        <p className="text-sm font-semibold text-(--fg)">{loc.name}</p>
-                                        <p className="text-sm text-(--fg-secondary)">{loc.addressLine}</p>
-                                        {locArea ? (
-                                            <p className="text-xs text-(--fg-muted)">{locArea}</p>
-                                        ) : null}
-                                    </div>
-                                </a>
-                            );
-                        })}
+                                <IconArrowRight size={16} className="sp-quickbook__arrow" aria-hidden />
+                            </button>
+                        </li>
+                    );
+                })}
+            </ul>
+            {services.length > top.length ? (
+                <button type="button" className="sp-quickbook__all" onClick={onViewAll}>
+                    Ver los {services.length} servicios <IconArrowRight size={15} aria-hidden />
+                </button>
+            ) : null}
+        </div>
+    );
+}
+
+function Hero(props: HeroProps) {
+    const { layout, profile, businessLabel, headline, subheadline, modality, locationLabel, services, whatsappHref, onBook, onServiceBook } = props;
+    const coverUrl = resolveAppMediaUrl(profile.coverUrl);
+
+    if (layout === 'portfolio') {
+        return (
+            <section id="inicio" className="sp-hero sp-hero--portfolio">
+                <div className="sp-hero__media" aria-hidden>
+                    {coverUrl ? (
+                        <Image src={coverUrl} alt="" fill priority sizes="100vw" className="sp-hero__cover" />
+                    ) : (
+                        <div className="sp-hero__mesh" />
+                    )}
+                    <div className="sp-hero__scrim" />
+                </div>
+                <div className="sp-container sp-hero__portfolio-inner">
+                    <div className="sp-hero__portfolio-top">
+                        <Portrait profile={profile} className="sp-hero__badge-portrait" sizes="72px" priority />
+                        <HeroMeta profile={profile} businessLabel={businessLabel} locationLabel={locationLabel} />
+                    </div>
+                    <h1 className="sp-hero__title sp-hero__title--display">{profile.displayName}</h1>
+                    {headline ? <p className="sp-hero__headline">{headline}</p> : null}
+                    <div className="sp-hero__portfolio-bottom">
+                        {subheadline ? <p className="sp-hero__sub">{subheadline}</p> : <span />}
+                        <HeroActions whatsappHref={whatsappHref} onBook={onBook} inverted />
+                    </div>
+                    {modality ? (
+                        <div className="sp-hero__portfolio-modality">
+                            <ModalityChips online={modality.online} inPerson={modality.inPerson} />
+                        </div>
+                    ) : null}
+                </div>
+            </section>
+        );
+    }
+
+    if (layout === 'studio') {
+        return (
+            <section id="inicio" className="sp-hero sp-hero--studio">
+                <div className="sp-container sp-hero__studio-inner">
+                    <Portrait profile={profile} className="sp-hero__studio-avatar" sizes="96px" priority />
+                    <HeroMeta profile={profile} businessLabel={businessLabel} locationLabel={locationLabel} />
+                    <h1 className="sp-hero__title">{profile.displayName}</h1>
+                    {headline ? <p className="sp-hero__headline">{headline}</p> : null}
+                    {subheadline ? <p className="sp-hero__sub">{subheadline}</p> : null}
+                    <HeroActions whatsappHref={whatsappHref} onBook={onBook} />
+                    <HeroTrust profile={profile} modality={modality} services={services} />
+                </div>
+                <div className="sp-container">
+                    <div className="sp-hero__panorama">
+                        {coverUrl ? (
+                            <Image src={coverUrl} alt="" fill sizes="(max-width: 1200px) 100vw, 1200px" className="sp-hero__cover" />
+                        ) : (
+                            <div className="sp-hero__mesh" aria-hidden />
+                        )}
                     </div>
                 </div>
             </section>
+        );
+    }
+
+    // «Agenda»: portada dividida con retrato y reserva rápida.
+    return (
+        <section id="inicio" className="sp-hero sp-hero--booking">
+            <div className="sp-hero__glow" aria-hidden />
+            <div className="sp-container sp-hero__split">
+                <div className="sp-hero__copy">
+                    <HeroMeta profile={profile} businessLabel={businessLabel} locationLabel={locationLabel} />
+                    <h1 className="sp-hero__title">{profile.displayName}</h1>
+                    {headline ? <p className="sp-hero__headline">{headline}</p> : null}
+                    {subheadline ? <p className="sp-hero__sub">{subheadline}</p> : null}
+                    <HeroActions whatsappHref={whatsappHref} onBook={onBook} />
+                    <HeroTrust profile={profile} modality={modality} services={services} />
+                </div>
+                <div className="sp-hero__visual">
+                    <Portrait profile={profile} className="sp-hero__portrait" sizes="(max-width: 960px) 80vw, 420px" priority />
+                    <QuickBookCard
+                        services={services}
+                        modality={modality}
+                        onServiceBook={onServiceBook}
+                        onViewAll={() => scrollToSection(SERVICES_ID)}
+                    />
+                </div>
+            </div>
+        </section>
+    );
+}
+
+/* ── Secciones ───────────────────────────────────────────────────────────── */
+
+function ModalitySection({ modality, profile, locationLabel }: { modality: Modality; profile: Profile; locationLabel: string }) {
+    const firstLocation = profile.locations[0];
+    const placeLine = firstLocation
+        ? [firstLocation.addressLine, formatCityRegion(firstLocation.city, firstLocation.region)].filter(Boolean).join(', ')
+        : locationLabel;
+    const title = modality.online && modality.inPerson
+        ? <>Online o presencial, <em>como te acomode</em></>
+        : modality.online
+            ? <>Atención online, <em>desde donde estés</em></>
+            : <>Atención presencial, <em>cara a cara</em></>;
+
+    return (
+        <section id="modalidad" className="sp-section sp-section--tight">
+            <div className="sp-container">
+                <OperatorSiteReveal>
+                    <SectionHeading eyebrow="Cómo atiendo" title={title} />
+                </OperatorSiteReveal>
+                <div className={`sp-modality-grid${modality.online && modality.inPerson ? '' : ' sp-modality-grid--single'}`}>
+                    {modality.online ? (
+                        <OperatorSiteReveal staggerIndex={0}>
+                            <article className="sp-modality-card">
+                                <span className="sp-modality-card__icon"><IconDeviceLaptop size={22} aria-hidden /></span>
+                                <div>
+                                    <h3 className="sp-modality-card__title">Online</h3>
+                                    <p className="sp-modality-card__text">
+                                        Sesiones por videollamada desde tu casa u oficina. Recibes el enlace al confirmar tu hora.
+                                    </p>
+                                </div>
+                            </article>
+                        </OperatorSiteReveal>
+                    ) : null}
+                    {modality.inPerson ? (
+                        <OperatorSiteReveal staggerIndex={1}>
+                            <article className="sp-modality-card">
+                                <span className="sp-modality-card__icon"><IconMapPin size={22} aria-hidden /></span>
+                                <div>
+                                    <h3 className="sp-modality-card__title">Presencial</h3>
+                                    <p className="sp-modality-card__text">
+                                        Sesiones en consulta, cara a cara.
+                                        {placeLine ? <><br /><strong>{placeLine}</strong></> : null}
+                                        {profile.locations.length > 1 ? ` Y ${profile.locations.length - 1} ${profile.locations.length - 1 === 1 ? 'sede más' : 'sedes más'}.` : ''}
+                                    </p>
+                                    {placeLine ? (
+                                        <a
+                                            href={firstLocation?.googleMapsUrl || mapsSearchUrl(placeLine)}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="sp-link"
+                                        >
+                                            Cómo llegar <IconArrowUpRight size={15} aria-hidden />
+                                        </a>
+                                    ) : null}
+                                </div>
+                            </article>
+                        </OperatorSiteReveal>
+                    ) : null}
+                </div>
+            </div>
+        </section>
+    );
+}
+
+function AboutSection({ profile, title, text }: { profile: Profile; title?: string; text: string }) {
+    const paragraphs = text.split(/\n{2,}|\r\n\r\n/).map((part) => part.trim()).filter(Boolean);
+    return (
+        <section id="sobre-mi" className="sp-section">
+            <div className="sp-container sp-about">
+                <OperatorSiteReveal variant="fade-right" className="sp-about__visual">
+                    <Portrait profile={profile} className="sp-about__portrait" sizes="(max-width: 960px) 90vw, 440px" />
+                </OperatorSiteReveal>
+                <OperatorSiteReveal className="sp-about__copy">
+                    <p className="sp-eyebrow">Sobre mí</p>
+                    <h2 className="sp-heading__title">{title || <>Un espacio pensado <em>para ti</em></>}</h2>
+                    <div className="sp-about__text">
+                        {paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
+                    </div>
+                </OperatorSiteReveal>
+            </div>
+        </section>
+    );
+}
+
+function HighlightsSection({ title, items }: { title?: string; items: Array<{ title: string; description: string }> }) {
+    return (
+        <section className="sp-section sp-section--tinted">
+            <div className="sp-container">
+                <OperatorSiteReveal>
+                    <SectionHeading eyebrow="Lo que puedes esperar" title={title || <>Una atención <em>a tu medida</em></>} />
+                </OperatorSiteReveal>
+                <div className="sp-highlights">
+                    {items.map((item, index) => (
+                        <OperatorSiteReveal key={`${item.title}-${index}`} staggerIndex={index}>
+                            <article className="sp-highlight">
+                                <span className="sp-highlight__num">{String(index + 1).padStart(2, '0')}</span>
+                                <h3 className="sp-highlight__title">{item.title}</h3>
+                                <p className="sp-highlight__text">{item.description}</p>
+                            </article>
+                        </OperatorSiteReveal>
+                    ))}
+                </div>
+            </div>
+        </section>
+    );
+}
+
+function ServiceCard({ service, onBook, index }: { service: OperatorSiteServiceItem; onBook?: (id: string) => void; index: number }) {
+    const price = formatPrice(service.price, service.currency);
+    const imageUrl = resolveAppMediaUrl(service.imageUrl ?? null);
+    return (
+        <OperatorSiteReveal staggerIndex={index % 3}>
+            <article className={`sp-service${imageUrl ? ' sp-service--media' : ''}`}>
+                {imageUrl ? (
+                    <div className="sp-service__media">
+                        <Image src={imageUrl} alt="" fill sizes="(max-width: 720px) 100vw, 380px" className="sp-service__img" />
+                    </div>
+                ) : null}
+                <div className="sp-service__body">
+                    <div className="sp-service__top">
+                        <ModalityChips online={service.isOnline} inPerson={service.isPresential} size="sm" />
+                        <span className="sp-service__duration"><IconClock size={14} aria-hidden /> {formatDuration(service.durationMinutes)}</span>
+                    </div>
+                    <h3 className="sp-service__name">{service.name}</h3>
+                    {service.description ? <p className="sp-service__desc">{service.description}</p> : null}
+                    <div className="sp-service__foot">
+                        <span className="sp-service__price">{price ?? 'Consultar valor'}</span>
+                        {onBook ? (
+                            <button type="button" className="sp-btn sp-btn--primary sp-btn--sm" onClick={() => onBook(service.id)}>
+                                Reservar <IconArrowRight size={16} aria-hidden />
+                            </button>
+                        ) : null}
+                    </div>
+                </div>
+            </article>
         </OperatorSiteReveal>
+    );
+}
+
+function OffersBlock({ catalog }: { catalog: OperatorSiteCatalog }) {
+    if (catalog.packs.length === 0 && catalog.promotions.length === 0) return null;
+    return (
+        <div className="sp-offers">
+            {catalog.packs.map((pack) => {
+                const price = formatPrice(pack.price, pack.currency);
+                return (
+                    <article key={pack.id} className="sp-offer">
+                        <span className="sp-offer__tag">Pack · {pack.sessionsCount} sesiones</span>
+                        <h3 className="sp-offer__title">{pack.name}</h3>
+                        {pack.description ? <p className="sp-offer__text">{pack.description}</p> : null}
+                        <p className="sp-offer__price">
+                            {price}
+                            {pack.validityDays ? <span> · válido {pack.validityDays} días</span> : null}
+                        </p>
+                    </article>
+                );
+            })}
+            {catalog.promotions.map((promo) => (
+                <article key={promo.id} className="sp-offer sp-offer--promo">
+                    <span className="sp-offer__tag">
+                        {promo.discountType === 'percent' ? `${Number(promo.discountValue)}% de descuento` : `${formatPrice(promo.discountValue, 'CLP') ?? ''} de descuento`}
+                    </span>
+                    <h3 className="sp-offer__title">{promo.label}</h3>
+                    {promo.description ? <p className="sp-offer__text">{promo.description}</p> : null}
+                    {promo.code ? <p className="sp-offer__code">Código <strong>{promo.code}</strong></p> : null}
+                </article>
+            ))}
+        </div>
+    );
+}
+
+function ServicesSection({
+    catalog,
+    copy,
+    onServiceBook,
+    booking,
+}: {
+    catalog: OperatorSiteCatalog;
+    copy: { label: string; title: string; lead: string };
+    onServiceBook?: (serviceId: string) => void;
+    booking: ReactNode;
+}) {
+    return (
+        <section id={SERVICES_ID} className="sp-section">
+            <div className="sp-container">
+                <OperatorSiteReveal>
+                    <SectionHeading eyebrow={copy.label} title={copy.title} lead={copy.lead} />
+                </OperatorSiteReveal>
+                {catalog.services.length > 0 ? (
+                    <div className="sp-services">
+                        {catalog.services.map((service, index) => (
+                            <ServiceCard key={service.id} service={service} onBook={onServiceBook} index={index} />
+                        ))}
+                    </div>
+                ) : null}
+                <OffersBlock catalog={catalog} />
+                {/* El flujo de reserva vive aquí: muestra su modal al elegir un servicio (o la muestra en vistas previas). */}
+                <div className="sp-booking-host">{booking}</div>
+            </div>
+        </section>
+    );
+}
+
+function ProcessSection({ modality, requiresAdvancePayment }: { modality: Modality | null; requiresAdvancePayment: boolean }) {
+    const steps = [
+        { title: 'Elige tu servicio', text: 'Revisa duración, valor y modalidad de cada atención.' },
+        { title: 'Escoge día y hora', text: 'Ves solo las horas realmente disponibles, en tiempo real.' },
+        {
+            title: requiresAdvancePayment ? 'Confirma y paga' : 'Recibe tu confirmación',
+            text: modality?.online && !modality.inPerson
+                ? 'Te llega la confirmación por correo con el enlace de la videollamada.'
+                : 'Te llega la confirmación por correo, con un enlace para cambiar la hora si lo necesitas.',
+        },
+    ];
+    return (
+        <section className="sp-section sp-section--tight">
+            <div className="sp-container">
+                <OperatorSiteReveal>
+                    <SectionHeading eyebrow="Reserva en línea" title={<>Agendar toma <em>menos de un minuto</em></>} align="center" />
+                </OperatorSiteReveal>
+                <ol className="sp-steps">
+                    {steps.map((step, index) => (
+                        <OperatorSiteReveal key={step.title} staggerIndex={index}>
+                            <li className="sp-step">
+                                <span className="sp-step__num">{index + 1}</span>
+                                <h3 className="sp-step__title">{step.title}</h3>
+                                <p className="sp-step__text">{step.text}</p>
+                            </li>
+                        </OperatorSiteReveal>
+                    ))}
+                </ol>
+            </div>
+        </section>
+    );
+}
+
+function ReviewsSection({ profile }: { profile: Profile }) {
+    const reviews = (profile.reviews ?? []).filter((review) => review.comment);
+    const summary = profile.reviewSummary;
+    if (!summary || reviews.length === 0) return null;
+    return (
+        <section id="resenas" className="sp-section sp-section--tinted">
+            <div className="sp-container">
+                <OperatorSiteReveal>
+                    <SectionHeading
+                        eyebrow="Reseñas verificadas"
+                        title={<>Lo que dicen <em>quienes ya vinieron</em></>}
+                        action={(
+                            <div className="sp-rating">
+                                <span className="sp-rating__value">{summary.averageStars.toFixed(1)}</span>
+                                <span className="sp-rating__meta">
+                                    <Stars value={summary.averageStars} />
+                                    {summary.count} {summary.count === 1 ? 'reseña' : 'reseñas'}
+                                </span>
+                            </div>
+                        )}
+                    />
+                </OperatorSiteReveal>
+                <div className="sp-reviews">
+                    {reviews.slice(0, 6).map((review, index) => (
+                        <OperatorSiteReveal key={review.id} staggerIndex={index % 3}>
+                            <figure className="sp-review">
+                                <Stars value={review.stars} />
+                                <blockquote className="sp-review__quote">“{review.comment}”</blockquote>
+                                <figcaption className="sp-review__author">
+                                    {review.authorLabel}
+                                    <span>Cita verificada</span>
+                                </figcaption>
+                            </figure>
+                        </OperatorSiteReveal>
+                    ))}
+                </div>
+            </div>
+        </section>
+    );
+}
+
+function ScheduleCard({ schedule }: { schedule: OperatorSiteSchedule }) {
+    const today = new Date().getDay();
+    // Lunes primero.
+    const days = [...schedule.days].sort((a, b) => ((a.dayOfWeek + 6) % 7) - ((b.dayOfWeek + 6) % 7));
+    return (
+        <article className="sp-card sp-schedule">
+            <h3 className="sp-card__title"><IconClock size={18} aria-hidden /> Horarios</h3>
+            {schedule.alwaysOpen ? (
+                <p className="sp-card__text">Reservas disponibles todos los días, a cualquier hora.</p>
+            ) : (
+                <ul className="sp-schedule__list">
+                    {days.map((day) => (
+                        <li key={day.dayOfWeek} className={`sp-schedule__row${day.dayOfWeek === today ? ' sp-schedule__row--today' : ''}${day.isActive ? '' : ' sp-schedule__row--off'}`}>
+                            <span>{day.dayLabel}{day.dayOfWeek === today ? <em> · hoy</em> : null}</span>
+                            <span>
+                                {day.isActive
+                                    ? day.breakStart && day.breakEnd
+                                        ? `${day.startTime}–${day.breakStart} · ${day.breakEnd}–${day.endTime}`
+                                        : `${day.startTime} – ${day.endTime}`
+                                    : 'Cerrado'}
+                            </span>
+                        </li>
+                    ))}
+                </ul>
+            )}
+            {schedule.scheduleNote ? <p className="sp-card__note">{schedule.scheduleNote}</p> : null}
+        </article>
+    );
+}
+
+function LocationCard({ profile, locationLabel }: { profile: Profile; locationLabel: string }) {
+    const locations = profile.locations;
+    const first = locations[0];
+    const mapQuery = first
+        ? [first.addressLine, first.city, first.region].filter(Boolean).join(', ')
+        : locationLabel;
+    if (!mapQuery) return null;
+    return (
+        <article className="sp-card sp-location">
+            <div className="sp-location__map">
+                <iframe
+                    title={`Mapa: ${mapQuery}`}
+                    src={`https://www.google.com/maps?q=${encodeURIComponent(mapQuery)}&output=embed`}
+                    loading="lazy"
+                    referrerPolicy="no-referrer-when-downgrade"
+                />
+            </div>
+            <div className="sp-location__body">
+                <h3 className="sp-card__title"><IconMapPin size={18} aria-hidden /> Dónde atiendo</h3>
+                {locations.length > 0 ? (
+                    <ul className="sp-location__list">
+                        {locations.map((loc) => {
+                            const area = formatCityRegion(loc.city, loc.region);
+                            const query = [loc.addressLine, loc.city, loc.region].filter(Boolean).join(', ');
+                            return (
+                                <li key={loc.id}>
+                                    <div>
+                                        <p className="sp-location__name">{loc.name}</p>
+                                        <p className="sp-card__text">{[loc.addressLine, area].filter(Boolean).join(', ')}</p>
+                                        {loc.notes ? <p className="sp-card__note">{loc.notes}</p> : null}
+                                    </div>
+                                    <a href={loc.googleMapsUrl || mapsSearchUrl(query)} target="_blank" rel="noopener noreferrer" className="sp-link">
+                                        Cómo llegar <IconArrowUpRight size={15} aria-hidden />
+                                    </a>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                ) : (
+                    <p className="sp-card__text">{locationLabel}</p>
+                )}
+            </div>
+        </article>
+    );
+}
+
+function PaymentsCard({ pm }: { pm: Profile['paymentMethods'] }) {
+    const methods = [
+        (pm.mpConnected || pm.acceptsMp) ? { icon: <IconCreditCard size={16} aria-hidden />, label: 'Tarjeta con Mercado Pago' } : null,
+        (pm.acceptsTransfer || pm.bankTransferData) ? { icon: <IconBuildingBank size={16} aria-hidden />, label: 'Transferencia' } : null,
+        pm.paymentLinkUrl ? { icon: <IconLink size={16} aria-hidden />, label: 'Link de pago' } : null,
+    ].filter(Boolean) as Array<{ icon: ReactNode; label: string }>;
+    if (methods.length === 0) return null;
+    return (
+        <article className="sp-card">
+            <h3 className="sp-card__title"><IconCreditCard size={18} aria-hidden /> Medios de pago</h3>
+            <ul className="sp-pay-list">
+                {methods.map((method) => <li key={method.label}>{method.icon}{method.label}</li>)}
+            </ul>
+            {pm.requiresAdvancePayment ? <p className="sp-card__note">Se solicita pago anticipado al reservar.</p> : null}
+        </article>
+    );
+}
+
+function VisitSection({
+    schedule,
+    showLocation,
+    profile,
+    locationLabel,
+    showPayments,
+}: {
+    schedule: OperatorSiteSchedule | null;
+    showLocation: boolean;
+    profile: Profile;
+    locationLabel: string;
+    showPayments: boolean;
+}) {
+    const hasSchedule = Boolean(schedule && (schedule.alwaysOpen || schedule.days.some((day) => day.isActive)));
+    if (!hasSchedule && !showLocation && !showPayments) return null;
+    return (
+        <section id="horarios" className="sp-section">
+            <div className="sp-container">
+                <OperatorSiteReveal>
+                    <SectionHeading
+                        eyebrow={showLocation ? 'Horarios y ubicación' : 'Horarios'}
+                        title={showLocation ? <>Cuándo y <em>dónde</em></> : <>Cuándo <em>atiendo</em></>}
+                    />
+                </OperatorSiteReveal>
+                <div className={`sp-visit${showLocation ? '' : ' sp-visit--no-map'}`}>
+                    {showLocation ? (
+                        <OperatorSiteReveal className="sp-visit__map" variant="fade-right">
+                            <LocationCard profile={profile} locationLabel={locationLabel} />
+                        </OperatorSiteReveal>
+                    ) : null}
+                    <div className="sp-visit__side">
+                        {hasSchedule && schedule ? <OperatorSiteReveal><ScheduleCard schedule={schedule} /></OperatorSiteReveal> : null}
+                        {showPayments ? <OperatorSiteReveal staggerIndex={1}><PaymentsCard pm={profile.paymentMethods} /></OperatorSiteReveal> : null}
+                    </div>
+                </div>
+            </div>
+        </section>
+    );
+}
+
+function FaqSection({ items }: { items: Array<{ q: string; a: string }> }) {
+    if (items.length === 0) return null;
+    return (
+        <section id="preguntas" className="sp-section sp-section--tight">
+            <div className="sp-container sp-faq">
+                <OperatorSiteReveal>
+                    <SectionHeading eyebrow="Preguntas frecuentes" title={<>Antes de <em>reservar</em></>} />
+                </OperatorSiteReveal>
+                <div className="sp-faq__list">
+                    {items.map((item, index) => (
+                        <OperatorSiteReveal key={item.q} staggerIndex={index}>
+                            <details className="sp-faq__item">
+                                <summary>
+                                    {item.q}
+                                    <IconChevronDown size={18} aria-hidden />
+                                </summary>
+                                <p>{item.a}</p>
+                            </details>
+                        </OperatorSiteReveal>
+                    ))}
+                </div>
+            </div>
+        </section>
     );
 }
 
@@ -198,413 +932,147 @@ function ContactSection({
     profile,
     socialLinks,
     whatsappHref,
-    layout,
 }: {
-    profile: AgendaOperatorSiteProps['profile'];
+    profile: Profile;
     socialLinks: OperatorSiteSocialLink[];
     whatsappHref: string | null;
-    layout: OperatorSiteLayout;
 }) {
+    const channels = [
+        whatsappHref ? { href: whatsappHref, icon: <IconBrandWhatsapp size={20} aria-hidden />, label: 'WhatsApp', value: 'Escríbeme directo', external: true, accent: true } : null,
+        profile.publicPhone ? { href: `tel:${profile.publicPhone}`, icon: <IconPhone size={20} aria-hidden />, label: 'Teléfono', value: profile.publicPhone, external: false } : null,
+        profile.publicEmail ? { href: `mailto:${profile.publicEmail}`, icon: <IconMail size={20} aria-hidden />, label: 'Correo', value: profile.publicEmail, external: false } : null,
+        profile.websiteUrl ? { href: profile.websiteUrl, icon: <IconWorld size={20} aria-hidden />, label: 'Sitio web', value: profile.websiteUrl.replace(/^https?:\/\//, '').replace(/\/$/, ''), external: true } : null,
+    ].filter(Boolean) as Array<{ href: string; icon: ReactNode; label: string; value: string; external: boolean; accent?: boolean }>;
+
+    if (channels.length === 0 && socialLinks.length === 0) return null;
     return (
-        <OperatorSiteReveal delayMs={120} variant={layout === 'portfolio' ? 'scale-in' : 'fade-up'}>
-            <section id="contacto" className="os-section os-section--contact">
-                <div className="os-section__inner">
-                    <p className="os-section__label">Contacto</p>
-                    <h2 className="os-section__title">Hablemos</h2>
-                    <p className="os-section__lead">Escríbeme por el canal que prefieras.</p>
-                    <div className="os-grid-2">
-                        {profile.publicPhone ? (
-                            <a href={`tel:${profile.publicPhone}`} className="os-contact-card">
-                                <span className="os-contact-card__icon"><IconPhone size={16} /></span>
-                                <span className="text-sm font-medium text-(--fg)">Teléfono</span>
-                            </a>
-                        ) : null}
-                        {whatsappHref ? (
-                            <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className="os-contact-card">
-                                <span className="os-contact-card__icon" style={{ background: '#25D36615', color: '#25D366' }}>
-                                    <IconBrandWhatsapp size={16} />
+        <section id="contacto" className="sp-section sp-section--tight">
+            <div className="sp-container">
+                <OperatorSiteReveal>
+                    <SectionHeading eyebrow="Contacto" title={<>¿Tienes dudas? <em>Conversemos</em></>} />
+                </OperatorSiteReveal>
+                <div className="sp-contact">
+                    {channels.map((channel, index) => (
+                        <OperatorSiteReveal key={channel.label} staggerIndex={index}>
+                            <a
+                                href={channel.href}
+                                className={`sp-contact__item${channel.accent ? ' sp-contact__item--accent' : ''}`}
+                                {...(channel.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                            >
+                                <span className="sp-contact__icon">{channel.icon}</span>
+                                <span className="sp-contact__text">
+                                    <span className="sp-contact__label">{channel.label}</span>
+                                    <span className="sp-contact__value">{channel.value}</span>
                                 </span>
-                                <span className="text-sm font-medium text-(--fg)">WhatsApp</span>
+                                <IconArrowUpRight size={18} className="sp-contact__arrow" aria-hidden />
                             </a>
-                        ) : null}
-                        {profile.publicEmail ? (
-                            <a href={`mailto:${profile.publicEmail}`} className="os-contact-card">
-                                <span className="os-contact-card__icon"><IconMail size={16} /></span>
-                                <span className="text-sm font-medium text-(--fg)">Email</span>
-                            </a>
-                        ) : null}
-                        {profile.websiteUrl ? (
-                            <a href={profile.websiteUrl} target="_blank" rel="noopener noreferrer" className="os-contact-card">
-                                <span className="os-contact-card__icon"><IconWorld size={16} /></span>
-                                <span className="text-sm font-medium text-(--fg)">Sitio web</span>
-                            </a>
-                        ) : null}
-                    </div>
-                    {socialLinks.length > 0 ? (
-                        <div className="os-social-row">
-                            {socialLinks.map((link) => (
-                                <a
-                                    key={link.label}
-                                    href={link.href}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="os-social-chip"
-                                    title={link.label}
-                                    aria-label={link.label}
-                                >
-                                    {socialIcon(link.kind)}
-                                </a>
-                            ))}
-                        </div>
-                    ) : null}
+                        </OperatorSiteReveal>
+                    ))}
                 </div>
-            </section>
-        </OperatorSiteReveal>
+                {socialLinks.length > 0 ? (
+                    <div className="sp-socials">
+                        {socialLinks.map((link) => (
+                            <a key={link.label} href={link.href} target="_blank" rel="noopener noreferrer" className="sp-social" aria-label={link.label} title={link.label}>
+                                {socialIcon(link.kind)}
+                            </a>
+                        ))}
+                    </div>
+                ) : null}
+            </div>
+        </section>
     );
 }
 
-function HeroIntro({
-    profile,
-    typeLabel,
-    businessLabel,
-    modalityBadges,
-    signals,
-    whatsappHref,
-    hasContact,
-    layout,
-}: {
-    profile: AgendaOperatorSiteProps['profile'];
-    typeLabel: string;
-    businessLabel: string;
-    modalityBadges: string[];
-    signals: HeroSignal[];
-    whatsappHref: string | null;
-    hasContact: boolean;
-    layout: OperatorSiteLayout;
-}) {
-    const avatarUrl = resolveAppMediaUrl(profile.avatarUrl);
-    const initials = profile.displayName?.charAt(0).toUpperCase() ?? '?';
-    const compact = layout === 'studio';
-
+function FinalCta({ profile, modality, onBook }: { profile: Profile; modality: Modality | null; onBook: () => void }) {
     return (
-        <div className="os-hero__intro">
-            <div className={`os-hero__grid${compact ? ' os-hero__grid--compact' : ''}`}>
-                <div className="os-hero__avatar">
-                    {avatarUrl ? (
-                        <Image src={avatarUrl} alt={profile.displayName} width={120} height={120} className="h-full w-full object-cover" />
-                    ) : (
-                        initials
-                    )}
+        <section className="sp-section sp-section--tight">
+            <div className="sp-container">
+                <OperatorSiteReveal variant="scale-in">
+                    <div className="sp-cta">
+                        <div className="sp-cta__glow" aria-hidden />
+                        <p className="sp-eyebrow sp-eyebrow--on-accent">{modality ? modality.label : 'Reserva en línea'}</p>
+                        <h2 className="sp-cta__title">¿Agendamos <em>tu hora</em>?</h2>
+                        <p className="sp-cta__text">Elige el servicio y el horario que te acomoden. La reserva con {profile.displayName} toma menos de un minuto.</p>
+                        <button type="button" className="sp-btn sp-btn--invert sp-btn--lg" onClick={onBook}>
+                            <IconCalendarEvent size={19} aria-hidden /> Reservar hora
+                        </button>
+                    </div>
+                </OperatorSiteReveal>
+            </div>
+        </section>
+    );
+}
+
+function SiteFooter({
+    profile,
+    items,
+    socialLinks,
+    brandName,
+    brandHref,
+}: {
+    profile: Profile;
+    items: NavItem[];
+    socialLinks: OperatorSiteSocialLink[];
+    brandName: string;
+    brandHref: string;
+}) {
+    return (
+        <footer className="sp-footer">
+            <div className="sp-container sp-footer__inner">
+                <div className="sp-footer__brand">
+                    <Portrait profile={profile} className="sp-footer__avatar" sizes="44px" />
+                    <div>
+                        <p className="sp-footer__name">{profile.displayName}</p>
+                        {profile.profession ? <p className="sp-footer__role">{profile.profession}</p> : null}
+                    </div>
                 </div>
-                <div>
-                    <div className="os-hero__eyebrow">
-                        <span className="os-hero__badge">{typeLabel}</span>
-                        {modalityBadges.map((badge) => (
-                            <span key={badge} className="os-hero__badge">{badge}</span>
+                <nav className="sp-footer__links" aria-label="Secciones">
+                    {items.map((item) => (
+                        <button key={item.id} type="button" onClick={() => scrollToSection(item.id)}>{item.label}</button>
+                    ))}
+                </nav>
+                {socialLinks.length > 0 ? (
+                    <div className="sp-socials sp-socials--footer">
+                        {socialLinks.map((link) => (
+                            <a key={link.label} href={link.href} target="_blank" rel="noopener noreferrer" className="sp-social" aria-label={link.label}>
+                                {socialIcon(link.kind)}
+                            </a>
                         ))}
                     </div>
-                    <h1 className="os-hero__title">{profile.displayName}</h1>
-                    {profile.landingPage?.heroHeadline || profile.headline ? (
-                        <p className="os-hero__headline">{profile.landingPage?.heroHeadline || profile.headline}</p>
-                    ) : profile.profession ? (
-                        <p className="os-hero__headline">{profile.profession}</p>
-                    ) : null}
-                    {profile.landingPage?.heroSubheadline ? (
-                        <p className="os-hero__description">{profile.landingPage.heroSubheadline}</p>
-                    ) : null}
-                    <p className="os-hero__subtitle">{businessLabel}</p>
-                    {signals.length > 0 ? (
-                        <div className="os-hero__signals" aria-label="Resumen del negocio">
-                            {signals.map((signal) => (
-                                <span key={`${signal.label}-${signal.value}`} className="os-hero__signal">
-                                    <strong>{signal.value}</strong>
-                                    <span>{signal.label}</span>
-                                </span>
-                            ))}
-                        </div>
-                    ) : null}
-                    {layout === 'booking' ? (
-                        <div className="os-hero__actions os-hero__actions--compact">
-                            {/* En celular el panel de reserva queda bajo el pliegue: la acción principal tiene que estar aquí. */}
-                            <button type="button" className="os-btn os-btn--primary" onClick={() => scrollToSection(BOOKING_SECTION_ID)}>
-                                <IconCalendarEvent size={18} />
-                                Reservar hora
-                            </button>
-                            {whatsappHref ? (
-                                <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className="os-btn os-btn--whatsapp">
-                                    <IconBrandWhatsapp size={18} />
-                                    WhatsApp
-                                </a>
-                            ) : null}
-                            {hasContact ? (
-                                <button type="button" className="os-btn os-btn--ghost" onClick={() => scrollToSection('contacto')}>
-                                    Contacto
-                                </button>
-                            ) : null}
-                        </div>
-                    ) : (
-                        <div className="os-hero__actions">
-                            <button type="button" className="os-btn os-btn--primary" onClick={() => scrollToSection(BOOKING_SECTION_ID)}>
-                                <IconCalendarEvent size={18} />
-                                Reservar hora
-                            </button>
-                            {whatsappHref ? (
-                                <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className="os-btn os-btn--whatsapp">
-                                    <IconBrandWhatsapp size={18} />
-                                    WhatsApp
-                                </a>
-                            ) : null}
-                            {hasContact ? (
-                                <button type="button" className="os-btn os-btn--ghost" onClick={() => scrollToSection('contacto')}>
-                                    Contacto
-                                </button>
-                            ) : null}
-                        </div>
-                    )}
-                </div>
+                ) : null}
+            </div>
+            <div className="sp-container sp-footer__legal">
+                <span>© {new Date().getFullYear()} {profile.displayName}</span>
+                <a href={brandHref} target="_blank" rel="noopener noreferrer">Reservas con <strong>{brandName}</strong></a>
+            </div>
+        </footer>
+    );
+}
+
+function MobileBookBar({ visible, onBook, whatsappHref, modality }: { visible: boolean; onBook: () => void; whatsappHref: string | null; modality: Modality | null }) {
+    return (
+        <div className={`sp-mobilebar${visible ? ' sp-mobilebar--visible' : ''}`} aria-hidden={!visible}>
+            <div className="sp-mobilebar__inner">
+                {whatsappHref ? (
+                    <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className="sp-icon-btn sp-mobilebar__wa" aria-label="WhatsApp" tabIndex={visible ? 0 : -1}>
+                        <IconBrandWhatsapp size={20} />
+                    </a>
+                ) : null}
+                <button type="button" className="sp-btn sp-btn--primary sp-btn--block" onClick={onBook} tabIndex={visible ? 0 : -1}>
+                    <IconCalendarEvent size={18} aria-hidden />
+                    Reservar hora
+                    {modality ? <span className="sp-mobilebar__hint">· {modality.short}</span> : null}
+                </button>
             </div>
         </div>
     );
 }
 
-function LandingHighlightsSection({
-    title,
-    items,
-}: {
-    title?: string;
-    items: NonNullable<AgendaOperatorSiteProps['profile']['landingPage']>['highlights'];
-}) {
-    if (!items.length) return null;
-    return (
-        <OperatorSiteReveal variant="fade-up">
-            <section className="os-section">
-                <div className="os-section__inner">
-                    <p className="os-section__label">Lo que puedes esperar</p>
-                    <h2 className="os-section__title">{title || 'Puntos clave de tu atención'}</h2>
-                    <div className="os-grid-2">
-                        {items.map((item, index) => (
-                            <article
-                                key={`${item.title}-${index}`}
-                                className="os-glass"
-                                style={{ padding: '1.25rem 1.35rem', borderTop: '2px solid var(--accent)' }}
-                            >
-                                <h3 style={{ margin: 0, color: 'var(--fg)', fontSize: '1.05rem', fontWeight: 700 }}>{item.title}</h3>
-                                <p style={{ margin: '0.55rem 0 0', color: 'var(--fg-secondary)', lineHeight: 1.65 }}>{item.description}</p>
-                            </article>
-                        ))}
-                    </div>
-                </div>
-            </section>
-        </OperatorSiteReveal>
-    );
-}
-
-function HeroSection({
-    profile,
-    typeLabel,
-    businessLabel,
-    modalityBadges,
-    signals,
-    whatsappHref,
-    hasContact,
-    layout,
-    catalog,
-    onServiceBook,
-}: {
-    profile: AgendaOperatorSiteProps['profile'];
-    typeLabel: string;
-    businessLabel: string;
-    modalityBadges: string[];
-    signals: HeroSignal[];
-    whatsappHref: string | null;
-    hasContact: boolean;
-    layout: OperatorSiteLayout;
-    catalog: OperatorSiteCatalog | null | undefined;
-    onServiceBook?: (serviceId: string) => void;
-}) {
-    const coverUrl = resolveAppMediaUrl(profile.coverUrl);
-    const heroClass = [
-        'os-hero',
-        layout === 'booking' ? 'os-hero--booking' : '',
-        layout === 'portfolio' ? 'os-hero--portfolio' : '',
-        layout === 'studio' ? 'os-hero--studio' : '',
-    ].filter(Boolean).join(' ');
-
-    if (layout === 'studio') {
-        return (
-            <section id="inicio" className={heroClass}>
-                {coverUrl ? (
-                    <div className="os-hero__studio-banner" aria-hidden>
-                        <Image
-                            src={coverUrl}
-                            alt=""
-                            fill
-                            priority
-                            className="os-hero__cover"
-                            sizes="(max-width: 960px) 100vw, 56rem"
-                        />
-                        <div className="os-hero__overlay os-hero__overlay--studio-banner" />
-                    </div>
-                ) : null}
-                <div className="os-hero__content os-hero__content--studio">
-                    <div className="os-hero__studio-bar">
-                        <HeroIntro
-                            profile={profile}
-                            typeLabel={typeLabel}
-                            businessLabel={businessLabel}
-                            modalityBadges={modalityBadges}
-                            signals={signals}
-                            whatsappHref={whatsappHref}
-                            hasContact={hasContact}
-                            layout={layout}
-                        />
-                    </div>
-                </div>
-            </section>
-        );
-    }
-
-    return (
-        <section id="inicio" className={heroClass}>
-            <div className="os-hero__media" aria-hidden>
-                {coverUrl ? (
-                    <Image
-                        src={coverUrl}
-                        alt=""
-                        fill
-                        priority
-                        className="os-hero__cover"
-                        sizes="100vw"
-                    />
-                ) : (
-                    <div className="os-hero__fallback" />
-                )}
-                <div className="os-hero__overlay" />
-            </div>
-
-            <div className="os-hero__content">
-                {layout === 'booking' ? (
-                    <div className="os-hero__booking-split">
-                        <HeroIntro
-                            profile={profile}
-                            typeLabel={typeLabel}
-                            businessLabel={businessLabel}
-                            modalityBadges={modalityBadges}
-                            signals={signals}
-                            whatsappHref={whatsappHref}
-                            hasContact={hasContact}
-                            layout={layout}
-                        />
-                        {catalog && onServiceBook ? (
-                            <OperatorSiteBookingHeroCard
-                                catalog={catalog}
-                                onBook={onServiceBook}
-                                onViewAll={() => scrollToSection(BOOKING_SECTION_ID)}
-                            />
-                        ) : null}
-                    </div>
-                ) : (
-                    <HeroIntro
-                        profile={profile}
-                        typeLabel={typeLabel}
-                        businessLabel={businessLabel}
-                        modalityBadges={modalityBadges}
-                        signals={signals}
-                        whatsappHref={whatsappHref}
-                        hasContact={hasContact}
-                        layout={layout}
-                    />
-                )}
-            </div>
-            {layout === 'portfolio' ? (
-                <div className="os-hero__scroll-hint">Scroll</div>
-            ) : null}
-        </section>
-    );
-}
-
-function ServicesSection({
-    layout,
-    industryGuide,
-    catalog,
-    hasServices,
-    hasOffers,
-    profile,
-    onServiceBook,
-    booking,
-    showInlineBooking,
-}: {
-    layout: OperatorSiteLayout;
-    industryGuide: OperatorSiteIndustryGuide;
-    catalog: NonNullable<AgendaOperatorSiteProps['catalog']>;
-    hasServices: boolean;
-    hasOffers: boolean;
-    profile: AgendaOperatorSiteProps['profile'];
-    onServiceBook?: (serviceId: string) => void;
-    booking: ReactNode | null;
-    showInlineBooking: boolean;
-}) {
-    const serviceVariant = layout === 'portfolio' ? 'carousel' : 'grid';
-    const copy = industryGuide.services;
-    const lead = layout === 'portfolio' && industryGuide.id === 'services'
-        ? 'Explora mis servicios y reserva la experiencia que buscas.'
-        : layout === 'studio' && industryGuide.id === 'services'
-            ? 'Servicios disponibles con reserva en línea.'
-            : copy.lead;
-
-    const revealVariant = layout === 'portfolio' ? 'fade-left' as const : 'fade-up' as const;
-
-    return (
-        <OperatorSiteReveal delayMs={40} variant={revealVariant}>
-            <section id={BOOKING_SECTION_ID} className={`os-section os-section--flush os-section--services os-section--services-${layout}`}>
-                <div className="os-section__inner os-section__inner--flush">
-                    <div className="os-section__header">
-                        <p className="os-section__label">{copy.label}</p>
-                        <h2 className="os-section__title">
-                            {layout === 'portfolio' && industryGuide.id === 'services' ? 'Mi trabajo' : copy.title}
-                        </h2>
-                        <p className="os-section__lead">{lead}</p>
-                    </div>
-
-                    {hasServices ? (
-                        <OperatorSiteServiceGrid
-                            services={catalog.services}
-                            imageFallbackUrl={profile.avatarUrl}
-                            onBook={onServiceBook}
-                            variant={serviceVariant}
-                        />
-                    ) : null}
-
-                    {hasOffers ? <OperatorSiteOffersBlock catalog={catalog} /> : null}
-
-                    {showInlineBooking ? (
-                        <div className="os-booking-panel">
-                            <h3 className="os-booking-panel__title">Reserva online</h3>
-                            <p className="os-booking-panel__lead">
-                                {hasServices
-                                    ? 'Toca Reservar en un servicio o continúa aquí con fecha y horario.'
-                                    : 'Elige fecha y horario. Confirmación inmediata según disponibilidad.'}
-                            </p>
-                            <div className="os-booking-shell">{booking}</div>
-                        </div>
-                    ) : (
-                        <div className="os-booking-cta-strip">
-                            <p>¿Listo para agendar?</p>
-                            <button type="button" className="os-btn os-btn--primary" onClick={() => scrollToSection('inicio')}>
-                                <IconCalendarEvent size={18} />
-                                Elegir servicio
-                            </button>
-                        </div>
-                    )}
-                </div>
-            </section>
-        </OperatorSiteReveal>
-    );
-}
+/* ── Sitio ───────────────────────────────────────────────────────────────── */
 
 export function AgendaOperatorSite({
     profile,
-    typeLabel,
+    typeLabel: _typeLabel,
     businessLabel,
     socialLinks,
     booking,
@@ -615,354 +1083,187 @@ export function AgendaOperatorSite({
     brandName = 'SimpleAgenda',
     brandHref = 'https://simpleagenda.app',
 }: AgendaOperatorSiteProps) {
-    const [navScrolled, setNavScrolled] = useState(false);
-
-    const landing = profile.landingPage;
-    const sections = landing?.sections;
-    const visibleSocialLinks = sections?.contact === false ? [] : socialLinks;
-    const whatsappHref = sections?.contact !== false && profile.publicWhatsapp
-        ? `https://wa.me/${profile.publicWhatsapp.replace(/\D/g, '')}`
-        : null;
-
-    const hasLocation = sections?.location !== false && Boolean(profile.city || profile.locations.length > 0);
-    const hasContact = sections?.contact !== false && Boolean(
-        profile.publicEmail || profile.publicPhone || whatsappHref || profile.websiteUrl || visibleSocialLinks.length > 0,
-    );
-    const landingBio = sections?.about === false ? null : landing?.aboutText || profile.bio;
-    const hasBio = Boolean(landingBio);
-    const highlights = sections?.highlights === false ? [] : landing?.highlights.filter((item) => item.title && item.description) ?? [];
-    const hasSchedule = Boolean(schedule && (schedule.alwaysOpen || schedule.days.some((day) => day.isActive)));
-    const hasServices = Boolean(catalog && catalog.services.length > 0);
-    const hasOffers = Boolean(
-        catalog && (catalog.packs.length > 0 || catalog.promotions.length > 0),
-    );
-    const hasPayments = Boolean(
-        profile.paymentMethods.mpConnected
-        || profile.paymentMethods.acceptsMp
-        || profile.paymentMethods.acceptsTransfer
-        || profile.paymentMethods.bankTransferData
-        || profile.paymentMethods.paymentLinkUrl,
-    );
-
-    const layout = normalizeOperatorSiteLayout(appearance?.layout ?? DEFAULT_OPERATOR_SITE_LAYOUT);
-    const industryGuide = resolveOperatorSiteIndustry(`${businessLabel} ${profile.profession ?? ''}`);
-    const industry = industryGuide.id;
-    const catalogFirst = industry === 'beauty' || industry === 'fitness' || industry === 'education' || industry === 'pets';
-    const colorMode = normalizeOperatorSiteColorMode(appearance?.colorMode ?? DEFAULT_OPERATOR_SITE_COLOR_MODE);
-    const isStudio = layout === 'studio';
-    const isPortfolio = layout === 'portfolio';
-    const isBooking = layout === 'booking';
-
-    const navItems = useMemo(() => ALL_NAV_ITEMS.filter((item) => {
-        if (item.id === 'sobre-mi') return hasBio;
-        if (item.id === 'horarios') return hasSchedule;
-        if (item.id === 'ubicacion') return hasLocation;
-        if (item.id === 'contacto') return hasContact;
-        if (item.id === 'pagos') return hasPayments;
-        return true;
-    }), [hasBio, hasSchedule, hasLocation, hasContact, hasPayments]);
-
-    const modalityBadges = useMemo(() => {
-        const items: string[] = [];
-        if (profile.servesOnline) items.push('Online');
-        if (profile.servesPresential) items.push('Presencial');
-        return items;
-    }, [profile.servesOnline, profile.servesPresential]);
-
-    const heroSignals = useMemo<HeroSignal[]>(() => {
-        const items: HeroSignal[] = [];
-        const serviceCount = catalog?.services.length ?? 0;
-        const offerCount = (catalog?.packs.length ?? 0) + (catalog?.promotions.length ?? 0);
-        const activeDays = schedule?.days.filter((day) => day.isActive).length ?? 0;
-
-        if (serviceCount > 0) {
-            items.push({
-                value: String(serviceCount),
-                label: serviceCount === 1 ? 'servicio' : 'servicios',
-            });
-        }
-
-        if (profile.city || profile.servesOnline || profile.servesPresential) {
-            items.push({
-                value: profile.city ?? (profile.servesOnline ? 'Online' : 'Presencial'),
-                label: profile.city ? 'zona' : 'atención',
-            });
-        }
-
-        // Un "0 días activos" espanta a quien quiere reservar: solo mostramos el dato si suma.
-        if (schedule && (schedule.alwaysOpen || activeDays > 0)) {
-            items.push({
-                value: schedule.alwaysOpen ? '24/7' : `${activeDays}`,
-                label: schedule.alwaysOpen ? 'disponible' : activeDays === 1 ? 'día activo' : 'días activos',
-            });
-        }
-
-        if (offerCount > 0) {
-            items.push({
-                value: String(offerCount),
-                label: offerCount === 1 ? 'beneficio' : 'beneficios',
-            });
-        }
-
-        return items.slice(0, 4);
-    }, [catalog, profile.city, profile.servesOnline, profile.servesPresential, schedule]);
-
-    const showInlineBooking = !isBooking;
-    const useScheduleSidebar = hasSchedule && isBooking;
-    const useContentLayout = !isStudio;
+    const [scrollY, setScrollY] = useState(0);
 
     useEffect(() => {
-        const onScroll = () => {
-            setNavScrolled(window.scrollY > 24);
-        };
+        const onScroll = () => setScrollY(window.scrollY);
         onScroll();
         window.addEventListener('scroll', onScroll, { passive: true });
         return () => window.removeEventListener('scroll', onScroll);
     }, []);
 
-    const servicesBlock = catalog ? (
-        <ServicesSection
-            layout={layout}
-            industryGuide={industryGuide}
-            catalog={catalog}
-            hasServices={hasServices}
-            hasOffers={hasOffers}
-            profile={profile}
-            onServiceBook={onServiceBook}
-            booking={showInlineBooking ? booking : null}
-            showInlineBooking={showInlineBooking}
-        />
-    ) : null;
+    const layout = normalizeOperatorSiteLayout(appearance?.layout ?? DEFAULT_OPERATOR_SITE_LAYOUT);
+    const colorMode = normalizeOperatorSiteColorMode(appearance?.colorMode ?? DEFAULT_OPERATOR_SITE_COLOR_MODE);
+    const industryGuide = resolveOperatorSiteIndustry(`${businessLabel} ${profile.profession ?? ''}`);
+    const catalogFirst = ['beauty', 'fitness', 'education', 'pets'].includes(industryGuide.id);
 
-    const marqueeItems = useMemo(() => {
-        if (!isPortfolio) return [];
-        const names = catalog?.services.map((service) => service.name).slice(0, 8) ?? [];
-        const extras = [
-            profile.displayName,
-            profile.city ?? null,
-            profile.servesOnline ? 'Online' : null,
-            profile.servesPresential ? 'Presencial' : null,
-            'Reserva en línea',
-        ].filter(Boolean) as string[];
-        return [...names, ...extras].filter((item, index, list) => list.indexOf(item) === index);
-    }, [isPortfolio, catalog, profile.displayName, profile.city, profile.servesOnline, profile.servesPresential]);
+    const landing = profile.landingPage;
+    const sections = landing?.sections;
+    const services = catalog?.services ?? [];
+    const visibleSocialLinks = sections?.contact === false ? [] : socialLinks;
+    const whatsappHref = sections?.contact !== false && profile.publicWhatsapp
+        ? `https://wa.me/${profile.publicWhatsapp.replace(/\D/g, '')}`
+        : null;
 
-    // 'teal' es el valor que guarda el editor cuando el profesional no elige color
-    // (es el default histórico de toda la plataforma). En SimpleAgenda ese tono ya no
-    // pertenece a la paleta, así que se interpreta como «sin elección».
+    const modality = resolveModality(profile, services);
+    const locationLabel = formatCityRegion(profile.city, profile.region);
+    // Una dirección física solo tiene sentido si hay atención presencial.
+    const attendsInPerson = profile.servesPresential !== false || services.some((service) => service.isPresential);
+    const showLocation = sections?.location !== false
+        && attendsInPerson
+        && Boolean(profile.locations.length > 0 || locationLabel);
+    const aboutText = sections?.about === false ? null : landing?.aboutText || profile.bio;
+    const highlights = sections?.highlights === false
+        ? []
+        : (landing?.highlights ?? []).filter((item) => item.title && item.description);
+    const hasSchedule = Boolean(schedule && (schedule.alwaysOpen || schedule.days.some((day) => day.isActive)));
+    const pm = profile.paymentMethods;
+    const hasPayments = Boolean(pm.mpConnected || pm.acceptsMp || pm.acceptsTransfer || pm.bankTransferData || pm.paymentLinkUrl);
+    const hasContact = sections?.contact !== false && Boolean(
+        profile.publicEmail || profile.publicPhone || whatsappHref || profile.websiteUrl || visibleSocialLinks.length > 0,
+    );
+    const hasReviews = Boolean(profile.reviewSummary && (profile.reviews ?? []).some((review) => review.comment));
+
+    const headline = landing?.heroHeadline || profile.headline || null;
+    const subheadline = landing?.heroSubheadline || null;
+
+    // Con un único servicio, «Reservar hora» abre directo la reserva.
+    const bookPrimary = () => {
+        if (services.length === 1 && onServiceBook) onServiceBook(services[0].id);
+        else scrollToSection(SERVICES_ID);
+    };
+
+    const faq = useMemo(() => {
+        const items: Array<{ q: string; a: string }> = [];
+        if (modality) {
+            items.push({
+                q: '¿La atención es online o presencial?',
+                a: modality.online && modality.inPerson
+                    ? 'Ambas. Al reservar eliges si prefieres la sesión online, por videollamada, o presencial.'
+                    : modality.online
+                        ? 'La atención es online, por videollamada. Recibes el enlace al confirmar tu hora.'
+                        : `La atención es presencial${profile.locations[0] ? ` en ${profile.locations[0].addressLine}` : locationLabel ? ` en ${locationLabel}` : ''}.`,
+            });
+        }
+        if (services.length > 0) {
+            items.push({
+                q: '¿Cómo reservo una hora?',
+                a: 'Elige un servicio, selecciona el día y la hora que te acomoden y completa tus datos. Recibes la confirmación por correo.',
+            });
+        }
+        if (hasPayments) {
+            const methods = [
+                (pm.mpConnected || pm.acceptsMp) ? 'tarjeta con Mercado Pago' : null,
+                (pm.acceptsTransfer || pm.bankTransferData) ? 'transferencia' : null,
+                pm.paymentLinkUrl ? 'link de pago' : null,
+            ].filter(Boolean).join(', ');
+            items.push({
+                q: '¿Cómo puedo pagar?',
+                a: `Puedes pagar con ${methods}.${pm.requiresAdvancePayment ? ' Se solicita el pago anticipado al momento de reservar.' : ''}`,
+            });
+        }
+        if (services.length > 0) {
+            items.push({
+                q: '¿Puedo cambiar o cancelar mi hora?',
+                a: 'Sí. En el correo de confirmación tienes un enlace para cambiar la hora o cancelar tu reserva.',
+            });
+        }
+        return items;
+    }, [modality, services.length, hasPayments, pm, profile.locations, locationLabel]);
+
+    const navItems = useMemo<NavItem[]>(() => [
+        aboutText ? { id: 'sobre-mi', label: 'Sobre mí' } : null,
+        services.length > 0 ? { id: SERVICES_ID, label: 'Servicios' } : null,
+        modality ? { id: 'modalidad', label: 'Modalidad' } : null,
+        hasReviews ? { id: 'resenas', label: 'Reseñas' } : null,
+        hasSchedule || showLocation ? { id: 'horarios', label: showLocation ? 'Ubicación' : 'Horarios' } : null,
+        hasContact ? { id: 'contacto', label: 'Contacto' } : null,
+    ].filter(Boolean) as NavItem[], [aboutText, services.length, modality, hasReviews, hasSchedule, showLocation, hasContact]);
+
+    // 'teal' es el valor que guarda el editor cuando el profesional no elige color.
     const operatorAccent = appearance?.accentColor;
     const accentChoice = !operatorAccent || operatorAccent === 'teal' ? undefined : operatorAccent;
 
-    const optionalBlocks = {
-        about: landingBio ? (
-            <OperatorSiteAboutSection
-                bio={landingBio}
-                title={landing?.aboutTitle || undefined}
-                variant={isPortfolio ? 'editorial' : 'standard'}
-                revealVariant={isPortfolio ? 'fade-left' : 'fade-up'}
+    const blocks = {
+        about: aboutText ? <AboutSection profile={profile} title={landing?.aboutTitle || undefined} text={aboutText} /> : null,
+        highlights: highlights.length > 0 ? <HighlightsSection title={landing?.highlightsTitle || undefined} items={highlights} /> : null,
+        location: (
+            <VisitSection
+                schedule={schedule ?? null}
+                showLocation={showLocation}
+                profile={profile}
+                locationLabel={locationLabel}
+                showPayments={hasPayments}
             />
-        ) : null,
-        highlights: highlights.length ? <LandingHighlightsSection title={landing?.highlightsTitle} items={highlights} /> : null,
-        location: hasLocation ? <LocationSection profile={profile} layout={layout} /> : null,
-        contact: hasContact ? <ContactSection profile={profile} socialLinks={visibleSocialLinks} whatsappHref={whatsappHref} layout={layout} /> : null,
+        ),
+        contact: hasContact ? <ContactSection profile={profile} socialLinks={visibleSocialLinks} whatsappHref={whatsappHref} /> : null,
     };
     const customOrder = landing?.sectionOrder;
-    const orderedBlocks = customOrder?.map((section) => <Fragment key={section}>{optionalBlocks[section]}</Fragment>);
+    const servicesBlock = catalog ? (
+        <ServicesSection catalog={catalog} copy={industryGuide.services} onServiceBook={onServiceBook} booking={booking} />
+    ) : <div className="sp-booking-host">{booking}</div>;
 
     return (
         <OperatorSiteThemeShell
             slug={profile.slug}
             layout={layout}
-            industry={industry}
+            industry={industryGuide.id}
             defaultColorMode={colorMode}
             accentColor={accentChoice}
             accentFallback={AGENDA_SITE_ACCENT}
         >
-            <OperatorSiteNav
-                brandLabel={profile.displayName}
-                items={navItems.map((item) => ({ id: item.id, label: item.label }))}
-                scrolled={navScrolled}
-                onNavigate={scrollToSection}
-                reserveLabel="Reservar"
-                reserveSectionId={isBooking ? 'inicio' : BOOKING_SECTION_ID}
-            />
+            <div className="sp-site" data-sp-layout={layout}>
+                <SiteNav profile={profile} items={navItems} scrolled={scrollY > 16} onBook={bookPrimary} />
 
-            <HeroSection
-                profile={profile}
-                typeLabel={typeLabel}
-                businessLabel={businessLabel}
-                modalityBadges={modalityBadges}
-                signals={heroSignals}
-                whatsappHref={whatsappHref}
-                hasContact={hasContact}
-                layout={layout}
-                catalog={catalog}
-                onServiceBook={onServiceBook}
-            />
+                <Hero
+                    layout={layout}
+                    profile={profile}
+                    businessLabel={businessLabel}
+                    headline={headline}
+                    subheadline={subheadline}
+                    modality={modality}
+                    locationLabel={locationLabel}
+                    services={services}
+                    whatsappHref={whatsappHref}
+                    onBook={bookPrimary}
+                    onServiceBook={onServiceBook}
+                />
 
-            {isPortfolio && marqueeItems.length > 0 ? (
-                <OperatorSiteMarquee items={marqueeItems} />
-            ) : null}
+                <main className="sp-main">
+                    {modality ? <ModalitySection modality={modality} profile={profile} locationLabel={locationLabel} /> : null}
 
-            <main className="os-main">
-                {!customOrder && !catalogFirst && !isStudio ? optionalBlocks.about : null}
-                {!customOrder && !catalogFirst ? optionalBlocks.highlights : null}
-
-                {useContentLayout ? (
-                    <div className={`os-content-layout${useScheduleSidebar ? '' : ' os-content-layout--no-sidebar'}`}>
-                        <div className="os-content-layout__services">
+                    {customOrder ? (
+                        <>
                             {servicesBlock}
-                        </div>
+                            {customOrder.map((key) => <Fragment key={key}>{blocks[key]}</Fragment>)}
+                        </>
+                    ) : (
+                        <>
+                            {!catalogFirst ? blocks.about : null}
+                            {servicesBlock}
+                            {catalogFirst ? blocks.about : null}
+                            {blocks.highlights}
+                        </>
+                    )}
 
-                        {useScheduleSidebar && schedule ? (
-                            <aside id="horarios" className="os-content-layout__sidebar">
-                                <OperatorSiteScheduleSidebar schedule={schedule} />
-                            </aside>
-                        ) : null}
+                    {services.length > 0 ? <ProcessSection modality={modality} requiresAdvancePayment={pm.requiresAdvancePayment} /> : null}
+                    <ReviewsSection profile={profile} />
+                    {customOrder ? null : blocks.location}
+                    <FaqSection items={faq} />
+                    {customOrder ? null : blocks.contact}
+                    <FinalCta profile={profile} modality={modality} onBook={bookPrimary} />
+                </main>
 
-                        <div className="os-content-layout__rest">
-                            {!customOrder && catalogFirst ? optionalBlocks.about : null}
-                            {!customOrder && catalogFirst ? optionalBlocks.highlights : null}
+                <SiteFooter
+                    profile={profile}
+                    items={navItems}
+                    socialLinks={visibleSocialLinks}
+                    brandName={brandName}
+                    brandHref={brandHref}
+                />
 
-                            {isPortfolio && hasSchedule && schedule ? (
-                                <OperatorSiteReveal delayMs={60}>
-                                    <OperatorSiteScheduleSection schedule={schedule} />
-                                </OperatorSiteReveal>
-                            ) : null}
-
-                            {customOrder ? orderedBlocks : <>{optionalBlocks.location}{optionalBlocks.contact}</>}
-                            <ReviewsSection profile={profile} layout={layout} />
-                            <PaymentMethodsBlock pm={profile.paymentMethods} layout={layout} />
-                        </div>
-                    </div>
-                ) : (
-                    <>
-                        {servicesBlock}
-                        {!customOrder && catalogFirst ? optionalBlocks.highlights : null}
-                        <OperatorSiteStudioBento
-                            profile={profile}
-                            bio={customOrder ? null : landingBio}
-                            aboutTitle={landing?.aboutTitle || undefined}
-                            schedule={schedule ?? null}
-                            socialLinks={visibleSocialLinks}
-                            hasLocation={!customOrder && hasLocation}
-                            hasContact={!customOrder && hasContact}
-                            hasPayments={hasPayments}
-                            whatsappHref={whatsappHref}
-                        />
-                        <ReviewsSection profile={profile} layout={layout} />
-                        {orderedBlocks}
-                    </>
-                )}
-            </main>
-
-            {isBooking ? booking : null}
-
-            <OperatorSiteFooter
-                brandName={brandName}
-                brandHref={brandHref}
-                displayName={profile.displayName}
-                socialLinks={visibleSocialLinks}
-                layout={layout}
-                navItems={navItems.map((item) => ({ id: item.id, label: item.label }))}
-            />
+                <MobileBookBar visible={scrollY > 560} onBook={bookPrimary} whatsappHref={whatsappHref} modality={modality} />
+            </div>
         </OperatorSiteThemeShell>
-    );
-}
-
-function ReviewStar({ filled }: { filled: boolean }) {
-    return (
-        <svg
-            viewBox="0 0 24 24"
-            width="14"
-            height="14"
-            fill={filled ? '#f59e0b' : 'none'}
-            stroke={filled ? '#f59e0b' : 'currentColor'}
-            strokeWidth={1.8}
-            aria-hidden="true"
-        >
-            <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M11.48 3.499a.562.562 0 011.04 0l2.125 5.111a.563.563 0 00.475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 00-.182.557l1.285 5.385a.562.562 0 01-.84.61l-4.725-2.885a.563.563 0 00-.586 0L6.982 20.54a.562.562 0 01-.84-.61l1.285-5.386a.562.562 0 00-.182-.557l-4.204-3.602a.563.563 0 01.321-.988l5.518-.442a.563.563 0 00.475-.345L11.48 3.5z"
-            />
-        </svg>
-    );
-}
-
-function ReviewsSection({
-    profile,
-    layout,
-}: {
-    profile: AgendaOperatorSiteProps['profile'];
-    layout: OperatorSiteLayout;
-}) {
-    const reviews = profile.reviews ?? [];
-    const summary = profile.reviewSummary;
-    if (reviews.length === 0 || !summary) return null;
-
-    return (
-        <section id="resenas" className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                    <h2 className="os-section-title text-lg font-semibold">
-                        Reseñas verificadas
-                    </h2>
-                    <p className="text-xs os-muted mt-0.5">
-                        Opiniones reales de pacientes que asistieron a su cita
-                    </p>
-                </div>
-                <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-semibold" style={{ borderColor: 'var(--os-border, var(--border))' }}>
-                    <ReviewStar filled />
-                    <span>{summary.averageStars.toFixed(1)}</span>
-                    <span className="os-muted font-normal">
-                        ({summary.count} {summary.count === 1 ? 'reseña' : 'reseñas'})
-                    </span>
-                </div>
-            </div>
-
-            <div className={layout === 'studio' ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3' : 'grid grid-cols-1 sm:grid-cols-2 gap-3'}>
-                {reviews.map((review) => (
-                    <article
-                        key={review.id}
-                        className="os-card p-4 rounded-2xl border flex flex-col justify-between gap-3"
-                    >
-                        <div className="space-y-2">
-                            <div className="flex items-center justify-between gap-2">
-                                <div className="flex items-center gap-0.5" aria-label={`${review.stars} de 5 estrellas`}>
-                                    {[1, 2, 3, 4, 5].map((star) => (
-                                        <ReviewStar key={star} filled={star <= review.stars} />
-                                    ))}
-                                </div>
-                                <span
-                                    className="text-[10px] font-medium px-2 py-0.5 rounded-full border os-muted"
-                                    style={{ borderColor: 'var(--os-border, var(--border))' }}
-                                >
-                                    Cita verificada
-                                </span>
-                            </div>
-                            {review.comment ? (
-                                <p className="text-sm leading-relaxed">
-                                    “{review.comment}”
-                                </p>
-                            ) : null}
-                        </div>
-                        <div className="flex items-center justify-between text-xs os-muted pt-1 border-t" style={{ borderColor: 'var(--os-border, var(--border))' }}>
-                            <span className="font-medium" style={{ color: 'var(--os-fg, var(--fg))' }}>
-                                {review.authorLabel}
-                            </span>
-                            {review.submittedAt ? (
-                                <span>
-                                    {new Date(review.submittedAt).toLocaleDateString('es-CL', {
-                                        month: 'short',
-                                        year: 'numeric',
-                                    })}
-                                </span>
-                            ) : null}
-                        </div>
-                    </article>
-                ))}
-            </div>
-        </section>
     );
 }

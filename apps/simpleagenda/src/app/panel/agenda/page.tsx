@@ -1285,7 +1285,7 @@ export default function AgendaPage() {
                 const professionalName = profile?.displayName ?? 'tu profesional';
                 const appOrigin = typeof window !== 'undefined' ? window.location.origin : 'https://simpleagenda.app';
                 const cancelUrl = profile?.slug
-                    ? `${appOrigin}/cancelar?appt=${encodeURIComponent(appt.id)}&slug=${encodeURIComponent(profile.slug)}`
+                    ? `${appOrigin}/mi-cita?appt=${encodeURIComponent(appt.id)}&slug=${encodeURIComponent(profile.slug)}`
                     : null;
                 const rebookUrl = profile?.slug ? `${appOrigin}/${profile.slug}` : null;
                 const baseMsg = {

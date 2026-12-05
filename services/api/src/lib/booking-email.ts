@@ -155,7 +155,7 @@ export function buildBookingEmailPackage(
         }
     }
 
-    extraHtml += `<p style="margin:20px 0 0;font-size:13px;color:#64748b;"><a href="${escapeHtml(data.cancelUrl)}" style="color:${brand.accent};font-weight:600;">Reprogramar o cancelar cita</a></p>`;
+    extraHtml += `<p style="margin:20px 0 0;font-size:13px;color:#64748b;"><a href="${escapeHtml(data.cancelUrl)}" style="color:${brand.accent};font-weight:600;">Gestionar mi cita (cambiar hora o cancelar)</a></p>`;
 
     return buildActionEmailPackage({
         brand,
@@ -196,7 +196,7 @@ export function buildAppointmentReminderEmailPackage(data: {
         { label: 'Detalle', value: locationLine },
     ]);
     if (data.cancelUrl) {
-        extraHtml += `<p style="margin:16px 0 0;font-size:13px;color:#64748b;"><a href="${escapeHtml(data.cancelUrl)}" style="color:${brand.accent};font-weight:600;">Cancelar cita</a></p>`;
+        extraHtml += `<p style="margin:16px 0 0;font-size:13px;color:#64748b;"><a href="${escapeHtml(data.cancelUrl)}" style="color:${brand.accent};font-weight:600;">Cambiar hora o cancelar</a></p>`;
     }
 
     return buildActionEmailPackage({
@@ -209,7 +209,7 @@ export function buildAppointmentReminderEmailPackage(data: {
         bodyHtml: `<p style="margin:0;">Hola ${escapeHtml(data.clientName)}, te recordamos que tienes una cita programada.</p>`,
         buttonLabel: 'Ver detalle',
         actionUrl: data.cancelUrl || data.appUrl,
-        footnote: 'Si ya no puedes asistir, cancela con anticipación.',
+        footnote: 'Si ya no puedes asistir, cambia la hora o cancela con anticipación.',
         extraHtml,
     });
 }

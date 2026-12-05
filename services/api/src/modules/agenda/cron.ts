@@ -112,7 +112,7 @@ function agendaAppBaseUrl(): string {
 }
 
 function buildCancelUrl(appointmentId: string, slug: string): string {
-    return `${agendaAppBaseUrl()}/cancelar?appt=${encodeURIComponent(appointmentId)}&slug=${encodeURIComponent(slug)}`;
+    return `${agendaAppBaseUrl()}/mi-cita?appt=${encodeURIComponent(appointmentId)}&slug=${encodeURIComponent(slug)}`;
 }
 
 async function sendUpcomingAccountVisitReminders(): Promise<void> {

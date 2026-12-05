@@ -443,7 +443,7 @@ async function sendBookingConfirmationEmail(clientEmail: string, data: BookingEm
         ...seriesLines,
         bookingState === 'payment_pending' ? `Estado y opciones de pago: ${bookingEmailActionUrl(data)}` : '',
         '',
-        `Para reprogramar o cancelar: ${data.cancelUrl}`,
+        `Para cambiar la hora o cancelar: ${data.cancelUrl}`,
         '',
         'SimpleAgenda',
     ].filter(Boolean).join('\n');
@@ -496,7 +496,7 @@ async function sendAppointmentReminderEmail(clientEmail: string, data: {
         whenLine,
         locationLine,
         '',
-        data.cancelUrl ? `Para cancelar: ${data.cancelUrl}` : '',
+        data.cancelUrl ? `Para cambiar la hora o cancelar: ${data.cancelUrl}` : '',
         '',
         'SimpleAgenda',
     ].filter(Boolean).join('\n');

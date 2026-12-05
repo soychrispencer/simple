@@ -145,6 +145,36 @@ function formatTime(iso: string, tz: string): string {
     });
 }
 
+// Datos del paciente guardados solo en este dispositivo para que no los escriba de nuevo.
+const SAVED_PATIENT_KEY = 'simpleagenda:paciente';
+type SavedPatient = { name: string; lastName: string; email: string; phone: string };
+
+function readSavedPatient(): SavedPatient | null {
+    try {
+        const raw = window.localStorage.getItem(SAVED_PATIENT_KEY);
+        if (!raw) return null;
+        const data = JSON.parse(raw) as Partial<SavedPatient>;
+        if (typeof data.name !== 'string' || !data.name.trim()) return null;
+        return {
+            name: data.name,
+            lastName: typeof data.lastName === 'string' ? data.lastName : '',
+            email: typeof data.email === 'string' ? data.email : '',
+            phone: typeof data.phone === 'string' ? data.phone : '',
+        };
+    } catch {
+        return null;
+    }
+}
+
+function writeSavedPatient(patient: SavedPatient | null) {
+    try {
+        if (patient) window.localStorage.setItem(SAVED_PATIENT_KEY, JSON.stringify(patient));
+        else window.localStorage.removeItem(SAVED_PATIENT_KEY);
+    } catch {
+        // Sin almacenamiento disponible (modo privado): no pasa nada.
+    }
+}
+
 function formattedPrice(price: string | null, currency: string): string {
     if (!price) return 'Consultar precio';
     return new Intl.NumberFormat('es-CL', { style: 'currency', currency, minimumFractionDigits: 0 }).format(parseFloat(price));
@@ -228,6 +258,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
     const [clientPhone, setClientPhone] = useState('');
     const [whatsappReminderOptIn, setWhatsappReminderOptIn] = useState(false);
     const [clientNotes, setClientNotes] = useState('');
+    const [usingSavedPatient, setUsingSavedPatient] = useState(false);
 
     // Pre-consulta
     const [preconsultValues, setPreconsultValues] = useState<Record<string, string | boolean>>({});
@@ -412,10 +443,12 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
         setStep('date');
         setSelectedDate(null);
         setSelectedSlot(null);
-        setClientName('');
-        setClientLastName('');
-        setClientEmail('');
-        setClientPhone('');
+        const savedPatient = isDemo ? null : readSavedPatient();
+        setClientName(savedPatient?.name ?? '');
+        setClientLastName(savedPatient?.lastName ?? '');
+        setClientEmail(savedPatient?.email ?? '');
+        setClientPhone(savedPatient?.phone ?? '');
+        setUsingSavedPatient(Boolean(savedPatient));
         setClientNotes('');
         setPolicyAgreed(false);
         setIsRecurring(false);
@@ -684,6 +717,12 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
             }
             setConfirmedAppt(result.appointment);
             setConfirmedSeries(result.appointments && result.appointments.length > 1 ? result.appointments : null);
+            writeSavedPatient({
+                name: clientName.trim(),
+                lastName: clientLastName.trim(),
+                email: clientEmail.trim(),
+                phone: clientPhone.trim(),
+            });
             track('public_booking_submitted', {
                 status: result.appointment.status,
                 payment_status: result.appointment.paymentStatus,
@@ -988,6 +1027,27 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                         </button>
                                     </div>
                                 )}
+                                {usingSavedPatient && (
+                                    <p className="booking-muted mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                                        <IconCheck size={13} className="shrink-0" aria-hidden />
+                                        Completamos tus datos de la última reserva.
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                writeSavedPatient(null);
+                                                setUsingSavedPatient(false);
+                                                setClientName('');
+                                                setClientLastName('');
+                                                setClientEmail('');
+                                                setClientPhone('');
+                                                requestAnimationFrame(() => document.getElementById(nameInputId)?.focus());
+                                            }}
+                                            className="font-semibold underline underline-offset-4 booking-fg"
+                                        >
+                                            ¿No eres {clientName.trim() || 'tú'}? Borrar
+                                        </button>
+                                    </p>
+                                )}
                                 <div className="flex flex-col gap-4">
                                     <div className="grid grid-cols-2 gap-3">
                                         <div>
@@ -1009,6 +1069,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                             <input
                                                 id="agenda-booking-lastname"
                                                 type="text"
+                                                autoComplete="family-name"
                                                 value={clientLastName}
                                                 onChange={(e) => { setClientLastName(e.target.value); setInfoError(''); }}
                                                 placeholder="Tu apellido"
@@ -1029,7 +1090,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                         <label htmlFor="agenda-booking-phone" className="text-xs font-medium block mb-1.5 booking-muted">
                                             <IconPhone size={11} className="inline mr-1" />Teléfono
                                         </label>
-                                        <input id="agenda-booking-phone" type="tel" value={clientPhone} onChange={(e) => { setClientPhone(e.target.value); setWhatsappReminderOptIn(false); setInfoError(''); }} placeholder="+56 9 1234 5678" className="booking-input" />
+                                        <input id="agenda-booking-phone" type="tel" autoComplete="tel" value={clientPhone} onChange={(e) => { setClientPhone(e.target.value); setWhatsappReminderOptIn(false); setInfoError(''); }} placeholder="+56 9 1234 5678" className="booking-input" />
                                         {clientPhone.trim() && profile.whatsappRemindersAvailable && (
                                             <button
                                                 type="button"
@@ -1548,12 +1609,12 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                             href={confirmedAppt.meetingUrl}
                                             target="_blank"
                                             rel="noreferrer"
-                                            className="block text-xs break-all font-mono booking-fg"
+                                            className="booking-btn-primary flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold"
                                         >
-                                            {confirmedAppt.meetingUrl}
+                                            <IconVideo size={16} aria-hidden /> Unirse a Google Meet
                                         </a>
                                         <p className="text-[11px] mt-1.5 booking-muted">
-                                            Guarda este enlace. También te lo enviamos por correo con la confirmación.
+                                            El enlace sirve el día de la cita. También te lo enviamos por correo.
                                         </p>
                                     </div>
                                 )}
@@ -1625,7 +1686,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                                 serviceName: selectedService?.name,
                                                 meetingUrl: confirmedAppt.meetingUrl,
                                                 location: confirmedAppt.location,
-                                                cancelUrl: `${typeof window !== 'undefined' ? window.location.origin : ''}/cancelar?appt=${encodeURIComponent(confirmedAppt.id)}&slug=${encodeURIComponent(profile.slug)}`,
+                                                cancelUrl: `${typeof window !== 'undefined' ? window.location.origin : ''}/mi-cita?appt=${encodeURIComponent(confirmedAppt.id)}&slug=${encodeURIComponent(profile.slug)}`,
                                             }),
                                         )}
                                         target="_blank"
@@ -1635,6 +1696,14 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                     >
                                         <IconBrandWhatsapp size={16} />
                                         Guardar o compartir por WhatsApp
+                                    </a>
+                                ) : null}
+                                {confirmedAppt && !isDemo && !cancelled ? (
+                                    <a
+                                        href={`/mi-cita?appt=${encodeURIComponent(confirmedAppt.id)}&slug=${encodeURIComponent(profile.slug)}`}
+                                        className="mb-4 block text-xs font-semibold underline underline-offset-4 booking-fg"
+                                    >
+                                        Cambiar hora o cancelar
                                     </a>
                                 ) : null}
                                 <button
