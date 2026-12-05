@@ -587,7 +587,7 @@ function ServicesSection({
                             <p>¿Listo para agendar?</p>
                             <button type="button" className="os-btn os-btn--primary" onClick={() => scrollToSection('inicio')}>
                                 <IconCalendarEvent size={18} />
-                                Ver servicios y reservar
+                                Elegir servicio
                             </button>
                         </div>
                     )}
@@ -680,14 +680,15 @@ export function AgendaOperatorSite({
         if (profile.city || profile.servesOnline || profile.servesPresential) {
             items.push({
                 value: profile.city ?? (profile.servesOnline ? 'Online' : 'Presencial'),
-                label: profile.city ? 'zona' : 'atencion',
+                label: profile.city ? 'zona' : 'atención',
             });
         }
 
-        if (schedule) {
+        // Un "0 días activos" espanta a quien quiere reservar: solo mostramos el dato si suma.
+        if (schedule && (schedule.alwaysOpen || activeDays > 0)) {
             items.push({
                 value: schedule.alwaysOpen ? '24/7' : `${activeDays}`,
-                label: schedule.alwaysOpen ? 'disponible' : activeDays === 1 ? 'dia activo' : 'dias activos',
+                label: schedule.alwaysOpen ? 'disponible' : activeDays === 1 ? 'día activo' : 'días activos',
             });
         }
 

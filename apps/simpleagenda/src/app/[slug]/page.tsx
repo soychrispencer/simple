@@ -46,21 +46,22 @@ export async function generateMetadata({
     const { slug } = await params;
     const result = await getProfessionalProfile(slug);
     if (result.status === 'not_published') {
-        return { title: 'Perfil en configuración | SimpleAgenda' };
+        return { title: 'Perfil en configuración' };
     }
     if (result.status === 'not_found') {
-        return { title: 'Perfil no encontrado | SimpleAgenda' };
+        return { title: 'Perfil no encontrado' };
     }
     if (result.status === 'unavailable') {
-        return { title: 'Agenda temporalmente no disponible | SimpleAgenda' };
+        return { title: 'Agenda temporalmente no disponible' };
     }
 
     const { profile } = result;
     const professionOrHeadline = profile.profession || profile.headline || 'Atención profesional';
     const locationCity = profile.city ? ` en ${profile.city}` : '';
     const ogTitle = `${profile.displayName} · Reserva tu hora online`;
+    // El layout raíz ya agrega " | SimpleAgenda" con su plantilla de título.
     const seoTitle = profile.landingPage?.seoTitle
-        || `${profile.displayName} — ${professionOrHeadline}${locationCity} | SimpleAgenda`;
+        || `${profile.displayName} — ${professionOrHeadline}${locationCity}`;
 
     const description = profile.landingPage?.seoDescription
         || profile.bio?.slice(0, 160)

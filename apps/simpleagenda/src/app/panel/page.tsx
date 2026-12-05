@@ -2,13 +2,13 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import {
-    IconCalendar, IconUsers, IconCreditCard, IconTrendingUp, IconTrendingDown, IconMinus, IconChevronRight, IconPlus, } from '@tabler/icons-react';
+    IconCalendar, IconUsers, IconCreditCard, IconTrendingUp, IconTrendingDown, IconMinus, IconChevronRight, } from '@tabler/icons-react';
 import Link from 'next/link';
 import { fetchAgendaAppointments, fetchAgendaStats, fetchAgendaProfile, hasAgendaFullAccess, type AgendaAppointment, type AgendaStats, type AgendaProfile, type AgendaWeekDay } from '@/lib/agenda-api';
 import { AGENDA_PRICING, fmtCLP, fmtTodayLabel } from '@simple/utils';
 import { usePanelFormatters } from '@simple/auth';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
-import { PanelButton, PanelButtonLink, PanelPageHeader, PanelStatCard } from '@simple/ui/panel';
+import { PanelButton, PanelPageHeader, PanelStatCard } from '@simple/ui/panel';
 import { AgendaOnboardingRail } from '@/components/panel/agenda-onboarding-rail';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -201,11 +201,7 @@ export default function PanelHomePage() {
                 title="Hoy"
                 description={panelDescription}
                 className="min-w-0"
-                actions={!loading && !loadError ? (
-                    <PanelButtonLink href="/panel/agenda?nueva=1">
-                        <IconPlus size={17} aria-hidden /> Nueva cita
-                    </PanelButtonLink>
-                ) : undefined}
+                /* "Nueva cita" ya está en el header (escritorio) y en la barra inferior (móvil). */
             />
 
             {!loadError && <AgendaOnboardingRail className="mb-4" />}
@@ -219,7 +215,7 @@ export default function PanelHomePage() {
 
             {!loadError && (
                 <div className="grid gap-4 pb-2">
-                    <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 md:grid-cols-3">
+                    <div className="agenda-panel-stats grid grid-cols-3 gap-2 sm:gap-3">
                         {statCards.map((stat) => (
                             <Link
                                 key={stat.label}

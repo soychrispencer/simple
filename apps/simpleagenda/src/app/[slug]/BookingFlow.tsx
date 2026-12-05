@@ -53,6 +53,8 @@ type BookingFlowProps = {
     hasCustomAccent?: boolean;
     /** En operator site: oculta lista plana y usa tarjetas externas. */
     embedded?: boolean;
+    /** Texto de ayuda mientras no hay servicio elegido; solo tiene sentido dentro de un panel de reserva. */
+    showIdleHint?: boolean;
 };
 
 type PublicProfile = {
@@ -146,7 +148,7 @@ function formattedPrice(price: string | null, currency: string): string {
     return new Intl.NumberFormat('es-CL', { style: 'currency', currency, minimumFractionDigits: 0 }).format(parseFloat(price));
 }
 
-export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingFlow({ profile, embedded = false, hasCustomAccent = false }, ref) {
+export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingFlow({ profile, embedded = false, hasCustomAccent = false, showIdleHint = true }, ref) {
     const searchParams = useSearchParams();
     const returnedPayment = searchParams.get('payment');
     const returnedAppointmentId = ['success', 'pending', 'failure'].includes(returnedPayment ?? '') ? searchParams.get('appt') : null;
@@ -623,6 +625,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
 
     if (step === 'idle') {
         if (embedded) {
+            if (!showIdleHint) return null;
             return (
                 <p className="text-sm text-center py-3 booking-muted">
                     Selecciona un servicio arriba para elegir fecha y horario.

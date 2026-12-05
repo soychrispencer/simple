@@ -250,9 +250,8 @@ body.simpleagenda-root :is(h1, h2, h3) {
 .agenda-pagos-chart-bar--muted { background: var(--accent-soft); border: 1px solid var(--accent-border, var(--border)); }
 
 /* Panel agenda (calendario) */
-.agenda-panel-quick-action .tabler-icon-plus {
-    color: var(--agenda-lime);
-}
+/* El "+" de "Nueva cita" hereda el color del texto del botón: antes se forzaba a lima
+   y desaparecía sobre el botón lima. */
 
 .agenda-panel-quick-action :is(a, button):focus-visible {
     outline: 2px solid var(--fg);

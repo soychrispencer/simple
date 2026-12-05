@@ -784,11 +784,13 @@ export default function AgendaPage() {
         <div className="container-app panel-page py-4 lg:py-8">
             {/* Header */}
             <div className="flex flex-col gap-3 mb-5 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:mb-6">
-                <div className="min-w-0 flex items-center justify-between gap-3 sm:block">
+                {/* shrink-0: son los controles los que pasan a otra línea, no el rango de fechas el que se corta. */}
+                <div className="min-w-0 flex items-center justify-between gap-3 sm:block sm:shrink-0">
                     <div className="min-w-0">
                         <h1 className="text-2xl font-bold agenda-panel-fg">Mi Agenda</h1>
-                        <p className="text-sm mt-0.5 capitalize truncate agenda-panel-muted">
-                            {headerLabel}
+                        <p className="text-sm mt-0.5 truncate agenda-panel-muted">
+                            {/* Solo la primera letra en mayúscula: "sábado, 5 de diciembre", no "Sábado, 5 De Diciembre". */}
+                            {headerLabel.charAt(0).toUpperCase() + headerLabel.slice(1)}
                         </p>
                     </div>
                     {/* Mobile search (collapses to icon-only inline with title) */}
@@ -805,14 +807,17 @@ export default function AgendaPage() {
                         )}
                     </button>
                 </div>
-                <div className="flex items-center gap-2 flex-wrap">
+                <div className="flex items-center gap-2 flex-wrap sm:justify-end">
                     <Link
                         href="/panel/agenda/calendarios"
+                        aria-label="Calendarios"
+                        title="Calendarios"
                         className="agenda-panel-btn-outline inline-flex min-h-9 items-center gap-1.5 rounded-button border px-3 text-xs font-semibold"
                     >
-                        <IconCalendarEvent size={14} aria-hidden /> Calendarios
+                        {/* En móvil solo el ícono, para que la fila de controles quepa en una línea. */}
+                        <IconCalendarEvent size={14} aria-hidden /> <span className="hidden sm:inline">Calendarios</span>
                     </Link>
-                    {/* View toggle — icons only in mobile, icon+label from sm */}
+                    {/* View toggle — icono + texto en todos los tamaños */}
                     <div className="agenda-panel-view-toggle flex rounded-lg border overflow-hidden">
                         <button
                             onClick={() => changeView('day')}
@@ -820,7 +825,7 @@ export default function AgendaPage() {
                             aria-label="Vista día"
                             className={`px-3 py-2 sm:py-1.5 text-xs flex items-center gap-1.5 transition-colors ${view === 'day' ? 'agenda-panel-view-btn--active' : 'agenda-panel-view-btn'}`}
                         >
-                            <IconLayoutList size={14} /> <span className="hidden sm:inline">Día</span>
+                            <IconLayoutList size={14} /> <span>Día</span>
                         </button>
                         <button
                             onClick={() => changeView('week')}
@@ -836,7 +841,7 @@ export default function AgendaPage() {
                             aria-label="Vista mes"
                             className={`px-3 py-2 sm:py-1.5 text-xs flex items-center gap-1.5 transition-colors ${view === 'month' ? 'agenda-panel-view-btn--active' : 'agenda-panel-view-btn'}`}
                         >
-                            <IconLayoutGrid size={14} /> <span className="hidden sm:inline">Mes</span>
+                            <IconLayoutGrid size={14} /> <span>Mes</span>
                         </button>
                     </div>
                     {/* Desktop search */}
@@ -882,15 +887,7 @@ export default function AgendaPage() {
                     >
                         <IconChevronRight size={16} />
                     </button>
-                    {/* Nueva cita — el CTA (+) en el bottom nav cubre este flujo en mobile */}
-                    <button
-                        type="button"
-                        onClick={() => handleCreateOpen()}
-                        className="agenda-panel-btn-outline hidden sm:inline-flex items-center gap-2 rounded-xl border px-4 py-2 text-sm font-semibold transition-colors hover:bg-(--bg-subtle)"
-                    >
-                        <IconPlus size={15} />
-                        Nueva cita
-                    </button>
+                    {/* "Nueva cita" vive en el header (≥ lg) y en la barra inferior (< lg). */}
                 </div>
             </div>
 
@@ -1201,6 +1198,12 @@ export default function AgendaPage() {
                     })}
                 </div>
 
+                {!loading && weekDays.every((day) => (byDay[localKey(day)] ?? []).length === 0) && (
+                    <p className="agenda-panel-muted border-b px-4 py-2.5 text-center text-xs" style={{ borderColor: 'var(--border)' }}>
+                        No hay citas esta semana. Haz clic en un día para agendar una.
+                    </p>
+                )}
+
                 {/* Day columns */}
                 <div className="grid grid-cols-7 min-h-80">
                     {weekDays.map((day) => {
@@ -1210,7 +1213,7 @@ export default function AgendaPage() {
                         return (
                             <div
                                 key={key}
-                                className="border-r last:border-r-0 p-1.5 flex flex-col gap-1 cursor-pointer min-h-80"
+                                className="group border-r last:border-r-0 p-1.5 flex flex-col gap-1 cursor-pointer min-h-80 transition-colors hover:bg-(--bg-subtle)"
                                 style={{
                                     borderColor: 'var(--border)',
                                     background: isToday ? 'var(--accent-soft)' : 'transparent',
@@ -1235,6 +1238,13 @@ export default function AgendaPage() {
                                         </p>
                                     </button>
                                 ))}
+                                {/* Pista al pasar el mouse: el día entero es clickeable para crear una cita. */}
+                                <span
+                                    aria-hidden
+                                    className="agenda-panel-muted mt-auto flex items-center justify-center gap-1 rounded-lg py-1.5 text-xs font-medium opacity-0 transition-opacity group-hover:opacity-100"
+                                >
+                                    <IconPlus size={12} /> Agendar
+                                </span>
                             </div>
                         );
                     })}

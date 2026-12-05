@@ -36,3 +36,26 @@
 .agenda-calendar-time[data-status="confirmed"] {
     color: var(--signal);
 }
+
+/* Inicio en móvil: las 3 cifras en una sola fila compacta en vez de una por fila. */
+@media (max-width: 639px) {
+    .agenda-panel-stats .agenda-panel-stat-link > div {
+        height: 100%;
+        padding: 0.75rem;
+    }
+
+    .agenda-panel-stats .agenda-panel-stat-link > div > div:first-child {
+        display: none;
+    }
+
+    .agenda-panel-stats .agenda-panel-stat-link > div > p:first-of-type {
+        font-size: 1.25rem;
+        line-height: 1.2;
+        overflow-wrap: anywhere;
+    }
+
+    .agenda-panel-stats .agenda-panel-stat-link > div > p:nth-of-type(2) {
+        font-size: 0.6875rem;
+        line-height: 1.3;
+    }
+}

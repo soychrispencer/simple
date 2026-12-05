@@ -300,7 +300,16 @@ export function AgendaPublicSite({ profile, previewMode = false }: { profile: Ag
                 appearance={appearance}
                 booking={previewMode
                     ? <PreviewBookingBlock />
-                    : <BookingFlow ref={bookingRef} profile={profile} hasCustomAccent={hasCustomAccent} embedded />}
+                    : (
+                        <BookingFlow
+                            ref={bookingRef}
+                            profile={profile}
+                            hasCustomAccent={hasCustomAccent}
+                            embedded
+                            // En el diseño "booking" el flujo va suelto al final de la página, sin panel.
+                            showIdleHint={normalizeOperatorSiteLayout(profile.appearance?.layout) !== 'booking'}
+                        />
+                    )}
             />
         </>
     );

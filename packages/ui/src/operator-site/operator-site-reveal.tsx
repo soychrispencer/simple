@@ -36,7 +36,9 @@ export function OperatorSiteReveal({
                     observer.disconnect();
                 }
             },
-            { threshold: 0.1, rootMargin: '0px 0px -6% 0px' },
+            // threshold 0: las secciones altas (servicios en móvil) aparecen apenas asoman,
+            // en vez de quedar invisibles hasta que se ve el 10% de su alto.
+            { threshold: 0, rootMargin: '0px 0px -40px 0px' },
         );
 
         observer.observe(node);
