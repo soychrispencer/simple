@@ -10,10 +10,7 @@ import Link from 'next/link';
 
 const AGENDA_PRO_ROUTES = [
     '/panel/analytics',
-    '/panel/crecimiento/referidos',
-    '/panel/mi-cuenta/referidos',
-    '/panel/mi-negocio/packs',
-    '/panel/mi-negocio/promociones',
+    '/panel/clientes/referidos',
     '/panel/mis-servicios/packs',
     '/panel/mis-servicios/promociones',
 ];
@@ -60,7 +57,7 @@ export function SubscriptionGate({ children }: { children: React.ReactNode }) {
                 <p className="mx-auto mb-7 max-w-md text-fg-muted">
                     Tu cuenta y tus datos siguen disponibles en Gratis. Activa Pro para usar estadísticas, packs, promociones, NPS y referidos.
                 </p>
-                <Link href="/panel/mi-negocio/plan">
+                <Link href="/panel/configuracion/plan">
                     <PanelButton variant="primary" className="h-12 px-8">Ver plan Pro</PanelButton>
                 </Link>
             </div>

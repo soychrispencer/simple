@@ -46,7 +46,7 @@ export function useAgendaSignup() {
             return;
         }
 
-        const returnTo = `/panel/mi-negocio/plan?plan=${plan}&billingCycle=${billingCycle}`;
+        const returnTo = `/panel/configuracion/plan?plan=${plan}&billingCycle=${billingCycle}`;
         if (isLoggedIn) {
             router.push(returnTo);
             return;

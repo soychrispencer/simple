@@ -146,7 +146,7 @@ export function AgendaBusinessLocationsContent() {
             {freeLocationLimitReached ? (
                 <PanelNotice tone="info">
                     El plan Gratis incluye hasta {AGENDA_PRICING.free.activeLocations} ubicación presencial activa.{' '}
-                    <Link href="/panel/mi-negocio/plan" className="font-semibold underline">
+                    <Link href="/panel/configuracion/plan" className="font-semibold underline">
                         Ver planes Pro
                     </Link>
                 </PanelNotice>

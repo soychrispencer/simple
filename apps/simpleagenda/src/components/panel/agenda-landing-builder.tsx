@@ -1060,7 +1060,7 @@ export function AgendaLandingBuilder({ profile, onPublished }: {
                                 <span>
                                     Tu nombre, presentación, servicios, horarios, sedes y contacto se sincronizan automáticamente desde <strong>Perfil</strong> y <strong>Agenda</strong>.
                                 </span>
-                                <Link href="/panel/mi-negocio" className="shrink-0 font-semibold text-accent-ink hover:underline">
+                                <Link href="/panel/mi-pagina" className="shrink-0 font-semibold text-accent-ink hover:underline">
                                     Editar datos base →
                                 </Link>
                             </div>
@@ -1347,15 +1347,15 @@ export function AgendaLandingBuilder({ profile, onPublished }: {
                                     <>
                                         Te falta completar para publicar:{' '}
                                         {!hasIdentity ? (
-                                            <Link href="/panel/mi-negocio" className="font-semibold text-fg underline underline-offset-2">perfil</Link>
+                                            <Link href="/panel/mi-pagina" className="font-semibold text-fg underline underline-offset-2">perfil</Link>
                                         ) : null}
                                         {!hasIdentity && (!hasServices || !readiness?.hasSchedule) ? ' · ' : null}
                                         {!hasServices ? (
-                                            <Link href="/panel/mi-negocio/servicios" className="font-semibold text-fg underline underline-offset-2">1 servicio</Link>
+                                            <Link href="/panel/mis-servicios" className="font-semibold text-fg underline underline-offset-2">1 servicio</Link>
                                         ) : null}
                                         {!hasServices && !readiness?.hasSchedule ? ' · ' : null}
                                         {!readiness?.hasSchedule ? (
-                                            <Link href="/panel/mi-negocio/horarios" className="font-semibold text-fg underline underline-offset-2">horarios</Link>
+                                            <Link href="/panel/disponibilidad" className="font-semibold text-fg underline underline-offset-2">horarios</Link>
                                         ) : null}
                                         .
                                     </>

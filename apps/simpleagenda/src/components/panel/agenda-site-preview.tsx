@@ -40,7 +40,7 @@ export function AgendaSitePreviewFrame({ url }: { url: string }) {
     return (
         <main className="flex h-dvh min-h-0 flex-col bg-[var(--bg-subtle)]">
             <header className="flex min-h-16 flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface)] px-4 py-2 sm:px-6">
-                <Link href="/panel/mi-negocio/apariencia" className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-fg">
+                <Link href="/panel/mi-pagina/diseno" className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-fg">
                     <IconArrowLeft size={17} aria-hidden="true" /> Volver al editor
                 </Link>
                 <h1 className="text-sm font-semibold text-fg">Vista previa privada</h1>

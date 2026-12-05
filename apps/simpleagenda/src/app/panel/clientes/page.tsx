@@ -75,6 +75,15 @@ export default function ClientesPage() {
         void load();
     }, []);
 
+    // ?nuevo=1 (desde el buscador rápido) abre el formulario de alta.
+    useEffect(() => {
+        if (searchParams?.get('nuevo') !== '1') return;
+        setShowForm(true);
+        setForm(emptyForm());
+        setError('');
+        router.replace('/panel/clientes', { scroll: false });
+    }, [searchParams, router]);
+
     // Open edit modal automatically if arriving with ?edit=<id> from the detail page.
     useEffect(() => {
         const editId = searchParams?.get('edit');
@@ -245,6 +254,12 @@ export default function ClientesPage() {
                     >
                         <IconTag size={13} />
                         Reactivar {vocab.clients} · Pro
+                    </Link>
+                    <Link
+                        href="/panel/clientes/referidos"
+                        className="mt-1 ml-3 inline-flex items-center gap-1 text-xs font-semibold text-(--accent-ink) hover:underline"
+                    >
+                        Recomendaciones · Pro
                     </Link>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
@@ -422,7 +437,7 @@ export default function ClientesPage() {
             {/* List */}
             {loadError ? (
                 <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-800 dark:text-red-100">
-                    <p>No se pudieron cargar los clientes: {loadError}</p>
+                    <p>No se pudieron cargar los {vocab.clients}: {loadError}</p>
                     <button type="button" className="mt-2 font-semibold underline" onClick={() => void load()}>Reintentar</button>
                 </div>
             ) : loading ? (

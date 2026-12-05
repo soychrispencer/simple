@@ -4265,6 +4265,48 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         return c.json({ ok: true, payments });
     });
 
+    /** Exporta todo el negocio en JSON. Disponible en todos los planes: los datos son del profesional. */
+    app.get('/export', requireVerifiedSession, async (c) => {
+        const user = await authUser(c);
+        if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        const profile = await getCurrentAgendaProfile(user.id);
+        if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
+        const byPro = (table: any) => db.select().from(table).where(eq(table.professionalId, profile.id));
+        const [
+            services, availability, blockedSlots, locations, clients, tags, attachments,
+            appointments, sessionNotes, payments, promotions, packs, clientPacks, nps, referrals,
+        ] = await Promise.all([
+            byPro(agendaServices), byPro(agendaAvailabilityRules), byPro(agendaBlockedSlots), byPro(agendaLocations),
+            byPro(agendaClients), byPro(agendaClientTags), byPro(agendaClientAttachments),
+            byPro(agendaAppointments), byPro(agendaSessionNotes), byPro(agendaPayments),
+            byPro(agendaPromotions), byPro(agendaPacks), byPro(agendaClientPacks),
+            byPro(agendaNpsResponses), byPro(agendaReferrals),
+        ]);
+        const clientIds = clients.map((client: any) => client.id);
+        const tagAssignments = clientIds.length > 0
+            ? await db.select().from(agendaClientTagAssignments).where(inArray(agendaClientTagAssignments.clientId, clientIds))
+            : [];
+        // Nunca exportar credenciales de integraciones (Google, Mercado Pago, etc.).
+        const safeProfile = Object.fromEntries(
+            Object.entries(profile).filter(([key]) => !/token|secret|password|refresh/i.test(key)),
+        );
+        await logAudit({ professionalId: profile.id, userId: user.id, entityType: 'profile', entityId: profile.id, action: 'export', ctx: c });
+        const stamp = new Date().toISOString().slice(0, 10);
+        c.header('Content-Disposition', `attachment; filename="simpleagenda-${profile.slug ?? 'datos'}-${stamp}.json"`);
+        c.header('Cache-Control', 'no-store');
+        return c.json({
+            ok: true,
+            exportedAt: new Date().toISOString(),
+            format: 'simpleagenda-export-v1',
+            profile: safeProfile,
+            services, availability, blockedSlots, locations,
+            clients, tags, tagAssignments,
+            attachments: attachments.map(({ url: _url, storageKey: _key, ...rest }: any) => rest),
+            appointments, sessionNotes, payments, promotions, packs, clientPacks,
+            npsResponses: nps, referrals,
+        });
+    });
+
     async function recordSettledAppointmentPayment(tx: any, professionalId: string, payment: any) {
         if (payment.status !== 'paid' || !payment.appointmentId) return null;
         const [appointment] = await tx.select().from(agendaAppointments).where(and(
@@ -4798,7 +4840,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         if (proGateError(profile)) return c.json({ ok: false, error: proGateError(profile) }, 403);
 
         const { baseUrl } = resolvePublicProfileUrls(profile);
-        const returnBase = `${baseUrl}/panel/mi-negocio/agenda`;
+        const returnBase = `${baseUrl}/panel/configuracion/avisos`;
         const amount = addChileVat(AGENDA_PRICING.whatsappPackNetClp);
         const pref = await createCheckoutPreference({
             externalReference: `wa-pack:${profile.id}:${randomUUID()}`,

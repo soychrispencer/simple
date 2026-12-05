@@ -8,80 +8,31 @@ import {
     saveAgendaProfile,
     type AgendaProfile,
 } from '@/lib/agenda-api';
+import { agendaCanPublish, agendaSetupChecks, buildAgendaSetupSteps, type AgendaSetupChecks } from '@/lib/business-setup';
+import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 import {
     PanelBusinessPublishToggle,
     type PanelBusinessPublishStatus,
     type PanelBusinessPublishRequirement,
 } from '@simple/ui/panel';
 
-function canPublishAgendaProfile(
-    profile: AgendaProfile | null,
-    featureEnabled: boolean,
-    hasService: boolean,
-    hasAvailability: boolean,
-): boolean {
-    if (!featureEnabled || !profile) return false;
-    return Boolean(
-        profile.displayName?.trim()
-        && profile.profession?.trim()
-        && profile.slug?.trim()
-        && hasService
-        && hasAvailability,
-    );
-}
-
-function getAgendaPublishRequirements(
-    profile: AgendaProfile | null,
-    featureEnabled: boolean,
-    hasService: boolean,
-    hasAvailability: boolean,
-): PanelBusinessPublishRequirement[] {
-    return [
-        {
-            id: 'plan',
-            label: 'Cuenta Gratis o Pro',
-            met: featureEnabled,
-            href: '/panel/mi-negocio/plan',
-        },
-        {
-            id: 'name',
-            label: 'Nombre público',
-            met: Boolean(profile?.displayName?.trim()),
-            href: '/panel/mi-negocio#agenda-public-profile',
-        },
-        {
-            id: 'profession',
-            label: 'Tu actividad',
-            met: Boolean(profile?.profession?.trim()),
-            href: '/panel/mi-negocio#agenda-public-profile',
-        },
-        {
-            id: 'slug',
-            label: 'Enlace público',
-            met: Boolean(profile?.slug?.trim()),
-            href: '/panel/mi-negocio/apariencia#agenda-public-link',
-        },
-        {
-            id: 'service',
-            label: 'Crea un servicio',
-            met: hasService,
-            href: '/panel/mis-servicios#agenda-first-service',
-        },
-        {
-            id: 'availability',
-            label: 'Define tu horario',
-            met: hasAvailability,
-            href: '/panel/mi-negocio/agenda#horario',
-        },
-    ];
+/** Requisitos para publicar = los mismos pasos de la guía de Inicio (sin el de publicar). */
+function getAgendaPublishRequirements(checks: AgendaSetupChecks, clientsLabel: string): PanelBusinessPublishRequirement[] {
+    const requirements: PanelBusinessPublishRequirement[] = buildAgendaSetupSteps(checks, clientsLabel)
+        .filter((step) => step.id !== 'publicar')
+        .map((step) => ({ id: step.id, label: step.label, met: step.complete, href: step.href }));
+    if (!checks.hasSlug) {
+        requirements.push({ id: 'slug', label: 'Enlace público', met: false, href: '/panel/mi-pagina/diseno#agenda-public-link' });
+    }
+    return requirements;
 }
 
 export function AgendaBusinessPublishToggle() {
     const [loading, setLoading] = useState(true);
     const [publishing, setPublishing] = useState(false);
     const [profile, setProfile] = useState<AgendaProfile | null>(null);
-    const [hasService, setHasService] = useState(false);
-    const [hasAvailability, setHasAvailability] = useState(false);
+    const vocab = useAgendaVocab();
+    const [setup, setSetup] = useState<{ services: Awaited<ReturnType<typeof fetchAgendaServices>>; availability: Awaited<ReturnType<typeof fetchAgendaAvailability>> } | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -95,14 +46,10 @@ export function AgendaBusinessPublishToggle() {
                 fetchAgendaAvailability(),
             ]);
             setProfile(loaded);
-            setHasService(services.some((service) => service.isActive !== false && (!service.kind || service.kind === 'appointment')));
-            setHasAvailability(Boolean(availability.alwaysOpen) || availability.rules.some(
-                (rule) => rule.isActive && Boolean(rule.startTime) && Boolean(rule.endTime),
-            ));
+            setSetup({ services, availability });
         } catch {
             setProfile(null);
-            setHasService(false);
-            setHasAvailability(false);
+            setSetup(null);
             setLoadError('No pudimos revisar los requisitos. Intenta nuevamente.');
         } finally {
             setLoading(false);
@@ -127,13 +74,14 @@ export function AgendaBusinessPublishToggle() {
 
     const featureEnabled = Boolean(profile);
     const isPublished = Boolean(profile?.isPublished);
-    const canPublish = useMemo(
-        () => canPublishAgendaProfile(profile, featureEnabled, hasService, hasAvailability),
-        [profile, featureEnabled, hasService, hasAvailability],
+    const checks = useMemo(
+        () => agendaSetupChecks(profile, setup?.services ?? [], setup?.availability ?? { alwaysOpen: false, rules: [] } as unknown as Awaited<ReturnType<typeof fetchAgendaAvailability>>),
+        [profile, setup],
     );
+    const canPublish = featureEnabled && agendaCanPublish(checks);
     const requirements = useMemo(
-        () => getAgendaPublishRequirements(profile, featureEnabled, hasService, hasAvailability),
-        [profile, featureEnabled, hasService, hasAvailability],
+        () => getAgendaPublishRequirements(checks, vocab.clients),
+        [checks, vocab.clients],
     );
 
     const status: PanelBusinessPublishStatus = !featureEnabled
@@ -169,6 +117,7 @@ export function AgendaBusinessPublishToggle() {
         }
 
         window.dispatchEvent(new CustomEvent('simple:agenda-publish-changed', { detail: { isPublished: next } }));
+        window.dispatchEvent(new Event('simple:agenda-setup-changed'));
     }
 
     return (
@@ -187,7 +136,7 @@ export function AgendaBusinessPublishToggle() {
                         : !featureEnabled
                           ? 'Completa tu cuenta para publicar'
                           : !canPublish && !isPublished
-                            ? 'Completa el perfil, un servicio y tu horario para publicar'
+                            ? 'Completa tu nombre y rubro, un servicio y tu horario para publicar'
                             : isPublished
                               ? 'Pausar perfil público'
                               : 'Mostrar perfil público'

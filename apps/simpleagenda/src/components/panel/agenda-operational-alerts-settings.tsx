@@ -182,7 +182,7 @@ export function AgendaOperationalAlertsSettings({
     );
 }
 
-/** Tarjeta con guardado propio, para Mi cuenta › Notificaciones. */
+/** Tarjeta con guardado propio, para Configuración › Avisos de citas. */
 export function AgendaBookingAlertsCard() {
     const notificationPrefs = useAgendaProfessionalNotificationPrefs();
     const [saving, setSaving] = useState(false);

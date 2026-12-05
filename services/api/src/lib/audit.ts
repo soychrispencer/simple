@@ -26,7 +26,8 @@ export type AuditAction =
     | 'slug_change'
     | 'status_change'
     | 'cancel'
-    | 'reschedule';
+    | 'reschedule'
+    | 'export';
 
 type AuditInput = {
     professionalId: string | null;

@@ -62,9 +62,10 @@ function paymentFormDirty(profile: AgendaProfile, form: BusinessPaymentMethodsVa
     return JSON.stringify(form) !== JSON.stringify(baseline);
 }
 
-export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'all' | 'rules' | 'payments' }) {
+export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'all' | 'rules' | 'reminders' | 'payments' }) {
     const vocab = useAgendaVocab();
     const showRules = section === 'all' || section === 'rules';
+    const showReminders = section === 'all' || section === 'reminders';
     const showPayments = section === 'all' || section === 'payments';
     const [profile, setProfile] = useState<AgendaProfile | null>(null);
     const [bookingForm, setBookingForm] = useState<BookingForm | null>(null);
@@ -119,8 +120,14 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
         return paymentFormDirty(profile, paymentForm);
     }, [profile, paymentForm]);
 
+    const remindersDirty = useMemo(() => {
+        if (!profile || !bookingForm) return false;
+        return applyProfileToBookingForm(profile).whatsappRemindersEnabled !== bookingForm.whatsappRemindersEnabled;
+    }, [profile, bookingForm]);
+
     const profileDirty = useMemo(() => {
         if (!profile || !bookingForm) return false;
+        if (section === 'reminders') return applyProfileToBookingForm(profile).whatsappRemindersEnabled !== bookingForm.whatsappRemindersEnabled;
         if (section === 'rules') return bookingFormDirty(profile, bookingForm);
         if (section === 'payments') return paymentFormDirty(profile, paymentForm);
         return bookingFormDirty(profile, bookingForm) || paymentFormDirty(profile, paymentForm);
@@ -128,6 +135,8 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
 
     const hasChanges = section === 'rules'
         ? rulesDirty
+        : section === 'reminders'
+            ? remindersDirty
         : section === 'payments'
             ? paymentsDirty
             : (rulesDirty || paymentsDirty);
@@ -172,6 +181,7 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
                     ...bookingForm,
                     ...serializeBookingTermsWrite(bookingForm.bookingTermsText),
                 } : {}),
+                ...(showReminders && !showRules ? { whatsappRemindersEnabled: bookingForm.whatsappRemindersEnabled } : {}),
                 ...(showPayments ? serializeBusinessPaymentMethodsWrite(paymentForm) : {}),
             };
             const result = await saveAgendaProfile(payload);
@@ -183,7 +193,7 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
             const nextProfile = result.profile ?? (profile ? { ...profile, ...payload } as AgendaProfile : null);
             if (nextProfile) {
                 setProfile(nextProfile);
-                if (showRules) setBookingForm(applyProfileToBookingForm(nextProfile));
+                if (showRules || showReminders) setBookingForm(applyProfileToBookingForm(nextProfile));
                 if (showPayments) setPaymentForm(businessPaymentMethodsFromRecord(nextProfile));
             }
         }
@@ -218,7 +228,7 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
                     <section className="space-y-4">
                         <PanelBlockHeader
                             title="Condiciones de reserva"
-                            description="Define cómo se confirman las citas y las condiciones que aceptan tus clientes."
+                            description={`Define cómo se confirman las citas y las condiciones que aceptan tus ${vocab.clients}.`}
                             className="mb-0"
                         />
                         <BusinessBookingResponseModeCard
@@ -252,8 +262,11 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
                             onGenerate={handleGeneratePolicies}
                         />
                     </section>
+                </>
+            ) : null}
 
-
+            {showReminders ? (
+                <>
                     {profile?.whatsappQuota ? (
                         <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 space-y-3">
                             <div className="flex flex-wrap items-start justify-between gap-3">
@@ -333,14 +346,18 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
                                 </p>
                             )}
                         </section>
-                    ) : null}
+                    ) : (
+                        <p className="text-xs text-fg-muted">
+                            Los recordatorios por correo se envían solos 24 horas antes de cada cita.
+                        </p>
+                    )}
                 </>
             ) : null}
 
             {showPayments ? (
                 <section id="cobros" className={`scroll-mt-24 space-y-4 ${showRules ? 'border-t border-[var(--border)] pt-6' : ''}`}>
                     <PanelBlockHeader
-                        title="Cobros"
+                        title="Cómo te pagan"
                         description={BUSINESS_PAYMENT_METHODS_PAGE.description}
                         className="mb-0"
                     />
@@ -364,7 +381,7 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
                                     embedded
                                     vertical="agenda"
                                     description="Cobros online con tarjeta o débito en tu cuenta de MercadoPago. Sin comisión de Simple."
-                                    subscriptionHref="/panel/mi-negocio/plan"
+                                    subscriptionHref="/panel/configuracion/plan"
                                     lockedHint="Disponible con Pro, Negocios o una prueba activa."
                                     onConnectionChange={setMpConnected}
                                     extraControl={(
@@ -389,13 +406,15 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
                 </section>
             ) : null}
 
-            <PanelSectionSaveFooter
-                saving={saving}
-                saved={saved}
-                saveError={saveError}
-                disabled={!hasChanges}
-                onSave={handleSave}
-            />
+            {section === 'reminders' && !(profile?.whatsappQuota?.cloudConfigured && profile.whatsappQuota.planLimit > 0) ? null : (
+                <PanelSectionSaveFooter
+                    saving={saving}
+                    saved={saved}
+                    saveError={saveError}
+                    disabled={!hasChanges}
+                    onSave={handleSave}
+                />
+            )}
         </div>
     );
 }

@@ -812,7 +812,7 @@ export default function AgendaPage() {
                 </div>
                 <div className="flex items-center gap-2 flex-wrap sm:justify-end">
                     <Link
-                        href="/panel/agenda/calendarios"
+                        href="/panel/configuracion/integraciones"
                         aria-label="Calendarios"
                         title="Calendarios"
                         className="agenda-panel-btn-outline inline-flex min-h-9 items-center gap-1.5 rounded-button border px-3 text-xs font-semibold"
@@ -1998,7 +1998,7 @@ export default function AgendaPage() {
                         {/* Bono / pack del cliente */}
                         {form.clientId && activeClientPacks.length > 0 && (
                             <div className="flex flex-col gap-1.5">
-                                <label className="text-xs font-medium">Usar bono del cliente</label>
+                                <label className="text-xs font-medium">Usar bono del {vocab.client}</label>
                                 <select
                                     value={form.clientPackId}
                                     onChange={(e) => setForm((p) => ({ ...p, clientPackId: e.target.value }))}

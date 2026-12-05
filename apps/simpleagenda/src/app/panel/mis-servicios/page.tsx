@@ -302,7 +302,7 @@ function ServiciosConfigPageContent() {
                             <p>
                                 Estás usando {activeCount} de {AGENDA_PRICING.free.activeServices} servicios activos en tu plan Gratis. Pausa uno para activar otro o pásate a Pro.
                             </p>
-                            <Link href="/panel/mi-negocio/plan" className="shrink-0 font-semibold underline-offset-2 hover:underline">
+                            <Link href="/panel/configuracion/plan" className="shrink-0 font-semibold underline-offset-2 hover:underline">
                                 Ver planes →
                             </Link>
                         </div>

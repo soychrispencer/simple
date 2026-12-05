@@ -84,6 +84,7 @@ export function PanelShell({ children }: { children: ReactNode }) {
             footerHref="/ventas"
             footerLabel="Ir al marketplace"
             footerIcon={IconArrowLeft}
+            accountHref="/panel/mi-cuenta"
             bottomNav={hidePanelBottomNav || anonymousTeamRoute ? undefined : <PanelBottomNav workspaceReady={workspaceSetupReady} />}
             isVerified={!user || user.status === 'verified'}
             activeHref={activeHref}

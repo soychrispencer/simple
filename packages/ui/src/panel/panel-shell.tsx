@@ -4,13 +4,21 @@ import type { ReactNode, ComponentType } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
-import { IconX } from '@tabler/icons-react';
+import { IconSearch, IconSettings, IconX } from '@tabler/icons-react';
 import { resolveAccountAvatarUrl } from '@simple/utils';
 import { Sidebar, type NavItem, type UserInfo } from '../sidebar/app-sidebar';
 import { resolveActiveNavHref } from './resolve-active-nav';
 import { PanelGroupedNavList } from './panel-grouped-nav-list';
+import { PanelCommandPalette, openPanelCommandPalette, type PanelCommandPaletteProps } from './panel-command-palette';
 
 type TablerIcon = ComponentType<{ size?: number; stroke?: number }>;
+
+export const PANEL_MOBILE_MENU_EVENT = 'simple:panel-mobile-open';
+
+/** Abre el menú completo del panel en el celular (botón «Más» de la barra inferior). */
+export function openPanelMobileMenu(eventName: string = PANEL_MOBILE_MENU_EVENT) {
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event(eventName));
+}
 
 export type PanelShellProps = {
     children: ReactNode;
@@ -31,6 +39,12 @@ export type PanelShellProps = {
     activePathname?: string;
     /** Override del ítem activo en sidebar y drawer (p. ej. desde `panelSectionHref`). */
     activeHref?: string | null;
+    /** Si se entrega, la tarjeta con la foto y el nombre abre «Mi cuenta» (escritorio y celular). */
+    accountHref?: string | null;
+    /** Texto de la tarjeta de la foto (por defecto «Mi cuenta»). */
+    accountLabel?: string;
+    /** Buscador rápido (Ctrl+K): secciones, ajustes y búsqueda remota opcional. */
+    commandPalette?: PanelCommandPaletteProps | null;
 };
 
 function PanelNavList({
@@ -92,10 +106,13 @@ export function PanelShell({
     chromeEnabled = true,
     showVerificationBanner = true,
     isVerified = true,
-    mobileMenuEventName = 'simple:panel-mobile-open',
+    mobileMenuEventName = PANEL_MOBILE_MENU_EVENT,
     mobileDrawerTitle = 'Mi panel',
     activePathname,
     activeHref: activeHrefOverride,
+    accountHref = null,
+    accountLabel = 'Mi cuenta',
+    commandPalette = null,
 }: PanelShellProps) {
     const [collapsed, setCollapsed] = useState(false);
     const [mobileOpen, setMobileOpen] = useState(false);
@@ -152,11 +169,14 @@ export function PanelShell({
                     footerHref={footer?.href}
                     footerLabel={footer?.label}
                     footerIcon={footer?.icon}
+                    accountHref={accountHref}
+                    accountLabel={accountLabel}
+                    onSearchClick={commandPalette ? openPanelCommandPalette : undefined}
                 />
             ) : null}
 
             {showChrome && mobileOpen ? (
-                <div className="fixed inset-0 z-50 lg:hidden">
+                <div className="fixed inset-0 z-[60] lg:hidden">
                     <button
                         type="button"
                         className="absolute inset-0 bg-black/40 backdrop-blur-[2px]"
@@ -187,23 +207,55 @@ export function PanelShell({
                                 </button>
                             </div>
 
-                            <div
-                                className="mb-3 flex items-center gap-2.5 rounded-xl border p-2.5"
-                                style={{ borderColor: 'var(--border)' }}
-                            >
-                                <PanelUserAvatar user={{ ...user, name: userName, role: roleLabel }} />
-                                <span className="min-w-0 flex-1">
-                                    <span className="block truncate text-sm" style={{ color: 'var(--fg)' }}>
-                                        {userName}
+                            {accountHref ? (
+                                <Link
+                                    href={accountHref}
+                                    onClick={() => setMobileOpen(false)}
+                                    className="mb-3 flex items-center gap-2.5 rounded-xl border p-2.5 transition-colors hover:bg-[var(--bg-subtle)]"
+                                    style={{ borderColor: 'var(--border)' }}
+                                >
+                                    <PanelUserAvatar user={{ ...user, name: userName, role: roleLabel }} />
+                                    <span className="min-w-0 flex-1">
+                                        <span className="block truncate text-sm" style={{ color: 'var(--fg)' }}>
+                                            {userName}
+                                        </span>
+                                        <span className="block truncate text-xs" style={{ color: 'var(--fg-muted)' }}>
+                                            {accountLabel} · {roleLabel}
+                                        </span>
                                     </span>
-                                    <span
-                                        className="mt-1 inline-flex rounded-[5px] border px-1.5 py-[0.2rem] text-[10px] font-medium uppercase tracking-[0.04em]"
-                                        style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
-                                    >
-                                        {roleLabel}
+                                    <IconSettings size={16} stroke={1.8} className="shrink-0" style={{ color: 'var(--fg-muted)' }} aria-hidden />
+                                </Link>
+                            ) : (
+                                <div
+                                    className="mb-3 flex items-center gap-2.5 rounded-xl border p-2.5"
+                                    style={{ borderColor: 'var(--border)' }}
+                                >
+                                    <PanelUserAvatar user={{ ...user, name: userName, role: roleLabel }} />
+                                    <span className="min-w-0 flex-1">
+                                        <span className="block truncate text-sm" style={{ color: 'var(--fg)' }}>
+                                            {userName}
+                                        </span>
+                                        <span
+                                            className="mt-1 inline-flex rounded-[5px] border px-1.5 py-[0.2rem] text-[10px] font-medium uppercase tracking-[0.04em]"
+                                            style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
+                                        >
+                                            {roleLabel}
+                                        </span>
                                     </span>
-                                </span>
-                            </div>
+                                </div>
+                            )}
+
+                            {commandPalette ? (
+                                <button
+                                    type="button"
+                                    onClick={() => { setMobileOpen(false); openPanelCommandPalette(); }}
+                                    className="mb-3 flex h-10 w-full items-center gap-2 rounded-[10px] border px-2.5 text-sm transition-colors hover:bg-[var(--bg-subtle)]"
+                                    style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
+                                >
+                                    <IconSearch size={15} stroke={1.9} aria-hidden />
+                                    Buscar
+                                </button>
+                            ) : null}
 
                             <PanelNavList
                                 items={navItems}
@@ -255,6 +307,7 @@ export function PanelShell({
             </section>
 
             {hasBottomNav ? bottomNav : null}
+            {commandPalette ? <PanelCommandPalette {...commandPalette} /> : null}
         </div>
     );
 }

@@ -503,7 +503,7 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
                             )}
 
                             {!editingAttendeeId && clients.length > 0 && (
-                                <PanelField label="Seleccionar cliente existente" hint="Opcional. O ingresa los datos manualmente.">
+                                <PanelField label={`Seleccionar ${vocab.client} existente`} hint="Opcional. O ingresa los datos manualmente.">
                                     <select
                                         value={form.clientId}
                                         onChange={(e) => handleClientSelect(e.target.value)}

@@ -5,7 +5,7 @@ import { IconLoader2 } from '@tabler/icons-react';
 import { API_BASE } from '@simple/config';
 import { PanelButton, PanelCard, PanelNotice } from '@simple/ui/panel';
 import { usePanelFormatters } from '@simple/auth';
-import { AgendaMiNegocioShell } from '@/components/panel/agenda-mi-negocio-shell';
+import { AgendaSettingsShell } from '@/components/panel/agenda-settings-shell';
 
 type Team = {
     workspace: { name: string; canManage: boolean } | null;
@@ -324,7 +324,7 @@ export default function EquipoAgendaPage() {
     }
 
     return (
-        <AgendaMiNegocioShell activeKey="equipo" title="Recepción" description="Asigna asistentes para que gestionen citas de cada profesional." showPublishToggle={false}>
+        <AgendaSettingsShell activeKey="equipo" description="Asigna asistentes para que gestionen citas de cada profesional.">
             {error && <PanelNotice tone="error">{error}</PanelNotice>}
             {confirmation && <PanelNotice tone="success">{confirmation}</PanelNotice>}
             {!team && !error && (
@@ -558,6 +558,6 @@ export default function EquipoAgendaPage() {
                     </PanelCard>
                 </div>
             )}
-        </AgendaMiNegocioShell>
+        </AgendaSettingsShell>
     );
 }

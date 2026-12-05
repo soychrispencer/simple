@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import {
-    IconCalendar, IconUsers, IconCreditCard, IconTrendingUp, IconTrendingDown, IconMinus, IconChevronRight, } from '@tabler/icons-react';
+    IconCalendar, IconUsers, IconCreditCard, IconTrendingUp, IconTrendingDown, IconMinus, IconChevronRight, IconChartBar, } from '@tabler/icons-react';
 import Link from 'next/link';
 import { fetchAgendaAppointments, fetchAgendaStats, fetchAgendaProfile, hasAgendaFullAccess, type AgendaAppointment, type AgendaStats, type AgendaProfile, type AgendaWeekDay } from '@/lib/agenda-api';
 import { AGENDA_PRICING, fmtCLP, fmtTodayLabel } from '@simple/utils';
@@ -169,7 +169,7 @@ export default function PanelHomePage() {
     const monthlyBookingsLimit = profile?.monthlyBookingsLimit ?? AGENDA_PRICING.free.monthlyBookings;
     const panelDescription = greeting
         ? `${greeting} · ${dateLabel}`
-        : `Resumen de agenda y clientes · ${dateLabel}`;
+        : `Resumen de agenda y ${vocab.clients} · ${dateLabel}`;
 
     const statCards = [
         {
@@ -190,7 +190,7 @@ export default function PanelHomePage() {
             label: hasProAccess ? 'Pagos pendientes' : 'Citas este mes',
             value: loading ? null : hasProAccess ? fmtCLP(stats?.pendingPayments ?? 0) : `${monthlyBookingsUsed}/${monthlyBookingsLimit}`,
             icon: hasProAccess ? IconCreditCard : IconCalendar,
-            href: hasProAccess ? '/panel/finanzas' : '/panel/agenda',
+            href: hasProAccess ? '/panel/cobros' : '/panel/agenda',
             accent: false,
         },
     ];
@@ -198,9 +198,14 @@ export default function PanelHomePage() {
     return (
         <div className="panel-page container-app min-w-0 max-w-full py-4 pb-6 lg:py-8 lg:pb-8">
             <PanelPageHeader
-                title="Hoy"
+                title="Inicio"
                 description={panelDescription}
                 className="min-w-0"
+                actions={(
+                    <Link href="/panel/analytics" className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-accent-ink hover:underline">
+                        <IconChartBar size={16} aria-hidden /> Ver estadísticas
+                    </Link>
+                )}
                 /* "Nueva cita" ya está en el header (escritorio) y en la barra inferior (móvil). */
             />
 
@@ -306,7 +311,7 @@ export default function PanelHomePage() {
                                             <p className="text-xs agenda-home-muted">Citas este mes</p>
                                             <p className="text-lg font-bold agenda-home-fg">{loading ? '—' : (stats?.thisMonthAppointments ?? 0)}</p>
                                         </div>
-                                        <Link href="/panel/finanzas" className="shrink-0 text-xs font-medium inline-flex items-center gap-1 px-2 py-1.5 -my-1.5 rounded-lg transition-colors active:bg-(--bg-subtle) lg:hover:opacity-70 agenda-home-accent">
+                                        <Link href="/panel/cobros" className="shrink-0 text-xs font-medium inline-flex items-center gap-1 px-2 py-1.5 -my-1.5 rounded-lg transition-colors active:bg-(--bg-subtle) lg:hover:opacity-70 agenda-home-accent">
                                             Ver cobros <IconChevronRight size={14} />
                                         </Link>
                                     </div>
@@ -321,7 +326,7 @@ export default function PanelHomePage() {
                                     <div className="mt-3 h-2 overflow-hidden rounded-full bg-(--border)" aria-label={`${monthlyBookingsUsed} de ${monthlyBookingsLimit} citas creadas`}>
                                         <div className="h-full rounded-full bg-(--accent)" style={{ width: `${Math.min(100, monthlyBookingsLimit ? monthlyBookingsUsed / monthlyBookingsLimit * 100 : 0)}%` }} />
                                     </div>
-                                    <Link href="/panel/mi-negocio/plan" className="mt-5 inline-flex items-center gap-1 text-xs font-medium agenda-home-accent">
+                                    <Link href="/panel/configuracion/plan" className="mt-5 inline-flex items-center gap-1 text-xs font-medium agenda-home-accent">
                                         Activar Pro <IconChevronRight size={14} />
                                     </Link>
                                 </div>

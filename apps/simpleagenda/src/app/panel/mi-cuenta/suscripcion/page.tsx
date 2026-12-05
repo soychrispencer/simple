@@ -10,5 +10,5 @@ export default async function LegacySuscripcionesPage({
         if (typeof value === 'string') query.append(key, value);
         else value?.forEach((item) => query.append(key, item));
     }
-    redirect(`/panel/mi-negocio/plan${query.size ? `?${query}` : ''}`);
+    redirect(`/panel/configuracion/plan${query.size ? `?${query}` : ''}`);
 }

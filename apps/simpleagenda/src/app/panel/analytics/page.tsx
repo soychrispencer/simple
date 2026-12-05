@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import {
     IconChartBar,
     IconUsers,
@@ -10,6 +11,7 @@ import {
     IconLoader2,
     IconTrendingUp,
     IconMessage,
+    IconArrowLeft,
 } from '@tabler/icons-react';
 import {
     fetchAgendaAnalytics,
@@ -148,6 +150,9 @@ export default function AnalyticsPage() {
     if (loading) {
         return (
             <div className="max-w-6xl mx-auto p-4 md:p-6 space-y-4">
+                <Link href="/panel" className="inline-flex items-center gap-1.5 text-sm text-fg-muted hover:text-fg">
+                    <IconArrowLeft size={15} aria-hidden /> Volver a Inicio
+                </Link>
                 <header className="flex items-center justify-between gap-3 mb-2">
                     <div>
                         <h1 className="text-xl md:text-2xl font-semibold" style={{ color: 'var(--fg)' }}>
@@ -194,6 +199,9 @@ export default function AnalyticsPage() {
 
     return (
         <div className="max-w-6xl mx-auto p-4 md:p-6 space-y-4">
+            <Link href="/panel" className="inline-flex items-center gap-1.5 text-sm text-fg-muted hover:text-fg">
+                <IconArrowLeft size={15} aria-hidden /> Volver a Inicio
+            </Link>
             <header className="flex items-center justify-between gap-3 mb-2">
                 <div>
                     <h1 className="text-xl md:text-2xl font-semibold" style={{ color: 'var(--fg)' }}>

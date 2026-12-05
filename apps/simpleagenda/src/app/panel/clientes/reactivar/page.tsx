@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 import {
     IconArrowLeft,
     IconBrandWhatsapp,
@@ -66,6 +67,7 @@ function formatLastVisit(date: Date): string {
 }
 
 export default function ReactivarClientesPage() {
+    const vocab = useAgendaVocab();
     const [profile, setProfile] = useState<AgendaProfile | null>(null);
     const [clients, setClients] = useState<AgendaClient[]>([]);
     const [appointments, setAppointments] = useState<AgendaAppointment[]>([]);
@@ -88,7 +90,7 @@ export default function ReactivarClientesPage() {
             setClients(nextClients);
             setAppointments(nextAppointments);
         }).catch(() => {
-            if (!cancelled) setLoadError('No pudimos cargar tus clientes. Revisa la conexión e inténtalo otra vez.');
+            if (!cancelled) setLoadError(`No pudimos cargar tus ${vocab.clients}. Revisa la conexión e inténtalo otra vez.`);
         }).finally(() => {
             if (!cancelled) setLoading(false);
         });
@@ -157,20 +159,20 @@ export default function ReactivarClientesPage() {
         return (
             <div className="container-app panel-page max-w-3xl py-6 lg:py-10">
                 <Link href="/panel/clientes" className="inline-flex items-center gap-2 text-sm font-medium text-(--fg-secondary) hover:text-(--fg)">
-                    <IconArrowLeft size={16} /> Volver a clientes
+                    <IconArrowLeft size={16} /> Volver a {vocab.clients}
                 </Link>
                 <section className="mt-5 rounded-2xl border border-(--border) bg-(--surface) p-6 sm:p-8">
                     <span className="inline-flex size-12 items-center justify-center rounded-xl bg-(--accent-subtle) text-(--accent-ink)">
                         <IconSparkles size={24} />
                     </span>
-                    <h1 className="mt-4 text-2xl font-bold text-(--fg)">Reactivación de clientes · Pro</h1>
+                    <h1 className="mt-4 text-2xl font-bold text-(--fg)">Reactivación de {vocab.clients} · Pro</h1>
                     <p className="mt-2 max-w-xl text-sm leading-relaxed text-(--fg-secondary)">
-                        Encuentra clientes que llevan 30, 60 o 90 días sin una atención y prepara un mensaje personal para WhatsApp o correo. Revisas y envías cada mensaje.
+                        Encuentra {vocab.clients} que llevan 30, 60 o 90 días sin una atención y prepara un mensaje personal para WhatsApp o correo. Revisas y envías cada mensaje.
                     </p>
                     <p className="mt-3 text-sm font-semibold text-(--fg)">
                         {'Desde $' + AGENDA_PRICING.proMonthlyNetClp.toLocaleString('es-CL') + ' + IVA al mes'}
                     </p>
-                    <Link href="/panel/mi-negocio/plan" className="agenda-button agenda-button--signal mt-5 inline-flex min-h-11 items-center justify-center px-5">
+                    <Link href="/panel/configuracion/plan" className="agenda-button agenda-button--signal mt-5 inline-flex min-h-11 items-center justify-center px-5">
                         Ver y contratar Pro
                     </Link>
                 </section>
@@ -189,7 +191,7 @@ export default function ReactivarClientesPage() {
     return (
         <div className="container-app panel-page max-w-5xl py-4 lg:py-8">
             <Link href="/panel/clientes" className="inline-flex items-center gap-2 text-sm font-medium text-(--fg-secondary) hover:text-(--fg)">
-                <IconArrowLeft size={16} /> Volver a clientes
+                <IconArrowLeft size={16} /> Volver a {vocab.clients}
             </Link>
 
             <header className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -197,14 +199,14 @@ export default function ReactivarClientesPage() {
                     <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-(--accent-ink)">
                         <IconSparkles size={15} /> Incluido en Pro
                     </p>
-                    <h1 className="mt-2 text-2xl font-bold text-(--fg) sm:text-3xl">Reactivar clientes</h1>
+                    <h1 className="mt-2 text-2xl font-bold text-(--fg) sm:text-3xl">Reactivar {vocab.clients}</h1>
                     <p className="mt-1 max-w-xl text-sm leading-relaxed text-(--fg-secondary)">
                         Encuentra a quienes llevan un tiempo sin volver. Prepara un mensaje personal y envíalo desde tu correo o WhatsApp.
                     </p>
                 </div>
                 <div className="rounded-xl border border-(--border) bg-(--surface) px-4 py-3 text-sm">
                     <span className="font-bold text-(--fg)">{inactiveClients.length}</span>
-                    <span className="ml-1 text-(--fg-secondary)">clientes en este segmento</span>
+                    <span className="ml-1 text-(--fg-secondary)">{vocab.clients} en este segmento</span>
                 </div>
             </header>
 
@@ -216,7 +218,7 @@ export default function ReactivarClientesPage() {
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                         <p className="text-sm font-semibold text-(--fg)">Sin una atención reciente</p>
-                        <p className="mt-0.5 text-xs text-(--fg-muted)">Solo incluye clientes sin una cita próxima.</p>
+                        <p className="mt-0.5 text-xs text-(--fg-muted)">Solo incluye {vocab.clients} sin una cita próxima.</p>
                     </div>
                     <div className="inline-flex w-full rounded-xl border border-(--border) bg-(--bg-subtle) p-1 sm:w-auto" role="group" aria-label="Días desde la última atención">
                         {INACTIVITY_OPTIONS.map((days) => (
@@ -238,7 +240,7 @@ export default function ReactivarClientesPage() {
                         type="search"
                         value={query}
                         onChange={(event) => setQuery(event.target.value)}
-                        placeholder="Buscar cliente"
+                        placeholder={`Buscar ${vocab.client}`}
                         className="field-input field-input-with-leading-icon"
                     />
                 </div>
@@ -249,7 +251,7 @@ export default function ReactivarClientesPage() {
             ) : inactiveClients.length === 0 ? (
                 <div className="mt-5 rounded-2xl border border-dashed border-(--border) px-5 py-12 text-center">
                     <IconCalendarEvent size={28} className="mx-auto text-(--fg-muted)" />
-                    <h2 className="mt-3 font-semibold text-(--fg)">No hay clientes en este segmento</h2>
+                    <h2 className="mt-3 font-semibold text-(--fg)">No hay {vocab.clients} en este segmento</h2>
                     <p className="mt-1 text-sm text-(--fg-secondary)">Prueba con otro plazo o revisa más adelante.</p>
                 </div>
             ) : (
@@ -297,7 +299,7 @@ export default function ReactivarClientesPage() {
                 </ul>
             )}
 
-            <p className="mt-4 text-xs text-(--fg-muted)">{contactableCount} de {inactiveClients.length} clientes tienen un medio de contacto guardado.</p>
+            <p className="mt-4 text-xs text-(--fg-muted)">{contactableCount} de {inactiveClients.length} {vocab.clients} tienen un medio de contacto guardado.</p>
         </div>
     );
 }

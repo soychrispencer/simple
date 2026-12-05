@@ -166,7 +166,7 @@ function PacksPageContent() {
                             Los packs y bonos de sesiones están disponibles desde Plan Pro o durante tus 30 días de prueba gratis.
                         </p>
                         <Link
-                            href="/panel/mi-negocio/plan"
+                            href="/panel/configuracion/plan"
                             className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--accent)] px-4 text-sm font-semibold text-[var(--accent-contrast)] hover:opacity-90"
                         >
                             Ver planes y prueba gratis <IconArrowRight size={16} aria-hidden="true" />

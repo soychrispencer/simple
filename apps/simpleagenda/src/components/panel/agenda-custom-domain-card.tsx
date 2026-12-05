@@ -198,7 +198,7 @@ export function AgendaCustomDomainCard({ profile }: { profile: AgendaProfile }) 
                             </p>
                         </div>
                         <Link
-                            href="/panel/mi-negocio/plan?plan=pro"
+                            href="/panel/configuracion/plan?plan=pro"
                             className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl bg-(--accent) px-3.5 text-xs font-semibold text-(--accent-contrast) hover:opacity-90"
                         >
                             Mejorar a Pro <IconArrowRight size={14} aria-hidden="true" />

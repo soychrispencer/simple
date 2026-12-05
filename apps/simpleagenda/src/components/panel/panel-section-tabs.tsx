@@ -1,26 +1,40 @@
 export { PanelSectionTabs } from '@simple/ui/panel';
-import { AGENDA_BUSINESS_TABS, DEFAULT_ACCOUNT_SECTION_TABS, type PanelSectionTabItem } from '@simple/ui/panel';
+import type { PanelSectionTabItem } from '@simple/ui/panel';
 
 export type AgendaPanelTab = PanelSectionTabItem;
 
-export const businessSectionTabs: PanelSectionTabItem[] = [
-    ...AGENDA_BUSINESS_TABS.map((item) => {
-        if (item.key === 'pagina') return { ...item, label: 'Página web' };
-        if (item.key === 'agenda') return { ...item, label: 'Atención y reservas' };
-        return item;
-    }),
-    { key: 'equipo', label: 'Recepción', href: '/panel/mi-negocio/equipo' },
-    { key: 'plan', label: 'Plan y facturación', href: '/panel/mi-negocio/plan' },
+/** Mi página: todo lo que ven tus clientes. */
+export const myPageTabs: PanelSectionTabItem[] = [
+    { key: 'informacion', label: 'Tu información', href: '/panel/mi-pagina' },
+    { key: 'diseno', label: 'Diseño y compartir', href: '/panel/mi-pagina/diseno' },
 ];
 
-export function getAgendaBusinessTabs(_showTeamTab: boolean): PanelSectionTabItem[] {
-    // Recepción (multiusuario) se habilitará cuando lancemos planes para equipos y clínicas.
-    return businessSectionTabs.filter((item) => item.key !== 'equipo');
-}
-export const accountSectionTabs: PanelSectionTabItem[] = DEFAULT_ACCOUNT_SECTION_TABS
-    .filter((item) => item.key !== 'integraciones' && item.key !== 'suscripcion')
-    .map((item) => {
-        if (item.key === 'ubicacion') return { ...item, label: 'Ubicación personal' };
-        if (item.key === 'apariencia') return { ...item, label: 'Tema del panel' };
-        return item;
-    });
+/** Disponibilidad: cuándo, dónde y cómo te pueden reservar. */
+export const availabilityTabs: PanelSectionTabItem[] = [
+    { key: 'horarios', label: 'Horarios', href: '/panel/disponibilidad' },
+    { key: 'atencion', label: 'Dónde atiendes', href: '/panel/disponibilidad/atencion' },
+    { key: 'reservas', label: 'Reglas de reserva', href: '/panel/disponibilidad/reservas' },
+];
+
+/** Configuración: ajustes que se hacen una vez (va al final del menú). */
+export const settingsTabs: PanelSectionTabItem[] = [
+    { key: 'general', label: 'General', href: '/panel/configuracion' },
+    { key: 'avisos', label: 'Avisos de citas', href: '/panel/configuracion/avisos' },
+    { key: 'integraciones', label: 'Integraciones', href: '/panel/configuracion/integraciones' },
+    { key: 'plan', label: 'Plan y facturación', href: '/panel/configuracion/plan' },
+];
+
+/** Cobros: lo que te deben, lo que te pagaron y cómo te pagan. */
+export const paymentsTabs: PanelSectionTabItem[] = [
+    { key: 'movimientos', label: 'Movimientos', href: '/panel/cobros' },
+    { key: 'como-te-pagan', label: 'Cómo te pagan', href: '/panel/cobros/como-te-pagan' },
+];
+
+/** Tu cuenta (dentro de Configuración): mismas rutas /panel/mi-cuenta que el resto de Simple. */
+export const accountSectionTabs: PanelSectionTabItem[] = [
+    { key: 'datos', label: 'Datos personales', href: '/panel/mi-cuenta' },
+    { key: 'seguridad', label: 'Seguridad', href: '/panel/mi-cuenta/seguridad' },
+    { key: 'notificaciones', label: 'Notificaciones', href: '/panel/mi-cuenta/notificaciones' },
+    { key: 'preferencias', label: 'Preferencias', href: '/panel/mi-cuenta/preferencias' },
+    { key: 'invita', label: 'Invita y gana', href: '/panel/mi-cuenta/invita' },
+];

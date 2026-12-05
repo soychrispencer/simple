@@ -6,38 +6,46 @@ import {
     PanelMiNegocioShell,
 } from '@simple/ui/panel';
 import { AgendaBusinessPublishToggle } from '@/components/panel/agenda-business-publish-toggle';
-import { getAgendaBusinessTabs } from '@/components/panel/panel-section-tabs';
-import { useAgendaIsTeamWorkspace } from '@/components/panel/agenda-vocab-context';
+import { availabilityTabs, myPageTabs, paymentsTabs, settingsTabs } from '@/components/panel/panel-section-tabs';
+
+/** Grupo del panel al que pertenece la página: define sus pestañas y si muestra "Publicar". */
+export type AgendaShellGroup = 'pagina' | 'disponibilidad' | 'configuracion' | 'cobros';
+
+const GROUP_TABS = {
+    pagina: myPageTabs,
+    disponibilidad: availabilityTabs,
+    configuracion: settingsTabs,
+    cobros: paymentsTabs,
+} as const;
 
 type AgendaMiNegocioShellProps = Omit<ComponentProps<typeof PanelMiNegocioShell>, 'publishToggle' | 'tabs'> & {
+    group?: AgendaShellGroup;
     tabs?: ComponentProps<typeof PanelMiNegocioShell>['tabs'];
     showPublishToggle?: boolean;
 };
 
-export function AgendaMiNegocioShell({ tabs, showPublishToggle = true, ...props }: AgendaMiNegocioShellProps) {
-    const isTeamWorkspace = useAgendaIsTeamWorkspace();
-    const resolvedTabs = tabs ?? getAgendaBusinessTabs(isTeamWorkspace || props.activeKey === 'equipo');
+export function AgendaMiNegocioShell({ group = 'pagina', tabs, showPublishToggle, ...props }: AgendaMiNegocioShellProps) {
+    const withToggle = showPublishToggle ?? group === 'pagina';
     return (
         <PanelMiNegocioShell
             {...props}
-            tabs={resolvedTabs}
-            publishToggle={showPublishToggle ? <AgendaBusinessPublishToggle /> : undefined}
+            tabs={tabs ?? GROUP_TABS[group]}
+            publishToggle={withToggle ? <AgendaBusinessPublishToggle /> : undefined}
         />
     );
 }
 
 type AgendaMiNegocioLoadingProps = Omit<ComponentProps<typeof PanelMiNegocioLoading>, 'publishToggle' | 'tabs'> & {
+    group?: AgendaShellGroup;
     tabs?: ComponentProps<typeof PanelMiNegocioLoading>['tabs'];
 };
 
-export function AgendaMiNegocioLoading({ tabs, ...props }: AgendaMiNegocioLoadingProps) {
-    const isTeamWorkspace = useAgendaIsTeamWorkspace();
-    const resolvedTabs = tabs ?? getAgendaBusinessTabs(isTeamWorkspace || props.activeKey === 'equipo');
+export function AgendaMiNegocioLoading({ group = 'pagina', tabs, ...props }: AgendaMiNegocioLoadingProps) {
     return (
         <PanelMiNegocioLoading
             {...props}
-            tabs={resolvedTabs}
-            publishToggle={<AgendaBusinessPublishToggle />}
+            tabs={tabs ?? GROUP_TABS[group]}
+            publishToggle={group === 'pagina' ? <AgendaBusinessPublishToggle /> : undefined}
         />
     );
 }

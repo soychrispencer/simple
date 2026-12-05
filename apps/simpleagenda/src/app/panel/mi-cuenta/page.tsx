@@ -3,16 +3,15 @@
 import { useAuth } from '@simple/auth';
 import {
     PanelAccountPersonalDataSection,
-    PanelAccountShell,
     bindAccountProfileSection,
 } from '@simple/ui/panel';
-import { accountSectionTabs } from '@/components/panel/panel-section-tabs';
+import { AgendaSettingsShell } from '@/components/panel/agenda-settings-shell';
 
 export default function CuentaPage() {
     const auth = useAuth();
 
     return (
-        <PanelAccountShell activeKey="datos" tabs={accountSectionTabs}>
+        <AgendaSettingsShell activeKey="datos" description="Tu nombre, foto y datos de contacto. Son los mismos en todas las plataformas Simple.">
             <PanelAccountPersonalDataSection
                 {...bindAccountProfileSection({
                     user: auth.user,
@@ -23,6 +22,6 @@ export default function CuentaPage() {
                     requireAuth: auth.requireAuth,
                 })}
             />
-        </PanelAccountShell>
+        </AgendaSettingsShell>
     );
 }
