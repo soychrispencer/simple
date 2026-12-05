@@ -43,6 +43,35 @@ export type OperatorSiteLandingVersion = {
     appearance: OperatorSiteLandingAppearance;
 };
 
+/**
+ * Datos del perfil que se editan en Mi página y solo se aplican al publicar
+ * (nombre, foto, presentación, contacto, redes y extras del sitio).
+ */
+export type OperatorSiteProfileDraft = {
+    displayName: string;
+    headline: string | null;
+    bio: string | null;
+    avatarUrl: string | null;
+    publicEmail: string | null;
+    publicPhone: string | null;
+    publicWhatsapp: string | null;
+    websiteUrl: string | null;
+    instagramUrl: string | null;
+    facebookUrl: string | null;
+    linkedinUrl: string | null;
+    tiktokUrl: string | null;
+    youtubeUrl: string | null;
+    twitterUrl: string | null;
+    /** Extras propios de cada vertical (en Agenda: trayectoria, fotos, reseñas de Google). */
+    siteExtras?: unknown;
+};
+
+export const OPERATOR_SITE_PROFILE_DRAFT_KEYS = [
+    'displayName', 'headline', 'bio', 'avatarUrl',
+    'publicEmail', 'publicPhone', 'publicWhatsapp', 'websiteUrl',
+    'instagramUrl', 'facebookUrl', 'linkedinUrl', 'tiktokUrl', 'youtubeUrl', 'twitterUrl',
+] as const;
+
 export type OperatorSiteLandingConfig = {
     version: 1;
     brief: OperatorSiteLandingBrief;
@@ -52,6 +81,8 @@ export type OperatorSiteLandingConfig = {
     draftRevision?: string;
     previous?: OperatorSiteLandingVersion;
     publishedAt?: string;
+    /** Cambios del perfil pendientes de publicar. */
+    draftProfile?: OperatorSiteProfileDraft;
 };
 
 export const DEFAULT_OPERATOR_SITE_LANDING_BRIEF: OperatorSiteLandingBrief = {

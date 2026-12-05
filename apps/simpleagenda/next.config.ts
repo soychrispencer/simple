@@ -38,6 +38,15 @@ const nextConfig: NextConfig = {
             },
         ];
     },
+    async headers() {
+        // La reserva se puede insertar en la web del profesional.
+        return [
+            {
+                source: '/:slug/reservar',
+                headers: [{ key: 'Content-Security-Policy', value: 'frame-ancestors *' }],
+            },
+        ];
+    },
     async redirects() {
         return [
             { source: '/panel/mi-negocio/contacto', destination: '/panel/mi-negocio', permanent: true },

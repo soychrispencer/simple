@@ -26,6 +26,7 @@ export const DEMO_PROFILES: Record<string, AgendaPublicProfile> = {
         bookingTermsText: 'Acepto las políticas de cancelación y privacidad para la atención clínica.',
         siteExtras: {
             yearsExperience: 8,
+            googleReviewUrl: '',
             registryNumber: '000000 (demo)',
             education: [
                 { title: 'Psicóloga clínica', institution: 'Universidad de Chile', year: '2016' },

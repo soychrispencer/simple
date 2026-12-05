@@ -5,8 +5,9 @@ export type AgendaPanelTab = PanelSectionTabItem;
 
 /** Mi página: todo lo que ven tus clientes. */
 export const myPageTabs: PanelSectionTabItem[] = [
-    { key: 'informacion', label: 'Tu información', href: '/panel/mi-pagina' },
-    { key: 'diseno', label: 'Diseño y compartir', href: '/panel/mi-pagina/diseno' },
+    { key: 'contenido', label: 'Contenido', href: '/panel/mi-pagina' },
+    { key: 'diseno', label: 'Diseño', href: '/panel/mi-pagina/diseno' },
+    { key: 'compartir', label: 'Compartir', href: '/panel/mi-pagina/compartir' },
 ];
 
 /** Disponibilidad: cuándo, dónde y cómo te pueden reservar. */

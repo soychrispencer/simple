@@ -1,6 +1,6 @@
 # SimpleAgenda — Reordenamiento del panel
 
-Estado: **etapa 1 implementada en local** (2026-12-05), sin desplegar. SimpleFans queda fuera hasta que termine su sesión.
+Estado: **etapa 1 desplegada** (2026-12-05). **Etapa 2 implementada en local** (2026-12-05), sin desplegar. SimpleFans queda fuera hasta que termine su sesión.
 
 Principio: el panel tiene dos modos — **atender** (día a día) y **armar mi negocio**. Cada cosa vive en un solo lugar, con nombres simples, y el mismo esqueleto sirve para todas las verticales Simple.
 
@@ -73,6 +73,7 @@ Decidido 2026-12-05: el primer grupo va **sin título**; "Negocio" sigue el orde
 - Rubro y tipo de cuenta salen a Configuración › General.
 - Gratis: bloques básicos; lo Pro con candado.
 - *Nuevo:* **insertar la reserva en otras webs** y link para Instagram; **pedir reseña en Google**; *más adelante:* artículos/blog; bloque de contenido con SimpleFans.
+- *Etapa 2 (hecho):* editor único en /panel/mi-pagina con borrador automático (incluye nombre y foto), Publicar/Descartar, vista previa en vivo celular/computador, IA por campo, reseñas dentro de Contenido, insertar reserva (/{perfil}/reservar), link de Instagram, link y QR de reseña en Google (invitación al dar 5 estrellas en la encuesta), Ocultar mi página. *Quedó pendiente:* preguntas frecuentes, mostrar/ocultar y arrastrar bloques (hoy: control de orden de secciones), imagen al compartir y directorio Simple.
 
 ### Servicios
 - Pestañas: Servicios · Packs · Promociones.

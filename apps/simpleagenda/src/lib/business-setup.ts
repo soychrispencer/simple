@@ -87,7 +87,7 @@ export function buildAgendaSetupSteps(checks: AgendaSetupChecks, clientsLabel: s
             id: 'publicar',
             label: 'Publicar y compartir',
             description: 'Activa tu link público para recibir citas.',
-            href: checks.hasSlug ? '/panel/mi-pagina/diseno' : '/panel/mi-pagina/diseno#agenda-public-link',
+            href: checks.hasSlug ? '/panel/mi-pagina' : '/panel/mi-pagina/compartir#agenda-public-link',
             complete: checks.isPublished,
         },
     ];

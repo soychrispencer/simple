@@ -81,6 +81,31 @@ export function mergeGeneratedLandingContent(
     }
 }
 
+const optionalText = (max: number) => z.string().trim().max(max).nullable()
+    .transform((value) => (value ? value : null));
+const optionalUrl = z.string().trim().max(500).nullable()
+    .refine((value) => !value || /^https?:\/\/[^\s"'<>]+$/i.test(value), 'URL no válida')
+    .transform((value) => (value ? value : null));
+
+/** Datos del perfil que esperan en borrador hasta «Publicar cambios». */
+export const landingProfileDraftSchema = z.object({
+    displayName: z.string().trim().max(120),
+    headline: optionalText(120),
+    bio: optionalText(2000),
+    avatarUrl: brandImageSchema,
+    publicEmail: optionalText(200).refine((value) => !value || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value), 'Correo no válido'),
+    publicPhone: optionalText(40),
+    publicWhatsapp: optionalText(40),
+    websiteUrl: optionalUrl,
+    instagramUrl: optionalUrl,
+    facebookUrl: optionalUrl,
+    linkedinUrl: optionalUrl,
+    tiktokUrl: optionalUrl,
+    youtubeUrl: optionalUrl,
+    twitterUrl: optionalUrl,
+    siteExtras: z.unknown().optional(),
+}).strict();
+
 const landingVersionSchema = z.object({
     content: landingContentSchema.nullable(),
     appearance: landingAppearanceSchema,
@@ -100,6 +125,7 @@ export function normalizeLandingConfig(raw: unknown): OperatorSiteLandingConfig 
         draftRevision: z.string().uuid().safeParse(record.draftRevision).data,
         previous: landingVersionSchema.safeParse(record.previous).data,
         publishedAt: z.iso.datetime().safeParse(record.publishedAt).data,
+        draftProfile: landingProfileDraftSchema.safeParse(record.draftProfile).data as OperatorSiteLandingConfig['draftProfile'],
     };
 }
 

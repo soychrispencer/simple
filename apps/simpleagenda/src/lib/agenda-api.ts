@@ -9,6 +9,7 @@ import {
     type OperatorSiteLandingBrief,
     type OperatorSiteLandingAppearance,
     type OperatorSiteLandingConfig,
+    type OperatorSiteProfileDraft,
     type OperatorSiteLandingContent,
     type OperatorSiteLandingGenerationTarget,
 } from '@simple/utils';
@@ -214,15 +215,27 @@ export async function generateAgendaLandingPage(
     });
 }
 
-export async function saveAgendaLandingDraft(
-    brief: OperatorSiteLandingBrief,
-    content: OperatorSiteLandingContent,
-    appearance: OperatorSiteLandingAppearance,
+/** Guarda el borrador de Mi página. En Gratis la API solo toma `profile`. */
+export async function saveAgendaPageDraft(
+    draft: {
+        brief?: OperatorSiteLandingBrief;
+        content?: OperatorSiteLandingContent | null;
+        appearance?: OperatorSiteLandingAppearance | null;
+        profile?: OperatorSiteProfileDraft | null;
+    },
     context: AgendaLandingMutationContext,
 ): Promise<{ ok: boolean; config?: OperatorSiteLandingConfig; error?: string }> {
     return agendaMutation('/api/agenda/site-page/draft', {
         method: 'PATCH',
-        body: JSON.stringify({ brief, content, appearance, ...context }),
+        body: JSON.stringify({ ...draft, ...context }),
+    });
+}
+
+/** Vuelve a lo publicado y borra el borrador. */
+export async function discardAgendaPageDraft(context: AgendaLandingMutationContext): Promise<{ ok: boolean; config?: OperatorSiteLandingConfig; error?: string }> {
+    return agendaMutation('/api/agenda/site-page/discard', {
+        method: 'POST',
+        body: JSON.stringify(context),
     });
 }
 
@@ -231,6 +244,7 @@ export async function publishAgendaLandingDraft(context: AgendaLandingMutationCo
     config?: OperatorSiteLandingConfig;
     appearance?: OperatorSiteLandingAppearance;
     isPublished?: boolean;
+    profile?: AgendaProfile;
     error?: string;
 }> {
     return agendaMutation('/api/agenda/site-page/publish', {
@@ -1103,7 +1117,7 @@ export async function createNpsTokenForAppointment(appointmentId: string): Promi
 
 export type PublicNpsContext = {
     alreadySubmitted: boolean;
-    professional: { displayName: string; slug: string; avatarUrl: string | null } | null;
+    professional: { displayName: string; slug: string; avatarUrl: string | null; googleReviewUrl?: string | null } | null;
     appointment: { startsAt: string; clientName: string | null } | null;
     response: { score: number | null; comment: string | null } | null;
 };

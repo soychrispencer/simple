@@ -37,6 +37,7 @@ import {
     landingContentSchema,
     landingGenerationTargetSchema,
     landingMutationContextSchema,
+    landingProfileDraftSchema,
     mergeGeneratedLandingContent,
     normalizeLandingConfig,
 } from './site-page-config.js';
@@ -64,6 +65,8 @@ import {
     type OperatorSiteLandingBrief,
     type OperatorSiteLandingConfig,
     type OperatorSiteLandingContent,
+    type OperatorSiteProfileDraft,
+    OPERATOR_SITE_PROFILE_DRAFT_KEYS,
 } from '@simple/utils';
 import {
     agendaBusiness,
@@ -1646,7 +1649,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
 
     app.post('/site-page/generate', requireVerifiedSession, rateLimit({
         name: 'agenda-landing-generation',
-        limit: 5,
+        limit: 20,
         windowMs: 60 * 60 * 1000,
     }), async (c) => {
         const user = await authUser(c);
@@ -1667,7 +1670,10 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         if (context.data.profileId && context.data.profileId !== profile.id) {
             return c.json({ ok: false, error: PAGE_DRAFT_CONFLICT }, 409);
         }
-        if (!profile.displayName?.trim() || !profile.profession?.trim()) {
+        // Lo que está escribiendo ahora (borrador) pesa más que lo publicado.
+        const pendingProfile = normalizeLandingConfig(profile.operatorSiteLandingConfig).draftProfile;
+        const generationName = pendingProfile?.displayName?.trim() || profile.displayName?.trim() || '';
+        if (!generationName || !profile.profession?.trim()) {
             return c.json({ ok: false, error: 'Completa primero el nombre y la actividad de tu negocio.' }, 400);
         }
 
@@ -1681,10 +1687,10 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         if (!services.length) return c.json({ ok: false, error: 'Agrega un servicio reservable antes de generar tu página.' }, 400);
 
         const generation = await generateAgendaLandingPageContent({
-            displayName: profile.displayName,
+            displayName: generationName,
             profession: profile.profession,
-            existingHeadline: profile.headline,
-            existingBio: profile.bio,
+            existingHeadline: pendingProfile ? pendingProfile.headline : profile.headline,
+            existingBio: pendingProfile ? pendingProfile.bio : profile.bio,
             city: profile.city,
             servesOnline: profile.servesOnline,
             servesPresential: profile.servesPresential,
@@ -1717,34 +1723,56 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         return c.json({ ok: true, config: nextConfig });
     });
 
+    /** Normaliza el borrador del perfil; en Gratis las fotos de la galería no cambian. */
+    function sanitizeProfileDraft(
+        draft: OperatorSiteProfileDraft,
+        current: { siteExtras?: unknown },
+        freePlan: boolean,
+    ): OperatorSiteProfileDraft {
+        const currentExtras = normalizeAgendaSiteExtras(current.siteExtras);
+        const incoming = normalizeAgendaSiteExtras({ ...currentExtras, ...(draft.siteExtras && typeof draft.siteExtras === 'object' ? draft.siteExtras as Record<string, unknown> : {}) });
+        return {
+            ...draft,
+            siteExtras: freePlan ? { ...incoming, gallery: currentExtras.gallery } : incoming,
+        };
+    }
+
     app.patch('/site-page/draft', requireVerifiedSession, async (c) => {
         const user = await authUser(c);
         if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
         const profile = await ensureAgendaProfile(user);
-        if (isFreePlan(profile)) {
-            return c.json({ ok: false, error: 'La página personalizada está disponible desde Pro.' }, 403);
-        }
+        const freePlan = isFreePlan(profile);
         const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
-        const contentResult = landingContentSchema.safeParse(body.content);
-        const briefResult = landingBriefSchema.safeParse(body.brief);
-        const appearanceResult = landingAppearanceSchema.optional().safeParse(body.appearance);
+        const contentResult = landingContentSchema.nullable().optional().safeParse(body.content);
+        const briefResult = landingBriefSchema.optional().safeParse(body.brief);
+        const appearanceResult = landingAppearanceSchema.nullable().optional().safeParse(body.appearance);
+        const profileResult = landingProfileDraftSchema.nullable().optional().safeParse(body.profile);
         const context = landingMutationContextSchema.safeParse(body);
-        if (!contentResult.success || !briefResult.success || !appearanceResult.success || !context.success) {
-            return c.json({ ok: false, error: 'Hay campos de la página que necesitan revisión.' }, 400);
+        if (!contentResult.success || !briefResult.success || !appearanceResult.success || !profileResult.success || !context.success) {
+            const issue = !profileResult.success ? profileResult.error.issues[0]?.message : null;
+            return c.json({ ok: false, error: issue && issue !== 'Invalid input' ? `Revisa tus datos: ${issue}.` : 'Hay campos de la página que necesitan revisión.' }, 400);
         }
         if (context.data.profileId && context.data.profileId !== profile.id) {
             return c.json({ ok: false, error: PAGE_DRAFT_CONFLICT }, 409);
         }
         const nextConfig = await withCurrentAgendaProfileWrite(user.id, profile, async (tx, current) => {
             const config = normalizeLandingConfig(current.operatorSiteLandingConfig);
-            if (isFreePlan(current) || !matchesLandingRevision(config, context.data.revision)) return null;
+            if (!matchesLandingRevision(config, context.data.revision)) return null;
+            const currentFree = isFreePlan(current);
             const value: OperatorSiteLandingConfig = {
                 ...config,
-                brief: briefResult.data as OperatorSiteLandingBrief,
-                draft: contentResult.data as OperatorSiteLandingContent,
-                draftAppearance: appearanceResult.data ?? config.draftAppearance,
                 draftRevision: randomUUID(),
             };
+            if (!currentFree) {
+                if (briefResult.data) value.brief = briefResult.data as OperatorSiteLandingBrief;
+                // null = igual a lo publicado.
+                if (contentResult.data === null) value.draft = config.published;
+                else if (contentResult.data) value.draft = contentResult.data as OperatorSiteLandingContent;
+                if (appearanceResult.data === null) value.draftAppearance = undefined;
+                else if (appearanceResult.data) value.draftAppearance = appearanceResult.data;
+            }
+            if (profileResult.data === null) value.draftProfile = undefined;
+            else if (profileResult.data) value.draftProfile = sanitizeProfileDraft(profileResult.data as OperatorSiteProfileDraft, current, currentFree);
             const [updated] = await tx.update(agendaProfessionalProfiles)
                 .set({ operatorSiteLandingConfig: value, updatedAt: new Date() })
                 .where(and(
@@ -1759,72 +1787,151 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         return c.json({ ok: true, config: nextConfig });
     });
 
-    app.post('/site-page/publish', requireVerifiedSession, async (c) => {
+    app.post('/site-page/discard', requireVerifiedSession, async (c) => {
         const user = await authUser(c);
         if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
         const profile = await ensureAgendaProfile(user);
-        if (isFreePlan(profile)) {
-            return c.json({ ok: false, error: 'La página personalizada está disponible desde Pro.' }, 403);
-        }
         const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
         const context = landingMutationContextSchema.safeParse(body);
-        if (!context.success) return c.json({ ok: false, error: 'Revisa el borrador antes de publicar.' }, 400);
+        if (!context.success) return c.json({ ok: false, error: 'No pudimos descartar los cambios.' }, 400);
         if (context.data.profileId && context.data.profileId !== profile.id) {
             return c.json({ ok: false, error: PAGE_DRAFT_CONFLICT }, 409);
         }
         const result = await withCurrentAgendaProfileWrite(user.id, profile, async (tx, current) => {
             const config = normalizeLandingConfig(current.operatorSiteLandingConfig);
-            if (isFreePlan(current) || !matchesLandingRevision(config, context.data.revision)) return null;
-            const publishedAppearance = getPublishedAppearance(current);
-            if (!config.draft) return { error: 'Guarda un borrador antes de publicar.' };
-            if (config.draft.sections?.highlights !== false && config.draft.highlights.some((item) => !item.title || !item.description)) {
-                return { error: 'Completa el título y la descripción de cada punto destacado.' };
-            }
-            const version = {
-                content: config.draft,
-                appearance: {
-                    ...(config.draftAppearance ?? publishedAppearance),
-                    avatarUrl: current.avatarUrl,
-                },
-            };
-            if (!current.isPublished) {
-                const missing = await getAgendaPublishMissing(tx, current);
-                if (missing.length) return { error: `Para publicar tu agenda, completa: ${missing.join(', ')}.` };
-            }
-            const now = new Date();
+            if (!matchesLandingRevision(config, context.data.revision)) return null;
             const value: OperatorSiteLandingConfig = {
                 ...config,
-                draft: version.content,
+                draft: config.published,
                 draftAppearance: undefined,
+                draftProfile: undefined,
                 draftRevision: randomUUID(),
-                published: version.content,
-                previous: current.isPublished || config.publishedAt
-                    ? { content: config.published, appearance: publishedAppearance }
-                    : undefined,
-                publishedAt: now.toISOString(),
             };
             const [updated] = await tx.update(agendaProfessionalProfiles)
-                .set({
-                    operatorSiteLandingConfig: value,
-                    operatorSiteLayout: version.appearance.layout,
-                    operatorSiteColorMode: version.appearance.colorMode,
-                    operatorSiteAccentColor: version.appearance.accentColor,
-                    coverUrl: version.appearance.coverUrl,
-                    isPublished: true,
-                    updatedAt: now,
-                })
+                .set({ operatorSiteLandingConfig: value, updatedAt: new Date() })
                 .where(and(
                     eq(agendaProfessionalProfiles.id, current.id),
                     eq(agendaProfessionalProfiles.userId, user.id),
                     eq(agendaProfessionalProfiles.accountId, current.accountId),
                 ))
                 .returning({ id: agendaProfessionalProfiles.id });
-            return updated ? { config: value, appearance: version.appearance } : null;
+            return updated ? { value, discarded: config, current } : null;
+        });
+        if (!result) return c.json({ ok: false, error: PAGE_DRAFT_CONFLICT }, 409);
+        // Imágenes subidas solo para el borrador: ya no las usa nadie.
+        const { discarded, current } = result;
+        const draftAvatar = discarded.draftProfile?.avatarUrl;
+        if (draftAvatar && draftAvatar !== current.avatarUrl) await cleanupReplacedMediaUrl(draftAvatar, null);
+        const draftCover = discarded.draftAppearance?.coverUrl;
+        if (draftCover && draftCover !== current.coverUrl) await cleanupReplacedMediaUrl(draftCover, null);
+        const liveGallery = new Set(normalizeAgendaSiteExtras(current.siteExtras).gallery.map((item) => item.url));
+        for (const item of normalizeAgendaSiteExtras(discarded.draftProfile?.siteExtras).gallery) {
+            if (!liveGallery.has(item.url)) await cleanupReplacedMediaUrl(item.url, null);
+        }
+        return c.json({ ok: true, config: result.value });
+    });
+
+    app.post('/site-page/publish', requireVerifiedSession, async (c) => {
+        const user = await authUser(c);
+        if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        const profile = await ensureAgendaProfile(user);
+        const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
+        const context = landingMutationContextSchema.safeParse(body);
+        if (!context.success) return c.json({ ok: false, error: 'Revisa el borrador antes de publicar.' }, 400);
+        if (context.data.profileId && context.data.profileId !== profile.id) {
+            return c.json({ ok: false, error: PAGE_DRAFT_CONFLICT }, 409);
+        }
+        const replacedMedia: Array<{ previousUrl: string | null | undefined; nextUrl: string | null }> = [];
+        const result = await withCurrentAgendaProfileWrite(user.id, profile, async (tx, current) => {
+            const config = normalizeLandingConfig(current.operatorSiteLandingConfig);
+            if (!matchesLandingRevision(config, context.data.revision)) return null;
+            const freePlan = isFreePlan(current);
+            const draftProfile = config.draftProfile;
+            const displayName = (draftProfile?.displayName ?? current.displayName ?? '').trim();
+            if (!displayName) return { error: 'Escribe el nombre que verán en tu página.' };
+
+            const publishedAppearance = getPublishedAppearance(current);
+            const content = freePlan ? config.published : (config.draft ?? config.published);
+            if (!freePlan && content && content.sections?.highlights !== false && content.highlights.some((item) => !item.title || !item.description)) {
+                return { error: 'Completa el título y la descripción de cada punto destacado.' };
+            }
+            if (!current.isPublished) {
+                const missing = await getAgendaPublishMissing(tx, { ...current, displayName });
+                if (missing.length) return { error: `Para publicar tu página, completa: ${missing.join(', ')}.` };
+            }
+
+            const now = new Date();
+            const patch: Record<string, unknown> = { isPublished: true, updatedAt: now };
+            if (draftProfile) {
+                for (const key of OPERATOR_SITE_PROFILE_DRAFT_KEYS) {
+                    if (key === 'avatarUrl') continue;
+                    patch[key] = key === 'displayName' ? displayName : draftProfile[key];
+                }
+                if ((draftProfile.avatarUrl ?? null) !== (current.avatarUrl ?? null)) {
+                    replacedMedia.push({ previousUrl: current.avatarUrl, nextUrl: draftProfile.avatarUrl ?? null });
+                    patch.avatarUrl = draftProfile.avatarUrl ?? null;
+                }
+                if (draftProfile.siteExtras !== undefined) {
+                    const currentExtras = normalizeAgendaSiteExtras(current.siteExtras);
+                    const nextExtras = normalizeAgendaSiteExtras(draftProfile.siteExtras);
+                    if (freePlan) nextExtras.gallery = currentExtras.gallery;
+                    const keep = new Set(nextExtras.gallery.map((item) => item.url));
+                    for (const item of currentExtras.gallery) {
+                        if (!keep.has(item.url)) replacedMedia.push({ previousUrl: item.url, nextUrl: null });
+                    }
+                    patch.siteExtras = nextExtras;
+                }
+            }
+
+            const appearance = {
+                ...(freePlan ? publishedAppearance : (config.draftAppearance ?? publishedAppearance)),
+                avatarUrl: (patch.avatarUrl as string | null | undefined) ?? current.avatarUrl,
+            };
+            if (!freePlan) {
+                if ((appearance.coverUrl ?? null) !== (current.coverUrl ?? null)) {
+                    replacedMedia.push({ previousUrl: current.coverUrl, nextUrl: appearance.coverUrl ?? null });
+                }
+                patch.operatorSiteLayout = appearance.layout;
+                patch.operatorSiteColorMode = appearance.colorMode;
+                patch.operatorSiteAccentColor = appearance.accentColor;
+                patch.coverUrl = appearance.coverUrl;
+            }
+            const value: OperatorSiteLandingConfig = {
+                ...config,
+                draft: content,
+                draftAppearance: undefined,
+                draftProfile: undefined,
+                draftRevision: randomUUID(),
+                published: content,
+                previous: current.isPublished || config.publishedAt
+                    ? { content: config.published, appearance: publishedAppearance }
+                    : undefined,
+                publishedAt: now.toISOString(),
+            };
+            patch.operatorSiteLandingConfig = value;
+            const [updated] = await tx.update(agendaProfessionalProfiles)
+                .set(patch)
+                .where(and(
+                    eq(agendaProfessionalProfiles.id, current.id),
+                    eq(agendaProfessionalProfiles.userId, user.id),
+                    eq(agendaProfessionalProfiles.accountId, current.accountId),
+                ))
+                .returning();
+            return updated ? { config: value, appearance, profile: updated, wasPublished: Boolean(current.isPublished) } : null;
         });
         if (!result) return c.json({ ok: false, error: PAGE_DRAFT_CONFLICT }, 409);
         if ('error' in result) return c.json({ ok: false, error: result.error }, 400);
-        await logAudit({ professionalId: profile.id, userId: user.id, entityType: 'profile', entityId: profile.id, action: 'publish', metadata: { source: 'site-page' }, ctx: c });
-        return c.json({ ok: true, config: result.config, appearance: result.appearance, isPublished: true });
+        for (const item of replacedMedia) {
+            await cleanupReplacedMediaUrl(item.previousUrl, item.nextUrl);
+        }
+        await logAudit({ professionalId: profile.id, userId: user.id, entityType: 'profile', entityId: profile.id, action: 'publish', metadata: { source: 'site-page', firstPublish: !result.wasPublished }, ctx: c });
+        return c.json({
+            ok: true,
+            config: result.config,
+            appearance: result.appearance,
+            isPublished: true,
+            profile: serializeAgendaProfile(result.profile),
+        });
     });
 
     app.patch('/profile', requireVerifiedSession, async (c) => {
@@ -5552,7 +5659,7 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
         if (!record) return c.json({ ok: false, error: 'Encuesta no encontrada' }, 404);
         const appt = await db.query.agendaAppointments.findFirst({ where: eq(agendaAppointments.id, record.appointmentId) });
         const profile = await db.query.agendaProfessionalProfiles.findFirst({ where: eq(agendaProfessionalProfiles.id, record.professionalId) });
-        return c.json({ ok: true, alreadySubmitted: !!record.submittedAt, professional: profile ? { displayName: profile.displayName, slug: profile.slug, avatarUrl: profile.avatarUrl } : null, appointment: appt ? { startsAt: appt.startsAt, clientName: appt.clientName } : null, response: record.submittedAt ? { score: record.score, comment: record.comment } : null });
+        return c.json({ ok: true, alreadySubmitted: !!record.submittedAt, professional: profile ? { displayName: profile.displayName, slug: profile.slug, avatarUrl: profile.avatarUrl, googleReviewUrl: normalizeAgendaSiteExtras(profile.siteExtras).googleReviewUrl || null } : null, appointment: appt ? { startsAt: appt.startsAt, clientName: appt.clientName } : null, response: record.submittedAt ? { score: record.score, comment: record.comment } : null });
     });
 
     app.post('/nps/:token', async (c) => {

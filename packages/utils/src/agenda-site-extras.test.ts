@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { describeAgendaHealthCoverage, normalizeAgendaSiteExtras } from './agenda-site-extras';
+import { describeAgendaHealthCoverage, normalizeAgendaSiteExtras, normalizeGoogleReviewUrl } from './agenda-site-extras';
 
 describe('normalizeAgendaSiteExtras', () => {
     it('devuelve valores vacíos con datos inválidos', () => {
@@ -9,6 +9,7 @@ describe('normalizeAgendaSiteExtras', () => {
             yearsExperience: null,
             coverage: { fonasa: false, isapre: false, isapres: [], reimbursement: false, note: '' },
             gallery: [],
+            googleReviewUrl: '',
         });
     });
 
@@ -39,5 +40,19 @@ describe('normalizeAgendaSiteExtras', () => {
         expect(describeAgendaHealthCoverage({ fonasa: true, isapre: true, isapres: ['Colmena', 'Consalud'], reimbursement: true, note: '' }))
             .toBe('Fonasa, Isapres (Colmena, Consalud) y boleta para reembolso');
         expect(describeAgendaHealthCoverage({ fonasa: false, isapre: true, isapres: [], reimbursement: false, note: '' })).toBe('Isapres');
+    });
+});
+
+describe('normalizeGoogleReviewUrl', () => {
+    it('acepta solo links https de Google', () => {
+        expect(normalizeGoogleReviewUrl(' https://g.page/r/abc123/review ')).toBe('https://g.page/r/abc123/review');
+        expect(normalizeGoogleReviewUrl('https://maps.app.goo.gl/xyz')).toBe('https://maps.app.goo.gl/xyz');
+        expect(normalizeGoogleReviewUrl('https://search.google.com/local/writereview?placeid=1')).toBe('https://search.google.com/local/writereview?placeid=1');
+        expect(normalizeGoogleReviewUrl('http://g.page/r/abc')).toBe('');
+        expect(normalizeGoogleReviewUrl('https://google.com.evil.example/x')).toBe('');
+        expect(normalizeGoogleReviewUrl('https://www.google.cl/maps/place/x')).toBe('https://www.google.cl/maps/place/x');
+        expect(normalizeGoogleReviewUrl('https://google.co.uk/x')).toBe('https://google.co.uk/x');
+        expect(normalizeGoogleReviewUrl('https://google.evil.example/x')).toBe('');
+        expect(normalizeGoogleReviewUrl('javascript:alert(1)')).toBe('');
     });
 });

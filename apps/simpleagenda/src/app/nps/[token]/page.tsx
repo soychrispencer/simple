@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { IconCheck, IconHeart, IconLoader2, IconAlertCircle, IconStar } from '@tabler/icons-react';
+import { IconBrandGoogle, IconCheck, IconHeart, IconLoader2, IconAlertCircle, IconStar } from '@tabler/icons-react';
 import { fetchPublicNpsContext, submitPublicNps, type PublicNpsContext } from '@/lib/agenda-api';
 import { fmtDateMedium } from '@/lib/format';
 
@@ -87,6 +87,9 @@ export default function NpsPublicPage() {
     }
 
     if (done) {
+        // Quien quedó feliz (5 estrellas) puede dejar la reseña también en Google.
+        const submittedStars = stars ?? (typeof context.response?.score === 'number' ? Math.round(context.response.score / 2) : null);
+        const googleReviewUrl = submittedStars === 5 ? context.professional?.googleReviewUrl ?? null : null;
         return (
             <div className="min-h-screen flex items-center justify-center p-6" style={{ background: 'var(--bg)' }}>
                 <div className="text-center max-w-sm">
@@ -99,6 +102,23 @@ export default function NpsPublicPage() {
                     <p className="text-sm" style={{ color: 'var(--fg-muted)' }}>
                         Tu respuesta nos ayuda a mejorar la experiencia.
                     </p>
+                    {googleReviewUrl ? (
+                        <div className="mt-6 rounded-2xl border p-4 text-left" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                            <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>¿Nos ayudas con una reseña en Google?</p>
+                            <p className="mt-1 text-xs" style={{ color: 'var(--fg-muted)' }}>
+                                Toma un minuto y ayuda a otras personas a encontrar{context.professional?.displayName ? ` a ${context.professional.displayName}` : ''}.
+                            </p>
+                            <a
+                                href={googleReviewUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="mt-3 inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold"
+                                style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                            >
+                                <IconBrandGoogle size={16} aria-hidden="true" /> Dejar reseña en Google
+                            </a>
+                        </div>
+                    ) : null}
                     {context.professional ? (
                         <a
                             href={`/${context.professional.slug}`}

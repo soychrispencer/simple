@@ -36,6 +36,8 @@ export type AgendaSiteExtras = {
     yearsExperience: number | null;
     coverage: AgendaHealthCoverage;
     gallery: AgendaGalleryItem[];
+    /** Link para dejar una reseña en la ficha de Google del negocio. */
+    googleReviewUrl: string;
 };
 
 export const AGENDA_SITE_EXTRAS_LIMITS = {
@@ -66,6 +68,7 @@ export function emptyAgendaSiteExtras(): AgendaSiteExtras {
         yearsExperience: null,
         coverage: { fonasa: false, isapre: false, isapres: [], reimbursement: false, note: '' },
         gallery: [],
+        googleReviewUrl: '',
     };
 }
 
@@ -135,7 +138,23 @@ export function normalizeAgendaSiteExtras(raw: unknown): AgendaSiteExtras {
         yearsExperience,
         coverage,
         gallery,
+        googleReviewUrl: normalizeGoogleReviewUrl(raw.googleReviewUrl),
     };
+}
+
+const GOOGLE_REVIEW_HOSTS = /^(?:[a-z0-9-]+\.)*(?:google\.(?:com|co)(?:\.[a-z]{2})?|google\.[a-z]{2}|g\.page|goo\.gl)$/i;
+
+/** Solo links https de Google (ficha, Maps o g.page); cualquier otro se descarta. */
+export function normalizeGoogleReviewUrl(value: unknown): string {
+    const raw = typeof value === 'string' ? value.trim() : '';
+    if (!raw || raw.length > 500) return '';
+    try {
+        const url = new URL(raw);
+        if (url.protocol !== 'https:' || !GOOGLE_REVIEW_HOSTS.test(url.hostname)) return '';
+        return url.toString();
+    } catch {
+        return '';
+    }
 }
 
 export function hasAgendaHealthCoverage(coverage: AgendaHealthCoverage | null | undefined): boolean {

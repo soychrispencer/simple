@@ -782,7 +782,7 @@ function GallerySection({ items, ownerName }: { items: AgendaSiteExtras['gallery
 
 function HighlightsSection({ title, items }: { title?: string; items: Array<{ title: string; description: string }> }) {
     return (
-        <section className="sp-section sp-section--tinted">
+        <section id="destacados" className="sp-section sp-section--tinted">
             <div className="sp-container">
                 <OperatorSiteReveal>
                     <SectionHeading eyebrow="Lo que puedes esperar" title={title || <>Una atención <em>a tu medida</em></>} />
