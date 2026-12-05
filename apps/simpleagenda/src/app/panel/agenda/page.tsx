@@ -10,8 +10,6 @@ import {
     IconX,
     IconLoader2,
     IconCalendarEvent,
-    IconUser,
-    IconClock,
     IconMapPin,
     IconVideo,
     IconCheck,
@@ -26,6 +24,11 @@ import {
     IconHeart,
     IconCopy,
     IconBrandWhatsapp,
+    IconDots,
+    IconReceipt,
+    IconCash,
+    IconBuildingBank,
+    IconMessage,
     IconUsersGroup,
 } from '@tabler/icons-react';
 import {
@@ -53,17 +56,16 @@ import {
 import { fmtDateShort as formatDate, fmtTime as formatTime, fmtDateTz } from '@/lib/format';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 import { AgendaScrollModal } from '@/components/panel/agenda-scroll-modal';
-import { ContextMessagesLink } from '@simple/ui/panel';
 import { ModernDateInput, ModernTimeSelect, buildTimeSlotOptions } from '@simple/ui';
 import { resolveBookingModality, parseDateTimeInTimezone } from '@simple/utils';
 import { WhatsAppClickButton } from '@/components/whatsapp-click-button';
 import { AgendaSetupTip } from '@/components/panel/agenda-setup-tip';
-import { ReservationTicket } from '@/components/agenda/reservation-ticket';
 import {
     buildAppointmentCancellationWaMessage,
     buildAppointmentConfirmationWaMessage,
     buildAppointmentReminderWaMessage,
     buildNpsSurveyWaMessage,
+    buildWhatsAppClickUrl,
     formatAppointmentWhenLabel,
     resolveClientWhatsAppPhone,
 } from '@/lib/whatsapp-click';
@@ -266,6 +268,7 @@ export default function AgendaPage() {
 
     // Cancel confirmation
     const [confirmCancelId, setConfirmCancelId] = useState<string | null>(null);
+    const [detailMenuOpen, setDetailMenuOpen] = useState(false);
 
     // NPS share link (per appointment, lazy)
     const [npsToken, setNpsToken] = useState<string | null>(null);
@@ -1252,229 +1255,311 @@ export default function AgendaPage() {
             </div>
             )}
 
-            {/* Appointment detail modal */}
-            {selectedAppt && !showEdit && (
-                <Modal title="Detalle de cita" onClose={() => { setSelectedAppt(null); setStatusError(null); }}>
-                    <div className="flex flex-col gap-4">
-                        {selectedAppt.status === 'confirmed' && (
-                            <ReservationTicket
-                                label={selectedDateLabel ?? 'Detalle de cita'}
-                                time={appointmentTime(selectedAppt.startsAt)}
-                                status="Cita confirmada"
-                                className="agenda-ticket--compact agenda-ticket--wide"
-                            />
-                        )}
-                        {(selectedAppt.status !== 'confirmed' || selectedAppt.seriesId) && (
-                            <div className="flex items-center gap-2 flex-wrap">
-                                {selectedAppt.status !== 'confirmed' && (
-                                    <span
-                                        className="px-2.5 py-1 rounded-full text-xs font-semibold text-white"
-                                        style={{ background: STATUS_COLORS[selectedAppt.status] ?? 'var(--agenda-status-confirmed)' }}
+            {/* Appointment detail modal
+                Orden: quién y cuándo arriba, datos en dos columnas, estado de WhatsApp en una línea,
+                nota de sesión y acciones fijas abajo. Lo secundario vive en el menú "Más acciones". */}
+            {selectedAppt && !showEdit && (() => {
+                const appt = selectedAppt;
+                const isOpenStatus = appt.status !== 'cancelled' && appt.status !== 'completed';
+                const clientLabel = appt.clientName ?? appt.client?.firstName ?? 'Cita';
+                const serviceLabel = appt.service?.name ?? null;
+                // El teal de "confirmada" casi no se ve en tema oscuro: en el chip usamos el color de marca.
+                const statusColor = appt.status === 'confirmed' ? 'var(--signal)' : (STATUS_COLORS[appt.status] ?? 'var(--agenda-status-confirmed)');
+                const dateTitle = selectedDateLabel
+                    ? selectedDateLabel.charAt(0).toUpperCase() + selectedDateLabel.slice(1)
+                    : null;
+                const priceLabel = appt.price
+                    ? new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', minimumFractionDigits: 0 }).format(parseFloat(appt.price))
+                    : null;
+                const modalityLabel = appt.modality === 'online'
+                    ? 'Online'
+                    : appt.modality === 'presential'
+                        ? (appt.location ?? 'Presencial')
+                        : null;
+
+                // WhatsApp manual (click-to-chat): queda en el menú hasta que el envío automático esté activo.
+                const waPhone = resolveClientWhatsAppPhone(appt.client?.whatsapp, appt.clientPhone ?? appt.client?.phone);
+                const tz = profile?.timezone ?? 'America/Santiago';
+                const whenLabel = formatAppointmentWhenLabel(appt.startsAt, tz);
+                const clientFirstName = appt.client?.firstName ?? appt.clientName?.split(/\s+/)[0] ?? 'hola';
+                const professionalName = profile?.displayName ?? 'tu profesional';
+                const appOrigin = typeof window !== 'undefined' ? window.location.origin : 'https://simpleagenda.app';
+                const cancelUrl = profile?.slug
+                    ? `${appOrigin}/cancelar?appt=${encodeURIComponent(appt.id)}&slug=${encodeURIComponent(profile.slug)}`
+                    : null;
+                const rebookUrl = profile?.slug ? `${appOrigin}/${profile.slug}` : null;
+                const baseMsg = {
+                    clientFirstName,
+                    professionalName,
+                    whenLabel,
+                    modality: appt.modality,
+                    meetingUrl: appt.meetingUrl,
+                    location: appt.location,
+                    cancelUrl,
+                };
+                const waItems = waPhone ? [
+                    ...(isOpenStatus ? [
+                        { label: 'Confirmar por WhatsApp', message: buildAppointmentConfirmationWaMessage(baseMsg) },
+                        { label: 'Recordar por WhatsApp', message: buildAppointmentReminderWaMessage(baseMsg) },
+                    ] : []),
+                    ...(appt.status !== 'cancelled' ? [{
+                        label: 'Avisar cancelación por WhatsApp',
+                        message: buildAppointmentCancellationWaMessage({
+                            clientFirstName,
+                            professionalName,
+                            whenLabel,
+                            reason: appt.cancellationReason,
+                            rebookUrl,
+                        }),
+                    }] : []),
+                ] : [];
+                const waStatus = appt.clientConfirmedVia === 'whatsapp'
+                    ? 'Confirmada por WhatsApp'
+                    : appt.whatsappReminderSentAt
+                        ? 'Recordatorio enviado por WhatsApp'
+                        : waPhone
+                            ? 'Sin recordatorio enviado por WhatsApp'
+                            : `Sin WhatsApp: agrégalo en la ficha del ${vocab.client}`;
+
+                const canMarkPaid = appt.status !== 'cancelled' && appt.paymentStatus !== 'paid';
+                const menuItemClass = 'flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm transition-colors hover:bg-(--bg-subtle) disabled:opacity-60';
+                const closeMenu = () => setDetailMenuOpen(false);
+
+                const footer = (
+                    <div className="relative flex items-center gap-2">
+                        {isOpenStatus ? (
+                            <>
+                                <button
+                                    type="button"
+                                    onClick={() => void handleStatusChange(appt, 'completed')}
+                                    disabled={!!savingStatus}
+                                    className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-60"
+                                    style={{ background: 'var(--button-primary-bg)', color: 'var(--button-primary-color)' }}
+                                >
+                                    {savingStatus === 'completed' ? <IconLoader2 size={15} className="animate-spin" /> : <IconCheck size={15} />}
+                                    Completada
+                                </button>
+                                {appt.status !== 'no_show' && (
+                                    <button
+                                        type="button"
+                                        onClick={() => void handleStatusChange(appt, 'no_show')}
+                                        disabled={!!savingStatus}
+                                        className="agenda-panel-btn-outline inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl border text-sm font-semibold transition-colors hover:bg-(--bg-subtle) disabled:opacity-60"
                                     >
-                                        {STATUS_LABELS[selectedAppt.status] ?? selectedAppt.status}
-                                    </span>
+                                        {savingStatus === 'no_show' ? <IconLoader2 size={15} className="animate-spin" /> : null}
+                                        No asistió
+                                    </button>
                                 )}
-                                {selectedAppt.seriesId && (
-                                    <span className="agenda-panel-series-badge px-2.5 py-1 rounded-full text-xs font-medium">
-                                        {selectedAppt.recurrenceFrequency === 'biweekly' ? 'Serie quincenal' : selectedAppt.recurrenceFrequency === 'monthly' ? 'Serie mensual' : 'Serie semanal'}
+                            </>
+                        ) : (
+                            <p className="flex-1 text-sm" style={{ color: 'var(--fg-muted)' }}>
+                                Cita {(STATUS_LABELS[appt.status] ?? appt.status).toLowerCase()}
+                            </p>
+                        )}
+                        <button
+                            type="button"
+                            aria-label="Más acciones"
+                            aria-haspopup="menu"
+                            aria-expanded={detailMenuOpen}
+                            onClick={() => setDetailMenuOpen((open) => !open)}
+                            className="agenda-panel-btn-outline inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition-colors hover:bg-(--bg-subtle)"
+                        >
+                            <IconDots size={18} />
+                        </button>
+
+                        {detailMenuOpen && (
+                            <>
+                                <button type="button" aria-label="Cerrar menú" className="fixed inset-0 z-10 cursor-default" onClick={closeMenu} />
+                                <div
+                                    role="menu"
+                                    className="absolute bottom-full right-0 z-20 mb-2 w-72 max-w-[calc(100vw-2.5rem)] rounded-2xl border p-1.5 shadow-xl"
+                                    style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                                >
+                                    <button type="button" role="menuitem" className={menuItemClass} onClick={() => { closeMenu(); handleOpenEdit(); }}>
+                                        <IconEdit size={16} /> Editar cita
+                                    </button>
+                                    <Link
+                                        role="menuitem"
+                                        href={`/panel/mensajes?contextType=agenda_appointment&contextId=${encodeURIComponent(appt.id)}`}
+                                        className={menuItemClass}
+                                        onClick={closeMenu}
+                                    >
+                                        <IconMessage size={16} /> Mensajes de la cita
+                                    </Link>
+                                    <a
+                                        role="menuitem"
+                                        href={`/comprobante/${encodeURIComponent(appt.id)}`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className={menuItemClass}
+                                        onClick={closeMenu}
+                                    >
+                                        <IconReceipt size={16} /> Comprobante PDF
+                                    </a>
+
+                                    {canMarkPaid && (
+                                        <>
+                                            <div className="my-1 border-t" style={{ borderColor: 'var(--border)' }} />
+                                            <button type="button" role="menuitem" className={menuItemClass} disabled={!!markingPaidMethod} onClick={() => { closeMenu(); void handleMarkPaid(appt, 'cash'); }}>
+                                                <IconCash size={16} /> Marcar pagada en efectivo
+                                            </button>
+                                            <button type="button" role="menuitem" className={menuItemClass} disabled={!!markingPaidMethod} onClick={() => { closeMenu(); void handleMarkPaid(appt, 'transfer'); }}>
+                                                <IconBuildingBank size={16} /> Marcar pagada por transferencia
+                                            </button>
+                                        </>
+                                    )}
+
+                                    {waItems.length > 0 && (
+                                        <>
+                                            <div className="my-1 border-t" style={{ borderColor: 'var(--border)' }} />
+                                            {waItems.map((item) => (
+                                                <a
+                                                    key={item.label}
+                                                    role="menuitem"
+                                                    href={buildWhatsAppClickUrl(waPhone, item.message)}
+                                                    target="_blank"
+                                                    rel="noreferrer"
+                                                    className={menuItemClass}
+                                                    onClick={closeMenu}
+                                                >
+                                                    <IconBrandWhatsapp size={16} style={{ color: 'var(--brand-whatsapp)' }} /> {item.label}
+                                                </a>
+                                            ))}
+                                        </>
+                                    )}
+
+                                    {isOpenStatus && (
+                                        <>
+                                            <div className="my-1 border-t" style={{ borderColor: 'var(--border)' }} />
+                                            <button
+                                                type="button"
+                                                role="menuitem"
+                                                className={menuItemClass}
+                                                style={{ color: 'var(--color-error)' }}
+                                                onClick={() => { closeMenu(); setConfirmCancelId(appt.id); }}
+                                            >
+                                                <IconBan size={16} /> Cancelar cita
+                                            </button>
+                                        </>
+                                    )}
+                                </div>
+                            </>
+                        )}
+                    </div>
+                );
+
+                return (
+                <Modal title="Detalle de cita" onClose={() => { setSelectedAppt(null); setStatusError(null); setDetailMenuOpen(false); }} footer={footer}>
+                    <div className="flex flex-col gap-5">
+                        {/* Quién */}
+                        <div>
+                            <div className="flex flex-wrap items-center gap-2">
+                                <span
+                                    className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold"
+                                    style={{ background: `color-mix(in srgb, ${statusColor} 16%, transparent)`, color: 'var(--fg)' }}
+                                >
+                                    <span className="h-2 w-2 rounded-full" style={{ background: statusColor }} aria-hidden />
+                                    {STATUS_LABELS[appt.status] ?? appt.status}
+                                </span>
+                                {appt.seriesId && (
+                                    <span className="agenda-panel-series-badge rounded-full px-2.5 py-1 text-xs font-medium">
+                                        {appt.recurrenceFrequency === 'biweekly' ? 'Serie quincenal' : appt.recurrenceFrequency === 'monthly' ? 'Serie mensual' : 'Serie semanal'}
                                     </span>
                                 )}
                             </div>
-                        )}
+                            <p className="mt-3 text-xl font-bold leading-tight agenda-panel-fg">{clientLabel}</p>
+                            <p className="mt-1 text-sm" style={{ color: 'var(--fg-muted)' }}>
+                                {[serviceLabel, `${appt.durationMinutes} min`].filter(Boolean).join(' · ')}
+                            </p>
+                        </div>
 
-                        <div className="flex flex-col gap-2">
-                            <InfoRow icon={<IconUser size={14} />} label={selectedAppt.clientName ?? selectedAppt.client?.firstName ?? '—'} />
-                            <InfoRow
-                                icon={<IconClock size={14} />}
-                                label={selectedAppt.status === 'confirmed'
-                                    ? `Hasta las ${appointmentTime(selectedAppt.endsAt)} (${selectedAppt.durationMinutes} min)`
-                                    : `${appointmentTime(selectedAppt.startsAt)} — ${appointmentTime(selectedAppt.endsAt)} (${selectedAppt.durationMinutes} min)`}
-                            />
-                            {selectedAppt.status !== 'confirmed' && selectedDateLabel && (
-                                <InfoRow icon={<IconCalendarEvent size={14} />} label={selectedDateLabel} />
-                            )}
-                            {selectedAppt.modality === 'online' && (
-                                <>
-                                    <InfoRow icon={<IconVideo size={14} />} label="Online" />
-                                    {selectedAppt.meetingUrl && (
-                                        <a
-                                            href={selectedAppt.meetingUrl}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition-colors hover:bg-(--bg-subtle)"
-                                            style={{ borderColor: 'var(--signal)', color: 'var(--accent-ink)' }}
-                                        >
-                                            <IconVideo size={12} /> Unirse a Google Meet
-                                        </a>
-                                    )}
-                                </>
-                            )}
-                            {selectedAppt.modality === 'presential' && <InfoRow icon={<IconMapPin size={14} />} label={selectedAppt.location ?? 'Presencial'} />}
-                            {(selectedAppt.price || selectedAppt.paymentStatus === 'paid' || selectedAppt.paymentStatus === 'pending') && (
-                                <div className="flex flex-wrap items-center justify-between gap-2">
-                                    {selectedAppt.price ? (
-                                        <InfoRow icon={<span className="text-[11px] font-bold">$</span>} label={new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', minimumFractionDigits: 0 }).format(parseFloat(selectedAppt.price))} />
-                                    ) : <span />}
-                                    {selectedAppt.paymentStatus === 'paid' ? (
-                                        <span className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold" style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}>
-                                            Pagada
-                                        </span>
-                                    ) : selectedAppt.paymentStatus === 'pending' ? (
-                                        <span className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold" style={{ background: 'var(--color-warning-subtle, rgba(245,158,11,0.12))', color: 'var(--color-warning, #b45309)' }}>
-                                            Pago pendiente
-                                        </span>
-                                    ) : null}
-                                </div>
+                        {/* Cuándo */}
+                        <div className="flex flex-wrap items-center gap-3 rounded-2xl p-3.5" style={{ background: 'var(--bg-subtle)' }}>
+                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" style={{ background: 'var(--surface)', color: 'var(--fg-secondary)' }}>
+                                <IconCalendarEvent size={18} />
+                            </span>
+                            <div className="min-w-0 flex-1">
+                                {dateTitle && <p className="text-sm font-semibold agenda-panel-fg">{dateTitle}</p>}
+                                <p className="text-sm" style={{ color: 'var(--fg-muted)' }}>
+                                    {appointmentTime(appt.startsAt)} – {appointmentTime(appt.endsAt)}
+                                </p>
+                            </div>
+                            {appt.modality === 'online' && appt.meetingUrl && (
+                                <a
+                                    href={appt.meetingUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="agenda-panel-btn-outline inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors hover:bg-(--surface)"
+                                >
+                                    <IconVideo size={14} /> Unirse a Meet
+                                </a>
                             )}
                         </div>
 
-                        {selectedAppt.internalNotes && (
-                            <div className="p-3 rounded-xl text-sm" style={{ background: 'var(--bg-subtle)', color: 'var(--fg-muted)' }}>
-                                {selectedAppt.internalNotes}
+                        {/* Datos */}
+                        {(modalityLabel || priceLabel || appt.paymentStatus === 'paid' || appt.paymentStatus === 'pending') && (
+                            <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
+                                {modalityLabel && (
+                                    <div className="min-w-0">
+                                        <dt className="text-xs" style={{ color: 'var(--fg-muted)' }}>Modalidad</dt>
+                                        <dd className="mt-0.5 flex items-center gap-1.5 text-sm agenda-panel-fg">
+                                            {appt.modality === 'online' ? <IconVideo size={14} /> : <IconMapPin size={14} />}
+                                            <span className="truncate">{modalityLabel}</span>
+                                        </dd>
+                                    </div>
+                                )}
+                                {(priceLabel || appt.paymentStatus === 'paid' || appt.paymentStatus === 'pending') && (
+                                    <div className="min-w-0">
+                                        <dt className="text-xs" style={{ color: 'var(--fg-muted)' }}>Pago</dt>
+                                        <dd className="mt-0.5 text-sm agenda-panel-fg">
+                                            {priceLabel ?? '—'}
+                                            {appt.paymentStatus === 'paid' ? (
+                                                <span style={{ color: 'var(--accent-ink)' }}> · pagada</span>
+                                            ) : appt.paymentStatus === 'pending' ? (
+                                                <span style={{ color: 'var(--color-warning, #b45309)' }}> · pendiente</span>
+                                            ) : null}
+                                        </dd>
+                                    </div>
+                                )}
+                            </dl>
+                        )}
+
+                        {appt.internalNotes && (
+                            <div className="rounded-xl p-3 text-sm" style={{ background: 'var(--bg-subtle)', color: 'var(--fg-muted)' }}>
+                                {appt.internalNotes}
                             </div>
                         )}
 
-                        {selectedAppt.preconsultResponses && selectedAppt.preconsultResponses.length > 0 && (
-                            <div className="agenda-panel-border border-t pt-4">
-                                <p className="text-xs font-semibold mb-2">Pre-consulta</p>
+                        {appt.preconsultResponses && appt.preconsultResponses.length > 0 && (
+                            <div>
+                                <p className="mb-2 text-xs font-semibold agenda-panel-fg">Pre-consulta</p>
                                 <div className="flex flex-col gap-2">
-                                    {selectedAppt.preconsultResponses.map((r, i) => (
-                                        <div key={i} className="p-2.5 rounded-lg" style={{ background: 'var(--bg-subtle)' }}>
-                                            <p className="text-[11px] font-medium mb-0.5">{r.label}</p>
-                                            <p className="text-sm whitespace-pre-wrap">{r.value || <span>—</span>}</p>
+                                    {appt.preconsultResponses.map((r, i) => (
+                                        <div key={i} className="rounded-lg p-2.5" style={{ background: 'var(--bg-subtle)' }}>
+                                            <p className="mb-0.5 text-[11px] font-medium">{r.label}</p>
+                                            <p className="whitespace-pre-wrap text-sm">{r.value || <span>—</span>}</p>
                                         </div>
                                     ))}
                                 </div>
                             </div>
                         )}
 
-                        {/* Edit button */}
-                        <button
-                            onClick={handleOpenEdit}
-                            className="self-start inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs border transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline"
-                        >
-                            <IconEdit size={12} /> Editar cita
-                        </button>
+                        {/* WhatsApp: una sola línea de estado; los envíos manuales están en "Más acciones". */}
+                        <p className="flex items-center gap-2 border-t pt-4 text-sm agenda-panel-border" style={{ color: 'var(--fg-muted)' }}>
+                            <IconBrandWhatsapp size={16} style={{ color: 'var(--brand-whatsapp)' }} className="shrink-0" />
+                            {waStatus}
+                        </p>
 
-                        <ContextMessagesLink
-                            vertical="agenda"
-                            contextType="agenda_appointment"
-                            contextId={selectedAppt.id}
-                            className="self-start"
-                        />
-
-                        {/* WhatsApp click-to-chat (costo cero — sin API de Meta) */}
-                        {(() => {
-                            const phone = resolveClientWhatsAppPhone(
-                                selectedAppt.client?.whatsapp,
-                                selectedAppt.clientPhone ?? selectedAppt.client?.phone,
-                            );
-                            const tz = profile?.timezone ?? 'America/Santiago';
-                            const whenLabel = formatAppointmentWhenLabel(selectedAppt.startsAt, tz);
-                            const clientFirstName = (
-                                selectedAppt.client?.firstName
-                                ?? selectedAppt.clientName?.split(/\s+/)[0]
-                                ?? 'hola'
-                            );
-                            const professionalName = profile?.displayName ?? 'tu profesional';
-                            const appOrigin = typeof window !== 'undefined' ? window.location.origin : 'https://simpleagenda.app';
-                            const cancelUrl = profile?.slug
-                                ? `${appOrigin}/cancelar?appt=${encodeURIComponent(selectedAppt.id)}&slug=${encodeURIComponent(profile.slug)}`
-                                : null;
-                            const rebookUrl = profile?.slug ? `${appOrigin}/${profile.slug}` : null;
-                            const baseMsg = {
-                                clientFirstName,
-                                professionalName,
-                                whenLabel,
-                                modality: selectedAppt.modality,
-                                meetingUrl: selectedAppt.meetingUrl,
-                                location: selectedAppt.location,
-                                cancelUrl,
-                            };
-                            const isActive = selectedAppt.status !== 'cancelled' && selectedAppt.status !== 'completed';
-                            return (
-                                <div className="agenda-panel-border border-t pt-4 flex flex-col gap-2">
-                                    <p className="text-xs font-semibold flex items-center gap-1.5 flex-wrap">
-                                        <IconBrandWhatsapp size={13} className="text-[var(--brand-whatsapp)]" />
-                                        Avisar por WhatsApp
-                                        {selectedAppt.clientConfirmedVia === 'whatsapp' ? (
-                                            <span className="text-[10px] font-medium px-2 py-0.5 rounded-full" style={{ background: 'var(--color-success-subtle)', color: 'var(--brand-whatsapp)' }}>
-                                                Confirmada por WhatsApp
-                                            </span>
-                                        ) : selectedAppt.whatsappReminderSentAt ? (
-                                            <span className="text-[10px] font-medium px-2 py-0.5 rounded-full border border-[var(--border)]" style={{ color: 'var(--fg-muted)' }}>
-                                                Recordatorio enviado
-                                            </span>
-                                        ) : null}
-                                    </p>
-                                    <p className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
-                                        Abre WhatsApp con el mensaje listo. Tú envías; no usa la API de pago de Meta.
-                                    </p>
-                                    {!phone ? (
-                                        <p className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
-                                            Agrega teléfono o WhatsApp en la ficha del {vocab.client} para enviar directo.
-                                        </p>
-                                    ) : null}
-                                    <div className="flex flex-wrap gap-2">
-                                        {isActive ? (
-                                            <>
-                                                <WhatsAppClickButton
-                                                    phone={phone}
-                                                    message={buildAppointmentConfirmationWaMessage(baseMsg)}
-                                                    label="Confirmar"
-                                                    className="px-3 py-2"
-                                                />
-                                                <WhatsAppClickButton
-                                                    phone={phone}
-                                                    message={buildAppointmentReminderWaMessage(baseMsg)}
-                                                    label="Recordar"
-                                                    className="px-3 py-2"
-                                                />
-                                            </>
-                                        ) : null}
-                                        {selectedAppt.status !== 'cancelled' ? (
-                                            <WhatsAppClickButton
-                                                phone={phone}
-                                                message={buildAppointmentCancellationWaMessage({
-                                                    clientFirstName,
-                                                    professionalName,
-                                                    whenLabel,
-                                                    reason: selectedAppt.cancellationReason,
-                                                    rebookUrl,
-                                                })}
-                                                label="Avisar cancelación"
-                                                className="px-3 py-2"
-                                            />
-                                        ) : null}
-                                    </div>
-                                </div>
-                            );
-                        })()}
-
-                        {/* Comprobante PDF */}
-                        <div className="agenda-panel-border border-t pt-4 flex items-center justify-between gap-2">
-                            <span className="text-xs" style={{ color: 'var(--fg-muted)' }}>Comprobante de atención / pago</span>
-                            <a
-                                href={`/comprobante/${encodeURIComponent(selectedAppt.id)}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="text-xs font-semibold hover:underline"
-                                style={{ color: 'var(--accent-ink)' }}
-                            >
-                                Ver / Imprimir PDF →
-                            </a>
-                        </div>
-
-                        {/* Session notes */}
-                        <div className="agenda-panel-border border-t pt-4">
-                            <div className="flex items-center justify-between mb-2">
-                                <p className="text-xs font-semibold flex items-center gap-1.5">
+                        {/* Nota de sesión */}
+                        <div>
+                            <div className="mb-2 flex items-center justify-between">
+                                <p className="flex items-center gap-1.5 text-xs font-semibold agenda-panel-fg">
                                     <IconNotes size={13} /> Nota de sesión
                                 </p>
                                 <button
                                     onClick={() => void handleSaveNote()}
                                     disabled={noteSaving || noteLoading || noteContent === noteOriginal}
-                                    className="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-lg border transition-colors hover:bg-(--bg-subtle) disabled:opacity-60"
+                                    className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs transition-colors hover:bg-(--bg-subtle) disabled:opacity-60"
                                     style={{ borderColor: 'var(--border)', color: noteSaved ? 'var(--accent-ink)' : 'var(--fg-secondary)' }}
                                 >
                                     {noteSaving ? <IconLoader2 size={11} className="animate-spin" /> : noteSaved ? <IconCheck size={11} /> : null}
@@ -1482,14 +1567,14 @@ export default function AgendaPage() {
                                 </button>
                             </div>
                             {noteLoading ? (
-                                <div className="flex items-center gap-1.5 text-xs py-2">
+                                <div className="flex items-center gap-1.5 py-2 text-xs">
                                     <IconLoader2 size={12} className="animate-spin" /> Cargando...
                                 </div>
                             ) : (
                                 <textarea
                                     value={noteContent}
                                     onChange={(e) => setNoteContent(e.target.value)}
-                                    rows={4}
+                                    rows={3}
                                     placeholder="Observaciones clínicas, evolución, temas tratados..."
                                     className="field-input resize-none"
                                 />
@@ -1507,128 +1592,61 @@ export default function AgendaPage() {
                             </div>
                         )}
 
-                        {selectedAppt.status !== 'cancelled' && selectedAppt.paymentStatus !== 'paid' && (
-                            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border p-2.5" style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)' }}>
-                                <span className="text-xs font-medium" style={{ color: 'var(--fg-secondary)' }}>Marcar pagada:</span>
-                                <div className="flex items-center gap-1.5">
-                                    <button
-                                        type="button"
-                                        disabled={!!markingPaidMethod}
-                                        onClick={() => void handleMarkPaid(selectedAppt, 'cash')}
-                                        className="inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold transition-colors hover:bg-(--bg) disabled:opacity-60"
-                                        style={{ borderColor: 'var(--border)', color: 'var(--fg)' }}
-                                    >
-                                        {markingPaidMethod === 'cash' ? <IconLoader2 size={12} className="animate-spin" /> : <IconCheck size={12} />}
-                                        Efectivo
-                                    </button>
-                                    <button
-                                        type="button"
-                                        disabled={!!markingPaidMethod}
-                                        onClick={() => void handleMarkPaid(selectedAppt, 'transfer')}
-                                        className="inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold transition-colors hover:bg-(--bg) disabled:opacity-60"
-                                        style={{ borderColor: 'var(--border)', color: 'var(--fg)' }}
-                                    >
-                                        {markingPaidMethod === 'transfer' ? <IconLoader2 size={12} className="animate-spin" /> : <IconCheck size={12} />}
-                                        Transferencia
-                                    </button>
-                                </div>
+                        {confirmCancelId === appt.id && !appt.seriesId && (
+                            <div className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs" style={{ background: 'var(--color-error-bg)', border: '1px solid var(--color-error-border)' }}>
+                                <span className="flex-1">¿Cancelar esta cita?</span>
+                                <button
+                                    onClick={() => { setConfirmCancelId(null); void handleStatusChange(appt, 'cancelled'); }}
+                                    disabled={savingStatus === 'cancelled'}
+                                    className="rounded-lg px-2.5 py-1 text-xs font-semibold transition-opacity hover:opacity-90"
+                                    style={{ background: 'var(--color-error-solid)', color: '#fff' }}
+                                >
+                                    {savingStatus === 'cancelled' ? <IconLoader2 size={11} className="animate-spin" /> : 'Sí, cancelar'}
+                                </button>
+                                <button
+                                    onClick={() => setConfirmCancelId(null)}
+                                    className="agenda-panel-btn-outline rounded-lg border px-2.5 py-1 text-xs transition-colors"
+                                >
+                                    No
+                                </button>
                             </div>
                         )}
 
-                        {/* Status actions */}
-                        {selectedAppt.status !== 'cancelled' && selectedAppt.status !== 'completed' && (
-                            <div className="flex flex-col gap-2 pt-2 border-t">
-                                <div className="flex gap-2">
-                                    {selectedAppt.status !== 'completed' && (
-                                        <button
-                                            onClick={() => void handleStatusChange(selectedAppt, 'completed')}
-                                            disabled={savingStatus === 'completed'}
-                                            className="flex-1 inline-flex items-center justify-center gap-2 py-2 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-60"
-                                            style={{ background: 'var(--agenda-status-completed)', color: '#fff' }}
-                                        >
-                                            {savingStatus === 'completed' ? <IconLoader2 size={13} className="animate-spin" /> : <IconCheck size={13} />}
-                                            Completada
-                                        </button>
-                                    )}
-                                    {selectedAppt.status !== 'no_show' && (
-                                        <button
-                                            onClick={() => void handleStatusChange(selectedAppt, 'no_show')}
-                                            disabled={savingStatus === 'no_show'}
-                                            className="flex-1 inline-flex items-center justify-center gap-2 py-2 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-60"
-                                            style={{ background: 'var(--bg-subtle)', color: 'var(--fg-secondary)', border: '1px solid var(--border)' }}
-                                        >
-                                            No asistió
-                                        </button>
-                                    )}
+                        {confirmCancelId === appt.id && appt.seriesId && (
+                            <div className="flex flex-col gap-2 rounded-xl px-3 py-3 text-xs" style={{ background: 'var(--color-error-bg)', border: '1px solid var(--color-error-border)' }}>
+                                <p>Esta cita es parte de una serie. ¿Qué quieres cancelar?</p>
+                                <div className="flex flex-col gap-1.5">
                                     <button
-                                        type="button"
-                                        aria-label="Cancelar cita"
-                                        onClick={() => setConfirmCancelId(selectedAppt.id)}
+                                        onClick={() => { void handleStatusChange(appt, 'cancelled'); }}
                                         disabled={!!savingStatus}
-                                        className="w-9 h-9 rounded-xl flex items-center justify-center border transition-colors hover:bg-red-500/10 hover:border-red-500/40 disabled:opacity-50"
-                                        style={{ borderColor: 'var(--border)', color: 'var(--color-error)' }}
-                                        title="Cancelar cita"
+                                        className="w-full rounded-lg px-3 py-2 text-left text-xs font-semibold transition-colors hover:bg-red-500/10"
+                                        style={{ border: '1px solid var(--border)', color: 'var(--fg)' }}
                                     >
-                                        <IconBan size={14} />
+                                        Solo esta cita
+                                    </button>
+                                    <button
+                                        onClick={() => { void handleCancelSeries(appt, 'future'); }}
+                                        disabled={!!savingStatus}
+                                        className="w-full rounded-lg px-3 py-2 text-left text-xs font-semibold transition-colors hover:bg-red-500/10"
+                                        style={{ border: '1px solid var(--border)', color: 'var(--fg)' }}
+                                    >
+                                        Esta y todas las futuras
+                                    </button>
+                                    <button
+                                        onClick={() => { void handleCancelSeries(appt, 'all'); }}
+                                        disabled={!!savingStatus}
+                                        className="w-full rounded-lg px-3 py-2 text-left text-xs font-semibold transition-colors hover:bg-red-500/10"
+                                        style={{ border: '1px solid var(--color-error)', color: 'var(--color-error)' }}
+                                    >
+                                        Toda la serie
+                                    </button>
+                                    <button
+                                        onClick={() => setConfirmCancelId(null)}
+                                        className="w-full rounded-lg px-3 py-1.5 text-center text-xs transition-colors hover:bg-(--bg-subtle)"
+                                    >
+                                        Volver
                                     </button>
                                 </div>
-                                {confirmCancelId === selectedAppt.id && !selectedAppt.seriesId && (
-                                    <div className="flex items-center gap-2 px-3 py-2 rounded-xl text-xs" style={{ background: 'var(--color-error-bg)', border: '1px solid var(--color-error-border)' }}>
-                                        <span className="flex-1">¿Cancelar esta cita?</span>
-                                        <button
-                                            onClick={() => { setConfirmCancelId(null); void handleStatusChange(selectedAppt, 'cancelled'); }}
-                                            disabled={savingStatus === 'cancelled'}
-                                            className="px-2.5 py-1 rounded-lg text-xs font-semibold transition-opacity hover:opacity-90"
-                                            style={{ background: 'var(--color-error-solid)', color: '#fff' }}
-                                        >
-                                            {savingStatus === 'cancelled' ? <IconLoader2 size={11} className="animate-spin" /> : 'Sí, cancelar'}
-                                        </button>
-                                        <button
-                                            onClick={() => setConfirmCancelId(null)}
-                                            className="px-2.5 py-1 rounded-lg text-xs border transition-colors agenda-panel-btn-outline"
-                                        >
-                                            No
-                                        </button>
-                                    </div>
-                                )}
-
-                                {confirmCancelId === selectedAppt.id && selectedAppt.seriesId && (
-                                    <div className="flex flex-col gap-2 px-3 py-3 rounded-xl text-xs" style={{ background: 'var(--color-error-bg)', border: '1px solid var(--color-error-border)' }}>
-                                        <p>Esta cita es parte de una serie. ¿Qué quieres cancelar?</p>
-                                        <div className="flex flex-col gap-1.5">
-                                            <button
-                                                onClick={() => { void handleStatusChange(selectedAppt, 'cancelled'); }}
-                                                disabled={!!savingStatus}
-                                                className="w-full text-left px-3 py-2 rounded-lg text-xs font-semibold transition-colors hover:bg-red-500/10"
-                                                style={{ border: '1px solid var(--border)', color: 'var(--fg)' }}
-                                            >
-                                                Solo esta cita
-                                            </button>
-                                            <button
-                                                onClick={() => { void handleCancelSeries(selectedAppt, 'future'); }}
-                                                disabled={!!savingStatus}
-                                                className="w-full text-left px-3 py-2 rounded-lg text-xs font-semibold transition-colors hover:bg-red-500/10"
-                                                style={{ border: '1px solid var(--border)', color: 'var(--fg)' }}
-                                            >
-                                                Esta y todas las futuras
-                                            </button>
-                                            <button
-                                                onClick={() => { void handleCancelSeries(selectedAppt, 'all'); }}
-                                                disabled={!!savingStatus}
-                                                className="w-full text-left px-3 py-2 rounded-lg text-xs font-semibold transition-colors hover:bg-red-500/10"
-                                                style={{ border: '1px solid var(--color-error)', color: 'var(--color-error)' }}
-                                            >
-                                                Toda la serie
-                                            </button>
-                                            <button
-                                                onClick={() => setConfirmCancelId(null)}
-                                                className="w-full text-center px-3 py-1.5 rounded-lg text-xs transition-colors hover:bg-(--bg-subtle)"
-                                            >
-                                                Volver
-                                            </button>
-                                        </div>
-                                    </div>
-                                )}
                             </div>
                         )}
 
@@ -1700,7 +1718,8 @@ export default function AgendaPage() {
                         )}
                     </div>
                 </Modal>
-            )}
+                );
+            })()}
 
             {/* Edit appointment modal */}
             {showEdit && selectedAppt && (() => {
@@ -2084,19 +2103,11 @@ export default function AgendaPage() {
 
 // ── Sub-components ────────────────────────────────────────────────────────────
 
-function Modal({ title, children, onClose }: { title: string; children: React.ReactNode; onClose: () => void }) {
+function Modal({ title, children, onClose, footer }: { title: string; children: React.ReactNode; onClose: () => void; footer?: React.ReactNode }) {
     return (
-        <AgendaScrollModal title={title} onClose={onClose} size="md">
+        <AgendaScrollModal title={title} onClose={onClose} size="md" footer={footer}>
             {children}
         </AgendaScrollModal>
     );
 }
 
-function InfoRow({ icon, label }: { icon: React.ReactNode; label: string }) {
-    return (
-        <div className="flex items-center gap-2 text-sm">
-            <span>{icon}</span>
-            {label}
-        </div>
-    );
-}
