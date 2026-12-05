@@ -325,6 +325,11 @@ function HeroIntro({
                     ) : null}
                     {layout === 'booking' ? (
                         <div className="os-hero__actions os-hero__actions--compact">
+                            {/* En celular el panel de reserva queda bajo el pliegue: la acción principal tiene que estar aquí. */}
+                            <button type="button" className="os-btn os-btn--primary" onClick={() => scrollToSection(BOOKING_SECTION_ID)}>
+                                <IconCalendarEvent size={18} />
+                                Reservar hora
+                            </button>
                             {whatsappHref ? (
                                 <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className="os-btn os-btn--whatsapp">
                                     <IconBrandWhatsapp size={18} />
@@ -341,7 +346,7 @@ function HeroIntro({
                         <div className="os-hero__actions">
                             <button type="button" className="os-btn os-btn--primary" onClick={() => scrollToSection(BOOKING_SECTION_ID)}>
                                 <IconCalendarEvent size={18} />
-                                Reservar cita
+                                Reservar hora
                             </button>
                             {whatsappHref ? (
                                 <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className="os-btn os-btn--whatsapp">

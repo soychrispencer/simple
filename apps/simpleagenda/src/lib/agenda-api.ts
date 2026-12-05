@@ -924,6 +924,26 @@ export async function fetchPublicSlots(slug: string, date: string, serviceId?: s
     return data.slots ?? [];
 }
 
+export type PublicAvailableDay = { date: string; count: number; firstSlot: TimeSlot };
+
+/** Días con horarios libres entre `from` y `to` (YYYY-MM-DD). Devuelve null si no se pudo consultar. */
+export async function fetchPublicAvailableDays(
+    slug: string,
+    serviceId: string,
+    from: string,
+    to: string,
+): Promise<PublicAvailableDay[] | null> {
+    const params = new URLSearchParams({ serviceId, from, to });
+    try {
+        const res = await fetch(`${API_BASE}/api/public/agenda/${slug}/available-days?${params.toString()}`, { cache: 'no-store' });
+        if (!res.ok) return null;
+        const data = await res.json() as { ok: boolean; days?: PublicAvailableDay[] };
+        return data.ok ? data.days ?? [] : null;
+    } catch {
+        return null;
+    }
+}
+
 export type PublicRescheduleAvailability = {
     ok: boolean;
     startsAt?: string;

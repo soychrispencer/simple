@@ -5283,7 +5283,7 @@ export function createAgendaBookingSchedule(deps: Pick<AgendaRouterDeps, 'db' | 
         return generateSlots(expandedRules, durationMinutes, slotAnchor, existingAppointments, blockedSlots, timezone);
     }
 
-    return { localDateKey, getPublicBookingSlots };
+    return { localDateKey, nextLocalDateKey, getPublicBookingSlots };
 }
 
 // ── Public Agenda Router ──────────────────────────────────────────────────────
@@ -5328,6 +5328,7 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
 
     const publicReadLimit = rateLimit({ name: 'agenda-read', limit: 60, windowMs: 60_000 });
     const publicSlotsLimit = rateLimit({ name: 'agenda-slots', limit: 30, windowMs: 60_000 });
+    const publicAvailableDaysLimit = rateLimit({ name: 'agenda-available-days', limit: 20, windowMs: 60_000 });
     const publicBookLimit = rateLimit({ name: 'agenda-book', limit: 5, windowMs: 60_000 });
     const publicCancelLimit = rateLimit({ name: 'agenda-cancel', limit: 10, windowMs: 60_000 });
     const publicCheckoutLimit = rateLimit({ name: 'agenda-checkout', limit: 10, windowMs: 60_000 });
@@ -5408,7 +5409,7 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
         });
     }
 
-    const { localDateKey, getPublicBookingSlots } = createAgendaBookingSchedule(deps);
+    const { localDateKey, nextLocalDateKey, getPublicBookingSlots } = createAgendaBookingSchedule(deps);
 
     const app = new Hono();
 
@@ -5681,6 +5682,52 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
         }
         const slots = await getPublicBookingSlots(profile, dateStr, durationMinutes);
         return c.json({ ok: true, slots });
+    });
+
+    // Días con al menos un horario libre en un rango (máx. 62 días, recortado a la ventana de reserva).
+    // El calendario público lo usa para marcar días llenos y ofrecer "próxima hora disponible".
+    app.get('/:slug/available-days', publicAvailableDaysLimit, async (c) => {
+        const slug = c.req.param('slug') ?? '';
+        const serviceId = c.req.query('serviceId');
+        const from = c.req.query('from') ?? '';
+        const to = c.req.query('to') ?? '';
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to)) {
+            return c.json({ ok: false, error: 'Rango inválido' }, 400);
+        }
+        const access = await requirePublicBookingProfile(slug);
+        if (!access.ok) return c.json(access.body, access.status);
+        const profile = access.profile;
+        let durationMinutes = 60;
+        if (serviceId) {
+            const service = await db.query.agendaServices.findFirst({
+                where: and(
+                    eq(agendaServices.id, serviceId),
+                    eq(agendaServices.professionalId, profile.id),
+                    eq(agendaServices.isActive, true),
+                    eq(agendaServices.kind, 'appointment'),
+                ),
+                columns: { durationMinutes: true },
+            });
+            if (!service) return c.json({ ok: false, error: 'Servicio no disponible.' }, 400);
+            durationMinutes = service.durationMinutes;
+        }
+
+        const tz = profile.timezone ?? 'America/Santiago';
+        const today = localDateKey(new Date(), tz);
+        const lastDay = new Date(`${today}T12:00:00Z`);
+        lastDay.setUTCDate(lastDay.getUTCDate() + (profile.bookingWindowDays ?? 30));
+        const windowEnd = lastDay.toISOString().slice(0, 10);
+        const start = from < today ? today : from;
+        const end = to > windowEnd ? windowEnd : to;
+
+        const days: Array<{ date: string; count: number; firstSlot: { startsAt: string; endsAt: string } }> = [];
+        let cursor = start;
+        for (let i = 0; i < 62 && cursor <= end; i += 1) {
+            const slots = await getPublicBookingSlots(profile, cursor, durationMinutes);
+            if (slots.length > 0) days.push({ date: cursor, count: slots.length, firstSlot: slots[0] });
+            cursor = nextLocalDateKey(cursor);
+        }
+        return c.json({ ok: true, from: start, to: end, days });
     });
 
     app.get('/:slug/next-available', publicSlotsLimit, async (c) => {

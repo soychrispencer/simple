@@ -18,8 +18,10 @@ import {
     IconVideo,
     IconBrandWhatsapp,
     IconMapPin,
+    IconBolt,
+    IconChevronDown,
 } from '@tabler/icons-react';
-import { fetchPublicSlots, bookAppointment, retryPublicBookingCheckout, fetchPublicBookingPaymentStatus, validatePublicPromo, type TimeSlot, type PaymentMethods, type RecurrenceFrequency } from '@/lib/agenda-api';
+import { fetchPublicSlots, fetchPublicAvailableDays, bookAppointment, retryPublicBookingCheckout, fetchPublicBookingPaymentStatus, validatePublicPromo, type PublicAvailableDay, type TimeSlot, type PaymentMethods, type RecurrenceFrequency } from '@/lib/agenda-api';
 import { track } from '@/lib/analytics';
 import { PanelScrollModal } from '@simple/ui/panel';
 import { ReservationTicket } from '@/components/agenda/reservation-ticket';
@@ -148,6 +150,25 @@ function formattedPrice(price: string | null, currency: string): string {
     return new Intl.NumberFormat('es-CL', { style: 'currency', currency, minimumFractionDigits: 0 }).format(parseFloat(price));
 }
 
+/** Nombre legible de la zona horaria, p. ej. "hora de verano de Chile". */
+function timezoneLongName(tz: string): string {
+    try {
+        const name = new Intl.DateTimeFormat('es-CL', { timeZone: tz, timeZoneName: 'long' })
+            .formatToParts(new Date())
+            .find((part) => part.type === 'timeZoneName')?.value;
+        return name ? name.charAt(0).toLowerCase() + name.slice(1) : timezoneShortLabel(tz);
+    } catch {
+        return timezoneShortLabel(tz);
+    }
+}
+
+/** Primer y último día (YYYY-MM-DD) de un mes; `month` es 0-11. */
+function monthRange(year: number, month: number): { from: string; to: string } {
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const lastDay = new Date(year, month + 1, 0).getDate();
+    return { from: `${year}-${pad(month + 1)}-01`, to: `${year}-${pad(month + 1)}-${pad(lastDay)}` };
+}
+
 export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingFlow({ profile, embedded = false, hasCustomAccent = false, showIdleHint = true }, ref) {
     const searchParams = useSearchParams();
     const returnedPayment = searchParams.get('payment');
@@ -178,6 +199,15 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
     const [viewYear, setViewYear] = useState(todayY);
     const [viewMonth, setViewMonth] = useState(todayM - 1);
     const [selectedDate, setSelectedDate] = useState<string | null>(null); // YYYY-MM-DD
+
+    // Días con horas libres del mes visible (null = sin datos: se cae al horario semanal).
+    const [monthDays, setMonthDays] = useState<Map<string, PublicAvailableDay> | null>(null);
+    const [monthDaysLoading, setMonthDaysLoading] = useState(false);
+    const [firstAvailable, setFirstAvailable] = useState<PublicAvailableDay | null>(null);
+    const availableDaysCacheRef = useRef<Map<string, PublicAvailableDay[] | null>>(new Map());
+    const autoPickDoneRef = useRef(false);
+    const autoAdvanceCountRef = useRef(0);
+    const [moreOptionsOpen, setMoreOptionsOpen] = useState(false);
 
     // Time slots
     const [slots, setSlots] = useState<TimeSlot[]>([]);
@@ -276,6 +306,51 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
         return () => { active = false; };
     }, [selectedDate, selectedService, step, profile.slug, isDemo, slotsRetry]);
 
+    // Disponibilidad real por día del mes visible. Al abrir, salta al primer día con horas
+    // (avanzando hasta dos meses si el actual está lleno) y lo deja seleccionado.
+    useEffect(() => {
+        if (!selectedService || step !== 'date' || isDemo) return;
+        let active = true;
+        const serviceId = selectedService.id;
+        const cacheKey = `${serviceId}:${viewYear}-${viewMonth}`;
+        const apply = (days: PublicAvailableDay[] | null) => {
+            setMonthDays(days ? new Map(days.map((day) => [day.date, day])) : null);
+            setMonthDaysLoading(false);
+            if (autoPickDoneRef.current || !days) {
+                if (!days) autoPickDoneRef.current = true;
+                return;
+            }
+            if (days.length > 0) {
+                autoPickDoneRef.current = true;
+                setFirstAvailable(days[0]);
+                setSelectedDate((current) => current ?? days[0].date);
+                return;
+            }
+            const lastBookable = new Date(Date.UTC(todayY, todayM - 1, todayD) + profile.bookingWindowDays * 86_400_000);
+            const nextMonthStart = Date.UTC(viewMonth === 11 ? viewYear + 1 : viewYear, (viewMonth + 1) % 12, 1);
+            if (autoAdvanceCountRef.current < 2 && nextMonthStart <= lastBookable.getTime()) {
+                autoAdvanceCountRef.current += 1;
+                if (viewMonth === 11) { setViewMonth(0); setViewYear((y) => y + 1); }
+                else setViewMonth((m) => m + 1);
+            } else {
+                autoPickDoneRef.current = true;
+            }
+        };
+        if (availableDaysCacheRef.current.has(cacheKey)) {
+            apply(availableDaysCacheRef.current.get(cacheKey) ?? null);
+            return;
+        }
+        setMonthDays(null);
+        setMonthDaysLoading(true);
+        const { from, to } = monthRange(viewYear, viewMonth);
+        void fetchPublicAvailableDays(profile.slug, serviceId, from, to).then((days) => {
+            if (!active) return;
+            availableDaysCacheRef.current.set(cacheKey, days);
+            apply(days);
+        });
+        return () => { active = false; };
+    }, [selectedService, step, isDemo, viewYear, viewMonth, profile.slug, profile.bookingWindowDays, todayY, todayM, todayD]);
+
     useEffect(() => {
         if (isDemo || !returnedAppointmentId) return;
         let active = true;
@@ -321,6 +396,14 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
 
     const openBooking = useCallback((service: Service) => {
         slotsCacheRef.current.clear();
+        availableDaysCacheRef.current.clear();
+        autoPickDoneRef.current = false;
+        autoAdvanceCountRef.current = 0;
+        setMonthDays(null);
+        setFirstAvailable(null);
+        setMoreOptionsOpen(false);
+        setViewYear(todayY);
+        setViewMonth(todayM - 1);
         setSelectedService(service);
         const modality = resolveBookingModality(service);
         setBookingModality(modality ?? 'online');
@@ -350,7 +433,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
         setPromoError(null);
         setAppliedPromo(null);
         if (!isDemo) track('public_booking_start');
-    }, [isDemo]);
+    }, [isDemo, todayY, todayM]);
 
     useImperativeHandle(ref, () => ({
         openService(serviceId: string) {
@@ -438,8 +521,21 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
             const dow = new Date(dateUtc).getUTCDay();
             if (!activeWeekdays.has(dow)) return false;
         }
+        // Con la disponibilidad real cargada, un día sin horas libres queda deshabilitado.
+        if (monthDays && y === viewYear && m === viewMonth && !monthDays.has(toDateStr(y, m, d))) return false;
         return true;
     };
+
+    // Pasos del flujo según el servicio, para mostrar "Paso n de N".
+    const hasPreconsultStep = (selectedService?.preconsultFields?.length ?? 0) > 0;
+    const flowSteps: Step[] = [
+        'date',
+        'info',
+        ...(hasPreconsultStep ? ['preconsult' as const] : []),
+        ...(bookingTermsText ? ['encuadre' as const] : []),
+        ...(needsAdvancePaymentStep ? ['payment' as const] : []),
+    ];
+    const flowStepIndex = flowSteps.indexOf(step);
 
     const toDateStr = (y: number, m: number, d: number) =>
         `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
@@ -697,6 +793,23 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                 overlayClassName="bg-black/40 backdrop-blur-[2px]"
                 panelClassName={hasCustomAccent ? 'booking-modal booking-modal--custom-accent' : 'booking-modal'}
                 titleId="booking-step-title"
+                footer={step === 'info' ? (
+                    <div className="flex flex-col gap-2">
+                        {infoError && (
+                            <p role="alert" className="flex items-center gap-1.5 text-xs booking-error">
+                                <IconAlertCircle size={13} />{infoError}
+                            </p>
+                        )}
+                        <button
+                            type="button"
+                            onClick={handleInfoNext}
+                            disabled={submitting}
+                            className="w-full py-3 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-50 booking-btn-primary"
+                        >
+                            {submitting ? 'Registrando…' : needsAdvancePaymentStep || bookingTermsText || selectedService?.preconsultFields?.length ? 'Continuar' : 'Confirmar cita'}
+                        </button>
+                    </div>
+                ) : undefined}
                 headerContent={(
                     <>
                         <p className="text-xs booking-muted">
@@ -706,11 +819,49 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                         </p>
                         <p id="booking-step-title" className="text-sm font-semibold booking-fg">
                             {bookingStepTitle}
+                            {flowStepIndex >= 0 ? (
+                                <span className="ml-2 text-xs font-normal booking-muted">
+                                    Paso {flowStepIndex + 1} de {flowSteps.length}
+                                </span>
+                            ) : null}
                         </p>
+                        {flowStepIndex >= 0 ? (
+                            <div className="mt-2 flex gap-1" aria-hidden="true">
+                                {flowSteps.map((s, i) => (
+                                    <span
+                                        key={s}
+                                        className="h-1 flex-1 rounded-full transition-colors"
+                                        style={{ background: i <= flowStepIndex ? 'var(--signal)' : 'var(--border)' }}
+                                    />
+                                ))}
+                            </div>
+                        ) : null}
                     </>
                 )}
             >
                         {step === 'date' && (
+                            <div className="flex flex-col gap-5">
+                            {firstAvailable ? (
+                                <button
+                                    type="button"
+                                    onClick={() => { setSelectedDate(firstAvailable.date); handleSlotSelect(firstAvailable.firstSlot); }}
+                                    className="booking-subtle flex w-full items-center gap-3 rounded-card border p-3 text-left transition-opacity hover:opacity-90"
+                                >
+                                    <span className="booking-btn-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-button">
+                                        <IconBolt size={16} aria-hidden />
+                                    </span>
+                                    <span className="min-w-0 flex-1">
+                                        <span className="block text-xs booking-muted">Próxima hora disponible</span>
+                                        <span className="block text-sm font-semibold booking-fg">
+                                            {(() => {
+                                                const label = formatDate(firstAvailable.firstSlot.startsAt, clientTz);
+                                                return label.charAt(0).toUpperCase() + label.slice(1);
+                                            })()} · {formatTime(firstAvailable.firstSlot.startsAt, clientTz)}
+                                        </span>
+                                    </span>
+                                    <IconChevronRight size={16} className="shrink-0 booking-muted" aria-hidden />
+                                </button>
+                            ) : null}
                             <div className="grid gap-6 sm:grid-cols-2">
                                 <div>
                                 <div className="flex items-center justify-between mb-4">
@@ -761,7 +912,18 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                         : 'Horarios disponibles'}
                                 </h3>
                                 {!selectedDate ? (
-                                    <p className="text-sm booking-muted">Selecciona un día para ver las horas.</p>
+                                    monthDaysLoading ? (
+                                        <div role="status" className="flex items-center py-5 gap-2 text-sm booking-muted">
+                                            <IconLoader2 size={16} className="animate-spin" /> Buscando la próxima hora disponible...
+                                        </div>
+                                    ) : monthDays && monthDays.size === 0 ? (
+                                        <div className="py-3" role="status">
+                                            <p className="text-sm font-medium mb-1 booking-fg">No hay horas libres este mes</p>
+                                            <p className="text-xs booking-muted">Prueba con el mes siguiente o escribe directamente al profesional.</p>
+                                        </div>
+                                    ) : (
+                                        <p className="text-sm booking-muted">Selecciona un día para ver las horas.</p>
+                                    )
                                 ) : loadingSlots ? (
                                     <div role="status" className="flex items-center py-5 gap-2 text-sm booking-muted">
                                         <IconLoader2 size={16} className="animate-spin" /> Buscando horarios disponibles...
@@ -780,11 +942,11 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                     </div>
                                 ) : (
                                     <div>
-                                        {showDualTimezone ? (
-                                            <p className="text-xs booking-muted mb-3">
-                                                Horarios en tu zona ({timezoneShortLabel(clientTz)}). El profesional opera en {timezoneShortLabel(professionalTz)}.
-                                            </p>
-                                        ) : null}
+                                        <p className="text-xs booking-muted mb-3">
+                                            {showDualTimezone
+                                                ? `Horarios en tu zona (${timezoneLongName(clientTz)}). El profesional atiende en ${timezoneLongName(professionalTz)}.`
+                                                : `Horarios en ${timezoneLongName(professionalTz)}.`}
+                                        </p>
                                         <div className="grid grid-cols-3 gap-2">
                                         {slots.map((slot) => (
                                             <button
@@ -801,6 +963,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                     </div>
                                 )}
                                 </div>
+                            </div>
                             </div>
                         )}
 
@@ -855,9 +1018,12 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                     </div>
                                     <div>
                                         <label htmlFor="agenda-booking-email" className="text-xs font-medium block mb-1.5 booking-muted">
-                                            <IconMail size={11} className="inline mr-1" />Email
+                                            <IconMail size={11} className="inline mr-1" />Email <span className="font-normal">(recomendado)</span>
                                         </label>
-                                        <input id="agenda-booking-email" type="email" value={clientEmail} onChange={(e) => { setClientEmail(e.target.value); setInfoError(''); }} placeholder="tu@email.com" className="booking-input" />
+                                        <input id="agenda-booking-email" type="email" autoComplete="email" value={clientEmail} onChange={(e) => { setClientEmail(e.target.value); setInfoError(''); }} placeholder="tu@email.com" className="booking-input" />
+                                        <p className="mt-1.5 text-[11px] leading-relaxed booking-muted">
+                                            Aquí te llega la confirmación y el enlace para cambiar o cancelar tu cita. Si prefieres, deja solo tu teléfono.
+                                        </p>
                                     </div>
                                     <div>
                                         <label htmlFor="agenda-booking-phone" className="text-xs font-medium block mb-1.5 booking-muted">
@@ -926,6 +1092,27 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                         </div>
                                     ) : null}
 
+                                    {/* Opciones poco usadas (varias sesiones, cupón): plegadas para que el formulario sea corto. */}
+                                    {(profile.allowsRecurrentBooking || selectedService?.price) ? (
+                                    <div>
+                                        <button
+                                            type="button"
+                                            aria-expanded={moreOptionsOpen || isRecurring || Boolean(appliedPromo)}
+                                            onClick={() => setMoreOptionsOpen((open) => !open)}
+                                            className="flex w-full items-center gap-2 text-left text-xs font-semibold booking-fg"
+                                        >
+                                            Más opciones
+                                            <span className="min-w-0 flex-1 truncate font-normal booking-muted">
+                                                {[profile.allowsRecurrentBooking ? 'varias sesiones' : null, selectedService?.price ? 'cupón de descuento' : null].filter(Boolean).join(' · ')}
+                                            </span>
+                                            <IconChevronDown
+                                                size={14}
+                                                className={`shrink-0 booking-muted transition-transform ${moreOptionsOpen || isRecurring || appliedPromo ? 'rotate-180' : ''}`}
+                                                aria-hidden
+                                            />
+                                        </button>
+                                        {(moreOptionsOpen || isRecurring || appliedPromo) ? (
+                                    <div className="mt-3 flex flex-col gap-4">
                                     {/* Recurrencia */}
                                     {profile.allowsRecurrentBooking && (
                                     <div className="rounded-xl border p-3 booking-subtle">
@@ -1029,20 +1216,10 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                             )}
                                         </div>
                                     )}
-
-                                    {infoError && (
-                                        <p className="flex items-center gap-1.5 text-xs booking-error">
-                                            <IconAlertCircle size={13} />{infoError}
-                                        </p>
-                                    )}
-                                    <button
-                                        type="button"
-                                        onClick={handleInfoNext}
-                                        disabled={submitting}
-                                        className="w-full py-3 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-50 booking-btn-primary"
-                                    >
-                                        {submitting ? 'Registrando…' : needsAdvancePaymentStep || bookingTermsText || selectedService?.preconsultFields?.length ? 'Continuar' : 'Confirmar cita'}
-                                    </button>
+                                    </div>
+                                        ) : null}
+                                    </div>
+                                    ) : null}
                                 </div>
                             </div>
                         )}
