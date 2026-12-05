@@ -5,7 +5,9 @@ import {
     isManualPaymentProvider,
     normalizeBankTransferData,
     normalizePaymentLinkUrl,
+    quoteManualLocalAmount,
     quotePrepaidSubscription,
+    readManualLocalAmount,
 } from './manual-payments.js';
 
 const BANK = {
@@ -79,5 +81,26 @@ describe('SimpleFans cobros manuales', () => {
         expect(isManualPaymentProvider('bank_transfer')).toBe(true);
         expect(isManualPaymentProvider('payment_link')).toBe(true);
         expect(isManualPaymentProvider('mercadopago')).toBe(false);
+    });
+
+    it('calcula el equivalente en la moneda de la cuenta del creador', () => {
+        const rates = { USD: 1, CLP: 950, MXN: 19.5 };
+        expect(quoteManualLocalAmount({ amount: 49, currency: 'USD', bankCurrency: 'CLP', rates, fxUpdatedAt: 't' }))
+            .toEqual({ localAmount: 46550, localCurrency: 'CLP', fxRate: 950, fxUpdatedAt: 't' });
+        expect(quoteManualLocalAmount({ amount: 10, currency: 'USD', bankCurrency: 'MXN', rates, fxUpdatedAt: 't' })?.localAmount)
+            .toBe(195);
+        // Cuenta en dólares o sin moneda: no hay conversión.
+        expect(quoteManualLocalAmount({ amount: 49, currency: 'USD', bankCurrency: 'USD', rates, fxUpdatedAt: 't' })).toBeNull();
+        expect(quoteManualLocalAmount({ amount: 49, currency: 'USD', bankCurrency: undefined, rates, fxUpdatedAt: 't' })).toBeNull();
+        expect(readManualLocalAmount({ localAmount: 46550, localCurrency: 'CLP', localFxRate: 950, localFxUpdatedAt: 't' }))
+            .toEqual({ localAmount: 46550, localCurrency: 'CLP', fxRate: 950, fxUpdatedAt: 't' });
+        expect(readManualLocalAmount({})).toBeNull();
+    });
+
+    it('guarda la moneda de la cuenta y usa USD si no es válida', () => {
+        const clp = normalizeBankTransferData({ ...BANK, currency: 'clp' });
+        expect(clp.ok && clp.data.currency).toBe('CLP');
+        const invalid = normalizeBankTransferData({ ...BANK, currency: 'EUR' });
+        expect(invalid.ok && invalid.data.currency).toBe('USD');
     });
 });

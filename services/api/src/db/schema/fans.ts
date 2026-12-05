@@ -22,6 +22,8 @@ export type FansBankTransferData = {
   holderRut: string;
   holderEmail: string;
   alias?: string;
+  /** Moneda de la cuenta bancaria; el fan ve el equivalente aproximado en esta moneda. */
+  currency?: string;
 };
 
 export const fansCreatorProfiles = pgTable('fans_creator_profiles', {

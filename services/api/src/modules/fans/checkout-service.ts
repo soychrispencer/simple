@@ -31,6 +31,7 @@ import { fulfillFansCheckoutOrder } from './service.js';
 import {
     MANUAL_PAYMENT_LABELS,
     buildManualPaymentReference,
+    quoteManualLocalAmount,
     isManualPaymentProvider,
     type FansManualPaymentProvider,
 } from './manual-payments.js';
@@ -228,7 +229,7 @@ export async function initiateFansCheckoutOrder(input: {
     }
 
     const platformBilling = getFansPlatformBillingConfig();
-    const { rates: fxRates } = await getLiveUsdFxRates();
+    const { rates: fxRates, updatedAt: fxUpdatedAt } = await getLiveUsdFxRates();
     const baseCurrency: FansCurrencyCode = input.currency;
     const baseAmount = Math.max(1, Math.round(input.amount));
     const { convertedAmount: amountUsd } = convertAmountUsingRates(baseAmount, baseCurrency, 'USD', fxRates);
@@ -300,7 +301,7 @@ export async function initiateFansCheckoutOrder(input: {
                     ok: false as const,
                     status: 422,
                     code: 'MP_NOT_ALLOWED_FOR_ADULT',
-                    error: 'Los perfiles +18 solo admiten cobro directo en Dólar Digital (USDC).',
+                    error: 'Los perfiles +18 cobran por transferencia, link de pago o Dólar Digital (USDC).',
                 };
             }
             if (!creator.mpAccessToken) {
@@ -339,6 +340,17 @@ export async function initiateFansCheckoutOrder(input: {
 
     const networkMeta = USDC_NETWORKS[targetUsdcNetwork];
 
+    // Transferencia: equivalente aproximado en la moneda de la cuenta del creador.
+    const manualLocal = input.provider === 'bank_transfer'
+        ? quoteManualLocalAmount({
+            amount: chargeAmount,
+            currency: chargeCurrency,
+            bankCurrency: creator.bankTransferData?.currency,
+            rates: fxRates,
+            fxUpdatedAt,
+        })
+        : null;
+
     const [order] = await db.insert(fansCheckoutOrders).values({
         payerUserId: input.payerUserId,
         creatorProfileId: creator.id,
@@ -359,6 +371,14 @@ export async function initiateFansCheckoutOrder(input: {
             amountUsd,
             network: input.provider === 'usdc_direct' ? targetUsdcNetwork : null,
             walletAddress: input.provider === 'usdc_direct' ? targetWalletAddress : null,
+            ...(manualLocal
+                ? {
+                    localAmount: manualLocal.localAmount,
+                    localCurrency: manualLocal.localCurrency,
+                    localFxRate: manualLocal.fxRate,
+                    localFxUpdatedAt: manualLocal.fxUpdatedAt,
+                }
+                : {}),
         },
     }).returning();
 
@@ -375,6 +395,7 @@ export async function initiateFansCheckoutOrder(input: {
             reference: buildManualPaymentReference(order.id),
             amount: chargeAmount,
             currency: chargeCurrency,
+            local: manualLocal,
             bankTransferData: input.provider === 'bank_transfer' ? creator.bankTransferData : null,
             paymentLinkUrl: input.provider === 'payment_link' ? creator.paymentLinkUrl : null,
         };

@@ -76,7 +76,55 @@ const BANK_FIELD_LIMITS: Record<keyof FansBankTransferData, number> = {
     holderRut: 20,
     holderEmail: 160,
     alias: 60,
+    currency: 3,
 };
+
+export const BANK_ACCOUNT_CURRENCIES = ['USD', 'CLP', 'MXN', 'COP', 'ARS', 'BRL', 'PEN'] as const;
+export type BankAccountCurrency = (typeof BANK_ACCOUNT_CURRENCIES)[number];
+
+function isBankAccountCurrency(value: unknown): value is BankAccountCurrency {
+    return typeof value === 'string' && (BANK_ACCOUNT_CURRENCIES as readonly string[]).includes(value);
+}
+
+export type ManualLocalAmount = {
+    localAmount: number;
+    localCurrency: BankAccountCurrency;
+    fxRate: number;
+    fxUpdatedAt: string;
+};
+
+/**
+ * Monto aproximado que el fan debe transferir en la moneda de la cuenta del creador.
+ * Null cuando la cuenta está en la misma moneda del precio (no hay conversión).
+ */
+export function quoteManualLocalAmount(input: {
+    amount: number;
+    currency: string;
+    bankCurrency: string | null | undefined;
+    rates: Partial<Record<string, number>>;
+    fxUpdatedAt: string;
+}): ManualLocalAmount | null {
+    const target = input.bankCurrency;
+    if (!isBankAccountCurrency(target) || target === input.currency) return null;
+    const fromRate = input.rates[input.currency];
+    const toRate = input.rates[target];
+    if (!fromRate || !toRate || !(fromRate > 0) || !(toRate > 0)) return null;
+    const raw = (input.amount / fromRate) * toRate;
+    const noDecimals = target === 'CLP' || target === 'COP' || target === 'ARS';
+    const localAmount = noDecimals ? Math.max(1, Math.round(raw)) : Math.max(0.01, Math.round(raw * 100) / 100);
+    return { localAmount, localCurrency: target, fxRate: toRate / fromRate, fxUpdatedAt: input.fxUpdatedAt };
+}
+
+export function readManualLocalAmount(metadata: unknown): ManualLocalAmount | null {
+    const meta = (metadata ?? {}) as Record<string, unknown>;
+    if (typeof meta.localAmount !== 'number' || !isBankAccountCurrency(meta.localCurrency)) return null;
+    return {
+        localAmount: meta.localAmount,
+        localCurrency: meta.localCurrency,
+        fxRate: typeof meta.localFxRate === 'number' ? meta.localFxRate : 0,
+        fxUpdatedAt: typeof meta.localFxUpdatedAt === 'string' ? meta.localFxUpdatedAt : '',
+    };
+}
 
 export function normalizeBankTransferData(raw: unknown):
     | { ok: true; data: FansBankTransferData }
@@ -99,6 +147,8 @@ export function normalizeBankTransferData(raw: unknown):
     };
     const alias = read('alias');
     if (alias) data.alias = alias;
+    const currency = read('currency').toUpperCase();
+    data.currency = isBankAccountCurrency(currency) ? currency : 'USD';
 
     if (!data.bank || !data.accountType || !data.accountNumber || !data.holderName) {
         return { ok: false, error: 'Indica banco, tipo de cuenta, número de cuenta y titular.' };
@@ -218,6 +268,7 @@ export function serializeManualOrderForFan(order: typeof fansCheckoutOrders.$inf
         amount: order.amount,
         currency: order.currency,
         reference: buildManualPaymentReference(order.id),
+        local: readManualLocalAmount(order.metadataJson),
         proofSubmittedAt: order.proofSubmittedAt,
         rejectionReason: order.rejectionReason,
         paidAt: order.paidAt,
@@ -263,6 +314,7 @@ export async function listManualPaymentsForCreator(db: DrizzleDb, creatorProfile
             amount: order.amount,
             currency: order.currency,
             reference: buildManualPaymentReference(order.id),
+            local: readManualLocalAmount(meta),
             payerName,
             payerEmail,
             title: typeof meta.tierName === 'string' ? `Suscripción ${meta.tierName}` : order.orderKind,

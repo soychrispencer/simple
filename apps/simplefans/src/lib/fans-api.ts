@@ -197,6 +197,16 @@ export type FansBankTransferData = {
     holderRut: string;
     holderEmail: string;
     alias?: string;
+    /** Moneda de la cuenta bancaria (el fan ve el equivalente aproximado). */
+    currency?: FansCurrencyCode;
+};
+
+/** Equivalente aproximado que el fan transfiere en la moneda de la cuenta del creador. */
+export type FansManualLocalAmount = {
+    localAmount: number;
+    localCurrency: FansCurrencyCode;
+    fxRate: number;
+    fxUpdatedAt: string;
 };
 
 export const FANS_PREPAID_OPTIONS = [
@@ -234,6 +244,7 @@ export type FansManualPaymentReviewItem = {
     amount: number;
     currency: FansCurrencyCode;
     reference: string;
+    local: FansManualLocalAmount | null;
     payerName: string;
     payerEmail: string;
     title: string;
@@ -296,6 +307,7 @@ export type FansCheckoutInitResult =
         reference: string;
         amount: number;
         currency: FansCurrencyCode;
+        local?: FansManualLocalAmount | null;
         bankTransferData: FansBankTransferData | null;
         paymentLinkUrl: string | null;
     }

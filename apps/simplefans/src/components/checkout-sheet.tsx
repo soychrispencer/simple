@@ -18,6 +18,7 @@ import {
 import {
     FANS_PREPAID_OPTIONS,
     type FansBankTransferData,
+    type FansManualLocalAmount,
     type FansCreatorSummary,
     type FansCurrencyCode,
     type FansManualPaymentProviderId,
@@ -146,6 +147,7 @@ type ManualOrderState = {
     reference: string;
     amount: number;
     currency: FansCurrencyCode;
+    local: FansManualLocalAmount | null;
     bankTransferData: FansBankTransferData | null;
     paymentLinkUrl: string | null;
 };
@@ -527,6 +529,7 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                     reference: res.reference,
                     amount: res.amount,
                     currency: res.currency,
+                    local: res.local ?? null,
                     bankTransferData: res.bankTransferData ?? null,
                     paymentLinkUrl: res.paymentLinkUrl ?? null,
                 });
@@ -778,8 +781,22 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                         <div className="rounded-2xl border p-4 space-y-3" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
                             <div className="flex items-center justify-between gap-2">
                                 <div>
-                                    <div className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>Monto a pagar</div>
-                                    <div className="text-lg font-bold">{formatFansMoney(manualOrder.amount, manualOrder.currency)}</div>
+                                    {manualOrder.local ? (
+                                        <>
+                                            <div className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>Transfiere aprox.</div>
+                                            <div className="text-lg font-bold">
+                                                {formatFansMoney(manualOrder.local.localAmount, manualOrder.local.localCurrency)} {manualOrder.local.localCurrency}
+                                            </div>
+                                            <div className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
+                                                Equivale a {formatFansMoney(manualOrder.amount, manualOrder.currency)} · tipo de cambio del día
+                                            </div>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <div className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>Monto a pagar</div>
+                                            <div className="text-lg font-bold">{formatFansMoney(manualOrder.amount, manualOrder.currency)}</div>
+                                        </>
+                                    )}
                                 </div>
                                 <span className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}>
                                     {manualOrder.providerLabel}

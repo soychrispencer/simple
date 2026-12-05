@@ -14,6 +14,7 @@ import {
     FANS_PREPAID_OPTIONS,
     fansFetch,
     formatFansMoney,
+    resolveLocalCurrencyForCountry,
     type FansBankTransferData,
     type FansCurrencyCode,
     type FansManualPaymentReviewItem,
@@ -28,7 +29,17 @@ const EMPTY_BANK: FansBankTransferData = {
     holderEmail: '',
 };
 
-const ACCOUNT_TYPES = ['Cuenta Corriente', 'Cuenta Vista', 'Cuenta RUT', 'Cuenta de Ahorro'];
+const BANK_CURRENCIES: Array<{ code: FansCurrencyCode; label: string }> = [
+    { code: 'USD', label: 'Dólares (USD)' },
+    { code: 'CLP', label: 'Pesos chilenos (CLP)' },
+    { code: 'MXN', label: 'Pesos mexicanos (MXN)' },
+    { code: 'COP', label: 'Pesos colombianos (COP)' },
+    { code: 'ARS', label: 'Pesos argentinos (ARS)' },
+    { code: 'PEN', label: 'Soles (PEN)' },
+    { code: 'BRL', label: 'Reales (BRL)' },
+];
+
+const ACCOUNT_TYPES =['Cuenta Corriente', 'Cuenta Vista', 'Cuenta RUT', 'Cuenta de Ahorro'];
 
 const inputClass = 'h-9 w-full rounded-xl border px-3 text-xs';
 const inputStyle = { borderColor: 'var(--border)', background: 'var(--bg)', color: 'var(--fg)' } as const;
@@ -63,7 +74,11 @@ export function ManualPaymentMethodsCard({
     onNotice: (msg: string) => void;
 }) {
     const [acceptsTransfer, setAcceptsTransfer] = useState<boolean>(Boolean(profile?.acceptsTransfer));
-    const [bank, setBank] = useState<FansBankTransferData>(profile?.bankTransferData ?? EMPTY_BANK);
+    const defaultBank = (): FansBankTransferData => ({
+        ...EMPTY_BANK,
+        currency: resolveLocalCurrencyForCountry(profile?.countryCode),
+    });
+    const [bank, setBank] = useState<FansBankTransferData>(profile?.bankTransferData ?? defaultBank());
     const [acceptsLink, setAcceptsLink] = useState<boolean>(Boolean(profile?.acceptsPaymentLink));
     const [linkUrl, setLinkUrl] = useState<string>(profile?.paymentLinkUrl ?? '');
     const [prepaidEnabled, setPrepaidEnabled] = useState<boolean>(profile?.prepaidPlansEnabled !== false);
@@ -71,7 +86,7 @@ export function ManualPaymentMethodsCard({
 
     useEffect(() => {
         setAcceptsTransfer(Boolean(profile?.acceptsTransfer));
-        setBank(profile?.bankTransferData ?? EMPTY_BANK);
+        setBank(profile?.bankTransferData ?? defaultBank());
         setAcceptsLink(Boolean(profile?.acceptsPaymentLink));
         setLinkUrl(profile?.paymentLinkUrl ?? '');
         setPrepaidEnabled(profile?.prepaidPlansEnabled !== false);
@@ -133,8 +148,20 @@ export function ManualPaymentMethodsCard({
                         <input className={inputClass} style={inputStyle} placeholder="Titular" value={bank.holderName} onChange={(e) => setBankField('holderName', e.target.value)} />
                         <input className={inputClass} style={inputStyle} placeholder="RUT del titular" value={bank.holderRut} onChange={(e) => setBankField('holderRut', e.target.value)} />
                         <input className={inputClass} style={inputStyle} placeholder="Correo del titular" type="email" value={bank.holderEmail} onChange={(e) => setBankField('holderEmail', e.target.value)} />
+                        <label className="sm:col-span-2 flex flex-col gap-1">
+                            <span className="text-[11px] font-semibold" style={{ color: 'var(--fg-muted)' }}>Moneda de la cuenta</span>
+                            <select
+                                className={inputClass}
+                                style={inputStyle}
+                                value={bank.currency ?? 'USD'}
+                                onChange={(e) => setBankField('currency', e.target.value)}
+                            >
+                                {BANK_CURRENCIES.map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
+                            </select>
+                        </label>
                         <p className="sm:col-span-2 text-[11px]" style={{ color: 'var(--fg-muted)' }}>
-                            Estos datos solo se muestran al fan cuando elige pagar por transferencia.
+                            Tus precios siguen en USD. Si tu cuenta es en otra moneda, al fan le mostramos cuánto transferir
+                            en esa moneda según el tipo de cambio del día. Estos datos solo se muestran al fan cuando elige pagar por transferencia.
                         </p>
                     </div>
                 ) : null}
@@ -265,7 +292,14 @@ export function PendingManualPaymentsCard({
                                     </div>
                                     <div className="text-[11px] font-mono mt-0.5" style={{ color: 'var(--fg-muted)' }}>Ref. {o.reference}</div>
                                 </div>
-                                <div className="text-sm font-extrabold">{money(o)}</div>
+                                <div className="text-right">
+                                    <div className="text-sm font-extrabold">{money(o)}</div>
+                                    {o.local ? (
+                                        <div className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
+                                            ≈ {formatFansMoney(o.local.localAmount, o.local.localCurrency)} {o.local.localCurrency}
+                                        </div>
+                                    ) : null}
+                                </div>
                             </div>
 
                             {o.hasProof ? (
