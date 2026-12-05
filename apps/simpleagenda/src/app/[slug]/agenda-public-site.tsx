@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { API_BASE } from '@simple/config';
@@ -24,6 +24,34 @@ import {
 } from '@simple/ui/operator-site';
 import type { OperatorSiteLandingContent } from '@simple/utils';
 import BookingFlow, { type BookingFlowHandle } from './BookingFlow';
+import { fetchPublicAvailableDays, type PublicAvailableDay } from '@/lib/agenda-api';
+
+const APP_URL = (process.env.NEXT_PUBLIC_APP_URL ?? 'https://simpleagenda.app').replace(/\/$/, '');
+const NEXT_AVAILABLE_LOOKAHEAD_DAYS = 21;
+
+function localDateKey(date: Date): string {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const d = String(date.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+}
+
+/** «Hoy · 09:00», «Mañana · 09:00» o «Martes 8 de diciembre · 09:00» (y su versión corta). */
+function formatNextAvailable(startsAt: string): { label: string; shortLabel: string } {
+    const date = new Date(startsAt);
+    const time = new Intl.DateTimeFormat('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false }).format(date);
+    const today = new Date();
+    const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+    const key = localDateKey(date);
+    if (key === localDateKey(today)) return { label: `Hoy · ${time}`, shortLabel: `hoy ${time}` };
+    if (key === localDateKey(tomorrow)) return { label: `Mañana · ${time}`, shortLabel: `mañana ${time}` };
+    const long = new Intl.DateTimeFormat('es-CL', { weekday: 'long', day: 'numeric', month: 'long' }).format(date).replace(',', '');
+    const short = new Intl.DateTimeFormat('es-CL', { weekday: 'short', day: 'numeric' }).format(date).replace(',', '').replace('.', '');
+    return {
+        label: `${long.charAt(0).toUpperCase()}${long.slice(1)} · ${time}`,
+        shortLabel: `${short} · ${time}`,
+    };
+}
 
 export type AgendaPublicProfile = AgendaOperatorSiteProfile & {
     landingPage?: OperatorSiteLandingContent | null;
@@ -229,6 +257,31 @@ export function AgendaPublicSite({ profile, previewMode = false }: { profile: Ag
         document.getElementById('agenda-preview-booking')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     };
 
+    // Próxima hora libre del servicio principal, para mostrarla en la portada.
+    const primaryService = profile.services[0] ?? null;
+    const [nextDay, setNextDay] = useState<PublicAvailableDay | null>(null);
+    useEffect(() => {
+        if (previewMode || !primaryService) return;
+        let active = true;
+        const from = new Date();
+        const to = new Date(from.getFullYear(), from.getMonth(), from.getDate() + Math.min(NEXT_AVAILABLE_LOOKAHEAD_DAYS, profile.bookingWindowDays || NEXT_AVAILABLE_LOOKAHEAD_DAYS));
+        void fetchPublicAvailableDays(profile.slug, primaryService.id, localDateKey(from), localDateKey(to)).then((days) => {
+            if (active) setNextDay(days?.[0] ?? null);
+        });
+        return () => { active = false; };
+    }, [previewMode, primaryService, profile.slug, profile.bookingWindowDays]);
+
+    const nextAvailable = nextDay && primaryService
+        ? {
+            ...formatNextAvailable(nextDay.firstSlot.startsAt),
+            serviceName: profile.services.length > 1 ? primaryService.name : undefined,
+            onBook: () => bookingRef.current?.openService(primaryService.id, { date: nextDay.date, slot: nextDay.firstSlot }),
+        }
+        : null;
+    const canonicalUrl = previewMode
+        ? undefined
+        : profile.customDomain ? `https://${profile.customDomain}` : `${APP_URL}/${profile.slug}`;
+
     const router = useRouter();
     const [findingNext, setFindingNext] = useState(false);
     const teamProfessionals = !previewMode && Array.isArray(profile.teamProfessionals) && profile.teamProfessionals.length > 1
@@ -298,6 +351,8 @@ export function AgendaPublicSite({ profile, previewMode = false }: { profile: Ag
                 catalog={catalog}
                 onServiceBook={previewMode ? previewBooking : (serviceId) => bookingRef.current?.openService(serviceId)}
                 appearance={appearance}
+                nextAvailable={nextAvailable}
+                canonicalUrl={canonicalUrl}
                 booking={previewMode
                     ? <PreviewBookingBlock />
                     : (

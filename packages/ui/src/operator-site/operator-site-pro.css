@@ -1840,3 +1840,121 @@
         animation-duration: 0.01ms !important;
     }
 }
+
+/* ── Próxima hora disponible ─────────────────────────────────────────────── */
+
+.sp-next {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.8rem;
+    max-width: 100%;
+    margin-top: 1.25rem;
+    padding: 0.65rem 0.9rem 0.65rem 0.85rem;
+    border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--sp-line));
+    border-radius: 1.1rem;
+    background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+    color: var(--fg);
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.2s ease, transform 0.3s var(--sp-ease), box-shadow 0.3s var(--sp-ease);
+}
+
+.sp-next:hover {
+    transform: translateY(-1px);
+    border-color: color-mix(in srgb, var(--accent) 55%, var(--sp-line));
+    box-shadow: var(--sp-shadow);
+}
+
+.sp-next__pulse {
+    position: relative;
+    width: 0.6rem;
+    height: 0.6rem;
+    flex-shrink: 0;
+    border-radius: 999px;
+    background: #22c55e;
+}
+
+.sp-next__pulse::after {
+    content: '';
+    position: absolute;
+    inset: -0.3rem;
+    border-radius: inherit;
+    background: #22c55e;
+    opacity: 0.35;
+    animation: sp-pulse 2s var(--sp-ease) infinite;
+}
+
+@keyframes sp-pulse {
+    0% { transform: scale(0.5); opacity: 0.5; }
+    100% { transform: scale(1.6); opacity: 0; }
+}
+
+.sp-next__text {
+    display: grid;
+    min-width: 0;
+    line-height: 1.3;
+}
+
+.sp-next__label {
+    overflow: hidden;
+    color: var(--fg-muted);
+    font-size: 0.78rem;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sp-next__value {
+    font-size: 0.975rem;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+}
+
+.sp-next__arrow {
+    flex-shrink: 0;
+    margin-left: 0.25rem;
+    color: var(--accent-ink, var(--accent));
+    transition: transform 0.25s var(--sp-ease);
+}
+
+.sp-next:hover .sp-next__arrow {
+    transform: translateX(3px);
+}
+
+.sp-next--on-media {
+    margin-top: 0;
+    border-color: rgba(255, 255, 255, 0.25);
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+}
+
+.sp-next--on-media .sp-next__label {
+    color: rgba(255, 255, 255, 0.75);
+}
+
+.sp-next--on-media .sp-next__arrow {
+    color: #fff;
+}
+
+.sp-hero__portfolio-modality {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1rem;
+}
+
+/* ── Portada «Agenda» con imagen de portada ──────────────────────────────── */
+
+.sp-hero__avatar-badge {
+    position: absolute;
+    top: 1.25rem;
+    right: 1.25rem;
+    z-index: 2;
+    width: clamp(4.5rem, 22%, 6.5rem);
+    aspect-ratio: 1;
+    border: 4px solid var(--surface);
+    border-radius: 999px;
+    box-shadow: var(--sp-shadow-lg);
+}

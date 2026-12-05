@@ -51,6 +51,7 @@ import { socialIcon } from './operator-site-icons.js';
 import type {
     AgendaOperatorSiteProps,
     OperatorSiteCatalog,
+    OperatorSiteNextAvailable,
     OperatorSiteSchedule,
     OperatorSiteServiceItem,
     OperatorSiteSocialLink,
@@ -307,7 +308,22 @@ type HeroProps = {
     whatsappHref: string | null;
     onBook: () => void;
     onServiceBook?: (serviceId: string) => void;
+    nextAvailable?: OperatorSiteNextAvailable | null;
 };
+
+/** Próxima hora libre: el atajo más directo para reservar. */
+function NextAvailablePill({ next, inverted = false }: { next: OperatorSiteNextAvailable; inverted?: boolean }) {
+    return (
+        <button type="button" className={`sp-next${inverted ? ' sp-next--on-media' : ''}`} onClick={next.onBook}>
+            <span className="sp-next__pulse" aria-hidden />
+            <span className="sp-next__text">
+                <span className="sp-next__label">Próxima hora disponible{next.serviceName ? ` · ${next.serviceName}` : ''}</span>
+                <span className="sp-next__value">{next.label}</span>
+            </span>
+            <IconArrowRight size={18} className="sp-next__arrow" aria-hidden />
+        </button>
+    );
+}
 
 function HeroMeta({ profile, businessLabel, locationLabel }: Pick<HeroProps, 'profile' | 'businessLabel' | 'locationLabel'>) {
     const items = [profile.profession || businessLabel, locationLabel].filter(Boolean);
@@ -404,8 +420,9 @@ function QuickBookCard({ services, modality, onServiceBook, onViewAll }: {
 }
 
 function Hero(props: HeroProps) {
-    const { layout, profile, businessLabel, headline, subheadline, modality, locationLabel, services, whatsappHref, onBook, onServiceBook } = props;
+    const { layout, profile, businessLabel, headline, subheadline, modality, locationLabel, services, whatsappHref, onBook, onServiceBook, nextAvailable } = props;
     const coverUrl = resolveAppMediaUrl(profile.coverUrl);
+    const avatarUrl = resolveAppMediaUrl(profile.avatarUrl);
 
     if (layout === 'portfolio') {
         return (
@@ -429,9 +446,10 @@ function Hero(props: HeroProps) {
                         {subheadline ? <p className="sp-hero__sub">{subheadline}</p> : <span />}
                         <HeroActions whatsappHref={whatsappHref} onBook={onBook} inverted />
                     </div>
-                    {modality ? (
+                    {modality || nextAvailable ? (
                         <div className="sp-hero__portfolio-modality">
-                            <ModalityChips online={modality.online} inPerson={modality.inPerson} />
+                            {nextAvailable ? <NextAvailablePill next={nextAvailable} inverted /> : null}
+                            {modality ? <ModalityChips online={modality.online} inPerson={modality.inPerson} /> : null}
                         </div>
                     ) : null}
                 </div>
@@ -449,6 +467,7 @@ function Hero(props: HeroProps) {
                     {headline ? <p className="sp-hero__headline">{headline}</p> : null}
                     {subheadline ? <p className="sp-hero__sub">{subheadline}</p> : null}
                     <HeroActions whatsappHref={whatsappHref} onBook={onBook} />
+                    {nextAvailable ? <NextAvailablePill next={nextAvailable} /> : null}
                     <HeroTrust profile={profile} modality={modality} services={services} />
                 </div>
                 <div className="sp-container">
@@ -475,10 +494,21 @@ function Hero(props: HeroProps) {
                     {headline ? <p className="sp-hero__headline">{headline}</p> : null}
                     {subheadline ? <p className="sp-hero__sub">{subheadline}</p> : null}
                     <HeroActions whatsappHref={whatsappHref} onBook={onBook} />
+                    {nextAvailable ? <NextAvailablePill next={nextAvailable} /> : null}
                     <HeroTrust profile={profile} modality={modality} services={services} />
                 </div>
                 <div className="sp-hero__visual">
-                    <Portrait profile={profile} className="sp-hero__portrait" sizes="(max-width: 960px) 80vw, 420px" priority />
+                    {coverUrl ? (
+                        // Con portada: la portada es la imagen principal y la foto de perfil va superpuesta.
+                        <div className="sp-portrait sp-hero__portrait sp-hero__portrait--cover">
+                            <Image src={coverUrl} alt="" fill priority sizes="(max-width: 960px) 90vw, 480px" className="sp-portrait__img" />
+                            {avatarUrl ? (
+                                <Portrait profile={profile} className="sp-hero__avatar-badge" sizes="96px" />
+                            ) : null}
+                        </div>
+                    ) : (
+                        <Portrait profile={profile} className="sp-hero__portrait" sizes="(max-width: 960px) 80vw, 420px" priority />
+                    )}
                     <QuickBookCard
                         services={services}
                         modality={modality}
@@ -1049,7 +1079,7 @@ function SiteFooter({
     );
 }
 
-function MobileBookBar({ visible, onBook, whatsappHref, modality }: { visible: boolean; onBook: () => void; whatsappHref: string | null; modality: Modality | null }) {
+function MobileBookBar({ visible, onBook, whatsappHref, modality, nextShortLabel }: { visible: boolean; onBook: () => void; whatsappHref: string | null; modality: Modality | null; nextShortLabel?: string | null }) {
     return (
         <div className={`sp-mobilebar${visible ? ' sp-mobilebar--visible' : ''}`} aria-hidden={!visible}>
             <div className="sp-mobilebar__inner">
@@ -1061,11 +1091,117 @@ function MobileBookBar({ visible, onBook, whatsappHref, modality }: { visible: b
                 <button type="button" className="sp-btn sp-btn--primary sp-btn--block" onClick={onBook} tabIndex={visible ? 0 : -1}>
                     <IconCalendarEvent size={18} aria-hidden />
                     Reservar hora
-                    {modality ? <span className="sp-mobilebar__hint">· {modality.short}</span> : null}
+                    {nextShortLabel
+                        ? <span className="sp-mobilebar__hint">· {nextShortLabel}</span>
+                        : modality ? <span className="sp-mobilebar__hint">· {modality.short}</span> : null}
                 </button>
             </div>
         </div>
     );
+}
+
+/* ── Datos estructurados (schema.org) ─────────────────────────────────────── */
+
+const SCHEMA_DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+function absoluteMediaUrl(url: string | null | undefined, base: string): string | undefined {
+    const resolved = resolveAppMediaUrl(url ?? null);
+    if (!resolved) return undefined;
+    try {
+        return new URL(resolved, base).toString();
+    } catch {
+        return undefined;
+    }
+}
+
+function buildStructuredData({
+    profile,
+    canonicalUrl,
+    isHealth,
+    description,
+    services,
+    schedule,
+    showLocation,
+    socialLinks,
+    faq,
+}: {
+    profile: Profile;
+    canonicalUrl: string;
+    isHealth: boolean;
+    description: string | null;
+    services: OperatorSiteServiceItem[];
+    schedule: OperatorSiteSchedule | null;
+    showLocation: boolean;
+    socialLinks: OperatorSiteSocialLink[];
+    faq: Array<{ q: string; a: string }>;
+}) {
+    const location = profile.locations[0];
+    const hours = schedule && !schedule.alwaysOpen
+        ? schedule.days.filter((day) => day.isActive).flatMap((day) => {
+            const dayOfWeek = `https://schema.org/${SCHEMA_DAYS[day.dayOfWeek] ?? 'Monday'}`;
+            const ranges = day.breakStart && day.breakEnd
+                ? [[day.startTime, day.breakStart], [day.breakEnd, day.endTime]]
+                : [[day.startTime, day.endTime]];
+            return ranges.map(([opens, closes]) => ({ '@type': 'OpeningHoursSpecification', dayOfWeek, opens, closes }));
+        })
+        : [];
+    const offers = services.map((service) => {
+        const price = service.price ? Number(service.price) : NaN;
+        return {
+            '@type': 'Offer',
+            itemOffered: {
+                '@type': 'Service',
+                name: service.name,
+                ...(service.description ? { description: service.description } : {}),
+            },
+            ...(Number.isFinite(price) && price > 0 ? { price: String(price), priceCurrency: service.currency || 'CLP' } : {}),
+            url: canonicalUrl,
+        };
+    });
+    const summary = profile.reviewSummary;
+    const business: Record<string, unknown> = {
+        '@type': isHealth ? 'MedicalBusiness' : 'ProfessionalService',
+        '@id': `${canonicalUrl}#negocio`,
+        name: profile.displayName,
+        url: canonicalUrl,
+        ...(description ? { description: description.slice(0, 300) } : {}),
+        ...(absoluteMediaUrl(profile.coverUrl || profile.avatarUrl, canonicalUrl) ? { image: absoluteMediaUrl(profile.coverUrl || profile.avatarUrl, canonicalUrl) } : {}),
+        ...(absoluteMediaUrl(profile.avatarUrl, canonicalUrl) ? { logo: absoluteMediaUrl(profile.avatarUrl, canonicalUrl) } : {}),
+        ...(profile.publicPhone ? { telephone: profile.publicPhone } : {}),
+        ...(profile.publicEmail ? { email: profile.publicEmail } : {}),
+        ...(showLocation && (location || profile.city)
+            ? {
+                address: {
+                    '@type': 'PostalAddress',
+                    ...(location?.addressLine ? { streetAddress: location.addressLine } : {}),
+                    ...((location?.city || profile.city) ? { addressLocality: location?.city || profile.city } : {}),
+                    ...((location?.region || profile.region) ? { addressRegion: location?.region || profile.region } : {}),
+                    addressCountry: 'CL',
+                },
+            }
+            : { areaServed: { '@type': 'Country', name: 'Chile' } }),
+        ...(hours.length > 0 ? { openingHoursSpecification: hours } : {}),
+        ...(offers.length > 0 ? { makesOffer: offers } : {}),
+        ...(summary && summary.count > 0
+            ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: summary.averageStars.toFixed(1), reviewCount: summary.count, bestRating: 5, worstRating: 1 } }
+            : {}),
+        ...(socialLinks.length > 0 || profile.websiteUrl
+            ? { sameAs: [...socialLinks.map((link) => link.href), ...(profile.websiteUrl ? [profile.websiteUrl] : [])] }
+            : {}),
+        potentialAction: {
+            '@type': 'ReserveAction',
+            target: { '@type': 'EntryPoint', urlTemplate: canonicalUrl, actionPlatform: ['https://schema.org/DesktopWebPlatform', 'https://schema.org/MobileWebPlatform'] },
+        },
+    };
+    const graph: Array<Record<string, unknown>> = [business];
+    if (faq.length > 0) {
+        graph.push({
+            '@type': 'FAQPage',
+            '@id': `${canonicalUrl}#preguntas`,
+            mainEntity: faq.map((item) => ({ '@type': 'Question', name: item.q, acceptedAnswer: { '@type': 'Answer', text: item.a } })),
+        });
+    }
+    return { '@context': 'https://schema.org', '@graph': graph };
 }
 
 /* ── Sitio ───────────────────────────────────────────────────────────────── */
@@ -1082,6 +1218,8 @@ export function AgendaOperatorSite({
     appearance,
     brandName = 'SimpleAgenda',
     brandHref = 'https://simpleagenda.app',
+    nextAvailable,
+    canonicalUrl,
 }: AgendaOperatorSiteProps) {
     const [scrollY, setScrollY] = useState(0);
 
@@ -1180,6 +1318,20 @@ export function AgendaOperatorSite({
         hasContact ? { id: 'contacto', label: 'Contacto' } : null,
     ].filter(Boolean) as NavItem[], [aboutText, services.length, modality, hasReviews, hasSchedule, showLocation, hasContact]);
 
+    const structuredData = useMemo(() => (canonicalUrl
+        ? buildStructuredData({
+            profile,
+            canonicalUrl,
+            isHealth: industryGuide.id === 'health',
+            description: headline || profile.bio || null,
+            services,
+            schedule: schedule ?? null,
+            showLocation,
+            socialLinks: visibleSocialLinks,
+            faq,
+        })
+        : null), [canonicalUrl, profile, industryGuide.id, headline, services, schedule, showLocation, visibleSocialLinks, faq]);
+
     // 'teal' es el valor que guarda el editor cuando el profesional no elige color.
     const operatorAccent = appearance?.accentColor;
     const accentChoice = !operatorAccent || operatorAccent === 'teal' ? undefined : operatorAccent;
@@ -1227,6 +1379,7 @@ export function AgendaOperatorSite({
                     whatsappHref={whatsappHref}
                     onBook={bookPrimary}
                     onServiceBook={onServiceBook}
+                    nextAvailable={nextAvailable}
                 />
 
                 <main className="sp-main">
@@ -1262,7 +1415,20 @@ export function AgendaOperatorSite({
                     brandHref={brandHref}
                 />
 
-                <MobileBookBar visible={scrollY > 560} onBook={bookPrimary} whatsappHref={whatsappHref} modality={modality} />
+                <MobileBookBar
+                    visible={scrollY > 560}
+                    onBook={nextAvailable && services.length === 1 ? nextAvailable.onBook : bookPrimary}
+                    whatsappHref={whatsappHref}
+                    modality={modality}
+                    nextShortLabel={services.length === 1 ? nextAvailable?.shortLabel : null}
+                />
+                {structuredData ? (
+                    <script
+                        type="application/ld+json"
+                        // eslint-disable-next-line react/no-danger
+                        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, '\\u003c') }}
+                    />
+                ) : null}
             </div>
         </OperatorSiteThemeShell>
     );

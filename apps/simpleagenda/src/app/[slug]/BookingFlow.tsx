@@ -47,7 +47,8 @@ type Service = {
 };
 
 export type BookingFlowHandle = {
-    openService: (serviceId: string) => void;
+    /** Abre la reserva; con `preset` salta directo a los datos con esa hora elegida. */
+    openService: (serviceId: string, preset?: { date: string; slot: TimeSlot }) => void;
 };
 
 type BookingFlowProps = {
@@ -469,11 +470,22 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
     }, [isDemo, todayY, todayM]);
 
     useImperativeHandle(ref, () => ({
-        openService(serviceId: string) {
+        openService(serviceId: string, preset?: { date: string; slot: TimeSlot }) {
             const service = profile.services.find((item) => item.id === serviceId);
-            if (service) openBooking(service);
+            if (!service) return;
+            openBooking(service);
+            if (preset) {
+                const [year, month] = preset.date.split('-').map(Number);
+                autoPickDoneRef.current = true;
+                setViewYear(year);
+                setViewMonth(month - 1);
+                setSelectedDate(preset.date);
+                setSelectedSlot(preset.slot);
+                setStep('info');
+                requestAnimationFrame(() => document.getElementById(nameInputId)?.focus());
+            }
         },
-    }), [openBooking, profile.services]);
+    }), [openBooking, profile.services, nameInputId]);
 
     const close = () => {
         if (submitting) return;

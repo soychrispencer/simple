@@ -134,4 +134,17 @@ export type AgendaOperatorSiteProps = {
     };
     brandName?: string;
     brandHref?: string;
+    /** Próxima hora libre, ya formateada en la zona del visitante. */
+    nextAvailable?: OperatorSiteNextAvailable | null;
+    /** URL pública canónica: si se entrega, se publican datos estructurados (schema.org). */
+    canonicalUrl?: string;
+};
+
+export type OperatorSiteNextAvailable = {
+    /** Ej.: «Martes 8 de diciembre · 09:00». */
+    label: string;
+    /** Ej.: «Mar 8 · 09:00», para espacios chicos. */
+    shortLabel: string;
+    serviceName?: string;
+    onBook: () => void;
 };
