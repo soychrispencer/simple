@@ -45,6 +45,7 @@ import {
 } from '@simple/utils';
 import { AgendaPublicLinkPanel } from './agenda-public-link-panel';
 import { AgendaCustomDomainCard } from './agenda-custom-domain-card';
+import { AgendaGalleryManager } from './agenda-site-extras-editor';
 import {
     fetchAgendaAvailability,
     fetchAgendaServices,
@@ -68,7 +69,7 @@ const EMPTY_CONTENT: OperatorSiteLandingContent = {
     seoDescription: '',
 };
 
-type StudioTab = 'design' | 'copy' | 'sections';
+type StudioTab = 'design' | 'copy' | 'photos' | 'sections';
 
 const TONES: Array<{ value: OperatorSiteLandingTone; label: string }> = [
     { value: 'profesional', label: 'Profesional' },
@@ -715,8 +716,9 @@ export function AgendaLandingBuilder({ profile, onPublished }: {
     }
 
     const studioTabs: Array<{ id: StudioTab; label: string; icon: typeof IconPalette }> = [
-        { id: 'design', label: 'Diseño y portada', icon: IconPalette },
+        { id: 'design', label: 'Diseño', icon: IconPalette },
         { id: 'copy', label: 'Textos e IA', icon: IconSparkles },
+        { id: 'photos', label: 'Fotos', icon: IconPhoto },
         { id: 'sections', label: 'Secciones y Google', icon: IconLayout },
     ];
     const previewUrl = buildPreviewUrl(config.draftRevision);
@@ -1243,6 +1245,10 @@ export function AgendaLandingBuilder({ profile, onPublished }: {
                     ) : null}
 
                     {/* Tab 3: Secciones y Google */}
+                    {activeTab === 'photos' ? (
+                        <AgendaGalleryManager initial={profile.siteExtras} />
+                    ) : null}
+
                     {activeTab === 'sections' ? (
                         <PanelCard size="lg" className="space-y-6">
                             <div>

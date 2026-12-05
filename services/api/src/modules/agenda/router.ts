@@ -60,6 +60,7 @@ import {
     parseDateTimeInTimezone,
     AGENDA_PRICING,
     addChileVat,
+    normalizeAgendaSiteExtras,
     type OperatorSiteLandingBrief,
     type OperatorSiteLandingConfig,
     type OperatorSiteLandingContent,
@@ -192,6 +193,7 @@ function serializeAgendaProfile(profile: Record<string, unknown>) {
     return {
         ...Object.fromEntries(AGENDA_PROFILE_FIELDS.map((field) => [field, profile[field]])),
         operatorSiteLandingConfig: normalizeLandingConfig(profile.operatorSiteLandingConfig),
+        siteExtras: normalizeAgendaSiteExtras(profile.siteExtras),
         mpConnected: Boolean(profile.mpAccessToken),
         googleCalendarConnected: Boolean(profile.googleCalendarId && profile.googleAccessToken),
     };
@@ -394,6 +396,7 @@ function mapPublicAgendaProfile(
         },
         // Only the explicitly approved content crosses the public boundary.
         landingPage: normalizeLandingConfig(profile.operatorSiteLandingConfig).published,
+        siteExtras: normalizeAgendaSiteExtras(profile.siteExtras),
     };
 }
 
@@ -1910,6 +1913,20 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
                       : profile.avatarUrl ?? null;
             replacedMedia.push({ previousUrl: profile.avatarUrl, nextUrl: nextAvatarUrl });
             patch.avatarUrl = nextAvatarUrl;
+        }
+        if ('siteExtras' in body) {
+            // Perfil (trayectoria) y Página web (fotos) guardan por separado: solo se
+            // reemplazan las claves que llegan, el resto se conserva.
+            const currentExtras = normalizeAgendaSiteExtras(profile.siteExtras);
+            const incoming = body.siteExtras && typeof body.siteExtras === 'object' && !Array.isArray(body.siteExtras)
+                ? body.siteExtras as Record<string, unknown>
+                : {};
+            const nextExtras = normalizeAgendaSiteExtras({ ...currentExtras, ...incoming });
+            const nextGallery = new Set(nextExtras.gallery.map((item) => item.url));
+            for (const item of currentExtras.gallery) {
+                if (!nextGallery.has(item.url)) replacedMedia.push({ previousUrl: item.url, nextUrl: null });
+            }
+            patch.siteExtras = nextExtras;
         }
         if ('coverUrl' in body) {
             const raw = body.coverUrl;
@@ -5642,6 +5659,7 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
             publicProfile.landingPage = null;
             publicProfile.packs = [];
             publicProfile.promotions = [];
+            publicProfile.siteExtras = { ...publicProfile.siteExtras, gallery: [] };
             publicProfile.allowsRecurrentBooking = false;
             publicProfile.customDomain = null;
             publicProfile.appearance = {

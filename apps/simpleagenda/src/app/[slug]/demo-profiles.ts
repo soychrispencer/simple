@@ -24,6 +24,23 @@ export const DEMO_PROFILES: Record<string, AgendaPublicProfile> = {
         advancePaymentInstructions: 'Puedes pagar en línea con Mercado Pago (Webpay / Débito / Crédito) o mediante transferencia bancaria previa a la sesión.',
         encuadre: 'Las sesiones se confirman con al menos 24 hrs de anticipación. Cancelaciones con menos de 12 hrs están sujetas a cobro del 50%.',
         bookingTermsText: 'Acepto las políticas de cancelación y privacidad para la atención clínica.',
+        siteExtras: {
+            yearsExperience: 8,
+            registryNumber: '000000 (demo)',
+            education: [
+                { title: 'Psicóloga clínica', institution: 'Universidad de Chile', year: '2016' },
+                { title: 'Diplomado en Terapia Cognitivo-Conductual', institution: 'Pontificia Universidad Católica de Chile', year: '2018' },
+                { title: 'Magíster en Psicología Clínica de Adultos', institution: 'Universidad de Chile', year: '2021' },
+            ],
+            coverage: { fonasa: false, isapre: true, isapres: ['Banmédica', 'Colmena', 'Consalud'], reimbursement: true, note: 'Boleta electrónica de honorarios para reembolso.' },
+            gallery: [
+                { url: '/hero/psychology-session.webp', caption: 'Sesión individual' },
+                { url: '/hero/consultation-hero.webp', caption: 'Consulta en Providencia' },
+                { url: '/hero/therapy-session.webp', caption: 'Un espacio tranquilo' },
+                { url: '/hero/therapy-family-session.webp', caption: '' },
+                { url: '/hero/psychologist-profile.webp', caption: '' },
+            ],
+        },
         locations: [
             {
                 id: 'loc-1',

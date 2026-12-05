@@ -81,7 +81,7 @@ export default function AgendaWebsitePage() {
                         <AgendaCustomDomainCard profile={profile} />
                         <PanelCard size="lg">
                             <h2 className="text-lg font-bold tracking-tight text-fg">Tu página con marca propia</h2>
-                            <p className="mt-2 text-sm text-fg-secondary">Desde Pro puedes personalizar diseño, colores, portada y textos con IA. Tu enlace de reservas está incluido en Gratis.</p>
+                            <p className="mt-2 text-sm text-fg-secondary">Desde Pro puedes personalizar diseño, colores, portada, galería de fotos y textos con IA. Tu enlace de reservas está incluido en Gratis.</p>
                             <Link
                                 href="/panel/mi-negocio/plan"
                                 className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--accent)] px-4 text-sm font-semibold text-[var(--accent-contrast)] hover:opacity-90"

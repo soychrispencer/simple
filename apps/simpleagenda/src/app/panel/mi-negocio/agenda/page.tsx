@@ -1,24 +1,26 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { IconAdjustmentsHorizontal, IconClock, IconCreditCard } from '@tabler/icons-react';
+import { IconAdjustmentsHorizontal, IconClock, IconCreditCard, IconMapPin } from '@tabler/icons-react';
+import { AgendaAttendanceContent } from '@/components/panel/agenda-attendance-content';
 import { AgendaMiNegocioShell } from '@/components/panel/agenda-mi-negocio-shell';
 import { AgendaScheduleContent } from '@/components/panel/agenda-schedule-content';
 import { AgendaConfiguracionesContent } from '@/components/panel/agenda-configuraciones-content';
 import { AgendaGoogleCalendarIntegrationCard } from '@/components/panel/agenda-google-calendar-integration-card';
 import { AgendaSetupTip } from '@/components/panel/agenda-setup-tip';
 
-type AgendaSubTab = 'schedule' | 'rules' | 'payments';
+type AgendaSubTab = 'attendance' | 'schedule' | 'rules' | 'payments';
 
 function resolveTabFromHash(hash: string): AgendaSubTab {
     const clean = hash.replace(/^#/, '').toLowerCase();
+    if (clean === 'modalidad' || clean === 'ubicaciones') return 'attendance';
     if (clean === 'reservas') return 'rules';
     if (clean === 'cobros' || clean === 'mercadopago') return 'payments';
-    return 'schedule';
+    return clean === 'horario' ? 'schedule' : 'attendance';
 }
 
 export default function AgendaYReservasPage() {
-    const [activeTab, setActiveTab] = useState<AgendaSubTab>('schedule');
+    const [activeTab, setActiveTab] = useState<AgendaSubTab>('attendance');
 
     useEffect(() => {
         const sync = () => {
@@ -39,16 +41,17 @@ export default function AgendaYReservasPage() {
     };
 
     const subTabs: Array<{ id: AgendaSubTab; hash: string; label: string; icon: typeof IconClock }> = [
-        { id: 'schedule', hash: 'horario', label: 'Horarios y bloqueos', icon: IconClock },
-        { id: 'rules', hash: 'reservas', label: 'Reservas y avisos', icon: IconAdjustmentsHorizontal },
+        { id: 'attendance', hash: 'modalidad', label: 'Modalidad y lugares', icon: IconMapPin },
+        { id: 'schedule', hash: 'horario', label: 'Horarios', icon: IconClock },
+        { id: 'rules', hash: 'reservas', label: 'Reservas', icon: IconAdjustmentsHorizontal },
         { id: 'payments', hash: 'cobros', label: 'Cobros', icon: IconCreditCard },
     ];
 
     return (
         <AgendaMiNegocioShell
             activeKey="agenda"
-            title="Agenda y reservas"
-            description="Organiza cuándo atiendes, cómo se confirman las citas y qué métodos de cobro aceptas."
+            title="Atención y reservas"
+            description="Cómo y dónde atiendes, en qué horario, cómo se confirman las citas y cómo te pagan."
         >
             <div className="space-y-6">
                 <AgendaSetupTip focusStepId="horarios" />
@@ -74,6 +77,12 @@ export default function AgendaYReservasPage() {
                         );
                     })}
                 </div>
+
+                {activeTab === 'attendance' ? (
+                    <section id="modalidad" className="scroll-mt-24">
+                        <AgendaAttendanceContent />
+                    </section>
+                ) : null}
 
                 {activeTab === 'schedule' ? (
                     <section id="horario" className="scroll-mt-24 space-y-5">

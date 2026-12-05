@@ -26,10 +26,6 @@ import {
     type BusinessPaymentMethodsValue,
 } from '@simple/utils';
 import { fetchAgendaProfile, saveAgendaProfile, type AgendaProfile } from '@/lib/agenda-api';
-import {
-    AgendaOperationalAlertsSettings,
-    useAgendaProfessionalNotificationPrefs,
-} from '@/components/panel/agenda-operational-alerts-settings';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 
 type BookingForm = {
@@ -81,7 +77,6 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
     const [saveError, setSaveError] = useState('');
     const [saved, setSaved] = useState(false);
     const [generatingPolicies, setGeneratingPolicies] = useState(false);
-    const notificationPrefs = useAgendaProfessionalNotificationPrefs();
 
     useEffect(() => {
         let active = true;
@@ -116,8 +111,8 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
 
     const rulesDirty = useMemo(() => {
         if (!profile || !bookingForm) return false;
-        return bookingFormDirty(profile, bookingForm) || notificationPrefs.dirty;
-    }, [profile, bookingForm, notificationPrefs.dirty]);
+        return bookingFormDirty(profile, bookingForm);
+    }, [profile, bookingForm]);
 
     const paymentsDirty = useMemo(() => {
         if (!profile) return false;
@@ -193,15 +188,6 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
             }
         }
 
-        if (showRules && notificationPrefs.dirty) {
-            const notificationError = await notificationPrefs.save();
-            if (notificationError) {
-                setSaving(false);
-                setSaveError(notificationError);
-                return;
-            }
-        }
-
         setSaving(false);
         setSaved(true);
         setTimeout(() => setSaved(false), 2500);
@@ -215,7 +201,7 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
             </PanelNotice>
         );
     }
-    if (loading || !bookingForm || (showRules && notificationPrefs.loading)) {
+    if (loading || !bookingForm) {
         return (
             <div className="flex items-center gap-2 text-sm text-fg-muted">
                 <IconLoader2 size={16} className="animate-spin" /> Cargando configuración…
@@ -267,11 +253,6 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
                         />
                     </section>
 
-                    <AgendaOperationalAlertsSettings
-                        prefs={notificationPrefs.prefs}
-                        onPrefsChange={notificationPrefs.updatePrefs}
-                        disabled={saving}
-                    />
 
                     {profile?.whatsappQuota ? (
                         <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 space-y-3">

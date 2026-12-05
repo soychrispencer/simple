@@ -86,7 +86,7 @@ export function agendaTrialDaysRemaining(profile: { planExpiresAt: string | null
 
 // ── Profile ──────────────────────────────────────────────────────────────────
 
-import type { BankTransferData } from '@simple/utils';
+import type { AgendaSiteExtras, BankTransferData } from '@simple/utils';
 
 export type { BankTransferData };
 
@@ -165,6 +165,7 @@ export type AgendaProfile = {
     operatorSiteColorMode?: string | null;
     operatorSiteAccentColor?: string | null;
     operatorSiteLandingConfig?: OperatorSiteLandingConfig | null;
+    siteExtras?: AgendaSiteExtras | null;
     customDomain?: string | null;
     customDomainStatus?: 'none' | 'pending' | 'verified' | 'error';
     customDomainVerifiedAt?: string | null;
@@ -184,7 +185,10 @@ export async function fetchAgendaProfile(): Promise<AgendaProfile | null> {
     }
 }
 
-export async function saveAgendaProfile(body: Partial<AgendaProfile>): Promise<{ ok: boolean; profile?: AgendaProfile; error?: string }> {
+/** `siteExtras` es parcial: la API solo reemplaza las claves que se envían. */
+export type AgendaProfilePatch = Omit<Partial<AgendaProfile>, 'siteExtras'> & { siteExtras?: Partial<AgendaSiteExtras> | null };
+
+export async function saveAgendaProfile(body: AgendaProfilePatch): Promise<{ ok: boolean; profile?: AgendaProfile; error?: string }> {
     return apiFetch('/api/agenda/profile', { method: 'PATCH', body: JSON.stringify(body) });
 }
 

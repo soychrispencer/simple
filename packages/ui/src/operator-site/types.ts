@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { OperatorSiteColorMode, OperatorSiteLayout } from '@simple/utils';
-import type { OperatorSiteLandingContent } from '@simple/utils';
+import type { AgendaSiteExtras, OperatorSiteLandingContent } from '@simple/utils';
 
 export type { OperatorSiteLayout } from '@simple/utils';
 
@@ -57,6 +57,8 @@ export type AgendaOperatorSiteProfile = {
     servesPresential?: boolean;
     paymentMethods: OperatorSitePaymentMethods;
     locations: OperatorSiteLocation[];
+    /** Formación, registro, convenios y galería. */
+    siteExtras?: AgendaSiteExtras | null;
     reviewSummary?: { averageStars: number; count: number } | null;
     reviews?: Array<{
         id: string;

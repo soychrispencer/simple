@@ -13,12 +13,16 @@
  */
 
 import Image from 'next/image';
-import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
     IconArrowRight,
     IconArrowUpRight,
     IconBrandWhatsapp,
     IconBuildingBank,
+    IconChevronLeft,
+    IconChevronRight,
+    IconSchool,
+    IconShieldCheck,
     IconCalendarEvent,
     IconCheck,
     IconChevronDown,
@@ -43,6 +47,10 @@ import {
     normalizeOperatorSiteLayout,
     resolveAppMediaUrl,
     resolveOperatorSiteIndustry,
+    CHILE_HEALTH_REGISTRY_URL,
+    describeAgendaHealthCoverage,
+    hasAgendaHealthCoverage,
+    type AgendaSiteExtras,
     type OperatorSiteLayout,
 } from '@simple/utils';
 import { OperatorSiteThemeShell, useOperatorSiteTheme, type OperatorSiteAccentFallback } from './operator-site-theme-shell.js';
@@ -355,6 +363,12 @@ function HeroTrust({ profile, modality, services }: Pick<HeroProps, 'profile' | 
                     {summary.averageStars.toFixed(1)} · {summary.count} {summary.count === 1 ? 'reseña' : 'reseñas'}
                 </li>
             ) : null}
+            {profile.siteExtras && hasAgendaHealthCoverage(profile.siteExtras.coverage) ? (
+                <li>
+                    <IconShieldCheck size={16} aria-hidden />
+                    {coverageShort(profile.siteExtras)}
+                </li>
+            ) : null}
             {services.length > 0 ? (
                 <li>
                     <IconCheck size={16} aria-hidden />
@@ -380,47 +394,49 @@ function HeroActions({ whatsappHref, onBook, inverted = false }: { whatsappHref:
     );
 }
 
-function QuickBookCard({ services, modality, onServiceBook, onViewAll }: {
-    services: OperatorSiteServiceItem[];
-    modality: Modality | null;
-    onServiceBook?: (serviceId: string) => void;
-    onViewAll: () => void;
-}) {
-    const top = services.slice(0, 3);
-    if (top.length === 0) return null;
+/** «Fonasa · Isapres» para espacios chicos. */
+function coverageShort(extras: AgendaSiteExtras): string {
+    const parts = [
+        extras.coverage.fonasa ? 'Fonasa' : null,
+        extras.coverage.isapre ? 'Isapres' : null,
+        extras.coverage.reimbursement ? 'Reembolso' : null,
+    ].filter(Boolean);
+    return parts.join(' · ');
+}
+
+type HeroFact = { value: ReactNode; label: string };
+
+/** Franja de datos bajo la portada: experiencia, valoración, modalidad y convenios. */
+function HeroFacts({ profile, modality, services }: Pick<HeroProps, 'profile' | 'modality' | 'services'>) {
+    const extras = profile.siteExtras;
+    const summary = profile.reviewSummary;
+    const facts: HeroFact[] = [];
+    if (extras?.yearsExperience) facts.push({ value: <>{extras.yearsExperience}<span>+</span></>, label: 'años de experiencia' });
+    if (summary && summary.count > 0) {
+        facts.push({
+            value: <>{summary.averageStars.toFixed(1)}<IconStarFilled size={22} className="sp-stars__on" aria-hidden /></>,
+            label: `valoración · ${summary.count} ${summary.count === 1 ? 'reseña' : 'reseñas'}`,
+        });
+    }
+    if (modality) facts.push({ value: modality.online && modality.inPerson ? 'Online + presencial' : modality.short, label: 'modalidad de atención' });
+    if (extras && hasAgendaHealthCoverage(extras.coverage)) facts.push({ value: coverageShort(extras), label: 'convenios' });
+    else if (extras?.registryNumber) facts.push({ value: 'Registrada', label: 'Superintendencia de Salud' });
+    if (facts.length < 3 && services.length > 0) facts.push({ value: services.length, label: services.length === 1 ? 'tipo de atención' : 'tipos de atención' });
+    if (facts.length === 0) return null;
     return (
-        <div className="sp-quickbook">
-            <div className="sp-quickbook__head">
-                <p className="sp-quickbook__title">Reserva en línea</p>
-                {modality ? <span className="sp-quickbook__badge">{modality.short}</span> : null}
-            </div>
-            <ul className="sp-quickbook__list">
-                {top.map((service) => {
-                    const price = formatPrice(service.price, service.currency);
-                    return (
-                        <li key={service.id}>
-                            <button type="button" className="sp-quickbook__item" onClick={() => onServiceBook?.(service.id)}>
-                                <span className="sp-quickbook__name">{service.name}</span>
-                                <span className="sp-quickbook__meta">
-                                    {formatDuration(service.durationMinutes)}{price ? ` · ${price}` : ''}
-                                </span>
-                                <IconArrowRight size={16} className="sp-quickbook__arrow" aria-hidden />
-                            </button>
-                        </li>
-                    );
-                })}
-            </ul>
-            {services.length > top.length ? (
-                <button type="button" className="sp-quickbook__all" onClick={onViewAll}>
-                    Ver los {services.length} servicios <IconArrowRight size={15} aria-hidden />
-                </button>
-            ) : null}
-        </div>
+        <dl className="sp-facts">
+            {facts.slice(0, 4).map((fact) => (
+                <div key={fact.label} className="sp-fact">
+                    <dt className="sp-fact__label">{fact.label}</dt>
+                    <dd className="sp-fact__value">{fact.value}</dd>
+                </div>
+            ))}
+        </dl>
     );
 }
 
 function Hero(props: HeroProps) {
-    const { layout, profile, businessLabel, headline, subheadline, modality, locationLabel, services, whatsappHref, onBook, onServiceBook, nextAvailable } = props;
+    const { layout, profile, businessLabel, headline, subheadline, modality, locationLabel, services, whatsappHref, onBook, nextAvailable } = props;
     const coverUrl = resolveAppMediaUrl(profile.coverUrl);
     const avatarUrl = resolveAppMediaUrl(profile.avatarUrl);
 
@@ -483,39 +499,60 @@ function Hero(props: HeroProps) {
         );
     }
 
-    // «Agenda»: portada dividida con retrato y reserva rápida.
+    // «Agenda»: portada de sitio web — mensaje principal a la izquierda e imagen a sangre a la derecha.
+    const heroImage = coverUrl || avatarUrl;
+    const statement = headline || profile.displayName;
+    const extras = profile.siteExtras;
+    const roleLine = [profile.profession || businessLabel, locationLabel].filter(Boolean).join(' · ');
+    const mediaBadge = extras?.registryNumber
+        ? { icon: <IconShieldCheck size={18} aria-hidden />, title: 'Profesional registrada', text: 'Superintendencia de Salud' }
+        : extras?.yearsExperience
+            ? { icon: <IconSchool size={18} aria-hidden />, title: `${extras.yearsExperience} años de experiencia`, text: profile.profession || businessLabel }
+            : modality
+                ? { icon: modality.online && !modality.inPerson ? <IconDeviceLaptop size={18} aria-hidden /> : <IconMapPin size={18} aria-hidden />, title: modality.label, text: services.length > 0 ? 'Reserva online 24/7' : '' }
+                : null;
     return (
-        <section id="inicio" className="sp-hero sp-hero--booking">
-            <div className="sp-hero__glow" aria-hidden />
-            <div className="sp-container sp-hero__split">
-                <div className="sp-hero__copy">
-                    <HeroMeta profile={profile} businessLabel={businessLabel} locationLabel={locationLabel} />
-                    <h1 className="sp-hero__title">{profile.displayName}</h1>
-                    {headline ? <p className="sp-hero__headline">{headline}</p> : null}
+        <section id="inicio" className="sp-hero sp-hero--web">
+            <div className="sp-hero__web">
+                <div className="sp-hero__web-copy">
+                    <div className="sp-hero__identity">
+                        {coverUrl || !heroImage ? (
+                            <Portrait profile={profile} className="sp-hero__identity-avatar" sizes="56px" priority />
+                        ) : null}
+                        <div className="sp-hero__identity-text">
+                            {headline ? <p className="sp-hero__identity-name">{profile.displayName}</p> : null}
+                            {roleLine ? <p className="sp-hero__identity-role">{roleLine}</p> : null}
+                        </div>
+                    </div>
+                    <h1 className={`sp-hero__statement${statement.length > 70 ? ' sp-hero__statement--long' : ''}`}>{statement}</h1>
                     {subheadline ? <p className="sp-hero__sub">{subheadline}</p> : null}
                     <HeroActions whatsappHref={whatsappHref} onBook={onBook} />
                     {nextAvailable ? <NextAvailablePill next={nextAvailable} /> : null}
-                    <HeroTrust profile={profile} modality={modality} services={services} />
                 </div>
-                <div className="sp-hero__visual">
-                    {coverUrl ? (
-                        // Con portada: la portada es la imagen principal y la foto de perfil va superpuesta.
-                        <div className="sp-portrait sp-hero__portrait sp-hero__portrait--cover">
-                            <Image src={coverUrl} alt="" fill priority sizes="(max-width: 960px) 90vw, 480px" className="sp-portrait__img" />
-                            {avatarUrl ? (
-                                <Portrait profile={profile} className="sp-hero__avatar-badge" sizes="96px" />
-                            ) : null}
+                <div className="sp-hero__web-media">
+                    <div className="sp-hero__web-frame">
+                        {heroImage ? (
+                            <Image src={heroImage} alt={coverUrl ? '' : profile.displayName} fill priority sizes="(max-width: 960px) 100vw, 50vw" className="sp-hero__cover" />
+                        ) : (
+                            <>
+                                <div className="sp-hero__mesh" aria-hidden />
+                                <span className="sp-hero__web-initials" aria-hidden>{profile.displayName.charAt(0)}</span>
+                            </>
+                        )}
+                    </div>
+                    {mediaBadge ? (
+                        <div className="sp-hero__web-badge">
+                            <span className="sp-hero__web-badge-icon">{mediaBadge.icon}</span>
+                            <span className="sp-hero__web-badge-text">
+                                <strong>{mediaBadge.title}</strong>
+                                {mediaBadge.text ? <span>{mediaBadge.text}</span> : null}
+                            </span>
                         </div>
-                    ) : (
-                        <Portrait profile={profile} className="sp-hero__portrait" sizes="(max-width: 960px) 80vw, 420px" priority />
-                    )}
-                    <QuickBookCard
-                        services={services}
-                        modality={modality}
-                        onServiceBook={onServiceBook}
-                        onViewAll={() => scrollToSection(SERVICES_ID)}
-                    />
+                    ) : null}
                 </div>
+            </div>
+            <div className="sp-container">
+                <HeroFacts profile={profile} modality={modality} services={services} />
             </div>
         </section>
     );
@@ -601,6 +638,144 @@ function AboutSection({ profile, title, text }: { profile: Profile; title?: stri
                     </div>
                 </OperatorSiteReveal>
             </div>
+        </section>
+    );
+}
+
+function CredentialsSection({ extras, profession }: { extras: AgendaSiteExtras; profession: string | null }) {
+    const hasCoverage = hasAgendaHealthCoverage(extras.coverage);
+    const hasEducation = extras.education.length > 0;
+    return (
+        <section id="trayectoria" className="sp-section sp-section--tinted">
+            <div className="sp-container sp-cred">
+                <OperatorSiteReveal className="sp-cred__intro">
+                    <p className="sp-eyebrow">Trayectoria</p>
+                    <h2 className="sp-heading__title">Formación y <em>credenciales</em></h2>
+                    {extras.yearsExperience ? (
+                        <p className="sp-heading__lead">
+                            {extras.yearsExperience} años de experiencia{profession ? ` como ${profession.toLowerCase()}` : ''}.
+                        </p>
+                    ) : null}
+                    {extras.registryNumber ? (
+                        <div className="sp-cred__registry">
+                            <span className="sp-cred__registry-icon"><IconShieldCheck size={22} aria-hidden /></span>
+                            <div>
+                                <p className="sp-cred__registry-title">Registro Superintendencia de Salud</p>
+                                <p className="sp-cred__registry-number">N° {extras.registryNumber}</p>
+                                <a href={CHILE_HEALTH_REGISTRY_URL} target="_blank" rel="noopener noreferrer" className="sp-link">
+                                    Verificar en el registro público <IconArrowUpRight size={15} aria-hidden />
+                                </a>
+                            </div>
+                        </div>
+                    ) : null}
+                </OperatorSiteReveal>
+                <div className="sp-cred__body">
+                    {hasEducation ? (
+                        <OperatorSiteReveal>
+                            <ol className="sp-timeline">
+                                {extras.education.map((item, index) => (
+                                    <li key={`${item.title}-${index}`} className="sp-timeline__item">
+                                        <span className="sp-timeline__year">{item.year || '—'}</span>
+                                        <div>
+                                            <p className="sp-timeline__title">{item.title}</p>
+                                            {item.institution ? <p className="sp-timeline__place">{item.institution}</p> : null}
+                                        </div>
+                                    </li>
+                                ))}
+                            </ol>
+                        </OperatorSiteReveal>
+                    ) : null}
+                    {hasCoverage ? (
+                        <OperatorSiteReveal staggerIndex={1}>
+                            <div className="sp-card sp-coverage">
+                                <h3 className="sp-card__title"><IconShieldCheck size={18} aria-hidden /> Convenios y reembolsos</h3>
+                                <ul className="sp-coverage__chips">
+                                    {extras.coverage.fonasa ? <li>Fonasa</li> : null}
+                                    {extras.coverage.isapre && extras.coverage.isapres.length === 0 ? <li>Isapres</li> : null}
+                                    {extras.coverage.isapres.map((name) => <li key={name}>{name}</li>)}
+                                    {extras.coverage.reimbursement ? <li>Boleta para reembolso</li> : null}
+                                </ul>
+                                {extras.coverage.note ? <p className="sp-card__note">{extras.coverage.note}</p> : null}
+                            </div>
+                        </OperatorSiteReveal>
+                    ) : null}
+                </div>
+            </div>
+        </section>
+    );
+}
+
+function GallerySection({ items, ownerName }: { items: AgendaSiteExtras['gallery']; ownerName: string }) {
+    const [open, setOpen] = useState<number | null>(null);
+    const dialogRef = useRef<HTMLDialogElement>(null);
+    const photos = useMemo(
+        () => items.map((item) => ({ ...item, src: resolveAppMediaUrl(item.url) })).filter((item): item is typeof item & { src: string } => Boolean(item.src)),
+        [items],
+    );
+    const show = useCallback((index: number) => {
+        setOpen(index);
+        const dialog = dialogRef.current;
+        if (dialog && !dialog.open) dialog.showModal();
+    }, []);
+    const step = useCallback((delta: number) => {
+        setOpen((current) => (current === null ? current : (current + delta + photos.length) % photos.length));
+    }, [photos.length]);
+
+    useEffect(() => {
+        const dialog = dialogRef.current;
+        if (!dialog) return;
+        const onKey = (event: KeyboardEvent) => {
+            if (event.key === 'ArrowRight') step(1);
+            if (event.key === 'ArrowLeft') step(-1);
+        };
+        const onClose = () => setOpen(null);
+        dialog.addEventListener('keydown', onKey);
+        dialog.addEventListener('close', onClose);
+        return () => {
+            dialog.removeEventListener('keydown', onKey);
+            dialog.removeEventListener('close', onClose);
+        };
+    }, [step]);
+
+    if (photos.length === 0) return null;
+    const current = open !== null ? photos[open] : null;
+    return (
+        <section id="galeria" className="sp-section">
+            <div className="sp-container">
+                <OperatorSiteReveal>
+                    <SectionHeading eyebrow="Galería" title={<>Conoce <em>el espacio</em></>} />
+                </OperatorSiteReveal>
+                <ul className={`sp-gallery sp-gallery--${Math.min(photos.length, 5)}`}>
+                    {photos.map((photo, index) => (
+                        <li key={photo.url} className="sp-gallery__item">
+                            <button type="button" className="sp-gallery__button" onClick={() => show(index)} aria-label={photo.caption ? `Ver foto: ${photo.caption}` : `Ver foto ${index + 1} de ${photos.length}`}>
+                                <Image src={photo.src} alt={photo.caption || `Foto de ${ownerName}`} fill sizes="(max-width: 720px) 100vw, (max-width: 1080px) 50vw, 33vw" className="sp-gallery__img" />
+                                {photo.caption ? <span className="sp-gallery__caption">{photo.caption}</span> : null}
+                            </button>
+                        </li>
+                    ))}
+                </ul>
+            </div>
+            <dialog ref={dialogRef} className="sp-lightbox" aria-label="Galería de fotos" onClick={(event) => { if (event.target === event.currentTarget) dialogRef.current?.close(); }}>
+                {current ? (
+                    <figure className="sp-lightbox__figure">
+                        <div className="sp-lightbox__frame">
+                            <Image src={current.src} alt={current.caption || `Foto de ${ownerName}`} fill sizes="100vw" className="sp-lightbox__img" />
+                        </div>
+                        <figcaption className="sp-lightbox__caption">
+                            <span>{current.caption}</span>
+                            <span className="sp-lightbox__count">{(open ?? 0) + 1} / {photos.length}</span>
+                        </figcaption>
+                    </figure>
+                ) : null}
+                <button type="button" className="sp-icon-btn sp-lightbox__close" onClick={() => dialogRef.current?.close()} aria-label="Cerrar galería"><IconX size={20} /></button>
+                {photos.length > 1 ? (
+                    <>
+                        <button type="button" className="sp-icon-btn sp-lightbox__nav sp-lightbox__nav--prev" onClick={() => step(-1)} aria-label="Foto anterior"><IconChevronLeft size={22} /></button>
+                        <button type="button" className="sp-icon-btn sp-lightbox__nav sp-lightbox__nav--next" onClick={() => step(1)} aria-label="Foto siguiente"><IconChevronRight size={22} /></button>
+                    </>
+                ) : null}
+            </dialog>
         </section>
     );
 }
@@ -1182,6 +1357,15 @@ function buildStructuredData({
             : { areaServed: { '@type': 'Country', name: 'Chile' } }),
         ...(hours.length > 0 ? { openingHoursSpecification: hours } : {}),
         ...(offers.length > 0 ? { makesOffer: offers } : {}),
+        ...(profile.siteExtras && profile.siteExtras.education.length > 0
+            ? {
+                hasCredential: profile.siteExtras.education.map((item) => ({
+                    '@type': 'EducationalOccupationalCredential',
+                    name: item.title,
+                    ...(item.institution ? { recognizedBy: { '@type': 'Organization', name: item.institution } } : {}),
+                })),
+            }
+            : {}),
         ...(summary && summary.count > 0
             ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: summary.averageStars.toFixed(1), reviewCount: summary.count, bestRating: 5, worstRating: 1 } }
             : {}),
@@ -1260,6 +1444,9 @@ export function AgendaOperatorSite({
     const hasContact = sections?.contact !== false && Boolean(
         profile.publicEmail || profile.publicPhone || whatsappHref || profile.websiteUrl || visibleSocialLinks.length > 0,
     );
+    const extras = profile.siteExtras ?? null;
+    const hasCredentials = Boolean(extras && (extras.education.length > 0 || extras.registryNumber || hasAgendaHealthCoverage(extras.coverage)));
+    const galleryItems = extras?.gallery ?? [];
     const hasReviews = Boolean(profile.reviewSummary && (profile.reviews ?? []).some((review) => review.comment));
 
     const headline = landing?.heroHeadline || profile.headline || null;
@@ -1300,6 +1487,15 @@ export function AgendaOperatorSite({
                 a: `Puedes pagar con ${methods}.${pm.requiresAdvancePayment ? ' Se solicita el pago anticipado al momento de reservar.' : ''}`,
             });
         }
+        if (extras && hasAgendaHealthCoverage(extras.coverage)) {
+            const { coverage } = extras;
+            items.push({
+                q: coverage.fonasa || coverage.isapre ? '¿Atiendes con Fonasa o Isapre?' : '¿Puedo pedir reembolso?',
+                a: coverage.fonasa || coverage.isapre
+                    ? `Sí. Trabajo con ${describeAgendaHealthCoverage({ ...coverage, reimbursement: false })}.${coverage.reimbursement ? ' Además entrego boleta para que solicites el reembolso.' : ''}${coverage.note ? ` ${coverage.note}.` : ''}`
+                    : `Sí. Entrego boleta para que solicites el reembolso en tu Isapre o seguro complementario.${coverage.note ? ` ${coverage.note}.` : ''}`,
+            });
+        }
         if (services.length > 0) {
             items.push({
                 q: '¿Puedo cambiar o cancelar mi hora?',
@@ -1307,16 +1503,18 @@ export function AgendaOperatorSite({
             });
         }
         return items;
-    }, [modality, services.length, hasPayments, pm, profile.locations, locationLabel]);
+    }, [modality, services.length, hasPayments, pm, profile.locations, locationLabel, extras]);
 
     const navItems = useMemo<NavItem[]>(() => [
         aboutText ? { id: 'sobre-mi', label: 'Sobre mí' } : null,
+        hasCredentials ? { id: 'trayectoria', label: 'Trayectoria' } : null,
         services.length > 0 ? { id: SERVICES_ID, label: 'Servicios' } : null,
-        modality ? { id: 'modalidad', label: 'Modalidad' } : null,
+        galleryItems.length > 0 ? { id: 'galeria', label: 'Galería' } : null,
+        modality && !hasCredentials && galleryItems.length === 0 ? { id: 'modalidad', label: 'Modalidad' } : null,
         hasReviews ? { id: 'resenas', label: 'Reseñas' } : null,
         hasSchedule || showLocation ? { id: 'horarios', label: showLocation ? 'Ubicación' : 'Horarios' } : null,
         hasContact ? { id: 'contacto', label: 'Contacto' } : null,
-    ].filter(Boolean) as NavItem[], [aboutText, services.length, modality, hasReviews, hasSchedule, showLocation, hasContact]);
+    ].filter(Boolean).slice(0, 6) as NavItem[], [aboutText, hasCredentials, services.length, galleryItems.length, modality, hasReviews, hasSchedule, showLocation, hasContact]);
 
     const structuredData = useMemo(() => (canonicalUrl
         ? buildStructuredData({
@@ -1338,6 +1536,8 @@ export function AgendaOperatorSite({
 
     const blocks = {
         about: aboutText ? <AboutSection profile={profile} title={landing?.aboutTitle || undefined} text={aboutText} /> : null,
+        credentials: hasCredentials && extras ? <CredentialsSection extras={extras} profession={profile.profession} /> : null,
+        gallery: galleryItems.length > 0 ? <GallerySection items={galleryItems} ownerName={profile.displayName} /> : null,
         highlights: highlights.length > 0 ? <HighlightsSection title={landing?.highlightsTitle || undefined} items={highlights} /> : null,
         location: (
             <VisitSection
@@ -1388,13 +1588,23 @@ export function AgendaOperatorSite({
                     {customOrder ? (
                         <>
                             {servicesBlock}
-                            {customOrder.map((key) => <Fragment key={key}>{blocks[key]}</Fragment>)}
+                            {blocks.gallery}
+                            {customOrder.map((key) => (
+                                <Fragment key={key}>
+                                    {blocks[key]}
+                                    {key === 'about' ? blocks.credentials : null}
+                                </Fragment>
+                            ))}
+                            {customOrder.includes('about') ? null : blocks.credentials}
                         </>
                     ) : (
                         <>
                             {!catalogFirst ? blocks.about : null}
+                            {!catalogFirst ? blocks.credentials : null}
                             {servicesBlock}
+                            {blocks.gallery}
                             {catalogFirst ? blocks.about : null}
+                            {catalogFirst ? blocks.credentials : null}
                             {blocks.highlights}
                         </>
                     )}

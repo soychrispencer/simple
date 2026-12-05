@@ -198,6 +198,9 @@ export function AgendaPublicSite({ profile, previewMode = false }: { profile: Ag
         servesPresential: profile.servesPresential,
         paymentMethods: profile.paymentMethods,
         locations: profile.locations,
+        siteExtras: profile.siteExtras ?? null,
+        reviewSummary: profile.reviewSummary ?? null,
+        reviews: profile.reviews ?? [],
     };
 
     const schedule: OperatorSiteSchedule | null = profile.schedule

@@ -57,7 +57,7 @@ export function AgendaPublicProfileLocationContact({
     return (
         <>
             <BusinessPublicLocationCard
-                addressesHref="/panel/mi-negocio#ubicaciones"
+                addressesHref="/panel/mi-negocio/agenda#modalidad"
                 defaultAddress={defaultAddress}
                 showPrimaryAddress={showPrimaryAddress}
                 onShowPrimaryAddressChange={onShowPrimaryAddressChange}

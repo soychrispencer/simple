@@ -164,6 +164,7 @@ export const POST_JOURNAL_TAGS = [
     '0197_simplefans_post_views_metric',
     '0198_simplefans_promo_links_active',
     '0199_simplefans_account_settings',
+    '0202_agenda_site_extras',
 ] as const;
 
 export type PostJournalTag = (typeof POST_JOURNAL_TAGS)[number];

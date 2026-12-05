@@ -33,6 +33,7 @@ export * from './operator-brand-media.js';
 export * from './operator-site-theme.js';
 export * from './operator-site-industry.js';
 export * from './operator-site-landing.js';
+export * from './agenda-site-extras.js';
 export * from './marketplace-operator-analytics.js';
 export * from './operator-profile-config.js';
 export * from './operator-publish-context.js';
