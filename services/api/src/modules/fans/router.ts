@@ -23,9 +23,21 @@ import {
     confirmMercadoPagoOrder,
     getFansPlatformBillingConfig,
     initiateFansCheckoutOrder,
+    isFansPaymentProviderId,
     verifyUsdcOrder,
     type FansPaymentProviderId,
 } from './checkout-service.js';
+import {
+    PREPAID_PERIOD_OPTIONS,
+    isManualPaymentProvider,
+    listManualPaymentsForCreator,
+    normalizeBankTransferData,
+    normalizePaymentLinkUrl,
+    quotePrepaidSubscription,
+    reviewManualPayment,
+    serializeManualOrderForFan,
+    submitManualPaymentProof,
+} from './manual-payments.js';
 import {
     FANS_CURRENCY_META,
     FANS_FEATURED_BOOSTS,
@@ -884,6 +896,10 @@ export function createFansRouter(deps: FansRouterDeps) {
             mpAccessToken: creator.mpAccessToken,
             usdcWalletAddress: creator.usdcWalletAddress,
             usdcNetwork: creator.usdcNetwork,
+            acceptsTransfer: creator.acceptsTransfer,
+            bankTransferData: creator.bankTransferData,
+            acceptsPaymentLink: creator.acceptsPaymentLink,
+            paymentLinkUrl: creator.paymentLinkUrl,
         });
         return c.json({
             ok: true,
@@ -926,6 +942,7 @@ export function createFansRouter(deps: FansRouterDeps) {
                 usdcNetwork: creator.usdcNetwork ?? null,
                 billingState: resolveCreatorBillingState(creator),
                 paymentOptions,
+                prepaidPlansEnabled: creator.prepaidPlansEnabled,
             },
             tiers,
             tipMenu,
@@ -2985,6 +3002,116 @@ export function createFansRouter(deps: FansRouterDeps) {
         });
     });
 
+    // ─── Cobros manuales (transferencia / link de pago) ────────────────────
+    router.patch('/studio/profiles/:id/payments/manual', requireVerifiedSession, async (c) => {
+        const user = (await authUser(c))!;
+        const profileId = c.req.param('id');
+        const access = await getCreatorProfileAccess(db, profileId, user.id);
+        if (!access || (!access.isOwnerOrOperator && access.role !== 'accounting')) {
+            return c.json({ ok: false, error: 'Solo el titular o contabilidad puede configurar cobros.' }, 403);
+        }
+
+        const body = await c.req.json().catch(() => null) as {
+            acceptsTransfer?: boolean;
+            bankTransferData?: unknown;
+            acceptsPaymentLink?: boolean;
+            paymentLinkUrl?: string | null;
+            prepaidPlansEnabled?: boolean;
+        } | null;
+        if (!body) return c.json({ ok: false, error: 'Datos de cobro inválidos.' }, 400);
+
+        const patch: Partial<typeof fansCreatorProfiles.$inferInsert> = { updatedAt: new Date() };
+
+        if (typeof body.acceptsTransfer === 'boolean') {
+            patch.acceptsTransfer = body.acceptsTransfer;
+            if (body.acceptsTransfer || body.bankTransferData) {
+                const bank = normalizeBankTransferData(body.bankTransferData);
+                if (!bank.ok) return c.json({ ok: false, error: bank.error }, 400);
+                patch.bankTransferData = bank.data;
+            }
+        }
+        if (typeof body.acceptsPaymentLink === 'boolean') {
+            patch.acceptsPaymentLink = body.acceptsPaymentLink;
+            if (body.acceptsPaymentLink || body.paymentLinkUrl) {
+                const link = normalizePaymentLinkUrl(body.paymentLinkUrl);
+                if (!link.ok) return c.json({ ok: false, error: link.error }, 400);
+                patch.paymentLinkUrl = link.url;
+            }
+        }
+        if (typeof body.prepaidPlansEnabled === 'boolean') {
+            patch.prepaidPlansEnabled = body.prepaidPlansEnabled;
+        }
+
+        const [updated] = await db.update(fansCreatorProfiles).set(patch)
+            .where(eq(fansCreatorProfiles.id, profileId)).returning();
+
+        return c.json({
+            ok: true,
+            profile: updated ? sanitizeCreatorProfileRow(updated) : null,
+            prepaidOptions: PREPAID_PERIOD_OPTIONS,
+            message: 'Medios de cobro guardados.',
+        });
+    });
+
+    router.get('/studio/profiles/:id/payments/manual-orders', requireVerifiedSession, async (c) => {
+        const user = (await authUser(c))!;
+        const profileId = c.req.param('id');
+        const access = await getCreatorProfileAccess(db, profileId, user.id);
+        if (!access || (!access.isManagerOrOwner && access.role !== 'accounting')) {
+            return c.json({ ok: false, error: 'Sin permiso para ver los pagos de este perfil.' }, 403);
+        }
+        const orders = await listManualPaymentsForCreator(db, profileId);
+        return c.json({ ok: true, orders });
+    });
+
+    router.get('/studio/profiles/:id/payments/manual-orders/:orderId/proof', requireVerifiedSession, async (c) => {
+        const user = (await authUser(c))!;
+        const profileId = c.req.param('id');
+        const access = await getCreatorProfileAccess(db, profileId, user.id);
+        if (!access || (!access.isManagerOrOwner && access.role !== 'accounting')) {
+            return c.json({ ok: false, error: 'Sin permiso para ver este comprobante.' }, 403);
+        }
+        const [order] = await db.select().from(fansCheckoutOrders).where(and(
+            eq(fansCheckoutOrders.id, c.req.param('orderId')),
+            eq(fansCheckoutOrders.creatorProfileId, profileId),
+        )).limit(1);
+        if (!order || !isManualPaymentProvider(order.provider) || !order.proofStorageKey) {
+            return c.json({ ok: false, error: 'Comprobante no encontrado.' }, 404);
+        }
+        const asset = await mediaAdapter.readAssetStream(order.proofStorageKey);
+        if (!asset) return c.json({ ok: false, error: 'Comprobante no disponible.' }, 404);
+        return new Response(new Uint8Array(asset.buffer), {
+            headers: {
+                'Content-Type': order.proofMimeType || 'image/jpeg',
+                'Content-Length': String(asset.sizeBytes),
+                'Cache-Control': 'private, no-store',
+            },
+        });
+    });
+
+    router.post('/studio/profiles/:id/payments/manual-orders/:orderId/review', requireVerifiedSession, async (c) => {
+        const user = (await authUser(c))!;
+        const profileId = c.req.param('id');
+        const access = await getCreatorProfileAccess(db, profileId, user.id);
+        if (!access || (!access.isManagerOrOwner && access.role !== 'accounting')) {
+            return c.json({ ok: false, error: 'Sin permiso para confirmar pagos de este perfil.' }, 403);
+        }
+        const body = await c.req.json().catch(() => null) as { decision?: string; reason?: string } | null;
+        if (body?.decision !== 'approve' && body?.decision !== 'reject') {
+            return c.json({ ok: false, error: 'Indica si confirmas o rechazas el pago.' }, 400);
+        }
+        const res = await reviewManualPayment({
+            db,
+            creatorProfileId: profileId,
+            orderId: c.req.param('orderId'),
+            reviewerUserId: user.id,
+            decision: body.decision,
+            reason: body.reason ?? null,
+        });
+        if (!res.ok) return c.json({ ok: false, error: res.error }, res.status as 400 | 404 | 409);
+        return c.json(res);
+    });
+
     router.post('/studio/profiles/:id/saas/upgrade', requireVerifiedSession, async (c) => {
         const user = (await authUser(c))!;
         const profileId = c.req.param('id');
@@ -3588,12 +3715,13 @@ export function createFansRouter(deps: FansRouterDeps) {
             promoCode?: string;
             upgradeFromPostId?: string;
             returnPath?: string;
+            prepaidMonths?: number;
         } | null;
 
         if (!body?.creatorProfileId || !body.tierId || !body.paymentMethodId) {
             return c.json({ ok: false, error: 'creatorProfileId, tierId y paymentMethodId son requeridos.' }, 400);
         }
-        if (body.paymentMethodId !== 'mercadopago' && body.paymentMethodId !== 'usdc_direct') {
+        if (!isFansPaymentProviderId(body.paymentMethodId)) {
             return c.json({ ok: false, error: 'Método de pago no admitido.' }, 400);
         }
         const provider: FansPaymentProviderId = body.paymentMethodId;
@@ -3633,6 +3761,20 @@ export function createFansRouter(deps: FansRouterDeps) {
             }
         }
 
+        // Prepago: el descuento se aplica sobre el precio mensual (con promo); el crédito PPV se descuenta una sola vez.
+        const monthlyPrice = effectivePrice + ppvCreditApplied;
+        const prepaid = quotePrepaidSubscription({
+            monthlyPrice,
+            billingPeriodDays: tier.billingPeriodDays,
+            months: body.prepaidMonths ?? 1,
+            prepaidEnabled: creator.prepaidPlansEnabled,
+        });
+        if (!prepaid) {
+            return c.json({ ok: false, error: 'Este creador no ofrece ese período de prepago.' }, 400);
+        }
+        const totalAmount = Math.max(1, prepaid.totalAmount - ppvCreditApplied);
+        const periodLabel = prepaid.months === 1 ? 'mensual' : `por ${prepaid.months} meses`;
+
         const init = await initiateFansCheckoutOrder({
             db,
             payerUserId: user.id,
@@ -3641,18 +3783,21 @@ export function createFansRouter(deps: FansRouterDeps) {
             creatorProfileId: body.creatorProfileId,
             orderKind: 'subscription',
             provider,
-            amount: effectivePrice,
+            amount: totalAmount,
             currency: tier.currency as FansCurrencyCode,
             title: `Suscripción ${tier.name} · @${creator.handle}`,
-            description: `Suscripción mensual en SimpleFans (cobro directo al creador).`,
+            description: `Suscripción ${periodLabel} en SimpleFans (cobro directo al creador).`,
             originHeader: c.req.header('origin'),
             returnPath: body.returnPath ?? `/creador/${creator.handle}`,
             aiAcknowledged: body.aiAcknowledged,
             metadata: {
                 tierId: tier.id,
                 tierName: tier.name,
-                billingPeriodDays: tier.billingPeriodDays,
+                billingPeriodDays: prepaid.billingPeriodDays,
                 trialDays: tier.trialDays ?? 0,
+                monthlyPrice,
+                prepaidMonths: prepaid.months,
+                prepaidDiscountPct: prepaid.discountPct,
                 ppvCreditApplied,
                 promoDiscountPct,
                 promoCode: cleanPromo ?? null,
@@ -3664,7 +3809,43 @@ export function createFansRouter(deps: FansRouterDeps) {
             return c.json({ ok: false, error: init.error, code: (init as any).code }, init.status as 400 | 404 | 422 | 502 | 503);
         }
 
-        return c.json({ ...init, ppvCreditApplied }, 201);
+        return c.json({ ...init, ppvCreditApplied, prepaidMonths: prepaid.months, prepaidDiscountPct: prepaid.discountPct }, 201);
+    });
+
+    // ─── Cobros manuales: comprobante del fan ──────────────────────────────
+    router.post('/checkout/orders/:orderId/proof', requireVerifiedSession, async (c) => {
+        const user = (await authUser(c))!;
+        const orderId = c.req.param('orderId');
+        const contentType = c.req.header('content-type') ?? '';
+        if (!contentType.includes('multipart/form-data')) {
+            return c.json({ ok: false, error: 'Adjunta el comprobante como archivo.' }, 400);
+        }
+        const form = await c.req.formData();
+        const file = form.get('file');
+        if (!(file instanceof File)) {
+            return c.json({ ok: false, error: 'Adjunta una imagen del comprobante en el campo file.' }, 400);
+        }
+        const res = await submitManualPaymentProof({
+            db,
+            media: mediaAdapter,
+            orderId,
+            payerUserId: user.id,
+            fileName: file.name,
+            mimeType: file.type,
+            buffer: Buffer.from(await file.arrayBuffer()),
+        });
+        if (!res.ok) return c.json({ ok: false, error: res.error }, res.status as 400 | 403 | 404 | 409);
+        return c.json(res);
+    });
+
+    router.get('/checkout/orders/:orderId', requireVerifiedSession, async (c) => {
+        const user = (await authUser(c))!;
+        const [order] = await db.select().from(fansCheckoutOrders).where(and(
+            eq(fansCheckoutOrders.id, c.req.param('orderId')),
+            eq(fansCheckoutOrders.payerUserId, user.id),
+        )).limit(1);
+        if (!order) return c.json({ ok: false, error: 'Orden de pago no encontrada.' }, 404);
+        return c.json({ ok: true, order: serializeManualOrderForFan(order) });
     });
 
     router.post('/checkout/unlock-post', requireVerifiedSession, async (c) => {
@@ -3679,7 +3860,7 @@ export function createFansRouter(deps: FansRouterDeps) {
         if (!body?.postId || !body.paymentMethodId) {
             return c.json({ ok: false, error: 'postId y paymentMethodId requeridos.' }, 400);
         }
-        if (body.paymentMethodId !== 'mercadopago' && body.paymentMethodId !== 'usdc_direct') {
+        if (!isFansPaymentProviderId(body.paymentMethodId)) {
             return c.json({ ok: false, error: 'Método de pago no admitido.' }, 400);
         }
         const provider: FansPaymentProviderId = body.paymentMethodId;
@@ -3750,7 +3931,7 @@ export function createFansRouter(deps: FansRouterDeps) {
         if (!body?.collectionId || !body.paymentMethodId) {
             return c.json({ ok: false, error: 'collectionId y paymentMethodId requeridos.' }, 400);
         }
-        if (body.paymentMethodId !== 'mercadopago' && body.paymentMethodId !== 'usdc_direct') {
+        if (!isFansPaymentProviderId(body.paymentMethodId)) {
             return c.json({ ok: false, error: 'Método de pago no admitido.' }, 400);
         }
         const provider: FansPaymentProviderId = body.paymentMethodId;
@@ -3835,7 +4016,7 @@ export function createFansRouter(deps: FansRouterDeps) {
         if (!body?.creatorProfileId || !body.paymentMethodId) {
             return c.json({ ok: false, error: 'creatorProfileId y paymentMethodId requeridos.' }, 400);
         }
-        if (body.paymentMethodId !== 'mercadopago' && body.paymentMethodId !== 'usdc_direct') {
+        if (!isFansPaymentProviderId(body.paymentMethodId)) {
             return c.json({ ok: false, error: 'Método de pago no admitido.' }, 400);
         }
         const provider: FansPaymentProviderId = body.paymentMethodId;
@@ -3904,7 +4085,7 @@ export function createFansRouter(deps: FansRouterDeps) {
         if (!body?.creatorProfileId || !body.prompt || !body.offeredAmount || !body.paymentMethodId) {
             return c.json({ ok: false, error: 'Completa descripción, monto y método de pago.' }, 400);
         }
-        if (body.paymentMethodId !== 'mercadopago' && body.paymentMethodId !== 'usdc_direct') {
+        if (!isFansPaymentProviderId(body.paymentMethodId)) {
             return c.json({ ok: false, error: 'Método de pago no admitido.' }, 400);
         }
         const provider: FansPaymentProviderId = body.paymentMethodId;
@@ -4047,6 +4228,10 @@ export function createFansRouter(deps: FansRouterDeps) {
                             mpAccessToken: creator.mpAccessToken,
                             usdcWalletAddress: creator.usdcWalletAddress,
                             usdcNetwork: creator.usdcNetwork,
+                            acceptsTransfer: creator.acceptsTransfer,
+                            bankTransferData: creator.bankTransferData,
+                            acceptsPaymentLink: creator.acceptsPaymentLink,
+                            paymentLinkUrl: creator.paymentLinkUrl,
                         }),
                     } : null,
                     fan: fan ?? { id: conv.fanUserId, name: 'Fan', email: '', avatarUrl: null },
@@ -4428,7 +4613,7 @@ export function createFansRouter(deps: FansRouterDeps) {
             returnPath?: string;
         } | null;
         if (!body?.paymentMethodId) return c.json({ ok: false, error: 'paymentMethodId requerido.' }, 400);
-        if (body.paymentMethodId !== 'mercadopago' && body.paymentMethodId !== 'usdc_direct') {
+        if (!isFansPaymentProviderId(body.paymentMethodId)) {
             return c.json({ ok: false, error: 'Método de pago no admitido.' }, 400);
         }
 

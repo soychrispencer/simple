@@ -28,6 +28,12 @@ import {
 } from './fx-rates.js';
 import { FANS_CURRENCY_META, resolveCreatorBillingState, type FansCurrencyCode } from './pricing.js';
 import { fulfillFansCheckoutOrder } from './service.js';
+import {
+    MANUAL_PAYMENT_LABELS,
+    buildManualPaymentReference,
+    isManualPaymentProvider,
+    type FansManualPaymentProvider,
+} from './manual-payments.js';
 
 export type FansCheckoutOrderKind =
     | 'subscription'
@@ -41,7 +47,11 @@ export type FansCheckoutOrderKind =
     | 'capacity_pack'
     | 'featured_boost';
 
-export type FansPaymentProviderId = 'mercadopago' | 'usdc_direct';
+export type FansPaymentProviderId = 'mercadopago' | 'usdc_direct' | FansManualPaymentProvider;
+
+export function isFansPaymentProviderId(value: unknown): value is FansPaymentProviderId {
+    return value === 'mercadopago' || value === 'usdc_direct' || isManualPaymentProvider(value);
+}
 
 function resolveSafeReturnOrigin(originHeader?: string | null): string {
     const fallback = (process.env.FANS_APP_URL ?? 'http://localhost:3008').trim().replace(/\/+$/, '');
@@ -228,7 +238,34 @@ export async function initiateFansCheckoutOrder(input: {
     let targetWalletAddress: string | null = null;
     let targetUsdcNetwork: UsdcNetworkId = 'base';
 
-    if (isPlatformOrder) {
+    if (isPlatformOrder && isManualPaymentProvider(input.provider)) {
+        return {
+            ok: false as const,
+            status: 400,
+            code: 'PROVIDER_NOT_ALLOWED',
+            error: 'Los planes de SimpleFans se pagan con Mercado Pago o USDC.',
+        };
+    }
+
+    if (isManualPaymentProvider(input.provider)) {
+        // Cobro directo al creador: mismo monto y moneda que fijó el creador.
+        if (input.provider === 'bank_transfer' && !(creator.acceptsTransfer && creator.bankTransferData)) {
+            return {
+                ok: false as const,
+                status: 422,
+                code: 'CREATOR_TRANSFER_NOT_CONFIGURED',
+                error: 'Este creador no recibe transferencias.',
+            };
+        }
+        if (input.provider === 'payment_link' && !(creator.acceptsPaymentLink && creator.paymentLinkUrl)) {
+            return {
+                ok: false as const,
+                status: 422,
+                code: 'CREATOR_PAYMENT_LINK_NOT_CONFIGURED',
+                error: 'Este creador no tiene link de pago.',
+            };
+        }
+    } else if (isPlatformOrder) {
         if (input.provider === 'mercadopago') {
             if (!platformBilling.mercadoPagoConfigured) {
                 return {
@@ -327,6 +364,21 @@ export async function initiateFansCheckoutOrder(input: {
 
     backUrlObj.searchParams.set('fans_order', order.id);
     const finalBackUrl = backUrlObj.toString();
+
+    if (isManualPaymentProvider(input.provider)) {
+        return {
+            ok: true as const,
+            mode: 'manual' as const,
+            provider: input.provider,
+            providerLabel: MANUAL_PAYMENT_LABELS[input.provider],
+            orderId: order.id,
+            reference: buildManualPaymentReference(order.id),
+            amount: chargeAmount,
+            currency: chargeCurrency,
+            bankTransferData: input.provider === 'bank_transfer' ? creator.bankTransferData : null,
+            paymentLinkUrl: input.provider === 'payment_link' ? creator.paymentLinkUrl : null,
+        };
+    }
 
     if (input.provider === 'usdc_direct') {
         return {
@@ -479,7 +531,7 @@ export async function confirmMercadoPagoOrder(input: {
         return { ok: true as const, alreadyApproved: true, order, upsellTier: upsellTier ? { ...upsellTier, postId: String(meta.postId ?? '') } : null };
     }
     if (order.provider !== 'mercadopago') {
-        return { ok: false as const, status: 400, error: 'Esta orden corresponde a Dólar Digital (USDC).' };
+        return { ok: false as const, status: 400, error: 'Esta orden no usa Mercado Pago.' };
     }
 
     const isPlatformOrder = order.orderKind === 'saas_plan' || order.orderKind === 'capacity_pack' || order.orderKind === 'featured_boost';
@@ -583,7 +635,7 @@ export async function verifyUsdcOrder(input: {
         return { ok: false as const, status: 403, error: 'No autorizado para verificar esta orden.' };
     }
     if (order.provider !== 'usdc_direct') {
-        return { ok: false as const, status: 400, error: 'Esta orden corresponde a Mercado Pago.' };
+        return { ok: false as const, status: 400, error: 'Esta orden no usa Dólar Digital (USDC).' };
     }
 
     const meta = (order.metadataJson ?? {}) as Record<string, unknown>;

@@ -1,7 +1,7 @@
 'use client';
 
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import {
     IconBan,
     IconCalendar,
@@ -163,6 +163,34 @@ function CreatorProfileContent() {
             active = false;
         };
     }, [user, searchParams, handle, loadProfile]);
+
+    // Enlace de recordatorio de renovación (?renovar=1): abre el pago directamente.
+    const renewHandledRef = useRef(false);
+    useEffect(() => {
+        if (renewHandledRef.current || searchParams.get('renovar') !== '1' || !creator || loading) return;
+        if (!user) {
+            renewHandledRef.current = true;
+            openAuth('login');
+            return;
+        }
+        renewHandledRef.current = true;
+        window.history.replaceState(null, '', `/creador/${handle}`);
+        const activeTiers = tiers;
+        if (activeTiers.length === 1) {
+            const tier = activeTiers[0];
+            setCheckoutTarget({
+                kind: 'subscription',
+                creator,
+                tierId: tier.id,
+                tierName: tier.name,
+                amount: tier.priceAmount,
+                currency: tier.currency,
+            });
+        } else if (activeTiers.length > 1) {
+            setActiveSection('tiers');
+            setToast('Elige tu plan para renovar.');
+        }
+    }, [searchParams, creator, tiers, loading, user, openAuth, handle]);
 
     async function handleFollow() {
         if (!user) return openAuth('login');

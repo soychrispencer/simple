@@ -78,6 +78,10 @@ export function sanitizeCreatorProfileRow<T extends {
     usdcWalletAddress?: string | null;
     usdcNetwork?: string | null;
     usdcConnectedAt?: Date | null;
+    acceptsTransfer?: boolean | null;
+    bankTransferData?: unknown;
+    acceptsPaymentLink?: boolean | null;
+    paymentLinkUrl?: string | null;
 }>(creator: T) {
     const {
         mpAccessToken,
@@ -104,6 +108,10 @@ export function sanitizeCreatorProfileRow<T extends {
             mpAccessToken,
             usdcWalletAddress: creator.usdcWalletAddress,
             usdcNetwork: creator.usdcNetwork,
+            acceptsTransfer: creator.acceptsTransfer,
+            bankTransferData: creator.bankTransferData,
+            acceptsPaymentLink: creator.acceptsPaymentLink,
+            paymentLinkUrl: creator.paymentLinkUrl,
         }),
     };
 }
@@ -716,7 +724,12 @@ export async function listFansFeedPosts(input: {
                     mpAccessToken: creator.mpAccessToken,
                     usdcWalletAddress: creator.usdcWalletAddress,
                     usdcNetwork: creator.usdcNetwork,
+                    acceptsTransfer: creator.acceptsTransfer,
+                    bankTransferData: creator.bankTransferData,
+                    acceptsPaymentLink: creator.acceptsPaymentLink,
+                    paymentLinkUrl: creator.paymentLinkUrl,
                 }),
+                prepaidPlansEnabled: creator.prepaidPlansEnabled,
             },
             collaborators: collabsForPost.map((c) => {
                 const cp = collabProfileMap.get(c.collaboratorProfileId);
@@ -1042,17 +1055,24 @@ export async function fulfillFansCheckoutOrder(
                 const baseDate = existingSub && existingSub.expiresAt > now ? existingSub.expiresAt : now;
                 const newExpiresAt = new Date(baseDate.getTime() + (billingDays + trialDays) * 86_400_000);
 
+                // Precio mensual de referencia (en prepagos, `amount` es el total de varios meses).
+                const monthlyPrice = typeof meta.monthlyPrice === 'number' && meta.monthlyPrice > 0
+                    ? Math.round(meta.monthlyPrice)
+                    : amount;
+
+                // autoRenew = el fan recibe recordatorios de renovación (los cobros no son automáticos).
                 if (existingSub) {
                     await tx
                         .update(fansSubscriptions)
                         .set({
                             tierId,
                             status: 'active',
-                            priceAmount: amount,
+                            priceAmount: monthlyPrice,
                             currency,
                             paymentLane: claimed.provider,
-                            autoRenew: false,
+                            autoRenew: existingSub.autoRenew,
                             expiresAt: newExpiresAt,
+                            lastReminderSentAt: null,
                             updatedAt: now,
                         })
                         .where(eq(fansSubscriptions.id, existingSub.id));
@@ -1062,10 +1082,10 @@ export async function fulfillFansCheckoutOrder(
                         creatorProfileId: creator.id,
                         tierId,
                         status: 'active',
-                        priceAmount: amount,
+                        priceAmount: monthlyPrice,
                         currency,
                         paymentLane: claimed.provider,
-                        autoRenew: false,
+                        autoRenew: true,
                         expiresAt: newExpiresAt,
                     });
                 }

@@ -64,11 +64,15 @@ export const USDC_NETWORKS: Record<UsdcNetworkId, UsdcNetworkConfig> = {
 };
 
 export type DirectPaymentOption = {
-    id: 'mercadopago' | 'usdc_direct';
+    id: 'mercadopago' | 'usdc_direct' | 'bank_transfer' | 'payment_link';
     label: string;
     description: string;
     available: boolean;
     unavailableReason?: string;
+    /** Costo del medio de pago, informado con transparencia (SimpleFans no cobra comisión). */
+    feeLabel?: string;
+    /** automatic: se confirma solo · manual: el creador confirma con el comprobante. */
+    confirmation?: 'automatic' | 'manual';
     network?: UsdcNetworkId;
     networkLabel?: string;
     walletAddress?: string;
@@ -109,13 +113,20 @@ export function buildCreatorPaymentOptions(creator: {
     usdcWalletAddress?: string | null;
     usdcNetwork?: string | null;
     contentLane?: string | null;
+    acceptsTransfer?: boolean | null;
+    bankTransferData?: unknown;
+    acceptsPaymentLink?: boolean | null;
+    paymentLinkUrl?: string | null;
 }): DirectPaymentOption[] {
     const net = normalizeUsdcNetwork(creator.usdcNetwork);
     const netCfg = USDC_NETWORKS[net];
     const isAdult = (creator.contentLane as FansContentLane) === 'adult_verified';
     const mpConnected = Boolean(creator.mpAccessToken);
     const usdcConnected = Boolean(creator.usdcWalletAddress);
+    const transferReady = Boolean(creator.acceptsTransfer && creator.bankTransferData);
+    const linkReady = Boolean(creator.acceptsPaymentLink && creator.paymentLinkUrl);
 
+    // Los datos bancarios y el link no se exponen aquí: solo se entregan al fan al iniciar su pago.
     return [
         {
             id: 'mercadopago',
@@ -127,6 +138,26 @@ export function buildCreatorPaymentOptions(creator: {
                 : !mpConnected
                     ? 'El creador aún no conectó su cuenta de Mercado Pago.'
                     : undefined,
+            feeLabel: 'Comisión de Mercado Pago según la cuenta del creador',
+            confirmation: 'automatic',
+        },
+        {
+            id: 'bank_transfer',
+            label: 'Transferencia bancaria',
+            description: 'Transfiere directo a la cuenta del creador y sube tu comprobante.',
+            available: transferReady,
+            unavailableReason: transferReady ? undefined : 'El creador no recibe transferencias.',
+            feeLabel: 'Sin comisión',
+            confirmation: 'manual',
+        },
+        {
+            id: 'payment_link',
+            label: 'Link de pago',
+            description: 'Paga con el link del creador y sube tu comprobante.',
+            available: linkReady,
+            unavailableReason: linkReady ? undefined : 'El creador no tiene link de pago.',
+            feeLabel: 'Según el proveedor del creador',
+            confirmation: 'manual',
         },
         {
             id: 'usdc_direct',
@@ -139,6 +170,8 @@ export function buildCreatorPaymentOptions(creator: {
             unavailableReason: !usdcConnected
                 ? 'El creador aún no configuró su billetera USDC.'
                 : undefined,
+            feeLabel: 'Solo el costo de red (centavos)',
+            confirmation: 'automatic',
         },
     ];
 }
