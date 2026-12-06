@@ -1049,6 +1049,26 @@ function LocationCard({ profile, locationLabel }: { profile: Profile; locationLa
     );
 }
 
+/** Qué se paga al reservar: el total o una seña (y qué pasa con ella si no llegan). */
+function advancePaymentNote(pm: Profile['paymentMethods'], withPolicy = false): string | null {
+    if (!pm.requiresAdvancePayment) return null;
+    const deposit = pm.deposit;
+    if (!deposit || !(deposit.value > 0)) return 'Se solicita pago anticipado al reservar.';
+    const amount = deposit.type === 'fixed'
+        ? `de ${new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 }).format(deposit.value)}`
+        : `del ${deposit.value}%`;
+    let note = `Para reservar se paga una seña ${amount}; el resto se paga en la cita.`;
+    if (withPolicy) {
+        const when = `Si no llegas o cancelas con menos de ${deposit.cancellationHours} h de aviso`;
+        note += deposit.noShowPolicy === 'refund'
+            ? ` ${when}, la seña se devuelve.`
+            : deposit.noShowPolicy === 'credit'
+                ? ` ${when}, la seña queda como abono para otra cita.`
+                : ` ${when}, la seña no se devuelve.`;
+    }
+    return note;
+}
+
 function PaymentsCard({ pm }: { pm: Profile['paymentMethods'] }) {
     const methods = [
         (pm.mpConnected || pm.acceptsMp) ? { icon: <IconCreditCard size={16} aria-hidden />, label: 'Tarjeta con Mercado Pago' } : null,
@@ -1056,13 +1076,14 @@ function PaymentsCard({ pm }: { pm: Profile['paymentMethods'] }) {
         pm.paymentLinkUrl ? { icon: <IconLink size={16} aria-hidden />, label: 'Link de pago' } : null,
     ].filter(Boolean) as Array<{ icon: ReactNode; label: string }>;
     if (methods.length === 0) return null;
+    const advanceNote = advancePaymentNote(pm);
     return (
         <article className="sp-card">
             <h3 className="sp-card__title"><IconCreditCard size={18} aria-hidden /> Medios de pago</h3>
             <ul className="sp-pay-list">
                 {methods.map((method) => <li key={method.label}>{method.icon}{method.label}</li>)}
             </ul>
-            {pm.requiresAdvancePayment ? <p className="sp-card__note">Se solicita pago anticipado al reservar.</p> : null}
+            {advanceNote ? <p className="sp-card__note">{advanceNote}</p> : null}
         </article>
     );
 }
@@ -1482,9 +1503,10 @@ export function AgendaOperatorSite({
                 (pm.acceptsTransfer || pm.bankTransferData) ? 'transferencia' : null,
                 pm.paymentLinkUrl ? 'link de pago' : null,
             ].filter(Boolean).join(', ');
+            const advanceNote = advancePaymentNote(pm, true);
             items.push({
                 q: '¿Cómo puedo pagar?',
-                a: `Puedes pagar con ${methods}.${pm.requiresAdvancePayment ? ' Se solicita el pago anticipado al momento de reservar.' : ''}`,
+                a: `Puedes pagar con ${methods}.${advanceNote ? ` ${advanceNote}` : ''}`,
             });
         }
         if (extras && hasAgendaHealthCoverage(extras.coverage)) {

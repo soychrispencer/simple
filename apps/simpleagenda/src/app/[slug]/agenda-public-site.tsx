@@ -198,7 +198,7 @@ export function AgendaPublicSite({ profile, previewMode = false }: { profile: Ag
         websiteUrl: profile.websiteUrl,
         servesOnline: profile.servesOnline,
         servesPresential: profile.servesPresential,
-        paymentMethods: profile.paymentMethods,
+        paymentMethods: { ...profile.paymentMethods, deposit: profile.deposit ?? null },
         locations: profile.locations,
         siteExtras: profile.siteExtras ?? null,
         reviewSummary: profile.reviewSummary ?? null,

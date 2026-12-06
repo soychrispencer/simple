@@ -120,6 +120,12 @@ function profileForPreview(
             mpConnected: Boolean(profile.acceptsMp && profile.mpConnected),
             paymentLinkUrl: profile.acceptsPaymentLink ? profile.paymentLinkUrl : null,
             bankTransferData: null,
+            deposit: profile.advancePaymentMode === 'deposit' ? {
+                type: profile.depositType === 'fixed' ? 'fixed' as const : 'percent' as const,
+                value: profile.depositValue ?? 30,
+                noShowPolicy: profile.depositNoShowPolicy ?? 'forfeit',
+                cancellationHours: profile.cancellationHours ?? 24,
+            } : null,
         },
         locations: locations.filter((location) => location.isActive).map((location) => ({
             id: location.id,
