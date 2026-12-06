@@ -3,6 +3,7 @@
 import type { DepositNoShowPolicy } from '@/lib/agenda-api';
 import { depositAmountFor, DEPOSIT_POLICY_LABELS } from '@/lib/deposit';
 import { fmtCLP } from '@/lib/format';
+import { PanelHelpTip } from '@simple/ui/panel';
 
 export type DepositForm = {
     advancePaymentMode: 'full' | 'deposit';
@@ -146,8 +147,12 @@ export function DepositSettingsFields({
                     )}
 
                     <div className="flex flex-col gap-1.5">
-                        <span className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>
+                        <span className="inline-flex items-center gap-1 text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>
                             Si no llega o cancela con menos de {cancellationHours} h de aviso
+                            <PanelHelpTip label="Qué pasa con la seña">
+                                Es la regla que tu {clientLabel} ve antes de pagar. SimpleAgenda no mueve el dinero por ti:
+                                si eliges devolverla o dejarla como abono, tú haces la transferencia o la descuentas en su próxima cita.
+                            </PanelHelpTip>
                         </span>
                         <div className="flex flex-col gap-1.5">
                             {(Object.keys(DEPOSIT_POLICY_LABELS) as DepositNoShowPolicy[]).map((policy) => (

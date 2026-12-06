@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
     IconTrendingUp, IconTrendingDown, IconMinus, IconChevronRight, IconChartBar, IconCalendarCheck, IconBuildingBank, IconStar,
-    IconCheck, IconLoader2, IconVideo, IconCash,
+    IconCheck, IconVideo, IconCash,
 } from '@tabler/icons-react';
 import Link from 'next/link';
 import {
@@ -23,7 +23,7 @@ import {
 import { AGENDA_PRICING, fmtCLP, fmtTodayLabel } from '@simple/utils';
 import { usePanelFormatters } from '@simple/auth';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
-import { PanelPageHeader } from '@simple/ui/panel';
+import { PanelInstallAppCard, PanelPageHeader, usePanelUndo } from '@simple/ui/panel';
 import { AgendaOnboardingRail } from '@/components/panel/agenda-onboarding-rail';
 import { MonthGoalCard } from '@/components/panel/month-goal-card';
 
@@ -78,8 +78,16 @@ type AttentionItem = {
     title: string;
     detail: string;
     actionLabel: string;
-    onAction: () => Promise<{ ok: boolean; error?: string }>;
+    action: Undoable;
     href: string;
+};
+
+/** Acción con «Deshacer»: se ve hecha al tiro y se envía al terminar el plazo. */
+type Undoable = {
+    message: string;
+    apply: () => void;
+    revert: () => void;
+    commit: () => Promise<{ ok: boolean; error?: string }>;
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -92,8 +100,8 @@ export default function PanelHomePage() {
     const [loadError, setLoadError] = useState('');
     const [appointments, setAppointments] = useState<AgendaAppointment[] | null>(null);
     const [reviews, setReviews] = useState<NpsResponseRow[]>([]);
-    const [busyKey, setBusyKey] = useState<string | null>(null);
     const [actionError, setActionError] = useState('');
+    const undo = usePanelUndo();
     const fmt = usePanelFormatters();
 
     const load = useCallback(async () => {
@@ -139,24 +147,18 @@ export default function PanelHomePage() {
         setAppointments((prev) => prev?.map((item) => (item.id === updated.id ? { ...item, ...updated } : item)) ?? prev);
     };
 
-    const runAction = async (key: string, action: () => Promise<{ ok: boolean; error?: string }>) => {
-        setBusyKey(key);
+    const runAction = (action: Undoable) => {
         setActionError('');
-        try {
-            const result = await action();
-            if (!result.ok) setActionError(result.error ?? 'No pudimos guardar el cambio.');
-        } catch (error) {
-            setActionError(error instanceof Error ? error.message : 'No pudimos guardar el cambio.');
-        } finally {
-            setBusyKey(null);
-        }
+        action.apply();
+        undo.run({ message: action.message, commit: action.commit, revert: action.revert });
     };
 
-    const setStatus = (appt: AgendaAppointment, status: string) => async () => {
-        const result = await patchAppointmentStatus(appt.id, status);
-        if (result.ok) replaceAppointment({ ...appt, ...(result.appointment ?? {}), status });
-        return result;
-    };
+    const setStatus = (appt: AgendaAppointment, status: string, message: string): Undoable => ({
+        message,
+        apply: () => replaceAppointment({ ...appt, status }),
+        revert: () => replaceAppointment(appt),
+        commit: () => patchAppointmentStatus(appt.id, status),
+    });
 
     // ── Requiere tu atención ──
     const now = Date.now();
@@ -169,7 +171,7 @@ export default function PanelHomePage() {
                 title: `Confirmar cita de ${appt.clientName || vocab.client}`,
                 detail: `${dayLabel(appt.startsAt)} · ${timeLabel(appt.startsAt)}`,
                 actionLabel: 'Confirmar',
-                onAction: setStatus(appt, 'confirmed'),
+                action: setStatus(appt, 'confirmed', `Cita de ${appt.clientName || vocab.client} confirmada`),
                 href: `/panel/agenda?appt=${appt.id}`,
             });
         }
@@ -180,10 +182,11 @@ export default function PanelHomePage() {
                 title: `Revisar transferencia de ${appt.clientName || vocab.client}`,
                 detail: `${appt.depositAmount ? `Seña ${fmtCLP(Number(appt.depositAmount))} · ` : appt.price ? `${fmtCLP(Number(appt.price))} · ` : ''}cita del ${dayLabel(appt.startsAt)}`,
                 actionLabel: 'Ya la recibí',
-                onAction: async () => {
-                    const result = await markAppointmentPaid(appt.id, { method: 'transfer' });
-                    if (result.ok) replaceAppointment({ ...appt, paymentStatus: result.appointment?.paymentStatus ?? 'paid' });
-                    return result;
+                action: {
+                    message: `Transferencia de ${appt.clientName || vocab.client} recibida`,
+                    apply: () => replaceAppointment({ ...appt, paymentStatus: 'paid' }),
+                    revert: () => replaceAppointment(appt),
+                    commit: () => markAppointmentPaid(appt.id, { method: 'transfer' }),
                 },
                 href: `/panel/agenda?appt=${appt.id}`,
             });
@@ -197,10 +200,11 @@ export default function PanelHomePage() {
             title: `Publicar reseña de ${review.clientName || vocab.client}`,
             detail: `«${review.comment.length > 80 ? `${review.comment.slice(0, 80)}…` : review.comment}»`,
             actionLabel: 'Publicar',
-            onAction: async () => {
-                const result = await toggleNpsReviewVisibility(review.id, true);
-                if (result.ok) setReviews((prev) => prev.map((item) => (item.id === review.id ? { ...item, isPublic: true } : item)));
-                return result;
+            action: {
+                message: 'Reseña publicada',
+                apply: () => setReviews((prev) => prev.map((item) => (item.id === review.id ? { ...item, isPublic: true } : item))),
+                revert: () => setReviews((prev) => prev.map((item) => (item.id === review.id ? { ...item, isPublic: false } : item))),
+                commit: () => toggleNpsReviewVisibility(review.id, true),
             },
             href: '/panel/mi-pagina',
         });
@@ -235,6 +239,7 @@ export default function PanelHomePage() {
             />
 
             {!loadError && <AgendaOnboardingRail className="mb-4" />}
+            {!loadError && <PanelInstallAppCard appName="SimpleAgenda" storageKey="simpleagenda:install-card-snoozed-until" className="mb-4" />}
 
             {loadError && (
                 <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-800 dark:text-red-100">
@@ -285,11 +290,10 @@ export default function PanelHomePage() {
                                             </Link>
                                             <button
                                                 type="button"
-                                                onClick={() => void runAction(item.key, item.onAction)}
-                                                disabled={busyKey !== null}
+                                                onClick={() => runAction(item.action)}
                                                 className="agenda-panel-btn-accent inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold disabled:opacity-60"
                                             >
-                                                {busyKey === item.key ? <IconLoader2 size={13} className="animate-spin" aria-hidden /> : <IconCheck size={13} aria-hidden />}
+                                                <IconCheck size={13} aria-hidden />
                                                 {item.actionLabel}
                                             </button>
                                         </li>
@@ -344,10 +348,10 @@ export default function PanelHomePage() {
                                                     )}
                                                     {open && (
                                                         <>
-                                                            <button type="button" disabled={busyKey !== null} onClick={() => void runAction(`done-${appt.id}`, setStatus(appt, 'completed'))} className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-(--border) px-2.5 text-xs font-semibold agenda-home-fg hover:bg-(--bg-subtle) disabled:opacity-60">
-                                                                {busyKey === `done-${appt.id}` ? <IconLoader2 size={13} className="animate-spin" aria-hidden /> : <IconCheck size={13} aria-hidden />} Asistió
+                                                            <button type="button" onClick={() => runAction(setStatus(appt, 'completed', `${appt.clientName || 'Cita'}: asistió`))} className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-(--border) px-2.5 text-xs font-semibold agenda-home-fg hover:bg-(--bg-subtle) disabled:opacity-60">
+                                                                <IconCheck size={13} aria-hidden /> Asistió
                                                             </button>
-                                                            <button type="button" disabled={busyKey !== null} onClick={() => void runAction(`noshow-${appt.id}`, setStatus(appt, 'no_show'))} className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-(--border) px-2.5 text-xs font-semibold agenda-home-muted hover:bg-(--bg-subtle) disabled:opacity-60">
+                                                            <button type="button" onClick={() => runAction(setStatus(appt, 'no_show', `${appt.clientName || 'Cita'}: no asistió`))} className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-(--border) px-2.5 text-xs font-semibold agenda-home-muted hover:bg-(--bg-subtle) disabled:opacity-60">
                                                                 No asistió
                                                             </button>
                                                         </>

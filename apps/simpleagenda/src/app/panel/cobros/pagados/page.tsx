@@ -37,7 +37,7 @@ import {
 } from '@/lib/agenda-api';
 import { fmtCLP, fmtDateMedium as fmtDate } from '@/lib/format';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
-import { PanelSectionTabs } from '@simple/ui/panel';
+import { PanelSectionTabs, usePanelUndo } from '@simple/ui/panel';
 import { ProfessionalRutNotice } from '@/components/panel/payments/professional-rut-notice';
 import { paymentsTabs } from '@/components/panel/panel-section-tabs';
 import {
@@ -107,6 +107,7 @@ const csvEscape = (val: string | number | null | undefined) => {
 
 export default function PagadosPage() {
     const vocab = useAgendaVocab();
+    const undo = usePanelUndo();
     const [payments, setPayments] = useState<AgendaPayment[]>([]);
     const [clients, setClients] = useState<AgendaClient[]>([]);
     const [appointments, setAppointments] = useState<AgendaAppointment[]>([]);
@@ -116,8 +117,6 @@ export default function PagadosPage() {
     const [hasProfessionalRut, setHasProfessionalRut] = useState(true);
     const [showCreate, setShowCreate] = useState(false);
     const [markingPaid, setMarkingPaid] = useState<string | null>(null);
-    const [deletingId, setDeletingId] = useState<string | null>(null);
-    const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
     const [boletaPaymentId, setBoletaPaymentId] = useState<string | null>(null);
     const [editingPayment, setEditingPayment] = useState<AgendaPayment | null>(null);
     const [editAmount, setEditAmount] = useState('');
@@ -284,18 +283,16 @@ export default function PagadosPage() {
         }
     };
 
-    const handleDelete = async (id: string) => {
-        setDeletingId(id);
+    const handleDelete = (payment: AgendaPayment) => {
         setLoadError('');
-        try {
-            await deleteAgendaPayment(id);
-            setConfirmDeleteId(null);
-            await load();
-        } catch (err) {
-            setLoadError(err instanceof Error ? err.message : 'No se pudo eliminar el cobro.');
-        } finally {
-            setDeletingId(null);
-        }
+        setPayments((prev) => prev.filter((p) => p.id !== payment.id));
+        undo.run({
+            message: 'Cobro eliminado',
+            commit: async () => { await deleteAgendaPayment(payment.id); },
+            revert: () => setPayments((prev) => (prev.some((p) => p.id === payment.id) ? prev : [...prev, payment])),
+            onCommitted: () => void load(),
+            errorMessage: 'No se pudo eliminar el cobro.',
+        });
     };
 
     const handleCreate = async () => {
@@ -691,36 +688,16 @@ export default function PagadosPage() {
                                 >
                                     <IconEdit size={14} />
                                 </button>
-                                {confirmDeleteId === payment.id ? (
-                                    <div className="flex items-center gap-1">
-                                        <button
-                                            onClick={() => void handleDelete(payment.id)}
-                                            disabled={deletingId === payment.id}
-                                            className="px-2 py-1 rounded-lg text-xs font-semibold transition-opacity hover:opacity-90"
-                                            style={{ background: 'var(--color-error-solid)', color: '#fff' }}
-                                        >
-                                            {deletingId === payment.id ? <IconLoader2 size={11} className="animate-spin" /> : 'Eliminar'}
-                                        </button>
-                                        <button
-                                            onClick={() => setConfirmDeleteId(null)}
-                                            className="px-2 py-1 rounded-lg text-xs border"
-                                            style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
-                                        >
-                                            No
-                                        </button>
-                                    </div>
-                                ) : (
-                                    <button
-                                        type="button"
-                                        aria-label="Eliminar cobro"
-                                        onClick={() => setConfirmDeleteId(payment.id)}
-                                        className="flex w-7 h-7 rounded-lg items-center justify-center border transition-colors hover:bg-red-500/10 hover:border-red-500/40"
-                                        style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
-                                        title="Eliminar cobro"
-                                    >
-                                        <IconTrash size={13} />
-                                    </button>
-                                )}
+                                <button
+                                    type="button"
+                                    aria-label="Eliminar cobro"
+                                    onClick={() => handleDelete(payment)}
+                                    className="flex w-7 h-7 rounded-lg items-center justify-center border transition-colors hover:bg-red-500/10 hover:border-red-500/40"
+                                    style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
+                                    title="Eliminar cobro"
+                                >
+                                    <IconTrash size={13} />
+                                </button>
                             </div>
                         </div>
                     ))}

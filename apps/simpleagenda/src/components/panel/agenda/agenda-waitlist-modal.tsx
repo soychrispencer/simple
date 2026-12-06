@@ -13,6 +13,7 @@ import {
 } from '@/lib/agenda-api';
 import { buildWhatsAppClickUrl, resolveClientWhatsAppPhone } from '@/lib/whatsapp-click';
 import { AgendaScrollModal } from '@/components/panel/agenda-scroll-modal';
+import { usePanelUndo } from '@simple/ui/panel';
 import type { AgendaVocab } from '@/lib/vocabulary';
 
 /** Lunes primero, como en el calendario. 0 = domingo. */
@@ -112,11 +113,11 @@ export function AgendaWaitlistModal({
     onSchedule: (entry: WaitlistEntry) => void;
     onClose: () => void;
 }) {
+    const undo = usePanelUndo();
     const [adding, setAdding] = useState(entries.length === 0);
     const [form, setForm] = useState<FormState>(emptyForm());
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
-    const [busyId, setBusyId] = useState<string | null>(null);
 
     const serviceName = (id: string | null) => (id ? services.find((service) => service.id === id)?.name ?? null : null);
 
@@ -174,11 +175,15 @@ export function AgendaWaitlistModal({
         if (result.ok && result.entry) onEntriesChange(entries.map((item) => (item.id === entry.id ? result.entry! : item)));
     };
 
-    const remove = async (entry: WaitlistEntry) => {
-        setBusyId(entry.id);
-        const result = await deleteWaitlistEntry(entry.id);
-        setBusyId(null);
-        if (result.ok) onEntriesChange(entries.filter((item) => item.id !== entry.id));
+    const remove = (entry: WaitlistEntry) => {
+        const snapshot = entries;
+        onEntriesChange(entries.filter((item) => item.id !== entry.id));
+        undo.run({
+            message: `Quitaste a ${entry.clientName} de la lista de espera`,
+            commit: () => deleteWaitlistEntry(entry.id),
+            revert: () => onEntriesChange(snapshot),
+            errorMessage: 'No pudimos quitarlo de la lista.',
+        });
     };
 
     const matchingCount = freedSlot ? entries.filter((entry) => waitlistEntryMatchesSlot(entry, freedSlot)).length : 0;
@@ -361,13 +366,12 @@ export function AgendaWaitlistModal({
                                     </button>
                                     <button
                                         type="button"
-                                        onClick={() => void remove(entry)}
-                                        disabled={busyId === entry.id}
+                                        onClick={() => remove(entry)}
                                         aria-label={`Quitar a ${entry.clientName} de la lista`}
                                         className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-(--border) transition-colors hover:bg-red-500/10 disabled:opacity-50"
                                         style={{ color: 'var(--color-error)' }}
                                     >
-                                        {busyId === entry.id ? <IconLoader2 size={13} className="animate-spin" aria-hidden /> : <IconTrash size={13} aria-hidden />}
+                                        <IconTrash size={13} aria-hidden />
                                     </button>
                                 </div>
                             </div>

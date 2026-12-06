@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { use } from 'react';
 import {
     IconUserPlus, IconLoader2, IconTrash, IconCheck, IconAlertCircle, IconUsersGroup, IconCalendarEvent, IconMapPin, IconVideo, IconUser, IconUserCheck, IconUserX, IconMail, IconPhone, IconCurrencyDollar, IconEdit, IconPlayerStop, IconCircleCheck, IconArrowBackUp, } from '@tabler/icons-react';
-import { PanelCard } from '@simple/ui/panel';
+import { PanelCard, usePanelConfirm, usePanelUndo } from '@simple/ui/panel';
 import { PanelButton, PanelField, PanelNotice, PanelEmptyState, AGENDA_BUSINESS_SERVICIOS_PAGE } from '@simple/ui/panel';
 import type { AgendaGroupAttendeeStatus, AgendaGroupSessionStatus } from '@simple/utils';
 import { isAgendaGroupService } from '@simple/utils';
@@ -84,6 +84,8 @@ const sessionStatusTone: Record<AgendaGroupSessionStatus, { bg: string; color: s
 
 export default function GroupServiceDetailPage({ params }: { params: Promise<{ id: string }> }) {
     const vocab = useAgendaVocab();
+    const undo = usePanelUndo();
+    const { confirm } = usePanelConfirm();
     const { id } = use(params);
 
     const [service, setService] = useState<AgendaService | null>(null);
@@ -216,21 +218,29 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
         }
     };
 
-    const handleDelete = async (attendeeId: string) => {
-        if (typeof window !== 'undefined' && !window.confirm('¿Eliminar este asistente?')) return;
-        setActionId(attendeeId);
-        const res = await deleteGroupAttendee(attendeeId);
-        setActionId(null);
-        if (res.ok) {
-            setAttendees((prev) => prev.filter((a) => a.id !== attendeeId));
-            setFlash('Asistente eliminado.');
-        }
+    const handleDelete = (attendeeId: string) => {
+        const attendee = attendees.find((a) => a.id === attendeeId);
+        if (!attendee) return;
+        setAttendees((prev) => prev.filter((a) => a.id !== attendeeId));
+        undo.run({
+            message: 'Asistente eliminado',
+            commit: () => deleteGroupAttendee(attendeeId),
+            revert: () => setAttendees((prev) => (prev.some((a) => a.id === attendeeId) ? prev : [...prev, attendee])),
+            errorMessage: 'No se pudo eliminar al asistente.',
+        });
     };
 
     const handleSessionStatus = async (status: AgendaGroupSessionStatus) => {
         if (!service) return;
-        if (status === 'cancelled' && typeof window !== 'undefined') {
-            if (!window.confirm('¿Cancelar esta sesión? No podrás agregar nuevos asistentes.')) return;
+        if (status === 'cancelled') {
+            const ok = await confirm({
+                title: 'Cancelar la sesión',
+                message: 'No podrás agregar nuevos asistentes.',
+                confirmLabel: 'Cancelar sesión',
+                cancelLabel: 'Volver',
+                tone: 'danger',
+            });
+            if (!ok) return;
         }
         setSessionStatusBusy(true);
         const res = await updateAgendaService(service.id, { sessionStatus: status });
@@ -465,7 +475,7 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
                                         <PanelButton
                                             variant="ghost"
                                             size="sm"
-                                            onClick={() => void handleDelete(a.id)}
+                                            onClick={() => handleDelete(a.id)}
                                             disabled={actionId === a.id}
                                         >
                                             {actionId === a.id ? <IconLoader2 size={14} className="animate-spin" /> : <IconTrash size={14} />}

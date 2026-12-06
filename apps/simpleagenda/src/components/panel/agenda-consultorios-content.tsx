@@ -18,7 +18,7 @@ import {
 } from '@/lib/agenda-location-address-adapter';
 import { agendaBusinessLocationToProfilePayload } from '@/components/panel/agenda-business-location-fields';
 import { AddressBookManager, useGoogleMapsBrowserKey, type AddressBookManagerSubmitInput } from '@simple/ui/address-book';
-import { PanelNotice } from '@simple/ui/panel';
+import { PanelNotice, usePanelUndo } from '@simple/ui/panel';
 import {
     AGENDA_LOCATIONS_CHANGED_EVENT,
     AGENDA_PRICING,
@@ -40,10 +40,10 @@ async function syncAgendaProfileFromDefaultLocation(defaultLocation: AgendaLocat
 }
 
 export function AgendaBusinessLocationsContent() {
+    const undo = usePanelUndo();
     const googleMapsApiKey = useGoogleMapsBrowserKey();
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
-    const [deletingId, setDeletingId] = useState<string | null>(null);
     const [message, setMessage] = useState<string | null>(null);
     const [entries, setEntries] = useState(() => [] as ReturnType<typeof agendaLocationToAddressBookEntry>[]);
     const [featuredOnProfileId, setFeaturedOnProfileId] = useState<string | null>(null);
@@ -118,22 +118,19 @@ export function AgendaBusinessLocationsContent() {
     const onDeleteEntry = useCallback(async (entryId: string) => {
         const entry = entries.find((item) => item.id === entryId);
         if (!entry) return;
-        if (!window.confirm(`¿Eliminar «${entry.label}»?`)) return;
-
-        setDeletingId(entryId);
         setMessage(null);
-        const result = await deleteAgendaLocation(entryId);
-        setDeletingId(null);
-
-        if (!result.ok) {
-            setMessage('No se pudo eliminar la dirección.');
-            return;
-        }
-
-        await loadLocations();
-        dispatchAgendaLocationsChanged();
-        setMessage('Dirección eliminada.');
-    }, [entries, loadLocations]);
+        setEntries((prev) => prev.filter((item) => item.id !== entryId));
+        undo.run({
+            message: `Eliminaste «${entry.label}»`,
+            commit: () => deleteAgendaLocation(entryId),
+            revert: () => void loadLocations(),
+            onCommitted: () => {
+                void loadLocations();
+                dispatchAgendaLocationsChanged();
+            },
+            errorMessage: 'No se pudo eliminar la dirección.',
+        });
+    }, [entries, loadLocations, undo]);
 
     const freeLocationLimitReached = !loading && !hasFullAccess && activeLocationsCount >= AGENDA_PRICING.free.activeLocations;
 
@@ -159,7 +156,7 @@ export function AgendaBusinessLocationsContent() {
                 getCommunes={getCommunes}
                 loading={loading}
                 saving={saving}
-                deletingId={deletingId}
+                deletingId={null}
                 onSaveEntry={onSaveEntry}
                 onDeleteEntry={onDeleteEntry}
                 defaultKind="clinic"

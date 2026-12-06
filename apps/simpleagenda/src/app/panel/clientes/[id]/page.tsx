@@ -58,6 +58,7 @@ import {
     type AgendaTimelineEvent,
 } from '@/lib/agenda-api';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
+import { usePanelUndo } from '@simple/ui/panel';
 import { ClientEraseDialog, downloadClientData } from '@/components/panel/client-erase-dialog';
 import { AgendaScrollModal } from '@/components/panel/agenda-scroll-modal';
 import { ClientConsentsPanel } from '@/components/panel/clients/client-consents-panel';
@@ -112,6 +113,7 @@ function timelineEventLabel(type: string): string {
 
 export default function ClienteFichaPage() {
     const vocab = useAgendaVocab();
+    const undo = usePanelUndo();
     const fmt = usePanelFormatters();
     const params = useParams();
     const router = useRouter();
@@ -270,12 +272,16 @@ export default function ClienteFichaPage() {
         closePackModal();
     };
 
-    const handleDeleteClientPack = async (packId: string) => {
-        if (typeof window !== 'undefined' && !window.confirm('¿Eliminar este bono del cliente?')) return;
-        const res = await deleteClientPack(packId);
-        if (res.ok) {
-            setClientPacks((prev) => prev.filter((x) => x.id !== packId));
-        }
+    const handleDeleteClientPack = (packId: string) => {
+        const pack = clientPacks.find((x) => x.id === packId);
+        if (!pack) return;
+        setClientPacks((prev) => prev.filter((x) => x.id !== packId));
+        undo.run({
+            message: 'Bono eliminado',
+            commit: () => deleteClientPack(packId),
+            revert: () => setClientPacks((prev) => (prev.some((x) => x.id === packId) ? prev : [...prev, pack])),
+            errorMessage: 'No se pudo eliminar el bono.',
+        });
     };
 
     const handleSaveNotes = async () => {

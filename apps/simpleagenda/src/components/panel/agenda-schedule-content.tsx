@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { IconLoader2, IconAlertCircle } from '@tabler/icons-react';
 import {
     BusinessSchedulePanel,
+    usePanelUndo,
     type BusinessBlockedDaysFormState,
 } from '@simple/ui/panel';
 import {
@@ -59,6 +60,7 @@ function rulesFromAvailability(data: AvailabilityRule[]): RuleDraft[] {
 }
 
 export function AgendaScheduleContent() {
+    const undo = usePanelUndo();
     const [rules, setRules] = useState<RuleDraft[]>([]);
     const [blockedSlots, setBlockedSlots] = useState<BlockedSlot[]>([]);
     const [alwaysOpen, setAlwaysOpen] = useState(false);
@@ -83,7 +85,6 @@ export function AgendaScheduleContent() {
         endTime: '10:00',
         reason: '',
     });
-    const [deletingBlock, setDeletingBlock] = useState<string | null>(null);
     const [businessTimezone, setBusinessTimezone] = useState(DEFAULT_TIMEZONE);
 
     const load = async () => {
@@ -242,15 +243,16 @@ export function AgendaScheduleContent() {
         resetBlockedForm();
     };
 
-    const handleDeleteBlockedSlot = async (id: string) => {
-        setDeletingBlock(id);
-        const result = await deleteBlockedSlot(id);
-        setDeletingBlock(null);
-        if (!result.ok) {
-            setWeeklyStatus(result.error ?? 'No pudimos eliminar el bloqueo.');
-            return;
-        }
+    const handleDeleteBlockedSlot = (id: string) => {
+        const slot = blockedSlots.find((s) => s.id === id);
+        if (!slot) return;
         setBlockedSlots((prev) => prev.filter((s) => s.id !== id));
+        undo.run({
+            message: 'Bloqueo quitado',
+            commit: () => deleteBlockedSlot(id),
+            revert: () => setBlockedSlots((prev) => (prev.some((s) => s.id === id) ? prev : [...prev, slot].sort((a, b) => a.startsAt.localeCompare(b.startsAt)))),
+            errorMessage: 'No pudimos quitar el bloqueo.',
+        });
     };
 
     const scheduleDays = useMemo(
@@ -346,8 +348,8 @@ export function AgendaScheduleContent() {
                 onBlockedFormFieldChange={(key, value) => setBlockedForm((prev) => ({ ...prev, [key]: value }))}
                 onBlockedSubmit={() => void handleAddBlockedSlot()}
                 onBlockedCancel={resetBlockedForm}
-                onDeleteBlockedSlot={(id) => void handleDeleteBlockedSlot(id)}
-                deletingBlockedSlotId={deletingBlock}
+                onDeleteBlockedSlot={handleDeleteBlockedSlot}
+                deletingBlockedSlotId={null}
                 ruleErrors={ruleErrors}
                 batchSave={{
                     dirty: weeklyDirty,

@@ -19,13 +19,13 @@ import {
     PanelBlockHeader,
     PanelButton,
     PanelCard,
-    PanelConfirmDialog,
     PanelEmptyState,
     PanelField,
     PanelNotice,
     PanelPageHeader,
     PanelStatCard,
     PanelStatusBadge,
+    usePanelUndo,
 } from '@simple/ui/panel';
 import {
     fetchAgendaReferrals,
@@ -61,13 +61,13 @@ function clientFullName(c: AgendaClient): string {
 
 export function AgendaReferralsContent() {
     const vocab = useAgendaVocab();
+    const undo = usePanelUndo();
     const fmt = usePanelFormatters();
     const [referrals, setReferrals] = useState<AgendaReferral[]>([]);
     const [stats, setStats] = useState<ReferralStats>({ total: 0, pending: 0, converted: 0, rewarded: 0 });
     const [clients, setClients] = useState<AgendaClient[]>([]);
     const [loading, setLoading] = useState(true);
     const [showCreate, setShowCreate] = useState(false);
-    const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
     const [savingStatus, setSavingStatus] = useState<string | null>(null);
     const [error, setError] = useState('');
 
@@ -136,13 +136,15 @@ export function AgendaReferralsContent() {
         await load();
     };
 
-    const handleDelete = async (id: string) => {
-        setSavingStatus(id);
-        const res = await deleteAgendaReferral(id);
-        setSavingStatus(null);
-        setConfirmDeleteId(null);
-        if (!res.ok) { setError(res.error ?? 'No se pudo eliminar.'); return; }
-        await load();
+    const handleDelete = (referral: AgendaReferral) => {
+        setReferrals((prev) => prev.filter((item) => item.id !== referral.id));
+        undo.run({
+            message: 'Recomendación eliminada',
+            commit: () => deleteAgendaReferral(referral.id),
+            revert: () => setReferrals((prev) => (prev.some((item) => item.id === referral.id) ? prev : [...prev, referral])),
+            onCommitted: () => void load(),
+            errorMessage: 'No se pudo eliminar.',
+        });
     };
 
     if (loading) {
@@ -264,7 +266,7 @@ export function AgendaReferralsContent() {
                                             variant="secondary"
                                             size="sm"
                                             aria-label="Eliminar referido"
-                                            onClick={() => setConfirmDeleteId(r.id)}
+                                            onClick={() => handleDelete(r)}
                                         >
                                             <IconTrash size={14} />
                                         </PanelButton>
@@ -338,17 +340,6 @@ export function AgendaReferralsContent() {
                 </AgendaScrollModal>
             ) : null}
 
-            <PanelConfirmDialog
-                open={confirmDeleteId !== null}
-                title="Eliminar referido"
-                message="Esta acción no se puede deshacer."
-                confirmLabel="Eliminar"
-                cancelLabel="Cancelar"
-                tone="danger"
-                busy={savingStatus === confirmDeleteId}
-                onConfirm={() => confirmDeleteId && void handleDelete(confirmDeleteId)}
-                onClose={() => setConfirmDeleteId(null)}
-            />
         </div>
     );
 }

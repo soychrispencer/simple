@@ -47,6 +47,14 @@ export {
     type PanelConfirmOptions,
 } from './panel-confirm-provider';
 export {
+    PanelUndoProvider,
+    usePanelUndo,
+    useOptionalPanelUndo,
+    type PanelUndoAction,
+} from './panel-undo-provider';
+export { PanelInstallAppProvider, PanelInstallAppCard } from './panel-install-app';
+export { PanelHelpTip } from './panel-help-tip';
+export {
     PanelPersonalDataList,
     PanelPersonalDataRow,
     type PanelPersonalDataAction,

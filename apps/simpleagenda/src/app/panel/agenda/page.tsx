@@ -67,6 +67,7 @@ import { fmtCLP, fmtDateShort as formatDate, fmtTime as formatTime, fmtDateTz } 
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 import { AgendaScrollModal } from '@/components/panel/agenda-scroll-modal';
 import { ModernDateInput, ModernTimeSelect, buildTimeSlotOptions } from '@simple/ui';
+import { usePanelUndo } from '@simple/ui/panel';
 import { resolveBookingModality, parseDateTimeInTimezone } from '@simple/utils';
 import { WhatsAppClickButton } from '@/components/whatsapp-click-button';
 import { AgendaSetupTip } from '@/components/panel/agenda-setup-tip';
@@ -236,6 +237,7 @@ const DAY_VIEW_HOUR_HEIGHT = 56;
 
 export default function AgendaPage() {
     const vocab = useAgendaVocab();
+    const undo = usePanelUndo();
     const searchParams = useSearchParams();
     const router = useRouter();
     const [view, setView] = useState<ViewMode>('week');
@@ -274,7 +276,6 @@ export default function AgendaPage() {
     const [slotMenuHasTime, setSlotMenuHasTime] = useState(false);
     const [blockAt, setBlockAt] = useState<Date | null>(null);
     const [selectedBlock, setSelectedBlock] = useState<BlockedSlot | null>(null);
-    const [blockDeleting, setBlockDeleting] = useState(false);
     const [blockDeleteError, setBlockDeleteError] = useState('');
 
     // Modal states
@@ -599,18 +600,18 @@ export default function AgendaPage() {
         setSlotMenuAt(at);
     };
 
-    const handleRemoveBlock = async () => {
+    const handleRemoveBlock = () => {
         if (!selectedBlock) return;
-        setBlockDeleting(true);
+        const block = selectedBlock;
         setBlockDeleteError('');
-        const result = await deleteBlockedSlot(selectedBlock.id);
-        setBlockDeleting(false);
-        if (!result.ok) {
-            setBlockDeleteError(result.error ?? 'No pudimos quitar el bloqueo.');
-            return;
-        }
-        setBlockedSlots((prev) => prev.filter((slot) => slot.id !== selectedBlock.id));
+        setBlockedSlots((prev) => prev.filter((slot) => slot.id !== block.id));
         setSelectedBlock(null);
+        undo.run({
+            message: 'Bloqueo quitado',
+            commit: () => deleteBlockedSlot(block.id),
+            revert: () => setBlockedSlots((prev) => (prev.some((slot) => slot.id === block.id) ? prev : [...prev, block])),
+            errorMessage: 'No pudimos quitar el bloqueo.',
+        });
     };
 
     const weekDays = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
@@ -2462,12 +2463,10 @@ export default function AgendaPage() {
                             <div className="flex gap-3 border-t pt-3">
                                 <button
                                     type="button"
-                                    onClick={() => void handleRemoveBlock()}
-                                    disabled={blockDeleting}
+                                    onClick={handleRemoveBlock}
                                     className="agenda-panel-btn-accent inline-flex flex-1 items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-60"
                                 >
-                                    {blockDeleting ? <IconLoader2 size={14} className="animate-spin" aria-hidden /> : <IconX size={14} aria-hidden />}
-                                    {blockDeleting ? 'Quitando…' : 'Quitar bloqueo'}
+                                    <IconX size={14} aria-hidden /> Quitar bloqueo
                                 </button>
                                 <button type="button" onClick={() => setSelectedBlock(null)} className="agenda-panel-btn-outline rounded-xl border px-4 py-2.5 text-sm transition-colors hover:bg-(--bg-subtle)">
                                     Cerrar

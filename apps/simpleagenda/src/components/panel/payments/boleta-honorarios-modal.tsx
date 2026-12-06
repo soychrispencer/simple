@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { IconAlertTriangle, IconCheck, IconCopy, IconExternalLink, IconLoader2 } from '@tabler/icons-react';
 import { formatRut } from '@simple/utils';
 import { AgendaScrollModal } from '@/components/panel/agenda-scroll-modal';
+import { PanelHelpTip } from '@simple/ui/panel';
 import { fetchAgendaPaymentBoleta, setAgendaPaymentBoleta, type AgendaBoletaData, type AgendaPayment } from '@/lib/agenda-api';
 import { boletaAmounts, formatRetentionRate, honorariosRetentionRate } from '@/lib/boleta-honorarios';
 import { fmtDateMedium } from '@/lib/format';
@@ -226,6 +227,11 @@ export function BoletaHonorariosModal({ paymentId, clientLabel, onClose, onSaved
                         <label className="mt-3 flex items-start gap-2 text-xs" style={{ color: 'var(--fg-secondary)' }}>
                             <input type="checkbox" checked={chargedIsNet} onChange={(e) => setChargedIsNet(e.target.checked)} className="mt-0.5" />
                             Lo que cobré ({clp(Number(data.amount))}) es lo que quiero recibir líquido: calcula el bruto.
+                            <PanelHelpTip label="Bruto y líquido" align="end">
+                                El <strong>bruto</strong> es el monto de la boleta; el <strong>líquido</strong> es lo que te queda después de la retención.
+                                Si cobraste {clp(Number(data.amount))} y la boleta va por ese monto, tú pagas la retención.
+                                Si marcas esta opción, la boleta sube a {clp(boletaAmounts(Number(data.amount), rate, true).gross)} para que te queden {clp(Number(data.amount))}.
+                            </PanelHelpTip>
                         </label>
                         <p className="mt-2 text-xs" style={{ color: 'var(--fg-muted)' }}>
                             Si tu {clientLabel} es una persona, en el SII elige «Retención del contribuyente»: la retención la pagas tú al SII. Si es una empresa, normalmente retiene ella.
