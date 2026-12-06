@@ -206,7 +206,7 @@ function PromocionesPageContent() {
                     <PanelCard size="lg">
                         <h2 className="text-lg font-bold tracking-tight text-fg">Descuentos y cupones</h2>
                         <p className="mt-2 text-sm text-fg-secondary">
-                            Las promociones y códigos de descuento para tus {vocab.clients} están disponibles desde Plan Pro o durante tus 30 días de prueba gratis.
+                            Las promociones y códigos de descuento para tus {vocab.clients} están disponibles desde Plan Pro o durante tu prueba Pro.
                         </p>
                         <Link
                             href="/panel/configuracion/plan"

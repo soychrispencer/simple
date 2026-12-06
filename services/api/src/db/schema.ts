@@ -1479,7 +1479,7 @@ export const serenataMusicians = pgTable('serenata_musicians', {
   hasMariachiAttire: boolean('has_mariachi_attire').notNull().default(false),
   commissionRateBps: integer('commission_rate_bps').notNull().default(0),
   commissionVatRateBps: integer('commission_vat_rate_bps').notNull().default(1900),
-  trialEndsAt: timestamp('trial_ends_at').notNull().default(sql`now() + interval '30 days'`),
+  trialEndsAt: timestamp('trial_ends_at'), // vacío hasta activar la prueba Pro
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 }, (table) => ({
@@ -1514,7 +1514,7 @@ export const serenataOwners = pgTable('serenata_owners', {
   subscriptionPrice: integer('subscription_price').notNull().default(9990),
   commissionRateBps: integer('commission_rate_bps').notNull().default(0),
   commissionVatRateBps: integer('commission_vat_rate_bps').notNull().default(1900),
-  trialEndsAt: timestamp('trial_ends_at').notNull(),
+  trialEndsAt: timestamp('trial_ends_at'), // vacío hasta activar la prueba Pro
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 }, (table) => ({

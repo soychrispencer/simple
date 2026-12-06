@@ -160,7 +160,7 @@ export const MARKETPLACE_PUBLIC_PROFILE_PAGE = {
 export const MARKETPLACE_MI_NEGOCIO_PRO_GATE = {
     title: 'Mi negocio requiere plan Pro',
     description:
-        'Tu perfil público, contacto, horarios y redes están disponibles con Pro o Enterprise. Revisa los planes en Suscripción.',
+        'Tu perfil público, contacto, horarios y redes están disponibles con Pro o Negocios. Revisa los planes en Suscripción.',
     cta: 'Ver planes y suscripción',
 } as const;
 

@@ -9,6 +9,7 @@ import {
     COMMISSION_VAT_BPS,
     SERENATA_PRO_PRICE_MONTHLY_CLP,
     SERENATA_TRIAL_DAYS,
+    SERENATA_FREE_MONTHLY_SERENATAS,
     serenataPlanMonthlyChargeClp,
     serenataProMonthlyChargeClp,
     appCommissionBpsForPlan,
@@ -43,7 +44,7 @@ export type SerenataMePlanResponse = {
     billingProfileType: SerenataBillingProfileType;
     plan: SerenataBillingPlanId;
     planLabel: string;
-    /** @deprecated Legacy: el modelo actual es prueba gratis por tiempo limitado + Pro. */
+    /** @deprecated Legacy: el modelo actual es Gratis permanente + Pro (prueba Pro opcional de 14 días). */
     alwaysFreeMonthly: true;
     /** @deprecated SimpleSerenatas no cobra comisión por serenata. */
     ownerOwnSerenataCommissionPercent: 0;
@@ -64,6 +65,11 @@ export type SerenataMePlanResponse = {
     trialDays: number;
     trialEndsAt: string | null;
     trialActive: boolean;
+    /** Puede activar la prueba Pro opcional (nunca la usó y no tiene Pro). */
+    trialAvailable: boolean;
+    /** Tope mensual de serenatas nuevas registradas por el dueño en Gratis. */
+    freeMonthlySerenatas: number;
+    /** Siempre false: Gratis es permanente y el panel no se bloquea. Se mantiene por compatibilidad. */
     subscriptionRequired: boolean;
     profileVisibilityStatus: 'trial' | 'active' | 'paused';
     exampleGrossClp: number;
@@ -90,13 +96,12 @@ export function buildSerenataMePlanResponse(
         ? new Date(options.trialEndsAt)
         : null;
     const isPaidPlan = plan === 'pro';
-    let subscriptionRequired = !isPaidPlan && Boolean(trialEndsAt && trialEndsAt.getTime() < Date.now());
-    let trialActive = !isPaidPlan && !subscriptionRequired;
-    let profileVisibilityStatus: SerenataMePlanResponse['profileVisibilityStatus'] = isPaidPlan
-        ? 'active'
-        : subscriptionRequired
-            ? 'paused'
-            : 'trial';
+    const validTrialEnd = trialEndsAt && !Number.isNaN(trialEndsAt.getTime()) ? trialEndsAt : null;
+    // Gratis es permanente: terminar la prueba no bloquea el panel ni pausa el perfil.
+    let subscriptionRequired = false;
+    let trialActive = !isPaidPlan && Boolean(validTrialEnd && validTrialEnd.getTime() >= Date.now());
+    const trialAvailable = !isPaidPlan && !validTrialEnd;
+    let profileVisibilityStatus: SerenataMePlanResponse['profileVisibilityStatus'] = trialActive ? 'trial' : 'active';
     let proCheckoutAvailable = options.proCheckoutAvailable;
     let resolvedPlanLabel = planLabel(plan);
 
@@ -125,6 +130,8 @@ export function buildSerenataMePlanResponse(
         trialDays: SERENATA_TRIAL_DAYS,
         trialEndsAt: trialEndsAt && !Number.isNaN(trialEndsAt.getTime()) ? trialEndsAt.toISOString() : null,
         trialActive,
+        trialAvailable: trialAvailable && !isPlatformLaunchActive('serenatas'),
+        freeMonthlySerenatas: SERENATA_FREE_MONTHLY_SERENATAS,
         subscriptionRequired,
         profileVisibilityStatus,
         exampleGrossClp,

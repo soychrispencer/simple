@@ -95,26 +95,26 @@ const AGENDA_LAUNCH: OperatorLandingCopy = {
 
 const SERENATAS_TRIAL: OperatorLandingCopy = {
     heroSubtitle: '',
-    heroCta: 'Probar 30 días gratis',
+    heroCta: 'Empezar gratis',
     trustPrimary: '',
     trustSecondary: '',
     trustTertiary: '',
     sectionEyebrow: 'Para dueños de mariachi',
-    sectionTitle: 'Regístrate gratis y pruébalo 30 días',
+    sectionTitle: 'Empieza gratis. Activa Pro cuando estés listo.',
     sectionSubtitle:
-        'Publica tu grupo, recibe solicitudes y opera tu negocio con acceso completo. Sin tarjeta para empezar.',
+        'Publica tu grupo y recibe solicitudes gratis. Cuando quieras todas las herramientas, activa Pro por 14 días sin tarjeta.',
     benefits: [
-        { title: '30 días completos', desc: 'Configura tu grupo, servicios, agenda y solicitudes sin límites.' },
-        { title: 'Sin tarjeta', desc: 'Regístrate gratis. Solo pagas si decides continuar después de la prueba.' },
+        { title: 'Gratis para siempre', desc: 'Perfil público, solicitudes y hasta 10 serenatas nuevas al mes en tu agenda.' },
+        { title: 'Prueba Pro de 14 días', desc: 'Actívala cuando quieras, sin tarjeta. Al terminar sigues en Gratis, sin cobro automático.' },
         { title: 'Cancela cuando quieras', desc: 'Sin permanencia. Tus datos y configuración se mantienen guardados.' },
     ],
-    sectionCta: 'Probar 30 días gratis',
+    sectionCta: 'Empezar gratis',
     sectionFootnote: 'Sin comisión por serenata. Planes, precios y cobros los ves en Mi cuenta → Suscripción.',
     finalSubtitle: '',
-    finalCta: 'Probar 30 días gratis',
-    headerCta: 'Probar gratis',
-    navSectionLabel: 'Probar gratis',
-    audienceOwnerDescription: 'Crea tu cuenta de dueño, configura tu perfil y prueba el panel completo durante 30 días.',
+    finalCta: 'Empezar gratis',
+    headerCta: 'Empezar gratis',
+    navSectionLabel: 'Planes',
+    audienceOwnerDescription: 'Crea tu cuenta de dueño gratis, configura tu perfil y activa la prueba Pro de 14 días cuando quieras.',
     faqs: [],
 };
 

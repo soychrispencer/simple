@@ -16,7 +16,7 @@ export type PanelBillingAccess = {
     accountKind?: PanelAccountKind | null;
 };
 
-export const PANEL_BILLING_TRIAL_DAYS = 30;
+export const PANEL_BILLING_TRIAL_DAYS = 14;
 
 function parseDate(value: string | number | Date | null | undefined): Date | null {
     if (value == null) return null;

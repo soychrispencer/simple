@@ -163,7 +163,7 @@ function PacksPageContent() {
                     <PanelCard size="lg">
                         <h2 className="text-lg font-bold tracking-tight text-fg">Vende sesiones en pack</h2>
                         <p className="mt-2 text-sm text-fg-secondary">
-                            Los packs y bonos de sesiones están disponibles desde Plan Pro o durante tus 30 días de prueba gratis.
+                            Los packs y bonos de sesiones están disponibles desde Plan Pro o durante tu prueba Pro.
                         </p>
                         <Link
                             href="/panel/configuracion/plan"

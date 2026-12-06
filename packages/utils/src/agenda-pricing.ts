@@ -1,5 +1,5 @@
 export const AGENDA_PRICING = {
-    trialDays: 30,
+    trialDays: 14,
     proMonthlyNetClp: 14_990,
     proPlusMonthlyNetClp: 24_990,
     proAnnualMonthlyEquivalentNetClp: 11_990,

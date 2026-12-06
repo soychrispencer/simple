@@ -32,6 +32,10 @@ import { PanelBlockHeader, PanelNotice, PanelStatusBadge } from './panel-primiti
 import { MarketplaceSubscriptionLaunchNotice } from './marketplace-subscription-launch-notice.js';
 
 const AGENDA_BUSINESS_QUOTE_MESSAGE = 'Hola, quiero cotizar el plan Empresa de SimpleAgenda. Somos ___ profesionales y tenemos ___ sucursales.';
+const BUSINESS_QUOTE_PHONE = '56978623828';
+function businessQuoteHref(appLabel: string): string {
+    return `https://wa.me/${BUSINESS_QUOTE_PHONE}?text=${encodeURIComponent(`Hola, quiero cotizar el plan Negocios de ${appLabel}. Somos ___ personas en el equipo y manejamos unos ___ avisos.`)}`;
+}
 const AGENDA_BUSINESS_WHATSAPP_HREF = `https://wa.me/56978623828?text=${encodeURIComponent(AGENDA_BUSINESS_QUOTE_MESSAGE)}`;
 
 function formatMoney(value: number, currency: 'CLP' | 'USD' = 'CLP'): string {
@@ -98,7 +102,7 @@ export type SubscriptionManagerPayments = {
     }) => Promise<{ ok: boolean; orderId?: string; checkoutUrl?: string | null; error?: string; alreadyActive?: boolean; message?: string }>;
     /** Cancela Pro (preapproval MP + downgrade). Opcional: si falta, no se muestra el botón. */
     cancelSubscription?: () => Promise<{ ok: boolean; error?: string; message?: string }>;
-    /** Estado y activación de la prueba voluntaria, usada solo por SimpleAgenda. */
+    /** Estado y activación de la prueba Pro opcional (SimpleAgenda y SimpleSerenatas). */
     fetchAgendaTrialStatus?: () => Promise<{
         state: 'available' | 'active' | 'used';
         endsAt: string | null;
@@ -118,6 +122,10 @@ export type SubscriptionManagerProps = SubscriptionManagerPayments & {
     launchVertical?: PlatformLaunchVertical;
     /** Apps sin perfil marketplace (ej. Agenda) pueden resolver si el operador es empresa. */
     fetchCompanyBillingContext?: () => Promise<{ isCompany: boolean } | null>;
+    /** Días de la prueba Pro opcional. Por defecto, los de SimpleAgenda. */
+    optionalTrialDays?: number;
+    /** Qué incluye Gratis, en una frase corta («hasta 10 serenatas nuevas al mes»). */
+    freePlanSummary?: string;
 };
 
 export function SubscriptionManager({
@@ -132,7 +140,12 @@ export function SubscriptionManager({
     marketplaceVertical,
     launchVertical,
     fetchCompanyBillingContext,
+    optionalTrialDays,
+    freePlanSummary,
 }: SubscriptionManagerProps) {
+    const optionalTrial = Boolean(fetchAgendaTrialStatus);
+    const trialDays = optionalTrialDays ?? AGENDA_PRICING.trialDays;
+    const freeSummary = freePlanSummary ?? `hasta ${AGENDA_PRICING.free.monthlyBookings} citas nuevas al mes`;
     const searchParams = useSearchParams();
     const requestedPlan = searchParams.get('plan');
     const [loading, setLoading] = useState(true);
@@ -165,11 +178,11 @@ export function SubscriptionManager({
         setLoading(true);
         const [catalogData, trialStatus] = await Promise.all([
             fetchSubscriptionCatalog(),
-            launchVertical === 'agenda' && fetchAgendaTrialStatus
+            fetchAgendaTrialStatus
                 ? fetchAgendaTrialStatus().catch(() => null)
                 : Promise.resolve(null),
         ]);
-        if (launchVertical === 'agenda') setAgendaTrial(trialStatus);
+        if (fetchAgendaTrialStatus) setAgendaTrial(trialStatus);
         if (!catalogData) {
             setError('No pudimos cargar tus suscripciones.');
             setLoading(false);
@@ -180,7 +193,11 @@ export function SubscriptionManager({
         setPlans(catalogData.plans.filter(isPaidSubscriptionPlan));
         setOrders(catalogData.orders);
         setCheckoutEnabled(Boolean(catalogData.checkoutEnabled));
-        const currentPlanId = catalogData.currentSubscription?.planId ?? catalogData.freePlan?.id ?? 'free';
+        const rawPlanId = catalogData.currentSubscription?.planId ?? catalogData.freePlan?.id ?? 'free';
+        // En Agenda los planes son Gratis, Pro y Negocios. Un «pro_plus» guardado (cuentas antiguas o
+        // integrantes de un equipo) se muestra como Pro.
+        const legacyProPlus = launchVertical === 'agenda' && rawPlanId === 'pro_plus';
+        const currentPlanId = legacyProPlus ? 'pro' : rawPlanId;
         const currentBillingCycle = catalogData.currentSubscription?.billingCycle === 'annual' ? 'annual' : 'monthly';
         setCurrentPlanId(currentPlanId);
         setCurrentBillingCycle(currentBillingCycle);
@@ -189,7 +206,7 @@ export function SubscriptionManager({
             ? requestedBillingCycle
             : currentBillingCycle);
         setCurrentPlanName(
-            catalogData.currentSubscription?.planName ?? catalogData.freePlan?.name ?? 'Gratuito',
+            legacyProPlus ? AGENDA_PLAN_CATALOG.pro.name : catalogData.currentSubscription?.planName ?? catalogData.freePlan?.name ?? 'Gratuito',
         );
         if (!catalogData.accountContext || catalogData.accountContext.canManageBilling) {
             await loadCompanyBillingContext(catalogData.accountContext);
@@ -276,20 +293,21 @@ export function SubscriptionManager({
     const paidPlans = useMemo(
         () => plans.filter((plan) => (
             plan.id === 'pro'
-            || (agendaBilling && plan.id === 'pro_plus')
             || (marketplaceMode && !agendaBilling && plan.id === 'enterprise')
         )),
         [agendaBilling, marketplaceMode, plans],
     );
 
     const trial = useMemo(
-        () => agendaBilling ? null : trialMeta(catalog, currentPlanId),
-        [agendaBilling, catalog, currentPlanId],
+        () => agendaBilling || optionalTrial ? null : trialMeta(catalog, currentPlanId),
+        [agendaBilling, optionalTrial, catalog, currentPlanId],
     );
     const proPlan = paidPlans.find((plan) => plan.id === 'pro') ?? null;
     const currentPaidPlan = paidPlans.find((plan) => plan.id === currentPlanId) ?? proPlan;
-    const proPlusPlan = paidPlans.find((plan) => plan.id === 'pro_plus') ?? null;
+    const isPaidCurrent = currentPlanId === 'pro' || currentPlanId === 'enterprise';
+    const manualPlan = catalog?.currentSubscription?.providerStatus === 'manual';
     const enterprisePlan = paidPlans.find((plan) => plan.id === 'enterprise') ?? null;
+    const planCardCount = [proPlan, enterprisePlan].filter(Boolean).length;
     const selectedBillingCycle = agendaBilling ? billingCycle : 'monthly';
     const isAnnualBilling = selectedBillingCycle === 'annual';
     const subscriptionPromotion = currentPlanId === 'free' && !isAnnualBilling ? proPlan?.promotion ?? null : null;
@@ -297,14 +315,9 @@ export function SubscriptionManager({
     const selectedProPrice = isAnnualBilling
         ? AGENDA_PRICING.proAnnualTotalNetClp
         : subscriptionPromotion?.priceMonthly ?? proPlan?.priceMonthly ?? 0;
-    const selectedProPlusPrice = isAnnualBilling
-        ? AGENDA_PRICING.proPlusAnnualTotalNetClp
-        : proPlusPlan?.priceMonthly ?? 0;
-    const summaryBillingPrice = currentPlanId === 'pro_plus'
-        ? selectedProPlusPrice
-        : currentPlanId === 'enterprise'
-            ? enterprisePlan?.priceMonthly ?? selectedProPrice
-            : selectedProPrice;
+    const summaryBillingPrice = currentPlanId === 'enterprise'
+        ? enterprisePlan?.priceMonthly ?? selectedProPrice
+        : selectedProPrice;
     const currentCycleLabel = currentBillingCycle === 'annual' ? 'anual' : 'mensual';
     const selectedCycleLabel = isAnnualBilling ? 'anual' : 'mensual';
     const canManageBilling = catalog?.accountContext
@@ -327,7 +340,7 @@ export function SubscriptionManager({
                 if (status) setAgendaTrial(status);
                 return;
             }
-            setMessage(`Prueba Pro activada por ${AGENDA_PRICING.trialDays} días.`);
+            setMessage(`Prueba Pro activada por ${trialDays} días.`);
             await load();
         } catch {
             setError('No pudimos conectar para activar la prueba Pro. Inténtalo nuevamente.');
@@ -473,13 +486,13 @@ export function SubscriptionManager({
                 </div>
             ) : null}
 
-            {!loading && agendaBilling && currentPlanId === 'free' && agendaTrial ? (
+            {!loading && optionalTrial && currentPlanId === 'free' && agendaTrial ? (
                 <div className="flex flex-col gap-4 rounded-2xl border border-(--accent-border) bg-(--accent-subtle) p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
                     <div className="max-w-2xl">
                         <div className="mb-2 flex flex-wrap items-center gap-2">
                             <PanelStatusBadge
                                 label={agendaTrial.state === 'available'
-                                    ? `Prueba Pro · ${AGENDA_PRICING.trialDays} días`
+                                    ? `Prueba Pro · ${trialDays} días`
                                     : agendaTrial.state === 'active' ? 'Prueba Pro activa' : 'Prueba Pro utilizada'}
                                 tone={agendaTrial.state === 'active' ? 'info' : 'neutral'}
                             />
@@ -491,7 +504,7 @@ export function SubscriptionManager({
                         </div>
                         <h3 className="text-lg font-semibold text-(--fg)">
                             {agendaTrial.state === 'available'
-                                ? `Prueba Pro gratis por ${AGENDA_PRICING.trialDays} días, cuando estés listo`
+                                ? `Prueba Pro gratis por ${trialDays} días, cuando estés listo`
                                 : agendaTrial.state === 'active'
                                     ? 'Tienes acceso completo a Pro'
                                     : 'Este espacio ya utilizó la prueba Pro'}
@@ -501,7 +514,7 @@ export function SubscriptionManager({
                                 ? 'Este espacio sigue en Gratis hasta que lo actives. No pide tarjeta y, al terminar, vuelve a Gratis sin cobro automático.'
                                 : agendaTrial.state === 'active'
                                     ? 'Al terminar el período, este espacio vuelve a Gratis. No se realiza ningún cobro automático.'
-                                    : `Este espacio y su perfil público siguen disponibles en Gratis, con hasta ${AGENDA_PRICING.free.monthlyBookings} citas nuevas al mes.`}
+                                    : `Tu perfil público sigue disponible en Gratis, con ${freeSummary}.`}
                         </p>
                         {agendaTrial.state === 'available' && !agendaTrial.canManage ? (
                             <p className="mt-2 text-sm font-medium text-(--fg-muted)">
@@ -557,14 +570,14 @@ export function SubscriptionManager({
                 <PanelBlockHeader
                     title={currentPlanId === 'pro'
                         ? 'Tu plan Pro'
-                        : currentPlanId === 'pro_plus'
-                            ? 'Tu plan Pro+'
                             : currentPlanId === 'enterprise'
-                                ? (agendaBilling ? 'Tu plan Negocios' : 'Tu plan Enterprise')
+                                ? 'Tu plan Negocios'
                                 : marketplaceIndividual ? 'Plan particular' : 'Elige tu plan'}
                     description={
-                        currentPlanId === 'pro' || currentPlanId === 'pro_plus' || currentPlanId === 'enterprise'
-                            ? `Suscripción ${currentCycleLabel} activa. El cobro se gestiona con ${paymentProviderLabel()}.`
+                        isPaidCurrent
+                            ? manualPlan
+                                ? 'Plan activo asignado por Simple. No tiene cobro automático.'
+                                : `Suscripción ${currentCycleLabel} activa. El cobro se gestiona con ${paymentProviderLabel()}.`
                             : marketplaceIndividual
                                 ? 'Tu cuenta puede seguir publicando en el plan gratuito. La oferta profesional se muestra al configurar otro tipo de actividad.'
                                 : canSelfServeEnterprise
@@ -620,10 +633,14 @@ export function SubscriptionManager({
                 {loading ? (
                     <p className="mt-5 text-sm text-(--fg-muted)" role="status">Cargando planes…</p>
                 ) : proPlan || enterprisePlan ? (
-                    <div className={`mt-5 grid gap-5 lg:items-stretch ${
+                    <div className="@container mt-5">
+                    <div className={`grid gap-5 lg:items-stretch ${
                         marketplaceMode
                             ? proPlan && enterprisePlan ? 'lg:grid-cols-2' : 'lg:grid-cols-1'
-                            : 'lg:grid-cols-2 xl:grid-cols-3'
+                            // Según el ancho real del bloque (el menú de configuración le quita espacio).
+                            : planCardCount >= 2
+                                ? '@2xl:grid-cols-2'
+                                : '@2xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]'
                     }`}>
                         {proPlan ? (
                             <article
@@ -644,7 +661,7 @@ export function SubscriptionManager({
                                 {currentPlanId === 'pro' ? (
                                     <PanelStatusBadge label="Activo" tone="success" />
                                 ) : currentPlanId === 'enterprise' ? (
-                                    <PanelStatusBadge label="Incluido en Enterprise" tone="neutral" size="sm" />
+                                    <PanelStatusBadge label="Incluido en Negocios" tone="neutral" size="sm" />
                                 ) : requestedPlan === 'pro' && currentPlanId === 'free' ? (
                                     <PanelStatusBadge label="Elegido" tone="info" size="sm" />
                                 ) : (
@@ -656,7 +673,7 @@ export function SubscriptionManager({
                                 <p className="text-3xl font-bold tracking-tight text-(--fg)">
                                     {proPlan.currency === 'USD' ? 'US$' : '$'}
                                     {formatMoney(selectedProPrice, proPlan.currency)}
-                                    <span className="ml-1 text-base font-medium text-(--fg-muted)">
+                                    <span className="ml-1 whitespace-nowrap text-base font-medium text-(--fg-muted)">
                                         {isAnnualBilling ? '+ IVA / año' : proPlan.currency === 'USD' ? '/ mes' : '+ IVA / mes'}
                                     </span>
                                 </p>
@@ -681,7 +698,7 @@ export function SubscriptionManager({
                                 )}
                             </div>
 
-                            <div className="mt-5 grid flex-1 gap-2 sm:grid-cols-2">
+                            <div className="mt-5 grid flex-1 content-start gap-2">
                                 {proPlan.features.map((feature) => (
                                     <div key={feature} className="flex items-start gap-2 text-sm">
                                         <IconCheck size={14} className="mt-0.5 shrink-0 text-accent-ink" />
@@ -712,10 +729,8 @@ export function SubscriptionManager({
                                         ? `Plan Pro ${selectedCycleLabel} activo`
                                         : currentPlanId === 'pro'
                                             ? `Cancela tu Pro ${currentCycleLabel} para cambiar a ${selectedCycleLabel}`
-                                        : currentPlanId === 'pro_plus'
-                                            ? 'Cancela Pro+ para cambiar'
                                             : currentPlanId === 'enterprise'
-                                                ? 'Incluido en Enterprise'
+                                                ? 'Incluido en Negocios'
                                             : `Contratar Pro ${selectedCycleLabel} con ${paymentProviderLabel()}`}
                                 </PanelButton>
                                 {currentPlanId === 'pro' && cancelSubscription ? (
@@ -730,93 +745,6 @@ export function SubscriptionManager({
                                     </PanelButton>
                                 ) : null}
                             </div>
-                            </article>
-                        ) : null}
-
-                        {proPlusPlan ? (
-                            <article
-                                className={`flex h-full flex-col rounded-card border p-5 sm:p-6 ${
-                                    currentPlanId === 'pro_plus'
-                                        ? 'border-(--accent-border) bg-(--accent-subtle)'
-                                        : requestedPlan === 'pro_plus' && currentPlanId === 'free'
-                                          ? 'border-(--accent) bg-(--surface) ring-2 ring-(--accent)/25'
-                                          : 'border-(--border) bg-(--surface)'
-                                }`}
-                            >
-                                <div className="flex items-start justify-between gap-3">
-                                    <div>
-                                        <p className="text-xs font-semibold uppercase tracking-wide text-(--fg-muted)">Plan {selectedCycleLabel}</p>
-                                        <h3 className="mt-1 text-2xl font-semibold text-(--fg)">{proPlusPlan.name}</h3>
-                                        <p className="mt-2 text-sm leading-relaxed text-(--fg-secondary)">{proPlusPlan.description}</p>
-                                    </div>
-                                    {currentPlanId === 'pro_plus' ? (
-                                        <PanelStatusBadge label="Activo" tone="success" />
-                                    ) : requestedPlan === 'pro_plus' && currentPlanId === 'free' ? (
-                                        <PanelStatusBadge label="Elegido" tone="info" size="sm" />
-                                    ) : (
-                                        <PanelStatusBadge label="Más completo" tone="info" size="sm" />
-                                    )}
-                                </div>
-
-                                <div className="mt-6 rounded-xl border border-(--border) bg-(--bg-subtle) p-4">
-                                    <p className="text-3xl font-bold tracking-tight text-(--fg)">
-                                        ${formatMoney(selectedProPlusPrice, 'CLP')}
-                                        <span className="ml-1 text-base font-medium text-(--fg-muted)">{isAnnualBilling ? '+ IVA / año' : '+ IVA / mes'}</span>
-                                    </p>
-                                    <p className="mt-1 text-sm text-(--fg-secondary)">
-                                        {isAnnualBilling
-                                            ? <>Equivale a ${formatMoney(AGENDA_PRICING.proPlusAnnualMonthlyEquivalentNetClp)} + IVA / mes. Total anual estimado: ${formatMoney(addChileVat(selectedProPlusPrice))}. Ahorras {AGENDA_PRICING.proAnnualDiscountPct}%.</>
-                                            : <>Total estimado: ${formatMoney(addChileVat(selectedProPlusPrice), 'CLP')} / mes</>}
-                                    </p>
-                                </div>
-
-                                <div className="mt-5 grid flex-1 gap-2 sm:grid-cols-2">
-                                    {proPlusPlan.features.map((feature) => (
-                                        <div key={feature} className="flex items-start gap-2 text-sm">
-                                            <IconCheck size={14} className="mt-0.5 shrink-0 text-accent-ink" />
-                                            <span className="text-(--fg-secondary)">{feature}</span>
-                                        </div>
-                                    ))}
-                                </div>
-
-                                <div className="mt-6 space-y-2 pt-2">
-                                    <PanelButton
-                                        className="w-full"
-                                        variant={currentPlanId === 'pro_plus' ? 'secondary' : 'primary'}
-                                        disabled={
-                                            currentPlanId !== 'free'
-                                            || busyPlanId === proPlusPlan.id
-                                            || !checkoutEnabled
-                                            || !canManageBilling
-                                            || cancelling
-                                        }
-                                        onClick={() => void startCheckout('pro_plus')}
-                                    >
-                                        {busyPlanId === proPlusPlan.id ? (
-                                            <IconLoader2 size={14} className="animate-spin" />
-                                        ) : (
-                                            <IconCreditCard size={14} />
-                                        )}
-                                        {currentPlanId === 'pro_plus' && currentBillingCycle === selectedBillingCycle
-                                            ? `Plan Pro+ ${selectedCycleLabel} activo`
-                                            : currentPlanId === 'pro_plus'
-                                                ? `Cancela tu Pro+ ${currentCycleLabel} para cambiar a ${selectedCycleLabel}`
-                                            : currentPlanId === 'pro'
-                                                ? 'Cancela Pro para cambiar'
-                                                : `Contratar Pro+ ${selectedCycleLabel} con ${paymentProviderLabel()}`}
-                                    </PanelButton>
-                                    {currentPlanId === 'pro_plus' && cancelSubscription ? (
-                                        <PanelButton
-                                            className="w-full"
-                                            variant="danger"
-                                            disabled={cancelling || busyPlanId !== null || !canManageBilling}
-                                            loading={cancelling}
-                                            onClick={() => void handleCancelSubscription()}
-                                        >
-                                            Cancelar Pro+ {currentCycleLabel}
-                                        </PanelButton>
-                                    ) : null}
-                                </div>
                             </article>
                         ) : null}
 
@@ -840,9 +768,15 @@ export function SubscriptionManager({
                                 </div>
 
                                 <div className="mt-6 rounded-xl border border-(--border) bg-(--bg-subtle) p-4">
+                                    {currentPlanId !== 'enterprise' ? (
+                                        <>
+                                            <p className="text-2xl font-bold tracking-tight text-(--fg)">Precio a cotizar</p>
+                                            <p className="mt-1 text-sm text-(--fg-secondary)">Según el tamaño de tu equipo y tu cartera. Te respondemos por WhatsApp.</p>
+                                        </>
+                                    ) : (<>
                                     <p className="text-3xl font-bold tracking-tight text-(--fg)">
                                         {enterprisePlan.currency === 'USD' ? 'US$' : '$'}{formatMoney(enterprisePlan.priceMonthly, enterprisePlan.currency)}
-                                        <span className="ml-1 text-base font-medium text-(--fg-muted)">
+                                        <span className="ml-1 whitespace-nowrap text-base font-medium text-(--fg-muted)">
                                             {enterprisePlan.currency === 'CLP' ? '+ IVA / mes' : '/ mes'}
                                         </span>
                                     </p>
@@ -851,9 +785,10 @@ export function SubscriptionManager({
                                         {marketplaceMode ? 'Total mensual con IVA:' : 'Total estimado:'} ${formatMoney(addChileVat(enterprisePlan.priceMonthly), 'CLP')} / mes
                                         </p>
                                     ) : null}
+                                    </>)}
                                 </div>
 
-                                <div className="mt-5 grid flex-1 gap-2 sm:grid-cols-2">
+                                <div className="mt-5 grid flex-1 content-start gap-2">
                                     {enterprisePlan.features.map((feature) => (
                                         <div key={feature} className="flex items-start gap-2 text-sm">
                                             <IconCheck size={14} className="mt-0.5 shrink-0 text-accent-ink" />
@@ -863,34 +798,21 @@ export function SubscriptionManager({
                                 </div>
 
                                 <div className="mt-6 space-y-2 pt-2">
-                                    <PanelButton
-                                        className="w-full"
-                                        variant={currentPlanId === 'enterprise' ? 'secondary' : 'primary'}
-                                        disabled={
-                                            currentPlanId !== 'free'
-                                            || !canSelfServeEnterprise
-                                            || busyPlanId === enterprisePlan.id
-                                            || !checkoutEnabled
-                                            || !canManageBilling
-                                            || cancelling
-                                        }
-                                        onClick={() => void startCheckout('enterprise')}
-                                    >
-                                        {busyPlanId === enterprisePlan.id ? (
-                                            <IconLoader2 size={14} className="animate-spin" />
-                                        ) : (
+                                    {currentPlanId === 'enterprise' ? (
+                                        <PanelButton className="w-full" variant="secondary" disabled>
                                             <IconCreditCard size={14} />
-                                        )}
-                                        {currentPlanId === 'enterprise'
-                                            ? 'Plan Enterprise mensual activo'
-                                            : currentPlanId === 'pro'
-                                                ? 'Cancela Pro para cambiar a Enterprise'
-                                                : currentPlanId === 'pro_plus'
-                                                    ? 'Cancela Pro+ para cambiar a Enterprise'
-                                                    : !canSelfServeEnterprise
-                                                        ? 'Disponible para cuentas de empresa'
-                                                        : `Contratar Enterprise mensual con ${paymentProviderLabel()}`}
-                                    </PanelButton>
+                                            Plan Negocios activo
+                                        </PanelButton>
+                                    ) : (
+                                        <a
+                                            href={businessQuoteHref(effectiveLaunchVertical ? PLATFORM_LAUNCH_APP_LABELS[effectiveLaunchVertical] : 'Simple')}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="inline-flex min-h-11 w-full items-center justify-center rounded-button bg-(--accent) px-4 text-sm font-semibold text-(--accent-contrast,#fff)"
+                                        >
+                                            Cotizar por WhatsApp
+                                        </a>
+                                    )}
                                     {currentPlanId === 'enterprise' && cancelSubscription ? (
                                         <PanelButton
                                             className="w-full"
@@ -899,7 +821,7 @@ export function SubscriptionManager({
                                             loading={cancelling}
                                             onClick={() => void handleCancelSubscription()}
                                         >
-                                            Cancelar Enterprise
+                                            Cancelar Negocios
                                         </PanelButton>
                                     ) : null}
                                 </div>
@@ -907,31 +829,37 @@ export function SubscriptionManager({
                         ) : null}
 
                         {!marketplaceMode ? (
-                            <aside className="flex h-full flex-col gap-4 rounded-card border border-(--border) bg-(--bg-subtle) p-5 sm:p-6 lg:col-span-2 xl:col-span-1">
+                            <aside className={`flex h-full flex-col gap-4 rounded-card border border-(--border) bg-(--bg-subtle) p-5 sm:p-6 ${planCardCount >= 2 ? '@2xl:col-span-2' : ''}`}>
                             <div>
                                 <p className="text-xs font-semibold uppercase tracking-wide text-(--fg-muted)">Resumen</p>
                                 <h4 className="mt-1 text-lg font-semibold text-(--fg)">
-                                    {currentPlanId === 'pro' || currentPlanId === 'pro_plus' || currentPlanId === 'enterprise' ? 'Tu suscripción' : 'Antes de activar'}
+                                    {isPaidCurrent ? 'Tu suscripción' : 'Antes de activar'}
                                 </h4>
                             </div>
 
-                            <div className="space-y-3">
+                            <div className={planCardCount >= 2 ? 'grid gap-3 @2xl:grid-cols-3' : 'space-y-3'}>
                                 <div className="flex gap-3 rounded-xl border border-(--border) bg-(--surface) p-3">
                                     <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-(--accent-subtle) text-accent-ink">
                                         <IconClockHour4 size={18} />
                                     </div>
                                     <div>
-                                        <p className="text-sm font-medium text-(--fg)">{agendaBilling ? `Prueba Pro de ${AGENDA_PRICING.trialDays} días` : 'Prueba de 30 días'}</p>
+                                        <p className="text-sm font-medium text-(--fg)">{isPaidCurrent ? 'Renovación' : agendaBilling || optionalTrial ? `Prueba Pro de ${trialDays} días` : 'Prueba de 30 días'}</p>
                                         <p className="text-xs leading-relaxed text-(--fg-muted)">
-                                            {trial?.isExpired
+                                            {isPaidCurrent
+                                                ? manualPlan
+                                                    ? 'Tu plan no se renueva con cobro automático.'
+                                                    : currentBillingCycle === 'annual'
+                                                        ? `Se renueva cada 12 meses con ${paymentProviderLabel()}.`
+                                                        : `Se renueva cada mes con ${paymentProviderLabel()}.`
+                                                : trial?.isExpired
                                                 ? (agendaBilling
                                                     ? `Tu cuenta continúa en Gratis, con perfil público y ${AGENDA_PRICING.free.monthlyBookings} citas nuevas al mes; las canceladas también cuentan.`
                                                     : 'Tu prueba terminó. Pro reactiva el acceso completo.')
                                                 : trial
                                                     ? `Te quedan ${trial.daysRemaining} días con todo incluido.`
-                                                    : agendaBilling && currentPlanId === 'free'
+                                                    : (agendaBilling || optionalTrial) && currentPlanId === 'free'
                                                         ? agendaTrial?.state === 'available'
-                                                            ? `Activa la prueba Pro de ${AGENDA_PRICING.trialDays} días cuando estés listo; tu cuenta empieza en Gratis.`
+                                                            ? `Activa la prueba Pro de ${trialDays} días cuando estés listo; tu cuenta empieza en Gratis.`
                                                             : agendaTrial?.state === 'active'
                                                                 ? `Te quedan ${agendaTrial.remainingDays ?? 0} días de Pro. Después vuelves a Gratis sin cobro automático.`
                                                                 : 'Tu cuenta sigue en Gratis. No hay cobro automático.'
@@ -968,16 +896,16 @@ export function SubscriptionManager({
                                             ) : (
                                                 <>Neto mensual ${formatMoney(summaryBillingPrice)} + IVA {CHILE_VAT_RATE_BPS / 100}% (${formatMoney(addChileVat(summaryBillingPrice) - summaryBillingPrice)}).</>
                                             )}
-                                            {' '}El checkout de Mercado Pago muestra el monto final.
+                                            {manualPlan ? null : <>{' '}El checkout de Mercado Pago muestra el monto final.</>}
                                         </p>
                                     </div>
                                 </div>
                             </div>
 
                             <div className="mt-auto rounded-xl border border-dashed border-(--border) p-4 text-xs leading-relaxed text-(--fg-muted)">
-                                {currentPlanId === 'pro' || currentPlanId === 'pro_plus' || currentPlanId === 'enterprise' ? (
+                                {isPaidCurrent ? (
                                     <>
-                                        Estás en <strong className="text-(--fg)">{currentPlanName}</strong> con pago {currentCycleLabel}.
+                                        Estás en <strong className="text-(--fg)">{currentPlanName}</strong>{manualPlan ? '' : ` con pago ${currentCycleLabel}`}.
                                         {' '}El historial de órdenes aparece abajo.
                                     </>
                                 ) : (
@@ -991,6 +919,7 @@ export function SubscriptionManager({
                             </div>
                             </aside>
                         ) : null}
+                    </div>
                     </div>
                 ) : marketplaceIndividual ? null : (
                     <PanelNotice tone="neutral">No hay planes de pago disponibles en este momento.</PanelNotice>

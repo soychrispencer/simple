@@ -69,9 +69,10 @@ export function hasAgendaFullAccess(profile: { plan: string; planExpiresAt: stri
     return false;
 }
 
+/** Dominio propio: incluido en Pro y Negocios pagados (no en la prueba). Igual que en la API. */
 export function hasAgendaProPlusAccess(profile: { plan: string; planExpiresAt: string | null }): boolean {
     if (isPlatformLaunchActive('agenda')) return true;
-    if (profile.plan !== 'pro_plus') return false;
+    if (profile.plan !== 'pro' && profile.plan !== 'pro_plus' && profile.plan !== 'enterprise') return false;
     return !profile.planExpiresAt || new Date(profile.planExpiresAt) >= new Date();
 }
 
