@@ -29,6 +29,8 @@ import {
 } from '@simple/utils';
 import { AgendaMisServiciosShell } from '@/components/panel/agenda-mis-servicios-shell';
 import { AgendaSetupTip } from '@/components/panel/agenda-setup-tip';
+import { ServiceConsentFields } from '@/components/panel/services/service-consent-fields';
+import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 import {
     fetchAgendaServices,
     fetchAgendaProfile,
@@ -52,6 +54,8 @@ type AgendaServiceForm = BusinessCatalogServiceFormValues & {
     isOnline: boolean;
     isPresential: boolean;
     preconsultFields: AgendaPreconsultField[];
+    consentEnabled: boolean;
+    consentText: string;
 };
 
 const AGENDA_EMPTY_SERVICE: AgendaServiceForm = {
@@ -69,6 +73,8 @@ const AGENDA_EMPTY_SERVICE: AgendaServiceForm = {
     location: '',
     meetingUrl: '',
     preconsultFields: [],
+    consentEnabled: false,
+    consentText: '',
 };
 
 function toDatetimeLocalValue(iso: string | null | undefined): string {
@@ -96,6 +102,8 @@ function serviceToForm(service: AgendaService): AgendaServiceForm {
         isOnline: service.isOnline,
         isPresential: service.isPresential,
         preconsultFields: service.preconsultFields ?? [],
+        consentEnabled: Boolean(service.consentText?.trim()),
+        consentText: service.consentText ?? '',
     };
 }
 
@@ -120,6 +128,9 @@ function validateAgendaServiceForm(form: AgendaServiceForm): string | null {
         const capacity = Number(form.capacity);
         if (!Number.isFinite(capacity) || capacity < 1) return 'Cupo inválido.';
         if (form.isPresential && !form.location.trim()) return 'Indica la dirección del evento.';
+    }
+    if (form.kind !== 'group_event' && form.consentEnabled && form.consentText.trim().length < 30) {
+        return 'Escribe el texto del consentimiento informado (o desactívalo).';
     }
     return null;
 }
@@ -147,6 +158,7 @@ function buildAgendaServicePayload(form: AgendaServiceForm) {
         body.preconsultFields = [];
     } else {
         body.preconsultFields = filterAgendaPreconsultFieldsForSave(form.preconsultFields);
+        body.consentText = form.consentEnabled ? form.consentText.trim() || null : null;
     }
 
     return body;
@@ -170,6 +182,7 @@ export default function ServiciosConfigPage() {
 }
 
 function ServiciosConfigPageContent() {
+    const vocab = useAgendaVocab();
     const [profile, setProfile] = useState<AgendaProfile | null>(null);
     const [profileLoading, setProfileLoading] = useState(true);
     const [locations, setLocations] = useState<AgendaLocation[]>([]);
@@ -326,10 +339,14 @@ function ServiciosConfigPageContent() {
                         }}
                         resolveFormFieldsProps={({ form, setForm }) => {
                             const questionCount = form.preconsultFields.length;
+                            const hintParts = [
+                                questionCount > 0 ? `${questionCount} pregunta${questionCount === 1 ? '' : 's'} al reservar` : null,
+                                form.consentEnabled ? 'consentimiento informado' : null,
+                            ].filter(Boolean);
                             const advancedSummaryHint = form.kind === 'group_event'
                                 ? 'Color e imagen'
-                                : questionCount > 0
-                                    ? `${questionCount} pregunta${questionCount === 1 ? '' : 's'} al reservar`
+                                : hintParts.length > 0
+                                    ? hintParts.join(' · ')
                                     : 'Opcional';
 
                             return {
@@ -338,8 +355,8 @@ function ServiciosConfigPageContent() {
                                 showPromoPrice: false,
                                 durationPresets: [30, 45, 50, 60, 90],
                                 collapseOptionalVisuals: true,
-                                defaultAdvancedOpen: questionCount > 0,
-                                advancedSummary: 'Color, imagen y preguntas al reservar',
+                                defaultAdvancedOpen: questionCount > 0 || form.consentEnabled,
+                                advancedSummary: 'Color, imagen, preguntas y consentimiento',
                                 advancedSummaryHint,
                                 topFields: (
                                     <AgendaServiceKindSelector
@@ -367,10 +384,20 @@ function ServiciosConfigPageContent() {
                                     />
                                 ),
                                 advancedExtraFields: form.kind !== 'group_event' ? (
-                                    <BusinessCatalogAgendaPreconsultFields
-                                        fields={form.preconsultFields}
-                                        onChange={(preconsultFields) => setForm((prev) => ({ ...prev, preconsultFields }))}
-                                    />
+                                    <div className="space-y-5">
+                                        <BusinessCatalogAgendaPreconsultFields
+                                            fields={form.preconsultFields}
+                                            onChange={(preconsultFields) => setForm((prev) => ({ ...prev, preconsultFields }))}
+                                        />
+                                        <ServiceConsentFields
+                                            enabled={form.consentEnabled}
+                                            text={form.consentText}
+                                            serviceName={form.name}
+                                            professionalName={profile?.displayName ?? ''}
+                                            isHealth={vocab.noun === 'paciente'}
+                                            onChange={({ enabled, text }) => setForm((prev) => ({ ...prev, consentEnabled: enabled, consentText: text }))}
+                                        />
+                                    </div>
                                 ) : undefined,
                             };
                         }}

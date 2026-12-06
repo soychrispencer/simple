@@ -27,7 +27,14 @@ export type AuditAction =
     | 'status_change'
     | 'cancel'
     | 'reschedule'
-    | 'export';
+    | 'export'
+    // Accesos a la ficha de un cliente (registro de accesos)
+    | 'view'
+    | 'note_update'
+    | 'certificate'
+    | 'consent_request'
+    | 'consent_signed'
+    | 'consent_revoked';
 
 type AuditInput = {
     professionalId: string | null;
@@ -65,6 +72,8 @@ export async function logAudit(input: AuditInput): Promise<void> {
             metadata: input.metadata ?? {},
             ipAddress: extractIp(input.ctx),
             userAgent: extractUa(input.ctx),
+            // Hora UTC explícita: defaultNow() guarda la hora local de la base.
+            createdAt: new Date(),
         });
     } catch (err) {
         console.error('[audit] failed to log event', err);

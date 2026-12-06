@@ -162,6 +162,7 @@ function profileForPreview(
                 isPresential: service.isPresential,
                 imageUrl: service.imageUrl,
                 preconsultFields: service.preconsultFields,
+                consentText: service.consentText ?? null,
             })),
         packs: packs.filter((pack) => pack.isActive).map((pack) => ({
             id: pack.id,

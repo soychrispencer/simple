@@ -1,6 +1,6 @@
 # SimpleAgenda — Reordenamiento del panel
 
-Estado: **etapa 1 desplegada** (2026-12-05). **Etapa 2 implementada en local** (2026-12-05), sin desplegar. SimpleFans queda fuera hasta que termine su sesión.
+Estado: **etapas 1, 2 y 3a desplegadas** (3a: 2026-12-06; migración 0203). **Etapa 3b implementada en local** (2026-12-06), sin desplegar: plantillas de notas por rubro y propias, consentimiento informado (al reservar o por enlace, con nombre y RUT; migración 0204), registro de accesos a la ficha, certificado de atención imprimible/PDF y videollamada (Google Meet si está conectado, si no una sala fija). SimpleFans queda fuera hasta que termine su sesión.
 
 Principio: el panel tiene dos modos — **atender** (día a día) y **armar mi negocio**. Cada cosa vive en un solo lugar, con nombres simples, y el mismo esqueleto sirve para todas las verticales Simple.
 

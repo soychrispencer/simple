@@ -748,6 +748,10 @@ export const agendaProfessionalProfiles = pgTable('agenda_professional_profiles'
   twitterUrl: varchar('twitter_url', { length: 500 }),
   // Notifications
   notificationsLastSeenAt: timestamp('notifications_last_seen_at'),
+  // Sala fija de videollamada (si no hay Google Meet automático)
+  defaultMeetingUrl: varchar('default_meeting_url', { length: 500 }),
+  // Plantillas de notas de sesión propias: [{ id, name, body }]
+  noteTemplates: jsonb('note_templates').$type<Array<{ id: string; name: string; body: string }>>().notNull().default(sql`'[]'::jsonb`),
   // Subscription plan
   plan: varchar('plan', { length: 20 }).notNull().default('free'), // 'free' | 'pro' | 'pro_plus'
   planExpiresAt: timestamp('plan_expires_at'),
@@ -793,6 +797,8 @@ export const agendaServices = pgTable('agenda_services', {
   location: text('location'),
   meetingUrl: text('meeting_url'),
   sessionStatus: varchar('session_status', { length: 20 }),
+  // Consentimiento informado que se firma al reservar (null = no se pide)
+  consentText: text('consent_text'),
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 }, (table) => ({
@@ -1357,6 +1363,28 @@ export const agendaAuditEvents = pgTable('agenda_audit_events', {
   professionalIdx: index('agenda_audit_events_professional_idx').on(table.professionalId),
   createdAtIdx: index('agenda_audit_events_created_at_idx').on(table.createdAt),
   entityIdx: index('agenda_audit_events_entity_idx').on(table.entityType, table.entityId),
+}));
+
+// Consentimientos informados firmados en línea (o pendientes de firma por enlace).
+export const agendaConsentSignatures = pgTable('agenda_consent_signatures', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  professionalId: uuid('professional_id').references(() => agendaProfessionalProfiles.id).notNull(),
+  clientId: uuid('client_id').references(() => agendaClients.id, { onDelete: 'set null' }),
+  appointmentId: uuid('appointment_id').references(() => agendaAppointments.id, { onDelete: 'set null' }),
+  serviceId: uuid('service_id').references(() => agendaServices.id, { onDelete: 'set null' }),
+  title: varchar('title', { length: 200 }).notNull(),
+  body: text('body').notNull(), // copia del texto al momento de pedir la firma
+  status: varchar('status', { length: 20 }).notNull().default('pending'), // 'pending' | 'signed' | 'revoked'
+  token: varchar('token', { length: 64 }).notNull(),
+  signerName: varchar('signer_name', { length: 160 }),
+  signerRut: varchar('signer_rut', { length: 20 }),
+  signedAt: timestamp('signed_at'),
+  ipAddress: varchar('ip_address', { length: 60 }),
+  userAgent: varchar('user_agent', { length: 500 }),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+}, (table) => ({
+  tokenIdx: uniqueIndex('agenda_consent_signatures_token_idx').on(table.token),
+  clientIdx: index('agenda_consent_signatures_client_idx').on(table.professionalId, table.clientId),
 }));
 
 // SimpleAgenda — log of notifications sent (email, whatsapp, push)

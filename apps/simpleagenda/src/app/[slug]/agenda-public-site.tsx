@@ -131,6 +131,7 @@ export type AgendaPublicProfile = AgendaOperatorSiteProfile & {
             placeholder?: string;
             options?: string[];
         }>;
+        consentText?: string | null;
     }>;
 };
 

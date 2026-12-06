@@ -31,6 +31,7 @@ import {
     buildWhatsAppClickUrl,
     formatAppointmentWhenLabel,
 } from '@/lib/whatsapp-click';
+import { meetingProviderLabel } from '@/lib/meeting-url';
 
 type PreconsultField = { id: string; label: string; type: 'text' | 'textarea' | 'select' | 'checkbox' | 'number'; required: boolean; placeholder?: string; options?: string[] };
 
@@ -44,6 +45,8 @@ type Service = {
     isOnline: boolean;
     isPresential: boolean;
     preconsultFields?: PreconsultField[];
+    /** Consentimiento informado que se firma al reservar (null = no se pide). */
+    consentText?: string | null;
 };
 
 export type BookingFlowHandle = {
@@ -81,7 +84,7 @@ type PublicProfile = {
     };
 };
 
-type Step = 'idle' | 'date' | 'info' | 'preconsult' | 'encuadre' | 'payment' | 'confirmed';
+type Step = 'idle' | 'date' | 'info' | 'preconsult' | 'consent' | 'encuadre' | 'payment' | 'confirmed';
 type BookingPaymentMethod = 'mp' | 'link' | 'transfer' | 'manual';
 type BookingResult = {
     id: string;
@@ -268,6 +271,12 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
     // Encuadre
     const [policyAgreed, setPolicyAgreed] = useState(false);
 
+    // Consentimiento informado del servicio
+    const [consentAccepted, setConsentAccepted] = useState(false);
+    const [consentSignerName, setConsentSignerName] = useState('');
+    const [consentSignerRut, setConsentSignerRut] = useState('');
+    const [consentError, setConsentError] = useState('');
+
     // Recurrence
     const [isRecurring, setIsRecurring] = useState(false);
     const [recurrenceFrequency, setRecurrenceFrequency] = useState<RecurrenceFrequency>('biweekly');
@@ -452,6 +461,10 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
         setUsingSavedPatient(Boolean(savedPatient));
         setClientNotes('');
         setPolicyAgreed(false);
+        setConsentAccepted(false);
+        setConsentSignerName('');
+        setConsentSignerRut('');
+        setConsentError('');
         setIsRecurring(false);
         setRecurrenceFrequency('biweekly');
         setRecurrenceCount(4);
@@ -504,6 +517,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
             case 'date': return 'Elige día y hora';
             case 'info': return 'Tus datos';
             case 'preconsult': return 'Antes de tu cita';
+            case 'consent': return 'Consentimiento informado';
             case 'encuadre': return 'Condiciones de atención';
             case 'payment': return 'Pago anticipado';
             case 'confirmed': return resultTitle;
@@ -573,14 +587,27 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
 
     // Pasos del flujo según el servicio, para mostrar "Paso n de N".
     const hasPreconsultStep = (selectedService?.preconsultFields?.length ?? 0) > 0;
+    const serviceConsentText = selectedService?.consentText?.trim() || '';
     const flowSteps: Step[] = [
         'date',
         'info',
         ...(hasPreconsultStep ? ['preconsult' as const] : []),
+        ...(serviceConsentText ? ['consent' as const] : []),
         ...(bookingTermsText ? ['encuadre' as const] : []),
         ...(needsAdvancePaymentStep ? ['payment' as const] : []),
     ];
     const flowStepIndex = flowSteps.indexOf(step);
+
+    /** Pasa al paso siguiente del flujo o, si no quedan, confirma la reserva. */
+    const advanceFrom = (current: Step) => {
+        const next = flowSteps[flowSteps.indexOf(current) + 1];
+        if (next) setStep(next);
+        else void handleSubmit();
+    };
+    const backFrom = (current: Step) => {
+        const previous = flowSteps[flowSteps.indexOf(current) - 1];
+        setStep(previous && previous !== 'date' ? previous : 'info');
+    };
 
     const toDateStr = (y: number, m: number, d: number) =>
         `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
@@ -641,16 +668,10 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
             setInfoError('Ingresa al menos un correo o teléfono de contacto. Si dejas un correo, te enviaremos el estado de tu cita.');
             return;
         }
-        const hasPreconsult = (selectedService?.preconsultFields?.length ?? 0) > 0;
-        if (hasPreconsult) {
-            setStep('preconsult');
-        } else if (bookingTermsText) {
-            setStep('encuadre');
-        } else if (needsAdvancePaymentStep) {
-            setStep('payment');
-        } else {
-            void handleSubmit();
+        if (serviceConsentText && !consentSignerName.trim()) {
+            setConsentSignerName(`${clientName.trim()} ${clientLastName.trim()}`.trim());
         }
+        advanceFrom('info');
     };
 
     const handlePreconsultNext = () => {
@@ -670,22 +691,30 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
             }
         }
         setPreconsultError('');
-        if (bookingTermsText) {
-            setStep('encuadre');
-        } else if (needsAdvancePaymentStep) {
-            setStep('payment');
-        } else {
-            void handleSubmit();
+        advanceFrom('preconsult');
+    };
+
+    const handleConsentNext = () => {
+        if (!consentAccepted) {
+            setConsentError('Marca que leíste y aceptas el consentimiento.');
+            return;
         }
+        if (consentSignerName.trim().length < 3) {
+            setConsentError('Escribe tu nombre completo para firmar.');
+            return;
+        }
+        const rut = consentSignerRut.trim();
+        if (rut && !/^[0-9.]{6,12}-?[0-9kK]$/.test(rut.replace(/\s/g, ''))) {
+            setConsentError('Revisa el RUT (por ejemplo, 12.345.678-9) o déjalo en blanco.');
+            return;
+        }
+        setConsentError('');
+        advanceFrom('consent');
     };
 
     const handleEncuadreNext = () => {
         if (!policyAgreed) return;
-        if (needsAdvancePaymentStep) {
-            setStep('payment');
-        } else {
-            void handleSubmit();
-        }
+        advanceFrom('encuadre');
     };
 
     const handleSubmit = async (method?: BookingPaymentMethod) => {
@@ -715,6 +744,9 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                 clientNotes: clientNotes.trim() || undefined,
                 startsAt: selectedSlot.startsAt,
                 policyAgreed: !!bookingTermsText && policyAgreed,
+                consent: serviceConsentText
+                    ? { accepted: consentAccepted, signerName: consentSignerName.trim(), signerRut: consentSignerRut.trim() || undefined }
+                    : undefined,
                 recurrenceFrequency: isRecurring ? recurrenceFrequency : undefined,
                 recurrenceCount: isRecurring ? recurrenceCount : undefined,
                 preconsultResponses: selectedService.preconsultFields?.length ? preconsultValues : undefined,
@@ -857,7 +889,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                             disabled={submitting}
                             className="w-full py-3 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-50 booking-btn-primary"
                         >
-                            {submitting ? 'Registrando…' : needsAdvancePaymentStep || bookingTermsText || selectedService?.preconsultFields?.length ? 'Continuar' : 'Confirmar cita'}
+                            {submitting ? 'Registrando…' : needsAdvancePaymentStep || bookingTermsText || serviceConsentText || selectedService?.preconsultFields?.length ? 'Continuar' : 'Confirmar cita'}
                         </button>
                     </div>
                 ) : undefined}
@@ -1377,6 +1409,80 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                             </div>
                         )}
 
+                        {/* Step: Consentimiento informado */}
+                        {step === 'consent' && serviceConsentText && (
+                            <div>
+                                <p className="text-xs mb-3 booking-muted">
+                                    Para esta atención necesitamos tu consentimiento. Léelo y fírmalo con tu nombre.
+                                </p>
+                                <div className="max-h-64 overflow-y-auto whitespace-pre-wrap rounded-xl border p-4 mb-4 text-sm leading-relaxed booking-encuadre-box" tabIndex={0} aria-label="Texto del consentimiento informado">
+                                    {serviceConsentText}
+                                </div>
+                                <button
+                                    type="button"
+                                    role="checkbox"
+                                    aria-checked={consentAccepted}
+                                    onClick={() => { setConsentAccepted((v) => !v); setConsentError(''); }}
+                                    className="flex items-start gap-3 cursor-pointer mb-4 text-left w-full"
+                                >
+                                    <span
+                                        aria-hidden="true"
+                                        className={`mt-0.5 w-5 h-5 rounded border-2 flex items-center justify-center shrink-0 transition-colors booking-checkbox ${consentAccepted ? 'booking-checkbox--checked' : ''}`}
+                                    >
+                                        {consentAccepted && <IconCheck size={12} color="var(--accent-contrast)" />}
+                                    </span>
+                                    <span className="text-sm booking-fg">
+                                        Leí el consentimiento informado y acepto recibir la atención.
+                                    </span>
+                                </button>
+                                <div className="grid grid-cols-1 gap-3 mb-4 sm:grid-cols-[1fr_10rem]">
+                                    <div>
+                                        <label htmlFor="agenda-booking-consent-name" className="text-xs font-medium block mb-1.5 booking-muted">Firma: tu nombre completo *</label>
+                                        <input
+                                            id="agenda-booking-consent-name"
+                                            type="text"
+                                            autoComplete="name"
+                                            value={consentSignerName}
+                                            onChange={(e) => { setConsentSignerName(e.target.value); setConsentError(''); }}
+                                            className="booking-input"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label htmlFor="agenda-booking-consent-rut" className="text-xs font-medium block mb-1.5 booking-muted">RUT (opcional)</label>
+                                        <input
+                                            id="agenda-booking-consent-rut"
+                                            type="text"
+                                            inputMode="text"
+                                            value={consentSignerRut}
+                                            onChange={(e) => { setConsentSignerRut(e.target.value); setConsentError(''); }}
+                                            placeholder="12.345.678-9"
+                                            className="booking-input"
+                                        />
+                                    </div>
+                                </div>
+                                {consentError && <p className="mb-3 text-xs booking-error">{consentError}</p>}
+                                <div className="flex gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={() => backFrom('consent')}
+                                        className="px-4 py-3 rounded-xl border text-sm transition-colors hover:bg-(--bg-subtle) booking-btn-secondary"
+                                    >
+                                        Atrás
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={handleConsentNext}
+                                        disabled={submitting}
+                                        className="flex-1 py-3 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-50 booking-btn-primary"
+                                    >
+                                        {submitting
+                                            ? <IconLoader2 size={16} className="animate-spin inline" />
+                                            : flowSteps[flowSteps.indexOf('consent') + 1] ? 'Firmar y continuar' : 'Firmar y confirmar cita'}
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+
                         {/* Step: Encuadre */}
                         {step === 'encuadre' && (
                             <div>
@@ -1406,7 +1512,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                 <div className="flex gap-2">
                                     <button
                                         type="button"
-                                        onClick={() => setStep((selectedService?.preconsultFields?.length ?? 0) > 0 ? 'preconsult' : 'info')}
+                                        onClick={() => backFrom('encuadre')}
                                         className="px-4 py-3 rounded-xl border text-sm transition-colors hover:bg-(--bg-subtle) booking-btn-secondary"
                                     >
                                         Atrás
@@ -1546,7 +1652,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                 <button
                                     type="button"
                                     disabled={submitting}
-                                    onClick={() => setStep(bookingTermsText ? 'encuadre' : (selectedService?.preconsultFields?.length ?? 0) > 0 ? 'preconsult' : 'info')}
+                                    onClick={() => backFrom('payment')}
                                     className="w-full py-2.5 rounded-xl border text-sm transition-colors hover:bg-(--bg-subtle) booking-btn-secondary"
                                 >
                                     Atrás
@@ -1614,7 +1720,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                         <div className="flex items-center gap-2 mb-1.5">
                                             <IconVideo size={14} className="booking-video-label" />
                                             <span className="text-xs font-semibold uppercase tracking-wide booking-video-label">
-                                                Google Meet
+                                                {meetingProviderLabel(confirmedAppt.meetingUrl)}
                                             </span>
                                         </div>
                                         <a
@@ -1623,7 +1729,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                             rel="noreferrer"
                                             className="booking-btn-primary flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold"
                                         >
-                                            <IconVideo size={16} aria-hidden /> Unirse a Google Meet
+                                            <IconVideo size={16} aria-hidden /> {meetingProviderLabel(confirmedAppt.meetingUrl) === 'Videollamada' ? 'Unirse a la videollamada' : `Unirse a ${meetingProviderLabel(confirmedAppt.meetingUrl)}`}
                                         </a>
                                         <p className="text-[11px] mt-1.5 booking-muted">
                                             El enlace sirve el día de la cita. También te lo enviamos por correo.

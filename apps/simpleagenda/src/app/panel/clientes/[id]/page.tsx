@@ -28,6 +28,7 @@ import {
     IconEdit,
     IconAlertTriangle,
     IconHistory,
+    IconCertificate,
 } from '@tabler/icons-react';
 import {
     fetchAgendaClient,
@@ -60,6 +61,8 @@ import {
 } from '@/lib/agenda-api';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 import { AgendaScrollModal } from '@/components/panel/agenda-scroll-modal';
+import { ClientConsentsPanel } from '@/components/panel/clients/client-consents-panel';
+import { ClientAccessLog } from '@/components/panel/clients/client-access-log';
 import { usePanelFormatters } from '@simple/auth';
 
 const STATUS_LABELS: Record<string, string> = {
@@ -752,6 +755,14 @@ export default function ClienteFichaPage() {
                 </div>
             )}
 
+            {activeTab === 'notes' && (
+                <ClientConsentsPanel
+                    clientId={client.id}
+                    clientFirstName={client.firstName}
+                    clientPhone={client.whatsapp || client.phone}
+                />
+            )}
+
             {/* Tab: Archivos */}
             {activeTab === 'notes' && (
             <div className="mt-4 rounded-2xl border p-5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
@@ -911,6 +922,19 @@ export default function ClienteFichaPage() {
                                             </span>
                                         </div>
                                     </div>
+                                    {appt.status !== 'cancelled' && new Date(appt.startsAt).getTime() <= Date.now() && (
+                                        <a
+                                            href={`/certificado/${encodeURIComponent(appt.id)}`}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            title="Certificado de atención"
+                                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors hover:bg-(--bg-subtle) shrink-0"
+                                            style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
+                                        >
+                                            <IconCertificate size={12} />
+                                            <span className="hidden sm:inline">Certificado</span>
+                                        </a>
+                                    )}
                                     {hasNotes && (
                                         <button
                                             onClick={() => toggleApptNotes(appt.id)}
@@ -1036,6 +1060,8 @@ export default function ClienteFichaPage() {
                             <IconEdit size={12} /> Editar datos
                         </button>
                     </div>
+
+                    <ClientAccessLog clientId={client.id} />
                 </>
             )}
 

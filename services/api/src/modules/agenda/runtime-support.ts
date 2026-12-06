@@ -11,7 +11,7 @@ export const AGENDA_RESERVED_SLUGS = new Set([
     'app', 'dashboard', 'agenda', 'citas', 'reservas', 'booking',
     'www', 'mail', 'email', 'ftp', 'cdn', 'static', 'assets',
     // Rutas propias de la app pública de SimpleAgenda.
-    'mi-cita', 'cancelar', 'nps', 'comprobante', 'profesionales', 'privacidad', 'terminos',
+    'mi-cita', 'cancelar', 'nps', 'comprobante', 'consentimiento', 'certificado', 'profesionales', 'privacidad', 'terminos',
 ]);
 
 export function isValidAgendaSlug(slug: string): { ok: true } | { ok: false; error: string } {

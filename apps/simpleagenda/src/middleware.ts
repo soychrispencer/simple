@@ -30,6 +30,8 @@ function isBypassPath(pathname: string): boolean {
         || pathname.startsWith('/cancelar')
         || pathname.startsWith('/mi-cita')
         || pathname.startsWith('/nps')
+        || pathname.startsWith('/consentimiento')
+        || pathname.startsWith('/certificado')
         || pathname === '/favicon.ico'
         || pathname === '/icon'
         || pathname === '/apple-icon'

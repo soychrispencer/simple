@@ -153,6 +153,10 @@ export type AgendaProfile = {
     googleCalendarId: string | null;
     googleCalendarConnected?: boolean;
     mpConnected?: boolean;
+    /** Sala fija de videollamada para citas online sin Google Meet. */
+    defaultMeetingUrl?: string | null;
+    /** Plantillas propias de notas de sesión. */
+    noteTemplates?: AgendaNoteTemplate[];
     paymentLinkUrl: string | null;
     bankTransferData: BankTransferData | null;
     websiteUrl: string | null;
@@ -340,7 +344,11 @@ export type AgendaService = {
     sessionStatus?: AgendaGroupSessionStatus | null;
     attendeeCount?: number;
     preconsultFields?: PreconsultField[];
+    /** Texto del consentimiento informado que se firma al reservar (null = no se pide). */
+    consentText?: string | null;
 };
+
+export type AgendaNoteTemplate = { id: string; name: string; body: string };
 
 export type PreconsultResponse = { label: string; value: string };
 
@@ -1086,6 +1094,119 @@ export async function markNotificationsSeen(): Promise<void> {
     await apiFetch('/api/agenda/notifications/seen', { method: 'POST' });
 }
 
+// ── Consentimiento informado ──────────────────────────────────────────────────
+
+export type AgendaConsentStatus = 'pending' | 'signed' | 'revoked';
+
+export type AgendaConsent = {
+    id: string;
+    title: string;
+    body: string;
+    status: AgendaConsentStatus;
+    serviceId: string | null;
+    appointmentId: string | null;
+    signerName: string | null;
+    signerRut: string | null;
+    signedAt: string | null;
+    createdAt: string;
+    /** Solo mientras falta la firma: arma el enlace /consentimiento/{token}. */
+    token: string | null;
+};
+
+export async function fetchClientConsents(clientId: string): Promise<AgendaConsent[]> {
+    const data = await apiFetch<{ ok: boolean; consents?: AgendaConsent[] }>(`/api/agenda/clients/${clientId}/consents`);
+    return data.consents ?? [];
+}
+
+export async function requestClientConsent(
+    clientId: string,
+    body: { serviceId: string; appointmentId?: string } | { title: string; body: string; appointmentId?: string },
+): Promise<{ ok: boolean; consent?: AgendaConsent; error?: string }> {
+    return agendaMutation(`/api/agenda/clients/${clientId}/consents`, { method: 'POST', body: JSON.stringify(body) });
+}
+
+export async function deleteClientConsent(consentId: string): Promise<{ ok: boolean; deleted?: boolean; consent?: AgendaConsent; error?: string }> {
+    return agendaMutation(`/api/agenda/consents/${consentId}`, { method: 'DELETE' });
+}
+
+export function consentSignUrl(token: string): string {
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://simpleagenda.app';
+    return `${origin}/consentimiento/${token}`;
+}
+
+export type PublicConsent = {
+    title: string;
+    body: string;
+    status: AgendaConsentStatus;
+    signerName: string | null;
+    signedAt: string | null;
+    suggestedName: string;
+    professional: { displayName: string; profession: string | null; avatarUrl: string | null; slug: string } | null;
+};
+
+export async function fetchPublicConsent(token: string): Promise<{ ok: boolean; consent?: PublicConsent; error?: string }> {
+    return publicFetchJson(`${API_BASE}/api/public/agenda/consent/${encodeURIComponent(token)}`);
+}
+
+export async function signPublicConsent(token: string, body: { accepted: boolean; signerName: string; signerRut?: string }): Promise<{ ok: boolean; consent?: PublicConsent; error?: string }> {
+    return publicFetchJson(`${API_BASE}/api/public/agenda/consent/${encodeURIComponent(token)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+    });
+}
+
+// ── Registro de accesos a la ficha ────────────────────────────────────────────
+
+export type AgendaClientAccessAction = 'view' | 'note_update' | 'certificate' | 'consent_request' | 'consent_signed' | 'consent_revoked' | 'export' | string;
+
+export type AgendaClientAccessEvent = {
+    id: string;
+    action: AgendaClientAccessAction;
+    metadata: Record<string, unknown>;
+    createdAt: string;
+    isMe: boolean;
+    userName: string | null;
+    userEmail: string | null;
+};
+
+export async function fetchClientAccessLog(clientId: string): Promise<AgendaClientAccessEvent[]> {
+    const data = await apiFetch<{ ok: boolean; events?: AgendaClientAccessEvent[] }>(`/api/agenda/clients/${clientId}/access-log`);
+    return data.events ?? [];
+}
+
+// ── Certificado de atención ───────────────────────────────────────────────────
+
+export type AgendaCertificate = {
+    appointmentId: string;
+    status: string;
+    startsAt: string;
+    endsAt: string;
+    durationMinutes: number;
+    modality: string;
+    location: string | null;
+    serviceName: string | null;
+    clientId: string | null;
+    clientName: string;
+    clientRut: string | null;
+    professional: {
+        displayName: string;
+        profession: string | null;
+        registryNumber: string | null;
+        address: string | null;
+        city: string | null;
+        publicEmail: string | null;
+        publicPhone: string | null;
+        avatarUrl: string | null;
+        timezone: string;
+    };
+};
+
+export async function fetchAppointmentCertificate(appointmentId: string): Promise<AgendaCertificate> {
+    const data = await apiFetch<{ ok: boolean; certificate: AgendaCertificate }>(`/api/agenda/appointments/${appointmentId}/certificate`);
+    return data.certificate;
+}
+
 // ── Public booking ────────────────────────────────────────────────────────────
 
 export async function bookAppointment(slug: string, body: {
@@ -1099,6 +1220,7 @@ export async function bookAppointment(slug: string, body: {
     modality?: string;
     locationId?: string;
     policyAgreed?: boolean;
+    consent?: { accepted: boolean; signerName: string; signerRut?: string };
     recurrenceFrequency?: RecurrenceFrequency;
     recurrenceCount?: number;
     preconsultResponses?: Record<string, string | boolean>;

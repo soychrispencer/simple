@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { IconCheck, IconClock, IconMapPin, IconVideo } from '@tabler/icons-react';
+import Link from 'next/link';
+import { IconBrandGoogle, IconCheck, IconClock, IconMapPin, IconVideo } from '@tabler/icons-react';
 import {
     AGENDA_LOCATIONS_CHANGED_EVENT,
     inferTimezoneFromStructuredLocation,
@@ -102,6 +103,12 @@ export function AgendaAttendanceContent() {
         normalizeStructuredLocation({ countryCode: 'CL' }),
     );
     const [businessLocations, setBusinessLocations] = useState<AgendaLocation[]>([]);
+    const [googleConnected, setGoogleConnected] = useState(false);
+    const [meetingUrl, setMeetingUrl] = useState('');
+    const [savedMeetingUrl, setSavedMeetingUrl] = useState('');
+    const [meetingSaving, setMeetingSaving] = useState(false);
+    const [meetingSaved, setMeetingSaved] = useState(false);
+    const [meetingError, setMeetingError] = useState('');
 
     useEffect(() => {
         let active = true;
@@ -115,6 +122,9 @@ export function AgendaAttendanceContent() {
             setServesOnline(profile.servesOnline ?? true);
             setServesPresential(profile.servesPresential ?? false);
             setTimezone(profile.timezone ?? 'America/Santiago');
+            setGoogleConnected(Boolean(profile.googleCalendarConnected));
+            setMeetingUrl(profile.defaultMeetingUrl ?? '');
+            setSavedMeetingUrl(profile.defaultMeetingUrl ?? '');
             let location = agendaBusinessLocationFromProfile(profile);
             const defaultLocation = locations.find((item) => item.isDefault) ?? null;
             if (defaultLocation) {
@@ -197,6 +207,33 @@ export function AgendaAttendanceContent() {
         }
     };
 
+    const handleSaveMeeting = async () => {
+        if (meetingSaving) return;
+        setMeetingSaved(false);
+        setMeetingError('');
+        const value = meetingUrl.trim();
+        if (value && !/^https:\/\/\S+$/i.test(value)) {
+            setMeetingError('El enlace debe empezar con https:// (por ejemplo, https://zoom.us/j/…).');
+            return;
+        }
+        setMeetingSaving(true);
+        try {
+            const result = await saveAgendaProfile({ defaultMeetingUrl: value || null });
+            if (!result.ok) {
+                setMeetingError(result.error ?? 'No pudimos guardar la sala.');
+                return;
+            }
+            const stored = result.profile?.defaultMeetingUrl ?? (value || '');
+            setMeetingUrl(stored);
+            setSavedMeetingUrl(stored);
+            setMeetingSaved(true);
+        } catch (err) {
+            setMeetingError(err instanceof Error ? err.message : 'No pudimos guardar la sala.');
+        } finally {
+            setMeetingSaving(false);
+        }
+    };
+
     if (loading) {
         return <p role="status" className="text-sm text-fg-muted">Cargando…</p>;
     }
@@ -262,6 +299,78 @@ export function AgendaAttendanceContent() {
                     savedMessage="Modalidad y ubicación guardadas."
                 />
             </PanelCard>
+
+            {servesOnline && (
+                <PanelCard size="lg" className="space-y-5">
+                    <div id="videollamada" className="scroll-mt-24">
+                        <PanelBlockHeader
+                            title="Videollamada"
+                            description={`El enlace se agrega solo a cada cita online y le llega a tus ${vocab.clients} en la confirmación y los recordatorios.`}
+                            className="mb-0"
+                        />
+                    </div>
+                    <div
+                        className="flex flex-wrap items-center gap-3 rounded-2xl border px-4 py-3"
+                        style={{ borderColor: googleConnected ? 'var(--accent)' : 'var(--border)', background: googleConnected ? 'color-mix(in oklab, var(--accent-subtle) 40%, transparent)' : 'var(--bg-subtle)' }}
+                    >
+                        <span
+                            className="flex size-9 shrink-0 items-center justify-center rounded-xl"
+                            style={{ background: googleConnected ? 'var(--accent-subtle)' : 'var(--surface)', color: googleConnected ? 'var(--accent-ink)' : 'var(--fg-muted)' }}
+                        >
+                            <IconBrandGoogle size={18} aria-hidden />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                            <p className="text-sm font-semibold text-fg">
+                                {googleConnected ? 'Google Meet automático: activo' : 'Google Meet automático'}
+                            </p>
+                            <p className="text-xs text-fg-muted">
+                                {googleConnected
+                                    ? 'Cada cita online crea su propia sala de Meet en tu Google Calendar.'
+                                    : 'Conecta Google Calendar y cada cita online tendrá su propia sala de Meet.'}
+                            </p>
+                        </div>
+                        {!googleConnected && (
+                            <Link
+                                href="/panel/configuracion/integraciones"
+                                className="inline-flex min-h-9 items-center rounded-xl border px-3 text-xs font-semibold text-fg transition-colors hover:bg-(--surface)"
+                                style={{ borderColor: 'var(--border)' }}
+                            >
+                                Conectar Google
+                            </Link>
+                        )}
+                    </div>
+                    <div className="space-y-1.5">
+                        <label htmlFor="agenda-default-meeting-url" className="text-sm font-semibold text-fg">
+                            {googleConnected ? 'Sala fija de respaldo (opcional)' : 'Sala fija (opcional)'}
+                        </label>
+                        <p className="text-xs text-fg-muted">
+                            {googleConnected
+                                ? 'Se usa solo si Google no logra crear la sala de una cita.'
+                                : 'Tu enlace de Zoom, Meet, Teams o Jitsi. Se agrega a todas tus citas online.'}
+                        </p>
+                        <input
+                            id="agenda-default-meeting-url"
+                            type="url"
+                            inputMode="url"
+                            value={meetingUrl}
+                            onChange={(event) => { setMeetingUrl(event.target.value); setMeetingSaved(false); setMeetingError(''); }}
+                            placeholder="https://zoom.us/j/123456789"
+                            maxLength={500}
+                            disabled={meetingSaving}
+                            className="field-input"
+                        />
+                    </div>
+                    <PanelSectionSaveFooter
+                        saving={meetingSaving}
+                        saved={meetingSaved}
+                        saveError={meetingError || null}
+                        onSave={() => void handleSaveMeeting()}
+                        disabled={meetingUrl.trim() === savedMeetingUrl.trim()}
+                        saveLabel="Guardar sala"
+                        savedMessage={meetingUrl.trim() ? 'Sala guardada. Se usará en tus próximas citas online.' : 'Sala quitada.'}
+                    />
+                </PanelCard>
+            )}
 
             <PanelCard size="lg" className="space-y-4">
                 <div id="ubicaciones" className="scroll-mt-24">

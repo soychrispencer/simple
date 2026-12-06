@@ -28,7 +28,7 @@ import {
 } from './custom-domain.js';
 import { buildAgendaOAuthState, verifyAgendaOAuthState } from './oauth-state.js';
 import { resolveAgendaProfessionalTimezone } from '../../lib/sync-user-timezone.js';
-import { agendaWaitlistEntries } from '../../db/schema.js';
+import { agendaAuditEvents, agendaConsentSignatures, agendaWaitlistEntries } from '../../db/schema.js';
 import { generateAgendaLandingPageContent } from './generate-landing-page.js';
 import { recurringBookingStart } from './recurrence.js';
 import {
@@ -62,6 +62,8 @@ import {
     parseDateTimeInTimezone,
     AGENDA_PRICING,
     addChileVat,
+    formatRut,
+    validateRut,
     normalizeAgendaSiteExtras,
     type OperatorSiteLandingBrief,
     type OperatorSiteLandingConfig,
@@ -190,7 +192,7 @@ const AGENDA_PROFILE_FIELDS = [
     'websiteUrl', 'instagramUrl', 'facebookUrl', 'linkedinUrl', 'tiktokUrl', 'youtubeUrl', 'twitterUrl',
     'operatorSiteLayout', 'operatorSiteColorMode', 'operatorSiteAccentColor',
     'customDomain', 'customDomainStatus', 'customDomainVerifiedAt',
-    'notificationsLastSeenAt', 'createdAt', 'updatedAt',
+    'notificationsLastSeenAt', 'defaultMeetingUrl', 'noteTemplates', 'createdAt', 'updatedAt',
 ] as const;
 
 function serializeAgendaProfile(profile: Record<string, unknown>) {
@@ -201,6 +203,77 @@ function serializeAgendaProfile(profile: Record<string, unknown>) {
         mpConnected: Boolean(profile.mpAccessToken),
         googleCalendarConnected: Boolean(profile.googleCalendarId && profile.googleAccessToken),
     };
+}
+
+const NOTE_TEMPLATE_LIMITS = { count: 20, name: 60, body: 4000 } as const;
+const CONSENT_TEXT_MAX = 20_000;
+
+/** Plantillas propias de notas de sesión: [{ id, name, body }], sin vacías ni repetidas. */
+function normalizeNoteTemplates(raw: unknown, randomUUID: () => string): Array<{ id: string; name: string; body: string }> {
+    if (!Array.isArray(raw)) return [];
+    const out: Array<{ id: string; name: string; body: string }> = [];
+    const seen = new Set<string>();
+    for (const item of raw) {
+        if (!item || typeof item !== 'object') continue;
+        const rec = item as Record<string, unknown>;
+        const name = typeof rec.name === 'string' ? rec.name.trim().slice(0, NOTE_TEMPLATE_LIMITS.name) : '';
+        const body = typeof rec.body === 'string' ? rec.body.replace(/\r\n/g, '\n').trim().slice(0, NOTE_TEMPLATE_LIMITS.body) : '';
+        if (!name || !body) continue;
+        const id = typeof rec.id === 'string' && /^[a-zA-Z0-9-]{6,40}$/.test(rec.id) && !seen.has(rec.id) ? rec.id : randomUUID();
+        seen.add(id);
+        out.push({ id, name, body });
+        if (out.length >= NOTE_TEMPLATE_LIMITS.count) break;
+    }
+    return out;
+}
+
+/** Sala fija de videollamada: solo https, sin espacios. Vacío = sin sala. */
+function normalizeMeetingUrl(raw: unknown): { ok: true; value: string | null } | { ok: false } {
+    if (raw === null || raw === undefined) return { ok: true, value: null };
+    if (typeof raw !== 'string') return { ok: false };
+    const value = raw.trim();
+    if (!value) return { ok: true, value: null };
+    if (value.length > 500 || /\s/.test(value)) return { ok: false };
+    try {
+        const url = new URL(value);
+        if (url.protocol !== 'https:') return { ok: false };
+        return { ok: true, value: url.toString() };
+    } catch {
+        return { ok: false };
+    }
+}
+
+/** Texto del consentimiento informado de un servicio (null = no se pide). */
+function normalizeConsentText(raw: unknown): string | null {
+    if (typeof raw !== 'string') return null;
+    const value = raw.replace(/\r\n/g, '\n').trim().slice(0, CONSENT_TEXT_MAX);
+    return value || null;
+}
+
+/** RUT opcional del firmante: vacío = null; inválido = error. */
+function parseSignerRut(raw: unknown): { ok: true; value: string | null } | { ok: false } {
+    if (raw === null || raw === undefined) return { ok: true, value: null };
+    if (typeof raw !== 'string') return { ok: false };
+    if (!raw.trim()) return { ok: true, value: null };
+    const value = formatRut(raw).toUpperCase();
+    return validateRut(value) ? { ok: true, value } : { ok: false };
+}
+
+/** Firma del consentimiento: aceptar + nombre completo (y RUT opcional). */
+function parseConsentSignature(raw: unknown): { ok: true; signerName: string; signerRut: string | null } | { ok: false; error: string } {
+    const rec = raw && typeof raw === 'object' ? raw as Record<string, unknown> : {};
+    if (rec.accepted !== true) return { ok: false, error: 'Debes leer y aceptar el consentimiento informado.' };
+    const signerName = typeof rec.signerName === 'string' ? rec.signerName.trim().replace(/\s+/g, ' ').slice(0, 160) : '';
+    if (signerName.length < 3) return { ok: false, error: 'Escribe tu nombre completo para firmar el consentimiento.' };
+    const rut = parseSignerRut(rec.signerRut);
+    if (!rut.ok) return { ok: false, error: 'El RUT no es válido.' };
+    return { ok: true, signerName, signerRut: rut.value };
+}
+
+function requestIp(c: Context): string | null {
+    const xff = c.req.header('x-forwarded-for');
+    if (xff) return xff.split(',')[0]!.trim().slice(0, 60) || null;
+    return c.req.header('x-real-ip')?.trim().slice(0, 60) || null;
 }
 
 function normalizePreconsultFields(raw: unknown, randomUUID: () => string): PreconsultField[] {
@@ -2003,6 +2076,14 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             }
             patch.operatorSiteAccentColor = normalizeOperatorSiteAccentHex(accent) ?? accent;
         }
+        if ('defaultMeetingUrl' in body) {
+            const meeting = normalizeMeetingUrl(body.defaultMeetingUrl);
+            if (!meeting.ok) return c.json({ ok: false, error: 'El enlace de la sala debe empezar con https:// (por ejemplo, tu sala de Zoom o Meet).' }, 400);
+            patch.defaultMeetingUrl = meeting.value;
+        }
+        if ('noteTemplates' in body) {
+            patch.noteTemplates = normalizeNoteTemplates(body.noteTemplates, randomUUID);
+        }
         const operatingExtras = agendaOperatingPatchFromBody(body);
         for (const [key, value] of Object.entries(operatingExtras)) {
             if (key !== 'updatedAt') patch[key] = value;
@@ -2330,6 +2411,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
                 imageUrl: typeof body.imageUrl === 'string' && body.imageUrl.trim() ? body.imageUrl.trim() : null,
                 position: typeof body.position === 'number' ? body.position : 0,
                 preconsultFields: kind === 'appointment' ? normalizePreconsultFields(body.preconsultFields, randomUUID) : [],
+                consentText: kind === 'appointment' ? normalizeConsentText(body.consentText) : null,
                 kind,
                 capacity,
                 startsAt,
@@ -2399,6 +2481,9 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             if (imageChanged) patch.imageUrl = nextImageUrl;
             if ('preconsultFields' in body && (existing.kind ?? 'appointment') === 'appointment') {
                 patch.preconsultFields = normalizePreconsultFields(body.preconsultFields, randomUUID);
+            }
+            if ('consentText' in body && (existing.kind ?? 'appointment') === 'appointment') {
+                patch.consentText = normalizeConsentText(body.consentText);
             }
             const nextOnline = 'isOnline' in patch ? patch.isOnline === true : existing.isOnline !== false;
             const nextPresential = 'isPresential' in patch ? patch.isPresential === true : existing.isPresential === true;
@@ -3008,6 +3093,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         const id = c.req.param('id') ?? '';
         const client = await db.query.agendaClients.findFirst({ where: and(eq(agendaClients.id, id), eq(agendaClients.professionalId, profile.id)) });
         if (!client) return c.json({ ok: false, error: 'Cliente no encontrado' }, 404);
+        await logClientAccess(c, profile.id, user.id, id, 'view');
         const appointments = await db.select().from(agendaAppointments).where(and(eq(agendaAppointments.clientId, id), eq(agendaAppointments.professionalId, profile.id))).orderBy(desc(agendaAppointments.startsAt));
         const apptIds = appointments.map((a: any) => a.id);
         const sessionNotes = apptIds.length > 0 ? await db.select().from(agendaSessionNotes).where(inArray(agendaSessionNotes.appointmentId, apptIds)) : [];
@@ -3315,6 +3401,257 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
     });
 
     // ── Session Notes ─────────────────────────────────────────────────────────
+    // ── Registro de accesos a la ficha ──────────────────────────────────────
+    async function logClientAccess(
+        c: Context,
+        profileId: string,
+        userId: string,
+        clientId: string,
+        action: 'view' | 'note_update' | 'certificate' | 'consent_request' | 'consent_revoked',
+        metadata: Record<string, unknown> = {},
+    ) {
+        try {
+            if (action === 'view' || action === 'certificate') {
+                // Una visita (o un certificado de la misma cita) cada 10 minutos por persona basta:
+                // recargar la página no llena el registro.
+                const appointmentId = typeof metadata.appointmentId === 'string' ? metadata.appointmentId : null;
+                const [recent] = await db.select({ id: agendaAuditEvents.id }).from(agendaAuditEvents).where(and(
+                    eq(agendaAuditEvents.professionalId, profileId),
+                    eq(agendaAuditEvents.userId, userId),
+                    eq(agendaAuditEvents.entityType, 'client'),
+                    eq(agendaAuditEvents.entityId, clientId),
+                    eq(agendaAuditEvents.action, action),
+                    gte(agendaAuditEvents.createdAt, new Date(Date.now() - 10 * 60_000)),
+                    appointmentId ? sql`${agendaAuditEvents.metadata}->>'appointmentId' = ${appointmentId}` : undefined,
+                )).limit(1);
+                if (recent) return;
+            }
+            await logAudit({ professionalId: profileId, userId, entityType: 'client', entityId: clientId, action, metadata, ctx: c });
+        } catch (error) {
+            console.error('[agenda] No se pudo registrar el acceso a la ficha:', error);
+        }
+    }
+
+    async function findOwnClient(profileId: string, clientId: string) {
+        if (!/^[0-9a-f-]{36}$/i.test(clientId)) return null;
+        return db.query.agendaClients.findFirst({ where: and(eq(agendaClients.id, clientId), eq(agendaClients.professionalId, profileId)) });
+    }
+
+    app.get('/clients/:id/access-log', requireVerifiedSession, async (c) => {
+        const user = await authUser(c);
+        if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        const profile = await getCurrentAgendaProfile(user.id);
+        if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
+        const id = c.req.param('id') ?? '';
+        if (!await findOwnClient(profile.id, id)) return c.json({ ok: false, error: 'Cliente no encontrado' }, 404);
+        const rows = await db.select({
+            id: agendaAuditEvents.id,
+            action: agendaAuditEvents.action,
+            metadata: agendaAuditEvents.metadata,
+            createdAt: agendaAuditEvents.createdAt,
+            userId: agendaAuditEvents.userId,
+            userName: users.name,
+            userEmail: users.email,
+        }).from(agendaAuditEvents)
+            .leftJoin(users, eq(users.id, agendaAuditEvents.userId))
+            .where(and(
+                eq(agendaAuditEvents.professionalId, profile.id),
+                eq(agendaAuditEvents.entityType, 'client'),
+                eq(agendaAuditEvents.entityId, id),
+            ))
+            .orderBy(desc(agendaAuditEvents.createdAt))
+            .limit(100);
+        return c.json({
+            ok: true,
+            events: rows.map((row: any) => ({
+                id: row.id,
+                action: row.action,
+                metadata: row.metadata ?? {},
+                createdAt: row.createdAt,
+                isMe: row.userId === user.id,
+                userName: row.userName ?? null,
+                userEmail: row.userEmail ?? null,
+            })),
+        });
+    });
+
+    // ── Consentimiento informado ────────────────────────────────────────────
+    function serializeConsent(row: any) {
+        return {
+            id: row.id,
+            title: row.title,
+            body: row.body,
+            status: row.status,
+            serviceId: row.serviceId ?? null,
+            appointmentId: row.appointmentId ?? null,
+            signerName: row.signerName ?? null,
+            signerRut: row.signerRut ? formatRut(row.signerRut) : null,
+            signedAt: row.signedAt ?? null,
+            createdAt: row.createdAt,
+            // El enlace solo sirve mientras falta la firma.
+            token: row.status === 'pending' ? row.token : null,
+        };
+    }
+
+    app.get('/clients/:id/consents', requireVerifiedSession, async (c) => {
+        const user = await authUser(c);
+        if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        const profile = await getCurrentAgendaProfile(user.id);
+        if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
+        const id = c.req.param('id') ?? '';
+        if (!await findOwnClient(profile.id, id)) return c.json({ ok: false, error: 'Cliente no encontrado' }, 404);
+        const rows = await db.select().from(agendaConsentSignatures).where(and(
+            eq(agendaConsentSignatures.professionalId, profile.id),
+            eq(agendaConsentSignatures.clientId, id),
+        )).orderBy(desc(agendaConsentSignatures.createdAt));
+        return c.json({ ok: true, consents: rows.map(serializeConsent) });
+    });
+
+    app.post('/clients/:id/consents', requireVerifiedSession, async (c) => {
+        const user = await authUser(c);
+        if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        const profile = await getCurrentAgendaProfile(user.id);
+        if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
+        const id = c.req.param('id') ?? '';
+        const client = await findOwnClient(profile.id, id);
+        if (!client) return c.json({ ok: false, error: 'Cliente no encontrado' }, 404);
+        const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
+        const serviceId = typeof body.serviceId === 'string' && body.serviceId ? body.serviceId : null;
+        let title = '';
+        let text: string | null = null;
+        if (serviceId) {
+            const [service] = await db.select().from(agendaServices).where(and(
+                eq(agendaServices.id, serviceId),
+                eq(agendaServices.professionalId, profile.id),
+            )).limit(1);
+            if (!service) return c.json({ ok: false, error: 'Servicio no encontrado.' }, 404);
+            text = normalizeConsentText(service.consentText);
+            if (!text) return c.json({ ok: false, error: 'Ese servicio no tiene consentimiento informado.' }, 400);
+            title = `Consentimiento informado — ${service.name}`.slice(0, 200);
+        } else {
+            title = typeof body.title === 'string' ? body.title.trim().slice(0, 200) : '';
+            text = normalizeConsentText(body.body);
+            if (!title || !text) return c.json({ ok: false, error: 'Escribe el título y el texto del consentimiento.' }, 400);
+        }
+        const appointmentId = typeof body.appointmentId === 'string' && /^[0-9a-f-]{36}$/i.test(body.appointmentId) ? body.appointmentId : null;
+        if (appointmentId) {
+            const [appointment] = await db.select({ id: agendaAppointments.id }).from(agendaAppointments).where(and(
+                eq(agendaAppointments.id, appointmentId),
+                eq(agendaAppointments.professionalId, profile.id),
+                eq(agendaAppointments.clientId, id),
+            )).limit(1);
+            if (!appointment) return c.json({ ok: false, error: 'Cita no encontrada.' }, 404);
+        }
+        const [row] = await db.insert(agendaConsentSignatures).values({
+            professionalId: profile.id,
+            clientId: id,
+            appointmentId,
+            serviceId,
+            title,
+            body: text,
+            status: 'pending',
+            token: randomBytes(24).toString('hex'),
+            createdAt: new Date(),
+        }).returning();
+        await logClientAccess(c, profile.id, user.id, id, 'consent_request', { consentId: row.id, title });
+        return c.json({ ok: true, consent: serializeConsent(row) });
+    });
+
+    app.delete('/consents/:id', requireVerifiedSession, async (c) => {
+        const user = await authUser(c);
+        if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        const profile = await getCurrentAgendaProfile(user.id);
+        if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
+        const consentId = c.req.param('id') ?? '';
+        if (!/^[0-9a-f-]{36}$/i.test(consentId)) return c.json({ ok: false, error: 'Consentimiento no encontrado.' }, 404);
+        const [row] = await db.select().from(agendaConsentSignatures).where(and(
+            eq(agendaConsentSignatures.id, consentId),
+            eq(agendaConsentSignatures.professionalId, profile.id),
+        )).limit(1);
+        if (!row) return c.json({ ok: false, error: 'Consentimiento no encontrado.' }, 404);
+        if (row.status === 'pending') {
+            // Un pedido sin firmar se puede borrar: el enlace deja de funcionar.
+            await db.delete(agendaConsentSignatures).where(eq(agendaConsentSignatures.id, row.id));
+            return c.json({ ok: true, deleted: true });
+        }
+        if (row.status === 'revoked') return c.json({ ok: true, consent: serializeConsent(row) });
+        // Uno firmado no se borra: queda como revocado para mantener el respaldo.
+        const [updated] = await db.update(agendaConsentSignatures).set({ status: 'revoked' })
+            .where(eq(agendaConsentSignatures.id, row.id)).returning();
+        if (row.clientId) await logClientAccess(c, profile.id, user.id, row.clientId, 'consent_revoked', { consentId: row.id, title: row.title });
+        return c.json({ ok: true, consent: serializeConsent(updated) });
+    });
+
+    // ── Certificado de atención ─────────────────────────────────────────────
+    app.get('/appointments/:id/certificate', requireVerifiedSession, async (c) => {
+        const user = await authUser(c);
+        if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        const profile = await getCurrentAgendaProfile(user.id);
+        if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
+        const appointmentId = c.req.param('id') ?? '';
+        if (!/^[0-9a-f-]{36}$/i.test(appointmentId)) return c.json({ ok: false, error: 'Cita no encontrada.' }, 404);
+        const [entry] = await db.select({
+            appointment: agendaAppointments,
+            serviceName: agendaServices.name,
+        }).from(agendaAppointments)
+            .leftJoin(agendaServices, eq(agendaAppointments.serviceId, agendaServices.id))
+            .where(and(eq(agendaAppointments.id, appointmentId), eq(agendaAppointments.professionalId, profile.id)))
+            .limit(1);
+        if (!entry) return c.json({ ok: false, error: 'Cita no encontrada.' }, 404);
+        const { appointment } = entry;
+        if (appointment.status === 'cancelled') return c.json({ ok: false, error: 'Una cita cancelada no tiene certificado de atención.' }, 400);
+        const client = appointment.clientId ? await findOwnClient(profile.id, appointment.clientId) : null;
+        const clientName = client
+            ? [client.firstName, client.lastName].filter(Boolean).join(' ').trim()
+            : (appointment.clientName ?? '');
+        if (appointment.clientId) {
+            await logClientAccess(c, profile.id, user.id, appointment.clientId, 'certificate', { appointmentId: appointment.id });
+        }
+        // Si la ficha no tiene RUT, se usa el que la persona escribió al firmar un consentimiento.
+        let clientRut = client?.rut ?? null;
+        if (!clientRut && appointment.clientId) {
+            const [signed] = await db.select({ signerRut: agendaConsentSignatures.signerRut })
+                .from(agendaConsentSignatures)
+                .where(and(
+                    eq(agendaConsentSignatures.professionalId, profile.id),
+                    eq(agendaConsentSignatures.clientId, appointment.clientId),
+                    eq(agendaConsentSignatures.status, 'signed'),
+                    isNotNull(agendaConsentSignatures.signerRut),
+                ))
+                .orderBy(desc(agendaConsentSignatures.signedAt))
+                .limit(1);
+            clientRut = signed?.signerRut ? formatRut(signed.signerRut) : null;
+        }
+        const extras = normalizeAgendaSiteExtras(profile.siteExtras);
+        return c.json({
+            ok: true,
+            certificate: {
+                appointmentId: appointment.id,
+                status: appointment.status,
+                startsAt: appointment.startsAt,
+                endsAt: appointment.endsAt,
+                durationMinutes: appointment.durationMinutes,
+                modality: appointment.modality,
+                location: appointment.location ?? null,
+                serviceName: entry.serviceName ?? null,
+                clientId: appointment.clientId ?? null,
+                clientName: clientName || 'Paciente',
+                clientRut,
+                professional: {
+                    displayName: profile.displayName ?? '',
+                    profession: profile.profession ?? null,
+                    registryNumber: extras.registryNumber || null,
+                    address: profile.address ?? null,
+                    city: profile.city ?? null,
+                    publicEmail: profile.publicEmail ?? null,
+                    publicPhone: profile.publicPhone ?? null,
+                    avatarUrl: profile.avatarUrl ?? null,
+                    timezone: profile.timezone ?? 'America/Santiago',
+                },
+            },
+        });
+    });
+
     app.get('/notes/:appointmentId', requireVerifiedSession, async (c) => {
         const user = await authUser(c);
         if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
@@ -3357,6 +3694,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         if (!result) return c.json({ ok: false, error: 'El espacio activo cambió. Actualiza la página e inténtalo nuevamente.' }, 409);
         if (!result.appointment || !result.note) return c.json({ ok: false, error: 'Cita no encontrada' }, 404);
         const { appointment: appt, note } = result;
+        if (appt.clientId) await logClientAccess(c, profile.id, user.id, appt.clientId, 'note_update', { appointmentId: appt.id });
         emitTimelineEvent(db, timelineEvents, {
             type: 'note.written',
             business: agendaBusiness(profile.id),
@@ -3505,6 +3843,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
                     endsAt: occEnd,
                     durationMinutes,
                     modality: currentBookingModality,
+                    meetingUrl: currentBookingModality === 'online' ? (current.defaultMeetingUrl ?? null) : null,
                     location: typeof body.location === 'string' ? body.location || null : null,
                     status: 'confirmed',
                     price: currentPack ? null : (typeof body.price === 'string' && body.price ? body.price : null),
@@ -5656,7 +5995,7 @@ export function createAgendaBookingSchedule(deps: Pick<AgendaRouterDeps, 'db' | 
 export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
     const {
         db, sql, tables, dbHelpers: { eq, and, or, asc, desc, gte, lte, lt, inArray, isNull },
-        asString, randomUUID,
+        asString, randomUUID, randomBytes,
         isFreePlan, checkClientLimit, checkAppointmentLimit,
         logAudit, logNotification, syncToGoogleCalendar, sendPushToUser,
         sendBookingConfirmationEmail,
@@ -5850,6 +6189,63 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
             hasMore: offset + limit < filtered.length,
             nextOffset: offset + limit < filtered.length ? offset + limit : null,
         });
+    });
+
+    const publicConsentLimit = rateLimit({ name: 'agenda-consent', limit: 20, windowMs: 60_000 });
+
+    async function findConsentByToken(token: string) {
+        if (!/^[0-9a-f]{48}$/.test(token)) return null;
+        const [row] = await db.select().from(agendaConsentSignatures).where(eq(agendaConsentSignatures.token, token)).limit(1);
+        return row ?? null;
+    }
+
+    async function publicConsentPayload(row: any) {
+        const profile = await db.query.agendaProfessionalProfiles.findFirst({ where: eq(agendaProfessionalProfiles.id, row.professionalId) });
+        const client = row.clientId
+            ? await db.query.agendaClients.findFirst({ where: eq(agendaClients.id, row.clientId) })
+            : null;
+        return {
+            title: row.title,
+            body: row.body,
+            status: row.status,
+            signerName: row.signerName ?? null,
+            signedAt: row.signedAt ?? null,
+            suggestedName: client ? [client.firstName, client.lastName].filter(Boolean).join(' ').trim() : '',
+            professional: profile ? {
+                displayName: profile.displayName ?? '',
+                profession: profile.profession ?? null,
+                avatarUrl: profile.avatarUrl ?? null,
+                slug: profile.slug,
+            } : null,
+        };
+    }
+
+    app.get('/consent/:token', publicConsentLimit, async (c) => {
+        const row = await findConsentByToken(c.req.param('token') ?? '');
+        if (!row || row.status === 'revoked') return c.json({ ok: false, error: 'Este enlace ya no está disponible.' }, 404);
+        return c.json({ ok: true, consent: await publicConsentPayload(row) });
+    });
+
+    app.post('/consent/:token', publicConsentLimit, async (c) => {
+        const row = await findConsentByToken(c.req.param('token') ?? '');
+        if (!row || row.status === 'revoked') return c.json({ ok: false, error: 'Este enlace ya no está disponible.' }, 404);
+        if (row.status === 'signed') return c.json({ ok: false, error: 'Este consentimiento ya fue firmado.' }, 409);
+        const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
+        const signature = parseConsentSignature(body);
+        if (!signature.ok) return c.json({ ok: false, error: signature.error }, 400);
+        const [updated] = await db.update(agendaConsentSignatures).set({
+            status: 'signed',
+            signerName: signature.signerName,
+            signerRut: signature.signerRut,
+            signedAt: new Date(),
+            ipAddress: requestIp(c),
+            userAgent: c.req.header('user-agent')?.slice(0, 500) ?? null,
+        }).where(and(eq(agendaConsentSignatures.id, row.id), eq(agendaConsentSignatures.status, 'pending'))).returning();
+        if (!updated) return c.json({ ok: false, error: 'Este consentimiento ya fue firmado.' }, 409);
+        if (updated.clientId) {
+            await logAudit({ professionalId: updated.professionalId, userId: null, entityType: 'client', entityId: updated.clientId, action: 'consent_signed', metadata: { consentId: updated.id, title: updated.title, via: 'link' }, ctx: c });
+        }
+        return c.json({ ok: true, consent: await publicConsentPayload(updated) });
     });
 
     app.get('/nps/:token', async (c) => {
@@ -6484,6 +6880,12 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
                 }
             }
 
+            const serviceConsentText = normalizeConsentText(currentService?.consentText);
+            const consentSignature = serviceConsentText ? parseConsentSignature(body.consent) : null;
+            if (consentSignature && !consentSignature.ok) {
+                return { ok: false as const, status: 400 as const, error: consentSignature.error };
+            }
+
             let appliedPromotion: any = null;
             let originalPriceForPromo: number | null = null;
             let discountAmount: number | null = null;
@@ -6634,6 +7036,7 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
                     endsAt: occurrence.endsAt,
                     durationMinutes,
                     modality: bookingModality,
+                    meetingUrl: bookingModality === 'online' ? (currentProfile.defaultMeetingUrl ?? null) : null,
                     location: resolvedLocationLabel,
                     status,
                     price,
@@ -6679,6 +7082,25 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
                 await tx.update(agendaAppointments)
                     .set({ clientId: resolvedClientId })
                     .where(inArray(agendaAppointments.id, insertedAppointments.map((item) => item.id)));
+            }
+
+            if (serviceConsentText && consentSignature?.ok && insertedAppointments[0]) {
+                await tx.insert(agendaConsentSignatures).values({
+                    professionalId: currentProfile.id,
+                    clientId: resolvedClientId,
+                    appointmentId: insertedAppointments[0].id,
+                    serviceId: currentService.id,
+                    title: `Consentimiento informado — ${currentService.name}`.slice(0, 200),
+                    body: serviceConsentText,
+                    status: 'signed',
+                    token: randomBytes(24).toString('hex'),
+                    signerName: consentSignature.signerName,
+                    signerRut: consentSignature.signerRut,
+                    signedAt: new Date(),
+                    ipAddress: requestIp(c),
+                    userAgent: c.req.header('user-agent')?.slice(0, 500) ?? null,
+                    createdAt: new Date(),
+                });
             }
 
             if (requiresPayment && Number(price) > 0 && chosenMethod && chosenMethod !== 'mp') {

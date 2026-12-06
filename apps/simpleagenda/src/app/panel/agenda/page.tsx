@@ -26,6 +26,7 @@ import {
     IconBrandWhatsapp,
     IconDots,
     IconReceipt,
+    IconCertificate,
     IconCash,
     IconBuildingBank,
     IconMessage,
@@ -71,6 +72,8 @@ import { WhatsAppClickButton } from '@/components/whatsapp-click-button';
 import { AgendaSetupTip } from '@/components/panel/agenda-setup-tip';
 import { AgendaBlockSlotModal } from '@/components/panel/agenda/agenda-block-slot-modal';
 import { AgendaWaitlistModal, waitlistEntryMatchesSlot, type FreedSlot } from '@/components/panel/agenda/agenda-waitlist-modal';
+import { NoteTemplatePicker } from '@/components/panel/agenda/note-template-picker';
+import { meetingProviderLabel } from '@/lib/meeting-url';
 import {
     buildAppointmentCancellationWaMessage,
     buildAppointmentConfirmationWaMessage,
@@ -1622,6 +1625,18 @@ export default function AgendaPage() {
                                     >
                                         <IconReceipt size={16} /> Comprobante PDF
                                     </a>
+                                    {appt.status !== 'cancelled' && (
+                                        <a
+                                            role="menuitem"
+                                            href={`/certificado/${encodeURIComponent(appt.id)}`}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className={menuItemClass}
+                                            onClick={closeMenu}
+                                        >
+                                            <IconCertificate size={16} /> Certificado de atención
+                                        </a>
+                                    )}
 
                                     {canMarkPaid && (
                                         <>
@@ -1717,7 +1732,7 @@ export default function AgendaPage() {
                                     rel="noopener noreferrer"
                                     className="agenda-panel-btn-outline inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors hover:bg-(--surface)"
                                 >
-                                    <IconVideo size={14} /> Unirse a Meet
+                                    <IconVideo size={14} /> {meetingProviderLabel(appt.meetingUrl) === 'Videollamada' ? 'Unirse' : `Unirse a ${meetingProviderLabel(appt.meetingUrl)}`}
                                 </a>
                             )}
                         </div>
@@ -1782,6 +1797,12 @@ export default function AgendaPage() {
                                 <p className="flex items-center gap-1.5 text-xs font-semibold agenda-panel-fg">
                                     <IconNotes size={13} /> Nota de sesión
                                 </p>
+                                <div className="flex items-center gap-1.5">
+                                <NoteTemplatePicker
+                                    value={noteContent}
+                                    onApply={(next) => { setNoteContent(next); setNoteSaved(false); }}
+                                    disabled={noteLoading || noteSaving}
+                                />
                                 <button
                                     onClick={() => void handleSaveNote()}
                                     disabled={noteSaving || noteLoading || noteContent === noteOriginal}
@@ -1791,6 +1812,7 @@ export default function AgendaPage() {
                                     {noteSaving ? <IconLoader2 size={11} className="animate-spin" /> : noteSaved ? <IconCheck size={11} /> : null}
                                     {noteSaved ? 'Guardado' : 'Guardar'}
                                 </button>
+                                </div>
                             </div>
                             {noteLoading ? (
                                 <div className="flex items-center gap-1.5 py-2 text-xs">
@@ -1800,7 +1822,7 @@ export default function AgendaPage() {
                                 <textarea
                                     value={noteContent}
                                     onChange={(e) => setNoteContent(e.target.value)}
-                                    rows={3}
+                                    rows={Math.min(14, Math.max(3, noteContent.split('\n').length + 1))}
                                     placeholder="Observaciones clínicas, evolución, temas tratados..."
                                     className="field-input resize-none"
                                 />
