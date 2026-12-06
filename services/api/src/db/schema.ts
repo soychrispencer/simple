@@ -1087,6 +1087,8 @@ export const agendaPayments = pgTable('agenda_payments', {
   status: varchar('status', { length: 20 }).notNull().default('pending'), // 'pending' | 'paid' | 'refunded' | 'waived'
   externalId: varchar('external_id', { length: 255 }), // MercadoPago payment ID
   paidAt: timestamp('paid_at'),
+  boletaIssuedAt: timestamp('boleta_issued_at'), // boleta de honorarios emitida en el SII
+  boletaNumber: varchar('boleta_number', { length: 30 }), // folio de la boleta (opcional)
   notes: text('notes'),
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),

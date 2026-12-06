@@ -9,7 +9,6 @@ import {
     AGENDA_ACQUISITION_SOURCE_LABELS,
     AGENDA_HEALTH_INSURANCE_LABELS,
     createAgendaClient,
-    deleteAgendaClient,
     fetchAgendaClients,
     fetchAgendaProfile,
     fetchClientTags,
@@ -20,6 +19,7 @@ import {
     type AgendaProfile,
 } from '@/lib/agenda-api';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
+import { ClientEraseDialog } from '@/components/panel/client-erase-dialog';
 import { AgendaScrollModal } from '@/components/panel/agenda-scroll-modal';
 import {
     ClientFormFields,
@@ -113,8 +113,6 @@ export default function ClientesPage() {
 
     // Delete
     const [deleteClient, setDeleteClient] = useState<AgendaClient | null>(null);
-    const [deleting, setDeleting] = useState(false);
-    const [deleteError, setDeleteError] = useState('');
 
     useEffect(() => {
         void load();
@@ -219,21 +217,6 @@ export default function ClientesPage() {
             setEditError(err instanceof Error ? err.message : 'Error al guardar.');
         } finally {
             setEditSaving(false);
-        }
-    };
-
-    const handleDelete = async () => {
-        if (!deleteClient) return;
-        setDeleting(true); setDeleteError('');
-        try {
-            const result = await deleteAgendaClient(deleteClient.id);
-            if (!result.ok) { setDeleteError(result.error ?? 'Error al eliminar.'); return; }
-            setClients((prev) => prev.filter((c) => c.id !== deleteClient.id));
-            setDeleteClient(null);
-        } catch (err) {
-            setDeleteError(err instanceof Error ? err.message : 'Error al eliminar.');
-        } finally {
-            setDeleting(false);
         }
     };
 
@@ -570,7 +553,7 @@ export default function ClientesPage() {
                                         <IconEdit size={14} />
                                     </button>
                                     <button
-                                        onClick={(e) => { e.preventDefault(); setDeleteError(''); setDeleteClient(client); }}
+                                        onClick={(e) => { e.preventDefault(); setDeleteClient(client); }}
                                         title="Eliminar"
                                         aria-label="Eliminar"
                                         className="hidden sm:flex w-8 h-8 rounded-lg items-center justify-center border transition-colors hover:bg-red-500/10"
@@ -610,30 +593,19 @@ export default function ClientesPage() {
                 </AgendaScrollModal>
             )}
 
-            {/* ── Delete confirmation ─────────────────────────────────── */}
+            {/* ── Borrar datos del cliente ─────────────────────────────── */}
             {deleteClient && (
-                <div className="fixed inset-0 z-[80] flex items-center justify-center p-4" role="alertdialog" aria-modal="true" aria-labelledby="clientes-delete-title">
-                    <button type="button" aria-label="Cerrar" className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" onClick={() => setDeleteClient(null)} />
-                    <div className="relative w-full max-w-sm rounded-2xl border p-6" style={{ background: 'var(--surface)', borderColor: 'var(--border)', boxShadow: 'var(--shadow-md)' }}>
-                        <div className="flex items-start gap-3 mb-4">
-                            <div className="w-9 h-9 rounded-button flex items-center justify-center shrink-0" style={{ background: 'var(--color-error-subtle)', color: 'var(--color-error)' }}>
-                                <IconAlertCircle size={18} />
-                            </div>
-                            <div>
-                                <p id="clientes-delete-title" className="text-sm font-semibold mb-1 agenda-panel-fg">¿Eliminar {vocab.client}?</p>
-                                <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Esta acción no se puede deshacer. Se eliminarán todos los datos de <strong>{fullName(deleteClient)}</strong>.</p>
-                            </div>
-                        </div>
-                        {deleteError && <p className="text-xs mb-3" style={{ color: 'var(--color-error)' }}>{deleteError}</p>}
-                        <div className="flex gap-2">
-                            <button onClick={() => void handleDelete()} disabled={deleting} className="flex-1 inline-flex items-center justify-center gap-2 py-2 rounded-button text-sm font-semibold border transition-opacity hover:opacity-80 disabled:opacity-50" style={{ background: 'var(--color-error-subtle)', color: 'var(--color-error)', borderColor: 'var(--color-error-border)' }}>
-                                {deleting ? <IconLoader2 size={13} className="animate-spin" /> : <IconTrash size={13} />}
-                                {deleting ? 'Eliminando...' : 'Sí, eliminar'}
-                            </button>
-                            <button onClick={() => setDeleteClient(null)} disabled={deleting} className="flex-1 py-2 rounded-button text-sm border transition-colors hover:bg-(--bg-subtle)" style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}>Cancelar</button>
-                        </div>
-                    </div>
-                </div>
+                <ClientEraseDialog
+                    clientId={deleteClient.id}
+                    clientName={fullName(deleteClient)}
+                    clientLabel={vocab.client}
+                    onClose={() => setDeleteClient(null)}
+                    onErased={() => {
+                        const erasedId = deleteClient.id;
+                        setClients((prev) => prev.filter((c) => c.id !== erasedId));
+                        setDeleteClient(null);
+                    }}
+                />
             )}
         </div>
     );

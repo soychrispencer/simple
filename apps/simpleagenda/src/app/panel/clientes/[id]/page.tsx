@@ -26,7 +26,6 @@ import {
     IconTag,
     IconPackage,
     IconEdit,
-    IconAlertTriangle,
     IconHistory,
     IconCertificate,
 } from '@tabler/icons-react';
@@ -34,7 +33,6 @@ import {
     fetchAgendaClient,
     fetchAgendaClientTimeline,
     updateAgendaClient,
-    deleteAgendaClient,
     fetchClientAttachments,
     createClientAttachment,
     deleteClientAttachment,
@@ -60,6 +58,7 @@ import {
     type AgendaTimelineEvent,
 } from '@/lib/agenda-api';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
+import { ClientEraseDialog, downloadClientData } from '@/components/panel/client-erase-dialog';
 import { AgendaScrollModal } from '@/components/panel/agenda-scroll-modal';
 import { ClientConsentsPanel } from '@/components/panel/clients/client-consents-panel';
 import { ClientAccessLog } from '@/components/panel/clients/client-access-log';
@@ -123,8 +122,7 @@ export default function ClienteFichaPage() {
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [confirmDelete, setConfirmDelete] = useState(false);
-    const [deleting, setDeleting] = useState(false);
-    const [deleteError, setDeleteError] = useState('');
+    const [exportingData, setExportingData] = useState(false);
     const [notes, setNotes] = useState('');
     const [notesSaved, setNotesSaved] = useState(false);
     const [expandedNotes, setExpandedNotes] = useState<Set<string>>(new Set());
@@ -352,21 +350,15 @@ export default function ClienteFichaPage() {
         }
     };
 
-    const handleDeleteClient = async () => {
+    const handleExportData = async () => {
         if (!client) return;
-        setDeleting(true);
-        setDeleteError('');
+        setExportingData(true);
         try {
-            const result = await deleteAgendaClient(client.id);
-            if (result.ok) {
-                router.push('/panel/clientes');
-            } else {
-                setDeleteError(result.error ?? `No se pudo eliminar el ${vocab.client}.`);
-            }
+            await downloadClientData(client.id, `${client.firstName} ${client.lastName ?? ''}`.trim());
         } catch (err) {
-            setDeleteError(err instanceof Error ? err.message : `No se pudo eliminar el ${vocab.client}.`);
+            window.alert(err instanceof Error ? err.message : 'No pudimos descargar los datos.');
         } finally {
-            setDeleting(false);
+            setExportingData(false);
         }
     };
 
@@ -432,6 +424,17 @@ export default function ClienteFichaPage() {
                             <div className="flex items-center gap-1.5 shrink-0">
                                 <button
                                     type="button"
+                                    onClick={() => void handleExportData()}
+                                    disabled={exportingData}
+                                    aria-label={`Descargar los datos del ${vocab.client}`}
+                                    title={`Descargar los datos del ${vocab.client} (por si los pide)`}
+                                    className="w-9 h-9 rounded-lg flex items-center justify-center border transition-colors hover:bg-(--bg-subtle) disabled:opacity-60"
+                                    style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
+                                >
+                                    {exportingData ? <IconLoader2 size={15} className="animate-spin" /> : <IconDownload size={15} />}
+                                </button>
+                                <button
+                                    type="button"
                                     onClick={handleEditClient}
                                     aria-label={`Editar ${vocab.client}`}
                                     title={`Editar ${vocab.client}`}
@@ -442,7 +445,7 @@ export default function ClienteFichaPage() {
                                 </button>
                                 <button
                                     type="button"
-                                    onClick={() => { setDeleteError(''); setConfirmDelete(true); }}
+                                    onClick={() => { setConfirmDelete(true); }}
                                     aria-label={`Eliminar ${vocab.client}`}
                                     title={`Eliminar ${vocab.client}`}
                                     className="w-9 h-9 rounded-lg flex items-center justify-center border transition-colors hover:bg-red-500/10 hover:border-red-500/40"
@@ -1065,46 +1068,15 @@ export default function ClienteFichaPage() {
                 </>
             )}
 
-            {/* Delete confirmation modal */}
+            {/* Borrar datos del cliente */}
             {confirmDelete && (
-                <div className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="cliente-delete-title">
-                    <button type="button" aria-label="Cerrar" className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" onClick={() => !deleting && setConfirmDelete(false)} />
-                    <div className="relative w-full max-w-sm rounded-2xl border p-5" style={{ background: 'var(--surface)', borderColor: 'var(--border)', boxShadow: 'var(--shadow-md)' }}>
-                        <div className="flex items-start gap-3 mb-4">
-                            <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{ background: 'var(--color-error-subtle)', color: 'var(--color-error)' }}>
-                                <IconAlertTriangle size={18} />
-                            </div>
-                            <div className="min-w-0">
-                                <h2 id="cliente-delete-title" className="text-base font-semibold" style={{ color: 'var(--fg)' }}>Eliminar {vocab.client}</h2>
-                                <p className="text-sm mt-1" style={{ color: 'var(--fg-muted)' }}>
-                                    Se eliminará a <span style={{ color: 'var(--fg)', fontWeight: 600 }}>{fullName}</span> y su historial. Esta acción no se puede deshacer.
-                                </p>
-                            </div>
-                        </div>
-                        {deleteError && (
-                            <p className="text-sm mb-3" style={{ color: 'var(--color-error)' }}>{deleteError}</p>
-                        )}
-                        <div className="flex gap-3">
-                            <button
-                                onClick={() => void handleDeleteClient()}
-                                disabled={deleting}
-                                className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold border transition-opacity hover:opacity-80 disabled:opacity-50"
-                                style={{ background: 'var(--color-error-subtle)', color: 'var(--color-error)', borderColor: 'var(--color-error-border)' }}
-                            >
-                                {deleting ? <IconLoader2 size={14} className="animate-spin" /> : <IconTrash size={14} />}
-                                {deleting ? 'Eliminando...' : 'Eliminar'}
-                            </button>
-                            <button
-                                onClick={() => setConfirmDelete(false)}
-                                disabled={deleting}
-                                className="flex-1 py-2.5 rounded-xl text-sm border transition-colors hover:bg-(--bg-subtle)"
-                                style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
-                            >
-                                Cancelar
-                            </button>
-                        </div>
-                    </div>
-                </div>
+                <ClientEraseDialog
+                    clientId={client.id}
+                    clientName={fullName}
+                    clientLabel={vocab.client}
+                    onClose={() => setConfirmDelete(false)}
+                    onErased={() => router.push('/panel/clientes')}
+                />
             )}
 
         </div>

@@ -690,8 +690,16 @@ export async function updateAgendaClient(id: string, body: Partial<AgendaClient>
     return apiFetch(`/api/agenda/clients/${id}`, { method: 'PUT', body: JSON.stringify(body) });
 }
 
-export async function deleteAgendaClient(id: string): Promise<{ ok: boolean; error?: string }> {
+/** Borra los datos personales del cliente; sus citas y pagos quedan sin nombre para tus cuentas. */
+export async function deleteAgendaClient(id: string): Promise<{ ok: boolean; summary?: AgendaClientEraseSummary; error?: string }> {
     return apiFetch(`/api/agenda/clients/${id}`, { method: 'DELETE' });
+}
+
+export type AgendaClientEraseSummary = { appointments: number; payments: number; sessionNotes: number; attachments: number; consents: number };
+
+/** Todo lo que SimpleAgenda guarda de un cliente, en JSON. */
+export async function exportAgendaClientData(id: string): Promise<Record<string, unknown>> {
+    return apiFetch(`/api/agenda/clients/${id}/export`);
 }
 
 // ── Client attachments ────────────────────────────────────────────────────────
@@ -834,6 +842,8 @@ export type AgendaPayment = {
     method: string | null;
     status: string;
     paidAt: string | null;
+    boletaIssuedAt?: string | null;
+    boletaNumber?: string | null;
     notes: string | null;
     createdAt: string;
 };
@@ -853,6 +863,29 @@ export async function patchAgendaPayment(id: string, body: Partial<AgendaPayment
 
 export async function deleteAgendaPayment(id: string): Promise<{ ok: boolean; error?: string }> {
     return apiFetch(`/api/agenda/payments/${id}`, { method: 'DELETE' });
+}
+
+export type AgendaBoletaData = {
+    paymentId: string;
+    status: string;
+    amount: string;
+    currency: string;
+    paidAt: string | null;
+    issuedAt: string | null;
+    number: string | null;
+    professionalRut: string | null;
+    client: { id: string | null; name: string | null; rut: string | null; address: string | null; city: string | null; email: string | null };
+    serviceName: string | null;
+    appointmentStartsAt: string | null;
+};
+
+export async function fetchAgendaPaymentBoleta(id: string): Promise<AgendaBoletaData> {
+    const data = await apiFetch<{ ok: boolean; boleta: AgendaBoletaData }>(`/api/agenda/payments/${id}/boleta`);
+    return data.boleta;
+}
+
+export async function setAgendaPaymentBoleta(id: string, body: { issued: boolean; number?: string }): Promise<{ ok: boolean; payment?: AgendaPayment; error?: string }> {
+    return apiFetch(`/api/agenda/payments/${id}/boleta`, { method: 'PUT', body: JSON.stringify(body) });
 }
 
 export type AgendaPaymentMethod = 'cash' | 'transfer' | 'link' | 'card' | 'mercadopago' | 'other';

@@ -18,7 +18,9 @@ import {
     IconChartBar,
     IconLock,
     IconReceipt,
+    IconFileInvoice,
 } from '@tabler/icons-react';
+import { BoletaHonorariosModal } from '@/components/panel/payments/boleta-honorarios-modal';
 import { AgendaScrollModal } from '@/components/panel/agenda-scroll-modal';
 import {
     fetchAgendaPayments,
@@ -116,6 +118,7 @@ export default function PagadosPage() {
     const [markingPaid, setMarkingPaid] = useState<string | null>(null);
     const [deletingId, setDeletingId] = useState<string | null>(null);
     const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+    const [boletaPaymentId, setBoletaPaymentId] = useState<string | null>(null);
     const [editingPayment, setEditingPayment] = useState<AgendaPayment | null>(null);
     const [editAmount, setEditAmount] = useState('');
     const [editMethod, setEditMethod] = useState('transfer');
@@ -357,7 +360,7 @@ export default function PagadosPage() {
                 ? String(isoOrDate).slice(0, 10)
                 : new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santiago', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
         };
-        const header = ['Fecha', vocab.Client, 'Monto', 'Moneda', 'Método', 'Estado', 'Notas'];
+        const header = ['Fecha', vocab.Client, 'Monto', 'Moneda', 'Método', 'Estado', 'Notas', 'Boleta'];
         const rows = payments.map((p) => [
             formatCsvDate(p.paidAt ?? p.createdAt),
             clientName(p.clientId) ?? '',
@@ -366,6 +369,7 @@ export default function PagadosPage() {
             METHOD_LABELS[p.method ?? ''] ?? p.method ?? '',
             STATUS_LABELS[p.status] ?? p.status,
             p.notes ?? '',
+            p.boletaIssuedAt ? (p.boletaNumber ? `Emitida N° ${p.boletaNumber}` : 'Emitida') : '',
         ]);
         const csv = [header, ...rows].map((r) => r.map(csvEscape).join(',')).join('\n');
         const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
@@ -605,6 +609,12 @@ export default function PagadosPage() {
                                             {METHOD_LABELS[payment.method] ?? payment.method}
                                         </span>
                                     )}
+                                    {payment.status === 'paid' && payment.boletaIssuedAt ? (
+                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold" style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}>
+                                            <IconCheck size={10} />
+                                            Boleta{payment.boletaNumber ? ` N° ${payment.boletaNumber}` : ' emitida'}
+                                        </span>
+                                    ) : null}
                                 </div>
                                 <p className="text-xs mt-0.5 agenda-pagos-muted">
                                     {clientName(payment.clientId) ?? '—'}
@@ -658,6 +668,19 @@ export default function PagadosPage() {
                                         <span className="hidden sm:inline">Comprobante</span>
                                     </a>
                                 ) : null}
+                                {payment.status === 'paid' ? (
+                                    <button
+                                        type="button"
+                                        onClick={() => setBoletaPaymentId(payment.id)}
+                                        aria-label="Boleta de honorarios"
+                                        title={payment.boletaIssuedAt ? 'Boleta de honorarios (emitida)' : 'Datos para emitir la boleta de honorarios en el SII'}
+                                        className="inline-flex items-center justify-center gap-1 w-9 h-9 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-medium border transition-colors hover:bg-(--bg-subtle)"
+                                        style={{ borderColor: 'var(--border)', color: payment.boletaIssuedAt ? 'var(--fg-muted)' : 'var(--fg-secondary)' }}
+                                    >
+                                        <IconFileInvoice size={14} />
+                                        <span className="hidden sm:inline">Boleta</span>
+                                    </button>
+                                ) : null}
                                 <button
                                     type="button"
                                     aria-label="Editar cobro"
@@ -703,6 +726,15 @@ export default function PagadosPage() {
                     ))}
                 </div>
             )}
+
+            {boletaPaymentId ? (
+                <BoletaHonorariosModal
+                    paymentId={boletaPaymentId}
+                    clientLabel={vocab.client}
+                    onClose={() => setBoletaPaymentId(null)}
+                    onSaved={(updated) => setPayments((prev) => prev.map((p) => (p.id === updated.id ? { ...p, ...updated } : p)))}
+                />
+            ) : null}
 
             {/* Create modal */}
             {showCreate && (

@@ -8,6 +8,7 @@ import { cleanupReplacedMediaUrl, isOwnedStorageUrl, toProtectedMediaUrl, unwrap
 import { getPaymentById, verifyMercadoPagoWebhookSignature } from '../mercadopago/service.js';
 import { refreshMercadoPagoOperatorOAuthToken } from '../mercadopago/operator-oauth.js';
 import { ensureAgendaProfileTrial, getAgendaMonthlyBookingCount, getAgendaWhatsappMonthlyLimit, getAgendaWhatsappQuota, hasAgendaProPlusAccess } from './plan-limits.js';
+import { boletaDataForPayment, collectClientData, eraseClientData } from './client-data.js';
 import { autoMessagesSummary, normalizeAutoMessages, parseAutoNoticesPatch, sendAppointmentSurvey, verifyAutoMessageUnsubscribeToken } from './auto-notices.js';
 import {
     extractWhatsAppButtonActions,
@@ -3256,16 +3257,34 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         const profile = await getCurrentAgendaProfile(user.id);
         if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
         const id = c.req.param('id') ?? '';
-        const result = await withCurrentAgendaProfileWrite(user.id, profile, async (tx, current) => {
-            const [deleted] = await tx.delete(agendaClients).where(and(
-                eq(agendaClients.id, id),
-                eq(agendaClients.professionalId, current.id),
-            )).returning({ id: agendaClients.id });
-            return { deleted: Boolean(deleted) };
-        });
+        // Borra los datos personales: las citas y pagos quedan para tus cuentas, sin nombre ni notas.
+        const result = await withCurrentAgendaProfileWrite(user.id, profile, async (tx, current) => ({
+            summary: await eraseClientData(tx, current.id, id),
+        }));
         if (!result) return c.json({ ok: false, error: 'El espacio activo cambió. Actualiza la página e inténtalo nuevamente.' }, 409);
-        if (!result.deleted) return c.json({ ok: false, error: 'Cliente no encontrado' }, 404);
-        return c.json({ ok: true });
+        if (!result.summary) return c.json({ ok: false, error: 'Cliente no encontrado' }, 404);
+        await logAudit({ professionalId: profile.id, userId: user.id, entityType: 'client', entityId: id, action: 'erase', metadata: result.summary, ctx: c });
+        return c.json({ ok: true, summary: result.summary });
+    });
+
+    /** Todo lo que guardamos de un cliente, en JSON, para entregárselo si lo pide. */
+    app.get('/clients/:id/export', requireVerifiedSession, async (c) => {
+        const user = await authUser(c);
+        if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        const profile = await getCurrentAgendaProfile(user.id);
+        if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
+        const id = c.req.param('id') ?? '';
+        const data = await collectClientData(profile.id, id);
+        if (!data) return c.json({ ok: false, error: 'Cliente no encontrado' }, 404);
+        await logAudit({ professionalId: profile.id, userId: user.id, entityType: 'client', entityId: id, action: 'export', ctx: c });
+        c.header('Cache-Control', 'no-store');
+        return c.json({
+            ok: true,
+            exportedAt: new Date().toISOString(),
+            format: 'simpleagenda-client-export-v1',
+            professional: { name: profile.displayName ?? null, rut: profile.professionalRut ?? null },
+            ...data,
+        });
     });
 
     // ── Client Tags ────────────────────────────────────────────────────────────
@@ -5181,6 +5200,74 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             });
         }
         return c.json({ ok: true, payment: updated });
+    });
+
+    /** Datos listos para emitir la boleta de honorarios de un pago en el SII. */
+    app.get('/payments/:id/boleta', requireVerifiedSession, async (c) => {
+        const user = await authUser(c);
+        if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        const profile = await getCurrentAgendaProfile(user.id);
+        if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
+        const data = await boletaDataForPayment(profile.id, c.req.param('id') ?? '');
+        if (!data) return c.json({ ok: false, error: 'Cobro no encontrado' }, 404);
+        const { payment, client, appointment, serviceName } = data;
+        const clientName = client
+            ? [client.firstName, client.lastName].filter(Boolean).join(' ')
+            : appointment?.clientName ?? null;
+        return c.json({
+            ok: true,
+            boleta: {
+                paymentId: payment.id,
+                status: payment.status,
+                amount: payment.amount,
+                currency: payment.currency,
+                paidAt: payment.paidAt,
+                issuedAt: payment.boletaIssuedAt,
+                number: payment.boletaNumber,
+                professionalRut: profile.professionalRut ?? null,
+                client: {
+                    id: client?.id ?? null,
+                    name: clientName,
+                    rut: client?.rut ?? null,
+                    address: client?.address ?? null,
+                    city: client?.city ?? null,
+                    email: client?.email ?? appointment?.clientEmail ?? null,
+                },
+                serviceName,
+                appointmentStartsAt: appointment?.startsAt ?? null,
+            },
+        });
+    });
+
+    /** Marca (o desmarca) la boleta de honorarios de un pago como emitida en el SII. */
+    app.put('/payments/:id/boleta', requireVerifiedSession, async (c) => {
+        const user = await authUser(c);
+        if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        const profile = await getCurrentAgendaProfile(user.id);
+        if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
+        const parsed = z.object({
+            issued: z.boolean(),
+            number: z.string().trim().max(30).regex(/^[0-9A-Za-z-]*$/, 'El folio solo puede tener números y letras.').optional(),
+        }).safeParse(await c.req.json().catch(() => ({})));
+        if (!parsed.success) return c.json({ ok: false, error: parsed.error.issues[0]?.message ?? 'Datos inválidos' }, 400);
+        const id = c.req.param('id') ?? '';
+        const { issued, number } = parsed.data;
+        const result = await withCurrentAgendaProfileWrite(user.id, profile, async (tx, current) => {
+            const [existing] = await tx.select({ status: agendaPayments.status }).from(agendaPayments)
+                .where(and(eq(agendaPayments.id, id), eq(agendaPayments.professionalId, current.id))).limit(1);
+            if (!existing) return { error: 'Cobro no encontrado', status: 404 as const };
+            if (issued && existing.status !== 'paid') return { error: 'Solo se emite boleta de un cobro pagado.', status: 400 as const };
+            const [updated] = await tx.update(agendaPayments).set({
+                boletaIssuedAt: issued ? new Date() : null,
+                boletaNumber: issued ? (number || null) : null,
+                updatedAt: new Date(),
+            }).where(and(eq(agendaPayments.id, id), eq(agendaPayments.professionalId, current.id))).returning();
+            return { payment: updated };
+        });
+        if (!result) return c.json({ ok: false, error: 'El espacio activo cambió. Actualiza la página e inténtalo nuevamente.' }, 409);
+        if ('error' in result) return c.json({ ok: false, error: result.error }, result.status);
+        await logAudit({ professionalId: profile.id, userId: user.id, entityType: 'payment', entityId: id, action: issued ? 'boleta_issued' : 'boleta_cleared', ctx: c });
+        return c.json({ ok: true, payment: result.payment });
     });
 
     app.delete('/payments/:id', requireVerifiedSession, async (c) => {

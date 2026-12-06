@@ -34,7 +34,11 @@ export type AuditAction =
     | 'certificate'
     | 'consent_request'
     | 'consent_signed'
-    | 'consent_revoked';
+    | 'consent_revoked'
+    // Datos de un cliente borrados a pedido y boleta de honorarios
+    | 'erase'
+    | 'boleta_issued'
+    | 'boleta_cleared';
 
 type AuditInput = {
     professionalId: string | null;
