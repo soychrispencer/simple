@@ -552,7 +552,7 @@ export function createAgendaTeamRouter({
                         eq(agendaAppointments.id, appointmentId.data),
                         eq(agendaAppointments.professionalId, agendaId.data),
                         eq(agendaAppointments.status, 'pending'),
-                        inArray(agendaAppointments.paymentStatus, ['paid', 'not_required']),
+                        inArray(agendaAppointments.paymentStatus, ['paid', 'partial', 'not_required', 'waived']),
                         gt(agendaAppointments.startsAt, new Date()),
                     )).returning();
                 return appointment ? { profile: profile.agenda_professional_profiles, appointment } : null;

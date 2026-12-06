@@ -157,6 +157,14 @@ export type AgendaProfile = {
     defaultMeetingUrl?: string | null;
     /** Plantillas propias de notas de sesión. */
     noteTemplates?: AgendaNoteTemplate[];
+    /** Pago anticipado: el total o solo una seña. */
+    advancePaymentMode?: 'full' | 'deposit';
+    depositType?: 'percent' | 'fixed';
+    depositValue?: number;
+    /** Qué pasa con la seña si no llegan o cancelan tarde. */
+    depositNoShowPolicy?: DepositNoShowPolicy;
+    /** RUT del profesional para certificados y comprobantes. */
+    professionalRut?: string | null;
     paymentLinkUrl: string | null;
     bankTransferData: BankTransferData | null;
     websiteUrl: string | null;
@@ -748,9 +756,12 @@ export type AgendaAppointment = {
     meetingUrl: string | null;
     location: string | null;
     status: string;
+    /** not_required | pending | partial (seña pagada) | paid | refunded | waived (no se cobra). */
     paymentStatus?: string | null;
     /** Cómo eligió pagar al reservar: mp | link | transfer | manual. */
     bookingPaymentMethod?: string | null;
+    /** Seña pedida al reservar, si se pidió solo una parte. */
+    depositAmount?: string | null;
     price: string | null;
     currency: string;
     internalNotes: string | null;
@@ -838,14 +849,59 @@ export async function deleteAgendaPayment(id: string): Promise<{ ok: boolean; er
     return apiFetch(`/api/agenda/payments/${id}`, { method: 'DELETE' });
 }
 
+export type AgendaPaymentMethod = 'cash' | 'transfer' | 'link' | 'card' | 'mercadopago' | 'other';
+
 export async function markAppointmentPaid(
     appointmentId: string,
-    body: { method: 'cash' | 'transfer' | 'link' | 'other'; amount?: number; notes?: string },
+    body: { method: AgendaPaymentMethod; amount?: number; notes?: string; scope?: 'deposit' | 'balance' },
 ): Promise<{ ok: boolean; appointment?: AgendaAppointment; error?: string }> {
     return agendaMutation(`/api/agenda/appointments/${encodeURIComponent(appointmentId)}/mark-paid`, {
         method: 'POST',
         body: JSON.stringify(body),
     });
+}
+
+/** «No cobrar» una cita (o deshacerlo con undo). */
+export async function waiveAppointmentPayment(
+    appointmentId: string,
+    undo = false,
+): Promise<{ ok: boolean; appointment?: AgendaAppointment; error?: string }> {
+    return agendaMutation(`/api/agenda/appointments/${encodeURIComponent(appointmentId)}/waive-payment`, {
+        method: 'POST',
+        body: JSON.stringify({ undo }),
+    });
+}
+
+export type DepositNoShowPolicy = 'forfeit' | 'credit' | 'refund';
+
+/**
+ * confirm = pago anticipado por confirmar (transferencia, link, a coordinar);
+ * online = esperando Mercado Pago; balance = saldo de una cita ya atendida;
+ * manual = cobro registrado a mano.
+ */
+export type AgendaReceivable = {
+    kind: 'confirm' | 'online' | 'balance' | 'manual';
+    appointmentId: string | null;
+    paymentId: string | null;
+    clientId: string | null;
+    clientName: string | null;
+    clientPhone: string | null;
+    serviceName: string | null;
+    startsAt: string | null;
+    status: string | null;
+    bookingPaymentMethod: string | null;
+    price: number;
+    depositAmount: number | null;
+    paidSoFar: number;
+    amountDue: number;
+    currency: string;
+    createdAt: string;
+};
+
+export async function fetchAgendaReceivables(): Promise<{ items: AgendaReceivable[]; windowDays: number }> {
+    const data = await apiFetch<{ ok: boolean; items?: AgendaReceivable[]; windowDays?: number; error?: string }>('/api/agenda/payments/receivables');
+    if (!data.ok) throw new Error(data.error ?? 'No se pudo cargar lo que tienes por cobrar.');
+    return { items: data.items ?? [], windowDays: data.windowDays ?? 60 };
 }
 
 // ── Session notes ─────────────────────────────────────────────────────────────
@@ -1192,6 +1248,7 @@ export type AgendaCertificate = {
     professional: {
         displayName: string;
         profession: string | null;
+        rut: string | null;
         registryNumber: string | null;
         address: string | null;
         city: string | null;

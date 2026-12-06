@@ -247,7 +247,7 @@ async function sendUpcomingAppointmentReminders(kind: '24h' | '30min', entitleme
     const eventType = kind === '24h' ? 'reminder_24h' : 'reminder_30min';
     const confirmedInWindow = and(
         eq(agendaAppointments.status, 'confirmed'),
-        inArray(agendaAppointments.paymentStatus, ['paid', 'not_required']),
+        inArray(agendaAppointments.paymentStatus, ['paid', 'partial', 'not_required', 'waived']),
         gte(agendaAppointments.startsAt, windowStart),
         lte(agendaAppointments.startsAt, windowEnd),
         isNull(reminderColumn),

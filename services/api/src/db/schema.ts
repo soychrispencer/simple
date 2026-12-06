@@ -709,6 +709,13 @@ export const agendaProfessionalProfiles = pgTable('agenda_professional_profiles'
   encuadre: text('encuadre'), // Policy text shown to client at booking (e.g. no-show = no refund)
   requiresAdvancePayment: boolean('requires_advance_payment').notNull().default(false),
   advancePaymentInstructions: text('advance_payment_instructions'), // Bank transfer info, etc.
+  // Pago anticipado: 'full' = el total; 'deposit' = solo una seña (el resto se paga en la cita)
+  advancePaymentMode: varchar('advance_payment_mode', { length: 10 }).notNull().default('full'),
+  depositType: varchar('deposit_type', { length: 10 }).notNull().default('percent'), // 'percent' | 'fixed'
+  depositValue: integer('deposit_value').notNull().default(30),
+  depositNoShowPolicy: varchar('deposit_no_show_policy', { length: 12 }).notNull().default('forfeit'), // 'forfeit' | 'credit' | 'refund'
+  // RUT del profesional (certificados y comprobantes para reembolso)
+  professionalRut: varchar('professional_rut', { length: 20 }),
   // WhatsApp notification preferences
   whatsappRemindersEnabled: boolean('whatsapp_reminders_enabled').notNull().default(true),
   whatsappExtraCredits: integer('whatsapp_extra_credits').notNull().default(0),
@@ -993,7 +1000,8 @@ export const agendaAppointments = pgTable('agenda_appointments', {
   // Payment tracking
   mpCheckoutUrl: varchar('mp_checkout_url', { length: 2000 }),
   bookingPaymentMethod: varchar('booking_payment_method', { length: 16 }),
-  paymentStatus: varchar('payment_status', { length: 20 }).notNull().default('not_required'), // 'not_required' | 'pending' | 'paid' | 'refunded'
+  paymentStatus: varchar('payment_status', { length: 20 }).notNull().default('not_required'), // 'not_required' | 'pending' | 'partial' (seña pagada) | 'paid' | 'refunded' | 'waived' (no se cobra)
+  depositAmount: decimal('deposit_amount', { precision: 10, scale: 2 }), // seña pedida al reservar
   // Recurrence — groups occurrences of the same booked series
   seriesId: uuid('series_id'),
   recurrenceFrequency: varchar('recurrence_frequency', { length: 20 }), // 'weekly' | 'biweekly' | 'monthly' | null

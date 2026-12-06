@@ -177,11 +177,11 @@ export default function PanelHomePage() {
                 key: `transfer-${appt.id}`,
                 kind: 'transfer',
                 title: `Revisar transferencia de ${appt.clientName || vocab.client}`,
-                detail: `${appt.price ? `${fmtCLP(Number(appt.price))} · ` : ''}cita del ${dayLabel(appt.startsAt)}`,
+                detail: `${appt.depositAmount ? `Seña ${fmtCLP(Number(appt.depositAmount))} · ` : appt.price ? `${fmtCLP(Number(appt.price))} · ` : ''}cita del ${dayLabel(appt.startsAt)}`,
                 actionLabel: 'Ya la recibí',
                 onAction: async () => {
                     const result = await markAppointmentPaid(appt.id, { method: 'transfer' });
-                    if (result.ok) replaceAppointment({ ...appt, paymentStatus: 'paid' });
+                    if (result.ok) replaceAppointment({ ...appt, paymentStatus: result.appointment?.paymentStatus ?? 'paid' });
                     return result;
                 },
                 href: `/panel/agenda?appt=${appt.id}`,

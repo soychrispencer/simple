@@ -79,6 +79,7 @@ export type AgendaPublicProfile = AgendaOperatorSiteProfile & {
     bookingTermsText?: string | null;
     requiresAdvancePayment: boolean;
     advancePaymentInstructions: string | null;
+    deposit?: { type: 'percent' | 'fixed'; value: number; noShowPolicy: string; cancellationHours: number } | null;
     schedule?: {
         alwaysOpen: boolean;
         scheduleNote: string | null;

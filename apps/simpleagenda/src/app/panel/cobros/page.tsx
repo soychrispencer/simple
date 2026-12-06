@@ -1,160 +1,100 @@
 'use client';
 
-import { useEffect, useMemo, useState, useCallback } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
-    IconCreditCard,
-    IconPlus,
-    IconLoader2,
-    IconCheck,
-    IconX,
-    IconCash,
-    IconBuildingBank,
-    IconEdit,
-    IconTrash,
-    IconBrandWhatsapp,
     IconAlertTriangle,
-    IconDownload,
-    IconChartBar,
+    IconArrowBackUp,
+    IconBrandWhatsapp,
+    IconCheck,
+    IconCircleCheck,
+    IconLoader2,
     IconLock,
 } from '@tabler/icons-react';
-import { AgendaScrollModal } from '@/components/panel/agenda-scroll-modal';
-import {
-    fetchAgendaPayments,
-    createAgendaPayment,
-    patchAgendaPayment,
-    deleteAgendaPayment,
-    fetchAgendaClients,
-    fetchAgendaAppointments,
-    fetchAgendaProfile,
-    hasAgendaFullAccess,
-    type AgendaPayment,
-    type AgendaClient,
-    type AgendaAppointment,
-} from '@/lib/agenda-api';
-import { fmtCLP, fmtDateMedium as fmtDate } from '@/lib/format';
-import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 import { PanelSectionTabs } from '@simple/ui/panel';
+import { AgendaScrollModal } from '@/components/panel/agenda-scroll-modal';
 import { paymentsTabs } from '@/components/panel/panel-section-tabs';
+import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
+import {
+    fetchAgendaProfile,
+    fetchAgendaReceivables,
+    hasAgendaFullAccess,
+    markAppointmentPaid,
+    patchAgendaPayment,
+    waiveAppointmentPayment,
+    type AgendaPaymentMethod,
+    type AgendaReceivable,
+} from '@/lib/agenda-api';
+import { fmtCLP, fmtDateMedium } from '@/lib/format';
 import {
     buildPaymentReminderWaMessage,
     buildWhatsAppClickUrl,
     resolveClientWhatsAppPhone,
 } from '@/lib/whatsapp-click';
 
-const METHOD_LABELS: Record<string, string> = {
-    transfer: 'Transferencia',
-    cash: 'Efectivo',
-    card: 'Tarjeta',
-    mercadopago: 'MercadoPago',
+const SECTION_ORDER: Array<AgendaReceivable['kind']> = ['confirm', 'balance', 'manual', 'online'];
+
+const SECTION_COPY: Record<AgendaReceivable['kind'], { title: string; hint: string }> = {
+    confirm: {
+        title: 'Por confirmar',
+        hint: 'Pagos anticipados o señas que dijeron haber hecho (transferencia, link) o que quedaron por coordinar. Revisa tu cuenta y confírmalos.',
+    },
+    balance: {
+        title: 'Citas ya atendidas',
+        hint: 'Atenciones con precio que todavía no registras como pagadas (o a las que les falta el saldo después de la seña).',
+    },
+    manual: {
+        title: 'Cobros registrados',
+        hint: 'Cobros que anotaste a mano y siguen pendientes.',
+    },
+    online: {
+        title: 'Esperando Mercado Pago',
+        hint: 'Se confirman solos cuando Mercado Pago aprueba el pago. Si no se paga en 30 minutos, la hora se libera.',
+    },
 };
 
-const STATUS_LABELS: Record<string, string> = {
-    pending: 'Pendiente',
-    paid: 'Pagado',
-    refunded: 'Devuelto',
-    waived: 'Condonado',
+const METHOD_OPTIONS: Array<{ value: AgendaPaymentMethod; label: string }> = [
+    { value: 'transfer', label: 'Transferencia' },
+    { value: 'cash', label: 'Efectivo' },
+    { value: 'card', label: 'Tarjeta' },
+    { value: 'link', label: 'Link de pago' },
+];
+
+const BOOKING_METHOD_LABELS: Record<string, string> = {
+    transfer: 'Dijo que transfiere',
+    link: 'Eligió tu link de pago',
+    manual: 'Pago a coordinar',
+    mp: 'Mercado Pago',
 };
 
-const STATUS_COLORS: Record<string, string> = {
-    pending: 'var(--color-warning)',
-    paid: 'var(--accent-ink)',
-    refunded: 'var(--color-info)',
-    waived: 'var(--fg-muted)',
-};
+function itemKey(item: AgendaReceivable): string {
+    return item.paymentId ?? item.appointmentId ?? `${item.kind}-${item.createdAt}`;
+}
 
-type Period = 'month' | '30d' | '90d' | 'all';
-
-const PERIOD_LABELS: Record<Period, string> = {
-    month: 'Este mes',
-    '30d': '30 días',
-    '90d': '90 días',
-    all: 'Todo',
-};
-
-const OVERDUE_DAYS = 7;
-
-const startOfPeriod = (period: Period): Date | null => {
-    const now = new Date();
-    if (period === 'month') return new Date(now.getFullYear(), now.getMonth(), 1);
-    if (period === '30d') {
-        const d = new Date(now);
-        d.setDate(d.getDate() - 30);
-        return d;
-    }
-    if (period === '90d') {
-        const d = new Date(now);
-        d.setDate(d.getDate() - 90);
-        return d;
-    }
-    return null;
-};
-
-const monthLabel = (d: Date) =>
-    d.toLocaleDateString('es-CL', { month: 'short' }).replace('.', '');
-
-const csvEscape = (val: string | number | null | undefined) => {
-    const s = val == null ? '' : String(val);
-    if (/[",\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
-    return s;
-};
-
-export default function PagosPage() {
+export default function PorCobrarPage() {
     const vocab = useAgendaVocab();
-    const [payments, setPayments] = useState<AgendaPayment[]>([]);
-    const [clients, setClients] = useState<AgendaClient[]>([]);
-    const [appointments, setAppointments] = useState<AgendaAppointment[]>([]);
+    const [items, setItems] = useState<AgendaReceivable[]>([]);
+    const [windowDays, setWindowDays] = useState(60);
+    const [isPro, setIsPro] = useState(false);
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState('');
-    const [isPro, setIsPro] = useState(false);
-    const [showCreate, setShowCreate] = useState(false);
-    const [markingPaid, setMarkingPaid] = useState<string | null>(null);
-    const [deletingId, setDeletingId] = useState<string | null>(null);
-    const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-    const [editingPayment, setEditingPayment] = useState<AgendaPayment | null>(null);
-    const [editAmount, setEditAmount] = useState('');
-    const [editMethod, setEditMethod] = useState('transfer');
-    const [editNotes, setEditNotes] = useState('');
-    const [editSaving, setEditSaving] = useState(false);
-
-    const [period, setPeriod] = useState<Period>('month');
-
-    const [form, setForm] = useState({
-        clientId: '',
-        appointmentId: '',
-        amount: '',
-        method: 'transfer',
-        notes: '',
-        status: 'pending',
-    });
-    const [creating, setCreating] = useState(false);
-    const [createError, setCreateError] = useState('');
+    const [actionError, setActionError] = useState('');
+    const [busyKey, setBusyKey] = useState<string | null>(null);
+    const [paying, setPaying] = useState<AgendaReceivable | null>(null);
+    const [payMethod, setPayMethod] = useState<AgendaPaymentMethod>('transfer');
+    const [payAmount, setPayAmount] = useState('');
+    const [waived, setWaived] = useState<AgendaReceivable | null>(null);
 
     const load = useCallback(async () => {
         setLoading(true);
         setLoadError('');
         try {
-            const profile = await fetchAgendaProfile();
-            const canUsePayments = profile ? hasAgendaFullAccess(profile) : false;
-            setIsPro(canUsePayments);
-            if (!canUsePayments) {
-                setPayments([]);
-                setClients([]);
-                setAppointments([]);
-                return;
-            }
-            const [p, c, a] = await Promise.all([
-                fetchAgendaPayments(),
-                fetchAgendaClients(),
-                fetchAgendaAppointments(),
-            ]);
-            setPayments(p);
-            setClients(c);
-            // Only show appointments with a price that don't already have a payment
-            const paidApptIds = new Set(p.map((pay) => pay.appointmentId).filter(Boolean));
-            setAppointments(a.filter((appt) => appt.price && !paidApptIds.has(appt.id)));
-        } catch {
-            setLoadError('Revisa tu conexión e inténtalo de nuevo.');
+            const [profile, receivables] = await Promise.all([fetchAgendaProfile(), fetchAgendaReceivables()]);
+            setIsPro(profile ? hasAgendaFullAccess(profile) : false);
+            setItems(receivables.items);
+            setWindowDays(receivables.windowDays);
+        } catch (err) {
+            setLoadError(err instanceof Error ? err.message : 'Revisa tu conexión e inténtalo de nuevo.');
         } finally {
             setLoading(false);
         }
@@ -162,774 +102,330 @@ export default function PagosPage() {
 
     useEffect(() => { void load(); }, [load]);
 
-    const pending = useMemo(() => payments.filter((p) => p.status === 'pending'), [payments]);
-    const totalPendingAmount = useMemo(() => pending.reduce((s, p) => s + Number(p.amount), 0), [pending]);
+    const grouped = useMemo(() => {
+        const map = new Map<AgendaReceivable['kind'], AgendaReceivable[]>();
+        for (const item of items) map.set(item.kind, [...(map.get(item.kind) ?? []), item]);
+        return SECTION_ORDER.filter((kind) => map.has(kind)).map((kind) => ({ kind, items: map.get(kind)! }));
+    }, [items]);
 
-    const periodStart = useMemo(() => startOfPeriod(period), [period]);
+    const actionable = useMemo(() => items.filter((item) => item.kind !== 'online'), [items]);
+    const totalDue = useMemo(() => actionable.reduce((sum, item) => sum + item.amountDue, 0), [actionable]);
 
-    const paidInPeriod = useMemo(
-        () =>
-            payments.filter((p) => {
-                if (p.status !== 'paid' || !p.paidAt) return false;
-                if (!periodStart) return true;
-                return new Date(p.paidAt).getTime() >= periodStart.getTime();
-            }),
-        [payments, periodStart],
-    );
-
-    const totalInPeriod = useMemo(
-        () => paidInPeriod.reduce((s, p) => s + Number(p.amount), 0),
-        [paidInPeriod],
-    );
-
-    const avgInPeriod = useMemo(
-        () => (paidInPeriod.length === 0 ? 0 : Math.round(totalInPeriod / paidInPeriod.length)),
-        [paidInPeriod, totalInPeriod],
-    );
-
-    // Mini gráfico: últimos 6 meses (incluye el actual)
-    const monthlySeries = useMemo(() => {
-        const now = new Date();
-        const buckets: { label: string; total: number }[] = [];
-        for (let i = 5; i >= 0; i -= 1) {
-            const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-            buckets.push({ label: monthLabel(d), total: 0 });
-        }
-        payments.forEach((p) => {
-            if (p.status !== 'paid' || !p.paidAt) return;
-            const d = new Date(p.paidAt);
-            const diff = (now.getFullYear() - d.getFullYear()) * 12 + (now.getMonth() - d.getMonth());
-            if (diff < 0 || diff > 5) return;
-            const idx = 5 - diff;
-            buckets[idx].total += Number(p.amount);
-        });
-        const max = Math.max(...buckets.map((b) => b.total), 1);
-        return { buckets, max };
-    }, [payments]);
-
-    // Desglose por método dentro del período
-    const methodBreakdown = useMemo(() => {
-        const totals: Record<string, number> = {};
-        paidInPeriod.forEach((p) => {
-            const key = p.method ?? 'otro';
-            totals[key] = (totals[key] ?? 0) + Number(p.amount);
-        });
-        const sum = Object.values(totals).reduce((s, n) => s + n, 0);
-        return Object.entries(totals)
-            .map(([key, value]) => ({
-                key,
-                label: METHOD_LABELS[key] ?? key,
-                value,
-                pct: sum === 0 ? 0 : Math.round((value / sum) * 100),
-            }))
-            .sort((a, b) => b.value - a.value);
-    }, [paidInPeriod]);
-
-    const overdueIds = useMemo(() => {
-        const cutoff = Date.now() - OVERDUE_DAYS * 86400 * 1000;
-        return new Set(
-            pending
-                .filter((p) => new Date(p.createdAt).getTime() < cutoff)
-                .map((p) => p.id),
-        );
-    }, [pending]);
-
-    const handleMarkPaid = async (payment: AgendaPayment) => {
-        setMarkingPaid(payment.id);
-        setLoadError('');
-        try {
-            await patchAgendaPayment(payment.id, { status: 'paid' });
-            await load();
-        } catch (err) {
-            setLoadError(err instanceof Error ? err.message : 'No se pudo marcar el cobro como pagado.');
-        } finally {
-            setMarkingPaid(null);
-        }
+    const openPay = (item: AgendaReceivable) => {
+        setActionError('');
+        setPaying(item);
+        setPayAmount(String(Math.round(item.amountDue)));
+        const fromBooking = item.bookingPaymentMethod;
+        setPayMethod(fromBooking === 'link' ? 'link' : fromBooking === 'cash' ? 'cash' : 'transfer');
     };
 
-    const handleOpenEdit = (payment: AgendaPayment) => {
-        setEditingPayment(payment);
-        setEditAmount(String(payment.amount));
-        setEditMethod(payment.method ?? 'transfer');
-        setEditNotes(payment.notes ?? '');
-    };
-
-    const handleSaveEdit = async () => {
-        if (!editingPayment) return;
-        const parsedAmount = Number(editAmount);
-        if (!editAmount || !Number.isFinite(parsedAmount) || parsedAmount <= 0) return;
-        setEditSaving(true);
-        setLoadError('');
-        try {
-            await patchAgendaPayment(editingPayment.id, {
-                amount: editAmount,
-                method: editMethod,
-                notes: editNotes.trim() || null,
-            });
-            setEditingPayment(null);
-            await load();
-        } catch (err) {
-            setLoadError(err instanceof Error ? err.message : 'No se pudo actualizar el cobro.');
-        } finally {
-            setEditSaving(false);
-        }
-    };
-
-    const handleDelete = async (id: string) => {
-        setDeletingId(id);
-        setLoadError('');
-        try {
-            await deleteAgendaPayment(id);
-            setConfirmDeleteId(null);
-            await load();
-        } catch (err) {
-            setLoadError(err instanceof Error ? err.message : 'No se pudo eliminar el cobro.');
-        } finally {
-            setDeletingId(null);
-        }
-    };
-
-    const handleCreate = async () => {
-        setCreateError('');
-        const parsedAmount = Number(form.amount);
-        if (!form.amount || !Number.isFinite(parsedAmount) || parsedAmount <= 0) {
-            setCreateError('Ingresa un monto válido.');
+    const confirmPay = async () => {
+        if (!paying) return;
+        const amount = Number(payAmount);
+        if (!Number.isFinite(amount) || amount <= 0) {
+            setActionError('Ingresa un monto válido.');
             return;
         }
-        setCreating(true);
+        const key = itemKey(paying);
+        setBusyKey(key);
+        setActionError('');
         try {
-            // If appointment selected, pre-fill client
-            let clientId = form.clientId;
-            if (form.appointmentId && !clientId) {
-                const appt = appointments.find((a) => a.id === form.appointmentId);
-                if (appt?.clientId) clientId = appt.clientId;
+            if (paying.paymentId) {
+                const result = await patchAgendaPayment(paying.paymentId, { status: 'paid', method: payMethod, amount: String(amount) });
+                if (!result.ok) throw new Error(result.error ?? 'No se pudo registrar el pago.');
+            } else if (paying.appointmentId) {
+                const result = await markAppointmentPaid(paying.appointmentId, {
+                    method: payMethod,
+                    amount,
+                    // Una cita por confirmar con seña: se registra la seña, no el total.
+                    scope: paying.kind === 'confirm' && paying.depositAmount ? 'deposit' : 'balance',
+                });
+                if (!result.ok) throw new Error(result.error ?? 'No se pudo registrar el pago.');
             }
-
-            await createAgendaPayment({
-                clientId: clientId || undefined,
-                appointmentId: form.appointmentId || undefined,
-                amount: form.amount,
-                method: form.method,
-                notes: form.notes || undefined,
-                status: form.status,
-            } as Partial<AgendaPayment>);
-            setShowCreate(false);
-            setForm({ clientId: '', appointmentId: '', amount: '', method: 'transfer', notes: '', status: 'pending' });
+            setPaying(null);
             await load();
-        } catch {
-            setCreateError('Error de conexión. Intenta nuevamente.');
+        } catch (err) {
+            setActionError(err instanceof Error ? err.message : 'No se pudo registrar el pago.');
         } finally {
-            setCreating(false);
+            setBusyKey(null);
         }
     };
 
-    const clientName = (clientId: string | null) => {
-        if (!clientId) return null;
-        const c = clients.find((cl) => cl.id === clientId);
-        return c ? `${c.firstName} ${c.lastName ?? ''}`.trim() : null;
+    const waive = async (item: AgendaReceivable) => {
+        if (!item.appointmentId) return;
+        const key = itemKey(item);
+        setBusyKey(key);
+        setActionError('');
+        const result = await waiveAppointmentPayment(item.appointmentId);
+        setBusyKey(null);
+        if (!result.ok) {
+            setActionError(result.error ?? 'No se pudo cambiar el cobro.');
+            return;
+        }
+        setItems((prev) => prev.filter((entry) => itemKey(entry) !== key));
+        setWaived(item);
     };
 
-    const buildReminderHref = (payment: AgendaPayment) => {
-        if (!payment.clientId) return null;
-        const client = clients.find((c) => c.id === payment.clientId);
-        if (!client) return null;
-        const phone = resolveClientWhatsAppPhone(client.whatsapp, client.phone);
+    const undoWaive = async () => {
+        if (!waived?.appointmentId) return;
+        const result = await waiveAppointmentPayment(waived.appointmentId, true);
+        setWaived(null);
+        if (!result.ok) {
+            setActionError(result.error ?? 'No se pudo deshacer.');
+            return;
+        }
+        await load();
+    };
+
+    const reminderHref = (item: AgendaReceivable) => {
+        const phone = resolveClientWhatsAppPhone(item.clientPhone, null);
         if (!phone) return null;
-        return buildWhatsAppClickUrl(
-            phone,
-            buildPaymentReminderWaMessage({
-                clientFirstName: client.firstName,
-                amountLabel: fmtCLP(payment.amount),
-            }),
-        );
+        const firstName = (item.clientName ?? '').split(' ')[0] || '';
+        return buildWhatsAppClickUrl(phone, buildPaymentReminderWaMessage({
+            clientFirstName: firstName,
+            amountLabel: fmtCLP(item.amountDue),
+        }));
     };
-
-    const handleExportCsv = () => {
-        const formatCsvDate = (isoOrDate: string | Date) => {
-            const d = typeof isoOrDate === 'string' ? new Date(isoOrDate) : isoOrDate;
-            return Number.isNaN(d.getTime())
-                ? String(isoOrDate).slice(0, 10)
-                : new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santiago', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
-        };
-        const header = ['Fecha', vocab.Client, 'Monto', 'Moneda', 'Método', 'Estado', 'Notas'];
-        const rows = payments.map((p) => [
-            formatCsvDate(p.paidAt ?? p.createdAt),
-            clientName(p.clientId) ?? '',
-            p.amount,
-            p.currency || 'CLP',
-            METHOD_LABELS[p.method ?? ''] ?? p.method ?? '',
-            STATUS_LABELS[p.status] ?? p.status,
-            p.notes ?? '',
-        ]);
-        const csv = [header, ...rows].map((r) => r.map(csvEscape).join(',')).join('\n');
-        const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        const today = formatCsvDate(new Date());
-        link.href = url;
-        link.download = `finanzas-${today}.csv`;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
-    };
-
-    if (!loading && !isPro) {
-        return (
-            <div className="container-app panel-page py-4 lg:py-8">
-                <div className="flex items-start justify-between gap-3 mb-5 lg:mb-6 flex-wrap">
-                    <div className="min-w-0">
-                        <h1 className="text-2xl font-bold agenda-pagos-title">Cobros</h1>
-                        <p className="text-sm mt-0.5 agenda-pagos-muted">
-                            Registra y controla los pagos de tus sesiones.
-                        </p>
-                    </div>
-                </div>
-                <div className="mb-5">
-                    <PanelSectionTabs items={paymentsTabs} activeKey="movimientos" ariaLabel="Secciones de cobros" />
-                </div>
-                <div className="rounded-2xl border p-6 sm:p-8 agenda-pagos-surface">
-                    <div className="w-12 h-12 rounded-2xl flex items-center justify-center mb-4" style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}>
-                        <IconLock size={22} />
-                    </div>
-                    <h2 className="text-xl font-bold agenda-pagos-title mb-2">El registro de cobros es una función Pro</h2>
-                    <p className="text-sm agenda-pagos-muted max-w-xl mb-5">
-                        Activa el plan Profesional para registrar pagos, controlar pendientes y exportar cobros. Cómo te pagan (transferencia, pago anticipado) ya puedes configurarlo.
-                    </p>
-                    <Link href="/panel/configuracion/plan" className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold agenda-pagos-btn-accent">
-                        Ver planes
-                    </Link>
-                </div>
-            </div>
-        );
-    }
 
     return (
         <div className="container-app panel-page py-4 lg:py-8">
             <div className="flex items-start justify-between gap-3 mb-5 lg:mb-6 flex-wrap">
                 <div className="min-w-0">
                     <h1 className="text-2xl font-bold agenda-pagos-title">Cobros</h1>
-                    <p className="text-sm mt-0.5 agenda-pagos-muted">
-                        {`Registra y controla los pagos de tus sesiones y ${vocab.clients}.`}
-                    </p>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                    {payments.length > 0 && (
-                        <button
-                            onClick={handleExportCsv}
-                            aria-label="Descargar histórico en CSV"
-                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm border transition-colors hover:bg-(--bg-subtle) agenda-pagos-btn-outline"
-                            title="Descargar histórico en CSV"
-                        >
-                            <IconDownload size={14} />
-                            <span className="hidden sm:inline">CSV</span>
-                        </button>
-                    )}
-                    <button
-                        onClick={() => setShowCreate(true)}
-                        aria-label="Registrar cobro"
-                        className="inline-flex items-center gap-2 px-3 sm:px-4 py-2 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 agenda-pagos-btn-accent"
-                    >
-                        <IconPlus size={15} />
-                        <span className="hidden sm:inline">Registrar cobro</span>
-                    </button>
+                    <p className="text-sm mt-0.5 agenda-pagos-muted">Lo que te deben, lo que te pagaron y cómo te pagan.</p>
                 </div>
             </div>
             <div className="mb-5">
-                <PanelSectionTabs items={paymentsTabs} activeKey="movimientos" ariaLabel="Secciones de cobros" />
+                <PanelSectionTabs items={paymentsTabs} activeKey="por-cobrar" ariaLabel="Secciones de cobros" />
             </div>
 
             {loadError && (
                 <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-800 dark:text-red-100">
-                    <span>No se pudieron cargar los datos financieros: {loadError}</span>
+                    <span>{loadError}</span>
                     <button type="button" className="font-semibold underline" onClick={() => void load()}>Reintentar</button>
                 </div>
             )}
-
-            {/* Period filter */}
-            <div className="flex items-center gap-1.5 mb-4 overflow-x-auto -mx-2 px-2 sm:mx-0 sm:px-0" role="tablist" aria-label="Período del panel">
-                {(Object.keys(PERIOD_LABELS) as Period[]).map((p) => {
-                    const active = period === p;
-                    return (
-                        <button
-                            key={p}
-                            role="tab"
-                            aria-selected={active}
-                            onClick={() => setPeriod(p)}
-                            className={`px-3 py-1.5 rounded-full text-xs font-medium border whitespace-nowrap transition-colors agenda-pagos-tab ${active ? 'agenda-pagos-tab--active' : ''}`}
-                        >
-                            {PERIOD_LABELS[p]}
-                        </button>
-                    );
-                })}
-            </div>
-
-            {/* Summary cards */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
-                {loading ? null : (
-                    <>
-                        <div className="p-4 rounded-2xl border agenda-pagos-surface">
-                            <p className="text-xl sm:text-2xl font-bold tracking-tight agenda-pagos-stat-accent">{fmtCLP(totalInPeriod)}</p>
-                            <p className="text-xs mt-0.5 agenda-pagos-muted">Cobrado · {PERIOD_LABELS[period].toLowerCase()}</p>
-                        </div>
-                        <div className="p-4 rounded-2xl border agenda-pagos-surface">
-                            <p className="text-xl sm:text-2xl font-bold tracking-tight agenda-pagos-stat-warning">{fmtCLP(totalPendingAmount)}</p>
-                            <p className="text-xs mt-0.5 agenda-pagos-muted">
-                                Pendientes
-                                {overdueIds.size > 0 && (
-                                    <span className="ml-1.5 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-medium agenda-pagos-overdue">
-                                        <IconAlertTriangle size={9} /> {overdueIds.size} atrasados
-                                    </span>
-                                )}
-                            </p>
-                        </div>
-                        <div className="p-4 rounded-2xl border agenda-pagos-surface">
-                            <p className="text-xl sm:text-2xl font-bold tracking-tight agenda-pagos-stat-fg">{paidInPeriod.length}</p>
-                            <p className="text-xs mt-0.5 agenda-pagos-muted">Cobros realizados</p>
-                        </div>
-                        <div className="p-4 rounded-2xl border agenda-pagos-surface">
-                            <p className="text-xl sm:text-2xl font-bold tracking-tight agenda-pagos-stat-fg">{fmtCLP(avgInPeriod)}</p>
-                            <p className="text-xs mt-0.5 agenda-pagos-muted">Promedio por cobro</p>
-                        </div>
-                    </>
-                )}
-            </div>
-
-            {/* Mini chart + method breakdown */}
-            {!loading && payments.some((p) => p.status === 'paid') && (
-                <div className="grid lg:grid-cols-3 gap-3 mb-8">
-                    {/* 6-month bars */}
-                    <div className="lg:col-span-2 p-4 rounded-2xl border agenda-pagos-surface">
-                        <div className="flex items-center gap-2 mb-3">
-                            <IconChartBar size={14} className="agenda-pagos-muted" />
-                            <p className="text-xs font-semibold uppercase tracking-wider agenda-pagos-muted">
-                                Últimos 6 meses
-                            </p>
-                        </div>
-                        <div className="flex items-end gap-2 h-28">
-                            {monthlySeries.buckets.map((b, i) => {
-                                const heightPct = (b.total / monthlySeries.max) * 100;
-                                const isCurrent = i === monthlySeries.buckets.length - 1;
-                                return (
-                                    <div key={i} className="flex-1 flex flex-col items-center gap-1.5 min-w-0" title={fmtCLP(b.total)}>
-                                        <div className="flex-1 w-full flex items-end">
-                                            <div
-                                                className="w-full rounded-md transition-all"
-                                                style={{
-                                                    height: `${Math.max(heightPct, b.total > 0 ? 6 : 2)}%`,
-                                                    background: isCurrent ? 'var(--signal)' : 'var(--accent-soft)',
-                                                    border: '1px solid var(--accent-border, var(--border))',
-                                                    opacity: b.total === 0 ? 0.4 : 1,
-                                                }}
-                                            />
-                                        </div>
-                                        <span className="text-[10px] capitalize truncate w-full text-center" style={{ color: 'var(--fg-muted)' }}>
-                                            {b.label}
-                                        </span>
-                                    </div>
-                                );
-                            })}
-                        </div>
-                    </div>
-
-                    {/* Method breakdown */}
-                    <div className="p-4 rounded-2xl border agenda-pagos-surface">
-                        <p className="text-xs font-semibold uppercase tracking-wider mb-3" style={{ color: 'var(--fg-muted)' }}>
-                            Por método
-                        </p>
-                        {methodBreakdown.length === 0 ? (
-                            <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Sin cobros en este período.</p>
-                        ) : (
-                            <div className="flex flex-col gap-2.5">
-                                {methodBreakdown.map((m) => (
-                                    <div key={m.key}>
-                                        <div className="flex items-center justify-between mb-1">
-                                            <span className="text-xs" style={{ color: 'var(--fg)' }}>{m.label}</span>
-                                            <span className="text-xs font-semibold" style={{ color: 'var(--fg-muted)' }}>{m.pct}%</span>
-                                        </div>
-                                        <div className="h-1.5 rounded-full overflow-hidden" style={{ background: 'var(--border)' }}>
-                                            <div
-                                                className="h-full rounded-full transition-all"
-                                                style={{ width: `${m.pct}%`, background: 'var(--signal)' }}
-                                            />
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-                    </div>
+            {actionError && !paying && (
+                <p role="alert" className="mb-4 text-sm" style={{ color: 'var(--color-error)' }}>{actionError}</p>
+            )}
+            {waived && (
+                <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm" style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }}>
+                    <span>No se cobrará la cita de {waived.clientName ?? vocab.client}.</span>
+                    <button type="button" onClick={() => void undoWaive()} className="inline-flex items-center gap-1 font-semibold" style={{ color: 'var(--accent-ink)' }}>
+                        <IconArrowBackUp size={14} /> Deshacer
+                    </button>
                 </div>
             )}
 
-            {/* Payments list */}
-            {loading ? null : payments.length === 0 ? (
-                <div
-                    className="rounded-2xl border flex flex-col items-center justify-center py-24 text-center"
-                    style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
-                >
+            {loading ? (
+                <div className="flex items-center gap-2 py-10 text-sm agenda-pagos-muted"><IconLoader2 size={16} className="animate-spin" /> Cargando…</div>
+            ) : items.length === 0 ? (
+                <div className="rounded-2xl border flex flex-col items-center justify-center py-20 text-center px-6" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                     <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4" style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}>
-                        <IconCreditCard size={24} />
+                        <IconCircleCheck size={26} />
                     </div>
-                    <h2 className="text-lg font-semibold mb-2" style={{ color: 'var(--fg)' }}>Sin cobros registrados</h2>
+                    <h2 className="text-lg font-semibold mb-2" style={{ color: 'var(--fg)' }}>No tienes cobros pendientes</h2>
                     <p className="text-sm max-w-sm" style={{ color: 'var(--fg-muted)' }}>
-                        Cuando tengas citas confirmadas, podrás registrar y controlar tus cobros aquí.
+                        Aquí aparecen las transferencias por confirmar y las citas atendidas de los últimos {windowDays} días que aún no registras como pagadas.
                     </p>
+                    <Link href="/panel/cobros/pagados" className="mt-4 text-sm font-semibold" style={{ color: 'var(--accent-ink)' }}>Ver lo que te pagaron</Link>
                 </div>
             ) : (
-                <div className="rounded-2xl border overflow-hidden" style={{ borderColor: 'var(--border)' }}>
-                    {/* Pending first, then paid */}
-                    {[...payments].sort((a, b) => {
-                        const order = { pending: 0, paid: 1, refunded: 2, waived: 3 };
-                        return (order[a.status as keyof typeof order] ?? 4) - (order[b.status as keyof typeof order] ?? 4);
-                    }).map((payment, i, arr) => (
-                        <div
-                            key={payment.id}
-                            className="flex items-center gap-4 p-4"
-                            style={{
-                                borderBottom: i < arr.length - 1 ? '1px solid var(--border)' : 'none',
-                                background: 'var(--surface)',
-                            }}
-                        >
-                            <div
-                                className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
-                                style={{ background: `color-mix(in srgb, ${STATUS_COLORS[payment.status] ?? 'var(--border)'} 10%, transparent)`, color: STATUS_COLORS[payment.status] ?? 'var(--fg-muted)' }}
-                            >
-                                {payment.method === 'cash' ? <IconCash size={16} /> : <IconBuildingBank size={16} />}
-                            </div>
+                <>
+                    <div className="grid grid-cols-2 gap-3 mb-6 max-w-xl">
+                        <div className="p-4 rounded-2xl border agenda-pagos-surface">
+                            <p className="text-xl sm:text-2xl font-bold tracking-tight agenda-pagos-stat-warning">{fmtCLP(totalDue)}</p>
+                            <p className="text-xs mt-0.5 agenda-pagos-muted">Por cobrar</p>
+                        </div>
+                        <div className="p-4 rounded-2xl border agenda-pagos-surface">
+                            <p className="text-xl sm:text-2xl font-bold tracking-tight agenda-pagos-stat-fg">{actionable.length}</p>
+                            <p className="text-xs mt-0.5 agenda-pagos-muted">{actionable.length === 1 ? 'Cobro pendiente' : 'Cobros pendientes'}</p>
+                        </div>
+                    </div>
 
-                            <div className="flex-1 min-w-0">
-                                <div className="flex items-center gap-2 flex-wrap">
-                                    <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>
-                                        {fmtCLP(payment.amount)}
-                                    </p>
-                                    <span
-                                        className="px-2 py-0.5 rounded-full text-xs font-medium"
-                                        style={{ background: `color-mix(in srgb, ${STATUS_COLORS[payment.status] ?? 'var(--border)'} 12%, transparent)`, color: STATUS_COLORS[payment.status] ?? 'var(--fg-muted)' }}
-                                    >
-                                        {STATUS_LABELS[payment.status] ?? payment.status}
-                                    </span>
-                                    {overdueIds.has(payment.id) && (
-                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold" style={{ background: 'var(--color-error-subtle)', color: 'var(--color-error)' }}>
-                                            <IconAlertTriangle size={10} />
-                                            Atrasado
-                                        </span>
-                                    )}
-                                    {payment.method && (
-                                        <span className="text-xs" style={{ color: 'var(--fg-muted)' }}>
-                                            {METHOD_LABELS[payment.method] ?? payment.method}
-                                        </span>
-                                    )}
+                    <div className="flex flex-col gap-6">
+                        {grouped.map(({ kind, items: sectionItems }) => (
+                            <section key={kind} aria-labelledby={`cobros-${kind}`}>
+                                <div className="mb-2">
+                                    <h2 id={`cobros-${kind}`} className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>
+                                        {SECTION_COPY[kind].title} <span className="agenda-pagos-muted font-normal">· {sectionItems.length}</span>
+                                    </h2>
+                                    <p className="text-xs mt-0.5 agenda-pagos-muted">{SECTION_COPY[kind].hint}</p>
                                 </div>
-                                <p className="text-xs mt-0.5 agenda-pagos-muted">
-                                    {clientName(payment.clientId) ?? '—'}
-                                    {payment.notes ? ` · ${payment.notes}` : ''}
-                                    {' · '}
-                                    {payment.paidAt ? `Pagado ${fmtDate(payment.paidAt)}` : `Creado ${fmtDate(payment.createdAt)}`}
-                                </p>
-                            </div>
+                                <div className="rounded-2xl border overflow-hidden" style={{ borderColor: 'var(--border)' }}>
+                                    {sectionItems.map((item, index) => {
+                                        const key = itemKey(item);
+                                        const busy = busyKey === key;
+                                        const reminder = isPro && kind !== 'online' ? reminderHref(item) : null;
+                                        const isDepositDue = kind === 'confirm' && item.depositAmount !== null;
+                                        const overdue = kind === 'balance' && item.startsAt
+                                            && Date.now() - new Date(item.startsAt).getTime() > 7 * 86_400_000;
+                                        return (
+                                            <div
+                                                key={key}
+                                                className="flex flex-wrap items-center gap-3 p-4"
+                                                style={{ borderBottom: index < sectionItems.length - 1 ? '1px solid var(--border)' : 'none', background: 'var(--surface)' }}
+                                            >
+                                                <div className="flex-1 min-w-[12rem]">
+                                                    <div className="flex items-center gap-2 flex-wrap">
+                                                        <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>{fmtCLP(item.amountDue)}</p>
+                                                        {isDepositDue ? (
+                                                            <span className="px-2 py-0.5 rounded-full text-[11px] font-medium" style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}>Seña</span>
+                                                        ) : null}
+                                                        {kind === 'balance' && item.paidSoFar > 0 ? (
+                                                            <span className="text-xs agenda-pagos-muted">Saldo · ya pagó {fmtCLP(item.paidSoFar)}</span>
+                                                        ) : null}
+                                                        {kind === 'confirm' && item.bookingPaymentMethod ? (
+                                                            <span className="text-xs agenda-pagos-muted">{BOOKING_METHOD_LABELS[item.bookingPaymentMethod] ?? item.bookingPaymentMethod}</span>
+                                                        ) : null}
+                                                        {overdue ? (
+                                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold" style={{ background: 'var(--color-error-subtle)', color: 'var(--color-error)' }}>
+                                                                <IconAlertTriangle size={10} /> Hace más de 7 días
+                                                            </span>
+                                                        ) : null}
+                                                    </div>
+                                                    <p className="text-xs mt-0.5 agenda-pagos-muted">
+                                                        {item.clientId ? (
+                                                            <Link href={`/panel/clientes/${encodeURIComponent(item.clientId)}`} className="hover:underline">{item.clientName ?? vocab.Client}</Link>
+                                                        ) : (item.clientName ?? '—')}
+                                                        {item.serviceName ? ` · ${item.serviceName}` : ''}
+                                                        {item.startsAt ? ` · ${fmtDateMedium(item.startsAt)}` : ` · Anotado ${fmtDateMedium(item.createdAt)}`}
+                                                    </p>
+                                                </div>
+                                                {kind !== 'online' ? (
+                                                    <div className="flex items-center gap-1.5 shrink-0">
+                                                        {reminder ? (
+                                                            <a
+                                                                href={reminder}
+                                                                target="_blank"
+                                                                rel="noopener noreferrer"
+                                                                aria-label="Recordar por WhatsApp"
+                                                                title="Recordar por WhatsApp"
+                                                                className="inline-flex items-center justify-center gap-1 w-9 h-9 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-medium border transition-colors hover:bg-(--bg-subtle)"
+                                                                style={{ borderColor: 'var(--border)', color: 'var(--brand-whatsapp)' }}
+                                                            >
+                                                                <IconBrandWhatsapp size={15} />
+                                                                <span className="hidden sm:inline">Recordar</span>
+                                                            </a>
+                                                        ) : null}
+                                                        {item.appointmentId && kind !== 'manual' ? (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => void waive(item)}
+                                                                disabled={busy}
+                                                                className="px-2.5 py-1.5 rounded-lg text-xs border transition-colors hover:bg-(--bg-subtle) disabled:opacity-60"
+                                                                style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
+                                                            >
+                                                                No cobrar
+                                                            </button>
+                                                        ) : null}
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => openPay(item)}
+                                                            disabled={busy}
+                                                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-opacity hover:opacity-90 disabled:opacity-60"
+                                                            style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                                                        >
+                                                            {busy ? <IconLoader2 size={13} className="animate-spin" /> : <IconCheck size={13} />}
+                                                            {kind === 'confirm' ? 'Confirmar pago' : 'Pagado'}
+                                                        </button>
+                                                    </div>
+                                                ) : null}
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </section>
+                        ))}
+                    </div>
 
-                            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                                {payment.status === 'pending' && (() => {
-                                    const reminderHref = buildReminderHref(payment);
-                                    return reminderHref ? (
-                                        <a
-                                            href={reminderHref}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            aria-label="Enviar recordatorio por WhatsApp"
-                                            className="inline-flex items-center justify-center gap-1 w-9 h-9 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-medium border transition-colors hover:bg-(--bg-subtle)"
-                                            style={{ borderColor: 'var(--border)', color: 'var(--brand-whatsapp)' }}
-                                            title="Enviar recordatorio por WhatsApp"
-                                        >
-                                            <IconBrandWhatsapp size={15} />
-                                            <span className="hidden sm:inline">Recordar</span>
-                                        </a>
-                                    ) : null;
-                                })()}
-                                {payment.status === 'pending' && (
+                    {!isPro && (
+                        <div className="mt-6 flex items-start gap-3 rounded-2xl border p-4 text-sm agenda-pagos-surface">
+                            <IconLock size={16} className="mt-0.5 shrink-0" style={{ color: 'var(--accent-ink)' }} />
+                            <p className="agenda-pagos-muted">
+                                Con Pro puedes recordar cobros por WhatsApp con un clic, ver reportes y exportar. <Link href="/panel/configuracion/plan" className="font-semibold" style={{ color: 'var(--accent-ink)' }}>Ver planes</Link>
+                            </p>
+                        </div>
+                    )}
+                </>
+            )}
+
+            {paying && (
+                <AgendaScrollModal
+                    title={paying.kind === 'confirm' ? 'Confirmar pago' : 'Registrar pago'}
+                    titleId="por-cobrar-pay-title"
+                    size="md"
+                    onClose={() => setPaying(null)}
+                    footer={(
+                        <div className="flex gap-3">
+                            <button
+                                type="button"
+                                onClick={() => void confirmPay()}
+                                disabled={busyKey !== null}
+                                className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-60"
+                                style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                            >
+                                {busyKey !== null && <IconLoader2 size={14} className="animate-spin" />}
+                                Marcar como pagado
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setPaying(null)}
+                                className="px-4 py-2.5 rounded-xl text-sm border transition-colors hover:bg-(--bg-subtle)"
+                                style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
+                            >
+                                Cancelar
+                            </button>
+                        </div>
+                    )}
+                >
+                    <div className="flex flex-col gap-4">
+                        <p className="text-sm" style={{ color: 'var(--fg-secondary)' }}>
+                            {paying.clientName ?? vocab.Client}
+                            {paying.serviceName ? ` · ${paying.serviceName}` : ''}
+                            {paying.startsAt ? ` · ${fmtDateMedium(paying.startsAt)}` : ''}
+                        </p>
+                        {paying.kind === 'confirm' && paying.depositAmount !== null ? (
+                            <p className="text-xs rounded-xl border px-3 py-2" style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}>
+                                Es la seña para reservar. El resto ({fmtCLP(paying.price - paying.depositAmount)}) se cobra en la cita y aparecerá aquí después.
+                            </p>
+                        ) : null}
+                        <label className="flex flex-col gap-1.5">
+                            <span className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>Monto recibido</span>
+                            <input
+                                type="number"
+                                inputMode="numeric"
+                                min={1}
+                                value={payAmount}
+                                onChange={(event) => setPayAmount(event.target.value)}
+                                className="field-input"
+                            />
+                        </label>
+                        <div className="flex flex-col gap-1.5">
+                            <span className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>Cómo te pagó</span>
+                            <div className="grid grid-cols-2 gap-2">
+                                {METHOD_OPTIONS.map((option) => (
                                     <button
-                                        onClick={() => void handleMarkPaid(payment)}
-                                        disabled={markingPaid === payment.id}
-                                        aria-label="Marcar como pagado"
-                                        className="inline-flex items-center justify-center gap-1.5 w-9 h-9 sm:w-auto sm:h-auto sm:px-3 sm:py-1.5 rounded-lg text-xs font-semibold transition-opacity hover:opacity-90 disabled:opacity-60"
-                                        style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
-                                    >
-                                        {markingPaid === payment.id ? <IconLoader2 size={14} className="animate-spin" /> : <IconCheck size={14} />}
-                                        <span className="hidden sm:inline">Pagado</span>
-                                    </button>
-                                )}
-                                <button
-                                    type="button"
-                                    aria-label="Editar cobro"
-                                    onClick={() => handleOpenEdit(payment)}
-                                    className="w-9 h-9 sm:w-7 sm:h-7 rounded-lg flex items-center justify-center border transition-colors hover:bg-(--bg-subtle)"
-                                    style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
-                                    title="Editar cobro"
-                                >
-                                    <IconEdit size={14} />
-                                </button>
-                                {confirmDeleteId === payment.id ? (
-                                    <div className="flex items-center gap-1">
-                                        <button
-                                            onClick={() => void handleDelete(payment.id)}
-                                            disabled={deletingId === payment.id}
-                                            className="px-2 py-1 rounded-lg text-xs font-semibold transition-opacity hover:opacity-90"
-                                            style={{ background: 'var(--color-error-solid)', color: '#fff' }}
-                                        >
-                                            {deletingId === payment.id ? <IconLoader2 size={11} className="animate-spin" /> : 'Eliminar'}
-                                        </button>
-                                        <button
-                                            onClick={() => setConfirmDeleteId(null)}
-                                            className="px-2 py-1 rounded-lg text-xs border"
-                                            style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
-                                        >
-                                            No
-                                        </button>
-                                    </div>
-                                ) : (
-                                    <button
+                                        key={option.value}
                                         type="button"
-                                        aria-label="Eliminar cobro"
-                                        onClick={() => setConfirmDeleteId(payment.id)}
-                                        className="flex w-7 h-7 rounded-lg items-center justify-center border transition-colors hover:bg-red-500/10 hover:border-red-500/40"
-                                        style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
-                                        title="Eliminar cobro"
-                                    >
-                                        <IconTrash size={13} />
-                                    </button>
-                                )}
-                            </div>
-                        </div>
-                    ))}
-                </div>
-            )}
-
-            {/* Create modal */}
-            {showCreate && (
-                <AgendaScrollModal
-                    title="Registrar cobro"
-                    titleId="pagos-create-title"
-                    size="md"
-                    onClose={() => setShowCreate(false)}
-                    footer={(
-                        <div className="flex gap-3">
-                            <button
-                                onClick={() => void handleCreate()}
-                                disabled={creating}
-                                className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-60"
-                                style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
-                            >
-                                {creating && <IconLoader2 size={14} className="animate-spin" />}
-                                {creating ? 'Guardando...' : 'Registrar'}
-                            </button>
-                            <button
-                                onClick={() => setShowCreate(false)}
-                                className="px-4 py-2.5 rounded-xl text-sm border transition-colors hover:bg-(--bg-subtle)"
-                                style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
-                            >
-                                Cancelar
-                            </button>
-                        </div>
-                    )}
-                >
-                    <div className="flex flex-col gap-4">
-                            {/* Client */}
-                            {clients.length > 0 && (
-                                <div className="flex flex-col gap-1.5">
-                                    <label className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>{vocab.Client}</label>
-                                    <select
-                                        value={form.clientId}
-                                        onChange={(e) => setForm((p) => ({ ...p, clientId: e.target.value, appointmentId: '' }))}
-                                        className="field-input"
-                                    >
-                                        <option value="">— Seleccionar —</option>
-                                        {clients.map((c) => (
-                                            <option key={c.id} value={c.id}>{c.firstName} {c.lastName ?? ''}</option>
-                                        ))}
-                                    </select>
-                                </div>
-                            )}
-
-                            {/* Appointment (filtered by client) */}
-                            {appointments.filter((a) => !form.clientId || a.clientId === form.clientId).length > 0 && (
-                                <div className="flex flex-col gap-1.5">
-                                    <label className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>Cita (opcional)</label>
-                                    <select
-                                        value={form.appointmentId}
-                                        onChange={(e) => {
-                                            const appt = appointments.find((a) => a.id === e.target.value);
-                                            setForm((p) => ({
-                                                ...p,
-                                                appointmentId: e.target.value,
-                                                amount: appt?.price ?? p.amount,
-                                                clientId: appt?.clientId ?? p.clientId,
-                                            }));
+                                        onClick={() => setPayMethod(option.value)}
+                                        className="py-2 px-3 rounded-xl border text-xs transition-colors"
+                                        style={{
+                                            borderColor: payMethod === option.value ? 'var(--signal)' : 'var(--border)',
+                                            background: payMethod === option.value ? 'color-mix(in srgb, var(--signal) 14%, var(--surface))' : 'transparent',
+                                            color: payMethod === option.value ? 'var(--accent-ink)' : 'var(--fg-secondary)',
+                                            fontWeight: payMethod === option.value ? 600 : 400,
                                         }}
-                                        className="field-input"
                                     >
-                                        <option value="">— Sin cita asociada —</option>
-                                        {appointments
-                                            .filter((a) => !form.clientId || a.clientId === form.clientId)
-                                            .map((a) => (
-                                                <option key={a.id} value={a.id}>
-                                                    {new Date(a.startsAt).toLocaleDateString('es-CL', { day: 'numeric', month: 'short' })}
-                                                    {' — '}
-                                                    {a.clientName ?? clientName(a.clientId ?? null) ?? vocab.Client}
-                                                    {a.price ? ` ($${Number(a.price).toLocaleString('es-CL')})` : ''}
-                                                </option>
-                                            ))}
-                                    </select>
-                                </div>
-                            )}
-
-                            {/* Amount */}
-                            <div className="flex flex-col gap-1.5">
-                                <label className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>Monto (CLP) *</label>
-                                <input
-                                    type="number"
-                                    min={0}
-                                    placeholder="Ej: 50000"
-                                    value={form.amount}
-                                    onChange={(e) => setForm((p) => ({ ...p, amount: e.target.value }))}
-                                    className="field-input"
-                                />
+                                        {option.label}
+                                    </button>
+                                ))}
                             </div>
-
-                            {/* Method */}
-                            <div className="flex flex-col gap-1.5">
-                                <label className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>Método de pago</label>
-                                <div className="grid grid-cols-2 gap-2">
-                                    {(['transfer', 'cash', 'card', 'mercadopago'] as const).map((m) => (
-                                        <button
-                                            key={m}
-                                            onClick={() => setForm((p) => ({ ...p, method: m }))}
-                                            className="py-2 px-3 rounded-xl border text-xs transition-colors"
-                                            style={{
-                                                borderColor: form.method === m ? 'var(--signal)' : 'var(--border)',
-                                                background: form.method === m ? 'color-mix(in srgb, var(--signal) 14%, var(--surface))' : 'transparent',
-                                                color: form.method === m ? 'var(--accent-ink)' : 'var(--fg-secondary)',
-                                                fontWeight: form.method === m ? 600 : 400,
-                                            }}
-                                        >
-                                            {METHOD_LABELS[m]}
-                                        </button>
-                                    ))}
-                                </div>
-                            </div>
-
-                            {/* Status */}
-                            <div className="flex flex-col gap-1.5">
-                                <label className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>Estado</label>
-                                <div className="flex gap-2">
-                                    {(['pending', 'paid'] as const).map((s) => (
-                                        <button
-                                            key={s}
-                                            onClick={() => setForm((p) => ({ ...p, status: s }))}
-                                            className="flex-1 py-2 rounded-xl border text-sm transition-colors"
-                                            style={{
-                                                borderColor: form.status === s ? STATUS_COLORS[s] : 'var(--border)',
-                                                color: form.status === s ? STATUS_COLORS[s] : 'var(--fg-secondary)',
-                                                fontWeight: form.status === s ? 600 : 400,
-                                            }}
-                                        >
-                                            {STATUS_LABELS[s]}
-                                        </button>
-                                    ))}
-                                </div>
-                            </div>
-
-                            {/* Notes */}
-                            <div className="flex flex-col gap-1.5">
-                                <label className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>Nota interna (opcional)</label>
-                                <input
-                                    type="text"
-                                    placeholder="Ej.: sesión 3, abono"
-                                    value={form.notes}
-                                    onChange={(e) => setForm((p) => ({ ...p, notes: e.target.value }))}
-                                    className="field-input"
-                                />
-                            </div>
-
-                            {createError && (
-                                <p className="text-sm" style={{ color: 'var(--color-error)' }}>{createError}</p>
-                            )}
-                    </div>
-                </AgendaScrollModal>
-            )}
-
-            {/* Edit payment modal */}
-            {editingPayment && (
-                <AgendaScrollModal
-                    title="Editar cobro"
-                    titleId="pagos-edit-title"
-                    size="md"
-                    onClose={() => setEditingPayment(null)}
-                    footer={(
-                        <div className="flex gap-3">
-                            <button
-                                onClick={() => void handleSaveEdit()}
-                                disabled={editSaving || !editAmount || Number(editAmount) <= 0}
-                                className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-60"
-                                style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
-                            >
-                                {editSaving && <IconLoader2 size={14} className="animate-spin" />}
-                                {editSaving ? 'Guardando...' : 'Guardar cambios'}
-                            </button>
-                            <button
-                                onClick={() => setEditingPayment(null)}
-                                className="px-4 py-2.5 rounded-xl text-sm border transition-colors hover:bg-(--bg-subtle)"
-                                style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
-                            >
-                                Cancelar
-                            </button>
                         </div>
-                    )}
-                >
-                    <div className="flex flex-col gap-4">
-                            <div className="flex flex-col gap-1.5">
-                                <label className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>Monto (CLP) *</label>
-                                <input
-                                    type="number"
-                                    min={0}
-                                    value={editAmount}
-                                    onChange={(e) => setEditAmount(e.target.value)}
-                                    className="field-input"
-                                />
-                            </div>
-                            <div className="flex flex-col gap-1.5">
-                                <label className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>Método</label>
-                                <div className="grid grid-cols-2 gap-2">
-                                    {(['transfer', 'cash', 'card', 'mercadopago'] as const).map((m) => (
-                                        <button
-                                            key={m}
-                                            onClick={() => setEditMethod(m)}
-                                            className="py-2 px-3 rounded-xl border text-xs transition-colors"
-                                            style={{
-                                                borderColor: editMethod === m ? 'var(--signal)' : 'var(--border)',
-                                                background: editMethod === m ? 'color-mix(in srgb, var(--signal) 14%, var(--surface))' : 'transparent',
-                                                color: editMethod === m ? 'var(--accent-ink)' : 'var(--fg-secondary)',
-                                                fontWeight: editMethod === m ? 600 : 400,
-                                            }}
-                                        >
-                                            {METHOD_LABELS[m]}
-                                        </button>
-                                    ))}
-                                </div>
-                            </div>
-                            <div className="flex flex-col gap-1.5">
-                                <label className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>Nota interna (opcional)</label>
-                                <input
-                                    type="text"
-                                    value={editNotes}
-                                    onChange={(e) => setEditNotes(e.target.value)}
-                                    placeholder="Ej.: sesión 3, abono"
-                                    className="field-input"
-                                />
-                            </div>
+                        {actionError && <p role="alert" className="text-sm" style={{ color: 'var(--color-error)' }}>{actionError}</p>}
                     </div>
                 </AgendaScrollModal>
             )}
-
         </div>
     );
 }

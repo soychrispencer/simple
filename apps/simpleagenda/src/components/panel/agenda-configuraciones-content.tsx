@@ -27,6 +27,12 @@ import {
 } from '@simple/utils';
 import { fetchAgendaProfile, saveAgendaProfile, type AgendaProfile } from '@/lib/agenda-api';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
+import {
+    DepositSettingsFields,
+    depositFormError,
+    depositFormFromProfile,
+    type DepositForm,
+} from '@/components/panel/payments/deposit-settings-fields';
 
 type BookingForm = {
     confirmationMode: 'auto' | 'manual';
@@ -57,9 +63,10 @@ function bookingFormDirty(profile: AgendaProfile, form: BookingForm): boolean {
         || form.bookingTermsText !== bookingTermsFromRecord(profile);
 }
 
-function paymentFormDirty(profile: AgendaProfile, form: BusinessPaymentMethodsValue): boolean {
+function paymentFormDirty(profile: AgendaProfile, form: BusinessPaymentMethodsValue, deposit?: DepositForm | null): boolean {
     const baseline = businessPaymentMethodsFromRecord(profile);
-    return JSON.stringify(form) !== JSON.stringify(baseline);
+    if (JSON.stringify(form) !== JSON.stringify(baseline)) return true;
+    return deposit ? JSON.stringify(deposit) !== JSON.stringify(depositFormFromProfile(profile)) : false;
 }
 
 export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'all' | 'rules' | 'reminders' | 'payments' }) {
@@ -70,6 +77,7 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
     const [profile, setProfile] = useState<AgendaProfile | null>(null);
     const [bookingForm, setBookingForm] = useState<BookingForm | null>(null);
     const [paymentForm, setPaymentForm] = useState<BusinessPaymentMethodsValue>(emptyBusinessPaymentMethodsValue());
+    const [depositForm, setDepositForm] = useState<DepositForm | null>(null);
     const [mpConnected, setMpConnected] = useState(false);
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState(false);
@@ -94,6 +102,7 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
                 setProfile(loaded);
                 setBookingForm(applyProfileToBookingForm(loaded));
                 setPaymentForm(businessPaymentMethodsFromRecord(loaded));
+                setDepositForm(depositFormFromProfile(loaded));
                 setMpConnected(Boolean(loaded.mpConnected));
             } catch {
                 if (active) setLoadError(true);
@@ -117,8 +126,8 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
 
     const paymentsDirty = useMemo(() => {
         if (!profile) return false;
-        return paymentFormDirty(profile, paymentForm);
-    }, [profile, paymentForm]);
+        return paymentFormDirty(profile, paymentForm, depositForm);
+    }, [profile, paymentForm, depositForm]);
 
     const remindersDirty = useMemo(() => {
         if (!profile || !bookingForm) return false;
@@ -129,9 +138,9 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
         if (!profile || !bookingForm) return false;
         if (section === 'reminders') return applyProfileToBookingForm(profile).whatsappRemindersEnabled !== bookingForm.whatsappRemindersEnabled;
         if (section === 'rules') return bookingFormDirty(profile, bookingForm);
-        if (section === 'payments') return paymentFormDirty(profile, paymentForm);
-        return bookingFormDirty(profile, bookingForm) || paymentFormDirty(profile, paymentForm);
-    }, [profile, bookingForm, paymentForm, section]);
+        if (section === 'payments') return paymentFormDirty(profile, paymentForm, depositForm);
+        return bookingFormDirty(profile, bookingForm) || paymentFormDirty(profile, paymentForm, depositForm);
+    }, [profile, bookingForm, paymentForm, depositForm, section]);
 
     const hasChanges = section === 'rules'
         ? rulesDirty
@@ -165,7 +174,8 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
     const handleSave = async () => {
         if (!bookingForm) return;
         if (showPayments) {
-            const paymentError = getBusinessPaymentMethodsSaveError(paymentForm);
+            const paymentError = getBusinessPaymentMethodsSaveError(paymentForm)
+                ?? (paymentForm.requiresAdvancePayment && depositForm ? depositFormError(depositForm) : null);
             if (paymentError) {
                 setSaveError(paymentError);
                 return;
@@ -183,6 +193,14 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
                 } : {}),
                 ...(showReminders && !showRules ? { whatsappRemindersEnabled: bookingForm.whatsappRemindersEnabled } : {}),
                 ...(showPayments ? serializeBusinessPaymentMethodsWrite(paymentForm) : {}),
+                ...(showPayments && depositForm ? {
+                    advancePaymentMode: depositForm.advancePaymentMode,
+                    depositType: depositForm.depositType,
+                    ...(depositForm.advancePaymentMode === 'deposit' || depositFormError(depositForm) === null
+                        ? { depositValue: Number(depositForm.depositValue) }
+                        : {}),
+                    depositNoShowPolicy: depositForm.depositNoShowPolicy,
+                } : {}),
             };
             const result = await saveAgendaProfile(payload);
             if (!result.ok) {
@@ -194,7 +212,10 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
             if (nextProfile) {
                 setProfile(nextProfile);
                 if (showRules || showReminders) setBookingForm(applyProfileToBookingForm(nextProfile));
-                if (showPayments) setPaymentForm(businessPaymentMethodsFromRecord(nextProfile));
+                if (showPayments) {
+                    setPaymentForm(businessPaymentMethodsFromRecord(nextProfile));
+                    setDepositForm(depositFormFromProfile(nextProfile));
+                }
             }
         }
 
@@ -375,6 +396,17 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
                             connected: mpConnected,
                             inlineCard: true,
                         }}
+                        advancePaymentSlot={depositForm ? (
+                            <DepositSettingsFields
+                                value={depositForm}
+                                onChange={(next) => {
+                                    setSaved(false);
+                                    setDepositForm(next);
+                                }}
+                                cancellationHours={profile?.cancellationHours ?? 24}
+                                clientLabel={vocab.client}
+                            />
+                        ) : null}
                         mercadoPagoSlot={(
                             <div id="mercadopago" className="scroll-mt-24">
                                 <MercadoPagoIntegrationCard

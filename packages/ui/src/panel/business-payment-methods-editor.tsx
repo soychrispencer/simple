@@ -51,6 +51,8 @@ export type BusinessPaymentMethodsEditorProps = {
     saveError?: string | null;
     mercadoPago?: BusinessPaymentMethodsMercadoPagoConfig;
     mercadoPagoSlot?: ReactNode;
+    /** Contenido extra dentro de «Pago anticipado» cuando está activo (por ejemplo, la seña). */
+    advancePaymentSlot?: ReactNode;
     copy?: BusinessPaymentMethodsEditorCopy;
     showSubscriptionNotice?: boolean;
     hideSaveButton?: boolean;
@@ -94,6 +96,7 @@ export function BusinessPaymentMethodsEditor({
     saveError = null,
     mercadoPago = { mode: 'toggle' },
     mercadoPagoSlot,
+    advancePaymentSlot,
     copy,
     showSubscriptionNotice = false,
     hideSaveButton = false,
@@ -174,6 +177,7 @@ export function BusinessPaymentMethodsEditor({
                                 Activa al menos un medio de pago abajo para que esto tenga efecto.
                             </div>
                         ) : null}
+                        {advancePaymentSlot}
                         <PanelField label="Instrucciones de pago" hint={labels.advancePaymentInstructionsHint}>
                             <textarea
                                 value={value.advancePaymentInstructions}

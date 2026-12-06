@@ -192,7 +192,9 @@ const AGENDA_PROFILE_FIELDS = [
     'websiteUrl', 'instagramUrl', 'facebookUrl', 'linkedinUrl', 'tiktokUrl', 'youtubeUrl', 'twitterUrl',
     'operatorSiteLayout', 'operatorSiteColorMode', 'operatorSiteAccentColor',
     'customDomain', 'customDomainStatus', 'customDomainVerifiedAt',
-    'notificationsLastSeenAt', 'defaultMeetingUrl', 'noteTemplates', 'createdAt', 'updatedAt',
+    'notificationsLastSeenAt', 'defaultMeetingUrl', 'noteTemplates',
+    'advancePaymentMode', 'depositType', 'depositValue', 'depositNoShowPolicy', 'professionalRut',
+    'createdAt', 'updatedAt',
 ] as const;
 
 function serializeAgendaProfile(profile: Record<string, unknown>) {
@@ -268,6 +270,79 @@ function parseConsentSignature(raw: unknown): { ok: true; signerName: string; si
     const rut = parseSignerRut(rec.signerRut);
     if (!rut.ok) return { ok: false, error: 'El RUT no es válido.' };
     return { ok: true, signerName, signerRut: rut.value };
+}
+
+/** Por cobrar mira las citas de los últimos 60 días (y las futuras con pago anticipado). */
+const RECEIVABLES_WINDOW_DAYS = 60;
+const ADVANCE_PAYMENT_MODES = ['full', 'deposit'] as const;
+const DEPOSIT_TYPES = ['percent', 'fixed'] as const;
+const DEPOSIT_NO_SHOW_POLICIES = ['forfeit', 'credit', 'refund'] as const;
+
+type DepositConfig = {
+    advancePaymentMode?: string | null;
+    depositType?: string | null;
+    depositValue?: number | null;
+};
+
+/**
+ * Monto que se pide al reservar: el total o solo la seña. Si la seña calculada
+ * no es menor que el precio, se pide el total (no tiene sentido una «seña» igual al precio).
+ */
+function advanceAmountFor(profile: DepositConfig, price: number): { amount: number; isDeposit: boolean } {
+    if (!Number.isFinite(price) || price <= 0) return { amount: 0, isDeposit: false };
+    if (profile.advancePaymentMode !== 'deposit') return { amount: price, isDeposit: false };
+    const value = Math.max(0, Number(profile.depositValue ?? 0));
+    const raw = profile.depositType === 'fixed'
+        ? value
+        : Math.round((price * Math.min(value, 100)) / 100);
+    const deposit = Math.min(Math.round(raw), price);
+    if (deposit <= 0 || deposit >= price) return { amount: price, isDeposit: false };
+    return { amount: deposit, isDeposit: true };
+}
+
+/** Valida la configuración de seña que llega del panel. */
+function parseDepositPatch(body: Record<string, unknown>): { ok: true; patch: Record<string, unknown> } | { ok: false; error: string } {
+    const patch: Record<string, unknown> = {};
+    if ('advancePaymentMode' in body) {
+        if (!ADVANCE_PAYMENT_MODES.includes(body.advancePaymentMode as typeof ADVANCE_PAYMENT_MODES[number])) {
+            return { ok: false, error: 'Elige si cobras el total o una seña.' };
+        }
+        patch.advancePaymentMode = body.advancePaymentMode;
+    }
+    if ('depositType' in body) {
+        if (!DEPOSIT_TYPES.includes(body.depositType as typeof DEPOSIT_TYPES[number])) {
+            return { ok: false, error: 'Elige si la seña es un porcentaje o un monto fijo.' };
+        }
+        patch.depositType = body.depositType;
+    }
+    if ('depositValue' in body) {
+        const value = Number(body.depositValue);
+        if (!Number.isFinite(value) || !Number.isInteger(value) || value <= 0) {
+            return { ok: false, error: 'La seña debe ser un número entero mayor que cero.' };
+        }
+        const type = (patch.depositType ?? body.depositType) as string | undefined;
+        if (type === 'percent' && (value < 5 || value > 90)) {
+            return { ok: false, error: 'La seña debe estar entre 5% y 90% del precio.' };
+        }
+        if (value > 100_000_000) return { ok: false, error: 'El monto de la seña es demasiado alto.' };
+        patch.depositValue = value;
+    }
+    if ('depositNoShowPolicy' in body) {
+        if (!DEPOSIT_NO_SHOW_POLICIES.includes(body.depositNoShowPolicy as typeof DEPOSIT_NO_SHOW_POLICIES[number])) {
+            return { ok: false, error: 'Elige qué pasa con la seña si no llegan.' };
+        }
+        patch.depositNoShowPolicy = body.depositNoShowPolicy;
+    }
+    return { ok: true, patch };
+}
+
+/** Estado de pago de una cita según lo pagado y la seña pedida. */
+function settledPaymentStatus(price: number, paidTotal: number, depositAmount: number | null): 'paid' | 'partial' | null {
+    if (!Number.isFinite(price) || price <= 0) return null;
+    if (paidTotal >= price) return 'paid';
+    if (depositAmount !== null && depositAmount > 0 && paidTotal >= depositAmount) return 'partial';
+    if (paidTotal > 0) return 'partial';
+    return null;
 }
 
 function requestIp(c: Context): string | null {
@@ -416,6 +491,12 @@ function mapPublicAgendaProfile(
         bookingTermsText: bookingTermsFromRecord(profile),
         requiresAdvancePayment: profile.requiresAdvancePayment,
         advancePaymentInstructions: profile.advancePaymentInstructions,
+        deposit: profile.advancePaymentMode === 'deposit' ? {
+            type: profile.depositType === 'fixed' ? 'fixed' : 'percent',
+            value: Number(profile.depositValue ?? 0),
+            noShowPolicy: profile.depositNoShowPolicy ?? 'forfeit',
+            cancellationHours: profile.cancellationHours ?? 24,
+        } : null,
         whatsappRemindersEnabled: Boolean(profile.whatsappRemindersEnabled ?? true),
         paymentMethods: {
             requiresAdvancePayment: profile.requiresAdvancePayment,
@@ -2084,6 +2165,15 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         if ('noteTemplates' in body) {
             patch.noteTemplates = normalizeNoteTemplates(body.noteTemplates, randomUUID);
         }
+        // El tipo actual sirve para validar el valor si el panel solo manda el número.
+        const depositPatch = parseDepositPatch('depositValue' in body && !('depositType' in body) ? { ...body, depositType: profile.depositType } : body);
+        if (!depositPatch.ok) return c.json({ ok: false, error: depositPatch.error }, 400);
+        Object.assign(patch, depositPatch.patch);
+        if ('professionalRut' in body) {
+            const rut = parseSignerRut(body.professionalRut);
+            if (!rut.ok) return c.json({ ok: false, error: 'Tu RUT no es válido.' }, 400);
+            patch.professionalRut = rut.value;
+        }
         const operatingExtras = agendaOperatingPatchFromBody(body);
         for (const [key, value] of Object.entries(operatingExtras)) {
             if (key !== 'updatedAt') patch[key] = value;
@@ -3640,6 +3730,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
                 professional: {
                     displayName: profile.displayName ?? '',
                     profession: profile.profession ?? null,
+                    rut: profile.professionalRut ?? null,
                     registryNumber: extras.registryNumber || null,
                     address: profile.address ?? null,
                     city: profile.city ?? null,
@@ -4906,7 +4997,6 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
         const profile = await getCurrentAgendaProfile(user.id);
         if (!profile) return c.json({ ok: true, payments: [] });
-        if (isFreePlan(profile)) return c.json({ ok: false, error: 'Activa Pro para continuar.' }, 403);
         const payments = await db.select().from(agendaPayments).where(eq(agendaPayments.professionalId, profile.id)).orderBy(desc(agendaPayments.createdAt));
         return c.json({ ok: true, payments });
     });
@@ -4958,9 +5048,11 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         const [appointment] = await tx.select().from(agendaAppointments).where(and(
             eq(agendaAppointments.id, payment.appointmentId),
             eq(agendaAppointments.professionalId, professionalId),
-            eq(agendaAppointments.paymentStatus, 'pending'),
+            inArray(agendaAppointments.paymentStatus, ['pending', 'partial', 'not_required']),
         )).limit(1).for('update');
-        if (!appointment || appointment.bookingPaymentMethod === 'mp') return null;
+        if (!appointment) return null;
+        // Un pago anticipado por Mercado Pago lo confirma el webhook, no un registro manual.
+        if (appointment.paymentStatus === 'pending' && appointment.bookingPaymentMethod === 'mp') return null;
 
         const [ledger] = await tx.select({ total: sql<string>`coalesce(sum(${agendaPayments.amount}), 0)` })
             .from(agendaPayments)
@@ -4970,12 +5062,17 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
                 eq(agendaPayments.status, 'paid'),
                 eq(agendaPayments.currency, appointment.currency),
             ));
-        const due = Number(appointment.price);
-        if (!Number.isFinite(due) || due <= 0 || Number(ledger?.total ?? 0) < due) return null;
+        const next = settledPaymentStatus(
+            Number(appointment.price),
+            Number(ledger?.total ?? 0),
+            appointment.depositAmount !== null ? Number(appointment.depositAmount) : null,
+        );
+        if (!next || next === appointment.paymentStatus) return null;
         const [updated] = await tx.update(agendaAppointments)
-            .set({ paymentStatus: 'paid', updatedAt: new Date() })
+            .set({ paymentStatus: next, updatedAt: new Date() })
             .where(eq(agendaAppointments.id, appointment.id)).returning();
-        return updated;
+        // Solo se avisa a la persona cuando se confirma el pago anticipado (no al cobrar el saldo).
+        return appointment.paymentStatus === 'pending' ? updated : null;
     }
 
     async function notifySettledAppointment(profile: any, appointment: any) {
@@ -5005,7 +5102,6 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
         const profile = await getCurrentAgendaProfile(user.id);
         if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
-        if (isFreePlan(profile)) return c.json({ ok: false, error: 'Activa Pro para continuar.' }, 403);
         const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
         if (!body.amount) return c.json({ ok: false, error: 'El monto es requerido' }, 400);
         const requestedAppointmentId = typeof body.appointmentId === 'string' && body.appointmentId ? body.appointmentId : null;
@@ -5067,7 +5163,6 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
         const profile = await getCurrentAgendaProfile(user.id);
         if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
-        if (isFreePlan(profile)) return c.json({ ok: false, error: 'Activa Pro para continuar.' }, 403);
         const id = c.req.param('id') ?? '';
         const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
         const patch: Record<string, unknown> = { updatedAt: new Date() };
@@ -5109,7 +5204,6 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
         const profile = await getCurrentAgendaProfile(user.id);
         if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
-        if (isFreePlan(profile)) return c.json({ ok: false, error: 'Activa Pro para continuar.' }, 403);
         const id = c.req.param('id') ?? '';
         const result = await withCurrentAgendaProfileWrite(user.id, profile, async (tx, current) => {
             const [deleted] = await tx.delete(agendaPayments).where(and(eq(agendaPayments.id, id), eq(agendaPayments.professionalId, current.id))).returning({ id: agendaPayments.id });
@@ -5129,9 +5223,11 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
 
         const id = c.req.param('id') ?? '';
         const parsed = z.object({
-            method: z.enum(['cash', 'transfer', 'link', 'other']).default('cash'),
+            method: z.enum(['cash', 'transfer', 'link', 'card', 'mercadopago', 'other']).default('cash'),
             amount: z.number().positive().optional(),
             notes: z.string().max(300).optional(),
+            // 'deposit' = solo la seña pedida al reservar; 'balance' = lo que falta (por defecto).
+            scope: z.enum(['deposit', 'balance']).optional(),
         }).safeParse(await c.req.json().catch(() => ({})));
         if (!parsed.success) return c.json({ ok: false, error: 'Datos de pago inválidos.' }, 400);
 
@@ -5144,7 +5240,22 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             if (appt.status === 'cancelled') return { error: 'No se puede registrar pago en una cita cancelada.', status: 400 as const };
 
             const wasPending = appt.paymentStatus === 'pending';
-            const resolvedAmount = parsed.data.amount ?? (Number(appt.price) > 0 ? Number(appt.price) : 0);
+            const price = Number(appt.price) > 0 ? Number(appt.price) : 0;
+            const depositAmount = appt.depositAmount !== null && appt.depositAmount !== undefined ? Number(appt.depositAmount) : null;
+            const [ledger] = await tx.select({ total: sql<string>`coalesce(sum(${agendaPayments.amount}), 0)` })
+                .from(agendaPayments)
+                .where(and(
+                    eq(agendaPayments.appointmentId, appt.id),
+                    eq(agendaPayments.professionalId, current.id),
+                    eq(agendaPayments.status, 'paid'),
+                ));
+            const paidSoFar = Number(ledger?.total ?? 0);
+            // Por defecto: la seña si la cita la espera; si no, el saldo que falta.
+            const scope = parsed.data.scope ?? (appt.paymentStatus === 'pending' && depositAmount ? 'deposit' : 'balance');
+            const defaultAmount = scope === 'deposit' && depositAmount
+                ? Math.max(0, depositAmount - paidSoFar)
+                : Math.max(0, price - paidSoFar);
+            const resolvedAmount = parsed.data.amount ?? defaultAmount;
             const now = new Date();
 
             const [existingPending] = await tx.select().from(agendaPayments)
@@ -5162,7 +5273,11 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
                     method: parsed.data.method,
                     paidAt: now,
                     ...(parsed.data.amount ? { amount: String(parsed.data.amount) } : {}),
-                    ...(parsed.data.notes ? { notes: parsed.data.notes } : {}),
+                    ...(parsed.data.notes
+                        ? { notes: parsed.data.notes }
+                        : scope === 'deposit' && !/^Seña/.test(existingPending.notes ?? '')
+                            ? { notes: existingPending.notes ? `Seña · ${existingPending.notes}` : 'Seña' }
+                            : {}),
                     updatedAt: now,
                 }).where(eq(agendaPayments.id, existingPending.id)).returning();
                 paymentRecord = updatedPay ?? null;
@@ -5176,13 +5291,16 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
                     method: parsed.data.method,
                     status: 'paid',
                     paidAt: now,
-                    notes: parsed.data.notes ?? null,
+                    notes: parsed.data.notes ?? (scope === 'deposit' ? 'Seña' : null),
                 }).returning();
                 paymentRecord = insertedPay ?? null;
             }
 
+            const newTotal = paidSoFar + (paymentRecord ? Number(paymentRecord.amount) : 0);
+            // Sin precio (o sin monto) se marca pagada como antes; con precio, según lo recibido.
+            const nextStatus = price > 0 ? (settledPaymentStatus(price, newTotal, depositAmount) ?? appt.paymentStatus) : 'paid';
             const [updatedAppt] = await tx.update(agendaAppointments).set({
-                paymentStatus: 'paid',
+                paymentStatus: nextStatus,
                 updatedAt: now,
             }).where(eq(agendaAppointments.id, appt.id)).returning();
 
@@ -5206,6 +5324,161 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             });
         }
         return c.json({ ok: true, appointment: result.appointment, payment: result.payment });
+    });
+
+    /** «No cobrar»: la cita deja de aparecer en Por cobrar (se puede deshacer). */
+    app.post('/appointments/:id/waive-payment', requireVerifiedSession, async (c) => {
+        const user = await authUser(c);
+        if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        const profile = await getCurrentAgendaProfile(user.id);
+        if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
+        const id = c.req.param('id') ?? '';
+        const undo = (await c.req.json().catch(() => ({})) as Record<string, unknown>).undo === true;
+        const result = await withCurrentAgendaProfileWrite(user.id, profile, async (tx, current) => {
+            const [appt] = await tx.select().from(agendaAppointments)
+                .where(and(eq(agendaAppointments.id, id), eq(agendaAppointments.professionalId, current.id)))
+                .limit(1).for('update');
+            if (!appt) return { error: 'Cita no encontrada.', status: 404 as const };
+            if (!undo && ['paid', 'refunded', 'waived'].includes(appt.paymentStatus)) {
+                return { error: 'Esta cita ya no tiene un cobro pendiente.', status: 400 as const };
+            }
+            if (undo && appt.paymentStatus !== 'waived') return { appointment: appt };
+            let nextStatus = 'waived';
+            if (undo) {
+                const [ledger] = await tx.select({ total: sql<string>`coalesce(sum(${agendaPayments.amount}), 0)` })
+                    .from(agendaPayments)
+                    .where(and(eq(agendaPayments.appointmentId, appt.id), eq(agendaPayments.status, 'paid')));
+                nextStatus = Number(ledger?.total ?? 0) > 0 ? 'partial' : 'not_required';
+            }
+            const [updated] = await tx.update(agendaAppointments)
+                .set({ paymentStatus: nextStatus, updatedAt: new Date() })
+                .where(eq(agendaAppointments.id, appt.id)).returning();
+            return { appointment: updated };
+        });
+        if (!result) return c.json({ ok: false, error: 'El espacio activo cambió. Actualiza la página e inténtalo nuevamente.' }, 409);
+        if ('error' in result) return c.json({ ok: false, error: result.error }, result.status);
+        return c.json({ ok: true, appointment: result.appointment });
+    });
+
+    /**
+     * Por cobrar: transferencias o pagos anticipados por confirmar, saldos de citas ya
+     * realizadas y cobros registrados a mano que siguen pendientes.
+     */
+    app.get('/payments/receivables', requireVerifiedSession, async (c) => {
+        const user = await authUser(c);
+        if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        const profile = await getCurrentAgendaProfile(user.id);
+        if (!profile) return c.json({ ok: true, items: [] });
+        const since = new Date(Date.now() - RECEIVABLES_WINDOW_DAYS * 86_400_000);
+        const now = new Date();
+        const rows = await db.select({
+            appointment: agendaAppointments,
+            serviceName: agendaServices.name,
+            clientFirstName: agendaClients.firstName,
+            clientLastName: agendaClients.lastName,
+            clientPhone: agendaClients.phone,
+            clientWhatsapp: agendaClients.whatsapp,
+        }).from(agendaAppointments)
+            .leftJoin(agendaServices, eq(agendaAppointments.serviceId, agendaServices.id))
+            .leftJoin(agendaClients, eq(agendaAppointments.clientId, agendaClients.id))
+            .where(and(
+                eq(agendaAppointments.professionalId, profile.id),
+                gte(agendaAppointments.startsAt, since),
+                inArray(agendaAppointments.paymentStatus, ['pending', 'partial', 'not_required']),
+                inArray(agendaAppointments.status, ['pending', 'confirmed', 'completed', 'no_show']),
+                sql`coalesce(${agendaAppointments.price}, 0) > 0`,
+            ))
+            .orderBy(asc(agendaAppointments.startsAt))
+            .limit(400);
+        const appointmentIds = rows.map((row: any) => row.appointment.id);
+        const paidRows = appointmentIds.length > 0
+            ? await db.select({
+                appointmentId: agendaPayments.appointmentId,
+                total: sql<string>`coalesce(sum(${agendaPayments.amount}), 0)`,
+            }).from(agendaPayments)
+                .where(and(
+                    eq(agendaPayments.professionalId, profile.id),
+                    eq(agendaPayments.status, 'paid'),
+                    inArray(agendaPayments.appointmentId, appointmentIds),
+                ))
+                .groupBy(agendaPayments.appointmentId)
+            : [];
+        const paidByAppointment = new Map<string, number>(paidRows.map((row: any) => [row.appointmentId, Number(row.total)]));
+        const items: Array<Record<string, unknown>> = [];
+        for (const row of rows) {
+            const appt = row.appointment;
+            const price = Number(appt.price);
+            const paidSoFar = paidByAppointment.get(appt.id) ?? 0;
+            const deposit = appt.depositAmount !== null ? Number(appt.depositAmount) : null;
+            const started = appt.startsAt <= now;
+            let kind: 'confirm' | 'online' | 'balance' | null = null;
+            let amountDue = 0;
+            if (appt.paymentStatus === 'pending') {
+                if (appt.status === 'no_show') continue;
+                kind = appt.bookingPaymentMethod === 'mp' ? 'online' : 'confirm';
+                amountDue = Math.max(0, (deposit ?? price) - paidSoFar);
+            } else if (started && appt.status !== 'no_show' && appt.status !== 'pending') {
+                // Ya se atendió: falta el saldo (con o sin seña pagada).
+                kind = 'balance';
+                amountDue = Math.max(0, price - paidSoFar);
+            }
+            if (!kind || amountDue <= 0) continue;
+            const clientName = [row.clientFirstName, row.clientLastName].filter(Boolean).join(' ').trim() || appt.clientName || null;
+            items.push({
+                kind,
+                appointmentId: appt.id,
+                paymentId: null,
+                clientId: appt.clientId ?? null,
+                clientName,
+                clientPhone: row.clientWhatsapp || row.clientPhone || appt.clientPhone || null,
+                serviceName: row.serviceName ?? null,
+                startsAt: appt.startsAt,
+                status: appt.status,
+                bookingPaymentMethod: appt.bookingPaymentMethod ?? null,
+                price,
+                depositAmount: deposit,
+                paidSoFar,
+                amountDue,
+                currency: appt.currency,
+                createdAt: appt.createdAt,
+            });
+        }
+        // Cobros registrados a mano, pendientes y sin una cita que ya esté en la lista.
+        const listed = new Set(items.map((item) => item.appointmentId));
+        const manual = await db.select({
+            payment: agendaPayments,
+            clientFirstName: agendaClients.firstName,
+            clientLastName: agendaClients.lastName,
+            clientPhone: agendaClients.phone,
+            clientWhatsapp: agendaClients.whatsapp,
+        }).from(agendaPayments)
+            .leftJoin(agendaClients, eq(agendaPayments.clientId, agendaClients.id))
+            .where(and(eq(agendaPayments.professionalId, profile.id), eq(agendaPayments.status, 'pending')))
+            .orderBy(asc(agendaPayments.createdAt))
+            .limit(200);
+        for (const row of manual) {
+            const pay = row.payment;
+            if (pay.appointmentId && listed.has(pay.appointmentId)) continue;
+            items.push({
+                kind: 'manual',
+                appointmentId: pay.appointmentId ?? null,
+                paymentId: pay.id,
+                clientId: pay.clientId ?? null,
+                clientName: [row.clientFirstName, row.clientLastName].filter(Boolean).join(' ').trim() || null,
+                clientPhone: row.clientWhatsapp || row.clientPhone || null,
+                serviceName: pay.notes ?? null,
+                startsAt: null,
+                status: null,
+                bookingPaymentMethod: pay.method ?? null,
+                price: Number(pay.amount),
+                depositAmount: null,
+                paidSoFar: 0,
+                amountDue: Number(pay.amount),
+                currency: pay.currency,
+                createdAt: pay.createdAt,
+            });
+        }
+        return c.json({ ok: true, items, windowDays: RECEIVABLES_WINDOW_DAYS });
     });
 
     // ── Google Calendar ───────────────────────────────────────────────────────
@@ -5399,11 +5672,12 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
                     .limit(1).for('update');
                 if (!appointment || appointment.paymentStatus !== 'pending' || !appointment.price
                     || (appointment.bookingPaymentMethod && appointment.bookingPaymentMethod !== 'mp')
-                    || Number(appointment.price) !== receivedAmount || appointment.currency !== receivedCurrency) {
+                    || Number(appointment.depositAmount ?? appointment.price) !== receivedAmount || appointment.currency !== receivedCurrency) {
                     return null;
                 }
+                const isDeposit = appointment.depositAmount !== null && Number(appointment.depositAmount) < Number(appointment.price);
                 const [updated] = await tx.update(agendaAppointments)
-                    .set({ paymentStatus: 'paid', updatedAt: new Date() })
+                    .set({ paymentStatus: isDeposit ? 'partial' : 'paid', updatedAt: new Date() })
                     .where(eq(agendaAppointments.id, appointment.id)).returning();
                 const prior = await tx.select({ id: agendaPayments.id }).from(agendaPayments)
                     .where(and(eq(agendaPayments.appointmentId, appointment.id), eq(agendaPayments.status, 'paid')))
@@ -5413,12 +5687,12 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
                     professionalId: appointment.professionalId,
                     appointmentId: appointment.id,
                     clientId: appointment.clientId ?? null,
-                    amount: appointment.price,
+                    amount: String(receivedAmount),
                     currency: appointment.currency,
                     method: 'mercadopago',
                     status: 'paid',
                     paidAt: new Date(),
-                    notes: `Pago automático MP ref: ${paymentId}`,
+                    notes: isDeposit ? `Seña · pago automático MP ref: ${paymentId}` : `Pago automático MP ref: ${paymentId}`,
                 }).returning();
                 return { appointment: updated, payment: record };
             });
@@ -6076,14 +6350,17 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
             )).limit(1).for('update');
             if (!appointment || (appointment.bookingPaymentMethod && appointment.bookingPaymentMethod !== 'mp')) return null;
             if (appointment.mpCheckoutUrl) return appointment.mpCheckoutUrl;
-            const amount = Number(appointment.price);
+            const isDeposit = appointment.depositAmount !== null && appointment.depositAmount !== undefined;
+            const amount = Number(isDeposit ? appointment.depositAmount : appointment.price);
             if (!Number.isFinite(amount) || amount <= 0) return null;
 
             const apiUrl = process.env.API_BASE_URL ?? 'http://localhost:4000';
             const { bookingUrl } = resolvePublicProfileUrls(profile);
             const prefPayload = {
                 externalReference: appointment.id,
-                title: `Sesión con ${profile.displayName ?? 'el profesional'}`,
+                title: isDeposit
+                    ? `Seña · sesión con ${profile.displayName ?? 'el profesional'}`
+                    : `Sesión con ${profile.displayName ?? 'el profesional'}`,
                 amount,
                 currencyId: appointment.currency,
                 payerEmail: appointment.clientEmail ?? 'paciente@simpleagenda.app',
@@ -6554,11 +6831,54 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
         if (!entry) return c.json({ ok: false, error: 'Comprobante no encontrado.' }, 404);
 
         const { appointment, professional, serviceName } = entry;
+        // Datos para pedir reembolso (Isapre, seguro): pagos recibidos y RUT de ambas partes.
+        const payments = await db.select({
+            amount: agendaPayments.amount,
+            method: agendaPayments.method,
+            paidAt: agendaPayments.paidAt,
+            notes: agendaPayments.notes,
+        }).from(agendaPayments)
+            .where(and(eq(agendaPayments.appointmentId, appointment.id), eq(agendaPayments.status, 'paid')))
+            .orderBy(asc(agendaPayments.paidAt));
+        const paidTotal = payments.reduce((sum: number, item: { amount: string }) => sum + Number(item.amount), 0);
+        let clientRut: string | null = null;
+        if (appointment.clientId) {
+            const client = await db.query.agendaClients.findFirst({
+                where: eq(agendaClients.id, appointment.clientId),
+                columns: { rut: true },
+            });
+            clientRut = client?.rut ? formatRut(client.rut) : null;
+            if (!clientRut) {
+                const [signed] = await db.select({ signerRut: agendaConsentSignatures.signerRut })
+                    .from(agendaConsentSignatures)
+                    .where(and(
+                        eq(agendaConsentSignatures.clientId, appointment.clientId),
+                        eq(agendaConsentSignatures.status, 'signed'),
+                        isNotNull(agendaConsentSignatures.signerRut),
+                    ))
+                    .orderBy(desc(agendaConsentSignatures.signedAt))
+                    .limit(1);
+                clientRut = signed?.signerRut ? formatRut(signed.signerRut) : null;
+            }
+        }
+        const extras = normalizeAgendaSiteExtras(professional.siteExtras);
         return c.json({
             ok: true,
             receipt: {
                 id: appointment.id,
                 clientName: appointment.clientName ?? 'Paciente',
+                clientRut,
+                professionalRut: professional.professionalRut ?? null,
+                professionalRegistry: extras.registryNumber || null,
+                professionalAddress: [professional.address, professional.city].filter(Boolean).join(', ') || null,
+                payments: payments.map((item: { amount: string; method: string | null; paidAt: Date | null; notes: string | null }) => ({
+                    amount: item.amount,
+                    method: item.method,
+                    paidAt: item.paidAt ? item.paidAt.toISOString() : null,
+                    isDeposit: /^Seña/i.test(item.notes ?? ''),
+                })),
+                paidTotal,
+                depositAmount: appointment.depositAmount ?? null,
                 professionalName: professional.displayName ?? 'Profesional',
                 professionalProfession: professional.profession ?? null,
                 professionalSlug: professional.slug,
@@ -6921,6 +7241,8 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
                 return { ok: false as const, status: 400 as const, error: 'El medio de pago elegido ya no está disponible. Revisa las opciones de la cita.' };
             }
             const requiresPayment = hasAdvance && (hasMp || hasLink || hasTransfer || Boolean(currentProfile.advancePaymentInstructions));
+            const advance = advanceAmountFor(currentProfile, Number(price));
+            const depositAmount = requiresPayment && advance.isDeposit ? String(advance.amount) : null;
             const status = currentProfile.confirmationMode === 'manual' ? 'pending' : 'confirmed';
             const occurrences: Array<{ startsAt: Date; endsAt: Date }> = [];
             for (let i = 0; i < publicTotalOccurrences; i++) {
@@ -7044,6 +7366,7 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
                     policyAgreed: body.policyAgreed === true,
                     policyAgreedAt: body.policyAgreed === true ? new Date() : null,
                     paymentStatus: requiresPayment ? 'pending' : 'not_required',
+                    depositAmount,
                     bookingPaymentMethod: chosenMethod ?? null,
                     seriesId: publicSeriesId,
                     recurrenceFrequency: publicSeriesId ? requestedFrequency : null,
@@ -7109,10 +7432,13 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
                         professionalId: currentProfile.id,
                         appointmentId: item.id,
                         clientId: resolvedClientId,
-                        amount: String(price),
+                        // Con seña, lo que se espera al reservar es la seña; el saldo se cobra en la cita.
+                        amount: depositAmount ?? String(price),
                         currency: currentProfile.currency,
                         method: chosenMethod,
                         status: 'pending',
+                        notes: depositAmount ? 'Seña' : null,
+                        createdAt: new Date(),
                     });
                 }
             }
@@ -7224,7 +7550,7 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
         const clientEmail2 = typeof body.clientEmail === 'string' && body.clientEmail ? body.clientEmail : null;
         if (clientEmail2) {
             const { baseUrl } = resolvePublicProfileUrls(profile);
-            void sendBookingConfirmationEmail(clientEmail2, { appointmentId: appointment.id, clientName: String(body.clientName), professionalName: profile.displayName ?? 'el profesional', slug: profile.slug, serviceName, startsAt, endsAt, durationMinutes, modality: bookingModality, price, currency: profile.currency, meetingUrl: appointment.meetingUrl, location: appointment.location, timezone: profile.timezone ?? 'America/Santiago', status, paymentStatus: appointment.paymentStatus, seriesDates: publicSeriesId ? insertedAppointments.map((a: { startsAt: Date }) => a.startsAt) : null, seriesFrequency: publicSeriesId ? requestedFrequency : null, paymentMethods: {
+            void sendBookingConfirmationEmail(clientEmail2, { appointmentId: appointment.id, clientName: String(body.clientName), professionalName: profile.displayName ?? 'el profesional', slug: profile.slug, serviceName, startsAt, endsAt, durationMinutes, modality: bookingModality, price, currency: profile.currency, depositAmount: appointment.depositAmount ?? null, meetingUrl: appointment.meetingUrl, location: appointment.location, timezone: profile.timezone ?? 'America/Santiago', status, paymentStatus: appointment.paymentStatus, seriesDates: publicSeriesId ? insertedAppointments.map((a: { startsAt: Date }) => a.startsAt) : null, seriesFrequency: publicSeriesId ? requestedFrequency : null, paymentMethods: {
                 requiresAdvancePayment: appointment.paymentStatus === 'pending',
                 mpConnected: !!(profile.acceptsMp && profile.mpAccessToken),
                 paymentLinkUrl: (!appointment.bookingPaymentMethod || appointment.bookingPaymentMethod === 'link') && profile.acceptsPaymentLink ? (profile.paymentLinkUrl ?? null) : null,

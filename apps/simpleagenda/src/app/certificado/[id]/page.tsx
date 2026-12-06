@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { IconAlertCircle, IconLoader2, IconPrinter } from '@tabler/icons-react';
-import { fetchAppointmentCertificate, type AgendaCertificate } from '@/lib/agenda-api';
+import { fetchAppointmentCertificate, saveAgendaProfile, type AgendaCertificate } from '@/lib/agenda-api';
+import { formatRut, validateRut } from '@simple/utils';
 
 function formatInZone(iso: string, timezone: string, options: Intl.DateTimeFormatOptions): string {
     try {
@@ -37,6 +38,28 @@ export default function CertificatePage() {
     const [professionalRut, setProfessionalRut] = useState('');
     const [notes, setNotes] = useState('');
     const [issueDate, setIssueDate] = useState(todayInput);
+    const [savedRut, setSavedRut] = useState('');
+    const [rutNotice, setRutNotice] = useState('');
+
+    /** Tu RUT se guarda para los próximos certificados y comprobantes. */
+    const saveProfessionalRut = async () => {
+        const value = professionalRut.trim();
+        if (!value || value === savedRut) return;
+        if (!validateRut(formatRut(value))) {
+            setRutNotice('Revisa tu RUT: no parece válido.');
+            return;
+        }
+        const result = await saveAgendaProfile({ professionalRut: value })
+            .catch((err: unknown) => ({ ok: false as const, profile: undefined, error: err instanceof Error ? err.message : undefined }));
+        if (result.ok) {
+            const stored = result.profile?.professionalRut ?? formatRut(value).toUpperCase();
+            setSavedRut(stored);
+            setProfessionalRut(stored);
+            setRutNotice('Guardamos tu RUT para los próximos documentos.');
+        } else {
+            setRutNotice(result.error ?? 'No se pudo guardar tu RUT.');
+        }
+    };
 
     useEffect(() => {
         if (!appointmentId) return;
@@ -45,6 +68,8 @@ export default function CertificatePage() {
             if (!active) return;
             setData(certificate);
             setClientRut(certificate.clientRut ?? '');
+            setProfessionalRut(certificate.professional.rut ?? '');
+            setSavedRut(certificate.professional.rut ?? '');
             setLoading(false);
         }).catch((err: unknown) => {
             if (!active) return;
@@ -145,7 +170,15 @@ export default function CertificatePage() {
                     </label>
                     <label className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>
                         Tu RUT (opcional)
-                        <input value={professionalRut} onChange={(e) => setProfessionalRut(e.target.value)} placeholder="12.345.678-9" maxLength={14} className="field-input mt-1" />
+                        <input
+                            value={professionalRut}
+                            onChange={(e) => { setProfessionalRut(e.target.value); setRutNotice(''); }}
+                            onBlur={() => void saveProfessionalRut()}
+                            placeholder="12.345.678-9"
+                            maxLength={14}
+                            className="field-input mt-1"
+                        />
+                        {rutNotice ? <span className="mt-1 block font-normal">{rutNotice}</span> : null}
                     </label>
                     <label className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>
                         Fecha de emisión

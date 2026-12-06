@@ -27,7 +27,8 @@ export const settingsTabs: PanelSectionTabItem[] = [
 
 /** Cobros: lo que te deben, lo que te pagaron y cómo te pagan. */
 export const paymentsTabs: PanelSectionTabItem[] = [
-    { key: 'movimientos', label: 'Movimientos', href: '/panel/cobros' },
+    { key: 'por-cobrar', label: 'Por cobrar', href: '/panel/cobros' },
+    { key: 'pagados', label: 'Pagados', href: '/panel/cobros/pagados' },
     { key: 'como-te-pagan', label: 'Cómo te pagan', href: '/panel/cobros/como-te-pagan' },
 ];
 

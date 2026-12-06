@@ -63,7 +63,7 @@ import {
     type AgendaProfile,
     type AgendaClientPack,
 } from '@/lib/agenda-api';
-import { fmtDateShort as formatDate, fmtTime as formatTime, fmtDateTz } from '@/lib/format';
+import { fmtCLP, fmtDateShort as formatDate, fmtTime as formatTime, fmtDateTz } from '@/lib/format';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 import { AgendaScrollModal } from '@/components/panel/agenda-scroll-modal';
 import { ModernDateInput, ModernTimeSelect, buildTimeSlotOptions } from '@simple/ui';
@@ -903,8 +903,10 @@ export default function AgendaPage() {
                 setStatusError(res.error ?? 'No pudimos registrar el pago.');
                 return;
             }
-            setAppointments((prev) => prev.map((a) => (a.id === appt.id ? { ...a, paymentStatus: 'paid' } : a)));
-            setSelectedAppt((prev) => (prev && prev.id === appt.id ? { ...prev, paymentStatus: 'paid' } : prev));
+            // Con seña: la API decide si quedó con seña pagada o pagada completa.
+            const nextPaymentStatus = res.appointment?.paymentStatus ?? 'paid';
+            setAppointments((prev) => prev.map((a) => (a.id === appt.id ? { ...a, paymentStatus: nextPaymentStatus } : a)));
+            setSelectedAppt((prev) => (prev && prev.id === appt.id ? { ...prev, paymentStatus: nextPaymentStatus } : prev));
         } catch (err) {
             setStatusError(err instanceof Error ? err.message : 'No pudimos registrar el pago.');
         } finally {
@@ -1642,10 +1644,10 @@ export default function AgendaPage() {
                                         <>
                                             <div className="my-1 border-t" style={{ borderColor: 'var(--border)' }} />
                                             <button type="button" role="menuitem" className={menuItemClass} disabled={!!markingPaidMethod} onClick={() => { closeMenu(); void handleMarkPaid(appt, 'cash'); }}>
-                                                <IconCash size={16} /> Marcar pagada en efectivo
+                                                <IconCash size={16} /> {appt.paymentStatus === 'pending' && appt.depositAmount ? 'Seña recibida en efectivo' : appt.paymentStatus === 'partial' ? 'Saldo pagado en efectivo' : 'Marcar pagada en efectivo'}
                                             </button>
                                             <button type="button" role="menuitem" className={menuItemClass} disabled={!!markingPaidMethod} onClick={() => { closeMenu(); void handleMarkPaid(appt, 'transfer'); }}>
-                                                <IconBuildingBank size={16} /> Marcar pagada por transferencia
+                                                <IconBuildingBank size={16} /> {appt.paymentStatus === 'pending' && appt.depositAmount ? 'Seña recibida por transferencia' : appt.paymentStatus === 'partial' ? 'Saldo pagado por transferencia' : 'Marcar pagada por transferencia'}
                                             </button>
                                         </>
                                     )}
@@ -1738,7 +1740,7 @@ export default function AgendaPage() {
                         </div>
 
                         {/* Datos */}
-                        {(modalityLabel || priceLabel || appt.paymentStatus === 'paid' || appt.paymentStatus === 'pending') && (
+                        {(modalityLabel || priceLabel || appt.paymentStatus === 'paid' || appt.paymentStatus === 'pending' || appt.paymentStatus === 'partial') && (
                             <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
                                 {modalityLabel && (
                                     <div className="min-w-0">
@@ -1749,15 +1751,21 @@ export default function AgendaPage() {
                                         </dd>
                                     </div>
                                 )}
-                                {(priceLabel || appt.paymentStatus === 'paid' || appt.paymentStatus === 'pending') && (
+                                {(priceLabel || appt.paymentStatus === 'paid' || appt.paymentStatus === 'pending' || appt.paymentStatus === 'partial') && (
                                     <div className="min-w-0">
                                         <dt className="text-xs" style={{ color: 'var(--fg-muted)' }}>Pago</dt>
                                         <dd className="mt-0.5 text-sm agenda-panel-fg">
                                             {priceLabel ?? '—'}
                                             {appt.paymentStatus === 'paid' ? (
                                                 <span style={{ color: 'var(--accent-ink)' }}> · pagada</span>
+                                            ) : appt.paymentStatus === 'partial' ? (
+                                                <span style={{ color: 'var(--accent-ink)' }}> · seña pagada, falta el saldo</span>
                                             ) : appt.paymentStatus === 'pending' ? (
-                                                <span style={{ color: 'var(--color-warning, #b45309)' }}> · pendiente</span>
+                                                <span style={{ color: 'var(--color-warning, #b45309)' }}>
+                                                    {appt.depositAmount ? ` · seña de ${fmtCLP(appt.depositAmount)} pendiente` : ' · pendiente'}
+                                                </span>
+                                            ) : appt.paymentStatus === 'waived' ? (
+                                                <span style={{ color: 'var(--fg-muted)' }}> · no se cobra</span>
                                             ) : null}
                                         </dd>
                                     </div>

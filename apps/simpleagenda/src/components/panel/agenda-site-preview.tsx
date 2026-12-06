@@ -137,6 +137,12 @@ function profileForPreview(
         bookingTermsText: profile.bookingTermsText ?? null,
         requiresAdvancePayment: profile.requiresAdvancePayment,
         advancePaymentInstructions: profile.advancePaymentInstructions,
+        deposit: profile.advancePaymentMode === 'deposit' ? {
+            type: profile.depositType === 'fixed' ? 'fixed' as const : 'percent' as const,
+            value: profile.depositValue ?? 30,
+            noShowPolicy: profile.depositNoShowPolicy ?? 'forfeit',
+            cancellationHours: profile.cancellationHours ?? 24,
+        } : null,
         schedule: {
             alwaysOpen: availability.alwaysOpen,
             scheduleNote: availability.scheduleNote,

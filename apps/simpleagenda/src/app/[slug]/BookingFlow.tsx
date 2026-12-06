@@ -32,6 +32,7 @@ import {
     formatAppointmentWhenLabel,
 } from '@/lib/whatsapp-click';
 import { meetingProviderLabel } from '@/lib/meeting-url';
+import { depositAmountFor, depositPolicySentence } from '@/lib/deposit';
 
 type PreconsultField = { id: string; label: string; type: 'text' | 'textarea' | 'select' | 'checkbox' | 'number'; required: boolean; placeholder?: string; options?: string[] };
 
@@ -75,6 +76,8 @@ type PublicProfile = {
     bookingTermsText?: string | null;
     requiresAdvancePayment: boolean;
     advancePaymentInstructions: string | null;
+    /** Seña al reservar (null = se paga el total). */
+    deposit?: { type: 'percent' | 'fixed'; value: number; noShowPolicy: string; cancellationHours: number } | null;
     paymentMethods: PaymentMethods;
     services: Service[];
     locations?: Array<{ id: string; name: string; addressLine?: string | null }>;
@@ -83,6 +86,14 @@ type PublicProfile = {
         rules?: Array<{ dayOfWeek: number; isActive: boolean }>;
     };
 };
+
+/** Lo que se paga al reservar: la seña (si el profesional la usa) o el total. */
+function advanceForProfile(profile: Pick<PublicProfile, 'deposit'>, price: number) {
+    return depositAmountFor(
+        profile.deposit ? { advancePaymentMode: 'deposit', depositType: profile.deposit.type, depositValue: profile.deposit.value } : null,
+        price,
+    );
+}
 
 type Step = 'idle' | 'date' | 'info' | 'preconsult' | 'consent' | 'encuadre' | 'payment' | 'confirmed';
 type BookingPaymentMethod = 'mp' | 'link' | 'transfer' | 'manual';
@@ -519,7 +530,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
             case 'preconsult': return 'Antes de tu cita';
             case 'consent': return 'Consentimiento informado';
             case 'encuadre': return 'Condiciones de atención';
-            case 'payment': return 'Pago anticipado';
+            case 'payment': return advanceForProfile(profile, appliedPromo ? appliedPromo.finalPrice : Number(selectedService?.price ?? 0)).isDeposit ? 'Seña para reservar' : 'Pago anticipado';
             case 'confirmed': return resultTitle;
             default: return '';
         }
@@ -560,6 +571,11 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
         ? appliedPromo.finalPrice
         : Number(selectedService?.price ?? 0);
     const needsAdvancePaymentStep = profile.requiresAdvancePayment && effectiveSessionPrice > 0;
+    const advance = advanceForProfile(profile, effectiveSessionPrice);
+    const advanceLabel = selectedService ? formattedPrice(String(advance.amount), selectedService.currency) : '';
+    const balanceLabel = selectedService && advance.isDeposit
+        ? formattedPrice(String(effectiveSessionPrice - advance.amount), selectedService.currency)
+        : '';
 
     // Calendar grid helpers (aligned with professional timezone & active rules)
     const todayUtcMidnight = Date.UTC(todayY, todayM - 1, todayD);
@@ -1533,18 +1549,25 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                         {step === 'payment' && (
                             <div>
                                 <div className="flex items-center justify-between gap-2 mb-1">
-                                    <p className="text-sm font-semibold booking-fg">Pago anticipado</p>
+                                    <p className="text-sm font-semibold booking-fg">{advance.isDeposit ? 'Seña' : 'Pago anticipado'}</p>
                                     {selectedService?.price ? (
                                         <span className="text-sm font-bold booking-fg">
-                                            {formattedPrice(String(effectiveSessionPrice), selectedService.currency)}
+                                            {advanceLabel}
                                         </span>
                                     ) : null}
                                 </div>
                                 <p className="text-xs mb-4 booking-muted">
-                                    {isRecurring
-                                        ? `El pago inicial cubre la 1.ª sesión (${recurrenceCount} reservadas); las siguientes se coordinan con el profesional.`
-                                        : 'Esta sesión requiere pago anticipado. Elige tu método de pago preferido.'}
+                                    {advance.isDeposit
+                                        ? `Para reservar pagas una seña de ${advanceLabel}. El resto (${balanceLabel}) se paga en la cita.${isRecurring ? ` La seña es de la 1.ª sesión (${recurrenceCount} reservadas); las siguientes se coordinan con el profesional.` : ''}`
+                                        : isRecurring
+                                            ? `El pago inicial cubre la 1.ª sesión (${recurrenceCount} reservadas); las siguientes se coordinan con el profesional.`
+                                            : 'Esta sesión requiere pago anticipado. Elige tu método de pago preferido.'}
                                 </p>
+                                {advance.isDeposit && profile.deposit ? (
+                                    <p className="mb-4 rounded-xl border border-(--border) px-3.5 py-2.5 text-xs leading-relaxed booking-fg">
+                                        {depositPolicySentence(profile.deposit.noShowPolicy, profile.deposit.cancellationHours)}
+                                    </p>
+                                ) : null}
 
                                 {profile.advancePaymentInstructions ? (
                                     <div className="mb-4 rounded-xl border border-(--border) bg-(--bg-subtle) px-3.5 py-2.5 text-xs leading-relaxed booking-fg whitespace-pre-line">
@@ -1565,7 +1588,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                                 className="w-full py-2.5 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-2 booking-mercadopago"
                                             >
                                                 {submitting ? <IconLoader2 size={14} className="animate-spin" /> : null}
-                                                Pagar con Mercado Pago
+                                                {advance.isDeposit ? `Pagar seña de ${advanceLabel}` : 'Pagar con Mercado Pago'}
                                             </button>
                                         </div>
                                     )}
@@ -1591,7 +1614,10 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                     {/* Bank transfer */}
                                     {(profile.paymentMethods.acceptsTransfer || profile.paymentMethods.bankTransferData) && (
                                         <div className="rounded-xl border p-4 booking-subtle">
-                                            <p className="text-xs font-semibold mb-2 booking-fg">Transferencia bancaria</p>
+                                            <div className="flex items-center justify-between gap-2 mb-2">
+                                                <p className="text-xs font-semibold booking-fg">Transferencia bancaria</p>
+                                                {selectedService?.price ? <span className="text-xs font-semibold booking-fg">Monto: {advanceLabel}</span> : null}
+                                            </div>
                                             {profile.paymentMethods.bankTransferData ? (
                                             <div className="flex flex-col gap-1 mb-3">
                                                 {[
@@ -1764,6 +1790,11 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                         <p className="text-xs booking-muted">
                                             {profile.paymentMethods.bankTransferData.bank} · {profile.paymentMethods.bankTransferData.accountType} {profile.paymentMethods.bankTransferData.accountNumber} · {profile.paymentMethods.bankTransferData.holderName}
                                         </p>
+                                        {selectedService?.price ? (
+                                            <p className="mt-1 text-xs font-semibold booking-fg">
+                                                {advance.isDeposit ? `Seña a transferir: ${advanceLabel} (el resto, ${balanceLabel}, en la cita)` : `Monto a transferir: ${advanceLabel}`}
+                                            </p>
+                                        ) : null}
                                     </div>
                                 )}
                                 {paymentPending && paymentMethod === 'mp' && !isDemo && !cancelled && !checkingPayment && (

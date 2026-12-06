@@ -167,6 +167,7 @@ export const POST_JOURNAL_TAGS = [
     '0202_agenda_site_extras',
     '0203_agenda_waitlist_client_origin',
     '0204_agenda_consent_notes_meeting',
+    '0205_agenda_deposit_receipts',
 ] as const;
 
 export type PostJournalTag = (typeof POST_JOURNAL_TAGS)[number];
