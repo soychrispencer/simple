@@ -448,6 +448,55 @@ export async function deleteBlockedSlot(id: string): Promise<{ ok: boolean; erro
     return agendaMutation(`/api/agenda/availability/blocked-slots/${id}`, { method: 'DELETE' });
 }
 
+// ── Lista de espera ───────────────────────────────────────────────────────────
+
+export type WaitlistPreferredTime = 'any' | 'morning' | 'afternoon' | 'evening';
+export type WaitlistStatus = 'waiting' | 'contacted' | 'booked' | 'removed';
+
+export type WaitlistEntry = {
+    id: string;
+    professionalId: string;
+    clientId: string | null;
+    clientName: string;
+    clientPhone: string | null;
+    serviceId: string | null;
+    /** 0 = domingo … 6 = sábado; vacío = cualquier día. */
+    preferredDays: number[];
+    preferredTime: WaitlistPreferredTime;
+    notes: string | null;
+    status: WaitlistStatus;
+    contactedAt: string | null;
+    createdAt: string;
+    updatedAt: string;
+};
+
+export type WaitlistInput = {
+    clientId?: string | null;
+    clientName: string;
+    clientPhone?: string | null;
+    serviceId?: string | null;
+    preferredDays?: number[];
+    preferredTime?: WaitlistPreferredTime;
+    notes?: string | null;
+};
+
+export async function fetchWaitlist(): Promise<WaitlistEntry[]> {
+    const data = await apiFetch<{ ok: boolean; entries?: WaitlistEntry[] }>('/api/agenda/waitlist');
+    return data.entries ?? [];
+}
+
+export async function createWaitlistEntry(body: WaitlistInput): Promise<{ ok: boolean; entry?: WaitlistEntry; error?: string }> {
+    return agendaMutation('/api/agenda/waitlist', { method: 'POST', body: JSON.stringify(body) });
+}
+
+export async function updateWaitlistEntry(id: string, body: Partial<WaitlistInput> & { status?: WaitlistStatus }): Promise<{ ok: boolean; entry?: WaitlistEntry; error?: string }> {
+    return agendaMutation(`/api/agenda/waitlist/${id}`, { method: 'PATCH', body: JSON.stringify(body) });
+}
+
+export async function deleteWaitlistEntry(id: string): Promise<{ ok: boolean; error?: string }> {
+    return agendaMutation(`/api/agenda/waitlist/${id}`, { method: 'DELETE' });
+}
+
 // ── Locations (consulting rooms) ──────────────────────────────────────────────
 
 export type AgendaLocation = {
@@ -485,6 +534,23 @@ export async function deleteAgendaLocation(id: string): Promise<{ ok: boolean }>
 
 // ── Clients ───────────────────────────────────────────────────────────────────
 
+export type AgendaAcquisitionSource = 'instagram' | 'google' | 'referral' | 'my_page' | 'other';
+export type AgendaHealthInsurance = 'fonasa' | 'isapre' | 'particular';
+
+export const AGENDA_ACQUISITION_SOURCE_LABELS: Record<AgendaAcquisitionSource, string> = {
+    instagram: 'Instagram',
+    google: 'Google',
+    referral: 'Recomendación',
+    my_page: 'Mi página',
+    other: 'Otro',
+};
+
+export const AGENDA_HEALTH_INSURANCE_LABELS: Record<AgendaHealthInsurance, string> = {
+    fonasa: 'Fonasa',
+    isapre: 'Isapre',
+    particular: 'Particular',
+};
+
 export type ClientTag = {
     id: string;
     name: string;
@@ -508,10 +574,20 @@ export type AgendaClient = {
     emergencyContactName: string | null;
     emergencyContactPhone: string | null;
     referredBy: string | null;
+    referredByClientId?: string | null;
+    /** Cómo llegó: instagram | google | referral | my_page | other */
+    acquisitionSource?: AgendaAcquisitionSource | null;
+    /** Previsión de salud: fonasa | isapre | particular */
+    healthInsurance?: AgendaHealthInsurance | null;
     internalNotes: string | null;
     status: string;
     createdAt: string;
     updatedAt: string;
+    // Solo en la lista: datos para los filtros rápidos.
+    nextAppointmentAt?: string | null;
+    lastVisitAt?: string | null;
+    pendingPayments?: number;
+    activePacks?: number;
     // Populated by list endpoint (IDs only) and detail endpoint (full tag objects).
     tagIds?: string[];
     tags?: ClientTag[];
@@ -665,6 +741,8 @@ export type AgendaAppointment = {
     location: string | null;
     status: string;
     paymentStatus?: string | null;
+    /** Cómo eligió pagar al reservar: mp | link | transfer | manual. */
+    bookingPaymentMethod?: string | null;
     price: string | null;
     currency: string;
     internalNotes: string | null;

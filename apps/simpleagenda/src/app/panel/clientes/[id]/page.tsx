@@ -20,7 +20,7 @@ import {
     IconPill,
     IconFile,
     IconUserCircle,
-    IconClipboardList,
+    IconId,
     IconPlus,
     IconX,
     IconTag,
@@ -46,6 +46,8 @@ import {
     fetchAgendaPacks,
     createClientPack,
     deleteClientPack,
+    AGENDA_ACQUISITION_SOURCE_LABELS,
+    AGENDA_HEALTH_INSURANCE_LABELS,
     type AgendaClient,
     type AgendaAppointment,
     type ClientAttachment,
@@ -130,7 +132,8 @@ export default function ClienteFichaPage() {
     const [uploadError, setUploadError] = useState('');
     const [deletingAttId, setDeletingAttId] = useState<string | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
-    const [activeTab, setActiveTab] = useState<'overview' | 'sessions' | 'notes' | 'files' | 'timeline'>('overview');
+    const [activeTab, setActiveTab] = useState<'overview' | 'history' | 'notes' | 'data'>('overview');
+    const [referrerName, setReferrerName] = useState<string | null>(null);
 
     const [allTags, setAllTags] = useState<AgendaClientTag[]>([]);
     const [assignedTags, setAssignedTags] = useState<ClientTag[]>([]);
@@ -176,6 +179,11 @@ export default function ClienteFichaPage() {
                 setClientPacks(packs);
                 setAvailablePacks(catalog.filter((p) => p.isActive));
                 setTimeline(events);
+                if (data.client.referredByClientId) {
+                    void fetchAgendaClient(data.client.referredByClientId).then((referrer) => {
+                        if (referrer) setReferrerName(`${referrer.client.firstName} ${referrer.client.lastName ?? ''}`.trim());
+                    }).catch(() => undefined);
+                }
             } catch {
                 router.push('/panel/clientes');
             } finally {
@@ -387,6 +395,8 @@ export default function ClienteFichaPage() {
         return a;
     })() : null;
     const completedAppts = appointments.filter((a) => a.status === 'completed');
+    const nextAppt = sortedAppts.find((a) => (a.status === 'pending' || a.status === 'confirmed') && new Date(a.startsAt).getTime() > Date.now()) ?? null;
+    const historyAppts = [...sortedAppts].reverse();
     const totalPaid = completedAppts.reduce((sum, a) => sum + (a.price ? parseFloat(a.price) : 0), 0);
 
     return (
@@ -553,10 +563,9 @@ export default function ClienteFichaPage() {
             >
                 {[
                     { key: 'overview' as const, label: 'Resumen', icon: IconUserCircle },
-                    { key: 'timeline' as const, label: `Historial${timeline.length > 0 ? ` (${timeline.length})` : ''}`, icon: IconHistory },
-                    { key: 'sessions' as const, label: `Sesiones${appointments.length > 0 ? ` (${appointments.length})` : ''}`, icon: IconClipboardList },
-                    { key: 'notes' as const, label: 'Notas', icon: IconNotes },
-                    { key: 'files' as const, label: `Archivos${attachments.length > 0 ? ` (${attachments.length})` : ''}`, icon: IconPaperclip },
+                    { key: 'history' as const, label: `Historial${appointments.length > 0 ? ` (${appointments.length})` : ''}`, icon: IconHistory },
+                    { key: 'notes' as const, label: `Notas${attachments.length > 0 ? ` · ${attachments.length} archivo${attachments.length === 1 ? '' : 's'}` : ''}`, icon: IconNotes },
+                    { key: 'data' as const, label: 'Datos', icon: IconId },
                 ].map(({ key, label, icon: Icon }) => {
                     const isActive = activeTab === key;
                     return (
@@ -580,72 +589,25 @@ export default function ClienteFichaPage() {
                 })}
             </div>
 
-            {/* Tab: Historial */}
-            {activeTab === 'timeline' && (
-                <div className="rounded-2xl border p-5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
-                    {timelineLoading ? (
-                        <div className="flex items-center gap-2 text-sm" style={{ color: 'var(--fg-muted)' }}>
-                            <IconLoader2 size={16} className="animate-spin" /> Cargando historial…
-                        </div>
-                    ) : timeline.length === 0 ? (
-                        <p className="text-sm text-center py-8" style={{ color: 'var(--fg-muted)' }}>
-                            Todavía no hay eventos registrados. Se irán agregando con citas, pagos y altas.
-                        </p>
-                    ) : (
-                        <ol className="relative space-y-4 border-l pl-4" style={{ borderColor: 'var(--border)' }}>
-                            {timeline.map((event) => {
-                                const statusTo = typeof event.payload?.to === 'string' ? event.payload.to : null;
-                                const amount = typeof event.payload?.amount === 'string' || typeof event.payload?.amount === 'number'
-                                    ? String(event.payload.amount)
-                                    : null;
-                                return (
-                                    <li key={event.id} className="relative">
-                                        <span
-                                            className="absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full"
-                                            style={{ background: 'var(--accent)' }}
-                                            aria-hidden
-                                        />
-                                        <p className="text-sm font-medium" style={{ color: 'var(--fg)' }}>
-                                            {timelineEventLabel(event.type)}
-                                            {statusTo ? ` → ${statusTo}` : null}
-                                        </p>
-                                        <p className="text-xs mt-0.5" style={{ color: 'var(--fg-muted)' }}>
-                                            {fmt.dateTimeShort(event.occurredAt)}
-                                            {amount ? ` · $${amount}` : ''}
-                                            {event.actor ? ` · ${event.actor}` : ''}
-                                        </p>
-                                    </li>
-                                );
-                            })}
-                        </ol>
-                    )}
-                </div>
-            )}
-
             {/* Tab: Resumen */}
             {activeTab === 'overview' && (
                 <>
-                    {[client.rut, client.dateOfBirth, client.gender, client.occupation, client.phone, client.email, client.whatsapp, client.referredBy].some(Boolean) ? (
-                        <div className="rounded-2xl border p-5 grid sm:grid-cols-2 gap-4" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
-                            {[
-                                { label: 'Teléfono', value: client.phone },
-                                { label: 'Email', value: client.email },
-                                { label: 'WhatsApp', value: client.whatsapp },
-                                { label: 'RUT', value: client.rut },
-                                { label: 'Fecha de nacimiento', value: client.dateOfBirth ? new Date(client.dateOfBirth + 'T12:00:00').toLocaleDateString('es-CL', { day: 'numeric', month: 'long', year: 'numeric' }) : null },
-                                { label: 'Género', value: client.gender },
-                                { label: 'Ocupación', value: client.occupation },
-                                { label: 'Derivado por', value: client.referredBy },
-                            ].filter((f) => f.value).map((f) => (
-                                <div key={f.label} className="flex flex-col gap-0.5">
-                                    <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>{f.label}</p>
-                                    <p className="text-sm" style={{ color: 'var(--fg)' }}>{f.value}</p>
-                                </div>
-                            ))}
+                    {/* Próxima cita */}
+                    {nextAppt ? (
+                        <div className="rounded-2xl border p-5 flex items-center gap-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                            <div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}>
+                                <IconCalendarEvent size={16} />
+                            </div>
+                            <div className="min-w-0">
+                                <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Próxima cita</p>
+                                <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>
+                                    {fmt.dateLong(nextAppt.startsAt)} — {fmt.time(nextAppt.startsAt)} · {STATUS_LABELS[nextAppt.status] ?? nextAppt.status}
+                                </p>
+                            </div>
                         </div>
                     ) : (
-                        <div className="rounded-2xl border p-8 text-center text-sm" style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg-muted)' }}>
-                            Sin información de contacto registrada todavía.
+                        <div className="rounded-2xl border p-5 text-sm" style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg-muted)' }}>
+                            Sin citas próximas.
                         </div>
                     )}
 
@@ -791,8 +753,8 @@ export default function ClienteFichaPage() {
             )}
 
             {/* Tab: Archivos */}
-            {activeTab === 'files' && (
-            <div className="rounded-2xl border p-5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+            {activeTab === 'notes' && (
+            <div className="mt-4 rounded-2xl border p-5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                 <div className="flex items-center justify-between mb-3 gap-2 flex-wrap">
                     <h2 className="text-sm font-semibold flex items-center gap-1.5" style={{ color: 'var(--fg)' }}>
                         <IconPaperclip size={14} /> Documentos y archivos
@@ -910,7 +872,7 @@ export default function ClienteFichaPage() {
             )}
 
             {/* Tab: Sesiones */}
-            {activeTab === 'sessions' && (
+            {activeTab === 'history' && (
             <>
             {appointments.length === 0 ? (
                 <div className="rounded-2xl border py-10 text-center" style={{ borderColor: 'var(--border)' }}>
@@ -919,7 +881,7 @@ export default function ClienteFichaPage() {
                 </div>
             ) : (
                 <div className="flex flex-col gap-2">
-                    {sortedAppts.map((appt) => {
+                    {historyAppts.map((appt) => {
                         const hasNotes = !!(appt.sessionNote ?? appt.internalNotes ?? appt.clientNotes);
                         const expanded = expandedNotes.has(appt.id);
                         return (
@@ -989,6 +951,92 @@ export default function ClienteFichaPage() {
                 </div>
             )}
             </>
+            )}
+
+            {/* Historial: actividad */}
+            {activeTab === 'history' && (
+                <div className="mt-4 rounded-2xl border p-5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                    <h2 className="text-sm font-semibold mb-3" style={{ color: 'var(--fg)' }}>Actividad</h2>
+                    {timelineLoading ? (
+                        <div className="flex items-center gap-2 text-sm" style={{ color: 'var(--fg-muted)' }}>
+                            <IconLoader2 size={16} className="animate-spin" /> Cargando historial…
+                        </div>
+                    ) : timeline.length === 0 ? (
+                        <p className="text-sm text-center py-8" style={{ color: 'var(--fg-muted)' }}>
+                            Todavía no hay eventos registrados. Se irán agregando con citas, pagos y altas.
+                        </p>
+                    ) : (
+                        <ol className="relative space-y-4 border-l pl-4" style={{ borderColor: 'var(--border)' }}>
+                            {timeline.map((event) => {
+                                const statusTo = typeof event.payload?.to === 'string' ? event.payload.to : null;
+                                const amount = typeof event.payload?.amount === 'string' || typeof event.payload?.amount === 'number'
+                                    ? String(event.payload.amount)
+                                    : null;
+                                return (
+                                    <li key={event.id} className="relative">
+                                        <span
+                                            className="absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full"
+                                            style={{ background: 'var(--accent)' }}
+                                            aria-hidden
+                                        />
+                                        <p className="text-sm font-medium" style={{ color: 'var(--fg)' }}>
+                                            {timelineEventLabel(event.type)}
+                                            {statusTo ? ` → ${statusTo}` : null}
+                                        </p>
+                                        <p className="text-xs mt-0.5" style={{ color: 'var(--fg-muted)' }}>
+                                            {fmt.dateTimeShort(event.occurredAt)}
+                                            {amount ? ` · $${amount}` : ''}
+                                            {event.actor ? ` · ${event.actor}` : ''}
+                                        </p>
+                                    </li>
+                                );
+                            })}
+                        </ol>
+                    )}
+                </div>
+            )}
+
+            {/* Tab: Datos */}
+            {activeTab === 'data' && (
+                <>
+                    {[client.rut, client.dateOfBirth, client.gender, client.occupation, client.phone, client.email, client.whatsapp, client.referredBy, client.acquisitionSource, client.healthInsurance, client.city].some(Boolean) ? (
+                        <div className="rounded-2xl border p-5 grid sm:grid-cols-2 gap-4" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                            {[
+                                { label: 'Teléfono', value: client.phone },
+                                { label: 'Email', value: client.email },
+                                { label: 'WhatsApp', value: client.whatsapp },
+                                { label: 'RUT', value: client.rut },
+                                { label: 'Fecha de nacimiento', value: client.dateOfBirth ? new Date(client.dateOfBirth + 'T12:00:00').toLocaleDateString('es-CL', { day: 'numeric', month: 'long', year: 'numeric' }) : null },
+                                { label: 'Género', value: client.gender },
+                                { label: 'Ocupación', value: client.occupation },
+                                { label: 'Ciudad', value: client.city },
+                                { label: '¿Cómo llegó?', value: client.acquisitionSource ? AGENDA_ACQUISITION_SOURCE_LABELS[client.acquisitionSource] : null },
+                                { label: client.acquisitionSource === 'other' ? 'Detalle' : 'Recomendado por', value: referrerName ?? client.referredBy },
+                                { label: 'Previsión', value: client.healthInsurance ? AGENDA_HEALTH_INSURANCE_LABELS[client.healthInsurance] : null },
+                            ].filter((f) => f.value).map((f) => (
+                                <div key={f.label} className="flex flex-col gap-0.5">
+                                    <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>{f.label}</p>
+                                    <p className="text-sm" style={{ color: 'var(--fg)' }}>{f.value}</p>
+                                </div>
+                            ))}
+                        </div>
+                    ) : (
+                        <div className="rounded-2xl border p-8 text-center text-sm" style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg-muted)' }}>
+                            Sin datos registrados todavía.
+                        </div>
+                    )}
+
+                    <div className="mt-3 flex justify-end">
+                        <button
+                            type="button"
+                            onClick={() => router.push(`/panel/clientes?edit=${client.id}`)}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors hover:bg-(--bg-subtle)"
+                            style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
+                        >
+                            <IconEdit size={12} /> Editar datos
+                        </button>
+                    </div>
+                </>
             )}
 
             {/* Delete confirmation modal */}

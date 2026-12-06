@@ -30,6 +30,8 @@ import {
     IconBuildingBank,
     IconMessage,
     IconUsersGroup,
+    IconChevronDown,
+    IconHourglass,
 } from '@tabler/icons-react';
 import {
     fetchAgendaAppointments,
@@ -46,7 +48,14 @@ import {
     fetchAgendaProfile,
     createNpsTokenForAppointment,
     fetchClientPacks,
+    createAgendaClient,
+    fetchAgendaAvailability,
+    deleteBlockedSlot,
+    fetchWaitlist,
+    updateWaitlistEntry,
+    type WaitlistEntry,
     type AgendaAppointment,
+    type BlockedSlot,
     type AgendaService,
     type AgendaClient,
     type AgendaLocation,
@@ -60,6 +69,8 @@ import { ModernDateInput, ModernTimeSelect, buildTimeSlotOptions } from '@simple
 import { resolveBookingModality, parseDateTimeInTimezone } from '@simple/utils';
 import { WhatsAppClickButton } from '@/components/whatsapp-click-button';
 import { AgendaSetupTip } from '@/components/panel/agenda-setup-tip';
+import { AgendaBlockSlotModal } from '@/components/panel/agenda/agenda-block-slot-modal';
+import { AgendaWaitlistModal, waitlistEntryMatchesSlot, type FreedSlot } from '@/components/panel/agenda/agenda-waitlist-modal';
 import {
     buildAppointmentCancellationWaMessage,
     buildAppointmentConfirmationWaMessage,
@@ -236,6 +247,13 @@ export default function AgendaPage() {
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState('');
     const [services, setServices] = useState<AgendaService[]>([]);
+    // Lista de espera: se ofrece al liberarse un horario por una cancelación.
+    const [waitlist, setWaitlist] = useState<WaitlistEntry[]>([]);
+    const [waitlistOpen, setWaitlistOpen] = useState(false);
+    const [waitlistSlot, setWaitlistSlot] = useState<FreedSlot | null>(null);
+    const [freedSlotNotice, setFreedSlotNotice] = useState<FreedSlot | null>(null);
+    const [bookingWaitlistId, setBookingWaitlistId] = useState<string | null>(null);
+    const [freedSlotStartsAt, setFreedSlotStartsAt] = useState<Date | undefined>(undefined);
     const bookableServices = useMemo(
         () => services.filter((service) => service.kind !== 'group_event' && service.isActive),
         [services],
@@ -246,6 +264,15 @@ export default function AgendaPage() {
     const [clientSearch, setClientSearch] = useState('');
     const [clientDropOpen, setClientDropOpen] = useState(false);
     const clientDropRef = useRef<HTMLDivElement>(null);
+
+    // Horarios bloqueados y menú al tocar un espacio vacío.
+    const [blockedSlots, setBlockedSlots] = useState<BlockedSlot[]>([]);
+    const [slotMenuAt, setSlotMenuAt] = useState<Date | null>(null);
+    const [slotMenuHasTime, setSlotMenuHasTime] = useState(false);
+    const [blockAt, setBlockAt] = useState<Date | null>(null);
+    const [selectedBlock, setSelectedBlock] = useState<BlockedSlot | null>(null);
+    const [blockDeleting, setBlockDeleting] = useState(false);
+    const [blockDeleteError, setBlockDeleteError] = useState('');
 
     // Modal states
     const [showCreate, setShowCreate] = useState(false);
@@ -308,6 +335,7 @@ export default function AgendaPage() {
         clientId: '',
         clientName: '',
         clientEmail: '',
+        clientPhone: '',
         serviceId: '',
         startsAt: isoDateInput(new Date()),
         durationMinutes: 50,
@@ -321,6 +349,7 @@ export default function AgendaPage() {
     });
     const [activeClientPacks, setActiveClientPacks] = useState<AgendaClientPack[]>([]);
     const [creating, setCreating] = useState(false);
+    const [showMoreOptions, setShowMoreOptions] = useState(false);
     const [createError, setCreateError] = useState('');
 
     const filteredClients = clients.filter((c) => {
@@ -345,12 +374,16 @@ export default function AgendaPage() {
                 view === 'month' ? getMonthEnd(monthDate).toISOString() :
                 view === 'day'   ? dayEnd.toISOString() :
                 wEnd.toISOString();
-            const [appts, svcs] = await Promise.all([
+            const [appts, svcs, availability, waiting] = await Promise.all([
                 fetchAgendaAppointments(from, to),
                 fetchAgendaServices(),
+                fetchAgendaAvailability().catch(() => null),
+                fetchWaitlist().catch(() => null),
             ]);
             setAppointments(appts);
             setServices(svcs);
+            if (availability) setBlockedSlots(availability.blockedSlots);
+            if (waiting) setWaitlist(waiting);
         } catch {
             setLoadError('Revisa tu conexión e inténtalo de nuevo.');
         } finally {
@@ -436,6 +469,58 @@ export default function AgendaPage() {
         return h * 60 + m;
     };
 
+    /** Horario que dejó libre una cita cancelada, en la zona del negocio. */
+    const freedSlotFromAppointment = (appt: AgendaAppointment): FreedSlot | null => {
+        if (new Date(appt.startsAt).getTime() <= Date.now()) return null;
+        const key = tzDateKey(appt.startsAt);
+        const weekday = new Date(`${key}T12:00:00`).getDay();
+        const minutes = tzMinutes(appt.startsAt);
+        const dayLabel = new Intl.DateTimeFormat('es-CL', { timeZone: activeTz, weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(appt.startsAt));
+        const pad = (n: number) => String(n).padStart(2, '0');
+        return {
+            weekday,
+            hour: Math.floor(minutes / 60),
+            serviceId: appt.serviceId ?? null,
+            label: `${dayLabel} a las ${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`,
+        };
+    };
+
+    const announceFreedSlot = (appt: AgendaAppointment) => {
+        if (waitlist.length === 0) return;
+        const slot = freedSlotFromAppointment(appt);
+        if (!slot) return;
+        const pad = (n: number) => String(n).padStart(2, '0');
+        const minutes = tzMinutes(appt.startsAt);
+        setFreedSlotStartsAt(new Date(`${tzDateKey(appt.startsAt)}T${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}:00`));
+        setFreedSlotNotice(slot);
+    };
+
+    const openWaitlist = (slot: FreedSlot | null) => {
+        setWaitlistSlot(slot);
+        setWaitlistOpen(true);
+    };
+
+    // Agendar a alguien de la lista: abre la cita con sus datos y el horario liberado (si lo hay).
+    const scheduleFromWaitlist = (entry: WaitlistEntry) => {
+        const slot = waitlistSlot;
+        setWaitlistOpen(false);
+        setFreedSlotNotice(null);
+        let start: Date | undefined;
+        if (slot && freedSlotStartsAt) start = freedSlotStartsAt;
+        handleCreateOpen(start);
+        const client = entry.clientId ? clients.find((item) => item.id === entry.clientId) : undefined;
+        setForm((prev) => ({
+            ...prev,
+            clientId: client?.id ?? '',
+            clientName: entry.clientName,
+            clientPhone: entry.clientPhone ?? '',
+            clientEmail: client?.email ?? '',
+        }));
+        if (client) handleClientChange(client.id);
+        if (entry.serviceId) handleServiceChange(entry.serviceId);
+        setBookingWaitlistId(entry.id);
+    };
+
     // Group appointments by local YYYY-MM-DD (applying series + search + status filters)
     const normalizedQuery = searchQuery.trim().toLowerCase();
     const visibleAppointments = appointments.filter((a) => {
@@ -490,6 +575,41 @@ export default function AgendaPage() {
         groupByDay[key].push(gs);
     }
 
+    // Bloqueos de un día (un bloqueo puede abarcar varios días).
+    const blocksForDay = (key: string) => blockedSlots.flatMap((slot) => {
+        const startKey = tzDateKey(slot.startsAt);
+        const endKey = tzDateKey(slot.endsAt);
+        if (key < startKey || key > endKey) return [];
+        const startMin = startKey === key ? tzMinutes(slot.startsAt) : 0;
+        const endMin = endKey === key ? tzMinutes(slot.endsAt) : 24 * 60;
+        if (endMin <= startMin) return [];
+        return [{ slot, startMin, endMin }];
+    });
+    const minutesLabel = (minutes: number) => `${String(Math.floor(minutes / 60) % 24).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+    const blockRangeLabel = (startMin: number, endMin: number) => (startMin === 0 && endMin >= 23 * 60 + 59 ? 'Todo el día' : `${minutesLabel(startMin)}–${minutesLabel(Math.min(endMin, 24 * 60 - 1))}`);
+
+    /** Tocar un espacio vacío: elegir entre nueva cita o bloquear. */
+    const openSlotMenu = (date: Date, hour?: number) => {
+        const at = new Date(date);
+        at.setHours(hour ?? 10, 0, 0, 0);
+        setSlotMenuHasTime(hour !== undefined);
+        setSlotMenuAt(at);
+    };
+
+    const handleRemoveBlock = async () => {
+        if (!selectedBlock) return;
+        setBlockDeleting(true);
+        setBlockDeleteError('');
+        const result = await deleteBlockedSlot(selectedBlock.id);
+        setBlockDeleting(false);
+        if (!result.ok) {
+            setBlockDeleteError(result.error ?? 'No pudimos quitar el bloqueo.');
+            return;
+        }
+        setBlockedSlots((prev) => prev.filter((slot) => slot.id !== selectedBlock.id));
+        setSelectedBlock(null);
+    };
+
     const weekDays = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
     const monthGridDays = getMonthGridDays(monthDate);
 
@@ -520,11 +640,13 @@ export default function AgendaPage() {
 
     const handleCreateOpen = (date?: Date) => {
         setCreateError('');
+        setBookingWaitlistId(null);
         const defaultService = bookableServices[0];
         setForm({
             clientId: '',
             clientName: '',
             clientEmail: '',
+            clientPhone: '',
             serviceId: defaultService?.id ?? '',
             startsAt: date ? isoDateInput(date) : isoDateInput(new Date()),
             durationMinutes: defaultService?.durationMinutes ?? 50,
@@ -539,6 +661,7 @@ export default function AgendaPage() {
         setActiveClientPacks([]);
         setClientSearch('');
         setClientDropOpen(false);
+        setShowMoreOptions(false);
         setShowCreate(true);
     };
 
@@ -587,10 +710,25 @@ export default function AgendaPage() {
             const targetTz = profile?.timezone ?? 'America/Santiago';
             const parsedStartsAt = parseDateTimeInTimezone(startsAt, targetTz);
             const startsAtIso = Number.isNaN(parsedStartsAt.getTime()) ? startsAt : parsedStartsAt.toISOString();
+            // Cliente nuevo: se crea su ficha antes de la cita, para que quede en Clientes.
+            let clientId = form.clientId || null;
+            if (!clientId && form.clientName.trim()) {
+                const [firstName = '', ...rest] = form.clientName.trim().split(/\s+/);
+                const phone = form.clientPhone.trim() || null;
+                const created = await createAgendaClient({ firstName, lastName: rest.join(' ') || null, phone, whatsapp: phone });
+                if (!created.ok || !created.client) {
+                    setCreateError(created.error ?? `No pudimos crear la ficha del ${vocab.client}.`);
+                    return;
+                }
+                const newClient = created.client;
+                clientId = newClient.id;
+                setClients((prev) => [...prev, newClient]);
+            }
             const result = await createAgendaAppointment({
                 ...restForm,
                 startsAt: startsAtIso,
-                clientId: form.clientId || null,
+                clientId,
+                clientPhone: form.clientPhone.trim() || null,
                 clientName: form.clientName || null,
                 clientEmail: form.clientEmail || null,
                 serviceId: form.serviceId || null,
@@ -601,6 +739,13 @@ export default function AgendaPage() {
                 clientPackId: form.clientPackId || null,
             });
             if (!result.ok) { setCreateError(result.error ?? 'Error al crear la cita.'); return; }
+            if (bookingWaitlistId) {
+                const waitlistId = bookingWaitlistId;
+                setBookingWaitlistId(null);
+                void updateWaitlistEntry(waitlistId, { status: 'booked', clientId }).then((res) => {
+                    if (res.ok) setWaitlist((prev) => prev.filter((item) => item.id !== waitlistId));
+                });
+            }
             setShowCreate(false);
             await load();
         } catch (err) {
@@ -707,6 +852,8 @@ export default function AgendaPage() {
                 setSelectedAppt((prev) => prev ? { ...prev, status: prevStatus } : null);
                 setAppointments((prev) => prev.map((a) => a.id === appt.id ? { ...a, status: prevStatus } : a));
                 setStatusError(result.error ?? 'No se pudo guardar el cambio.');
+            } else if (status === 'cancelled') {
+                announceFreedSlot(appt);
             }
         } catch (err) {
             setSelectedAppt((prev) => prev ? { ...prev, status: prevStatus } : null);
@@ -735,6 +882,7 @@ export default function AgendaPage() {
                 return { ...a, status: 'cancelled' };
             }));
             setSelectedAppt((prev) => prev ? { ...prev, status: 'cancelled' } : null);
+            announceFreedSlot(appt);
         } catch (err) {
             setStatusError(err instanceof Error ? err.message : 'No se pudo cancelar la serie.');
         } finally {
@@ -796,6 +944,18 @@ export default function AgendaPage() {
                             {headerLabel.charAt(0).toUpperCase() + headerLabel.slice(1)}
                         </p>
                     </div>
+                    <div className="flex shrink-0 items-center gap-2 sm:hidden">
+                    <button
+                        type="button"
+                        onClick={() => openWaitlist(null)}
+                        aria-label={`Lista de espera${waitlist.length > 0 ? ` (${waitlist.length})` : ''}`}
+                        className="agenda-panel-search-btn relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition-colors active:bg-(--bg-subtle)"
+                    >
+                        <IconHourglass size={18} aria-hidden />
+                        {waitlist.length > 0 && (
+                            <span className="absolute -right-1 -top-1 min-w-4 rounded-full bg-(--accent) px-1 text-[10px] font-bold leading-4 text-(--accent-contrast)">{waitlist.length}</span>
+                        )}
+                    </button>
                     {/* Mobile search (collapses to icon-only inline with title) */}
                     <button
                         type="button"
@@ -809,8 +969,22 @@ export default function AgendaPage() {
                             <span className="agenda-panel-accent-dot absolute top-1.5 right-1.5 w-2 h-2 rounded-full" />
                         )}
                     </button>
+                    </div>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap sm:justify-end">
+                    <button
+                        type="button"
+                        onClick={() => openWaitlist(null)}
+                        aria-label={`Lista de espera${waitlist.length > 0 ? ` (${waitlist.length})` : ''}`}
+                        title="Lista de espera"
+                        className="agenda-panel-btn-outline hidden min-h-9 items-center gap-1.5 rounded-button border px-3 text-xs font-semibold sm:inline-flex"
+                    >
+                        <IconHourglass size={14} aria-hidden />
+                        <span>Lista de espera</span>
+                        {waitlist.length > 0 && (
+                            <span className="rounded-full bg-(--accent-soft) px-1.5 text-[10px] font-bold text-(--accent-ink)">{waitlist.length}</span>
+                        )}
+                    </button>
                     <Link
                         href="/panel/configuracion/integraciones"
                         aria-label="Calendarios"
@@ -900,6 +1074,28 @@ export default function AgendaPage() {
                     <button type="button" className="font-semibold underline" onClick={() => void load()}>Reintentar</button>
                 </div>
             )}
+
+            {freedSlotNotice && (() => {
+                const matching = waitlist.filter((entry) => waitlistEntryMatchesSlot(entry, freedSlotNotice)).length;
+                return (
+                    <div role="status" className="mb-4 flex flex-col gap-2 rounded-xl border border-(--accent-border) bg-(--accent-soft) px-4 py-3 text-sm text-(--accent-ink) sm:flex-row sm:items-center sm:justify-between">
+                        <span>
+                            Se liberó el {freedSlotNotice.label}.{' '}
+                            {matching > 0
+                                ? <strong>{matching === 1 ? 'Hay 1 persona esperando' : `Hay ${matching} personas esperando`} un horario así.</strong>
+                                : <>Tienes {waitlist.length} {waitlist.length === 1 ? 'persona' : 'personas'} en lista de espera.</>}
+                        </span>
+                        <span className="flex shrink-0 items-center gap-2">
+                            <button type="button" onClick={() => openWaitlist(freedSlotNotice)} className="agenda-panel-btn-accent inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold">
+                                <IconBrandWhatsapp size={14} aria-hidden /> Avisarles
+                            </button>
+                            <button type="button" onClick={() => setFreedSlotNotice(null)} aria-label="Cerrar aviso" className="rounded-lg p-1.5 hover:bg-(--bg-subtle)">
+                                <IconX size={14} aria-hidden />
+                            </button>
+                        </span>
+                    </div>
+                );
+            })()}
 
             <AgendaSetupTip className="mb-4" />
 
@@ -995,16 +1191,35 @@ export default function AgendaPage() {
                                 </span>
                                 <button
                                     type="button"
-                                    onClick={() => {
-                                        const slot = new Date(dayDate);
-                                        slot.setHours(h, 0, 0, 0);
-                                        handleCreateOpen(slot);
-                                    }}
+                                    onClick={() => openSlotMenu(dayDate, h)}
                                     className="flex-1 h-full transition-colors hover:bg-(--accent-soft) focus-visible:bg-(--accent-soft)"
-                                    aria-label={`Crear cita a las ${h}:00`}
+                                    aria-label={`Agendar o bloquear a las ${h}:00`}
                                 />
                             </div>
                         ))}
+
+                        {/* Horarios bloqueados */}
+                        {!loading && blocksForDay(dayKey).map(({ slot, startMin, endMin }) => {
+                            const visibleStart = Math.max(startMin, DAY_VIEW_HOUR_START * 60);
+                            const visibleEnd = Math.min(endMin, (DAY_VIEW_HOUR_END + 1) * 60);
+                            if (visibleEnd <= visibleStart) return null;
+                            const top = ((visibleStart - DAY_VIEW_HOUR_START * 60) / 60) * DAY_VIEW_HOUR_HEIGHT;
+                            const height = Math.max(((visibleEnd - visibleStart) / 60) * DAY_VIEW_HOUR_HEIGHT - 2, 22);
+                            return (
+                                <button
+                                    key={`block-${slot.id}`}
+                                    type="button"
+                                    onClick={() => { setBlockDeleteError(''); setSelectedBlock(slot); }}
+                                    className="agenda-calendar-block absolute left-14 sm:left-16 right-2 z-10 overflow-hidden rounded-lg px-2.5 py-1.5 text-left"
+                                    style={{ top, height }}
+                                >
+                                    <p className="flex items-center gap-1 truncate text-xs font-semibold">
+                                        <IconBan size={11} aria-hidden /> Bloqueado · {blockRangeLabel(startMin, endMin)}
+                                    </p>
+                                    {slot.reason && height > 36 ? <p className="truncate text-[10px] opacity-80">{slot.reason}</p> : null}
+                                </button>
+                            );
+                        })}
 
                         {/* Now line */}
                         {nowMinutes !== null && nowMinutes >= DAY_VIEW_HOUR_START * 60 && nowMinutes <= DAY_VIEW_HOUR_END * 60 && (
@@ -1095,7 +1310,7 @@ export default function AgendaPage() {
                         >
                             {services.every((s) => s.isActive === false) || services.length === 0
                                 ? 'Todavía no pueden reservarte online. Crea un servicio y publica tu link.'
-                                : 'Sin citas este día. Toca un horario para crear una.'}
+                                : 'Sin citas este día. Toca un horario para agendar o bloquearlo.'}
                         </div>
                     )}
                 </div>
@@ -1125,7 +1340,7 @@ export default function AgendaPage() {
                                     key={key}
                                     className="border-r border-b last:border-r-0 p-1 sm:p-1.5 min-h-[72px] sm:min-h-[90px] cursor-pointer hover:bg-(--bg-subtle) active:bg-(--bg-subtle) transition-colors"
                                     style={{ borderColor: 'var(--border)', background: isToday ? 'var(--accent-soft)' : 'transparent' }}
-                                    onClick={() => handleCreateOpen(day)}
+                                    onClick={() => openSlotMenu(day)}
                                 >
                                     <div
                                         className="agenda-calendar-today mb-1 flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold"
@@ -1185,7 +1400,7 @@ export default function AgendaPage() {
                             <div
                                 key={key}
                                 className="p-3 text-center cursor-pointer hover:bg-(--bg-subtle) transition-colors"
-                                onClick={() => handleCreateOpen(day)}
+                                onClick={() => openSlotMenu(day)}
                             >
                                 <p className="text-[10px] uppercase tracking-widest font-medium">
                                     {day.toLocaleDateString('es-CL', { weekday: 'short' })}
@@ -1203,7 +1418,7 @@ export default function AgendaPage() {
 
                 {!loading && weekDays.every((day) => (byDay[localKey(day)] ?? []).length === 0) && (
                     <p className="agenda-panel-muted border-b px-4 py-2.5 text-center text-xs" style={{ borderColor: 'var(--border)' }}>
-                        No hay citas esta semana. Haz clic en un día para agendar una.
+                        No hay citas esta semana. Haz clic en un día para agendar o bloquear un horario.
                     </p>
                 )}
 
@@ -1221,8 +1436,19 @@ export default function AgendaPage() {
                                     borderColor: 'var(--border)',
                                     background: isToday ? 'var(--accent-soft)' : 'transparent',
                                 }}
-                                onClick={() => handleCreateOpen(day)}
+                                onClick={() => openSlotMenu(day)}
                             >
+                                {!loading && blocksForDay(key).map(({ slot, startMin, endMin }) => (
+                                    <button
+                                        key={`block-${slot.id}`}
+                                        type="button"
+                                        onClick={(e) => { e.stopPropagation(); setBlockDeleteError(''); setSelectedBlock(slot); }}
+                                        className="agenda-calendar-block w-full rounded-lg p-1.5 text-left text-xs"
+                                    >
+                                        <p className="flex items-center gap-1 truncate font-semibold leading-tight"><IconBan size={10} aria-hidden /> {blockRangeLabel(startMin, endMin)}</p>
+                                        <p className="truncate leading-tight opacity-80">{slot.reason ?? 'Bloqueado'}</p>
+                                    </button>
+                                ))}
                                 {!loading && dayAppts.map((appt) => (
                                     <button
                                         key={appt.id}
@@ -1810,6 +2036,14 @@ export default function AgendaPage() {
             {showCreate && (() => {
                 const { date: createDate, time: createTime } = splitDateTimeParts(form.startsAt);
                 const createTimeOptions = getTimeSlotOptions(createTime);
+                const createPack = activeClientPacks.find((pack) => pack.id === form.clientPackId);
+                const createOptionsSummary = [
+                    `${form.durationMinutes} min`,
+                    form.modality === 'presential' ? 'Presencial' : 'Online',
+                    createPack ? 'Con bono' : form.price ? new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 }).format(Number(form.price)) : 'Sin precio',
+                    form.recurrenceFrequency !== 'none' ? `Se repite (${form.recurrenceCount})` : null,
+                    !createPack && form.clientId && activeClientPacks.length > 0 ? 'Tiene bono disponible' : null,
+                ].filter(Boolean).join(' · ');
                 return (
                     <Modal title="Nueva cita" onClose={() => { setShowCreate(false); setClientSearch(''); setClientDropOpen(false); }}>
                         <div className="flex flex-col gap-4">
@@ -1854,7 +2088,7 @@ export default function AgendaPage() {
                                                 onClick={() => { handleClientChange(''); setClientDropOpen(false); setClientSearch(''); }}
                                                 className="w-full text-left px-3 py-2 text-xs hover:bg-(--bg-subtle) transition-colors"
                                             >
-                                                — Nuevo / sin ficha —
+                                                + {vocab.Client} nuevo
                                             </button>
                                             {filteredClients.length === 0 ? (
                                                 <p className="px-3 py-2 text-xs">Sin resultados</p>
@@ -1875,13 +2109,25 @@ export default function AgendaPage() {
                                 </div>
                             ) : null}
                             {!form.clientId && (
-                                <input
-                                    type="text"
-                                    placeholder={`Nombre del ${vocab.client} *`}
-                                    value={form.clientName}
-                                    onChange={(e) => setForm((p) => ({ ...p, clientName: e.target.value }))}
-                                    className="field-input"
-                                />
+                                <div className="grid gap-2 sm:grid-cols-2">
+                                    <input
+                                        type="text"
+                                        placeholder={`Nombre del ${vocab.client} *`}
+                                        value={form.clientName}
+                                        onChange={(e) => setForm((p) => ({ ...p, clientName: e.target.value }))}
+                                        className="field-input"
+                                        autoComplete="off"
+                                    />
+                                    <input
+                                        type="tel"
+                                        placeholder="Teléfono / WhatsApp"
+                                        value={form.clientPhone}
+                                        onChange={(e) => setForm((p) => ({ ...p, clientPhone: e.target.value }))}
+                                        className="field-input"
+                                        autoComplete="off"
+                                    />
+                                    <p className="text-xs agenda-panel-muted sm:col-span-2">Si es nuevo, creamos su ficha al guardar la cita.</p>
+                                </div>
                             )}
                         </div>
 
@@ -1898,8 +2144,8 @@ export default function AgendaPage() {
                             </div>
                         )}
 
-                        {/* Date/time */}
-                        <div className="flex flex-col gap-3">
+                        {/* Fecha y hora */}
+                        <div className="grid grid-cols-2 gap-3">
                             <div className="flex flex-col gap-1.5">
                                 <label className="text-xs font-medium">Fecha</label>
                                 <ModernDateInput
@@ -1910,30 +2156,45 @@ export default function AgendaPage() {
                                     placeholder="Seleccionar fecha"
                                 />
                             </div>
-                            <div className="grid grid-cols-2 gap-3">
-                                <div className="flex flex-col gap-1.5">
-                                    <label className="text-xs font-medium">Hora</label>
-                                    <ModernTimeSelect
-                                        value={createTime}
-                                        onChange={(newTime) => {
-                                            setForm((p) => ({ ...p, startsAt: mergeDateTimeParts(createDate, newTime) }));
-                                        }}
-                                        options={createTimeOptions}
-                                        placeholder="Seleccionar hora"
-                                    />
-                                </div>
-                                <div className="flex flex-col gap-1.5">
-                                    <label className="text-xs font-medium">Duración (min)</label>
-                                    <input
-                                        type="number"
-                                        min={15}
-                                        step={5}
-                                        value={form.durationMinutes}
-                                        onChange={(e) => setForm((p) => ({ ...p, durationMinutes: Number(e.target.value) }))}
-                                        className="field-input"
-                                    />
-                                </div>
+                            <div className="flex flex-col gap-1.5">
+                                <label className="text-xs font-medium">Hora</label>
+                                <ModernTimeSelect
+                                    value={createTime}
+                                    onChange={(newTime) => {
+                                        setForm((p) => ({ ...p, startsAt: mergeDateTimeParts(createDate, newTime) }));
+                                    }}
+                                    options={createTimeOptions}
+                                    placeholder="Seleccionar hora"
+                                />
                             </div>
+                        </div>
+
+                        {/* Más opciones: ya vienen llenas según el servicio. */}
+                        <div className="rounded-xl border" style={{ borderColor: 'var(--border)' }}>
+                            <button
+                                type="button"
+                                onClick={() => setShowMoreOptions((open) => !open)}
+                                aria-expanded={showMoreOptions}
+                                className="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-(--bg-subtle)"
+                            >
+                                <span className="text-sm font-medium">Más opciones</span>
+                                <span className="flex min-w-0 items-center gap-2">
+                                    <span className="truncate text-xs agenda-panel-muted">{createOptionsSummary}</span>
+                                    <IconChevronDown size={15} className={`shrink-0 transition-transform ${showMoreOptions ? 'rotate-180' : ''}`} aria-hidden />
+                                </span>
+                            </button>
+                            {showMoreOptions && (
+                        <div className="flex flex-col gap-4 border-t p-3" style={{ borderColor: 'var(--border)' }}>
+                        <div className="flex flex-col gap-1.5">
+                            <label className="text-xs font-medium">Duración (min)</label>
+                            <input
+                                type="number"
+                                min={15}
+                                step={5}
+                                value={form.durationMinutes}
+                                onChange={(e) => setForm((p) => ({ ...p, durationMinutes: Number(e.target.value) }))}
+                                className="field-input"
+                            />
                         </div>
 
                         {/* Modality */}
@@ -2072,6 +2333,10 @@ export default function AgendaPage() {
                             </div>
                         </div>
 
+                        </div>
+                            )}
+                        </div>
+
                         {createError && (
                             <p className="text-sm" style={{ color: 'var(--color-error)' }}>{createError}</p>
                         )}
@@ -2097,8 +2362,101 @@ export default function AgendaPage() {
                 );
             })()}
 
+            {/* Menú al tocar un espacio vacío */}
+            {slotMenuAt && (
+                <Modal title={formatSlotMenuTitle(slotMenuAt, slotMenuHasTime)} onClose={() => setSlotMenuAt(null)}>
+                    <div className="grid gap-2">
+                        <button
+                            type="button"
+                            onClick={() => { const at = slotMenuAt; setSlotMenuAt(null); handleCreateOpen(at); }}
+                            className="agenda-panel-btn-outline flex items-center gap-3 rounded-xl border p-3 text-left transition-colors hover:bg-(--bg-subtle)"
+                        >
+                            <span className="agenda-panel-btn-accent flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"><IconPlus size={18} aria-hidden /></span>
+                            <span>
+                                <span className="block text-sm font-semibold">Nueva cita</span>
+                                <span className="block text-xs agenda-panel-muted">Agenda a un {vocab.client} en este horario.</span>
+                            </span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => { const at = slotMenuAt; setSlotMenuAt(null); setBlockAt(at); }}
+                            className="agenda-panel-btn-outline flex items-center gap-3 rounded-xl border p-3 text-left transition-colors hover:bg-(--bg-subtle)"
+                        >
+                            <span className="agenda-calendar-block flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"><IconBan size={18} aria-hidden /></span>
+                            <span>
+                                <span className="block text-sm font-semibold">Bloquear horario</span>
+                                <span className="block text-xs agenda-panel-muted">Nadie podrá reservar online en ese rango.</span>
+                            </span>
+                        </button>
+                    </div>
+                </Modal>
+            )}
+
+            {waitlistOpen && (
+                <AgendaWaitlistModal
+                    entries={waitlist}
+                    onEntriesChange={setWaitlist}
+                    clients={clients}
+                    services={bookableServices}
+                    vocab={vocab}
+                    freedSlot={waitlistSlot}
+                    onSchedule={scheduleFromWaitlist}
+                    onClose={() => setWaitlistOpen(false)}
+                />
+            )}
+
+            {blockAt && (
+                <AgendaBlockSlotModal
+                    start={blockAt}
+                    onClose={() => setBlockAt(null)}
+                    onCreated={(slot) => {
+                        setBlockAt(null);
+                        setBlockedSlots((prev) => [...prev, slot].sort((x, y) => x.startsAt.localeCompare(y.startsAt)));
+                    }}
+                />
+            )}
+
+            {selectedBlock && (() => {
+                const startKey = tzDateKey(selectedBlock.startsAt);
+                const range = blocksForDay(startKey)[0];
+                const dayLabelText = fmtDateTz(selectedBlock.startsAt, activeTz);
+                return (
+                    <Modal title="Horario bloqueado" onClose={() => setSelectedBlock(null)}>
+                        <div className="flex flex-col gap-3">
+                            <p className="text-sm">
+                                <span className="font-semibold">{dayLabelText.charAt(0).toUpperCase() + dayLabelText.slice(1)}</span>
+                                {range ? <> · {blockRangeLabel(range.startMin, range.endMin)}</> : null}
+                            </p>
+                            {selectedBlock.reason ? <p className="text-sm agenda-panel-muted">{selectedBlock.reason}</p> : null}
+                            {blockDeleteError ? <p role="alert" className="text-sm" style={{ color: 'var(--color-error)' }}>{blockDeleteError}</p> : null}
+                            <div className="flex gap-3 border-t pt-3">
+                                <button
+                                    type="button"
+                                    onClick={() => void handleRemoveBlock()}
+                                    disabled={blockDeleting}
+                                    className="agenda-panel-btn-accent inline-flex flex-1 items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-60"
+                                >
+                                    {blockDeleting ? <IconLoader2 size={14} className="animate-spin" aria-hidden /> : <IconX size={14} aria-hidden />}
+                                    {blockDeleting ? 'Quitando…' : 'Quitar bloqueo'}
+                                </button>
+                                <button type="button" onClick={() => setSelectedBlock(null)} className="agenda-panel-btn-outline rounded-xl border px-4 py-2.5 text-sm transition-colors hover:bg-(--bg-subtle)">
+                                    Cerrar
+                                </button>
+                            </div>
+                        </div>
+                    </Modal>
+                );
+            })()}
+
         </div>
     );
+}
+
+function formatSlotMenuTitle(date: Date, withTime: boolean): string {
+    const day = date.toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' });
+    const time = `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+    const label = `${day.charAt(0).toUpperCase()}${day.slice(1)}`;
+    return withTime ? `${label} · ${time}` : label;
 }
 
 // ── Sub-components ────────────────────────────────────────────────────────────

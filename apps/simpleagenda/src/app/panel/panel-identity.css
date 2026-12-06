@@ -37,6 +37,22 @@
     color: var(--signal);
 }
 
+/* Horario bloqueado: gris con rayas para distinguirlo de una cita. */
+.agenda-calendar-block {
+    color: var(--fg-secondary);
+    border: 1px dashed var(--border-strong, var(--border));
+    background-color: var(--bg-subtle);
+    background-image: repeating-linear-gradient(
+        135deg,
+        transparent 0 6px,
+        color-mix(in srgb, var(--fg-muted) 12%, transparent) 6px 7px
+    );
+}
+
+.agenda-calendar-block:hover {
+    filter: brightness(0.97);
+}
+
 /* Inicio en móvil: las 3 cifras en una sola fila compacta en vez de una por fila. */
 @media (max-width: 639px) {
     .agenda-panel-stats .agenda-panel-stat-link > div {
@@ -58,4 +74,13 @@
         font-size: 0.6875rem;
         line-height: 1.3;
     }
+}
+
+/* Filas de chips con desplazamiento horizontal en móvil: sin barra visible. */
+.agenda-chip-scroll {
+    scrollbar-width: none;
+}
+
+.agenda-chip-scroll::-webkit-scrollbar {
+    display: none;
 }

@@ -66,8 +66,14 @@ export async function resolveAgendaProfessionalTimezone(
     const operationalTz = hasOperating
         ? normalizeTimezone(inferTimezoneForAgendaProfile(profileRow as Parameters<typeof inferTimezoneForAgendaProfile>[0]))
         : panelTz;
-    if ((profileRow.timezone as string | undefined) !== operationalTz) {
-        await syncAgendaProfileTimezoneFromOperatingLocation(userId, profileRow);
+    // Se guarda la misma zona que se devuelve: los endpoints que leen `profile.timezone`
+    // (bloqueos, citas) deben interpretar las horas igual que las muestra el panel.
+    const profileId = typeof profileRow.id === 'string' ? profileRow.id : null;
+    if (profileId && (profileRow.timezone as string | undefined) !== operationalTz) {
+        await db
+            .update(agendaProfessionalProfiles)
+            .set({ timezone: operationalTz, updatedAt: new Date() })
+            .where(eq(agendaProfessionalProfiles.id, profileId));
     }
     return operationalTz;
 }

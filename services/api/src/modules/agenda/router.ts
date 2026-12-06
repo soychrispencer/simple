@@ -27,7 +27,8 @@ import {
     verifyCustomDomainDns,
 } from './custom-domain.js';
 import { buildAgendaOAuthState, verifyAgendaOAuthState } from './oauth-state.js';
-import { resolveAgendaProfessionalTimezone, syncAgendaProfileTimezoneFromOperatingLocation } from '../../lib/sync-user-timezone.js';
+import { resolveAgendaProfessionalTimezone } from '../../lib/sync-user-timezone.js';
+import { agendaWaitlistEntries } from '../../db/schema.js';
 import { generateAgendaLandingPageContent } from './generate-landing-page.js';
 import { recurringBookingStart } from './recurrence.js';
 import {
@@ -412,6 +413,10 @@ const GROUP_ATTENDEE_STATUS = new Set(['registered', 'attended', 'no_show', 'can
 const AGENDA_SERVICE_KINDS = new Set(['appointment', 'group_event']);
 const GROUP_SESSION_STATUS = new Set(['scheduled', 'completed', 'cancelled']);
 const ATTACHMENT_KINDS = ['document', 'image', 'prescription', 'other'] as const;
+const AGENDA_ACQUISITION_SOURCES = ['instagram', 'google', 'referral', 'my_page', 'other'] as const;
+const AGENDA_HEALTH_INSURANCES = ['fonasa', 'isapre', 'particular'] as const;
+const WAITLIST_PREFERRED_TIMES = ['any', 'morning', 'afternoon', 'evening'] as const;
+const WAITLIST_STATUSES = ['waiting', 'contacted', 'booked', 'removed'] as const;
 const ACCOUNT_VISIT_STATUSES = ['scheduled', 'confirmed', 'cancelled', 'completed', 'no_show'] as const;
 const ACCOUNT_VISIT_TYPES = ['property_visit', 'brokerage_meeting'] as const;
 
@@ -2063,7 +2068,6 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         }
         if ('isPublished' in body && body.isPublished !== profile.isPublished) await logAudit({ professionalId: profile.id, userId: user.id, entityType: 'profile', entityId: profile.id, action: body.isPublished ? 'publish' : 'unpublish', ctx: c });
         if ('slug' in body && patch.slug && patch.slug !== profile.slug) await logAudit({ professionalId: profile.id, userId: user.id, entityType: 'profile', entityId: profile.id, action: 'slug_change', metadata: { from: profile.slug, to: patch.slug }, ctx: c });
-        await syncAgendaProfileTimezoneFromOperatingLocation(user.id, synced as Record<string, unknown>);
         const operationalTz = await resolveAgendaProfessionalTimezone(user.id, synced as Record<string, unknown>);
         return c.json({
             ok: true,
@@ -2512,12 +2516,20 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         const profile = await ensureAgendaProfile(user);
         const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
         const profileTz = profile.timezone ?? 'America/Santiago';
+        const blockStart = parseDateTimeInTimezone(String(body.startsAt), profileTz);
+        const blockEnd = parseDateTimeInTimezone(String(body.endsAt), profileTz);
+        if (Number.isNaN(blockStart.getTime()) || Number.isNaN(blockEnd.getTime())) {
+            return c.json({ ok: false, error: 'Fecha u hora inválida.' }, 400);
+        }
+        if (blockEnd.getTime() <= blockStart.getTime()) {
+            return c.json({ ok: false, error: 'La hora de término debe ser después de la de inicio.' }, 400);
+        }
         const slot = await withCurrentAgendaProfileWrite(user.id, profile, async (tx, current) => {
             const [created] = await tx.insert(agendaBlockedSlots).values({
                 professionalId: current.id,
-                startsAt: parseDateTimeInTimezone(String(body.startsAt), profileTz),
-                endsAt: parseDateTimeInTimezone(String(body.endsAt), profileTz),
-                reason: typeof body.reason === 'string' ? body.reason : null,
+                startsAt: blockStart,
+                endsAt: blockEnd,
+                reason: typeof body.reason === 'string' ? body.reason.trim().slice(0, 160) || null : null,
             }).returning();
             return created;
         });
@@ -2750,7 +2762,150 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         return c.json({ ok: true });
     });
 
+    // ── Waitlist ──────────────────────────────────────────────────────────────
+    /** Normaliza los campos de una entrada de la lista de espera; solo devuelve los enviados. */
+    const readWaitlistFields = async (body: Record<string, unknown>, professionalId: string, partial: boolean): Promise<{ ok: true; fields: Record<string, unknown> } | { ok: false; error: string }> => {
+        const fields: Record<string, unknown> = {};
+        if ('clientName' in body || !partial) {
+            const name = typeof body.clientName === 'string' ? body.clientName.trim().slice(0, 160) : '';
+            if (!name) return { ok: false, error: 'Indica el nombre de la persona.' };
+            fields.clientName = name;
+        }
+        if ('clientPhone' in body) {
+            fields.clientPhone = typeof body.clientPhone === 'string' && body.clientPhone.trim() ? body.clientPhone.trim().slice(0, 30) : null;
+        }
+        if ('clientId' in body) {
+            const value = body.clientId;
+            if (value === null || value === '') fields.clientId = null;
+            else {
+                if (typeof value !== 'string' || !/^[0-9a-f-]{36}$/i.test(value)) return { ok: false, error: 'Cliente no válido.' };
+                const client = await db.query.agendaClients.findFirst({ where: and(eq(agendaClients.id, value), eq(agendaClients.professionalId, professionalId)), columns: { id: true } });
+                if (!client) return { ok: false, error: 'Cliente no encontrado.' };
+                fields.clientId = value;
+            }
+        }
+        if ('serviceId' in body) {
+            const value = body.serviceId;
+            if (value === null || value === '') fields.serviceId = null;
+            else {
+                if (typeof value !== 'string' || !(await areProfileAppointmentServices(professionalId, [value]))) return { ok: false, error: 'Servicio no válido.' };
+                fields.serviceId = value;
+            }
+        }
+        if ('preferredDays' in body) {
+            if (!Array.isArray(body.preferredDays)) return { ok: false, error: 'Días preferidos no válidos.' };
+            const days = [...new Set(body.preferredDays.map(Number))].filter((day) => Number.isInteger(day) && day >= 0 && day <= 6).sort();
+            fields.preferredDays = days;
+        }
+        if ('preferredTime' in body) {
+            if (!(WAITLIST_PREFERRED_TIMES as readonly unknown[]).includes(body.preferredTime)) return { ok: false, error: 'Horario preferido no válido.' };
+            fields.preferredTime = body.preferredTime;
+        }
+        if ('notes' in body) {
+            fields.notes = typeof body.notes === 'string' && body.notes.trim() ? body.notes.trim().slice(0, 280) : null;
+        }
+        if ('status' in body) {
+            if (!(WAITLIST_STATUSES as readonly unknown[]).includes(body.status)) return { ok: false, error: 'Estado no válido.' };
+            fields.status = body.status;
+            if (body.status === 'contacted') fields.contactedAt = new Date();
+        }
+        return { ok: true, fields };
+    };
+
+    app.get('/waitlist', requireVerifiedSession, async (c) => {
+        const user = await authUser(c);
+        if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        const profile = await getCurrentAgendaProfile(user.id);
+        if (!profile) return c.json({ ok: true, entries: [] });
+        const entries = await db.select().from(agendaWaitlistEntries)
+            .where(and(eq(agendaWaitlistEntries.professionalId, profile.id), inArray(agendaWaitlistEntries.status, ['waiting', 'contacted'])))
+            .orderBy(asc(agendaWaitlistEntries.createdAt));
+        return c.json({ ok: true, entries });
+    });
+
+    app.post('/waitlist', requireVerifiedSession, async (c) => {
+        const user = await authUser(c);
+        if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        const profile = await getCurrentAgendaProfile(user.id);
+        if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
+        const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
+        const parsed = await readWaitlistFields({ ...body, status: 'waiting' }, profile.id, false);
+        if (!parsed.ok) return c.json({ ok: false, error: parsed.error }, 400);
+        const entry = await withCurrentAgendaProfileWrite(user.id, profile, async (tx, current) => {
+            const [created] = await tx.insert(agendaWaitlistEntries).values({ ...parsed.fields, professionalId: current.id, createdAt: new Date(), updatedAt: new Date() } as any).returning();
+            return created;
+        });
+        if (!entry) return c.json({ ok: false, error: 'El espacio activo cambió. Actualiza la página e inténtalo nuevamente.' }, 409);
+        return c.json({ ok: true, entry });
+    });
+
+    app.patch('/waitlist/:id', requireVerifiedSession, async (c) => {
+        const user = await authUser(c);
+        if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        const profile = await getCurrentAgendaProfile(user.id);
+        if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
+        const id = c.req.param('id') ?? '';
+        const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
+        const parsed = await readWaitlistFields(body, profile.id, true);
+        if (!parsed.ok) return c.json({ ok: false, error: parsed.error }, 400);
+        const result = await withCurrentAgendaProfileWrite(user.id, profile, async (tx, current) => {
+            const [updated] = await tx.update(agendaWaitlistEntries).set({ ...parsed.fields, updatedAt: new Date() }).where(and(
+                eq(agendaWaitlistEntries.id, id),
+                eq(agendaWaitlistEntries.professionalId, current.id),
+            )).returning();
+            return { entry: updated ?? null };
+        });
+        if (!result) return c.json({ ok: false, error: 'El espacio activo cambió. Actualiza la página e inténtalo nuevamente.' }, 409);
+        if (!result.entry) return c.json({ ok: false, error: 'No encontramos a esa persona en la lista de espera.' }, 404);
+        return c.json({ ok: true, entry: result.entry });
+    });
+
+    app.delete('/waitlist/:id', requireVerifiedSession, async (c) => {
+        const user = await authUser(c);
+        if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        const profile = await getCurrentAgendaProfile(user.id);
+        if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
+        const id = c.req.param('id') ?? '';
+        const deleted = await withCurrentAgendaProfileWrite(user.id, profile, async (tx, current) => {
+            const rows = await tx.delete(agendaWaitlistEntries).where(and(
+                eq(agendaWaitlistEntries.id, id),
+                eq(agendaWaitlistEntries.professionalId, current.id),
+            )).returning({ id: agendaWaitlistEntries.id });
+            return rows.length;
+        });
+        if (deleted === null) return c.json({ ok: false, error: 'El espacio activo cambió. Actualiza la página e inténtalo nuevamente.' }, 409);
+        return c.json({ ok: true });
+    });
+
     // ── Clients ───────────────────────────────────────────────────────────────
+    /** Valida «¿Cómo llegó?», quién lo recomendó y la previsión; solo devuelve los campos enviados. */
+    const readClientOriginFields = async (body: Record<string, unknown>, professionalId: string): Promise<{ ok: true; fields: Record<string, unknown> } | { ok: false; error: string }> => {
+        const fields: Record<string, unknown> = {};
+        if ('acquisitionSource' in body) {
+            const value = body.acquisitionSource;
+            if (value === null || value === '') fields.acquisitionSource = null;
+            else if (typeof value === 'string' && (AGENDA_ACQUISITION_SOURCES as readonly string[]).includes(value)) fields.acquisitionSource = value;
+            else return { ok: false, error: 'Origen del cliente no válido.' };
+        }
+        if ('healthInsurance' in body) {
+            const value = body.healthInsurance;
+            if (value === null || value === '') fields.healthInsurance = null;
+            else if (typeof value === 'string' && (AGENDA_HEALTH_INSURANCES as readonly string[]).includes(value)) fields.healthInsurance = value;
+            else return { ok: false, error: 'Previsión no válida.' };
+        }
+        if ('referredByClientId' in body) {
+            const value = body.referredByClientId;
+            if (value === null || value === '') fields.referredByClientId = null;
+            else {
+                if (typeof value !== 'string' || !/^[0-9a-f-]{36}$/i.test(value)) return { ok: false, error: 'Cliente que recomendó no válido.' };
+                const referrer = await db.query.agendaClients.findFirst({ where: and(eq(agendaClients.id, value), eq(agendaClients.professionalId, professionalId)), columns: { id: true } });
+                if (!referrer) return { ok: false, error: 'Cliente que recomendó no encontrado.' };
+                fields.referredByClientId = value;
+            }
+        }
+        return { ok: true, fields };
+    };
+
     app.get('/clients', requireVerifiedSession, async (c) => {
         const user = await authUser(c);
         if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
@@ -2763,7 +2918,45 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             const rows = await db.select({ clientId: agendaClientTagAssignments.clientId, tagId: agendaClientTagAssignments.tagId }).from(agendaClientTagAssignments).where(inArray(agendaClientTagAssignments.clientId, clientIds));
             for (const r of rows) { (tagsByClient[r.clientId] ??= []).push(r.tagId); }
         }
-        return c.json({ ok: true, clients: clients.map((cl: any) => ({ ...cl, tagIds: tagsByClient[cl.id] ?? [] })) });
+        // Datos para los filtros rápidos: próxima cita, última atención, pagos pendientes y packs activos.
+        // Las horas se guardan en UTC sin zona; se comparan contra «ahora» en UTC y se devuelven en ISO.
+        const statsByClient = new Map<string, { nextAppointmentAt: string | null; lastVisitAt: string | null; pendingPayments: number }>();
+        const activePacksByClient = new Map<string, number>();
+        if (clientIds.length > 0) {
+            const nowUtc = sql`(now() at time zone 'UTC')`;
+            const iso = (expr: unknown) => sql<string | null>`to_char(${expr}, 'YYYY-MM-DD"T"HH24:MI:SS"Z"')`;
+            const statRows = await db.select({
+                clientId: agendaAppointments.clientId,
+                nextAppointmentAt: iso(sql`min(${agendaAppointments.startsAt}) filter (where ${agendaAppointments.status} in ('pending', 'confirmed') and ${agendaAppointments.startsAt} > ${nowUtc})`),
+                lastVisitAt: iso(sql`max(${agendaAppointments.startsAt}) filter (where ${agendaAppointments.status} = 'completed' and ${agendaAppointments.startsAt} <= ${nowUtc})`),
+                pendingPayments: sql<number>`(count(*) filter (where ${agendaAppointments.paymentStatus} = 'pending' and ${agendaAppointments.status} <> 'cancelled'))::int`,
+            }).from(agendaAppointments)
+                .where(and(eq(agendaAppointments.professionalId, profile.id), inArray(agendaAppointments.clientId, clientIds)))
+                .groupBy(agendaAppointments.clientId);
+            for (const row of statRows) {
+                if (row.clientId) statsByClient.set(row.clientId, { nextAppointmentAt: row.nextAppointmentAt, lastVisitAt: row.lastVisitAt, pendingPayments: Number(row.pendingPayments) || 0 });
+            }
+            const packRows = await db.select({
+                clientId: agendaClientPacks.clientId,
+                count: sql<number>`count(*)::int`,
+            }).from(agendaClientPacks)
+                .where(and(
+                    eq(agendaClientPacks.professionalId, profile.id),
+                    eq(agendaClientPacks.status, 'active'),
+                    sql`${agendaClientPacks.sessionsUsed} < ${agendaClientPacks.sessionsTotal}`,
+                    sql`(${agendaClientPacks.expiresAt} is null or ${agendaClientPacks.expiresAt} > ${nowUtc})`,
+                ))
+                .groupBy(agendaClientPacks.clientId);
+            for (const row of packRows) activePacksByClient.set(row.clientId, Number(row.count) || 0);
+        }
+        return c.json({ ok: true, clients: clients.map((cl: any) => ({
+            ...cl,
+            tagIds: tagsByClient[cl.id] ?? [],
+            nextAppointmentAt: statsByClient.get(cl.id)?.nextAppointmentAt ?? null,
+            lastVisitAt: statsByClient.get(cl.id)?.lastVisitAt ?? null,
+            pendingPayments: statsByClient.get(cl.id)?.pendingPayments ?? 0,
+            activePacks: activePacksByClient.get(cl.id) ?? 0,
+        })) });
     });
 
     app.post('/clients', requireVerifiedSession, async (c) => {
@@ -2774,6 +2967,8 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         if (isFreePlan(profile)) { const limitError = await checkClientLimit(profile.id); if (limitError) return c.json({ ok: false, error: limitError }, 403); }
         const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
         if (!body.firstName) return c.json({ ok: false, error: 'El nombre es requerido' }, 400);
+        const origin = await readClientOriginFields(body, profile.id);
+        if (!origin.ok) return c.json({ ok: false, error: origin.error }, 400);
         const client = await withCurrentAgendaProfileWrite(user.id, profile, async (tx, current) => {
             const [created] = await tx.insert(agendaClients).values({
                 professionalId: current.id,
@@ -2789,6 +2984,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
                 city: typeof body.city === 'string' ? body.city || null : null,
                 referredBy: typeof body.referredBy === 'string' ? body.referredBy || null : null,
                 internalNotes: typeof body.internalNotes === 'string' ? body.internalNotes || null : null,
+                ...origin.fields,
             }).returning();
             return created;
         });
@@ -2856,6 +3052,10 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
         const patch: Record<string, unknown> = { updatedAt: new Date() };
         for (const key of ['firstName','lastName','email','phone','whatsapp','rut','dateOfBirth','gender','occupation','address','city','emergencyContactName','emergencyContactPhone','referredBy','internalNotes','status'] as const) { if (key in body) patch[key] = body[key] === '' ? null : body[key]; }
+        if (body.referredByClientId === id) return c.json({ ok: false, error: 'Un cliente no puede recomendarse a sí mismo.' }, 400);
+        const origin = await readClientOriginFields(body, profile.id);
+        if (!origin.ok) return c.json({ ok: false, error: origin.error }, 400);
+        Object.assign(patch, origin.fields);
         const result = await withCurrentAgendaProfileWrite(user.id, profile, async (tx, current) => {
             const [updated] = await tx.update(agendaClients).set(patch).where(and(
                 eq(agendaClients.id, id),

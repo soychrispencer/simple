@@ -865,6 +865,10 @@ export const agendaClients = pgTable('agenda_clients', {
   emergencyContactPhone: varchar('emergency_contact_phone', { length: 30 }),
   referredBy: varchar('referred_by', { length: 160 }),
   referredByClientId: uuid('referred_by_client_id'),
+  // Cómo llegó: 'instagram' | 'google' | 'referral' | 'my_page' | 'other'
+  acquisitionSource: varchar('acquisition_source', { length: 30 }),
+  // Previsión de salud: 'fonasa' | 'isapre' | 'particular'
+  healthInsurance: varchar('health_insurance', { length: 20 }),
   internalNotes: text('internal_notes'),
   tags: jsonb('tags').$type<string[]>().default([]),
   status: varchar('status', { length: 20 }).notNull().default('active'), // 'active' | 'inactive' | 'archived'
@@ -872,6 +876,25 @@ export const agendaClients = pgTable('agenda_clients', {
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 }, (table) => ({
   professionalIdx: index('agenda_clients_professional_idx').on(table.professionalId),
+}));
+
+// Lista de espera: personas que quieren una hora si se libera un cupo.
+export const agendaWaitlistEntries = pgTable('agenda_waitlist_entries', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  professionalId: uuid('professional_id').references(() => agendaProfessionalProfiles.id).notNull(),
+  clientId: uuid('client_id').references(() => agendaClients.id, { onDelete: 'set null' }),
+  clientName: varchar('client_name', { length: 160 }).notNull(),
+  clientPhone: varchar('client_phone', { length: 30 }),
+  serviceId: uuid('service_id').references(() => agendaServices.id, { onDelete: 'set null' }),
+  preferredDays: jsonb('preferred_days').$type<number[]>().notNull().default([]), // 0 = domingo … 6 = sábado
+  preferredTime: varchar('preferred_time', { length: 20 }).notNull().default('any'), // 'any' | 'morning' | 'afternoon' | 'evening'
+  notes: varchar('notes', { length: 280 }),
+  status: varchar('status', { length: 20 }).notNull().default('waiting'), // 'waiting' | 'contacted' | 'booked' | 'removed'
+  contactedAt: timestamp('contacted_at'),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+  updatedAt: timestamp('updated_at').notNull().defaultNow(),
+}, (table) => ({
+  professionalStatusIdx: index('agenda_waitlist_professional_status_idx').on(table.professionalId, table.status),
 }));
 
 // Clinical attachments (documents, images, prescriptions) tied to a client

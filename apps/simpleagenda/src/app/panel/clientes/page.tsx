@@ -1,68 +1,113 @@
 'use client';
 
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useMemo, useState, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { IconPlus, IconSearch, IconLoader2, IconUsers, IconX, IconDownload, IconEdit, IconTrash, IconAlertCircle, IconCheck, IconPhone, IconMail, IconBrandWhatsapp, IconChevronDown, IconTag } from '@tabler/icons-react';
+import { IconPlus, IconSearch, IconLoader2, IconUsers, IconDownload, IconEdit, IconTrash, IconAlertCircle, IconCheck, IconPhone, IconMail, IconBrandWhatsapp, IconChevronDown, IconTag, IconSparkles } from '@tabler/icons-react';
 import Link from 'next/link';
-import { fetchAgendaClients, createAgendaClient, updateAgendaClient, deleteAgendaClient, fetchClientTags, type AgendaClient, type AgendaClientTag } from '@/lib/agenda-api';
+import { isPlatformLaunchActive } from '@simple/utils';
+import {
+    AGENDA_ACQUISITION_SOURCE_LABELS,
+    AGENDA_HEALTH_INSURANCE_LABELS,
+    createAgendaClient,
+    deleteAgendaClient,
+    fetchAgendaClients,
+    fetchAgendaProfile,
+    fetchClientTags,
+    hasAgendaProPlusAccess,
+    updateAgendaClient,
+    type AgendaClient,
+    type AgendaClientTag,
+    type AgendaProfile,
+} from '@/lib/agenda-api';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 import { AgendaScrollModal } from '@/components/panel/agenda-scroll-modal';
+import {
+    ClientFormFields,
+    clientToFormValues,
+    emptyClientForm,
+    formValuesToClientBody,
+    type ClientFormValues,
+} from '@/components/panel/clients/client-form-fields';
 import { buildWhatsAppClickUrl, resolveClientWhatsAppPhone } from '@/lib/whatsapp-click';
 import { CalendarMascot } from '@/components/agenda/calendar-mascot';
 
-type ClientForm = {
-    firstName: string;
-    lastName: string;
-    email: string;
-    phone: string;
-    whatsapp: string;
-    rut: string;
-    dateOfBirth: string;
-    gender: string;
-    occupation: string;
-    city: string;
-    referredBy: string;
-    internalNotes: string;
+type QuickFilter = 'all' | 'upcoming' | 'inactive' | 'pending' | 'pack';
+
+/** Valor de `?filtro=` para enlazar directo a un filtro (por ejemplo, desde Inicio). */
+const FILTER_PARAM: Record<Exclude<QuickFilter, 'all'>, string> = {
+    upcoming: 'proxima-cita',
+    inactive: 'sin-volver',
+    pending: 'pago-pendiente',
+    pack: 'pack-activo',
 };
 
-const emptyForm = (): ClientForm => ({
-    firstName: '',
-    lastName: '',
-    email: '',
-    phone: '',
-    whatsapp: '',
-    rut: '',
-    dateOfBirth: '',
-    gender: '',
-    occupation: '',
-    city: '',
-    referredBy: '',
-    internalNotes: '',
-});
+const INACTIVE_DAYS = 60;
+const DAY_MS = 86_400_000;
 
-type EditForm = ClientForm & Record<string, string>;
+function daysSince(iso: string | null | undefined): number | null {
+    if (!iso) return null;
+    const time = new Date(iso).getTime();
+    if (Number.isNaN(time)) return null;
+    return Math.floor((Date.now() - time) / DAY_MS);
+}
+
+function isInactiveClient(client: AgendaClient): boolean {
+    if (client.status !== 'active' || client.nextAppointmentAt) return false;
+    const days = daysSince(client.lastVisitAt);
+    return days !== null && days >= INACTIVE_DAYS;
+}
+
+function matchesQuickFilter(client: AgendaClient, filter: QuickFilter): boolean {
+    switch (filter) {
+        case 'upcoming': return Boolean(client.nextAppointmentAt);
+        case 'inactive': return isInactiveClient(client);
+        case 'pending': return (client.pendingPayments ?? 0) > 0;
+        case 'pack': return (client.activePacks ?? 0) > 0;
+        default: return true;
+    }
+}
+
+function formatNextAppointment(iso: string): string {
+    return new Date(iso).toLocaleString('es-CL', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+}
+
+function makeReactivationMessage(client: AgendaClient, bookingUrl: string): string {
+    return [
+        `Hola ${client.firstName}, ¿cómo has estado?`,
+        '',
+        'Hace un tiempo que no nos vemos. Si quieres agendar una nueva atención, puedes elegir el horario que te acomode aquí:',
+        bookingUrl,
+        '',
+        '¡Un saludo!',
+    ].join('\n');
+}
 
 export default function ClientesPage() {
     const vocab = useAgendaVocab();
     const router = useRouter();
     const searchParams = useSearchParams();
     const [clients, setClients] = useState<AgendaClient[]>([]);
-    const [filtered, setFiltered] = useState<AgendaClient[]>([]);
+    const [profile, setProfile] = useState<AgendaProfile | null>(null);
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState('');
     const [query, setQuery] = useState('');
     const [tags, setTags] = useState<AgendaClientTag[]>([]);
     const [selectedTagId, setSelectedTagId] = useState<string | null>(null);
+    const [quickFilter, setQuickFilter] = useState<QuickFilter>(() => {
+        const param = searchParams?.get('filtro');
+        const match = (Object.entries(FILTER_PARAM) as [Exclude<QuickFilter, 'all'>, string][]).find(([, value]) => value === param);
+        return match ? match[0] : 'all';
+    });
 
     // Create
     const [showForm, setShowForm] = useState(false);
-    const [form, setForm] = useState<ClientForm>(emptyForm());
+    const [form, setForm] = useState<ClientFormValues>(emptyClientForm());
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
 
     // Edit
     const [editClient, setEditClient] = useState<AgendaClient | null>(null);
-    const [editForm, setEditForm] = useState<EditForm>(emptyForm());
+    const [editForm, setEditForm] = useState<ClientFormValues>(emptyClientForm());
     const [editSaving, setEditSaving] = useState(false);
     const [editError, setEditError] = useState('');
 
@@ -79,7 +124,7 @@ export default function ClientesPage() {
     useEffect(() => {
         if (searchParams?.get('nuevo') !== '1') return;
         setShowForm(true);
-        setForm(emptyForm());
+        setForm(emptyClientForm());
         setError('');
         router.replace('/panel/clientes', { scroll: false });
     }, [searchParams, router]);
@@ -90,13 +135,7 @@ export default function ClientesPage() {
         if (!editId || clients.length === 0) return;
         const target = clients.find((c) => c.id === editId);
         if (target) {
-            setEditForm({
-                firstName: target.firstName, lastName: target.lastName ?? '',
-                email: target.email ?? '', phone: target.phone ?? '', whatsapp: target.whatsapp ?? '',
-                rut: target.rut ?? '', dateOfBirth: target.dateOfBirth ?? '', gender: target.gender ?? '',
-                occupation: target.occupation ?? '', city: target.city ?? '',
-                referredBy: target.referredBy ?? '', internalNotes: target.internalNotes ?? '',
-            });
+            setEditForm(clientToFormValues(target));
             setEditClient(target);
             setEditError('');
             // Strip the query param so reload doesn't re-open
@@ -104,9 +143,17 @@ export default function ClientesPage() {
         }
     }, [searchParams, clients, router]);
 
-    useEffect(() => {
+    const filterCounts = useMemo(() => ({
+        all: clients.length,
+        upcoming: clients.filter((c) => matchesQuickFilter(c, 'upcoming')).length,
+        inactive: clients.filter((c) => matchesQuickFilter(c, 'inactive')).length,
+        pending: clients.filter((c) => matchesQuickFilter(c, 'pending')).length,
+        pack: clients.filter((c) => matchesQuickFilter(c, 'pack')).length,
+    }), [clients]);
+
+    const filtered = useMemo(() => {
         const q = query.toLowerCase().trim();
-        let result = clients;
+        let result = clients.filter((c) => matchesQuickFilter(c, quickFilter));
         if (selectedTagId) {
             result = result.filter((c) => c.tagIds?.includes(selectedTagId));
         }
@@ -119,16 +166,31 @@ export default function ClientesPage() {
                 (c.rut ?? '').toLowerCase().includes(q)
             );
         }
-        setFiltered(result);
-    }, [query, clients, selectedTagId]);
+        if (quickFilter === 'upcoming') {
+            result = [...result].sort((a, b) => (a.nextAppointmentAt ?? '').localeCompare(b.nextAppointmentAt ?? ''));
+        } else if (quickFilter === 'inactive') {
+            result = [...result].sort((a, b) => (a.lastVisitAt ?? '').localeCompare(b.lastVisitAt ?? ''));
+        }
+        return result;
+    }, [query, clients, selectedTagId, quickFilter]);
+
+    const chooseQuickFilter = (next: QuickFilter) => {
+        setQuickFilter(next);
+        router.replace(next === 'all' ? '/panel/clientes' : `/panel/clientes?filtro=${FILTER_PARAM[next]}`, { scroll: false });
+    };
 
     const load = async () => {
         setLoading(true);
         setLoadError('');
         try {
-            const [data, tagData] = await Promise.all([fetchAgendaClients(), fetchClientTags()]);
+            const [data, tagData, profileData] = await Promise.all([
+                fetchAgendaClients(),
+                fetchClientTags(),
+                fetchAgendaProfile().catch(() => null),
+            ]);
             setClients(data);
             setTags(tagData);
+            setProfile(profileData);
         } catch {
             setLoadError('Revisa tu conexión e inténtalo de nuevo.');
         } finally {
@@ -136,19 +198,9 @@ export default function ClientesPage() {
         }
     };
 
-    const set = (key: keyof ClientForm, value: string) => {
-        setForm((prev) => ({ ...prev, [key]: value }));
-    };
-
     const openEdit = (c: AgendaClient, e: React.MouseEvent) => {
         e.preventDefault();
-        setEditForm({
-            firstName: c.firstName, lastName: c.lastName ?? '',
-            email: c.email ?? '', phone: c.phone ?? '', whatsapp: c.whatsapp ?? '',
-            rut: c.rut ?? '', dateOfBirth: c.dateOfBirth ?? '', gender: c.gender ?? '',
-            occupation: c.occupation ?? '', city: c.city ?? '', referredBy: c.referredBy ?? '',
-            internalNotes: c.internalNotes ?? '',
-        });
+        setEditForm(clientToFormValues(c));
         setEditError('');
         setEditClient(c);
     };
@@ -157,14 +209,7 @@ export default function ClientesPage() {
         if (!editClient || !editForm.firstName.trim()) { setEditError('El nombre es requerido.'); return; }
         setEditSaving(true); setEditError('');
         try {
-            const result = await updateAgendaClient(editClient.id, {
-                firstName: editForm.firstName.trim(), lastName: editForm.lastName || null,
-                email: editForm.email || null, phone: editForm.phone || null,
-                whatsapp: editForm.whatsapp || null, rut: editForm.rut || null,
-                dateOfBirth: editForm.dateOfBirth || null, gender: editForm.gender || null,
-                occupation: editForm.occupation || null, city: editForm.city || null,
-                referredBy: editForm.referredBy || null, internalNotes: editForm.internalNotes || null,
-            });
+            const result = await updateAgendaClient(editClient.id, formValuesToClientBody(editForm));
             if (!result.ok) { setEditError(result.error ?? 'Error al guardar.'); return; }
             if (result.client) {
                 setClients((prev) => prev.map((c) => c.id === result.client!.id ? { ...c, ...result.client! } : c));
@@ -197,23 +242,10 @@ export default function ClientesPage() {
         setSaving(true);
         setError('');
         try {
-            const result = await createAgendaClient({
-                firstName: form.firstName.trim(),
-                lastName: form.lastName || null,
-                email: form.email || null,
-                phone: form.phone || null,
-                whatsapp: form.whatsapp || null,
-                rut: form.rut || null,
-                dateOfBirth: form.dateOfBirth || null,
-                gender: form.gender || null,
-                occupation: form.occupation || null,
-                city: form.city || null,
-                referredBy: form.referredBy || null,
-                internalNotes: form.internalNotes || null,
-            });
+            const result = await createAgendaClient(formValuesToClientBody(form));
             if (!result.ok) { setError(result.error ?? 'Error al guardar.'); return; }
             setShowForm(false);
-            setForm(emptyForm());
+            setForm(emptyClientForm());
             await load();
         } catch (err) {
             setError(err instanceof Error ? err.message : 'Error al guardar.');
@@ -226,19 +258,65 @@ export default function ClientesPage() {
     const initials = (c: AgendaClient) => `${c.firstName.charAt(0)}${(c.lastName ?? '').charAt(0)}`.toUpperCase();
 
     const exportCSV = () => {
-        const headers = ['Nombre', 'Apellido', 'Email', 'Teléfono', 'WhatsApp', 'RUT', 'Fecha nacimiento', 'Género', 'Ocupación', 'Ciudad', 'Referido por', 'Notas'];
-        const rows = clients.map((c) => [
-            c.firstName, c.lastName ?? '', c.email ?? '', c.phone ?? '', c.whatsapp ?? '',
-            c.rut ?? '', c.dateOfBirth ?? '', c.gender ?? '', c.occupation ?? '',
-            c.city ?? '', c.referredBy ?? '', (c.internalNotes ?? '').replace(/\n/g, ' '),
-        ]);
+        const headers = ['Nombre', 'Apellido', 'Email', 'Teléfono', 'WhatsApp', 'RUT', 'Fecha nacimiento', 'Género', 'Ocupación', 'Ciudad', 'Cómo llegó', 'Referido por', 'Previsión', 'Notas'];
+        const rows = clients.map((c) => {
+            const referrer = c.referredByClientId ? clients.find((x) => x.id === c.referredByClientId) : null;
+            return [
+                c.firstName, c.lastName ?? '', c.email ?? '', c.phone ?? '', c.whatsapp ?? '',
+                c.rut ?? '', c.dateOfBirth ?? '', c.gender ?? '', c.occupation ?? '',
+                c.city ?? '',
+                c.acquisitionSource ? AGENDA_ACQUISITION_SOURCE_LABELS[c.acquisitionSource] : '',
+                referrer ? fullName(referrer) : c.referredBy ?? '',
+                c.healthInsurance ? AGENDA_HEALTH_INSURANCE_LABELS[c.healthInsurance] : '',
+                (c.internalNotes ?? '').replace(/\n/g, ' '),
+            ];
+        });
         const csv = [headers, ...rows].map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
-        const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+        const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url; a.download = vocab.exportFilename; a.click();
         URL.revokeObjectURL(url);
     };
+
+    // Escribir a quienes no vuelven: mensaje listo por WhatsApp (incluido en Pro).
+    const canMessageInactive = Boolean(profile && (isPlatformLaunchActive('agenda') || hasAgendaProPlusAccess(profile)));
+    const bookingUrl = (() => {
+        const origin = typeof window !== 'undefined' ? window.location.origin : (process.env.NEXT_PUBLIC_APP_URL ?? 'https://simpleagenda.app');
+        return profile?.slug ? `${origin.replace(/\/$/, '')}/${profile.slug}` : origin;
+    })();
+
+    const quickFilters: { key: QuickFilter; label: string }[] = [
+        { key: 'all', label: 'Todos' },
+        { key: 'upcoming', label: 'Con próxima cita' },
+        { key: 'inactive', label: `Sin volver +${INACTIVE_DAYS} días` },
+        { key: 'pending', label: 'Con pago pendiente' },
+        { key: 'pack', label: 'Con pack activo' },
+    ];
+
+    const rowMeta = (client: AgendaClient): string | null => {
+        if (quickFilter === 'upcoming' && client.nextAppointmentAt) return `Próxima cita: ${formatNextAppointment(client.nextAppointmentAt)}`;
+        if (quickFilter === 'inactive') {
+            const days = daysSince(client.lastVisitAt);
+            return days !== null ? `Última atención hace ${days} días` : null;
+        }
+        if (quickFilter === 'pending') {
+            const count = client.pendingPayments ?? 0;
+            return `${count} ${count === 1 ? 'pago pendiente' : 'pagos pendientes'}`;
+        }
+        if (quickFilter === 'pack') return (client.activePacks ?? 0) > 1 ? `${client.activePacks} packs activos` : 'Pack activo';
+        return null;
+    };
+
+    const emptyFilterText: Record<QuickFilter, string> = {
+        all: '',
+        upcoming: `Ningún ${vocab.client} tiene una cita agendada.`,
+        inactive: `Nadie lleva más de ${INACTIVE_DAYS} días sin volver. ¡Bien!`,
+        pending: 'No hay pagos pendientes.',
+        pack: `Ningún ${vocab.client} tiene un pack con sesiones disponibles.`,
+    };
+
+    const isFiltering = Boolean(query || selectedTagId || quickFilter !== 'all');
 
     return (
         <div className="container-app panel-page py-4 lg:py-8">
@@ -249,15 +327,8 @@ export default function ClientesPage() {
                         {clients.length} {clients.length !== 1 ? vocab.clients : vocab.client}
                     </p>
                     <Link
-                        href="/panel/clientes/reactivar"
-                        className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-(--accent-ink) hover:underline"
-                    >
-                        <IconTag size={13} />
-                        Reactivar {vocab.clients} · Pro
-                    </Link>
-                    <Link
                         href="/panel/clientes/referidos"
-                        className="mt-1 ml-3 inline-flex items-center gap-1 text-xs font-semibold text-(--accent-ink) hover:underline"
+                        className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-(--accent-ink) hover:underline"
                     >
                         Recomendaciones · Pro
                     </Link>
@@ -274,7 +345,7 @@ export default function ClientesPage() {
                         </button>
                     )}
                     <button
-                        onClick={() => { setShowForm(true); setForm(emptyForm()); setError(''); }}
+                        onClick={() => { setShowForm(true); setForm(emptyClientForm()); setError(''); }}
                         aria-label={vocab.newClient}
                         className="inline-flex items-center gap-2 px-3 sm:px-4 py-2 rounded-button text-sm font-semibold transition-opacity hover:opacity-90 agenda-panel-btn-accent"
                     >
@@ -296,22 +367,30 @@ export default function ClientesPage() {
                 />
             </div>
 
-            {/* Tag filter pills */}
-            {tags.length > 0 && (
-                <div className="flex items-center gap-1.5 mb-5 overflow-x-auto -mx-2 px-2 sm:mx-0 sm:px-0" role="group" aria-label="Filtrar por etiqueta">
-                    <button
-                        type="button"
-                        onClick={() => setSelectedTagId(null)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-colors"
-                        style={{
-                            background: selectedTagId === null ? 'var(--accent-soft)' : 'var(--bg-muted)',
-                            color: selectedTagId === null ? 'var(--accent-ink)' : 'var(--fg-muted)',
-                            border: `1px solid ${selectedTagId === null ? 'var(--accent-border, var(--border))' : 'var(--border)'}`,
-                        }}
-                    >
-                        Todos
-                        <span className="text-[10px] opacity-70">{clients.length}</span>
-                    </button>
+            {/* Filtros rápidos y etiquetas */}
+            {clients.length > 0 && (
+                <div className="agenda-chip-scroll flex items-center gap-1.5 mb-5 overflow-x-auto -mx-2 px-2 sm:mx-0 sm:px-0 sm:flex-wrap" role="group" aria-label={`Filtrar ${vocab.clients}`}>
+                    {quickFilters.map(({ key, label }) => {
+                        const active = quickFilter === key;
+                        return (
+                            <button
+                                key={key}
+                                type="button"
+                                aria-pressed={active}
+                                onClick={() => chooseQuickFilter(key)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-colors"
+                                style={{
+                                    background: active ? 'var(--accent-soft)' : 'var(--bg-muted)',
+                                    color: active ? 'var(--accent-ink)' : 'var(--fg-muted)',
+                                    border: `1px solid ${active ? 'var(--accent-border, var(--border))' : 'var(--border)'}`,
+                                }}
+                            >
+                                {label}
+                                <span className="text-[10px] opacity-70">{filterCounts[key]}</span>
+                            </button>
+                        );
+                    })}
+                    {tags.length > 0 && <span className="mx-1 h-4 w-px shrink-0 bg-(--border)" aria-hidden />}
                     {tags.map((t) => {
                         const count = clients.filter((c) => c.tagIds?.includes(t.id)).length;
                         const active = selectedTagId === t.id;
@@ -319,6 +398,7 @@ export default function ClientesPage() {
                             <button
                                 key={t.id}
                                 type="button"
+                                aria-pressed={active}
                                 onClick={() => setSelectedTagId(active ? null : t.id)}
                                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-colors"
                                 style={{
@@ -333,6 +413,21 @@ export default function ClientesPage() {
                             </button>
                         );
                     })}
+                </div>
+            )}
+
+            {quickFilter === 'inactive' && filtered.length > 0 && (
+                <div className="mb-4 flex flex-col gap-2 rounded-xl border border-(--accent-border) bg-(--accent-soft) p-3.5 text-sm text-(--accent-ink) sm:flex-row sm:items-center sm:justify-between">
+                    <p>
+                        {canMessageInactive
+                            ? 'Escríbeles para invitarlos a volver: el mensaje se abre listo en WhatsApp y tú decides si enviarlo.'
+                            : 'Escribirles con un mensaje listo para volver a agendar está incluido en Pro.'}
+                    </p>
+                    {!canMessageInactive && (
+                        <Link href="/panel/configuracion/plan" className="inline-flex shrink-0 items-center gap-1 font-semibold underline">
+                            <IconSparkles size={14} aria-hidden /> Ver Pro
+                        </Link>
+                    )}
                 </div>
             )}
 
@@ -364,72 +459,8 @@ export default function ClientesPage() {
                     )}
                 >
                     <div className="flex flex-col gap-4">
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <Field label="Nombre *">
-                                    <input type="text" value={form.firstName} onChange={(e) => set('firstName', e.target.value)} placeholder="María" className="field-input" />
-                                </Field>
-                                <Field label="Apellido">
-                                    <input type="text" value={form.lastName} onChange={(e) => set('lastName', e.target.value)} placeholder="González" className="field-input" />
-                                </Field>
-                            </div>
-
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <Field label="Email">
-                                    <input type="email" value={form.email} onChange={(e) => set('email', e.target.value)} placeholder="maria@ejemplo.cl" className="field-input" />
-                                </Field>
-                                <Field label="Teléfono">
-                                    <input type="tel" value={form.phone} onChange={(e) => set('phone', e.target.value)} placeholder="+56 9 1234 5678" className="field-input" />
-                                </Field>
-                            </div>
-
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <Field label="WhatsApp">
-                                    <input type="tel" value={form.whatsapp} onChange={(e) => set('whatsapp', e.target.value)} placeholder="+56 9 1234 5678" className="field-input" />
-                                </Field>
-                                <Field label="Ocupación">
-                                    <input type="text" value={form.occupation} onChange={(e) => set('occupation', e.target.value)} placeholder="Ej: Ingeniero" className="field-input" />
-                                </Field>
-                            </div>
-
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <Field label="RUT">
-                                    <input type="text" value={form.rut} onChange={(e) => set('rut', e.target.value)} placeholder="12.345.678-9" className="field-input" />
-                                </Field>
-                                <Field label="Fecha de nacimiento">
-                                    <input type="date" value={form.dateOfBirth} onChange={(e) => set('dateOfBirth', e.target.value)} className="field-input" />
-                                </Field>
-                            </div>
-
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <Field label="Género">
-                                    <select value={form.gender} onChange={(e) => set('gender', e.target.value)} className="field-input">
-                                        <option value="">—</option>
-                                        <option value="femenino">Femenino</option>
-                                        <option value="masculino">Masculino</option>
-                                        <option value="no_binario">No binario</option>
-                                        <option value="prefiere_no_decir">Prefiere no decir</option>
-                                    </select>
-                                </Field>
-                                <Field label="Ciudad">
-                                    <input type="text" value={form.city} onChange={(e) => set('city', e.target.value)} placeholder="Santiago" className="field-input" />
-                                </Field>
-                            </div>
-
-                            <Field label="Derivado por / cómo llegó">
-                                <input type="text" value={form.referredBy} onChange={(e) => set('referredBy', e.target.value)} placeholder="Ej: Recomendación de amigo" className="field-input" />
-                            </Field>
-
-                            <Field label="Notas internas">
-                                <textarea
-                                    value={form.internalNotes}
-                                    onChange={(e) => set('internalNotes', e.target.value)}
-                                    placeholder={`Notas privadas sobre este ${vocab.client}...`}
-                                    rows={3}
-                                    className="field-input resize-none"
-                                />
-                            </Field>
-
-                            {error && <p className="text-sm" style={{ color: 'var(--color-error)' }}>{error}</p>}
+                        <ClientFormFields values={form} onChange={setForm} vocab={vocab} clients={clients} idPrefix="client-create" />
+                        {error && <p className="text-sm" style={{ color: 'var(--color-error)' }}>{error}</p>}
                     </div>
                 </AgendaScrollModal>
             )}
@@ -446,7 +477,7 @@ export default function ClientesPage() {
                 </div>
             ) : filtered.length === 0 ? (
                 <div className="rounded-2xl border flex flex-col items-center justify-center py-20 text-center agenda-panel-surface">
-                    {!query && !selectedTagId ? (
+                    {!isFiltering ? (
                         <CalendarMascot className="mb-3 h-auto w-[76px]" />
                     ) : (
                         <div className="w-12 h-12 rounded-2xl flex items-center justify-center mb-3 agenda-panel-accent-soft">
@@ -454,80 +485,103 @@ export default function ClientesPage() {
                         </div>
                     )}
                     <p className="text-sm font-medium mb-1 agenda-panel-fg">
-                        {query || selectedTagId ? 'Sin resultados' : vocab.noClients}
+                        {isFiltering ? 'Sin resultados' : vocab.noClients}
                     </p>
                     <p className="text-sm" style={{ color: 'var(--fg-muted)' }}>
-                        {query ? `No encontramos ${vocab.clients} con "${query}"` : selectedTagId ? `No hay ${vocab.clients} con esa etiqueta.` : vocab.addFirstClient}
+                        {query
+                            ? `No encontramos ${vocab.clients} con "${query}"`
+                            : selectedTagId
+                                ? `No hay ${vocab.clients} con esa etiqueta.`
+                                : quickFilter !== 'all' ? emptyFilterText[quickFilter] : vocab.addFirstClient}
                     </p>
                 </div>
             ) : (
                 <div className="flex flex-col gap-2">
-                    {filtered.map((client) => (
-                        <div
-                            key={client.id}
-                            className="flex items-center gap-4 p-4 rounded-2xl border transition-colors hover:border-[--accent-border]"
-                            style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
-                        >
-                            {/* Avatar — click goes to detail */}
-                            <Link href={`/panel/clientes/${client.id}`} className="w-10 h-10 rounded-full flex items-center justify-center text-sm font-semibold shrink-0" style={{ background: 'var(--accent-subtle)', color: 'var(--accent-ink)' }}>
-                                {initials(client)}
-                            </Link>
+                    {filtered.map((client) => {
+                        const meta = rowMeta(client);
+                        const reactivationPhone = quickFilter === 'inactive' && canMessageInactive
+                            ? resolveClientWhatsAppPhone(client.whatsapp, client.phone)
+                            : null;
+                        return (
+                            <div
+                                key={client.id}
+                                className="flex items-center gap-4 p-4 rounded-2xl border transition-colors hover:border-[--accent-border]"
+                                style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                            >
+                                {/* Avatar — click goes to detail */}
+                                <Link href={`/panel/clientes/${client.id}`} className="w-10 h-10 rounded-full flex items-center justify-center text-sm font-semibold shrink-0" style={{ background: 'var(--accent-subtle)', color: 'var(--accent-ink)' }}>
+                                    {initials(client)}
+                                </Link>
 
-                            {/* Info — click goes to detail */}
-                            <Link href={`/panel/clientes/${client.id}`} className="flex-1 min-w-0">
-                                <div className="flex items-center gap-2 flex-wrap">
-                                    <p className="text-sm font-semibold agenda-panel-fg">{fullName(client)}</p>
-                                    {(client.tagIds ?? []).slice(0, 2).map((tid) => {
-                                        const t = tags.find((x) => x.id === tid);
-                                        if (!t) return null;
-                                        return (
-                                            <span
-                                                key={tid}
-                                                className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-medium"
-                                                style={{
-                                                    background: t.color ? `${t.color}22` : 'var(--accent-soft)',
-                                                    color: t.color ?? 'var(--accent-ink)',
-                                                }}
-                                            >
-                                                {t.name}
+                                {/* Info — click goes to detail */}
+                                <Link href={`/panel/clientes/${client.id}`} className="flex-1 min-w-0">
+                                    <div className="flex items-center gap-2 flex-wrap">
+                                        <p className="text-sm font-semibold agenda-panel-fg">{fullName(client)}</p>
+                                        {(client.tagIds ?? []).slice(0, 2).map((tid) => {
+                                            const t = tags.find((x) => x.id === tid);
+                                            if (!t) return null;
+                                            return (
+                                                <span
+                                                    key={tid}
+                                                    className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-medium"
+                                                    style={{
+                                                        background: t.color ? `${t.color}22` : 'var(--accent-soft)',
+                                                        color: t.color ?? 'var(--accent-ink)',
+                                                    }}
+                                                >
+                                                    {t.name}
+                                                </span>
+                                            );
+                                        })}
+                                        {(client.tagIds?.length ?? 0) > 2 && (
+                                            <span className="text-[10px]" style={{ color: 'var(--fg-muted)' }}>
+                                                +{(client.tagIds!.length) - 2}
                                             </span>
-                                        );
-                                    })}
-                                    {(client.tagIds?.length ?? 0) > 2 && (
-                                        <span className="text-[10px]" style={{ color: 'var(--fg-muted)' }}>
-                                            +{(client.tagIds!.length) - 2}
-                                        </span>
-                                    )}
-                                </div>
-                                <p className="text-xs mt-0.5" style={{ color: 'var(--fg-muted)' }}>
-                                    {[client.email, client.phone].filter(Boolean).join(' · ') || 'Sin contacto registrado'}
-                                </p>
-                            </Link>
+                                        )}
+                                    </div>
+                                    <p className="text-xs mt-0.5" style={{ color: 'var(--fg-muted)' }}>
+                                        {meta ?? ([client.email, client.phone].filter(Boolean).join(' · ') || 'Sin contacto registrado')}
+                                    </p>
+                                </Link>
 
-                            {/* Action buttons — contactMenu + edit always; delete only on desktop (accessible from detail in mobile) */}
-                            <div className="flex items-center gap-1.5 shrink-0">
-                                <ContactMenu client={client} />
-                                <button
-                                    onClick={(e) => openEdit(client, e)}
-                                    title="Editar"
-                                    aria-label="Editar"
-                                    className="w-9 h-9 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center border transition-colors hover:bg-(--bg-subtle)"
-                                    style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
-                                >
-                                    <IconEdit size={14} />
-                                </button>
-                                <button
-                                    onClick={(e) => { e.preventDefault(); setDeleteError(''); setDeleteClient(client); }}
-                                    title="Eliminar"
-                                    aria-label="Eliminar"
-                                    className="hidden sm:flex w-8 h-8 rounded-lg items-center justify-center border transition-colors hover:bg-red-500/10"
-                                    style={{ borderColor: 'var(--border)', color: 'var(--color-error)' }}
-                                >
-                                    <IconTrash size={14} />
-                                </button>
+                                {/* Action buttons — contactMenu + edit always; delete only on desktop (accessible from detail in mobile) */}
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                    {reactivationPhone ? (
+                                        <a
+                                            href={buildWhatsAppClickUrl(reactivationPhone, makeReactivationMessage(client, bookingUrl))}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="inline-flex h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors hover:bg-(--bg-subtle) sm:h-8"
+                                            style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
+                                        >
+                                            <IconBrandWhatsapp size={14} style={{ color: 'var(--brand-whatsapp)' }} aria-hidden />
+                                            Escribir
+                                        </a>
+                                    ) : (
+                                        <ContactMenu client={client} />
+                                    )}
+                                    <button
+                                        onClick={(e) => openEdit(client, e)}
+                                        title="Editar"
+                                        aria-label="Editar"
+                                        className="w-9 h-9 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center border transition-colors hover:bg-(--bg-subtle)"
+                                        style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
+                                    >
+                                        <IconEdit size={14} />
+                                    </button>
+                                    <button
+                                        onClick={(e) => { e.preventDefault(); setDeleteError(''); setDeleteClient(client); }}
+                                        title="Eliminar"
+                                        aria-label="Eliminar"
+                                        className="hidden sm:flex w-8 h-8 rounded-lg items-center justify-center border transition-colors hover:bg-red-500/10"
+                                        style={{ borderColor: 'var(--border)', color: 'var(--color-error)' }}
+                                    >
+                                        <IconTrash size={14} />
+                                    </button>
+                                </div>
                             </div>
-                        </div>
-                    ))}
+                        );
+                    })}
                 </div>
             )}
 
@@ -541,48 +595,17 @@ export default function ClientesPage() {
                     bodyClassName="agenda-panel-popover"
                     footer={(
                         <div className="flex gap-3">
-                            <button onClick={() => void handleEditSave()} disabled={editSaving} className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 rounded-button text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-60" style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}>
+                            <button onClick={() => void handleEditSave()} disabled={editSaving} className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 rounded-button text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-60 agenda-panel-btn-accent">
                                 {editSaving ? <IconLoader2 size={14} className="animate-spin" /> : <IconCheck size={14} />}
                                 {editSaving ? 'Guardando...' : 'Guardar cambios'}
                             </button>
-                            <button onClick={() => setEditClient(null)} className="px-4 py-2.5 rounded-button text-sm border transition-colors hover:bg-(--bg-subtle)" style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}>Cancelar</button>
+                            <button onClick={() => setEditClient(null)} className="px-4 py-2.5 rounded-button text-sm border transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline">Cancelar</button>
                         </div>
                     )}
                 >
                     <div className="flex flex-col gap-4">
-                            <div className="grid grid-cols-2 gap-3">
-                                <Field label="Nombre *"><input type="text" value={editForm.firstName} onChange={(e) => setEditForm((p) => ({ ...p, firstName: e.target.value }))} className="field-input" /></Field>
-                                <Field label="Apellido"><input type="text" value={editForm.lastName} onChange={(e) => setEditForm((p) => ({ ...p, lastName: e.target.value }))} className="field-input" /></Field>
-                            </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <Field label="Email"><input type="email" value={editForm.email} onChange={(e) => setEditForm((p) => ({ ...p, email: e.target.value }))} className="field-input" /></Field>
-                                <Field label="Teléfono"><input type="tel" value={editForm.phone} onChange={(e) => setEditForm((p) => ({ ...p, phone: e.target.value }))} className="field-input" /></Field>
-                            </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <Field label="WhatsApp"><input type="tel" value={editForm.whatsapp} onChange={(e) => setEditForm((p) => ({ ...p, whatsapp: e.target.value }))} className="field-input" /></Field>
-                                <Field label="RUT"><input type="text" value={editForm.rut} onChange={(e) => setEditForm((p) => ({ ...p, rut: e.target.value }))} className="field-input" /></Field>
-                            </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <Field label="Fecha de nacimiento"><input type="date" value={editForm.dateOfBirth} onChange={(e) => setEditForm((p) => ({ ...p, dateOfBirth: e.target.value }))} className="field-input" /></Field>
-                                <Field label="Género">
-                                    <select value={editForm.gender} onChange={(e) => setEditForm((p) => ({ ...p, gender: e.target.value }))} className="field-input">
-                                        <option value="">—</option>
-                                        <option value="femenino">Femenino</option>
-                                        <option value="masculino">Masculino</option>
-                                        <option value="no_binario">No binario</option>
-                                        <option value="prefiere_no_decir">Prefiere no decir</option>
-                                    </select>
-                                </Field>
-                            </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <Field label="Ocupación"><input type="text" value={editForm.occupation} onChange={(e) => setEditForm((p) => ({ ...p, occupation: e.target.value }))} className="field-input" /></Field>
-                                <Field label="Ciudad"><input type="text" value={editForm.city} onChange={(e) => setEditForm((p) => ({ ...p, city: e.target.value }))} className="field-input" /></Field>
-                            </div>
-                            <Field label="Derivado por / cómo llegó"><input type="text" value={editForm.referredBy} onChange={(e) => setEditForm((p) => ({ ...p, referredBy: e.target.value }))} className="field-input" /></Field>
-                            <Field label="Notas internas">
-                                <textarea value={editForm.internalNotes} onChange={(e) => setEditForm((p) => ({ ...p, internalNotes: e.target.value }))} rows={3} placeholder={`Notas privadas sobre este ${vocab.client}...`} className="field-input resize-none" />
-                            </Field>
-                            {editError && <p className="flex items-center gap-1.5 text-sm" style={{ color: 'var(--color-error)' }}><IconAlertCircle size={13} />{editError}</p>}
+                        <ClientFormFields values={editForm} onChange={setEditForm} vocab={vocab} clients={clients} excludeClientId={editClient.id} defaultExpanded idPrefix="client-edit" />
+                        {editError && <p className="flex items-center gap-1.5 text-sm" style={{ color: 'var(--color-error)' }}><IconAlertCircle size={13} />{editError}</p>}
                     </div>
                 </AgendaScrollModal>
             )}
@@ -612,15 +635,6 @@ export default function ClientesPage() {
                     </div>
                 </div>
             )}
-        </div>
-    );
-}
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-    return (
-        <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>{label}</label>
-            {children}
         </div>
     );
 }
