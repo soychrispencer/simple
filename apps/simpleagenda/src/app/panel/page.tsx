@@ -25,6 +25,7 @@ import { usePanelFormatters } from '@simple/auth';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 import { PanelPageHeader } from '@simple/ui/panel';
 import { AgendaOnboardingRail } from '@/components/panel/agenda-onboarding-rail';
+import { MonthGoalCard } from '@/components/panel/month-goal-card';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -398,6 +399,12 @@ export default function PanelHomePage() {
                                 {fmtCLP(stats?.pendingPayments ?? 0)} por cobrar <IconChevronRight size={14} aria-hidden />
                             </Link>
                         )}
+                        <MonthGoalCard
+                            goal={stats?.monthGoal}
+                            hasProAccess={hasProAccess}
+                            loading={loading}
+                            onSaved={() => void fetchAgendaStats().then(setStats)}
+                        />
                     </section>
                 </div>
             )}

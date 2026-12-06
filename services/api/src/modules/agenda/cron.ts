@@ -22,6 +22,8 @@ import { sendAgendaTrialEmail, type AgendaTrialEmailKind } from '../../lib/agend
 import { createAccountNotificationRecipientResolver, insertPlatformNotifications } from '../platform/notifications-service.js';
 import { downgradeExpiredAgendaProProfiles, getAgendaWhatsappQuota } from './plan-limits.js';
 import { sendDueAppointmentSurveys, sendDueAutoMessages } from './auto-notices.js';
+import { sendDueWeeklySummaries } from './month-goal.js';
+import { sendAgendaWeeklySummaryEmail } from '../../lib/agenda-weekly-summary-email.js';
 
 const AGENDA_CRON_ADVISORY_LOCK_KEY = 839_201;
 const ACCOUNT_VISIT_CRON_ADVISORY_LOCK_KEY = 839_204;
@@ -498,6 +500,11 @@ export function registerAgendaCronJobs() {
     cron.schedule('7 * * * *', () => runWithLock(async () => {
         const sent = await sendDueAutoMessages();
         if (sent > 0) console.info(`[agenda] mensajes automáticos enviados: ${sent}`);
+    }));
+    // Resumen semanal al profesional: lunes en la mañana (hora local de cada uno).
+    cron.schedule('17 * * * *', () => runWithLock(async () => {
+        const sent = await sendDueWeeklySummaries(sendAgendaWeeklySummaryEmail);
+        if (sent > 0) console.info(`[agenda] resúmenes semanales enviados: ${sent}`);
     }));
 
     // Hora local estable incluso al cambiar el horario de verano.

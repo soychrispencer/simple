@@ -5,6 +5,7 @@ import { AgendaConfiguracionesContent } from '@/components/panel/agenda-configur
 import { AgendaBookingAlertsCard } from '@/components/panel/agenda-operational-alerts-settings';
 import { AgendaAutoNoticesSettings } from '@/components/panel/agenda-auto-notices-settings';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
+import { AgendaWeeklySummarySettings } from '@/components/panel/agenda-weekly-summary-settings';
 
 export default function ConfiguracionAvisosPage() {
     const vocab = useAgendaVocab();
@@ -17,6 +18,7 @@ export default function ConfiguracionAvisosPage() {
                 <AgendaAutoNoticesSettings remindersExtra={<AgendaConfiguracionesContent section="reminders" />} />
                 {/* Avisos para ti (sonido, navegador y correo): la tarjeta trae su propio título. */}
                 <AgendaBookingAlertsCard />
+                <AgendaWeeklySummarySettings />
             </div>
         </AgendaSettingsShell>
     );

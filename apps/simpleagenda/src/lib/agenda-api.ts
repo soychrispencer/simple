@@ -171,6 +171,10 @@ export type AgendaProfile = {
     surveyAutoEnabled?: boolean;
     surveyDelayHours?: number;
     autoMessages?: AgendaAutoMessages;
+    /** Meta del mes (Inicio › Tu mes) y resumen semanal por correo. */
+    monthlyGoalKind?: AgendaMonthGoalKind | null;
+    monthlyGoalTarget?: number | null;
+    weeklySummaryEnabled?: boolean;
     paymentLinkUrl: string | null;
     bankTransferData: BankTransferData | null;
     websiteUrl: string | null;
@@ -205,7 +209,11 @@ export async function fetchAgendaProfile(): Promise<AgendaProfile | null> {
 }
 
 /** `siteExtras` es parcial: la API solo reemplaza las claves que se envían. */
-export type AgendaProfilePatch = Omit<Partial<AgendaProfile>, 'siteExtras'> & { siteExtras?: Partial<AgendaSiteExtras> | null };
+export type AgendaProfilePatch = Omit<Partial<AgendaProfile>, 'siteExtras'> & {
+    siteExtras?: Partial<AgendaSiteExtras> | null;
+    /** null quita la meta. */
+    monthlyGoal?: { kind: AgendaMonthGoalKind; target: number } | null;
+};
 
 export async function saveAgendaProfile(body: AgendaProfilePatch): Promise<{ ok: boolean; profile?: AgendaProfile; error?: string }> {
     return apiFetch('/api/agenda/profile', { method: 'PATCH', body: JSON.stringify(body) });
@@ -1001,7 +1009,32 @@ export type AgendaStats = {
     hasServices: boolean;
     hasRules: boolean;
     hasLocations: boolean;
+    /** null si no hay meta para el mes. */
+    monthGoal?: AgendaMonthGoal | null;
 };
+
+export type AgendaMonthGoalKind = 'revenue' | 'appointments';
+
+export type AgendaMonthGoal = {
+    kind: AgendaMonthGoalKind;
+    target: number;
+    /** Meta de ingresos con plan Gratis: queda guardada, pero no se calcula. */
+    locked: boolean;
+    current: number;
+    /** Solo ingresos: citas agendadas que faltan este mes y aún no se pagan. */
+    scheduled: number;
+    day: number;
+    daysInMonth: number;
+};
+
+/** Manda ahora el resumen semanal al correo del profesional. */
+export async function sendAgendaWeeklySummaryNow(): Promise<{ ok: boolean; error?: string }> {
+    try {
+        return await apiFetch<{ ok: boolean; error?: string }>('/api/agenda/weekly-summary/send', { method: 'POST' });
+    } catch (error) {
+        return { ok: false, error: error instanceof Error ? error.message : 'No pudimos enviar el correo.' };
+    }
+}
 
 async function publicFetchJson<T extends { ok: boolean; error?: string }>(url: string, init?: RequestInit): Promise<T> {
     try {

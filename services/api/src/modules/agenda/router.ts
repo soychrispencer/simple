@@ -10,6 +10,8 @@ import { refreshMercadoPagoOperatorOAuthToken } from '../mercadopago/operator-oa
 import { ensureAgendaProfileTrial, getAgendaMonthlyBookingCount, getAgendaWhatsappMonthlyLimit, getAgendaWhatsappQuota, hasAgendaProPlusAccess } from './plan-limits.js';
 import { boletaDataForPayment, collectClientData, eraseClientData } from './client-data.js';
 import { autoMessagesSummary, normalizeAutoMessages, parseAutoNoticesPatch, sendAppointmentSurvey, verifyAutoMessageUnsubscribeToken } from './auto-notices.js';
+import { buildWeeklySummary, monthGoalProgress, parseMonthGoalPatch } from './month-goal.js';
+import { sendAgendaWeeklySummaryEmail } from '../../lib/agenda-weekly-summary-email.js';
 import {
     extractWhatsAppButtonActions,
     extractWhatsAppOptOuts,
@@ -197,6 +199,7 @@ const AGENDA_PROFILE_FIELDS = [
     'notificationsLastSeenAt', 'defaultMeetingUrl', 'noteTemplates',
     'advancePaymentMode', 'depositType', 'depositValue', 'depositNoShowPolicy', 'professionalRut',
     'reminder24hEnabled', 'reminder30minEnabled', 'surveyAutoEnabled', 'surveyDelayHours',
+    'monthlyGoalKind', 'monthlyGoalTarget', 'weeklySummaryEnabled',
     'createdAt', 'updatedAt',
 ] as const;
 
@@ -2181,6 +2184,9 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         const noticesPatch = parseAutoNoticesPatch(body, profile.autoMessages);
         if (noticesPatch.error) return c.json({ ok: false, error: noticesPatch.error }, 400);
         Object.assign(patch, noticesPatch.updates);
+        const goalPatch = parseMonthGoalPatch(body, profile);
+        if (goalPatch.error) return c.json({ ok: false, error: goalPatch.error }, 400);
+        Object.assign(patch, goalPatch.updates);
         const operatingExtras = agendaOperatingPatchFromBody(body);
         for (const [key, value] of Object.entries(operatingExtras)) {
             if (key !== 'updatedAt') patch[key] = value;
@@ -4277,7 +4283,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         const todayStr = todayStart.toISOString().slice(0,10);
         const weeklyData = Array.from({length:7},(_,i)=>{ const d=new Date(weekStart); d.setDate(weekStart.getDate()+i); const ds=d.toISOString().slice(0,10); return {label:DAY_LABELS[i],date:ds,count:weeklyMap.get(ds)??0,isToday:ds===todayStr}; });
         const hasProAccess = !isFreePlan(profile);
-        return c.json({ ok:true, stats:{ todayCount:Number(todayAppts[0]?.count??0), activeClients:Number(activeClientsResult[0]?.count??0), pendingPayments:hasProAccess?Number(pendingPaymentsResult[0]?.total??0):0, nextAppointment:nextAppt[0]??null, weeklyData, thisMonthRevenue:hasProAccess?Number(thisMonthPaid[0]?.total??0):0, lastMonthRevenue:hasProAccess?Number(lastMonthPaid[0]?.total??0):0, thisMonthAppointments:Number(thisMonthApptCount[0]?.count??0), hasServices:Number(servicesCount[0]?.count??0)>0, hasRules:Number(rulesCount[0]?.count??0)>0, hasLocations:Number(locationsCount[0]?.count??0)>0 } });
+        return c.json({ ok:true, stats:{ todayCount:Number(todayAppts[0]?.count??0), activeClients:Number(activeClientsResult[0]?.count??0), pendingPayments:hasProAccess?Number(pendingPaymentsResult[0]?.total??0):0, nextAppointment:nextAppt[0]??null, weeklyData, thisMonthRevenue:hasProAccess?Number(thisMonthPaid[0]?.total??0):0, lastMonthRevenue:hasProAccess?Number(lastMonthPaid[0]?.total??0):0, thisMonthAppointments:Number(thisMonthApptCount[0]?.count??0), hasServices:Number(servicesCount[0]?.count??0)>0, hasRules:Number(rulesCount[0]?.count??0)>0, hasLocations:Number(locationsCount[0]?.count??0)>0, monthGoal: await monthGoalProgress(profile, now) } });
     });
 
     app.get('/analytics', requireVerifiedSession, async (c) => {
@@ -5438,6 +5444,29 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         const profile = await getCurrentAgendaProfile(user.id);
         if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
         return c.json({ ok: true, summary: await autoMessagesSummary(profile.id), proAccess: !isFreePlan(profile) });
+    });
+
+    /** Resumen semanal: el profesional puede pedirse uno ahora para ver cómo llega. */
+    const weeklySummaryTestSentAt = new Map<string, number>();
+    app.post('/weekly-summary/send', requireVerifiedSession, async (c) => {
+        const user = await authUser(c);
+        if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        const profile = await getCurrentAgendaProfile(user.id);
+        if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
+        const last = weeklySummaryTestSentAt.get(profile.id) ?? 0;
+        if (Date.now() - last < 60_000) return c.json({ ok: false, error: 'Espera un minuto antes de pedir otro.' }, 429);
+        weeklySummaryTestSentAt.set(profile.id, Date.now());
+        try {
+            const summary = await buildWeeklySummary(profile);
+            const status = await sendAgendaWeeklySummaryEmail(profile, summary);
+            if (status === 'skipped') {
+                return c.json({ ok: false, error: 'Tienes apagados los correos de agenda en Mi cuenta › Notificaciones.' }, 409);
+            }
+            return c.json({ ok: true, summary });
+        } catch (error) {
+            console.error('[agenda] weekly summary test failed', error);
+            return c.json({ ok: false, error: 'No pudimos enviar el correo. Inténtalo más tarde.' }, 502);
+        }
     });
 
     /**

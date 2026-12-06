@@ -170,6 +170,7 @@ export const POST_JOURNAL_TAGS = [
     '0205_agenda_deposit_receipts',
     '0206_agenda_auto_notices',
     '0207_agenda_boleta_honorarios',
+    '0210_agenda_monthly_goal_weekly_summary',
 ] as const;
 
 export type PostJournalTag = (typeof POST_JOURNAL_TAGS)[number];

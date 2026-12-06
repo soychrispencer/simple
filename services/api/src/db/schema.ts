@@ -722,6 +722,11 @@ export const agendaProfessionalProfiles = pgTable('agenda_professional_profiles'
   surveyAutoEnabled: boolean('survey_auto_enabled').notNull().default(true),
   surveyDelayHours: integer('survey_delay_hours').notNull().default(2),
   autoMessages: jsonb('auto_messages').$type<AgendaAutoMessagesConfig>().notNull().default(sql`'{}'::jsonb`),
+  // Meta del mes (Inicio › Tu mes) y resumen semanal por correo
+  monthlyGoalKind: varchar('monthly_goal_kind', { length: 12 }), // 'revenue' | 'appointments' | null
+  monthlyGoalTarget: integer('monthly_goal_target'),
+  weeklySummaryEnabled: boolean('weekly_summary_enabled').notNull().default(true),
+  weeklySummarySentAt: timestamp('weekly_summary_sent_at'),
   // WhatsApp notification preferences
   whatsappRemindersEnabled: boolean('whatsapp_reminders_enabled').notNull().default(true),
   whatsappExtraCredits: integer('whatsapp_extra_credits').notNull().default(0),
