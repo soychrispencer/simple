@@ -91,7 +91,7 @@ export function AgendaPageShareTab({
                 <EditorBlock
                     title="Cómo apareces en Google"
                     description="El título y la descripción que se ven al buscarte o al compartir tu link."
-                    badge={<AiButton onClick={() => ai.run('seo')} busy={ai.busy === 'seo'} disabled={Boolean(ai.blockedReason) || Boolean(ai.busy) || disabled} />}
+                    badge={<AiButton onClick={() => ai.run('seo')} busy={ai.busy === 'seo'} reason={ai.blockedReason} disabled={Boolean(ai.blockedReason) || Boolean(ai.busy) || disabled} />}
                 >
                     <div className="space-y-1 rounded-xl border border-(--border) bg-(--bg-subtle) p-3.5">
                         <p className="flex items-center gap-1.5 text-[11px] text-emerald-700 dark:text-emerald-400">

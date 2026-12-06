@@ -9,10 +9,12 @@ export const fieldClassName = 'mt-1.5 min-h-11 w-full rounded-xl border border-[
 export const actionClassName = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 text-sm font-semibold text-fg transition hover:bg-[var(--bg-subtle)] disabled:opacity-50';
 
 /** Botón ✨ que propone un texto con IA para un campo. */
-export function AiButton({ onClick, busy, disabled, label = 'Proponer con IA' }: {
+export function AiButton({ onClick, busy, disabled, reason, label = 'Proponer con IA' }: {
     onClick: () => void;
     busy?: boolean;
     disabled?: boolean;
+    /** Por qué está desactivado; se muestra al pasar el mouse. */
+    reason?: string | null;
     label?: string;
 }) {
     return (
@@ -20,6 +22,7 @@ export function AiButton({ onClick, busy, disabled, label = 'Proponer con IA' }:
             type="button"
             onClick={onClick}
             disabled={disabled || busy}
+            title={disabled && reason ? reason : undefined}
             className="inline-flex h-7 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-accent-ink transition hover:bg-(--accent-subtle) disabled:opacity-50"
         >
             {busy ? <IconLoader2 size={13} className="animate-spin" aria-hidden /> : <IconSparkles size={13} aria-hidden />}

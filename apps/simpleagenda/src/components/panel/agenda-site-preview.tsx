@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { IconArrowLeft, IconDeviceDesktop, IconDeviceMobile } from '@tabler/icons-react';
 import {
@@ -272,14 +272,24 @@ export function AgendaSitePreview({ layout, colorMode, accent, revision, draft, 
         return () => window.removeEventListener('message', onMessage);
     }, [live]);
 
+    // Lleva la vista al bloque que se está editando. Si el bloque aún no existe
+    // (por ejemplo, el primer punto destacado), espera a que aparezca.
+    const scrolledToRef = useRef<string | null>(null);
     useEffect(() => {
-        const target = liveState?.scrollTo;
-        if (!target || !data) return;
+        const target = liveState?.scrollTo ?? null;
+        if (!target) {
+            scrolledToRef.current = null;
+            return;
+        }
+        if (!data || scrolledToRef.current === target) return;
         const frame = window.requestAnimationFrame(() => {
-            document.getElementById(target)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            const element = document.getElementById(target);
+            if (!element) return;
+            scrolledToRef.current = target;
+            element.scrollIntoView({ behavior: 'smooth', block: 'start' });
         });
         return () => window.cancelAnimationFrame(frame);
-    }, [liveState?.scrollTo, data]);
+    }, [liveState, data]);
 
     const preview = useMemo<AgendaPublicProfile | null>(() => {
         if (!data) return null;

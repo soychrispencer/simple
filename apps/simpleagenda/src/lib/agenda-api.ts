@@ -1124,7 +1124,7 @@ export type PublicNpsContext = {
 
 export async function fetchPublicNpsContext(token: string): Promise<PublicNpsContext | null> {
     try {
-        const res = await fetch(`${API_BASE}/api/public/nps/${token}`);
+        const res = await fetch(`${API_BASE}/api/public/agenda/nps/${encodeURIComponent(token)}`);
         if (!res.ok) return null;
         const data = await res.json() as { ok: boolean } & PublicNpsContext;
         return data.ok ? data : null;
@@ -1137,7 +1137,7 @@ export async function submitPublicNps(
     comment?: string,
     publicConsent?: boolean,
 ): Promise<{ ok: boolean; error?: string }> {
-    return publicFetchJson(`${API_BASE}/api/public/nps/${encodeURIComponent(token)}`, {
+    return publicFetchJson(`${API_BASE}/api/public/agenda/nps/${encodeURIComponent(token)}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ratingStars, comment, publicConsent: Boolean(publicConsent) }),

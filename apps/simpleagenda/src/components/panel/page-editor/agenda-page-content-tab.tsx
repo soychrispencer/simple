@@ -323,7 +323,7 @@ export function AgendaPageContentTab(props: AgendaPageContentTabProps) {
                             placeholder={draft.headline || draft.displayName || 'Describe tu atención en una frase clara'}
                             hint="Si la dejas vacía, mostramos tu especialidad."
                             disabled={disabled}
-                            action={<AiButton onClick={() => ai.run('hero')} busy={ai.busy === 'hero'} disabled={aiDisabled} />}
+                            action={<AiButton onClick={() => ai.run('hero')} busy={ai.busy === 'hero'} reason={ai.blockedReason} disabled={aiDisabled} />}
                         />
                         <TextField
                             label="Bajada"
@@ -367,7 +367,7 @@ export function AgendaPageContentTab(props: AgendaPageContentTabProps) {
                     rows={6}
                     placeholder={`Cuéntale a tus ${vocab.clients} sobre ti, tu enfoque y tu experiencia…`}
                     disabled={disabled}
-                    action={isPro ? <AiButton onClick={() => ai.run('about')} busy={ai.busy === 'about'} disabled={aiDisabled} /> : null}
+                    action={isPro ? <AiButton onClick={() => ai.run('about')} busy={ai.busy === 'about'} reason={ai.blockedReason} disabled={aiDisabled} /> : null}
                 />
                 {aiError('about') ? <PanelNotice tone="error">{aiError('about')}</PanelNotice> : null}
                 {isPro && content.sections?.about === false ? (
@@ -387,7 +387,7 @@ export function AgendaPageContentTab(props: AgendaPageContentTabProps) {
                     title="Puntos destacados"
                     description="Hasta 3 razones para elegirte."
                     onFocus={() => onFocusSection('destacados')}
-                    badge={<AiButton onClick={() => ai.run('highlights')} busy={ai.busy === 'highlights'} disabled={aiDisabled} />}
+                    badge={<AiButton onClick={() => ai.run('highlights')} busy={ai.busy === 'highlights'} reason={ai.blockedReason} disabled={aiDisabled} />}
                 >
                     {content.highlights.length > 0 ? (
                         <TextField
