@@ -392,8 +392,8 @@ export const AGENDA_BUSINESS_CONFIGURACIONES_PAGE = {
 } as const;
 
 export const AGENDA_BUSINESS_PACKS_PAGE = {
-    title: 'Packs y bonos',
-    description: 'Sesiones en pack con precio especial.',
+    title: 'Packs y membresías',
+    description: 'Sesiones en pack con precio especial o membresías que se cobran cada mes.',
 } as const;
 
 export const AGENDA_BUSINESS_PROMOCIONES_PAGE = {

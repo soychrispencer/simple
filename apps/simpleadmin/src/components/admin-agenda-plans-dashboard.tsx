@@ -127,12 +127,12 @@ export function AdminAgendaPlansDashboard({ user }: { user: AdminSessionUser }) 
             />
 
             <PanelNotice tone="info" className="mb-5">
-                Cada cuenta nueva recibe 30 días de prueba Pro sin tarjeta ni cobro automático. Al terminar, pasa a Gratis; Pro (\$14.990 + IVA, 50 WhatsApps/mes) y Negocios (\$34.990 + IVA, 3 profesionales y 120 WhatsApps/mes) se activan por suscripción o desde la ficha del usuario.
+                Cada cuenta nueva recibe 14 días de prueba Pro sin tarjeta ni cobro automático. Al terminar, pasa a Gratis; Pro (\$14.990 + IVA, 50 WhatsApps/mes) y Negocios (\$34.990 + IVA, 3 profesionales y 120 WhatsApps/mes) se activan por suscripción o desde la ficha del usuario.
             </PanelNotice>
 
             <div className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 <PanelStatCard label="Cuentas Agenda" value={String(summary.total)} meta="Perfiles registrados" icon={<IconUsers size={17} />} />
-                <PanelStatCard label="Pruebas Pro" value={String(summary.trial)} meta="Acceso 30 días" icon={<IconCreditCard size={17} />} />
+                <PanelStatCard label="Pruebas Pro" value={String(summary.trial)} meta="Acceso 14 días" icon={<IconCreditCard size={17} />} />
                 <PanelStatCard label="Pro activos" value={String(summary.pro)} meta={formatAgendaProMonthlyPrice()} />
                 <PanelStatCard label="Negocios activos" value={String(summary.negocios)} meta={formatAgendaTeamsMonthlyPrice()} />
             </div>

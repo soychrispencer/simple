@@ -100,6 +100,7 @@ export type AgendaPublicProfile = AgendaOperatorSiteProfile & {
         price: string;
         currency: string;
         validityDays?: number | null;
+        kind?: 'pack' | 'membership';
     }>;
     promotions?: Array<{
         id: string;
@@ -235,6 +236,7 @@ export function AgendaPublicSite({ profile, previewMode = false }: { profile: Ag
             price: pack.price,
             currency: pack.currency,
             validityDays: pack.validityDays ?? null,
+            kind: pack.kind ?? 'pack',
         })),
         promotions: (profile.promotions ?? []).map((promo) => ({
             id: promo.id,

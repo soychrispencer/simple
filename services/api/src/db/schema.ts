@@ -727,6 +727,8 @@ export const agendaProfessionalProfiles = pgTable('agenda_professional_profiles'
   monthlyGoalTarget: integer('monthly_goal_target'),
   weeklySummaryEnabled: boolean('weekly_summary_enabled').notNull().default(true),
   weeklySummarySentAt: timestamp('weekly_summary_sent_at'),
+  // Mi página › Compartir: aparecer en el directorio de SimpleAgenda
+  listedInDirectory: boolean('listed_in_directory').notNull().default(true),
   // WhatsApp notification preferences
   whatsappRemindersEnabled: boolean('whatsapp_reminders_enabled').notNull().default(true),
   whatsappExtraCredits: integer('whatsapp_extra_credits').notNull().default(0),
@@ -1336,6 +1338,7 @@ export const agendaPacks = pgTable('agenda_packs', {
   serviceIds: jsonb('service_ids').$type<string[]>().notNull().default(sql`'[]'::jsonb`),
   appliesTo: varchar('applies_to', { length: 10 }).notNull().default('all'), // 'all' | 'services'
   validityDays: integer('validity_days'),
+  kind: varchar('kind', { length: 12 }).notNull().default('pack'), // 'pack' | 'membership' (sesiones que se renuevan cada mes)
   isActive: boolean('is_active').notNull().default(true),
   position: integer('position').notNull().default(0),
   createdAt: timestamp('created_at').notNull().defaultNow(),
@@ -1359,7 +1362,12 @@ export const agendaClientPacks = pgTable('agenda_client_packs', {
   appliesTo: varchar('applies_to', { length: 10 }).notNull().default('all'),
   purchasedAt: timestamp('purchased_at').notNull().defaultNow(),
   expiresAt: timestamp('expires_at'),
-  status: varchar('status', { length: 20 }).notNull().default('active'), // 'active' | 'expired' | 'completed' | 'refunded'
+  status: varchar('status', { length: 20 }).notNull().default('active'), // 'active' | 'expired' | 'completed' | 'refunded' | 'cancelled'
+  // Membresía: el saldo vuelve a sessionsTotal en cada renovación y queda el cobro del mes pendiente.
+  kind: varchar('kind', { length: 12 }).notNull().default('pack'),
+  monthlyPrice: decimal('monthly_price', { precision: 10, scale: 2 }),
+  periodStartedAt: timestamp('period_started_at'),
+  renewsAt: timestamp('renews_at'),
   notes: text('notes'),
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
@@ -1996,6 +2004,19 @@ export const platformNotifications = pgTable('platform_notifications', {
 }, (table) => ({
   userCreatedIdx: index('platform_notifications_user_created_idx').on(table.userId, table.createdAt),
   userUnreadIdx: index('platform_notifications_user_unread_idx').on(table.userId, table.isRead),
+}));
+
+/** Medición de uso del panel: visitas por sección, día (America/Santiago) y usuario. */
+export const panelUsageDaily = pgTable('panel_usage_daily', {
+  day: varchar('day', { length: 10 }).notNull(),
+  vertical: varchar('vertical', { length: 20 }).notNull(),
+  section: varchar('section', { length: 120 }).notNull(),
+  userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
+  views: integer('views').notNull().default(0),
+  lastSeenAt: timestamp('last_seen_at').notNull().defaultNow(),
+}, (table) => ({
+  pk: primaryKey({ name: 'panel_usage_daily_pk', columns: [table.day, table.vertical, table.section, table.userId] }),
+  verticalDayIdx: index('panel_usage_daily_vertical_day_idx').on(table.vertical, table.day),
 }));
 
 /** Relationship Engine — append-only product timeline (not admin audit). */

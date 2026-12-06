@@ -42,6 +42,7 @@ import {
     assignTagToClient,
     unassignTagFromClient,
     fetchClientPacks,
+    patchClientPack,
     fetchAgendaPacks,
     createClientPack,
     deleteClientPack,
@@ -270,6 +271,18 @@ export default function ClienteFichaPage() {
         const updated = await fetchClientPacks({ clientId: client.id });
         setClientPacks(updated);
         closePackModal();
+    };
+
+    const handleCancelMembership = (packId: string) => {
+        const pack = clientPacks.find((x) => x.id === packId);
+        if (!pack) return;
+        setClientPacks((prev) => prev.map((x) => (x.id === packId ? { ...x, status: 'cancelled' } : x)));
+        undo.run({
+            message: 'Membresía cancelada: no se renovará',
+            commit: () => patchClientPack(packId, { status: 'cancelled' }),
+            revert: () => setClientPacks((prev) => prev.map((x) => (x.id === packId ? pack : x))),
+            errorMessage: 'No se pudo cancelar la membresía.',
+        });
     };
 
     const handleDeleteClientPack = (packId: string) => {
@@ -627,7 +640,7 @@ export default function ClienteFichaPage() {
                     <div className="mt-4 rounded-2xl border p-5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                         <div className="flex items-center justify-between mb-3 gap-2 flex-wrap">
                             <h2 className="text-sm font-semibold flex items-center gap-1.5" style={{ color: 'var(--fg)' }}>
-                                <IconPackage size={14} /> Bonos y packs
+                                <IconPackage size={14} /> Packs y membresías
                             </h2>
                             <button
                                 type="button"
@@ -635,19 +648,23 @@ export default function ClienteFichaPage() {
                                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors hover:bg-(--bg-subtle)"
                                 style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
                             >
-                                <IconPlus size={11} /> Asignar pack
+                                <IconPlus size={11} /> Asignar
                             </button>
                         </div>
                         {clientPacks.length === 0 ? (
                             <p className="text-xs py-2" style={{ color: 'var(--fg-muted)' }}>
-                                Este cliente aún no tiene bonos. Asigna uno al cobrarle un pack de sesiones.
+                                Aún no tiene packs ni membresías. Asígnale uno al venderle un pack de sesiones o una membresía mensual.
                             </p>
                         ) : (
                             <div className="flex flex-col gap-2">
                                 {clientPacks.map((cp) => {
                                     const remaining = cp.sessionsTotal - cp.sessionsUsed;
                                     const expired = cp.expiresAt && new Date(cp.expiresAt) < new Date();
+                                    const isMembership = cp.kind === 'membership';
+                                    const renewLabel = cp.renewsAt ? new Date(cp.renewsAt).toLocaleDateString('es-CL', { day: '2-digit', month: 'short' }) : null;
                                     const statusTone =
+                                        cp.status === 'cancelled' ? { bg: 'var(--bg-muted)', fg: 'var(--fg-muted)', label: 'Cancelada' } :
+                                        isMembership && cp.status === 'completed' ? { bg: 'var(--bg-muted)', fg: 'var(--fg-muted)', label: 'Sin sesiones este mes' } :
                                         cp.status === 'completed' ? { bg: 'var(--bg-muted)', fg: 'var(--fg-muted)', label: 'Completado' } :
                                         cp.status === 'refunded' ? { bg: 'var(--bg-muted)', fg: 'var(--fg-muted)', label: 'Reembolsado' } :
                                         expired || cp.status === 'expired' ? { bg: 'var(--bg-muted)', fg: 'var(--fg-muted)', label: 'Expirado' } :
@@ -665,10 +682,23 @@ export default function ClienteFichaPage() {
                                                     </span>
                                                 </div>
                                                 <p className="text-xs mt-0.5" style={{ color: 'var(--fg-muted)' }}>
-                                                    {remaining} de {cp.sessionsTotal} sesiones disponibles
+                                                    {isMembership ? 'Membresía · ' : null}
+                                                    {remaining} de {cp.sessionsTotal} sesiones disponibles{isMembership ? ' este mes' : ''}
+                                                    {isMembership && cp.monthlyPrice ? ` · $${Number(cp.monthlyPrice).toLocaleString('es-CL')} al mes` : null}
+                                                    {isMembership && renewLabel && cp.status !== 'cancelled' ? ` · se renueva el ${renewLabel}` : null}
                                                     {cp.expiresAt && ` · vence ${new Date(cp.expiresAt).toLocaleDateString('es-CL', { day: '2-digit', month: 'short', year: 'numeric' })}`}
                                                 </p>
                                             </div>
+                                            {isMembership && cp.status !== 'cancelled' ? (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleCancelMembership(cp.id)}
+                                                    className="shrink-0 rounded-lg px-2 py-1 text-xs font-medium hover:bg-(--bg-muted)"
+                                                    style={{ color: 'var(--fg-secondary)' }}
+                                                >
+                                                    Cancelar
+                                                </button>
+                                            ) : null}
                                             <button
                                                 type="button"
                                                 onClick={() => void handleDeleteClientPack(cp.id)}
@@ -708,7 +738,7 @@ export default function ClienteFichaPage() {
                             <div className="flex flex-col gap-3">
                                     {availablePacks.length === 0 ? (
                                         <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
-                                            No hay packs activos. Crea uno en Configuración → Packs y bonos.
+                                            No hay packs ni membresías activos. Créalos en Servicios › Packs y bonos.
                                         </p>
                                     ) : (
                                         <>
@@ -722,7 +752,7 @@ export default function ClienteFichaPage() {
                                                 >
                                                     {availablePacks.map((p) => (
                                                         <option key={p.id} value={p.id}>
-                                                            {p.name} · {p.sessionsCount} sesiones · ${Number(p.price).toLocaleString('es-CL')}
+                                                            {p.name} · {p.kind === 'membership' ? `membresía · ${p.sessionsCount} sesiones al mes · $${Number(p.price).toLocaleString('es-CL')} al mes` : `${p.sessionsCount} sesiones · $${Number(p.price).toLocaleString('es-CL')}`}
                                                         </option>
                                                     ))}
                                                 </select>

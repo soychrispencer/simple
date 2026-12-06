@@ -1,8 +1,34 @@
 import type { OperatorSiteColorMode, OperatorSiteLayout } from './operator-site-theme.js';
 
 export type OperatorSiteLandingTone = 'cercano' | 'profesional' | 'sereno' | 'premium' | 'dinamico';
-export const OPERATOR_SITE_LANDING_SECTIONS = ['about', 'highlights', 'location', 'contact'] as const;
+/** Bloques que se pueden mostrar, ocultar y reordenar (van después de los servicios). */
+export const OPERATOR_SITE_LANDING_SECTIONS = ['gallery', 'about', 'highlights', 'reviews', 'location', 'faq', 'contact'] as const;
 export type OperatorSiteLandingSection = (typeof OPERATOR_SITE_LANDING_SECTIONS)[number];
+export const OPERATOR_SITE_LANDING_MAX_FAQS = 8;
+
+/**
+ * Deja un orden guardado completo y sin repetidos. Los bloques que no traía
+ * (por ejemplo, uno nuevo) se insertan junto al bloque que los precede en el
+ * orden recomendado, para no mover lo que el profesional ya ordenó.
+ */
+export function normalizeOperatorSiteSectionOrder(order: unknown): OperatorSiteLandingSection[] | undefined {
+    if (!Array.isArray(order)) return undefined;
+    const valid = new Set<string>(OPERATOR_SITE_LANDING_SECTIONS);
+    const result: OperatorSiteLandingSection[] = [];
+    for (const item of order) {
+        if (typeof item === 'string' && valid.has(item) && !result.includes(item as OperatorSiteLandingSection)) {
+            result.push(item as OperatorSiteLandingSection);
+        }
+    }
+    if (result.length === 0) return undefined;
+    OPERATOR_SITE_LANDING_SECTIONS.forEach((section, index) => {
+        if (result.includes(section)) return;
+        const previous = OPERATOR_SITE_LANDING_SECTIONS.slice(0, index).reverse().find((item) => result.includes(item));
+        result.splice(previous ? result.indexOf(previous) + 1 : 0, 0, section);
+    });
+    return result;
+}
+
 export type OperatorSiteLandingGenerationTarget = 'all' | 'hero' | 'about' | 'highlights' | 'seo';
 
 export type OperatorSiteLandingBrief = {
@@ -17,6 +43,11 @@ export type OperatorSiteLandingHighlight = {
     description: string;
 };
 
+export type OperatorSiteLandingFaq = {
+    question: string;
+    answer: string;
+};
+
 export type OperatorSiteLandingContent = {
     heroHeadline: string;
     heroSubheadline: string;
@@ -28,6 +59,10 @@ export type OperatorSiteLandingContent = {
     seoDescription: string;
     sections?: Partial<Record<OperatorSiteLandingSection, boolean>>;
     sectionOrder?: OperatorSiteLandingSection[];
+    /** Preguntas frecuentes propias; van antes de las que arma la página sola. */
+    faqs?: OperatorSiteLandingFaq[];
+    /** Imagen propia al compartir el link (1200×630); vacía = la que se arma sola. */
+    shareImageUrl?: string | null;
 };
 
 export type OperatorSiteLandingAppearance = {

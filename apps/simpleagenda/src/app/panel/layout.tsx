@@ -5,12 +5,13 @@ import { SubscriptionGate } from '@/components/auth/subscription-gate';
 import { Header } from '@/components/layout/header';
 import { PanelShell } from '@/components/panel/panel-shell';
 import { AgendaVocabProvider } from '@/components/panel/agenda-vocab-context';
-import { PanelConfirmProvider, PanelInstallAppProvider, PanelUndoProvider, PostRegistrationRoleWizardGate } from '@simple/ui/panel';
+import { PanelConfirmProvider, PanelInstallAppProvider, PanelUndoProvider, PanelUsageTracker, PostRegistrationRoleWizardGate } from '@simple/ui/panel';
 import './panel-identity.css';
 
 export default function PanelLayout({ children }: { children: React.ReactNode }) {
     return (
         <AuthGuard>
+            <PanelUsageTracker vertical="agenda" />
             <SubscriptionGate>
                 <PanelConfirmProvider>
                 <PanelUndoProvider>

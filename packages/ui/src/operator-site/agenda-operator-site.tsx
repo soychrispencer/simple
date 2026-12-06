@@ -50,6 +50,7 @@ import {
     CHILE_HEALTH_REGISTRY_URL,
     describeAgendaHealthCoverage,
     hasAgendaHealthCoverage,
+    normalizeOperatorSiteSectionOrder,
     type AgendaSiteExtras,
     type OperatorSiteLayout,
 } from '@simple/utils';
@@ -843,12 +844,15 @@ function OffersBlock({ catalog }: { catalog: OperatorSiteCatalog }) {
                 const price = formatPrice(pack.price, pack.currency);
                 return (
                     <article key={pack.id} className="sp-offer">
-                        <span className="sp-offer__tag">Pack · {pack.sessionsCount} sesiones</span>
+                        <span className="sp-offer__tag">
+                            {pack.kind === 'membership' ? `Membresía · ${pack.sessionsCount} sesiones al mes` : `Pack · ${pack.sessionsCount} sesiones`}
+                        </span>
                         <h3 className="sp-offer__title">{pack.name}</h3>
                         {pack.description ? <p className="sp-offer__text">{pack.description}</p> : null}
                         <p className="sp-offer__price">
                             {price}
-                            {pack.validityDays ? <span> · válido {pack.validityDays} días</span> : null}
+                            {pack.kind === 'membership' ? <span> al mes</span> : null}
+                            {pack.kind !== 'membership' && pack.validityDays ? <span> · válido {pack.validityDays} días</span> : null}
                         </p>
                     </article>
                 );
@@ -1467,8 +1471,10 @@ export function AgendaOperatorSite({
     );
     const extras = profile.siteExtras ?? null;
     const hasCredentials = Boolean(extras && (extras.education.length > 0 || extras.registryNumber || hasAgendaHealthCoverage(extras.coverage)));
-    const galleryItems = extras?.gallery ?? [];
-    const hasReviews = Boolean(profile.reviewSummary && (profile.reviews ?? []).some((review) => review.comment));
+    const galleryItems = sections?.gallery === false ? [] : extras?.gallery ?? [];
+    const showReviews = sections?.reviews !== false;
+    const hasReviews = showReviews && Boolean(profile.reviewSummary && (profile.reviews ?? []).some((review) => review.comment));
+    const customFaqs = landing?.faqs;
 
     const headline = landing?.heroHeadline || profile.headline || null;
     const subheadline = landing?.heroSubheadline || null;
@@ -1480,6 +1486,11 @@ export function AgendaOperatorSite({
     };
 
     const faq = useMemo(() => {
+        if (sections?.faq === false) return [];
+        // Las preguntas propias del profesional van primero; después, las que se arman solas.
+        const custom = (customFaqs ?? [])
+            .filter((item) => item.question.trim() && item.answer.trim())
+            .map((item) => ({ q: item.question.trim(), a: item.answer.trim() }));
         const items: Array<{ q: string; a: string }> = [];
         if (modality) {
             items.push({
@@ -1524,8 +1535,9 @@ export function AgendaOperatorSite({
                 a: 'Sí. En el correo de confirmación tienes un enlace para cambiar la hora o cancelar tu reserva.',
             });
         }
-        return items;
-    }, [modality, services.length, hasPayments, pm, profile.locations, locationLabel, extras]);
+        const asked = new Set(custom.map((item) => item.q.toLowerCase()));
+        return [...custom, ...items.filter((item) => !asked.has(item.q.toLowerCase()))];
+    }, [sections?.faq, customFaqs, modality, services.length, hasPayments, pm, profile.locations, locationLabel, extras]);
 
     const navItems = useMemo<NavItem[]>(() => [
         aboutText ? { id: 'sobre-mi', label: 'Sobre mí' } : null,
@@ -1570,9 +1582,11 @@ export function AgendaOperatorSite({
                 showPayments={hasPayments}
             />
         ),
+        reviews: showReviews ? <ReviewsSection profile={profile} /> : null,
+        faq: <FaqSection items={faq} />,
         contact: hasContact ? <ContactSection profile={profile} socialLinks={visibleSocialLinks} whatsappHref={whatsappHref} /> : null,
     };
-    const customOrder = landing?.sectionOrder;
+    const customOrder = normalizeOperatorSiteSectionOrder(landing?.sectionOrder);
     const servicesBlock = catalog ? (
         <ServicesSection catalog={catalog} copy={industryGuide.services} onServiceBook={onServiceBook} booking={booking} />
     ) : <div className="sp-booking-host">{booking}</div>;
@@ -1610,7 +1624,7 @@ export function AgendaOperatorSite({
                     {customOrder ? (
                         <>
                             {servicesBlock}
-                            {blocks.gallery}
+                            {services.length > 0 ? <ProcessSection modality={modality} requiresAdvancePayment={pm.requiresAdvancePayment} /> : null}
                             {customOrder.map((key) => (
                                 <Fragment key={key}>
                                     {blocks[key]}
@@ -1631,11 +1645,15 @@ export function AgendaOperatorSite({
                         </>
                     )}
 
-                    {services.length > 0 ? <ProcessSection modality={modality} requiresAdvancePayment={pm.requiresAdvancePayment} /> : null}
-                    <ReviewsSection profile={profile} />
-                    {customOrder ? null : blocks.location}
-                    <FaqSection items={faq} />
-                    {customOrder ? null : blocks.contact}
+                    {customOrder ? null : (
+                        <>
+                            {services.length > 0 ? <ProcessSection modality={modality} requiresAdvancePayment={pm.requiresAdvancePayment} /> : null}
+                            {blocks.reviews}
+                            {blocks.location}
+                            {blocks.faq}
+                            {blocks.contact}
+                        </>
+                    )}
                     <FinalCta profile={profile} modality={modality} onBook={bookPrimary} />
                 </main>
 

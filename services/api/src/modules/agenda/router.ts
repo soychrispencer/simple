@@ -11,6 +11,7 @@ import { ensureAgendaProfileTrial, getAgendaMonthlyBookingCount, getAgendaWhatsa
 import { boletaDataForPayment, collectClientData, eraseClientData } from './client-data.js';
 import { autoMessagesSummary, normalizeAutoMessages, parseAutoNoticesPatch, sendAppointmentSurvey, verifyAutoMessageUnsubscribeToken } from './auto-notices.js';
 import { buildWeeklySummary, monthGoalProgress, parseMonthGoalPatch } from './month-goal.js';
+import { addOneMonth, renewDueMemberships } from './memberships.js';
 import { sendAgendaWeeklySummaryEmail } from '../../lib/agenda-weekly-summary-email.js';
 import {
     extractWhatsAppButtonActions,
@@ -199,7 +200,7 @@ const AGENDA_PROFILE_FIELDS = [
     'notificationsLastSeenAt', 'defaultMeetingUrl', 'noteTemplates',
     'advancePaymentMode', 'depositType', 'depositValue', 'depositNoShowPolicy', 'professionalRut',
     'reminder24hEnabled', 'reminder30minEnabled', 'surveyAutoEnabled', 'surveyDelayHours',
-    'monthlyGoalKind', 'monthlyGoalTarget', 'weeklySummaryEnabled',
+    'monthlyGoalKind', 'monthlyGoalTarget', 'weeklySummaryEnabled', 'listedInDirectory',
     'createdAt', 'updatedAt',
 ] as const;
 
@@ -536,6 +537,7 @@ function mapPublicAgendaProfile(
             price: String(pack.price),
             currency: pack.currency,
             validityDays: pack.validityDays ?? null,
+            kind: pack.kind === 'membership' ? 'membership' : 'pack',
         })),
         promotions: promotions.map((promo) => ({
             id: promo.id,
@@ -568,7 +570,8 @@ function mapPublicAgendaProfile(
 const PROMOTION_DISCOUNT_TYPES = new Set(['percent', 'fixed']);
 const PROMOTION_APPLIES_TO = new Set(['all', 'services']);
 const PACK_APPLIES_TO = new Set(['all', 'services']);
-const CLIENT_PACK_STATUS = new Set(['active', 'expired', 'completed', 'refunded']);
+const CLIENT_PACK_STATUS = new Set(['active', 'expired', 'completed', 'refunded', 'cancelled']);
+const PACK_KINDS = new Set(['pack', 'membership']);
 const REFERRAL_STATUSES = ['pending', 'converted', 'rewarded', 'cancelled'] as const;
 const GROUP_ATTENDEE_STATUS = new Set(['registered', 'attended', 'no_show', 'cancelled']);
 const AGENDA_SERVICE_KINDS = new Set(['appointment', 'group_event']);
@@ -2021,6 +2024,9 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             if (!freePlan && content && content.sections?.highlights !== false && content.highlights.some((item) => !item.title || !item.description)) {
                 return { error: 'Completa el título y la descripción de cada punto destacado.' };
             }
+            if (!freePlan && content && content.sections?.faq !== false && (content.faqs ?? []).some((item) => Boolean(item.question) !== Boolean(item.answer))) {
+                return { error: 'Completa la pregunta y la respuesta de cada pregunta frecuente.' };
+            }
             if (!current.isPublished) {
                 const missing = await getAgendaPublishMissing(tx, { ...current, displayName });
                 if (missing.length) return { error: `Para publicar tu página, completa: ${missing.join(', ')}.` };
@@ -2187,6 +2193,10 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         const goalPatch = parseMonthGoalPatch(body, profile);
         if (goalPatch.error) return c.json({ ok: false, error: goalPatch.error }, 400);
         Object.assign(patch, goalPatch.updates);
+        if ('listedInDirectory' in body) {
+            if (typeof body.listedInDirectory !== 'boolean') return c.json({ ok: false, error: 'Ajuste del directorio inválido.' }, 400);
+            patch.listedInDirectory = body.listedInDirectory;
+        }
         const operatingExtras = agendaOperatingPatchFromBody(body);
         for (const [key, value] of Object.entries(operatingExtras)) {
             if (key !== 'updatedAt') patch[key] = value;
@@ -3876,6 +3886,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         if (clientPackId) {
             const bClientId = appointmentClientId;
             if (!bClientId) return c.json({ ok: false, error: 'Para usar un bono, selecciona primero un cliente.' }, 400);
+            await renewDueMemberships(new Date(), profile.id).catch(() => undefined);
             const clientPack = await db.query.agendaClientPacks.findFirst({ where: and(eq(agendaClientPacks.id, clientPackId), eq(agendaClientPacks.professionalId, profile.id), eq(agendaClientPacks.clientId, bClientId)) }) ?? null;
             if (!clientPack) return c.json({ ok: false, error: 'Bono no encontrado para este cliente.' }, 404);
             if (clientPack.status !== 'active') return c.json({ ok: false, error: 'Este bono ya no está activo.' }, 400);
@@ -4665,10 +4676,12 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         const serviceIds: string[] = Array.isArray(body.serviceIds) ? body.serviceIds.filter((x): x is string => typeof x === 'string') : [];
         if (!await areProfileAppointmentServices(profile.id, serviceIds)) return c.json({ ok: false, error: 'Uno o más servicios no pertenecen a este espacio.' }, 400);
         if (appliesTo === 'services' && serviceIds.length === 0) return c.json({ ok: false, error: 'Selecciona al menos un servicio para este pack.' }, 400);
-        const validityDays = parseOptionalNumber(body.validityDays); const position = parseOptionalNumber(body.position);
+        const packKind = typeof body.kind === 'string' && PACK_KINDS.has(body.kind) ? body.kind : 'pack';
+        const validityDays = packKind === 'membership' ? null : parseOptionalNumber(body.validityDays); const position = parseOptionalNumber(body.position);
         const result = await withCurrentAgendaProfileWrite(user.id, profile, async (tx, current) => {
             if (!await areProfileAppointmentServices(current.id, serviceIds, tx)) return { kind: 'service_missing' as const };
             const [pack] = await tx.insert(agendaPacks).values({
+                kind: packKind,
                 professionalId: current.id,
                 name,
                 description: typeof body.description === 'string' ? body.description : null,
@@ -4713,6 +4726,8 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             patch.serviceIds = serviceIds;
         }
         if ('validityDays' in body) { const v = parseOptionalNumber(body.validityDays); patch.validityDays = v !== null ? Math.floor(v) : null; }
+        if (typeof body.kind === 'string' && PACK_KINDS.has(body.kind)) patch.kind = body.kind;
+        if ((patch.kind ?? existing.kind) === 'membership') patch.validityDays = null;
         if (typeof body.isActive === 'boolean') patch.isActive = body.isActive;
         if ('position' in body) { const v = parseOptionalNumber(body.position); if (v !== null) patch.position = Math.floor(v); }
         const result = await withCurrentAgendaProfileWrite(user.id, profile, async (tx, current) => {
@@ -4761,6 +4776,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
         const profile = await getCurrentAgendaProfile(user.id);
         if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
+        await renewDueMemberships(new Date(), profile.id).catch((error) => console.error('[agenda] renovación de membresías:', error));
         const clientId = c.req.query('clientId'); const status = c.req.query('status');
         const conditions: SQL[] = [eq(agendaClientPacks.professionalId, profile.id)];
         if (clientId) conditions.push(eq(agendaClientPacks.clientId, clientId));
@@ -4786,6 +4802,8 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         let appliesTo = typeof body.appliesTo === 'string' && PACK_APPLIES_TO.has(body.appliesTo) ? body.appliesTo : 'all';
         let serviceIds: string[] = Array.isArray(body.serviceIds) ? body.serviceIds.filter((x): x is string => typeof x === 'string') : [];
         let expiresAt = parseOptionalDate(body.expiresAt);
+        let packKind = body.kind === 'membership' ? 'membership' : 'pack';
+        let monthlyPrice = parseOptionalNumber(body.monthlyPrice);
         const result = await withCurrentAgendaProfileWrite(user.id, profile, async (tx, current) => {
             const client = await tx.query.agendaClients.findFirst({ where: and(eq(agendaClients.id, clientId), eq(agendaClients.professionalId, current.id)) });
             if (!client) return { error: 'Cliente no encontrado.', status: 404 as const };
@@ -4797,12 +4815,22 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
                 if (pricePaid === null && pack.price) pricePaid = Number(pack.price);
                 currency = pack.currency; appliesTo = pack.appliesTo;
                 if (serviceIds.length === 0) serviceIds = Array.isArray(pack.serviceIds) ? pack.serviceIds : [];
-                if (!expiresAt && pack.validityDays && pack.validityDays > 0) expiresAt = addDays(new Date(), pack.validityDays);
+                if (pack.kind === 'membership') {
+                    packKind = 'membership';
+                    if (monthlyPrice === null) monthlyPrice = Number(pack.price);
+                } else if (!expiresAt && pack.validityDays && pack.validityDays > 0) expiresAt = addDays(new Date(), pack.validityDays);
             }
+            const membershipFields = packKind === 'membership'
+                ? (() => {
+                    const startedAt = new Date();
+                    expiresAt = null;
+                    return { kind: 'membership', monthlyPrice: monthlyPrice !== null ? String(monthlyPrice) : (pricePaid !== null ? String(pricePaid) : null), periodStartedAt: startedAt, renewsAt: addOneMonth(startedAt) };
+                })()
+                : {};
             if (!await areProfileAppointmentServices(current.id, serviceIds, tx)) return { error: 'Uno o más servicios no pertenecen a este espacio.', status: 400 as const };
             if (!name) return { error: 'Falta el nombre del pack.', status: 400 as const };
             if (sessionsTotal === null || sessionsTotal <= 0) return { error: 'Indica cuántas sesiones incluye el pack.', status: 400 as const };
-            const [created] = await tx.insert(agendaClientPacks).values({ professionalId: current.id, packId: packId ?? null, clientId, name, sessionsTotal: Math.floor(sessionsTotal), sessionsUsed: 0, pricePaid: pricePaid !== null ? String(pricePaid) : null, currency, appliesTo, serviceIds, expiresAt, status: 'active', notes: typeof body.notes === 'string' ? body.notes : null }).returning();
+            const [created] = await tx.insert(agendaClientPacks).values({ professionalId: current.id, packId: packId ?? null, clientId, name, sessionsTotal: Math.floor(sessionsTotal), sessionsUsed: 0, pricePaid: pricePaid !== null ? String(pricePaid) : null, currency, appliesTo, serviceIds, expiresAt, status: 'active', notes: typeof body.notes === 'string' ? body.notes : null, ...membershipFields }).returning();
             return { created };
         });
         if (!result) return c.json({ ok: false, error: 'El espacio activo cambió. Actualiza la página e inténtalo nuevamente.' }, 409);
@@ -6554,7 +6582,7 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
                 timezone: agendaProfessionalProfiles.timezone,
             })
             .from(agendaProfessionalProfiles)
-            .where(eq(agendaProfessionalProfiles.isPublished, true))
+            .where(and(eq(agendaProfessionalProfiles.isPublished, true), eq(agendaProfessionalProfiles.listedInDirectory, true)))
             .orderBy(asc(agendaProfessionalProfiles.displayName));
 
         const filtered = filterAgendaMarketplaceProfiles(rows, {

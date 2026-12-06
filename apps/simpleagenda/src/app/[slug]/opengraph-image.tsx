@@ -72,6 +72,15 @@ export default async function ProfileOgImage({ params }: { params: Promise<{ slu
         : FALLBACK_ACCENT;
     const accentInk = contrastOn(accent);
 
+    // Imagen propia elegida en Mi página › Compartir: se usa tal cual.
+    const custom = await loadImage(profile?.landingPage?.shareImageUrl, 1200, 630);
+    if (custom) {
+        return new ImageResponse(
+            <div style={{ width: '100%', height: '100%', display: 'flex' }}><img src={custom} alt="" width={1200} height={630} style={{ width: 1200, height: 630, objectFit: 'cover' }} /></div>,
+            size,
+        );
+    }
+
     const [cover, avatar] = await Promise.all([
         loadImage(profile?.coverUrl, 500, 630),
         loadImage(profile?.avatarUrl, 500, 630),

@@ -1,5 +1,5 @@
 export { PanelSectionTabs } from '@simple/ui/panel';
-import type { PanelSectionTabItem } from '@simple/ui/panel';
+import { ACCOUNT_HELP_TAB, ACCOUNT_PLATFORMS_TAB, type PanelSectionTabItem } from '@simple/ui/panel';
 
 export type AgendaPanelTab = PanelSectionTabItem;
 
@@ -22,6 +22,7 @@ export const settingsTabs: PanelSectionTabItem[] = [
     { key: 'general', label: 'General', href: '/panel/configuracion' },
     { key: 'avisos', label: 'Avisos de citas', href: '/panel/configuracion/avisos' },
     { key: 'integraciones', label: 'Integraciones', href: '/panel/configuracion/integraciones' },
+    { key: 'equipo', label: 'Equipo', href: '/panel/configuracion/equipo' },
     { key: 'plan', label: 'Plan y facturación', href: '/panel/configuracion/plan' },
 ];
 
@@ -39,4 +40,6 @@ export const accountSectionTabs: PanelSectionTabItem[] = [
     { key: 'notificaciones', label: 'Notificaciones', href: '/panel/mi-cuenta/notificaciones' },
     { key: 'preferencias', label: 'Preferencias', href: '/panel/mi-cuenta/preferencias' },
     { key: 'invita', label: 'Invita y gana', href: '/panel/mi-cuenta/invita' },
+    ACCOUNT_PLATFORMS_TAB,
+    ACCOUNT_HELP_TAB,
 ];

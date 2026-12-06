@@ -3,8 +3,6 @@
 import { useRef, useState } from 'react';
 import Link from 'next/link';
 import {
-    IconArrowDown,
-    IconArrowUp,
     IconCamera,
     IconChevronDown,
     IconPhoto,
@@ -14,8 +12,10 @@ import {
     IconTrash,
 } from '@tabler/icons-react';
 import { AvatarUpload, type AvatarUploadHandle } from '@simple/ui';
-import { BusinessPublicContactCard, PanelButton, PanelNotice, PanelSwitch } from '@simple/ui/panel';
+import { BusinessPublicContactCard, PanelNotice, PanelSortableList, PanelSwitch } from '@simple/ui/panel';
 import {
+    normalizeOperatorSiteSectionOrder,
+    OPERATOR_SITE_LANDING_MAX_FAQS,
     OPERATOR_SITE_LANDING_SECTIONS,
     RAW_IMAGE_MAX_SIZE_KB,
     resolveAppMediaUrl,
@@ -50,9 +50,12 @@ const TONES: Array<{ value: OperatorSiteLandingTone; label: string }> = [
 ];
 
 const SECTION_LABELS: Record<OperatorSiteLandingSection, string> = {
-    about: 'Sobre mí',
+    gallery: 'Fotos',
+    about: 'Sobre mí y trayectoria',
     highlights: 'Puntos destacados',
+    reviews: 'Reseñas',
     location: 'Ubicación y horarios',
+    faq: 'Preguntas frecuentes',
     contact: 'Contacto y redes',
 };
 
@@ -101,7 +104,8 @@ export function AgendaPageContentTab(props: AgendaPageContentTabProps) {
     const coverSrc = resolveAppMediaUrl(appearance.coverUrl);
     const aboutValue = content.aboutText || draft.bio || '';
     const hasSomeCopy = Boolean(content.heroHeadline || content.heroSubheadline || content.highlights.length || aboutValue);
-    const sectionOrder = content.sectionOrder ?? OPERATOR_SITE_LANDING_SECTIONS;
+    const sectionOrder = normalizeOperatorSiteSectionOrder(content.sectionOrder) ?? [...OPERATOR_SITE_LANDING_SECTIONS];
+    const faqs = content.faqs ?? [];
     const aiDisabled = Boolean(ai.blockedReason) || Boolean(ai.busy) || disabled;
     const aiError = (target: OperatorSiteLandingGenerationTarget) => (ai.error?.target === target ? ai.error.message : null);
 
@@ -118,11 +122,8 @@ export function AgendaPageContentTab(props: AgendaPageContentTabProps) {
         }
     }
 
-    function moveSection(index: number, direction: -1 | 1) {
-        const order = [...sectionOrder];
-        const destination = index + direction;
-        [order[index], order[destination]] = [order[destination], order[index]];
-        onContentChange('sectionOrder', order);
+    function updateFaq(index: number, patch: Partial<{ question: string; answer: string }>) {
+        onContentChange('faqs', faqs.map((item, i) => (i === index ? { ...item, ...patch } : item)));
     }
 
     const reviewRows = (npsRows ?? []).filter((row) => row.submittedAt).slice(0, 30);
@@ -523,7 +524,61 @@ export function AgendaPageContentTab(props: AgendaPageContentTabProps) {
                 />
             </div>
 
-            {/* 8. Ubicación y horarios */}
+            {/* 8. Preguntas frecuentes */}
+            {isPro ? (
+                <EditorBlock
+                    id="bloque-preguntas"
+                    title="Preguntas frecuentes"
+                    description="Responde lo que más te preguntan antes de reservar. Van primero; después la página agrega sola las de modalidad, pago y cambios de hora."
+                    onFocus={() => onFocusSection('preguntas')}
+                >
+                    {faqs.map((item, index) => (
+                        <div key={index} className="space-y-3 rounded-xl border border-(--border) bg-(--bg-subtle) p-3.5">
+                            <div className="flex items-center justify-between">
+                                <span className="text-xs font-semibold text-fg-muted">Pregunta {index + 1}</span>
+                                <button
+                                    type="button"
+                                    aria-label={`Quitar pregunta ${index + 1}`}
+                                    disabled={disabled}
+                                    className="inline-flex items-center gap-1 text-xs font-medium text-red-600 hover:underline dark:text-red-400"
+                                    onClick={() => onContentChange('faqs', faqs.filter((_, i) => i !== index))}
+                                >
+                                    <IconTrash size={13} aria-hidden /> Quitar
+                                </button>
+                            </div>
+                            <TextField
+                                label="Pregunta"
+                                value={item.question}
+                                maxLength={140}
+                                placeholder="¿Atiendes a niños?"
+                                disabled={disabled}
+                                onChange={(value) => updateFaq(index, { question: value })}
+                            />
+                            <TextField
+                                label="Respuesta"
+                                value={item.answer}
+                                maxLength={600}
+                                rows={3}
+                                placeholder="Sí, desde los 6 años, siempre con un adulto en la primera sesión."
+                                disabled={disabled}
+                                onChange={(value) => updateFaq(index, { answer: value })}
+                            />
+                        </div>
+                    ))}
+                    <button
+                        type="button"
+                        className={actionClassName}
+                        disabled={disabled || faqs.length >= OPERATOR_SITE_LANDING_MAX_FAQS}
+                        onClick={() => onContentChange('faqs', [...faqs, { question: '', answer: '' }])}
+                    >
+                        <IconPlus size={14} aria-hidden /> Agregar pregunta
+                    </button>
+                </EditorBlock>
+            ) : (
+                <ProLockedBlock id="bloque-preguntas" title="Preguntas frecuentes" description="Responde lo que más te preguntan antes de reservar." />
+            )}
+
+            {/* 9. Ubicación y horarios */}
             <EditorBlock
                 id="bloque-ubicacion"
                 title="Ubicación y horarios"
@@ -545,13 +600,18 @@ export function AgendaPageContentTab(props: AgendaPageContentTabProps) {
 
             {/* Orden de los bloques */}
             {isPro ? (
-                <EditorBlock id="bloque-orden" title="Orden de la página" description="Muestra, oculta o reordena los bloques que van después de tus servicios.">
-                    <ul className="divide-y divide-(--border) rounded-xl border border-(--border)">
-                        {sectionOrder.map((id, index) => {
+                <EditorBlock id="bloque-orden" title="Orden de la página" description="Arrastra los bloques para ordenarlos y apaga los que no quieras mostrar. Tus servicios siempre van primero.">
+                    <PanelSortableList
+                        disabled={disabled}
+                        onReorder={(ids) => onContentChange('sectionOrder', ids as OperatorSiteLandingSection[])}
+                        items={sectionOrder.map((id) => {
                             const visible = content.sections?.[id] !== false;
-                            return (
-                                <li key={id} className="flex items-center justify-between gap-3 px-3.5 py-2.5">
-                                    <div className="flex items-center gap-3">
+                            return {
+                                id,
+                                label: SECTION_LABELS[id],
+                                content: (
+                                    <div className="flex items-center justify-between gap-3 pr-1.5">
+                                        <span className={`text-sm font-medium ${visible ? 'text-fg' : 'text-fg-muted line-through'}`}>{SECTION_LABELS[id]}</span>
                                         <PanelSwitch
                                             checked={visible}
                                             size="sm"
@@ -559,20 +619,11 @@ export function AgendaPageContentTab(props: AgendaPageContentTabProps) {
                                             onChange={(checked) => onContentChange('sections', { ...content.sections, [id]: checked })}
                                             ariaLabel={`Mostrar ${SECTION_LABELS[id]}`}
                                         />
-                                        <span className={`text-sm font-medium ${visible ? 'text-fg' : 'text-fg-muted line-through'}`}>{SECTION_LABELS[id]}</span>
                                     </div>
-                                    <div className="flex shrink-0 gap-1">
-                                        <PanelButton size="sm" variant="ghost" className="px-2" ariaLabel={`Subir ${SECTION_LABELS[id]}`} disabled={disabled || index === 0} onClick={() => moveSection(index, -1)}>
-                                            <IconArrowUp size={15} aria-hidden="true" />
-                                        </PanelButton>
-                                        <PanelButton size="sm" variant="ghost" className="px-2" ariaLabel={`Bajar ${SECTION_LABELS[id]}`} disabled={disabled || index === sectionOrder.length - 1} onClick={() => moveSection(index, 1)}>
-                                            <IconArrowDown size={15} aria-hidden="true" />
-                                        </PanelButton>
-                                    </div>
-                                </li>
-                            );
+                                ),
+                            };
                         })}
-                    </ul>
+                    />
                     {content.sectionOrder ? (
                         <button type="button" className="text-xs font-medium text-accent-ink hover:underline" onClick={() => onContentChange('sectionOrder', undefined)}>
                             Volver al orden recomendado

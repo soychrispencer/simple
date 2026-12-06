@@ -1,14 +1,15 @@
 'use client';
 
-import { useState } from 'react';
-import { IconBrandGoogle, IconCheck, IconCode, IconCopy, IconEyeOff, IconSearch } from '@tabler/icons-react';
-import { PanelButton, PanelNotice } from '@simple/ui/panel';
+import { useRef, useState } from 'react';
+import { IconBrandGoogle, IconCheck, IconCode, IconCopy, IconEyeOff, IconLayoutGrid, IconPhoto, IconSearch, IconTrash } from '@tabler/icons-react';
+import { PanelButton, PanelNotice, PanelSwitch } from '@simple/ui/panel';
 import {
     normalizeGoogleReviewUrl,
+    resolveAppMediaUrl,
     type OperatorSiteLandingContent,
     type OperatorSiteLandingGenerationTarget,
 } from '@simple/utils';
-import type { AgendaProfile } from '@/lib/agenda-api';
+import { saveAgendaProfile, uploadAvatar, type AgendaProfile } from '@/lib/agenda-api';
 import type { AgendaPageProfileDraft } from '@/lib/agenda-page-draft';
 import { AgendaPublicLinkPanel } from '@/components/panel/agenda-public-link-panel';
 import { AgendaCustomDomainCard } from '@/components/panel/agenda-custom-domain-card';
@@ -63,6 +64,12 @@ export function AgendaPageShareTab({
 }) {
     const [confirmHide, setConfirmHide] = useState(false);
     const [reviewInput, setReviewInput] = useState(draft.siteExtras.googleReviewUrl);
+    const [listed, setListed] = useState(profile.listedInDirectory !== false);
+    const [listedSaving, setListedSaving] = useState(false);
+    const [listedError, setListedError] = useState('');
+    const shareInputRef = useRef<HTMLInputElement>(null);
+    const [shareUploading, setShareUploading] = useState(false);
+    const [shareError, setShareError] = useState('');
     const slug = profile.slug || 'tu-link';
     const pageUrl = profile.customDomain && profile.customDomainStatus === 'verified' ? `https://${profile.customDomain}` : `${APP_URL}/${slug}`;
     const embedUrl = `${APP_URL}/${slug}/reservar`;
@@ -77,6 +84,37 @@ export function AgendaPageShareTab({
 
     const reviewUrl = draft.siteExtras.googleReviewUrl;
     const reviewInvalid = reviewInput.trim() !== '' && !normalizeGoogleReviewUrl(reviewInput);
+    const customShareImage = content.shareImageUrl ? resolveAppMediaUrl(content.shareImageUrl) : null;
+    // La imagen automática es la de la página publicada (se actualiza al publicar).
+    const autoShareImage = profile.slug ? `/${profile.slug}/opengraph-image?v=${encodeURIComponent(profile.updatedAt ?? '')}` : null;
+
+    async function toggleListed(next: boolean) {
+        setListed(next);
+        setListedSaving(true);
+        setListedError('');
+        const result = await saveAgendaProfile({ listedInDirectory: next })
+            .catch(() => ({ ok: false as const, error: undefined }));
+        setListedSaving(false);
+        if (!result.ok) {
+            setListed(!next);
+            setListedError(result.error ?? 'No pudimos guardar el cambio.');
+        }
+    }
+
+    async function uploadShareImage(file: File) {
+        setShareUploading(true);
+        setShareError('');
+        try {
+            const result = await uploadAvatar(file, 'cover');
+            if (!result.ok || !result.url) throw new Error(result.error ?? 'No se pudo subir la imagen.');
+            onContentChange('shareImageUrl', result.url);
+        } catch (err) {
+            setShareError(err instanceof Error ? err.message : 'No se pudo subir la imagen.');
+        } finally {
+            setShareUploading(false);
+        }
+    }
+
     const seoError = ai.error?.target === ('seo' as OperatorSiteLandingGenerationTarget) ? ai.error.message : null;
 
     return (
@@ -107,6 +145,72 @@ export function AgendaPageShareTab({
             ) : (
                 <ProLockedBlock title="Cómo apareces en Google" description="Elige el título y la descripción que se ven al buscarte." />
             )}
+
+            {/* Imagen al compartir */}
+            {isPro ? (
+                <EditorBlock
+                    title="Imagen al compartir"
+                    description="La que aparece al pegar tu link en WhatsApp, Instagram o Facebook. Si no eliges una, se arma sola con tu foto, tu nombre y tu especialidad."
+                    badge={<IconPhoto size={18} className="text-fg-muted" aria-hidden />}
+                >
+                    <div className="overflow-hidden rounded-xl border border-(--border) bg-(--bg-subtle)">
+                        {customShareImage || autoShareImage ? (
+                            <img
+                                src={customShareImage ?? autoShareImage ?? undefined}
+                                alt="Vista previa de la imagen al compartir"
+                                className="aspect-[1200/630] w-full object-cover"
+                            />
+                        ) : (
+                            <div className="flex aspect-[1200/630] items-center justify-center text-xs text-fg-muted">Se arma al publicar tu página</div>
+                        )}
+                    </div>
+                    <p className="text-xs text-fg-muted">
+                        {customShareImage ? 'Usas una imagen propia. Se aplica al publicar cambios.' : 'Imagen automática de tu página publicada.'} Medida ideal: 1200 × 630 px.
+                    </p>
+                    <input
+                        ref={shareInputRef}
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        className="hidden"
+                        onChange={(event) => {
+                            const file = event.target.files?.[0];
+                            event.target.value = '';
+                            if (file) void uploadShareImage(file);
+                        }}
+                    />
+                    <div className="flex flex-wrap gap-2">
+                        <PanelButton variant="secondary" size="sm" disabled={disabled || shareUploading} onClick={() => shareInputRef.current?.click()}>
+                            <IconPhoto size={15} aria-hidden /> {shareUploading ? 'Subiendo…' : customShareImage ? 'Cambiar imagen' : 'Usar una imagen propia'}
+                        </PanelButton>
+                        {customShareImage ? (
+                            <PanelButton variant="ghost" size="sm" disabled={disabled || shareUploading} onClick={() => onContentChange('shareImageUrl', null)}>
+                                <IconTrash size={15} aria-hidden /> Volver a la automática
+                            </PanelButton>
+                        ) : null}
+                    </div>
+                    {shareError ? <PanelNotice tone="error">{shareError}</PanelNotice> : null}
+                </EditorBlock>
+            ) : (
+                <ProLockedBlock title="Imagen al compartir" description="Elige la imagen que aparece al compartir tu link en WhatsApp o redes." />
+            )}
+
+            {/* Directorio */}
+            <EditorBlock
+                title="Directorio de SimpleAgenda"
+                description="Quienes buscan un profesional en simpleagenda.app/profesionales pueden encontrarte y reservar contigo."
+                badge={<IconLayoutGrid size={18} className="text-fg-muted" aria-hidden />}
+            >
+                <div className="flex items-center justify-between gap-3 rounded-xl border border-(--border) px-3.5 py-3">
+                    <div className="min-w-0">
+                        <p className="text-sm font-medium text-fg">Aparecer en el directorio</p>
+                        <p className="text-xs text-fg-muted">
+                            {profile.isPublished ? 'El cambio se aplica al tiro.' : 'Aparecerás cuando publiques tu página.'}
+                        </p>
+                    </div>
+                    <PanelSwitch checked={listed} onChange={(checked) => void toggleListed(checked)} disabled={listedSaving} ariaLabel="Aparecer en el directorio de SimpleAgenda" />
+                </div>
+                {listedError ? <PanelNotice tone="error">{listedError}</PanelNotice> : null}
+            </EditorBlock>
 
             {/* Insertar en otras webs */}
             {isPro ? (

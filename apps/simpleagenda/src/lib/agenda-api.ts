@@ -176,6 +176,7 @@ export type AgendaProfile = {
     monthlyGoalKind?: AgendaMonthGoalKind | null;
     monthlyGoalTarget?: number | null;
     weeklySummaryEnabled?: boolean;
+    listedInDirectory?: boolean;
     paymentLinkUrl: string | null;
     bankTransferData: BankTransferData | null;
     websiteUrl: string | null;
@@ -1661,7 +1662,8 @@ export async function validatePublicPromo(slug: string, params: {
 // ── Packs / bonos ────────────────────────────────────────────────────────────
 
 export type PackAppliesTo = 'all' | 'services';
-export type ClientPackStatus = 'active' | 'expired' | 'completed' | 'refunded';
+export type ClientPackStatus = 'active' | 'expired' | 'completed' | 'refunded' | 'cancelled';
+export type PackKind = 'pack' | 'membership';
 
 export type AgendaPack = {
     id: string;
@@ -1674,6 +1676,8 @@ export type AgendaPack = {
     serviceIds: string[];
     appliesTo: PackAppliesTo;
     validityDays: number | null;
+    /** membership = sesiones que se renuevan cada mes. */
+    kind?: PackKind;
     isActive: boolean;
     position: number;
     createdAt: string;
@@ -1689,6 +1693,7 @@ export type PackInput = {
     serviceIds?: string[];
     appliesTo?: PackAppliesTo;
     validityDays?: number | null;
+    kind?: PackKind;
     isActive?: boolean;
     position?: number;
 };
@@ -1708,6 +1713,10 @@ export type AgendaClientPack = {
     purchasedAt: string;
     expiresAt: string | null;
     status: ClientPackStatus;
+    kind?: PackKind;
+    monthlyPrice?: string | null;
+    periodStartedAt?: string | null;
+    renewsAt?: string | null;
     notes: string | null;
     createdAt: string;
     updatedAt: string;

@@ -110,6 +110,8 @@ export type OperatorSitePackItem = {
     price: string;
     currency: string;
     validityDays?: number | null;
+    /** membership = se paga cada mes y las sesiones se renuevan. */
+    kind?: 'pack' | 'membership';
 };
 
 export type OperatorSitePromotionItem = {

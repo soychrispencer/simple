@@ -23,6 +23,7 @@ import { createAccountNotificationRecipientResolver, insertPlatformNotifications
 import { downgradeExpiredAgendaProProfiles, getAgendaWhatsappQuota } from './plan-limits.js';
 import { sendDueAppointmentSurveys, sendDueAutoMessages } from './auto-notices.js';
 import { sendDueWeeklySummaries } from './month-goal.js';
+import { renewDueMemberships } from './memberships.js';
 import { sendAgendaWeeklySummaryEmail } from '../../lib/agenda-weekly-summary-email.js';
 
 const AGENDA_CRON_ADVISORY_LOCK_KEY = 839_201;
@@ -500,6 +501,11 @@ export function registerAgendaCronJobs() {
     cron.schedule('7 * * * *', () => runWithLock(async () => {
         const sent = await sendDueAutoMessages();
         if (sent > 0) console.info(`[agenda] mensajes automáticos enviados: ${sent}`);
+    }));
+    // Membresías: renueva sesiones y deja el cobro del mes en «Por cobrar».
+    cron.schedule('23 * * * *', () => runWithLock(async () => {
+        const renewed = await renewDueMemberships();
+        if (renewed > 0) console.info(`[agenda] membresías renovadas: ${renewed}`);
     }));
     // Resumen semanal al profesional: lunes en la mañana (hora local de cada uno).
     cron.schedule('17 * * * *', () => runWithLock(async () => {

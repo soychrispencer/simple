@@ -5,7 +5,8 @@ import {
     normalizeOperatorSiteColorMode,
     normalizeOperatorSiteLayout,
     OPERATOR_SITE_COLOR_MODES,
-    OPERATOR_SITE_LANDING_SECTIONS,
+    normalizeOperatorSiteSectionOrder,
+    OPERATOR_SITE_LANDING_MAX_FAQS,
     OPERATOR_SITE_LAYOUTS,
     type OperatorSiteLandingAppearance,
     type OperatorSiteLandingConfig,
@@ -20,6 +21,10 @@ export const landingBriefSchema = z.object({
     credentials: z.string().trim().max(500).default(''),
     tone: z.enum(['cercano', 'profesional', 'sereno', 'premium', 'dinamico']).default('profesional'),
 }).strict();
+
+const brandImageSchema = z.string().trim().min(1).max(500).refine((value) => (
+    /^(https?:\/\/[^\s\\]+|\/(?![\/\\])[^\s\\]+)$/i.test(value)
+)).nullable();
 
 export const landingContentSchema = z.object({
     heroHeadline: z.string().trim().max(90).default(''),
@@ -36,18 +41,23 @@ export const landingContentSchema = z.object({
     sections: z.object({
         about: z.boolean().optional(),
         highlights: z.boolean().optional(),
+        gallery: z.boolean().optional(),
+        reviews: z.boolean().optional(),
         location: z.boolean().optional(),
+        faq: z.boolean().optional(),
         contact: z.boolean().optional(),
     }).strict().optional(),
-    sectionOrder: z.array(z.enum(OPERATOR_SITE_LANDING_SECTIONS))
-        .length(OPERATOR_SITE_LANDING_SECTIONS.length)
-        .refine((order) => new Set(order).size === OPERATOR_SITE_LANDING_SECTIONS.length)
-        .optional(),
+    // Tolerante: un orden guardado antes de que existieran bloques nuevos se completa solo.
+    sectionOrder: z.array(z.string().max(40)).max(20).optional()
+        .transform((order) => normalizeOperatorSiteSectionOrder(order)),
+    faqs: z.array(z.object({
+        question: z.string().trim().max(140),
+        answer: z.string().trim().max(600),
+    }).strict()).max(OPERATOR_SITE_LANDING_MAX_FAQS).optional(),
+    shareImageUrl: brandImageSchema.optional(),
 }).strict();
 
-const brandImageSchema = z.string().trim().min(1).max(500).refine((value) => (
-    /^(https?:\/\/[^\s\\]+|\/(?![\/\\])[^\s\\]+)$/i.test(value)
-)).nullable();
+
 
 export const landingAppearanceSchema = z.object({
     layout: z.enum(OPERATOR_SITE_LAYOUTS),
@@ -71,7 +81,7 @@ export function mergeGeneratedLandingContent(
     target: OperatorSiteLandingGenerationTarget,
 ): OperatorSiteLandingContent {
     if (!current || target === 'all') {
-        return { ...generated, sections: current?.sections, sectionOrder: current?.sectionOrder };
+        return { ...generated, sections: current?.sections, sectionOrder: current?.sectionOrder, faqs: current?.faqs, shareImageUrl: current?.shareImageUrl };
     }
     switch (target) {
         case 'hero': return { ...current, heroHeadline: generated.heroHeadline, heroSubheadline: generated.heroSubheadline };

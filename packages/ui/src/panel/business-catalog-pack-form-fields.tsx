@@ -16,6 +16,8 @@ export type BusinessCatalogPackFormFieldsProps = {
     showPromoPrice?: boolean;
     onImageError?: (message: string) => void;
     namePlaceholder?: string;
+    /** Muestra la elección «Pack de sesiones» / «Membresía mensual». */
+    allowMembership?: boolean;
 };
 
 export function BusinessCatalogPackFormFields({
@@ -27,9 +29,36 @@ export function BusinessCatalogPackFormFields({
     showPromoPrice = true,
     onImageError,
     namePlaceholder = 'Pack 3 sesiones',
+    allowMembership = false,
 }: BusinessCatalogPackFormFieldsProps) {
+    const membership = allowMembership && values.kind === 'membership';
     return (
         <>
+            {allowMembership ? (
+                <PanelField label="Tipo" className="md:col-span-2">
+                    <div role="radiogroup" aria-label="Tipo de pack" className="grid gap-2 sm:grid-cols-2">
+                        {([
+                            { value: 'pack', title: 'Pack de sesiones', hint: 'Se paga una vez y se usa hasta agotar las sesiones.' },
+                            { value: 'membership', title: 'Membresía mensual', hint: 'Se cobra cada mes y las sesiones se renuevan.' },
+                        ] as const).map((option) => {
+                            const selected = (values.kind ?? 'pack') === option.value;
+                            return (
+                                <button
+                                    key={option.value}
+                                    type="button"
+                                    role="radio"
+                                    aria-checked={selected}
+                                    onClick={() => onChange('kind', option.value)}
+                                    className={`rounded-xl border p-3 text-left transition-colors ${selected ? 'border-(--accent) bg-(--accent-subtle)' : 'border-(--border) hover:bg-(--bg-subtle)'}`}
+                                >
+                                    <span className="block text-sm font-semibold text-fg">{option.title}</span>
+                                    <span className="mt-0.5 block text-xs text-fg-muted">{option.hint}</span>
+                                </button>
+                            );
+                        })}
+                    </div>
+                </PanelField>
+            ) : null}
             {showImage ? (
                 <BusinessCatalogImageField
                     imageUrl={values.imageUrl}
@@ -54,7 +83,7 @@ export function BusinessCatalogPackFormFields({
                     className={`${PANEL_INPUT_CLASS} min-h-20`}
                 />
             </PanelField>
-            <PanelField label={sessionsLabel} required>
+            <PanelField label={membership ? 'Sesiones al mes' : sessionsLabel} required>
                 <input
                     type="number"
                     min={1}
@@ -63,6 +92,7 @@ export function BusinessCatalogPackFormFields({
                     className={PANEL_INPUT_CLASS}
                 />
             </PanelField>
+            {membership ? null : (
             <PanelField label="Validez (días)" hint="Opcional.">
                 <input
                     type="number"
@@ -73,7 +103,8 @@ export function BusinessCatalogPackFormFields({
                     className={PANEL_INPUT_CLASS}
                 />
             </PanelField>
-            <PanelField label="Precio (CLP)" required>
+            )}
+            <PanelField label={membership ? 'Precio mensual (CLP)' : 'Precio (CLP)'} required>
                 <input
                     type="number"
                     min={0}
