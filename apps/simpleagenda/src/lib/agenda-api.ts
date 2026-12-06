@@ -165,6 +165,12 @@ export type AgendaProfile = {
     depositNoShowPolicy?: DepositNoShowPolicy;
     /** RUT del profesional para certificados y comprobantes. */
     professionalRut?: string | null;
+    /** Avisos automáticos (Configuración › Avisos). */
+    reminder24hEnabled?: boolean;
+    reminder30minEnabled?: boolean;
+    surveyAutoEnabled?: boolean;
+    surveyDelayHours?: number;
+    autoMessages?: AgendaAutoMessages;
     paymentLinkUrl: string | null;
     bankTransferData: BankTransferData | null;
     websiteUrl: string | null;
@@ -904,6 +910,22 @@ export async function fetchAgendaReceivables(): Promise<{ items: AgendaReceivabl
     return { items: data.items ?? [], windowDays: data.windowDays ?? 60 };
 }
 
+// ── Avisos automáticos ───────────────────────────────────────────────────────
+
+export type AgendaAutoMessageKind = 'birthday' | 'winback' | 'packEnding';
+export type AgendaAutoMessages = {
+    birthday: { enabled: boolean; text: string };
+    winback: { enabled: boolean; days: number; text: string };
+    packEnding: { enabled: boolean; text: string };
+};
+export type AgendaAutoNoticesSummary = Record<AgendaAutoMessageKind | 'survey', number>;
+
+/** Cuántos avisos automáticos salieron en los últimos 30 días. */
+export async function fetchAgendaAutoNoticesSummary(): Promise<AgendaAutoNoticesSummary | null> {
+    const data = await apiFetch<{ ok: boolean; summary?: AgendaAutoNoticesSummary }>('/api/agenda/auto-notices/summary').catch(() => null);
+    return data?.ok && data.summary ? data.summary : null;
+}
+
 // ── Session notes ─────────────────────────────────────────────────────────────
 
 export type AgendaSessionNote = {
@@ -1025,7 +1047,8 @@ export async function disconnectGoogleCalendar(): Promise<{ ok: boolean }> {
 export type NotificationEvent = {
     id: string;
     channel: 'email' | 'whatsapp' | 'push' | 'sms';
-    eventType: 'confirmation' | 'reminder_24h' | 'reminder_30min' | 'cancellation' | 'test' | 'professional_new_booking' | 'reschedule';
+    eventType: 'confirmation' | 'reminder_24h' | 'reminder_30min' | 'cancellation' | 'test' | 'professional_new_booking' | 'reschedule'
+        | 'survey' | 'auto_birthday' | 'auto_winback' | 'auto_packEnding';
     recipient: string | null;
     status: 'sent' | 'failed' | 'skipped';
     errorMessage: string | null;

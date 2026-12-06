@@ -716,6 +716,12 @@ export const agendaProfessionalProfiles = pgTable('agenda_professional_profiles'
   depositNoShowPolicy: varchar('deposit_no_show_policy', { length: 12 }).notNull().default('forfeit'), // 'forfeit' | 'credit' | 'refund'
   // RUT del profesional (certificados y comprobantes para reembolso)
   professionalRut: varchar('professional_rut', { length: 20 }),
+  // Avisos automáticos (Configuración › Avisos)
+  reminder24hEnabled: boolean('reminder_24h_enabled').notNull().default(true),
+  reminder30minEnabled: boolean('reminder_30min_enabled').notNull().default(true),
+  surveyAutoEnabled: boolean('survey_auto_enabled').notNull().default(true),
+  surveyDelayHours: integer('survey_delay_hours').notNull().default(2),
+  autoMessages: jsonb('auto_messages').$type<AgendaAutoMessagesConfig>().notNull().default(sql`'{}'::jsonb`),
   // WhatsApp notification preferences
   whatsappRemindersEnabled: boolean('whatsapp_reminders_enabled').notNull().default(true),
   whatsappExtraCredits: integer('whatsapp_extra_credits').notNull().default(0),
@@ -885,6 +891,7 @@ export const agendaClients = pgTable('agenda_clients', {
   internalNotes: text('internal_notes'),
   tags: jsonb('tags').$type<string[]>().default([]),
   status: varchar('status', { length: 20 }).notNull().default('active'), // 'active' | 'inactive' | 'archived'
+  autoMessagesOptOutAt: timestamp('auto_messages_opt_out_at'), // pidió no recibir mensajes automáticos
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 }, (table) => ({
@@ -1002,6 +1009,7 @@ export const agendaAppointments = pgTable('agenda_appointments', {
   bookingPaymentMethod: varchar('booking_payment_method', { length: 16 }),
   paymentStatus: varchar('payment_status', { length: 20 }).notNull().default('not_required'), // 'not_required' | 'pending' | 'partial' (seña pagada) | 'paid' | 'refunded' | 'waived' (no se cobra)
   depositAmount: decimal('deposit_amount', { precision: 10, scale: 2 }), // seña pedida al reservar
+  surveySentAt: timestamp('survey_sent_at'), // cuándo salió la encuesta (null = todavía no)
   // Recurrence — groups occurrences of the same booked series
   seriesId: uuid('series_id'),
   recurrenceFrequency: varchar('recurrence_frequency', { length: 20 }), // 'weekly' | 'biweekly' | 'monthly' | null
@@ -1243,6 +1251,27 @@ export const agendaNpsResponses = pgTable('agenda_nps_responses', {
   appointmentIdx: uniqueIndex('agenda_nps_appointment_idx').on(table.appointmentId),
   professionalIdx: index('agenda_nps_professional_idx').on(table.professionalId),
   submittedIdx: index('agenda_nps_submitted_idx').on(table.submittedAt),
+}));
+
+// SimpleAgenda — mensajes automáticos por segmento (uno por cliente y motivo)
+export type AgendaAutoMessageKind = 'birthday' | 'winback' | 'packEnding';
+export type AgendaAutoMessagesConfig = {
+  birthday?: { enabled?: boolean; text?: string };
+  winback?: { enabled?: boolean; days?: number; text?: string };
+  packEnding?: { enabled?: boolean; text?: string };
+};
+export const agendaAutoMessageSends = pgTable('agenda_auto_message_sends', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  professionalId: uuid('professional_id').references(() => agendaProfessionalProfiles.id, { onDelete: 'cascade' }).notNull(),
+  clientId: uuid('client_id').references(() => agendaClients.id, { onDelete: 'cascade' }).notNull(),
+  kind: varchar('kind', { length: 20 }).notNull(), // AgendaAutoMessageKind
+  refKey: varchar('ref_key', { length: 64 }).notNull(), // año del cumpleaños, id de la cita o del pack
+  channel: varchar('channel', { length: 20 }).notNull().default('email'),
+  status: varchar('status', { length: 20 }).notNull().default('sent'),
+  sentAt: timestamp('sent_at').notNull().defaultNow(),
+}, (table) => ({
+  uniqueIdx: uniqueIndex('agenda_auto_message_sends_unique_idx').on(table.professionalId, table.clientId, table.kind, table.refKey),
+  professionalIdx: index('agenda_auto_message_sends_professional_idx').on(table.professionalId, table.sentAt),
 }));
 
 // SimpleAgenda — referidos (cliente recomienda a un conocido)

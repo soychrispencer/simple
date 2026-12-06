@@ -1,9 +1,9 @@
 'use client';
 
-import { PanelBlockHeader } from '@simple/ui/panel';
 import { AgendaSettingsShell } from '@/components/panel/agenda-settings-shell';
 import { AgendaConfiguracionesContent } from '@/components/panel/agenda-configuraciones-content';
 import { AgendaBookingAlertsCard } from '@/components/panel/agenda-operational-alerts-settings';
+import { AgendaAutoNoticesSettings } from '@/components/panel/agenda-auto-notices-settings';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 
 export default function ConfiguracionAvisosPage() {
@@ -11,17 +11,11 @@ export default function ConfiguracionAvisosPage() {
     return (
         <AgendaSettingsShell
             activeKey="avisos"
-            description={`Recordatorios para tus ${vocab.clients} y avisos para ti cuando reservan o cancelan.`}
+            description={`Lo que les llega a tus ${vocab.clients} antes y después de cada cita, mensajes automáticos y los avisos para ti.`}
         >
-            <div className="grid min-w-0 gap-6">
-                <section className="space-y-4">
-                    <PanelBlockHeader
-                        title={`Recordatorios a tus ${vocab.clients}`}
-                        description="Se envían solos antes de cada cita para que no se olviden."
-                        className="mb-0"
-                    />
-                    <AgendaConfiguracionesContent section="reminders" />
-                </section>
+            <div className="grid min-w-0 gap-10">
+                <AgendaAutoNoticesSettings remindersExtra={<AgendaConfiguracionesContent section="reminders" />} />
+                {/* Avisos para ti (sonido, navegador y correo): la tarjeta trae su propio título. */}
                 <AgendaBookingAlertsCard />
             </div>
         </AgendaSettingsShell>

@@ -8,6 +8,7 @@ import { cleanupReplacedMediaUrl, isOwnedStorageUrl, toProtectedMediaUrl, unwrap
 import { getPaymentById, verifyMercadoPagoWebhookSignature } from '../mercadopago/service.js';
 import { refreshMercadoPagoOperatorOAuthToken } from '../mercadopago/operator-oauth.js';
 import { ensureAgendaProfileTrial, getAgendaMonthlyBookingCount, getAgendaWhatsappMonthlyLimit, getAgendaWhatsappQuota, hasAgendaProPlusAccess } from './plan-limits.js';
+import { autoMessagesSummary, normalizeAutoMessages, parseAutoNoticesPatch, sendAppointmentSurvey, verifyAutoMessageUnsubscribeToken } from './auto-notices.js';
 import {
     extractWhatsAppButtonActions,
     extractWhatsAppOptOuts,
@@ -194,6 +195,7 @@ const AGENDA_PROFILE_FIELDS = [
     'customDomain', 'customDomainStatus', 'customDomainVerifiedAt',
     'notificationsLastSeenAt', 'defaultMeetingUrl', 'noteTemplates',
     'advancePaymentMode', 'depositType', 'depositValue', 'depositNoShowPolicy', 'professionalRut',
+    'reminder24hEnabled', 'reminder30minEnabled', 'surveyAutoEnabled', 'surveyDelayHours',
     'createdAt', 'updatedAt',
 ] as const;
 
@@ -202,6 +204,7 @@ function serializeAgendaProfile(profile: Record<string, unknown>) {
         ...Object.fromEntries(AGENDA_PROFILE_FIELDS.map((field) => [field, profile[field]])),
         operatorSiteLandingConfig: normalizeLandingConfig(profile.operatorSiteLandingConfig),
         siteExtras: normalizeAgendaSiteExtras(profile.siteExtras),
+        autoMessages: normalizeAutoMessages(profile.autoMessages as any),
         mpConnected: Boolean(profile.mpAccessToken),
         googleCalendarConnected: Boolean(profile.googleCalendarId && profile.googleAccessToken),
     };
@@ -2174,6 +2177,9 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             if (!rut.ok) return c.json({ ok: false, error: 'Tu RUT no es válido.' }, 400);
             patch.professionalRut = rut.value;
         }
+        const noticesPatch = parseAutoNoticesPatch(body, profile.autoMessages);
+        if (noticesPatch.error) return c.json({ ok: false, error: noticesPatch.error }, 400);
+        Object.assign(patch, noticesPatch.updates);
         const operatingExtras = agendaOperatingPatchFromBody(body);
         for (const [key, value] of Object.entries(operatingExtras)) {
             if (key !== 'updatedAt') patch[key] = value;
@@ -4155,31 +4161,9 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         const { prev, appointment: updated } = result;
         if (status === 'cancelled') { void syncToGoogleCalendar(profile, updated, 'delete'); }
         else { void syncToGoogleCalendar(profile, updated, 'update'); }
-        if (status === 'completed' && !isFreePlan(profile)) {
-            void (async () => {
-                try {
-                    const out = await ensureNpsForAppointment(profile.id, updated.id, updated.clientId);
-                    if (!out?.token || !updated.clientEmail) return;
-                    const existingNps = await db.query.agendaNpsResponses.findFirst({
-                        where: eq(agendaNpsResponses.token, out.token),
-                    });
-                    if (existingNps?.sentAt || existingNps?.submittedAt) return;
-                    const { baseUrl } = resolvePublicProfileUrls(profile);
-                    const { sendAppointmentReviewEmail } = await import('../../lib/auth-email.js');
-                    const sent = await sendAppointmentReviewEmail(updated.clientEmail, {
-                        clientName: updated.clientName ?? 'Paciente',
-                        professionalName: profile.displayName ?? 'tu profesional',
-                        reviewUrl: `${baseUrl}/nps/${out.token}`,
-                    });
-                    if (sent) {
-                        await db.update(agendaNpsResponses)
-                            .set({ sentAt: new Date() })
-                            .where(eq(agendaNpsResponses.token, out.token));
-                    }
-                } catch {
-                    // No bloquea el cierre de cita si falla el correo
-                }
-            })();
+        if (status === 'completed' && !isFreePlan(profile) && profile.surveyAutoEnabled !== false) {
+            // No bloquea el cierre de cita si falla el correo.
+            void sendAppointmentSurvey(profile, updated).catch(() => undefined);
         }
         emitTimelineEvent(db, timelineEvents, {
             type: 'booking.status_changed',
@@ -5360,6 +5344,15 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         return c.json({ ok: true, appointment: result.appointment });
     });
 
+    /** Avisos automáticos: cuántos salieron en los últimos 30 días. */
+    app.get('/auto-notices/summary', requireVerifiedSession, async (c) => {
+        const user = await authUser(c);
+        if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        const profile = await getCurrentAgendaProfile(user.id);
+        if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
+        return c.json({ ok: true, summary: await autoMessagesSummary(profile.id), proAccess: !isFreePlan(profile) });
+    });
+
     /**
      * Por cobrar: transferencias o pagos anticipados por confirmar, saldos de citas ya
      * realizadas y cobros registrados a mano que siguen pendientes.
@@ -6496,6 +6489,33 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
             } : null,
         };
     }
+
+    /** Darse de baja de los mensajes automáticos (cumpleaños, sin volver, fin de pack). */
+    app.get('/auto-messages/unsubscribe', publicConsentLimit, async (c) => {
+        const clientId = verifyAutoMessageUnsubscribeToken(c.req.query('t') ?? '');
+        if (!clientId) return c.json({ ok: false, error: 'Este enlace no es válido.' }, 404);
+        const [client] = await db.select({
+            optOutAt: agendaClients.autoMessagesOptOutAt,
+            professionalName: agendaProfessionalProfiles.displayName,
+        }).from(agendaClients)
+            .innerJoin(agendaProfessionalProfiles, eq(agendaClients.professionalId, agendaProfessionalProfiles.id))
+            .where(eq(agendaClients.id, clientId)).limit(1);
+        if (!client) return c.json({ ok: false, error: 'Este enlace no es válido.' }, 404);
+        return c.json({ ok: true, professionalName: client.professionalName ?? 'tu profesional', unsubscribed: Boolean(client.optOutAt) });
+    });
+
+    app.post('/auto-messages/unsubscribe', publicConsentLimit, async (c) => {
+        const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
+        const clientId = verifyAutoMessageUnsubscribeToken(typeof body.token === 'string' ? body.token : '');
+        if (!clientId) return c.json({ ok: false, error: 'Este enlace no es válido.' }, 404);
+        const resubscribe = body.resubscribe === true;
+        const [updated] = await db.update(agendaClients)
+            .set({ autoMessagesOptOutAt: resubscribe ? null : new Date(), updatedAt: new Date() })
+            .where(eq(agendaClients.id, clientId))
+            .returning({ id: agendaClients.id });
+        if (!updated) return c.json({ ok: false, error: 'Este enlace no es válido.' }, 404);
+        return c.json({ ok: true, unsubscribed: !resubscribe });
+    });
 
     app.get('/consent/:token', publicConsentLimit, async (c) => {
         const row = await findConsentByToken(c.req.param('token') ?? '');

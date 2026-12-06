@@ -1,6 +1,6 @@
 # SimpleAgenda — Reordenamiento del panel
 
-Estado: **etapas 1, 2, 3 y 4a desplegadas** (3a y 3b: 2026-12-06, migraciones 0203 y 0204; 4a: 2026-12-06, migración 0205 — Cobros en «Por cobrar · Pagados · Cómo te pagan», seña al reservar con regla de inasistencia, comprobante para reembolso con RUT). Pendiente de 4a: exportar o borrar los datos de un cliente. SimpleFans queda fuera hasta que termine su sesión.
+Estado: **etapas 1, 2, 3, 4a y 4b desplegadas** (3a y 3b: 2026-12-06, migraciones 0203 y 0204; 4a: 2026-12-06, migración 0205 — Cobros en «Por cobrar · Pagados · Cómo te pagan», seña al reservar con regla de inasistencia, comprobante para reembolso con RUT). **Etapa 4b desplegada** (2026-12-06) (Configuración › Avisos: recordatorios 24 h y 30 min por separado, encuesta automática después de la cita, mensajes automáticos de cumpleaños, sin volver y pack por terminar con baja por enlace; migración 0206). Pendiente (4c): boleta de honorarios v1 y exportar o borrar los datos de un cliente. SimpleFans queda fuera hasta que termine su sesión.
 
 Principio: el panel tiene dos modos — **atender** (día a día) y **armar mi negocio**. Cada cosa vive en un solo lugar, con nombres simples, y el mismo esqueleto sirve para todas las verticales Simple.
 

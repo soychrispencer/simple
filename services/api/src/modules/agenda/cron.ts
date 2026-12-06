@@ -21,6 +21,7 @@ import { isWhatsAppCloudConfigured, normalizeWhatsAppRecipient, sendAppointmentR
 import { sendAgendaTrialEmail, type AgendaTrialEmailKind } from '../../lib/agenda-trial-email.js';
 import { createAccountNotificationRecipientResolver, insertPlatformNotifications } from '../platform/notifications-service.js';
 import { downgradeExpiredAgendaProProfiles, getAgendaWhatsappQuota } from './plan-limits.js';
+import { sendDueAppointmentSurveys, sendDueAutoMessages } from './auto-notices.js';
 
 const AGENDA_CRON_ADVISORY_LOCK_KEY = 839_201;
 const ACCOUNT_VISIT_CRON_ADVISORY_LOCK_KEY = 839_204;
@@ -257,7 +258,12 @@ async function sendUpcomingAppointmentReminders(kind: '24h' | '30min', entitleme
         professional: agendaProfessionalProfiles,
     }).from(agendaAppointments)
         .innerJoin(agendaProfessionalProfiles, eq(agendaAppointments.professionalId, agendaProfessionalProfiles.id))
-        .where(and(confirmedInWindow, entitlement));
+        .where(and(
+            confirmedInWindow,
+            entitlement,
+            // El profesional puede apagar cada recordatorio en Configuración › Avisos.
+            eq(kind === '24h' ? agendaProfessionalProfiles.reminder24hEnabled : agendaProfessionalProfiles.reminder30minEnabled, true),
+        ));
 
     for (const { appointment, professional } of appointments) {
         const { dateLabel, timeLabel } = formatReminderLabels(appointment.startsAt, professional.timezone ?? 'America/Santiago');
@@ -482,6 +488,16 @@ export function registerAgendaCronJobs() {
     cron.schedule('*/5 * * * *', () => runWithLock(() => sendUpcomingAppointmentReminders('30min', entitlement)));
     cron.schedule('*/5 * * * *', () => runWithLock(async () => {
         await releaseExpiredUnpaidMercadoPagoBookings();
+    }));
+    // Encuesta después de la cita (Pro): sale sola unas horas después de que termina.
+    cron.schedule('*/10 * * * *', () => runWithLock(async () => {
+        const sent = await sendDueAppointmentSurveys();
+        if (sent > 0) console.info(`[agenda] encuestas enviadas: ${sent}`);
+    }));
+    // Mensajes por segmento (Pro): cumpleaños, sin volver y fin de pack, en horario local.
+    cron.schedule('7 * * * *', () => runWithLock(async () => {
+        const sent = await sendDueAutoMessages();
+        if (sent > 0) console.info(`[agenda] mensajes automáticos enviados: ${sent}`);
     }));
 
     // Hora local estable incluso al cambiar el horario de verano.

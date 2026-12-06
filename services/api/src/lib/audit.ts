@@ -93,7 +93,11 @@ export type NotificationEventType =
     | 'trial_d7'
     | 'trial_d3'
     | 'trial_d1'
-    | 'trial_expired';
+    | 'trial_expired'
+    | 'survey'
+    | 'auto_birthday'
+    | 'auto_winback'
+    | 'auto_packEnding';
 
 type NotificationInput = {
     professionalId: string | null;
