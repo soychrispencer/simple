@@ -165,6 +165,7 @@ export const POST_JOURNAL_TAGS = [
     '0198_simplefans_promo_links_active',
     '0199_simplefans_account_settings',
     '0202_simpleresto_foundation',
+    '0203_simpleresto_catalog',
 ] as const;
 
 export type PostJournalTag = (typeof POST_JOURNAL_TAGS)[number];

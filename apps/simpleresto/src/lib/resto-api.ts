@@ -183,3 +183,61 @@ export const restoApi = {
     setCapability: (locationId: string, input: { expectedVersion: number; capability: RestoCapability; enabled: boolean }, idempotencyKey: string) =>
         request<RestoLocation>('POST', `/locations/${encodeURIComponent(locationId)}/capabilities`, { body: input, idempotencyKey }),
 };
+
+// ── Catalog (T3) ──────────────────────────────────────────────────────────────
+
+export type RestoMoney = { amountMinor: number; currency: string };
+
+export type RestoCategory = { id: string; name: string; position: number; version: number };
+
+export type RestoProduct = {
+    id: string;
+    categoryId: string | null;
+    name: string;
+    description: string | null;
+    status: 'draft' | 'published' | 'archived';
+    position: number;
+    version: number;
+    price: RestoMoney | null;
+    available: boolean;
+    sellable: boolean;
+};
+
+export type RestoCatalog = { locationId: string; currency: string; categories: RestoCategory[]; products: RestoProduct[] };
+
+export type CreateProductInput = {
+    name: string;
+    description?: string | null;
+    categoryId?: string | null;
+    amountMinor: number;
+    publish?: boolean;
+};
+
+export type UpdateProductInput = {
+    expectedVersion: number;
+    name?: string;
+    description?: string | null;
+    categoryId?: string | null;
+};
+
+function loc(locationId: string) {
+    return `/locations/${encodeURIComponent(locationId)}`;
+}
+
+export const restoCatalogApi = {
+    get: (locationId: string) => request<RestoCatalog>('GET', `${loc(locationId)}/catalog`),
+    createCategory: (locationId: string, name: string, key: string) =>
+        request<RestoCategory>('POST', `${loc(locationId)}/categories`, { body: { name }, idempotencyKey: key }),
+    archiveCategory: (locationId: string, categoryId: string, expectedVersion: number, key: string) =>
+        request<{ id: string }>('POST', `${loc(locationId)}/categories/${encodeURIComponent(categoryId)}/archive`, { body: { expectedVersion }, idempotencyKey: key }),
+    createProduct: (locationId: string, input: CreateProductInput, key: string) =>
+        request<RestoProduct>('POST', `${loc(locationId)}/products`, { body: input, idempotencyKey: key }),
+    updateProduct: (locationId: string, productId: string, input: UpdateProductInput, key: string) =>
+        request<RestoProduct>('PATCH', `${loc(locationId)}/products/${encodeURIComponent(productId)}`, { body: input, idempotencyKey: key }),
+    setStatus: (locationId: string, productId: string, action: 'publish' | 'unpublish' | 'archive', expectedVersion: number, key: string) =>
+        request<RestoProduct>('POST', `${loc(locationId)}/products/${encodeURIComponent(productId)}/${action}`, { body: { expectedVersion }, idempotencyKey: key }),
+    setOffer: (locationId: string, productId: string, amountMinor: number, key: string) =>
+        request<RestoProduct>('PUT', `${loc(locationId)}/products/${encodeURIComponent(productId)}/offer`, { body: { amountMinor }, idempotencyKey: key }),
+    setAvailability: (locationId: string, productId: string, available: boolean, key: string) =>
+        request<RestoProduct>('PUT', `${loc(locationId)}/products/${encodeURIComponent(productId)}/availability`, { body: { available }, idempotencyKey: key }),
+};

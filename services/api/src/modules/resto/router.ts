@@ -4,6 +4,27 @@ import type { AppUser } from '../../lib/domain-types.js';
 import { DomainError, resolveErrorResponse } from '../platform/domain/errors.js';
 import { resolveCausationId, resolveCorrelationId, type CommandContext } from '../platform/domain/events.js';
 import { normalizeIdempotencyKey, runIdempotentCommand } from '../platform/domain/idempotency.js';
+import {
+    createCategorySchema,
+    createProductSchema,
+    setAvailabilitySchema,
+    setOfferSchema,
+    updateCategorySchema,
+    updateProductSchema,
+    versionOnlySchema,
+} from './catalog/schemas.js';
+import {
+    archiveCategoryCommand,
+    changeProductStatusCommand,
+    createCategoryCommand,
+    createProductCommand,
+    getLocationCatalog,
+    loadCatalogLocation,
+    setAvailabilityCommand,
+    setOfferCommand,
+    updateCategoryCommand,
+    updateProductCommand,
+} from './catalog/service.js';
 import { RESTO_FLAGS } from './shared/flags.js';
 import { RESTO_PERMISSIONS } from './shared/permissions.js';
 import { createLocationSchema, setCapabilitySchema, updateLocationSettingsSchema } from './tenant/schemas.js';
@@ -166,6 +187,102 @@ export function createRestoRouter(deps: RestoRouterDeps) {
         const input = parseBody(setCapabilitySchema, await readJson(c));
         return runCommand(c, { scope: `SetCapability:${locationId}`, request: input }, (tx, actor) =>
             setLocationCapabilityCommand(tx, actor, commandContext(c, actor, locationId), locationId, input));
+    });
+
+    // ── Catalog (T3) ──────────────────────────────────────────────────────────
+    // Datos a nivel Business; se opera desde un local, que define moneda,
+    // precio y disponibilidad, y cuyo flag `catalog` habilita el módulo.
+
+    app.get('/locations/:locationId/catalog', async (c) => {
+        const user = await requireUser(c);
+        const actor = await resolveRestoActor(deps.db, user.id);
+        const location = await loadCatalogLocation(deps.db, actor, parseUuid(c.req.param('locationId'), 'Local'));
+        return c.json({ ok: true, data: await getLocationCatalog(deps.db, actor, location) });
+    });
+
+    app.post('/locations/:locationId/categories', async (c) => {
+        const locationId = parseUuid(c.req.param('locationId'), 'Local');
+        const input = parseBody(createCategorySchema, await readJson(c));
+        return runCommand(c, { scope: `CreateCategory:${locationId}`, request: input, status: 201 }, async (tx, actor) => {
+            const location = await loadCatalogLocation(tx, actor, locationId);
+            return createCategoryCommand(tx, actor, commandContext(c, actor, locationId), location, input);
+        });
+    });
+
+    app.patch('/locations/:locationId/categories/:categoryId', async (c) => {
+        const locationId = parseUuid(c.req.param('locationId'), 'Local');
+        const categoryId = parseUuid(c.req.param('categoryId'), 'Categoría');
+        const input = parseBody(updateCategorySchema, await readJson(c));
+        return runCommand(c, { scope: `UpdateCategory:${categoryId}`, request: input }, async (tx, actor) => {
+            const location = await loadCatalogLocation(tx, actor, locationId);
+            return updateCategoryCommand(tx, actor, commandContext(c, actor, locationId), location, categoryId, input);
+        });
+    });
+
+    app.post('/locations/:locationId/categories/:categoryId/archive', async (c) => {
+        const locationId = parseUuid(c.req.param('locationId'), 'Local');
+        const categoryId = parseUuid(c.req.param('categoryId'), 'Categoría');
+        const input = parseBody(versionOnlySchema, await readJson(c));
+        return runCommand(c, { scope: `ArchiveCategory:${categoryId}`, request: input }, async (tx, actor) => {
+            const location = await loadCatalogLocation(tx, actor, locationId);
+            return archiveCategoryCommand(tx, actor, commandContext(c, actor, locationId), location, categoryId, input);
+        });
+    });
+
+    app.post('/locations/:locationId/products', async (c) => {
+        const locationId = parseUuid(c.req.param('locationId'), 'Local');
+        const input = parseBody(createProductSchema, await readJson(c));
+        return runCommand(c, { scope: `CreateProduct:${locationId}`, request: input, status: 201 }, async (tx, actor) => {
+            const location = await loadCatalogLocation(tx, actor, locationId);
+            return createProductCommand(tx, actor, commandContext(c, actor, locationId), location, input);
+        });
+    });
+
+    app.patch('/locations/:locationId/products/:productId', async (c) => {
+        const locationId = parseUuid(c.req.param('locationId'), 'Local');
+        const productId = parseUuid(c.req.param('productId'), 'Producto');
+        const input = parseBody(updateProductSchema, await readJson(c));
+        return runCommand(c, { scope: `UpdateProduct:${productId}`, request: input }, async (tx, actor) => {
+            const location = await loadCatalogLocation(tx, actor, locationId);
+            return updateProductCommand(tx, actor, commandContext(c, actor, locationId), location, productId, input);
+        });
+    });
+
+    const statusRoutes = [
+        ['publish', 'published', 'PublishProduct'],
+        ['unpublish', 'draft', 'UnpublishProduct'],
+        ['archive', 'archived', 'ArchiveProduct'],
+    ] as const;
+    for (const [path, target, scope] of statusRoutes) {
+        app.post(`/locations/:locationId/products/:productId/${path}`, async (c) => {
+            const locationId = parseUuid(c.req.param('locationId'), 'Local');
+            const productId = parseUuid(c.req.param('productId'), 'Producto');
+            const input = parseBody(versionOnlySchema, await readJson(c));
+            return runCommand(c, { scope: `${scope}:${productId}`, request: input }, async (tx, actor) => {
+                const location = await loadCatalogLocation(tx, actor, locationId);
+                return changeProductStatusCommand(tx, actor, commandContext(c, actor, locationId), location, productId, target, input);
+            });
+        });
+    }
+
+    app.put('/locations/:locationId/products/:productId/offer', async (c) => {
+        const locationId = parseUuid(c.req.param('locationId'), 'Local');
+        const productId = parseUuid(c.req.param('productId'), 'Producto');
+        const input = parseBody(setOfferSchema, await readJson(c));
+        return runCommand(c, { scope: `SetOffer:${productId}:${locationId}`, request: input }, async (tx, actor) => {
+            const location = await loadCatalogLocation(tx, actor, locationId);
+            return setOfferCommand(tx, actor, commandContext(c, actor, locationId), location, productId, input);
+        });
+    });
+
+    app.put('/locations/:locationId/products/:productId/availability', async (c) => {
+        const locationId = parseUuid(c.req.param('locationId'), 'Local');
+        const productId = parseUuid(c.req.param('productId'), 'Producto');
+        const input = parseBody(setAvailabilitySchema, await readJson(c));
+        return runCommand(c, { scope: `SetAvailability:${productId}:${locationId}`, request: input }, async (tx, actor) => {
+            const location = await loadCatalogLocation(tx, actor, locationId);
+            return setAvailabilityCommand(tx, actor, commandContext(c, actor, locationId), location, productId, input);
+        });
     });
 
     return app;

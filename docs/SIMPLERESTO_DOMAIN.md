@@ -1,6 +1,6 @@
 # SimpleResto — Modelo de dominio, contratos y eventos
 
-> Estado: T0–T2 (Tenant). Este documento describe **solo lo implementado y probado**.
+> Estado: T0–T3 (Tenant y Catalog mínimo). Este documento describe **solo lo implementado y probado**.
 > Arquitectura y decisiones: [SIMPLERESTO_ARCHITECTURE.md](./SIMPLERESTO_ARCHITECTURE.md).
 > Avance por fase: [SIMPLERESTO_IMPLEMENTATION_STATUS.md](./SIMPLERESTO_IMPLEMENTATION_STATUS.md).
 
@@ -110,6 +110,31 @@ Autenticación: sesión Core (cookie). Respuesta exitosa: `{ "ok": true, "data":
 }
 ```
 
+### Catalog (T3) — `/locations/:locationId/...`
+
+Categorías y productos son del **Business**; el precio (`Offer`) y la disponibilidad son **por local** (ADR-007). Todas las rutas exigen el flag `catalog` activo en el local: si no, **404** `feature_disabled`. Escritura: permiso `catalog:write` (Owner).
+
+| Método | Ruta | Command | Notas |
+|---|---|---|---|
+| GET | `/catalog` | — | Categorías activas y productos no archivados, con precio y disponibilidad en el local |
+| POST | `/categories` | **CreateCategory** `{ name }` | 201; nombre repetido → 409 |
+| PATCH | `/categories/:id` | **UpdateCategory** `{ expectedVersion, name?, position? }` | |
+| POST | `/categories/:id/archive` | **ArchiveCategory** `{ expectedVersion }` | Con productos → 412 |
+| POST | `/products` | **CreateProduct** `{ name, description?, categoryId?, amountMinor, publish? }` | 201; crea también el precio en el local |
+| PATCH | `/products/:id` | **UpdateProduct** `{ expectedVersion, name?, description?, categoryId? }` | |
+| POST | `/products/:id/publish` | **PublishProduct** `{ expectedVersion }` | Sin precio en el local → 412 |
+| POST | `/products/:id/unpublish` | **UnpublishProduct** `{ expectedVersion }` | Vuelve a borrador |
+| POST | `/products/:id/archive` | **ArchiveProduct** `{ expectedVersion }` | Libera el nombre |
+| PUT | `/products/:id/offer` | **SetOffer** `{ amountMinor }` | Valor absoluto; igual al actual → sin evento |
+| PUT | `/products/:id/availability` | **SetLocationAvailability** `{ available }` | `false` = agotado; igual al actual → sin evento |
+
+Reglas:
+- `amountMinor`: entero ≥ 0 en la unidad mínima de la **moneda del local** (CLP: pesos). El cliente no envía la moneda; si la envía se ignora.
+- Un producto es **vendible** (`sellable`) si está publicado, tiene precio en el local y está disponible ahí.
+- La versión del producto cambia con sus datos y su estado; precio y disponibilidad no la cambian (son hechos del local, con su propio evento).
+
+`ProductDto`: `{ id, categoryId, name, description, status, position, version, price: { amountMinor, currency } | null, available, sellable }`.
+
 ## 4. Catálogo de eventos
 
 Envelope común: `id, type, version, occurredAt, vertical, businessId, locationId, aggregateType, aggregateId, actor {type,id}, correlationId, causationId, payload`. Los tipos siguen `dominio.accion`. Un cambio incompatible crea una nueva versión (`v2`); nunca se modifica una existente.
@@ -119,6 +144,14 @@ Envelope común: `id, type, version, occurredAt, vertical, businessId, locationI
 | `location.created` | 1 | location | `name, businessType, countryCode, currency, timezone` |
 | `location.settings_updated` | 1 | location | `changes: { campo: { from, to } }, version` |
 | `location.capability_changed` | 1 | location | `capability, enabled, version` |
+| `category.created` | 1 | category | `name, position` |
+| `category.updated` | 1 | category | `changes, version` |
+| `category.archived` | 1 | category | `version` |
+| `product.created` | 1 | product | `name, categoryId, status` |
+| `product.updated` | 1 | product | `changes, version` |
+| `product.published` / `product.unpublished` / `product.archived` | 1 | product | `version` |
+| `offer.changed` | 1 | product | `from` (null si es el primero), `to`, `currency` — con `locationId` del local |
+| `availability.changed` | 1 | product | `available` — con `locationId` del local |
 
 ### Handlers
 
@@ -126,12 +159,16 @@ Envelope común: `id, type, version, occurredAt, vertical, businessId, locationI
 |---|---|---|
 | `resto.realtime_fanout` | eventos `resto` con `locationId` | Emite metadatos (tipo, agregado, versión; sin payload) a los suscriptores del local en proceso. Base para el tiempo real de cocina y POS. |
 
-## 5. Esquema (migración `0202_simpleresto_foundation`)
+## 5. Esquema (migraciones `0202_simpleresto_foundation` y `0203_simpleresto_catalog`)
 
 - `platform_outbox` — `seq` bigserial PK, `event_id` único, campos del envelope, `published_at`, `attempts`, `last_error`, `next_attempt_at`. Índices: pendientes (parcial), agregado, negocio.
 - `platform_processed_events` — PK (`event_id`, `handler_name`).
 - `platform_idempotency_keys` — único (`scope`, `key`), `request_hash`, respuesta guardada.
 - `resto_locations` — FK `account_id → accounts` (cascade), `settings` jsonb, `status active|archived`, `version`. Índice único (`account_id`, `lower(name)`) para locales activos.
+- `resto_categories` — por Business; `position`, `status active|archived`, `version`; nombre único (sin mayúsculas) entre activas.
+- `resto_products` — por Business; `category_id` (set null), `description` ≤ 500, `status draft|published|archived`, `version`; nombre único entre no archivados.
+- `resto_offers` — precio por (`product_id`, `location_id`) único; `amount_minor` entero ≥ 0, `currency` del local.
+- `resto_product_availability` — PK (`product_id`, `location_id`), `available`. Sin fila = disponible.
 
 `settings` (validado con Zod y con valores por defecto seguros si viene corrupto):
 
@@ -178,6 +215,7 @@ Cubren:
   - 5 creaciones concurrentes → un solo local; nombre duplicado → 409.
   - Aislamiento entre negocios → 404; conflicto de versión → 409; orden de eventos.
   - Reintentos del publicador sin doble procesamiento.
+  - Catalog: flag apagado → 404; categoría duplicada → 409; Staff → 403; precio decimal o negativo → 400; moneda del local aunque el cliente mande otra; replay de CreateProduct; publicar y conflicto de versión con el producto actual; precio solo cambia si es distinto (from/to); precio y disponibilidad independientes por local; publicar sin precio en el local → 412; aislamiento entre negocios; categoría con productos → 412; nombre de archivado reutilizable.
 
 ## 9. Riesgo conocido: hash de migraciones y finales de línea
 

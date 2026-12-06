@@ -1,15 +1,37 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { IconCircleCheck, IconCircleDashed, IconClock } from '@tabler/icons-react';
 import { PanelCard, PanelPageFrame, PanelPageHeader, PanelStatusBadge } from '@simple/ui/panel';
 import { useResto } from '@/components/resto-context';
-import { RESTO_BUSINESS_TYPES, RESTO_COUNTRIES } from '@/lib/resto-api';
+import { RESTO_BUSINESS_TYPES, RESTO_COUNTRIES, restoCatalogApi } from '@/lib/resto-api';
 
 type Step = { id: string; title: string; description: string; state: 'done' | 'todo' | 'soon'; href?: string; cta?: string };
 
 export default function PanelHomePage() {
     const { activeLocation } = useResto();
+    const catalogEnabled = Boolean(activeLocation?.flags.catalog);
+    const locationId = activeLocation?.id ?? null;
+    /** Productos a la venta en este local; null mientras carga o si la carta no está activa. */
+    const [menuCounts, setMenuCounts] = useState<{ total: number; sellable: number } | null>(null);
+
+    useEffect(() => {
+        if (!catalogEnabled || !locationId) return;
+        let cancelled = false;
+        void restoCatalogApi.get(locationId).then((result) => {
+            if (!cancelled && result.ok) {
+                setMenuCounts({
+                    total: result.data.products.length,
+                    sellable: result.data.products.filter((product) => product.sellable).length,
+                });
+            }
+        });
+        return () => {
+            cancelled = true;
+        };
+    }, [catalogEnabled, locationId]);
+
     if (!activeLocation) return null;
 
     const typeLabel = RESTO_BUSINESS_TYPES.find((item) => item.id === activeLocation.businessType)?.label ?? 'Negocio';
@@ -41,12 +63,25 @@ export default function PanelHomePage() {
             href: '/panel/ajustes',
             cta: 'Revisar',
         },
-        {
-            id: 'menu',
-            title: 'Carta',
-            description: 'Crea tus categorías, productos y precios. Disponible en la próxima etapa.',
-            state: 'soon',
-        },
+        catalogEnabled
+            ? {
+                id: 'menu',
+                title: 'Carta',
+                description: menuCounts?.sellable
+                    ? `Tienes ${menuCounts.sellable} ${menuCounts.sellable === 1 ? 'producto' : 'productos'} a la venta.`
+                    : menuCounts?.total
+                        ? 'Ningún producto está a la venta ahora. Revisa borradores y agotados.'
+                        : 'Agrega tus productos con su precio.',
+                state: menuCounts?.sellable ? 'done' : 'todo',
+                href: '/panel/menu',
+                cta: menuCounts?.sellable ? 'Ver menú' : menuCounts?.total ? 'Revisar' : 'Agregar',
+            }
+            : {
+                id: 'menu',
+                title: 'Carta',
+                description: 'Crea tus categorías, productos y precios. Disponible en la próxima etapa.',
+                state: 'soon',
+            },
         {
             id: 'sell',
             title: 'Primera venta',

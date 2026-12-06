@@ -1,0 +1,103 @@
+/**
+ * Entorno de pruebas de integración de SimpleResto contra PostgreSQL real:
+ * crea un esquema temporal con las tablas Core mínimas (users, accounts,
+ * account_users), aplica las migraciones pedidas y lo elimina al cerrar.
+ */
+import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { drizzle } from 'drizzle-orm/postgres-js';
+import postgres from 'postgres';
+import * as schema from '../../db/schema.js';
+import { createRestoRouter } from './router.js';
+
+export type RestoTestUser = { userId: string; accountId: string };
+
+export type RestoHarness = {
+    client: postgres.Sql;
+    db: any;
+    app: ReturnType<typeof createRestoRouter>;
+    createUser: (accountRole: 'owner' | 'agent', accountId?: string) => Promise<RestoTestUser>;
+    request: (method: string, url: string, user: RestoTestUser | null, body?: unknown, headers?: Record<string, string>) => Promise<Response>;
+    close: () => Promise<void>;
+};
+
+const CORE_TABLES = `
+    CREATE TABLE users (id uuid PRIMARY KEY, email varchar(255) NOT NULL, name varchar(255) NOT NULL);
+    CREATE TABLE accounts (
+        id uuid PRIMARY KEY, name varchar(160) NOT NULL, type varchar(30) NOT NULL DEFAULT 'general',
+        owner_user_id uuid NOT NULL REFERENCES users(id), is_personal boolean NOT NULL DEFAULT true,
+        business_legal_name varchar(200), business_tax_id varchar(20), billing_address_id uuid,
+        created_at timestamp NOT NULL DEFAULT now(), updated_at timestamp NOT NULL DEFAULT now()
+    );
+    CREATE TABLE account_users (
+        id uuid PRIMARY KEY DEFAULT gen_random_uuid(), account_id uuid NOT NULL REFERENCES accounts(id),
+        user_id uuid NOT NULL REFERENCES users(id), role varchar(20) NOT NULL DEFAULT 'owner',
+        is_default boolean NOT NULL DEFAULT false, created_at timestamp NOT NULL DEFAULT now(),
+        updated_at timestamp NOT NULL DEFAULT now()
+    );
+`;
+
+export async function createRestoHarness(databaseUrl: string, migrations: string[]): Promise<RestoHarness> {
+    const schemaName = `resto_test_${randomUUID().replace(/-/g, '').slice(0, 12)}`;
+    const admin = postgres(databaseUrl, { max: 1, onnotice: () => {} });
+    await admin.unsafe(`CREATE SCHEMA "${schemaName}"`);
+    const client = postgres(databaseUrl, {
+        max: 8,
+        onnotice: () => {},
+        connection: { search_path: `"${schemaName}"` },
+    });
+
+    const close = async () => {
+        await client.end({ timeout: 5 });
+        await admin.unsafe(`DROP SCHEMA IF EXISTS "${schemaName}" CASCADE`);
+        await admin.end({ timeout: 5 });
+    };
+
+    try {
+        await client.unsafe(CORE_TABLES);
+        for (const tag of migrations) {
+            const sql = readFileSync(path.resolve(__dirname, `../../../drizzle/${tag}.sql`), 'utf8');
+            for (const statement of sql.split(/-->\s*statement-breakpoint\s*/i).map((part) => part.trim()).filter(Boolean)) {
+                await client.unsafe(statement);
+            }
+        }
+    } catch (error) {
+        await close();
+        throw error;
+    }
+
+    const db = drizzle(client, { schema });
+    const app = createRestoRouter({
+        db,
+        authUser: async (c: any) => {
+            const id = c.req.header('x-test-user');
+            return id ? ({ id, email: `${id}@test.local`, name: 'Prueba' } as any) : null;
+        },
+    });
+
+    async function createUser(accountRole: 'owner' | 'agent', accountId?: string): Promise<RestoTestUser> {
+        const userId = randomUUID();
+        await client`INSERT INTO users (id, email, name) VALUES (${userId}, ${`${userId}@test.local`}, 'Prueba')`;
+        const resolvedAccountId = accountId ?? randomUUID();
+        if (!accountId) {
+            await client`INSERT INTO accounts (id, name, owner_user_id, is_personal) VALUES (${resolvedAccountId}, 'Café Prueba', ${userId}, false)`;
+        }
+        await client`INSERT INTO account_users (account_id, user_id, role, is_default) VALUES (${resolvedAccountId}, ${userId}, ${accountRole}, true)`;
+        return { userId, accountId: resolvedAccountId };
+    }
+
+    async function request(method: string, url: string, user: RestoTestUser | null, body?: unknown, headers: Record<string, string> = {}) {
+        return app.request(url, {
+            method,
+            headers: {
+                'content-type': 'application/json',
+                ...(user ? { 'x-test-user': user.userId } : {}),
+                ...headers,
+            },
+            body: body === undefined ? undefined : JSON.stringify(body),
+        });
+    }
+
+    return { client, db, app, createUser, request, close };
+}

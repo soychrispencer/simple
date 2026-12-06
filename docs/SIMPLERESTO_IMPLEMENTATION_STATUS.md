@@ -83,7 +83,7 @@ Leyenda: **Hecho** (código + pruebas + demo) · **En curso** · **Pendiente** �
 | T0 | Shell, marca, auth, `X-Simple-App`, Location inicial | **Hecho** | App `apps/simpleresto` (:3007), verificada en claro/oscuro, escritorio/móvil |
 | T1 | Outbox, idempotencia, Money, errores, eventos versionados | **Hecho** | `modules/platform/domain`, reutilizable por otras verticales |
 | T2 | Location, settings, capabilities, Owner/Staff, aislamiento | **Hecho (1 local)** | Falta: selector multi-local e invitar Staff desde Resto (usa el equipo Core) |
-| T3 | Catálogo | Pendiente | Depende de T1 |
+| T3 | Catalog mínimo | **Hecho** | Categorías, productos, precio y agotado por local; pantalla Menú tras el flag `catalog`. Falta: variantes, modificadores, fotos y reordenar arrastrando |
 | T4 | Ordering | Pendiente | Depende de T3 |
 | T5 | Settlement | Pendiente | Depende de T4 |
 | T6 | POS | Pendiente | Depende de T5 |
@@ -127,3 +127,12 @@ _Se completa al cerrar la fase con los resultados de pruebas y la verificación 
 - Incidente local: el worktree tenía los SQL con CRLF distinto a main y el runner post-journal re-ejecutó 0142–0147 (todas idempotentes, sin cambios de datos; 0148 revertida). Corregido copiando los bytes de main. **Riesgo:** el hash del runner depende de los finales de línea.
 - Modo claro y móvil verificados (2026-12-06); botones principales a ancho completo en móvil. Contratos y eventos en [SIMPLERESTO_DOMAIN.md](./SIMPLERESTO_DOMAIN.md).
 - Siguiente: T3 (Catalog: categorías, productos, variantes y precios en `Money`).
+
+### T3 — Catalog mínimo (2026-12-06)
+
+- API: 11 rutas bajo `/locations/:locationId` (ver [SIMPLERESTO_DOMAIN.md §3](./SIMPLERESTO_DOMAIN.md)), migración `0203_simpleresto_catalog`, 9 tipos de evento v1.
+- Tests: 5 archivos, 44 tests OK (11 nuevos de Catalog contra Postgres). El entorno de pruebas se extrajo a `modules/resto/test-support.ts` y lo usan Tenant y Catalog.
+- Navegador (API :4010 con `RESTO_FLAGS_ENABLED=catalog`, app :3007): carta vacía → crear categoría → crear "Latte" a $3.500 en Cafés → marcar agotado (pasa a "0 a la venta") → editar precio a $3.900 y descripción. Verificado en claro (ancho tablet) y oscuro (1280 px). La DB coincide y los eventos quedaron publicados.
+- Corregido durante la verificación: el modal decía "Producto actualizado" sin cambios; crear categoría con la carta vacía no daba confirmación; Inicio decía "Agrega tus productos" aunque ya existieran.
+- La carta sigue **apagada por defecto** (`RESTO_RELEASED_FLAGS` vacío). Para verla: `RESTO_FLAGS_ENABLED=catalog` en la API, o `settings.flags.catalog = true` en el local.
+- Siguiente: T4 (Ordering: abrir pedido, agregar/quitar ítems con snapshot de precio, cancelar, versión).

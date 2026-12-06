@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useMemo, type ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { IconHome, IconSettings } from '@tabler/icons-react';
+import { IconHome, IconReceipt, IconSettings } from '@tabler/icons-react';
 import { MarketplaceHeader } from '@simple/marketplace-header';
 import { PanelButton, PanelNotice, PanelShell, SkeletonCard } from '@simple/ui/panel';
 import { useResto } from '@/components/resto-context';
@@ -11,13 +11,16 @@ const ROLE_LABEL = { owner: 'Dueño', staff: 'Equipo' } as const;
 const ONBOARDING_PATH = '/panel/empezar';
 
 /**
- * Navegación base de T0. Vender, Pedidos, Cocina y Menú aparecen aquí cuando su
- * flag esté liberado (ADR-021); hoy ninguno lo está, así que no se muestran.
+ * Navegación por flags (ADR-021): cada módulo aparece solo si su flag está
+ * activo en el local. Vender, Pedidos y Cocina se suman en fases siguientes.
  */
-const NAV_ITEMS = [
-    { href: '/panel', label: 'Inicio', icon: IconHome },
-    { href: '/panel/ajustes', label: 'Ajustes', icon: IconSettings },
-];
+function buildNavItems(flags: Record<string, boolean>) {
+    return [
+        { href: '/panel', label: 'Inicio', icon: IconHome },
+        ...(flags.catalog ? [{ href: '/panel/menu', label: 'Menú', icon: IconReceipt }] : []),
+        { href: '/panel/ajustes', label: 'Ajustes', icon: IconSettings },
+    ];
+}
 
 function Header() {
     return (
@@ -38,6 +41,7 @@ export function RestoPanelShell({ children }: { children: ReactNode }) {
     const router = useRouter();
     const { state, activeLocation, reload } = useResto();
 
+    const navItems = useMemo(() => buildNavItems(activeLocation?.flags ?? {}), [activeLocation?.flags]);
     const needsOnboarding = state.status === 'ready' && state.context.locations.length === 0;
     const onOnboarding = pathname.startsWith(ONBOARDING_PATH);
 
@@ -93,7 +97,7 @@ export function RestoPanelShell({ children }: { children: ReactNode }) {
                 <Header />
             </div>
             <PanelShell
-                navItems={NAV_ITEMS}
+                navItems={navItems}
                 user={{ name: context.user.name?.trim() || context.business.name, role: ROLE_LABEL[context.role] }}
                 roleLabel={ROLE_LABEL[context.role]}
                 collapsedStorageKey="simpleresto:panel:collapsed"

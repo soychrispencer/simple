@@ -4,50 +4,24 @@
  * 0202 sobre tablas Core mínimas y lo eliminan al terminar.
  */
 import { randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
-import { drizzle } from 'drizzle-orm/postgres-js';
-import postgres from 'postgres';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import * as schema from '../../../db/schema.js';
 import { publishOutboxBatch, type OutboxHandler } from '../../platform/domain/outbox.js';
-import { createRestoRouter } from '../router.js';
+import { createRestoHarness, type RestoHarness, type RestoTestUser } from '../test-support.js';
 
 const databaseUrl = process.env.SIMPLE_TEST_DATABASE_URL;
-const schemaName = `resto_test_${randomUUID().replace(/-/g, '').slice(0, 12)}`;
 
-type Fixture = { userId: string; accountId: string };
+type Fixture = RestoTestUser;
 
 describe.skipIf(!databaseUrl)('SimpleResto Tenant + Core de dominio (Postgres)', () => {
-    let admin: postgres.Sql;
-    let client: postgres.Sql;
+    let harness: RestoHarness;
+    let client: RestoHarness['client'];
     let db: any;
-    let app: ReturnType<typeof createRestoRouter>;
     let owner: Fixture;
     let staff: Fixture;
     let otherOwner: Fixture;
 
-    async function createUser(accountRole: 'owner' | 'agent', accountId?: string): Promise<Fixture> {
-        const userId = randomUUID();
-        await client`INSERT INTO users (id, email, name) VALUES (${userId}, ${`${userId}@test.local`}, 'Prueba')`;
-        const resolvedAccountId = accountId ?? randomUUID();
-        if (!accountId) {
-            await client`INSERT INTO accounts (id, name, owner_user_id, is_personal) VALUES (${resolvedAccountId}, 'Café Prueba', ${userId}, false)`;
-        }
-        await client`INSERT INTO account_users (account_id, user_id, role, is_default) VALUES (${resolvedAccountId}, ${userId}, ${accountRole}, true)`;
-        return { userId, accountId: resolvedAccountId };
-    }
-
     function request(method: string, url: string, user: Fixture | null, body?: unknown, headers: Record<string, string> = {}) {
-        return app.request(url, {
-            method,
-            headers: {
-                'content-type': 'application/json',
-                ...(user ? { 'x-test-user': user.userId } : {}),
-                ...headers,
-            },
-            body: body === undefined ? undefined : JSON.stringify(body),
-        });
+        return harness.request(method, url, user, body, headers);
     }
 
     const newLocation = {
@@ -59,54 +33,15 @@ describe.skipIf(!databaseUrl)('SimpleResto Tenant + Core de dominio (Postgres)',
     };
 
     beforeAll(async () => {
-        admin = postgres(databaseUrl as string, { max: 1, onnotice: () => {} });
-        await admin.unsafe(`CREATE SCHEMA "${schemaName}"`);
-        client = postgres(databaseUrl as string, {
-            max: 8,
-            onnotice: () => {},
-            connection: { search_path: `"${schemaName}"` },
-        });
-        await client.unsafe(`
-            CREATE TABLE users (id uuid PRIMARY KEY, email varchar(255) NOT NULL, name varchar(255) NOT NULL);
-            CREATE TABLE accounts (
-                id uuid PRIMARY KEY, name varchar(160) NOT NULL, type varchar(30) NOT NULL DEFAULT 'general',
-                owner_user_id uuid NOT NULL REFERENCES users(id), is_personal boolean NOT NULL DEFAULT true,
-                business_legal_name varchar(200), business_tax_id varchar(20), billing_address_id uuid,
-                created_at timestamp NOT NULL DEFAULT now(), updated_at timestamp NOT NULL DEFAULT now()
-            );
-            CREATE TABLE account_users (
-                id uuid PRIMARY KEY DEFAULT gen_random_uuid(), account_id uuid NOT NULL REFERENCES accounts(id),
-                user_id uuid NOT NULL REFERENCES users(id), role varchar(20) NOT NULL DEFAULT 'owner',
-                is_default boolean NOT NULL DEFAULT false, created_at timestamp NOT NULL DEFAULT now(),
-                updated_at timestamp NOT NULL DEFAULT now()
-            );
-        `);
-        const migration = readFileSync(
-            path.resolve(__dirname, '../../../../drizzle/0202_simpleresto_foundation.sql'),
-            'utf8',
-        );
-        for (const statement of migration.split(/-->\s*statement-breakpoint\s*/i).map((s) => s.trim()).filter(Boolean)) {
-            await client.unsafe(statement);
-        }
-        db = drizzle(client, { schema });
-        app = createRestoRouter({
-            db,
-            authUser: async (c: any) => {
-                const id = c.req.header('x-test-user');
-                return id ? ({ id, email: `${id}@test.local`, name: 'Prueba' } as any) : null;
-            },
-        });
-        owner = await createUser('owner');
-        staff = await createUser('agent', owner.accountId);
-        otherOwner = await createUser('owner');
+        harness = await createRestoHarness(databaseUrl as string, ['0202_simpleresto_foundation']);
+        ({ client, db } = harness);
+        owner = await harness.createUser('owner');
+        staff = await harness.createUser('agent', owner.accountId);
+        otherOwner = await harness.createUser('owner');
     }, 30_000);
 
     afterAll(async () => {
-        await client?.end({ timeout: 5 });
-        if (admin) {
-            await admin.unsafe(`DROP SCHEMA IF EXISTS "${schemaName}" CASCADE`);
-            await admin.end({ timeout: 5 });
-        }
+        await harness?.close();
     });
 
     it('exige sesión', async () => {
