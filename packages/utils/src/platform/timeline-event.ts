@@ -17,7 +17,7 @@ export type TimelineActor =
     | 'admin'
     | 'team_member';
 
-export type TimelineVertical = 'agenda' | 'serenatas' | 'autos' | 'propiedades' | 'platform';
+export type TimelineVertical = 'agenda' | 'serenatas' | 'autos' | 'propiedades' | 'resto' | 'platform';
 
 /** Role on a Relationship (UI may still say Paciente / Lead / Contratante). */
 export type RelationshipRole =

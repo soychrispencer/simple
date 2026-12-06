@@ -12,7 +12,7 @@ Código de marca: `@simple/config` (`packages/config`) y `BrandLogo` en `@simple
 | SimpleAgenda | `#B8DB3A` | Calendario con check | `#002E32` |
 | SimpleSerenatas | `#E11D48` | Guitarra acústica | blanco |
 | SimpleTickets | `#0E7490` | Entrada | blanco |
-| SimpleResto | `#F4B400` | Recibo de tres líneas | `#0C0C0E` (negro) |
+| SimpleResto | `#FAB42F` | Recibo de tres líneas | `#0C0C0E` (negro) |
 
 No usar SimpleAdmin / SimplePlataforma en creatividades públicas salvo campaña de ecosistema explícita.
 

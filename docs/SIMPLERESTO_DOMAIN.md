@@ -1,0 +1,184 @@
+# SimpleResto — Modelo de dominio, contratos y eventos
+
+> Estado: T0–T2 (Tenant). Este documento describe **solo lo implementado y probado**.
+> Arquitectura y decisiones: [SIMPLERESTO_ARCHITECTURE.md](./SIMPLERESTO_ARCHITECTURE.md).
+> Avance por fase: [SIMPLERESTO_IMPLEMENTATION_STATUS.md](./SIMPLERESTO_IMPLEMENTATION_STATUS.md).
+
+## 1. Jerarquía y aislamiento
+
+```
+Identity (users) → Membership (account_users) → Business (accounts) → Location (resto_locations)
+```
+
+- **Business** = la `account` de la membresía por defecto del usuario (`account_users.is_default = true`). No se crea una entidad nueva de negocio.
+- **Roles**: se derivan de la membresía Core. `owner`/`admin` → **Owner**; `agent` → **Staff**.
+- **Aislamiento**: toda lectura y command filtra por `businessId` del actor. Un local de otro negocio responde **404** (no 403), para no revelar su existencia.
+
+### Permisos
+
+| Permiso | Owner | Staff |
+|---|:-:|:-:|
+| `location:manage` | ✓ | |
+| `team:manage` | ✓ | |
+| `catalog:write` | ✓ | |
+| `orders:write` | ✓ | ✓ |
+| `orders:cancel` | ✓ | |
+| `payments:capture` | ✓ | ✓ |
+| `discounts:apply` | ✓ | |
+| `shift:manage` | ✓ | ✓ |
+| `sales:read` | ✓ | |
+| `sensitive:read` | ✓ | |
+
+## 2. Infraestructura de dominio (reutilizable por cualquier vertical)
+
+Código: `services/api/src/modules/platform/domain/`.
+
+- **Commands**: mutan estado y escriben sus eventos en `platform_outbox` **en la misma transacción**.
+- **Outbox**: un publicador por polling (`FOR UPDATE SKIP LOCKED`) entrega cada evento a los handlers. Cada handler corre en un savepoint junto con su fila en `platform_processed_events`, así un evento nunca se procesa dos veces por el mismo handler. Si falla: reintento con backoff exponencial `1s·2^(n−1)`, tope 5 min; se registran `attempts` y `last_error`.
+- **Idempotencia**: header `Idempotency-Key` (8–200 caracteres `[A-Za-z0-9_.:-]`). La clave se reserva dentro de la transacción del command en `platform_idempotency_keys` (único por `scope, key`), guardando el hash del cuerpo.
+  - Misma clave + mismo cuerpo → se devuelve la respuesta original con `Idempotent-Replayed: true`.
+  - Misma clave + otro cuerpo → **422** `idempotency_conflict`.
+- **Concurrencia optimista**: los commands sobre un agregado exigen `expectedVersion`. Si no coincide → **409** `version_conflict` con la versión actual en `details`.
+- **Trazabilidad**: `X-Correlation-Id` (UUID; se genera si falta o es inválido y se devuelve siempre). `X-Causation-Id` opcional.
+- **Dinero**: `@simple/utils` → `Money { amountMinor, currency }`, enteros en unidad mínima (CLP 0 decimales; resto 2). Redondeo half-up en porcentajes por puntos base. El navegador nunca calcula totales.
+
+### Errores
+
+Formato: `{ "ok": false, "error": { "code", "message", "details?" } }`. Errores inesperados → 500 sin detalles internos.
+
+| code | HTTP |
+|---|---|
+| `unauthenticated` | 401 |
+| `forbidden` | 403 |
+| `not_found`, `feature_disabled` | 404 |
+| `validation` (`details.fieldErrors`) | 400 |
+| `conflict`, `version_conflict`, `idempotency_in_progress` | 409 |
+| `precondition_failed` | 412 |
+| `idempotency_conflict` | 422 |
+| `internal` | 500 |
+
+## 3. API `/api/resto/v1`
+
+Autenticación: sesión Core (cookie). Respuesta exitosa: `{ "ok": true, "data": … }`.
+
+| Método | Ruta | Permiso | Descripción |
+|---|---|---|---|
+| GET | `/context` | sesión | Usuario, negocio, rol, permisos, locales activos, catálogo de permisos y flags |
+| GET | `/locations` | sesión | Locales activos del negocio |
+| GET | `/locations/:id` | sesión | Un local (404 si es de otro negocio) |
+| POST | `/locations` | `location:manage` | **CreateLocation** → 201 |
+| PATCH | `/locations/:id/settings` | `location:manage` | **UpdateLocationSettings** |
+| POST | `/locations/:id/capabilities` | `location:manage` | **SetLocationCapability** |
+
+### CreateLocation
+
+```json
+{
+  "name": "Café Central",
+  "businessType": "cafe",
+  "countryCode": "CL",
+  "currency": "CLP",
+  "timezone": "America/Santiago",
+  "addressLine": null,
+  "phone": null
+}
+```
+
+- `businessType`: `restaurant | cafe | food_truck | bar | dark_kitchen | bakery | ice_cream | fast_food | other`.
+- `countryCode`: `CL | AR | PE | CO | MX | UY | US`.
+- `currency`: de `MONEY_CURRENCIES`.
+- `timezone`: IANA válida.
+- Nombre duplicado entre los locales activos del negocio (sin distinguir mayúsculas) → 409 `conflict`.
+
+### UpdateLocationSettings
+
+`{ "expectedVersion": 1, ...cambios }`. Campos permitidos: `name`, `businessType`, `timezone`, `addressLine`, `phone`, `pricesIncludeTax`, `taxRateBasisPoints` (0–5000). Debe traer al menos un cambio. La moneda y el país no se pueden cambiar.
+
+### SetLocationCapability
+
+`{ "expectedVersion": 2, "capability": "hasKitchen", "enabled": true }`. Capabilities: `hasTables`, `hasDelivery`, `hasInventory`, `hasKitchen`.
+
+### LocationDto
+
+```ts
+{
+  id, businessId, name, businessType, countryCode, currency, timezone,
+  addressLine, phone, status, version,
+  settings: { capabilities, pricesIncludeTax, taxRateBasisPoints },
+  flags: Record<RestoFlag, boolean>,   // ya resuelto: liberados + entorno + override del local
+  createdAt, updatedAt
+}
+```
+
+## 4. Catálogo de eventos
+
+Envelope común: `id, type, version, occurredAt, vertical, businessId, locationId, aggregateType, aggregateId, actor {type,id}, correlationId, causationId, payload`. Los tipos siguen `dominio.accion`. Un cambio incompatible crea una nueva versión (`v2`); nunca se modifica una existente.
+
+| Tipo | v | Agregado | Payload |
+|---|---|---|---|
+| `location.created` | 1 | location | `name, businessType, countryCode, currency, timezone` |
+| `location.settings_updated` | 1 | location | `changes: { campo: { from, to } }, version` |
+| `location.capability_changed` | 1 | location | `capability, enabled, version` |
+
+### Handlers
+
+| Handler | Acepta | Efecto |
+|---|---|---|
+| `resto.realtime_fanout` | eventos `resto` con `locationId` | Emite metadatos (tipo, agregado, versión; sin payload) a los suscriptores del local en proceso. Base para el tiempo real de cocina y POS. |
+
+## 5. Esquema (migración `0202_simpleresto_foundation`)
+
+- `platform_outbox` — `seq` bigserial PK, `event_id` único, campos del envelope, `published_at`, `attempts`, `last_error`, `next_attempt_at`. Índices: pendientes (parcial), agregado, negocio.
+- `platform_processed_events` — PK (`event_id`, `handler_name`).
+- `platform_idempotency_keys` — único (`scope`, `key`), `request_hash`, respuesta guardada.
+- `resto_locations` — FK `account_id → accounts` (cascade), `settings` jsonb, `status active|archived`, `version`. Índice único (`account_id`, `lower(name)`) para locales activos.
+
+`settings` (validado con Zod y con valores por defecto seguros si viene corrupto):
+
+```json
+{ "capabilities": { "hasTables": false, "hasDelivery": false, "hasInventory": false, "hasKitchen": false },
+  "flags": { "catalog": true },
+  "pricesIncludeTax": true,
+  "taxRateBasisPoints": 1900 }
+```
+
+## 6. Feature flags (ADR-021)
+
+Flags: `catalog, ordering, settlement, pos, today, kitchen, customers, ai, public_menu, inventory`.
+
+Para cada flag manda, en este orden:
+1. el override del local en `settings.flags`;
+2. si no hay override, si está en `RESTO_FLAGS_ENABLED` (entorno);
+3. si tampoco, si está en `RESTO_RELEASED_FLAGS` (código; hoy vacío).
+
+La navegación del panel solo muestra módulos con su flag activo.
+
+## 7. Variables de entorno
+
+| Variable | Dónde | Default | Uso |
+|---|---|---|---|
+| `RESTO_FLAGS_ENABLED` | API | vacío | Flags activos en el entorno, separados por coma (p. ej. `catalog,pos`) |
+| `PLATFORM_OUTBOX_PUBLISHER` | API | activo | `false` desactiva el publicador (p. ej. réplicas que no deben publicar) |
+| `PLATFORM_OUTBOX_INTERVAL_MS` | API | 1000 | Intervalo de polling del outbox |
+| `SIMPLE_TEST_DATABASE_URL` | tests | — | Habilita los tests de integración (crean y borran un esquema temporal `resto_test_*`) |
+| `API_INTERNAL_URL` | app | `http://127.0.0.1:4000` | Destino del rewrite `/api/*` de `apps/simpleresto` |
+| `NEXT_PUBLIC_SITE_URL` | app | `http://localhost:3007` | URL pública de la app |
+
+## 8. Pruebas
+
+```powershell
+$env:SIMPLE_TEST_DATABASE_URL = "<DATABASE_URL local>"; npx vitest run services/api/src/modules/platform services/api/src/modules/resto packages/utils/src/platform
+```
+
+Cubren:
+- **Formato y reglas**: envelope de eventos, backoff, idempotencia (orden de claves estable, formato), mapeo de errores sin filtrar detalles, Money, permisos, flags.
+- **Contra Postgres real**:
+  - 401 sin sesión; rol en `/context`; validación 400; Staff → 403.
+  - Creación con outbox y replay; clave reutilizada con otro cuerpo → 422.
+  - 5 creaciones concurrentes → un solo local; nombre duplicado → 409.
+  - Aislamiento entre negocios → 404; conflicto de versión → 409; orden de eventos.
+  - Reintentos del publicador sin doble procesamiento.
+
+## 9. Riesgo conocido: hash de migraciones y finales de línea
+
+El runner post-journal identifica las migraciones por el sha256 del archivo **tal como está en disco**. Un checkout con otros finales de línea (CRLF/LF) cambia el hash y hace que migraciones ya aplicadas se vuelvan a ejecutar. Por eso toda migración nueva debe ser idempotente (`IF NOT EXISTS`, `ON CONFLICT DO NOTHING`, `WHERE` de guarda). La solución de fondo (normalizar `\r\n` antes del hash con compatibilidad hacia atrás, o fijar `eol=lf` en `.gitattributes` para `drizzle/*.sql`) queda pendiente; afecta a todo el monorepo.

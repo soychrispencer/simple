@@ -10,12 +10,18 @@ export type PlatformCapability =
     | 'booking'
     | 'payments'
     | 'availability'
-    | 'portal';
+    | 'portal'
+    | 'menu'
+    | 'orders'
+    | 'pos'
+    | 'kitchen'
+    | 'tables'
+    | 'delivery';
 
 /** Tipo de publicación (UI: “¿Qué quieres publicar?”). */
 export type PublishType = 'sale' | 'rent' | 'auction' | 'project' | 'service' | 'product';
 
-export type VerticalId = 'autos' | 'propiedades' | 'agenda' | 'serenatas';
+export type VerticalId = 'autos' | 'propiedades' | 'agenda' | 'serenatas' | 'resto';
 
 export type VerticalConfig = {
     id: VerticalId;
@@ -53,6 +59,17 @@ export const VERTICAL_CONFIG_NORTH: Record<'agenda' | 'serenatas', VerticalConfi
         publishTypes: ['service', 'product'],
         capabilities: ['publications', 'calendar', 'payments', 'messages', 'availability', 'portal'],
     },
+};
+
+/**
+ * SimpleResto: catálogo propio (no publica en marketplace). Las capabilities de
+ * salón y delivery existen como anillos y se activan por local, no por defecto.
+ */
+export const VERTICAL_CONFIG_RESTO: VerticalConfig = {
+    id: 'resto',
+    name: 'SimpleResto',
+    publishTypes: ['product'],
+    capabilities: ['menu', 'orders', 'pos', 'kitchen', 'payments', 'tables', 'delivery'],
 };
 
 export function getVerticalConfig(verticalId: 'autos' | 'propiedades'): VerticalConfig {

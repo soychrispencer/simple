@@ -1,5 +1,11 @@
 # SimpleResto — Alineación Documento Maestro vs estado actual
 
+> **⚠️ Aviso (2026-12-05):** los estados "Hecho" de este documento **no corresponden a código
+> existente**. La auditoría no encontró `apps/simpleresto`, `modules/resto` ni tablas `resto_*` en el
+> repositorio ni en su historial. El contenido se conserva como diseño de referencia. El estado real
+> vive en [`SIMPLERESTO_IMPLEMENTATION_STATUS.md`](./SIMPLERESTO_IMPLEMENTATION_STATUS.md).
+
+
 > **Estado:** Fases 0–8 del maestro **hechas** en modelo lean (satélite `resto_*` + seams Core).  
 > **Fecha de corte:** 2026-07-24.  
 > **Decisión:** reconciliación incremental confirmada (sin migrar catálogo a `listings` ni reescribir Order/Settlement).
@@ -19,14 +25,14 @@ Complementa:
 
 | Ítem | Maestro | Actual | Estado |
 |------|---------|--------|--------|
-| App `apps/simpleresto` | Crear boilerplate | Existe (`@simple/resto`) | **Hecho** |
-| Workspace pnpm | Registrar | Cubierto por `apps/simple*` | **Hecho** |
-| Script `dev:resto` | Sí | Root `package.json` + `dev:all` | **Hecho** |
+| App `apps/simpleresto` | Crear boilerplate | Existe (`@simple/resto`) | **No implementado** |
+| Workspace pnpm | Registrar | Cubierto por `apps/simple*` | **No implementado** |
+| Script `dev:resto` | Sí | Root `package.json` + `dev:all` | **No implementado** |
 | Puerto | 3006 sugerido | **3007** (3006 = SimpleTickets) | **OK — no cambiar** |
-| `@simple/ui` / `@simple/auth` | Compartir | Auth `appId="simpleresto"`, panel UI | **Hecho** |
-| README tabla Apps | Visible | Corregido | **Hecho** |
-| Corre en local | `localhost` | `pnpm run dev:resto` → :3007 | **Hecho** |
-| `resto` en `vertical-config.ts` | Fase 1 | `VERTICAL_CONFIG_RESTO` + capabilities | **Hecho** |
+| `@simple/ui` / `@simple/auth` | Compartir | Auth `appId="simpleresto"`, panel UI | **No implementado** |
+| README tabla Apps | Visible | Corregido | **No implementado** |
+| Corre en local | `localhost` | `pnpm run dev:resto` → :3007 | **No implementado** |
+| `resto` en `vertical-config.ts` | Fase 1 | `VERTICAL_CONFIG_RESTO` + capabilities | **No implementado** |
 
 **Veredicto Fase 0:** setup listo. Puerto **3007**.
 
@@ -57,7 +63,7 @@ Leyenda: **reuse** / **keep_satellite** / **migrate** / **missing** / **discard*
 | Delivery aggregators | Hub | `resto_delivery_orders` | **keep_satellite** |
 | Uber Direct | Despacho | `modules/uber-direct` + tablas | **reuse** lean (Fase 6) |
 | Print / fiscal | Satélites | print_jobs, fiscal_documents | **keep_satellite** |
-| Reportes UX | Hoy vs Reportes | Reportes fuera del nav; resumen 7d en Hoy | **Hecho** (Fase 8) |
+| Reportes UX | Hoy vs Reportes | Reportes fuera del nav; resumen 7d en Hoy | **No implementado** (Fase 8) |
 
 ---
 
@@ -65,12 +71,12 @@ Leyenda: **reuse** / **keep_satellite** / **migrate** / **missing** / **discard*
 
 | Fase | Entrega | Estado |
 |------|---------|--------|
-| 0 | Setup app / puerto 3007 | **Hecho** |
-| 1 | `vertical-config` + capabilities `menu\|orders\|tables\|kitchen\|delivery\|pos` | **Hecho** |
-| 2–5 seams | Timeline events resto + `imageUrl` carta (migración 0164) | **Hecho** |
-| 6 | Uber Direct lean (0165, connect/quote/create/webhook sandbox, UI Delivery + Integraciones) | **Hecho** |
-| 7 | Billing/suscripción (`launchVertical="resto"`) | **Hecho** |
-| 8 | UX: Reportes fuera del nav; semana + deep link `/panel/reportes` en Hoy | **Hecho** |
+| 0 | Setup app / puerto 3007 | **No implementado** |
+| 1 | `vertical-config` + capabilities `menu\|orders\|tables\|kitchen\|delivery\|pos` | **No implementado** |
+| 2–5 seams | Timeline events resto + `imageUrl` carta (migración 0164) | **No implementado** |
+| 6 | Uber Direct lean (0165, connect/quote/create/webhook sandbox, UI Delivery + Integraciones) | **No implementado** |
+| 7 | Billing/suscripción (`launchVertical="resto"`) | **No implementado** |
+| 8 | UX: Reportes fuera del nav; semana + deep link `/panel/reportes` en Hoy | **No implementado** |
 
 ### Modelo lean acordado
 

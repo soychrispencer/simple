@@ -1,0 +1,75 @@
+import { z } from 'zod';
+
+/**
+ * ADR-021. Dos capas:
+ *  1. Capabilities del negocio (lo que el local activó): salón, delivery, inventario, cocina.
+ *  2. Flags de plataforma (lo que Simple liberó): permiten mergear código sin exponerlo.
+ * Una superficie aparece solo si su flag está liberado Y la capability lo pide (cuando aplica).
+ */
+export const RESTO_CAPABILITIES = ['hasTables', 'hasDelivery', 'hasInventory', 'hasKitchen'] as const;
+export type RestoCapability = (typeof RESTO_CAPABILITIES)[number];
+
+export const RESTO_FLAGS = [
+    'catalog',
+    'ordering',
+    'settlement',
+    'pos',
+    'today',
+    'kitchen',
+    'customers',
+    'ai',
+    'public_menu',
+    'inventory',
+] as const;
+export type RestoFlag = (typeof RESTO_FLAGS)[number];
+
+/** Flags liberados en todos los entornos. Crece cuando cada fase pasa su demo. */
+export const RESTO_RELEASED_FLAGS: readonly RestoFlag[] = [];
+
+export const restoLocationSettingsSchema = z.object({
+    capabilities: z.object({
+        hasTables: z.boolean().default(false),
+        hasDelivery: z.boolean().default(false),
+        hasInventory: z.boolean().default(false),
+        hasKitchen: z.boolean().default(false),
+    }).default({ hasTables: false, hasDelivery: false, hasInventory: false, hasKitchen: false }),
+    /** Overrides por local (activación gradual). `false` apaga incluso un flag liberado. */
+    flags: z.record(z.string(), z.boolean()).default({}),
+    /** Precios con impuesto incluido (Chile: IVA incluido en el precio al público). */
+    pricesIncludeTax: z.boolean().default(true),
+    taxRateBasisPoints: z.number().int().min(0).max(5000).default(1900),
+});
+
+export type RestoLocationSettings = z.infer<typeof restoLocationSettingsSchema>;
+
+export function parseLocationSettings(raw: unknown): RestoLocationSettings {
+    const parsed = restoLocationSettingsSchema.safeParse(raw ?? {});
+    return parsed.success ? parsed.data : restoLocationSettingsSchema.parse({});
+}
+
+export function readEnvEnabledFlags(raw: string | undefined = process.env.RESTO_FLAGS_ENABLED): Set<RestoFlag> {
+    const enabled = new Set<RestoFlag>();
+    for (const token of (raw ?? '').split(',')) {
+        const flag = token.trim() as RestoFlag;
+        if ((RESTO_FLAGS as readonly string[]).includes(flag)) enabled.add(flag);
+    }
+    return enabled;
+}
+
+export function isRestoFeatureEnabled(
+    settings: RestoLocationSettings,
+    flag: RestoFlag,
+    envFlags: Set<RestoFlag> = readEnvEnabledFlags(),
+): boolean {
+    const override = settings.flags[flag];
+    if (override === false) return false;
+    if (override === true) return true;
+    return RESTO_RELEASED_FLAGS.includes(flag) || envFlags.has(flag);
+}
+
+export function resolveEnabledFlags(
+    settings: RestoLocationSettings,
+    envFlags: Set<RestoFlag> = readEnvEnabledFlags(),
+): Record<RestoFlag, boolean> {
+    return Object.fromEntries(RESTO_FLAGS.map((flag) => [flag, isRestoFeatureEnabled(settings, flag, envFlags)])) as Record<RestoFlag, boolean>;
+}

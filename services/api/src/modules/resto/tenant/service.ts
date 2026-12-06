@@ -1,0 +1,296 @@
+import { and, asc, eq, sql } from 'drizzle-orm';
+import { accountUsers, accounts } from '../../../db/schema.js';
+import { restoLocations } from '../../../db/schema/resto.js';
+import { DomainError } from '../../platform/domain/errors.js';
+import { buildEvent, type CommandContext, type DomainEventEnvelope } from '../../platform/domain/events.js';
+import { writeOutbox } from '../../platform/domain/outbox.js';
+import {
+    parseLocationSettings,
+    resolveEnabledFlags,
+    type RestoFlag,
+    type RestoLocationSettings,
+} from '../shared/flags.js';
+import {
+    permissionsForRole,
+    restoRoleFromAccountRole,
+    roleHasPermission,
+    type RestoPermission,
+    type RestoRole,
+} from '../shared/permissions.js';
+import { locationCapabilityChangedV1, locationCreatedV1, locationSettingsUpdatedV1 } from './events.js';
+import type { CreateLocationInput, SetCapabilityInput, UpdateLocationSettingsInput } from './schemas.js';
+
+export const RESTO_VERTICAL = 'resto';
+
+/** Quién actúa: identidad + Business activo (cuenta predeterminada) + rol Resto. */
+export type RestoActor = {
+    userId: string;
+    businessId: string;
+    businessName: string;
+    isPersonalBusiness: boolean;
+    accountRole: string;
+    role: RestoRole;
+    permissions: readonly RestoPermission[];
+};
+
+/**
+ * Resuelve el Business activo desde la membresía predeterminada del Core. En
+ * commands se llama dentro de la transacción con `lock` para que un cambio de
+ * rol concurrente no se cuele entre la autorización y la escritura.
+ */
+export async function resolveRestoActor(dbOrTx: any, userId: string, options: { lock?: boolean } = {}): Promise<RestoActor> {
+    let query = dbOrTx.select({
+        accountId: accountUsers.accountId,
+        role: accountUsers.role,
+        accountName: accounts.name,
+        isPersonal: accounts.isPersonal,
+    })
+        .from(accountUsers)
+        .innerJoin(accounts, eq(accounts.id, accountUsers.accountId))
+        .where(and(eq(accountUsers.userId, userId), eq(accountUsers.isDefault, true)))
+        .limit(1);
+    if (options.lock) query = query.for('share', { of: accountUsers });
+    const [membership] = await query;
+    if (!membership) {
+        throw new DomainError('forbidden', 'Tu usuario no tiene un espacio de trabajo activo.');
+    }
+    const role = restoRoleFromAccountRole(membership.role);
+    if (!role) throw new DomainError('forbidden', 'Tu rol en este espacio no permite usar SimpleResto.');
+    return {
+        userId,
+        businessId: membership.accountId,
+        businessName: membership.accountName,
+        isPersonalBusiness: Boolean(membership.isPersonal),
+        accountRole: membership.role,
+        role,
+        permissions: permissionsForRole(role),
+    };
+}
+
+export function requirePermission(actor: RestoActor, permission: RestoPermission): void {
+    if (!roleHasPermission(actor.role, permission)) {
+        throw new DomainError('forbidden', 'No tienes permiso para realizar esta acción.', { permission });
+    }
+}
+
+export type RestoLocationRow = typeof restoLocations.$inferSelect;
+
+export type RestoLocationDto = {
+    id: string;
+    businessId: string;
+    name: string;
+    businessType: string;
+    countryCode: string;
+    currency: string;
+    timezone: string;
+    addressLine: string | null;
+    phone: string | null;
+    status: string;
+    version: number;
+    settings: Pick<RestoLocationSettings, 'capabilities' | 'pricesIncludeTax' | 'taxRateBasisPoints'>;
+    flags: Record<RestoFlag, boolean>;
+    createdAt: string;
+    updatedAt: string;
+};
+
+export function toLocationDto(row: RestoLocationRow): RestoLocationDto {
+    const settings = parseLocationSettings(row.settings);
+    return {
+        id: row.id,
+        businessId: row.accountId,
+        name: row.name,
+        businessType: row.businessType,
+        countryCode: row.countryCode,
+        currency: row.currency,
+        timezone: row.timezone,
+        addressLine: row.addressLine,
+        phone: row.phone,
+        status: row.status,
+        version: row.version,
+        settings: {
+            capabilities: settings.capabilities,
+            pricesIncludeTax: settings.pricesIncludeTax,
+            taxRateBasisPoints: settings.taxRateBasisPoints,
+        },
+        flags: resolveEnabledFlags(settings),
+        createdAt: row.createdAt.toISOString(),
+        updatedAt: row.updatedAt.toISOString(),
+    };
+}
+
+export async function listLocations(db: any, actor: RestoActor): Promise<RestoLocationRow[]> {
+    return db.select().from(restoLocations)
+        .where(and(eq(restoLocations.accountId, actor.businessId), eq(restoLocations.status, 'active')))
+        .orderBy(asc(restoLocations.createdAt));
+}
+
+/**
+ * Aislamiento multi-tenant: un local de otro Business responde `not_found`
+ * (no `forbidden`), para no confirmar que el id existe.
+ */
+export async function loadLocationForActor(
+    dbOrTx: any,
+    actor: RestoActor,
+    locationId: string,
+    options: { forUpdate?: boolean } = {},
+): Promise<RestoLocationRow> {
+    let query = dbOrTx.select().from(restoLocations)
+        .where(and(eq(restoLocations.id, locationId), eq(restoLocations.accountId, actor.businessId)))
+        .limit(1);
+    if (options.forUpdate) query = query.for('update');
+    const [row] = await query;
+    if (!row || row.status !== 'active') throw new DomainError('not_found', 'No encontramos ese local.');
+    return row;
+}
+
+function assertVersion(row: RestoLocationRow, expectedVersion: number): void {
+    if (row.version !== expectedVersion) {
+        throw new DomainError('version_conflict', 'El local cambió mientras editabas. Revisa los datos actualizados.', {
+            location: toLocationDto(row),
+        });
+    }
+}
+
+type CommandOutput<T> = { value: T; events: DomainEventEnvelope[] };
+
+export async function createLocationCommand(
+    tx: any,
+    actor: RestoActor,
+    context: CommandContext,
+    input: CreateLocationInput,
+): Promise<CommandOutput<RestoLocationDto>> {
+    requirePermission(actor, 'location:manage');
+
+    const [duplicate] = await tx.select({ id: restoLocations.id }).from(restoLocations)
+        .where(and(
+            eq(restoLocations.accountId, actor.businessId),
+            eq(restoLocations.status, 'active'),
+            sql`lower(${restoLocations.name}) = lower(${input.name})`,
+        ))
+        .limit(1);
+    if (duplicate) throw new DomainError('conflict', 'Ya tienes un local con ese nombre.');
+
+    const settings = parseLocationSettings({});
+    const [row] = await tx.insert(restoLocations).values({
+        accountId: actor.businessId,
+        name: input.name,
+        businessType: input.businessType,
+        countryCode: input.countryCode,
+        currency: input.currency,
+        timezone: input.timezone,
+        addressLine: input.addressLine || null,
+        phone: input.phone || null,
+        settings,
+        createdByUserId: actor.userId,
+    }).returning();
+
+    const event = buildEvent(locationCreatedV1, { ...context, locationId: row.id }, {
+        aggregateId: row.id,
+        payload: {
+            name: row.name,
+            businessType: row.businessType,
+            countryCode: row.countryCode,
+            currency: row.currency,
+            timezone: row.timezone,
+        },
+    });
+    await writeOutbox(tx, [event]);
+    return { value: toLocationDto(row), events: [event] };
+}
+
+export async function updateLocationSettingsCommand(
+    tx: any,
+    actor: RestoActor,
+    context: CommandContext,
+    locationId: string,
+    input: UpdateLocationSettingsInput,
+): Promise<CommandOutput<RestoLocationDto>> {
+    requirePermission(actor, 'location:manage');
+    const row = await loadLocationForActor(tx, actor, locationId, { forUpdate: true });
+    assertVersion(row, input.expectedVersion);
+
+    const settings = parseLocationSettings(row.settings);
+    const changes: Record<string, { from: unknown; to: unknown }> = {};
+    const columnPatch: Partial<RestoLocationRow> = {};
+    const track = <K extends keyof RestoLocationRow>(column: K, next: RestoLocationRow[K] | undefined) => {
+        if (next === undefined || row[column] === next) return;
+        changes[column as string] = { from: row[column], to: next };
+        columnPatch[column] = next;
+    };
+    track('name', input.name);
+    track('businessType', input.businessType);
+    track('timezone', input.timezone);
+    track('addressLine', input.addressLine === undefined ? undefined : input.addressLine || null);
+    track('phone', input.phone === undefined ? undefined : input.phone || null);
+
+    const nextSettings = { ...settings };
+    if (input.pricesIncludeTax !== undefined && input.pricesIncludeTax !== settings.pricesIncludeTax) {
+        changes.pricesIncludeTax = { from: settings.pricesIncludeTax, to: input.pricesIncludeTax };
+        nextSettings.pricesIncludeTax = input.pricesIncludeTax;
+    }
+    if (input.taxRateBasisPoints !== undefined && input.taxRateBasisPoints !== settings.taxRateBasisPoints) {
+        changes.taxRateBasisPoints = { from: settings.taxRateBasisPoints, to: input.taxRateBasisPoints };
+        nextSettings.taxRateBasisPoints = input.taxRateBasisPoints;
+    }
+
+    if (Object.keys(changes).length === 0) return { value: toLocationDto(row), events: [] };
+
+    if (columnPatch.name) {
+        const [duplicate] = await tx.select({ id: restoLocations.id }).from(restoLocations)
+            .where(and(
+                eq(restoLocations.accountId, actor.businessId),
+                eq(restoLocations.status, 'active'),
+                sql`lower(${restoLocations.name}) = lower(${columnPatch.name})`,
+                sql`${restoLocations.id} <> ${row.id}`,
+            ))
+            .limit(1);
+        if (duplicate) throw new DomainError('conflict', 'Ya tienes un local con ese nombre.');
+    }
+
+    const nextVersion = row.version + 1;
+    const [updated] = await tx.update(restoLocations)
+        .set({ ...columnPatch, settings: nextSettings, version: nextVersion, updatedAt: new Date() })
+        .where(and(eq(restoLocations.id, row.id), eq(restoLocations.version, row.version)))
+        .returning();
+    if (!updated) throw new DomainError('version_conflict', 'El local cambió mientras editabas.');
+
+    const event = buildEvent(locationSettingsUpdatedV1, { ...context, locationId: row.id }, {
+        aggregateId: row.id,
+        payload: { changes, version: nextVersion },
+    });
+    await writeOutbox(tx, [event]);
+    return { value: toLocationDto(updated), events: [event] };
+}
+
+export async function setLocationCapabilityCommand(
+    tx: any,
+    actor: RestoActor,
+    context: CommandContext,
+    locationId: string,
+    input: SetCapabilityInput,
+): Promise<CommandOutput<RestoLocationDto>> {
+    requirePermission(actor, 'location:manage');
+    const row = await loadLocationForActor(tx, actor, locationId, { forUpdate: true });
+    assertVersion(row, input.expectedVersion);
+
+    const settings = parseLocationSettings(row.settings);
+    if (settings.capabilities[input.capability] === input.enabled) return { value: toLocationDto(row), events: [] };
+
+    const nextSettings: RestoLocationSettings = {
+        ...settings,
+        capabilities: { ...settings.capabilities, [input.capability]: input.enabled },
+    };
+    const nextVersion = row.version + 1;
+    const [updated] = await tx.update(restoLocations)
+        .set({ settings: nextSettings, version: nextVersion, updatedAt: new Date() })
+        .where(and(eq(restoLocations.id, row.id), eq(restoLocations.version, row.version)))
+        .returning();
+    if (!updated) throw new DomainError('version_conflict', 'El local cambió mientras editabas.');
+
+    const event = buildEvent(locationCapabilityChangedV1, { ...context, locationId: row.id }, {
+        aggregateId: row.id,
+        payload: { capability: input.capability, enabled: input.enabled, version: nextVersion },
+    });
+    await writeOutbox(tx, [event]);
+    return { value: toLocationDto(updated), events: [event] };
+}

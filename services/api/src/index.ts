@@ -249,6 +249,7 @@ import { makeInstagramStatePayload, parseInstagramStatePayload } from './modules
 import { createSubscriptionAccess } from './modules/subscriptions/access.js';
 import { createAdminRouter, listAdminUsersSnapshot, listAdminListingsSnapshot } from './modules/admin/index.js';
 import { createAdminFansRouter, createFansRouter } from './modules/fans/index.js';
+import { createRestoRouter, kickPlatformOutbox } from './modules/resto/index.js';
 import { createPermanentlyDeleteUser } from './modules/admin/permanently-delete-user.js';
 import {
     adCampaignToResponse,
@@ -3313,6 +3314,11 @@ app.route('/api/fans', createFansRouter({
     authUser,
     requireVerifiedSession,
     setSession,
+}));
+app.route('/api/resto/v1', createRestoRouter({
+    db,
+    authUser,
+    onEventsCommitted: kickPlatformOutbox,
 }));
 app.route('/api/admin/fans', createAdminFansRouter({
     db,

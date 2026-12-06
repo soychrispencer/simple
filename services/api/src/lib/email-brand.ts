@@ -109,6 +109,18 @@ export function getEmailBrandProfile(origin: string): EmailBrandProfile {
                 supportEmail: 'hola@simpleplataforma.app',
             });
         }
+        if (host.includes('simpleresto') || port === '3007') {
+            // Ámbar oscuro para botones con texto blanco (5.9:1); #FAB42F queda para la marca.
+            return enrichBrand('simpleresto', base, {
+                accent: '#8A5A00',
+                accentSoft: '#fff8e6',
+                surface: '#1c1404',
+                onSurface: 'rgba(255,255,255,0.9)',
+                tagline: 'El sistema operativo de tu negocio gastronómico',
+                supportLabel: 'equipo SimpleResto',
+                supportEmail: 'hola@simpleplataforma.app',
+            });
+        }
         if (host.includes('admin.simpleplataforma.app') || port === '3000') {
             return enrichBrand('simpleplataforma', base, {
                 surface: '#0f172a',
@@ -149,7 +161,7 @@ export function getAgendaEmailBrand(origin = 'https://simpleagenda.app'): EmailB
     });
 }
 
-export type EmailBrandVertical = 'agenda' | 'autos' | 'propiedades' | 'serenatas' | 'fans' | 'platform';
+export type EmailBrandVertical = 'agenda' | 'autos' | 'propiedades' | 'serenatas' | 'fans' | 'resto' | 'platform';
 
 export function getEmailBrandProfileForVertical(vertical: EmailBrandVertical | null | undefined): EmailBrandProfile {
     if (vertical === 'agenda') return getAgendaEmailBrand('https://simpleagenda.app');
@@ -157,5 +169,6 @@ export function getEmailBrandProfileForVertical(vertical: EmailBrandVertical | n
     if (vertical === 'propiedades') return getEmailBrandProfile('https://simplepropiedades.app');
     if (vertical === 'serenatas') return getEmailBrandProfile('https://simpleserenatas.app');
     if (vertical === 'fans') return getEmailBrandProfile('https://simplefans.app');
+    if (vertical === 'resto') return getEmailBrandProfile('https://simpleresto.app');
     return getEmailBrandProfile('https://simpleplataforma.app');
 }

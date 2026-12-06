@@ -1,0 +1,59 @@
+@import "tailwindcss";
+
+/*
+ * SimpleResto — acento ámbar #FAB42F (ver docs/SIMPLERESTO_IMPLEMENTATION_STATUS.md §Identidad).
+ * El amarillo es relleno de acento, nunca color de texto sobre fondo claro:
+ *   --accent           relleno (botones, indicadores)              #FAB42F
+ *   --accent-contrast  tinta sobre el relleno (10.1:1)             #1C1404
+ *   --accent-ink       texto/iconos de marca sobre --bg (5.9:1)    #8A5A00
+ * En oscuro el propio #FAB42F funciona como tinta (10.8:1 sobre #0C0C0E).
+ * Nunca texto blanco sobre amarillo.
+ */
+
+@source "../../../../packages/ui/src";
+@source "../../../../packages/auth/src";
+@source "../../../../packages/marketplace-header/src";
+@import "../../../../packages/ui/src/theme-base.css";
+
+:root {
+    --accent: #FAB42F;
+    --accent-hover: #E9A21E;
+    --accent-active: #D89112;
+    --accent-contrast: #1C1404;
+    --accent-ink: #8A5A00;
+    --accent-subtle: rgba(250, 180, 47, 0.16);
+    --accent-soft: rgba(250, 180, 47, 0.12);
+    --accent-border: rgba(196, 132, 12, 0.36);
+    --focus-ring: #8A5A00;
+
+    --button-primary-bg: var(--accent);
+    --button-primary-color: var(--accent-contrast);
+    --button-primary-border: var(--accent);
+    --button-primary-shadow: 0 8px 20px rgba(250, 180, 47, 0.18);
+    --button-primary-hover-bg: var(--accent-hover);
+    --button-primary-hover-color: var(--accent-contrast);
+    --button-primary-hover-border: var(--accent-hover);
+    --button-primary-hover-shadow: 0 10px 24px rgba(250, 180, 47, 0.24);
+    --field-focus-ring: rgba(250, 180, 47, 0.28);
+}
+
+.dark,
+[data-theme="dark"] {
+    --accent: #FAB42F;
+    --accent-hover: #FCC65A;
+    --accent-active: #FDD47E;
+    --accent-contrast: #1C1404;
+    --accent-ink: #FAB42F;
+    --accent-subtle: rgba(250, 180, 47, 0.18);
+    --accent-soft: rgba(250, 180, 47, 0.10);
+    --accent-border: rgba(250, 180, 47, 0.32);
+    --focus-ring: #FAB42F;
+
+    --button-primary-bg: var(--accent);
+    --button-primary-color: var(--accent-contrast);
+    --button-primary-border: var(--accent);
+    --button-primary-hover-bg: var(--accent-hover);
+    --button-primary-hover-color: var(--accent-contrast);
+    --button-primary-hover-border: var(--accent-hover);
+    --field-focus-ring: rgba(250, 180, 47, 0.30);
+}

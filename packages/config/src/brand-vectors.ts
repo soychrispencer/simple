@@ -76,7 +76,7 @@ export const SIMPLE_BRAND_ARTWORK = {
   "simpleresto": {
     "id": "simpleresto",
     "name": "Resto",
-    "color": "#F4B400",
+    "color": "#FAB42F",
     "glyph": "#111111",
     "optical": [
       -1.5,
