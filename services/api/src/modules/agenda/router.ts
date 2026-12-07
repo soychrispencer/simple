@@ -1824,10 +1824,14 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         const user = await authUser(c);
         if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
         const profile = await ensureAgendaProfile(user);
-        if (isFreePlan(profile)) {
-            return c.json({ ok: false, error: 'La página personalizada con IA está disponible desde Pro.' }, 403);
-        }
         const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
+        // Gratis: el asistente «Haz mi página» se puede usar una vez; rehacer es Pro.
+        const freeFirstUse = isFreePlan(profile)
+            && body.target === 'all'
+            && !normalizeLandingConfig(profile.operatorSiteLandingConfig).aiWizardUsedAt;
+        if (isFreePlan(profile) && !freeFirstUse) {
+            return c.json({ ok: false, error: 'Rehacer tu página con IA está disponible desde Pro.' }, 403);
+        }
         const briefResult = landingBriefSchema.safeParse(body.brief);
         const appearanceResult = landingAppearanceSchema.optional().safeParse(body.appearance);
         const context = landingMutationContextSchema.safeParse(body);
@@ -1870,9 +1874,17 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
 
         const nextConfig = await withCurrentAgendaProfileWrite(user.id, profile, async (tx, current) => {
             const config = normalizeLandingConfig(current.operatorSiteLandingConfig);
-            if (isFreePlan(current) || !matchesLandingRevision(config, context.data.revision)) return null;
-            const value: OperatorSiteLandingConfig = {
+            if (!matchesLandingRevision(config, context.data.revision)) return null;
+            if (isFreePlan(current) && config.aiWizardUsedAt) return null;
+            const usedAt = config.aiWizardUsedAt ?? new Date().toISOString();
+            // En Gratis solo se marca el uso: los textos vuelven al editor y se guardan en tu perfil.
+            const value: OperatorSiteLandingConfig = isFreePlan(current) ? {
                 ...config,
+                aiWizardUsedAt: usedAt,
+                draftRevision: randomUUID(),
+            } : {
+                ...config,
+                aiWizardUsedAt: target.data === 'all' ? usedAt : config.aiWizardUsedAt,
                 brief: briefResult.data as OperatorSiteLandingBrief,
                 draft: mergeGeneratedLandingContent(currentCopy.data ?? config.draft ?? config.published ?? undefined, generation.content, target.data),
                 draftAppearance: appearanceResult.data ?? config.draftAppearance,
@@ -1889,7 +1901,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             return updated ? value : null;
         });
         if (!nextConfig) return c.json({ ok: false, error: PAGE_DRAFT_CONFLICT }, 409);
-        return c.json({ ok: true, config: nextConfig });
+        return c.json({ ok: true, config: nextConfig, generated: generation.content });
     });
 
     /** Normaliza el borrador del perfil; en Gratis las fotos de la galería no cambian. */

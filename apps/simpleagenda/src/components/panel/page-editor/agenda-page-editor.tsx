@@ -6,6 +6,7 @@ import { IconCheck, IconEye, IconLoader2, IconPencil } from '@tabler/icons-react
 import { PanelButton, PanelCard, PanelNotice } from '@simple/ui/panel';
 import {
     emptyOperatorSiteLandingConfig,
+    resolveAppMediaUrl,
     normalizeOperatorSiteColorMode,
     normalizeOperatorSiteLayout,
     type OperatorSiteLandingAppearance,
@@ -15,6 +16,7 @@ import {
     type OperatorSiteLandingGenerationTarget,
 } from '@simple/utils';
 import {
+    createAgendaService,
     discardAgendaPageDraft,
     fetchAgendaAvailability,
     fetchAgendaLocations,
@@ -24,12 +26,15 @@ import {
     generateAgendaLandingPage,
     hasAgendaFullAccess,
     publishAgendaLandingDraft,
+    replaceAgendaAvailability,
     saveAgendaPageDraft,
     saveAgendaProfile,
     toggleNpsReviewVisibility,
     type AgendaProfile,
+    type AvailabilityRule,
     type NpsResponseRow,
 } from '@/lib/agenda-api';
+import { pageContentExamplesFor, type PageSuggestedService } from '@/lib/page-content-examples';
 import {
     currentProfileDraft,
     EMPTY_PAGE_CONTENT,
@@ -51,6 +56,7 @@ import { AgendaPageContentTab, blockForPreviewSection, type AgendaPageAi, type A
 import { AgendaPageDesignTab } from './agenda-page-design-tab';
 import { AgendaPagePreviewFrame } from './agenda-page-preview-frame';
 import { AgendaPageShareTab } from './agenda-page-share-tab';
+import { AgendaPageWizard, WIZARD_LAYOUT_LABELS, type AgendaPageWizardResult } from './agenda-page-wizard';
 import { ProLockedBlock } from './page-editor-ui';
 
 export type AgendaPageTab = 'contenido' | 'diseno' | 'compartir';
@@ -140,13 +146,16 @@ export function AgendaPageEditorPage({ initialTab }: { initialTab: AgendaPageTab
     return <AgendaPageEditor key={profile.id} initialProfile={profile} setup={setup} initialTab={initialTab} description={description} />;
 }
 
-function AgendaPageEditor({ initialProfile, setup, initialTab, description }: {
+function AgendaPageEditor({ initialProfile, setup: initialSetup, initialTab, description }: {
     initialProfile: AgendaProfile;
     setup: SetupData;
     initialTab: AgendaPageTab;
     description: string;
 }) {
     const vocab = useAgendaVocab();
+    // El asistente puede crear el primer servicio y el horario: se reflejan al tiro.
+    const [setup, setSetup] = useState(initialSetup);
+    const [wizardOpen, setWizardOpen] = useState(false);
     const [tab, setTab] = useState<AgendaPageTab>(initialTab);
     const [mobilePane, setMobilePane] = useState<'edit' | 'preview'>('edit');
     const [profile, setProfile] = useState(initialProfile);
@@ -279,6 +288,7 @@ function AgendaPageEditor({ initialProfile, setup, initialTab, description }: {
     }, []);
 
     const dirty = version !== savedVersionRef.current;
+    const hasSomeCopy = Boolean(content.heroHeadline || content.heroSubheadline || content.highlights.length || draft.bio?.trim());
     const hasUnpublished = dirty
         || Boolean(config.draftProfile)
         || (isPro && (Boolean(config.draftAppearance) || !sameJson(config.draft, config.published)));
@@ -418,6 +428,94 @@ function AgendaPageEditor({ initialProfile, setup, initialTab, description }: {
         touch();
     }
 
+    /** Asistente «Haz mi página»: la IA escribe y, en Pro, también elige estilo, color y orden. */
+    async function runWizard(nextBrief: OperatorSiteLandingBrief, applyDesign: boolean): Promise<{ error: string } | { result: AgendaPageWizardResult }> {
+        setBrief(nextBrief);
+        stateRef.current = { ...stateRef.current, brief: nextBrief };
+        touch();
+        const saved = await flush();
+        if (!saved) return { error: 'Primero guardamos tus cambios y no se pudo. Inténtalo de nuevo.' };
+        const current = stateRef.current;
+        const result = await generateAgendaLandingPage(
+            nextBrief,
+            { ...current.appearance, avatarUrl: current.draft.avatarUrl },
+            { profileId: profile.id, revision: configRef.current.draftRevision ?? null },
+            current.content,
+            'all',
+        );
+        if (!result.ok || !result.generated) {
+            // Errores técnicos (HTTP 500, tiempo agotado) no le dicen nada al profesional.
+            const technical = !result.error || /^HTTP \d+/.test(result.error);
+            return { error: technical ? 'No pudimos armar tu página ahora. Inténtalo de nuevo en un momento.' : result.error! };
+        }
+        if (result.config) {
+            configRef.current = result.config;
+            setConfig(result.config);
+        }
+        const generated = result.generated;
+        const preset = pageContentExamplesFor(vocab.subtype).wizard;
+        const faqs = generated.faqs ?? [];
+        if (isPro) {
+            setContent((prev) => ({
+                ...prev,
+                heroHeadline: generated.heroHeadline,
+                heroSubheadline: generated.heroSubheadline,
+                aboutTitle: generated.aboutTitle,
+                aboutText: '',
+                highlightsTitle: generated.highlightsTitle,
+                highlights: generated.highlights,
+                seoTitle: generated.seoTitle,
+                seoDescription: generated.seoDescription,
+                faqs: faqs.length ? faqs : prev.faqs,
+                ...(applyDesign ? {
+                    sectionOrder: preset.sectionOrder,
+                    sections: { ...prev.sections, about: true, highlights: true, faq: true },
+                } : {}),
+            }));
+            if (applyDesign) {
+                setAppearance((prev) => ({ ...prev, layout: preset.layout, accentColor: preset.accentColor }));
+            }
+        }
+        // La presentación vive en tu «Sobre mí» (también en Gratis).
+        if (generated.aboutText.trim()) setDraft((prev) => ({ ...prev, bio: generated.aboutText }));
+        setScrollTo('inicio');
+        touch();
+        return {
+            result: {
+                about: Boolean(generated.aboutText.trim()),
+                hero: isPro,
+                highlights: isPro ? generated.highlights.length : 0,
+                faqs: isPro ? faqs.length : 0,
+                design: isPro && applyDesign ? `«${WIZARD_LAYOUT_LABELS[preset.layout] ?? preset.layout}»` : null,
+                order: isPro && applyDesign,
+            },
+        };
+    }
+
+    async function createWizardService(service: PageSuggestedService): Promise<string | null> {
+        const servesPresential = Boolean(profile.servesPresential);
+        const result = await createAgendaService({
+            name: service.name,
+            durationMinutes: service.durationMinutes,
+            price: service.price > 0 ? String(service.price) : null,
+            isOnline: Boolean(profile.servesOnline) || !servesPresential,
+            isPresential: servesPresential,
+            kind: 'appointment',
+        });
+        if (!result.ok || !result.service) return result.error ?? 'No pudimos crear tu servicio.';
+        const created = result.service;
+        setSetup((prev) => ({ ...prev, services: [...prev.services, created] }));
+        return null;
+    }
+
+    async function saveWizardSchedule(rules: Array<Partial<AvailabilityRule>>): Promise<string | null> {
+        const result = await replaceAgendaAvailability(rules);
+        if (!result.ok) return result.error ?? 'No pudimos guardar tu horario.';
+        const saved = result.rules ?? [];
+        setSetup((prev) => ({ ...prev, availability: { ...prev.availability, rules: saved } }));
+        return null;
+    }
+
     async function toggleReview(id: string, isPublic: boolean) {
         setReviewBusy(id);
         const result = await toggleNpsReviewVisibility(id, isPublic);
@@ -524,6 +622,7 @@ function AgendaPageEditor({ initialProfile, setup, initialTab, description }: {
         locations: setup.locations.filter((location) => location.isActive).length,
         hasSchedule: checks.hasAvailability,
     };
+    const wizardActive = wizardOpen && tab === 'contenido';
     const busy = operation === 'publish' || operation === 'discard';
 
     // Barra de publicación: fija mientras haya algo por publicar.
@@ -604,7 +703,34 @@ function AgendaPageEditor({ initialProfile, setup, initialTab, description }: {
 
             <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_420px] xl:items-start">
                 <div className={`min-w-0 space-y-5 ${mobilePane === 'preview' ? 'hidden xl:block' : ''}`}>
-                    {tab === 'contenido' ? (
+                    {tab === 'contenido' && wizardOpen ? (
+                        <AgendaPageWizard
+                            isPro={isPro}
+                            replacing={hasSomeCopy}
+                            preset={pageContentExamplesFor(vocab.subtype).wizard}
+                            brief={brief}
+                            needs={{
+                                name: !draft.displayName.trim(),
+                                photo: !draft.avatarUrl,
+                                service: !checks.hasServices,
+                                schedule: !checks.hasAvailability,
+                                contact: !(draft.publicPhone || draft.publicWhatsapp || draft.publicEmail),
+                            }}
+                            draft={draft}
+                            onDraftChange={changeDraft}
+                            avatarSrc={resolveAppMediaUrl(draft.avatarUrl)}
+                            blockedReason={profile.profession?.trim() ? null : 'Elige tu rubro en Configuración › General para que la IA sepa qué escribir.'}
+                            onCreateService={createWizardService}
+                            onSaveSchedule={saveWizardSchedule}
+                            onGenerate={runWizard}
+                            onPublish={() => { setWizardOpen(false); void publish(); }}
+                            canPublish={canPublish}
+                            isPublished={Boolean(profile.isPublished)}
+                            publishing={operation === 'publish'}
+                            onShowPreview={() => setMobilePane('preview')}
+                            onClose={() => { setWizardOpen(false); setMobilePane('edit'); }}
+                        />
+                    ) : tab === 'contenido' ? (
                         <AgendaPageContentTab
                             profile={profile}
                             isPro={isPro}
@@ -625,6 +751,12 @@ function AgendaPageEditor({ initialProfile, setup, initialTab, description }: {
                             services={setup.services.filter((service) => service.isActive).map((service) => ({ id: service.id, name: service.name }))}
                             openBlock={openBlock}
                             onOpenBlock={setOpenBlock}
+                            wizard={{
+                                // En Gratis el asistente se usa una vez; rehacer es Pro.
+                                available: isPro || !config.aiWizardUsedAt,
+                                blockedReason: profile.profession?.trim() ? null : 'Elige tu rubro en Configuración › General para usar la IA.',
+                                open: () => { setWizardOpen(true); window.scrollTo({ top: 0, behavior: 'smooth' }); },
+                            }}
                             disabled={busy}
                         />
                     ) : tab === 'diseno' ? (
@@ -648,7 +780,8 @@ function AgendaPageEditor({ initialProfile, setup, initialTab, description }: {
                             disabled={busy}
                         />
                     )}
-                    {publishBar}
+                    {/* Con el asistente abierto, publica desde su último paso (y la barra no tapa sus botones). */}
+                    {wizardActive ? null : publishBar}
                 </div>
 
                 <div className={`xl:sticky xl:top-24 ${mobilePane === 'edit' ? 'hidden xl:block' : ''}`}>
@@ -658,7 +791,7 @@ function AgendaPageEditor({ initialProfile, setup, initialTab, description }: {
                         onOpenFull={() => void openFullPreview()}
                         openingFull={operation === 'preview'}
                     />
-                    {mobilePane === 'preview' ? <div className="mt-4 xl:hidden">{publishBar}</div> : null}
+                    {mobilePane === 'preview' && !wizardActive ? <div className="mt-4 xl:hidden">{publishBar}</div> : null}
                 </div>
             </div>
         </AgendaMiNegocioShell>

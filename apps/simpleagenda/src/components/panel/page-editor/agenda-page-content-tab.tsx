@@ -33,7 +33,6 @@ import {
     type OperatorSiteLandingContent,
     type OperatorSiteLandingGenerationTarget,
     type OperatorSiteLandingSection,
-    type OperatorSiteLandingTone,
 } from '@simple/utils';
 import { AgendaCredentialsCard, AgendaGalleryCard } from '@/components/panel/agenda-site-extras-editor';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
@@ -45,19 +44,10 @@ import {
     actionClassName,
     AiButton,
     EditorSection,
-    fieldClassName,
     ProBadge,
     TextField,
     type EditorSectionStatus,
 } from './page-editor-ui';
-
-const TONES: Array<{ value: OperatorSiteLandingTone; label: string }> = [
-    { value: 'profesional', label: 'Profesional' },
-    { value: 'cercano', label: 'Cercano' },
-    { value: 'sereno', label: 'Sereno' },
-    { value: 'premium', label: 'Premium' },
-    { value: 'dinamico', label: 'Dinámico' },
-];
 
 /** Bloques del editor: los dos fijos de arriba y los ordenables de la página. */
 export type AgendaPageBlock = 'portada' | 'servicios' | OperatorSiteLandingSection;
@@ -143,14 +133,16 @@ export type AgendaPageContentTabProps = {
     /** Bloque abierto (uno a la vez). Lo controla el editor para abrirlo desde la vista previa. */
     openBlock: AgendaPageBlock | null;
     onOpenBlock: (block: AgendaPageBlock | null) => void;
+    /** Asistente «Haz mi página»: en Gratis está disponible una vez. */
+    wizard: { available: boolean; blockedReason: string | null; open: () => void };
     disabled?: boolean;
 };
 
 export function AgendaPageContentTab(props: AgendaPageContentTabProps) {
     const {
         profile, isPro, draft, onDraftChange, content, onContentChange, appearance, onAppearanceChange,
-        brief, onBriefChange, ai, npsRows, reviewBusy, onToggleReview, onFocusSection, place, services,
-        openBlock, onOpenBlock, disabled,
+        ai, npsRows, reviewBusy, onToggleReview, onFocusSection, place, services,
+        openBlock, onOpenBlock, wizard, disabled,
     } = props;
     const vocab = useAgendaVocab();
     const avatarRef = useRef<AvatarUploadHandle>(null);
@@ -158,7 +150,6 @@ export function AgendaPageContentTab(props: AgendaPageContentTabProps) {
     const [uploading, setUploading] = useState(false);
     const [uploadError, setUploadError] = useState('');
     const [socialLinks, setSocialLinks] = useState<SocialLink[]>(() => loadSocialLinksFromProfile(draft as unknown as Record<string, unknown>));
-    const [confirmAll, setConfirmAll] = useState(false);
 
     const avatarSrc = resolveAppMediaUrl(draft.avatarUrl);
     const coverSrc = resolveAppMediaUrl(appearance.coverUrl);
@@ -517,6 +508,42 @@ export function AgendaPageContentTab(props: AgendaPageContentTabProps) {
     return (
         <div className="space-y-5">
             {/* Avance: qué falta para una buena página */}
+            {/* IA: el asistente «Haz mi página» arma todo; cada bloque tiene además su «Escribir con IA». */}
+            {!hasSomeCopy && wizard.available ? (
+                <div className="rounded-2xl border border-(--accent-border) bg-(--accent-subtle)/50 p-5">
+                    <p className="flex items-center gap-2 text-base font-semibold text-fg">
+                        <IconSparkles size={18} className="text-accent-ink" aria-hidden /> Haz tu página en 1 minuto
+                    </p>
+                    <p className="mt-1 text-sm text-fg-secondary">
+                        Responde 3 preguntas rápidas (o sáltalas) y la IA arma tu página según tu rubro: {isPro ? 'textos, puntos destacados, preguntas frecuentes, estilo y color' : 'tu presentación y lo esencial para recibir reservas'}. Tú la revisas antes de publicar.
+                    </p>
+                    <button
+                        type="button"
+                        className="mt-4 inline-flex h-11 items-center justify-center gap-2 rounded-button px-5 text-sm font-semibold transition disabled:opacity-50 agenda-panel-btn-accent"
+                        disabled={Boolean(wizard.blockedReason) || disabled}
+                        onClick={wizard.open}
+                    >
+                        <IconSparkles size={16} aria-hidden /> Hacer mi página con IA
+                    </button>
+                    {wizard.blockedReason ? <p className="mt-2 text-xs text-fg-muted">{wizard.blockedReason}</p> : null}
+                    {!isPro ? <p className="mt-2 text-xs text-fg-muted">En Gratis puedes usarlo una vez.</p> : null}
+                </div>
+            ) : (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-(--border) bg-(--surface) px-4 py-3">
+                    <p className="flex min-w-0 items-center gap-1.5 text-sm text-fg-secondary">
+                        <IconSparkles size={15} className="shrink-0 text-accent-ink" aria-hidden />
+                        {wizard.available ? '¿Prefieres que la IA rehaga tu página completa?' : 'Rehacer tu página completa con IA es parte de Pro.'}
+                    </p>
+                    {wizard.available ? (
+                        <button type="button" className={actionClassName} disabled={Boolean(wizard.blockedReason) || disabled} title={wizard.blockedReason ?? undefined} onClick={wizard.open}>
+                            Rehacer con IA
+                        </button>
+                    ) : (
+                        <Link href="/panel/configuracion/plan" className="text-sm font-semibold text-accent-ink hover:underline">Conocer Pro →</Link>
+                    )}
+                </div>
+            )}
+
             <div className="rounded-2xl border border-(--border) bg-(--surface) p-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="min-w-0">
@@ -537,61 +564,6 @@ export function AgendaPageContentTab(props: AgendaPageContentTabProps) {
                     <div className="h-full rounded-full bg-(--accent) transition-all" style={{ width: `${percent}%` }} />
                 </div>
             </div>
-
-            {/* IA: arma todo de una vez; cada bloque tiene además su «Escribir con IA». */}
-            {isPro ? (
-                <div className="space-y-3 rounded-2xl border border-(--accent-border) bg-(--accent-subtle)/50 p-4">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div className="min-w-0">
-                            <p className="flex items-center gap-1.5 text-sm font-semibold text-fg">
-                                <IconSparkles size={16} className="text-accent-ink" aria-hidden />
-                                {hasSomeCopy ? 'Rehacer los textos con IA' : 'Arma tu página con IA'}
-                            </p>
-                            <p className="mt-0.5 text-xs text-fg-muted">
-                                {hasSomeCopy
-                                    ? 'O usa «Escribir con IA» dentro de cada bloque. Revisa siempre la propuesta antes de publicar.'
-                                    : 'Escribimos la portada, tu presentación y los puntos destacados a partir de tu rubro y servicios.'}
-                            </p>
-                        </div>
-                        <button
-                            type="button"
-                            className="inline-flex items-center justify-center gap-2 px-4 transition disabled:opacity-50 agenda-panel-btn-accent h-9 rounded-button text-sm font-medium"
-                            disabled={aiDisabled}
-                            onClick={() => (hasSomeCopy ? setConfirmAll(true) : ai.run('all'))}
-                        >
-                            <IconSparkles size={15} aria-hidden />
-                            {ai.busy === 'all' ? 'Escribiendo…' : hasSomeCopy ? 'Rehacer todo' : 'Armar mi página'}
-                        </button>
-                    </div>
-                    {ai.blockedReason ? <p className="text-xs text-fg-muted">{ai.blockedReason}</p> : null}
-                    {confirmAll ? (
-                        <div className="space-y-2 rounded-xl border border-(--border) bg-(--surface) p-3 text-xs text-fg-secondary">
-                            <p>Reemplazaremos la portada, tu presentación y los puntos destacados. Lo publicado no cambia hasta que publiques.</p>
-                            <div className="flex flex-wrap gap-2">
-                                <button type="button" className={actionClassName} disabled={aiDisabled} onClick={() => { setConfirmAll(false); ai.run('all'); }}>Reemplazar</button>
-                                <button type="button" className={actionClassName} onClick={() => setConfirmAll(false)}>Cancelar</button>
-                            </div>
-                        </div>
-                    ) : null}
-                    {aiError('all') ? <PanelNotice tone="error">{aiError('all')}</PanelNotice> : null}
-                    <details className="group rounded-xl border border-(--border) bg-(--surface)">
-                        <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-3 px-3.5 text-xs font-semibold text-fg">
-                            Cuéntale más a la IA (opcional)
-                            <IconChevronDown size={15} aria-hidden className="shrink-0 transition-transform group-open:rotate-180" />
-                        </summary>
-                        <div className="space-y-3 border-t border-(--border) p-3.5">
-                            <TextField label="A quién atiendes" value={brief.audience} onChange={(value) => onBriefChange({ ...brief, audience: value })} maxLength={500} rows={2} placeholder="Ej. Adultos jóvenes con estrés laboral o ansiedad" />
-                            <TextField label="Qué distingue tu atención" value={brief.differentiators} onChange={(value) => onBriefChange({ ...brief, differentiators: value })} maxLength={700} rows={2} placeholder="Ej. Enfoque cercano, sesiones puntuales, seguimiento claro" />
-                            <label className="block text-sm font-medium text-fg">
-                                Tono
-                                <select className={fieldClassName} value={brief.tone} onChange={(event) => onBriefChange({ ...brief, tone: event.target.value as OperatorSiteLandingTone })}>
-                                    {TONES.map((tone) => <option key={tone.value} value={tone.value}>{tone.label}</option>)}
-                                </select>
-                            </label>
-                        </div>
-                    </details>
-                </div>
-            ) : null}
 
             {/* Lo esencial: siempre arriba en la página */}
             <section className="space-y-2">

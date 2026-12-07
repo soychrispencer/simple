@@ -235,6 +235,8 @@ export async function generateAgendaLandingPage(
 ): Promise<{
     ok: boolean;
     config?: OperatorSiteLandingConfig;
+    /** Lo que escribió la IA (en Gratis no se guarda en el borrador: lo aplica el editor). */
+    generated?: OperatorSiteLandingContent;
     error?: string;
 }> {
     return agendaMutation('/api/agenda/site-page/generate', {

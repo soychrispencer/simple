@@ -81,7 +81,13 @@ export function mergeGeneratedLandingContent(
     target: OperatorSiteLandingGenerationTarget,
 ): OperatorSiteLandingContent {
     if (!current || target === 'all') {
-        return { ...generated, sections: current?.sections, sectionOrder: current?.sectionOrder, faqs: current?.faqs, shareImageUrl: current?.shareImageUrl };
+        return {
+            ...generated,
+            sections: current?.sections,
+            sectionOrder: current?.sectionOrder,
+            faqs: current?.faqs?.length ? current.faqs : generated.faqs,
+            shareImageUrl: current?.shareImageUrl,
+        };
     }
     switch (target) {
         case 'hero': return { ...current, heroHeadline: generated.heroHeadline, heroSubheadline: generated.heroSubheadline };
@@ -136,6 +142,7 @@ export function normalizeLandingConfig(raw: unknown): OperatorSiteLandingConfig 
         previous: landingVersionSchema.safeParse(record.previous).data,
         publishedAt: z.iso.datetime().safeParse(record.publishedAt).data,
         draftProfile: landingProfileDraftSchema.safeParse(record.draftProfile).data as OperatorSiteLandingConfig['draftProfile'],
+        aiWizardUsedAt: z.iso.datetime().safeParse(record.aiWizardUsedAt).data,
     };
 }
 

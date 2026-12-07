@@ -5,17 +5,54 @@
  * los revisa y ajusta antes de publicar.
  */
 
+import type {
+    OperatorSiteLandingSection,
+    OperatorSiteLandingTone,
+    OperatorSiteLayout,
+} from '@simple/utils';
+
 export type PageExampleHighlight = { title: string; description: string };
 export type PageExampleFaq = { question: string; answer: string };
 
 export type PageContentExamples = {
     /** Para el botón: «Usar ejemplos de {label}». */
     label: string;
+    wizard: PageWizardPreset;
     highlights: PageExampleHighlight[];
     faqs: PageExampleFaq[];
 };
 
+/** Servicio típico del rubro: lo propone el asistente si aún no hay ninguno (precio editable). */
+export type PageSuggestedService = { name: string; durationMinutes: number; price: number };
+
+/** Lo que el asistente «Haz mi página» decide solo según el rubro. */
+export type PageWizardPreset = {
+    layout: OperatorSiteLayout;
+    /** Id de OPERATOR_SITE_ACCENT_COLORS. */
+    accentColor: string;
+    tone: OperatorSiteLandingTone;
+    sectionOrder: OperatorSiteLandingSection[];
+    services: PageSuggestedService[];
+    audiencePlaceholder: string;
+    differentiatorsPlaceholder: string;
+};
+
+const ORDER_TRUST: OperatorSiteLandingSection[] = ['about', 'highlights', 'reviews', 'location', 'faq', 'gallery', 'contact'];
+const ORDER_VISUAL: OperatorSiteLandingSection[] = ['gallery', 'highlights', 'reviews', 'about', 'location', 'faq', 'contact'];
+const ORDER_PRACTICAL: OperatorSiteLandingSection[] = ['highlights', 'about', 'location', 'reviews', 'faq', 'gallery', 'contact'];
+
+const MENTAL_HEALTH_WIZARD: PageWizardPreset = {
+    layout: 'studio', accentColor: 'teal', tone: 'sereno', sectionOrder: ORDER_TRUST,
+    services: [
+        { name: 'Sesión de psicoterapia', durationMinutes: 50, price: 35000 },
+        { name: 'Primera sesión de evaluación', durationMinutes: 50, price: 30000 },
+    ],
+    audiencePlaceholder: 'Ej. Adultos con ansiedad, estrés laboral o duelos',
+    differentiatorsPlaceholder: 'Ej. Enfoque cognitivo conductual, sesiones online, horario vespertino',
+};
+
 const MENTAL_HEALTH: PageContentExamples = {
+    wizard: MENTAL_HEALTH_WIZARD,
     label: 'salud mental',
     highlights: [
         { title: 'Un espacio confidencial', description: 'Lo que conversamos queda entre nosotros. Avanzamos a tu ritmo, sin juicios.' },
@@ -30,7 +67,18 @@ const MENTAL_HEALTH: PageContentExamples = {
     ],
 };
 
+const HEALTH_WIZARD: PageWizardPreset = {
+    layout: 'studio', accentColor: 'sky', tone: 'profesional', sectionOrder: ORDER_TRUST,
+    services: [
+        { name: 'Consulta', durationMinutes: 30, price: 30000 },
+        { name: 'Control', durationMinutes: 20, price: 20000 },
+    ],
+    audiencePlaceholder: 'Ej. Adultos y adultos mayores de la comuna',
+    differentiatorsPlaceholder: 'Ej. Atención sin apuro, explico todo con calma',
+};
+
 const HEALTH: PageContentExamples = {
+    wizard: HEALTH_WIZARD,
     label: 'salud',
     highlights: [
         { title: 'Atención personalizada', description: 'Te escucho con calma y te explico cada paso con palabras simples.' },
@@ -44,7 +92,18 @@ const HEALTH: PageContentExamples = {
     ],
 };
 
+const REHAB_WIZARD: PageWizardPreset = {
+    layout: 'studio', accentColor: 'emerald', tone: 'cercano', sectionOrder: ORDER_PRACTICAL,
+    services: [
+        { name: 'Evaluación kinésica', durationMinutes: 45, price: 25000 },
+        { name: 'Sesión de kinesiología', durationMinutes: 45, price: 20000 },
+    ],
+    audiencePlaceholder: 'Ej. Deportistas, personas con dolor de espalda o en recuperación de una lesión',
+    differentiatorsPlaceholder: 'Ej. Sesiones uno a uno, atención a domicilio',
+};
+
 const REHAB: PageContentExamples = {
+    wizard: REHAB_WIZARD,
     label: 'kinesiología',
     highlights: [
         { title: 'Evaluación desde el inicio', description: 'La primera sesión incluye una evaluación para armar un plan según tu caso.' },
@@ -58,7 +117,18 @@ const REHAB: PageContentExamples = {
     ],
 };
 
+const NUTRITION_WIZARD: PageWizardPreset = {
+    layout: 'booking', accentColor: 'lime', tone: 'cercano', sectionOrder: ORDER_PRACTICAL,
+    services: [
+        { name: 'Primera consulta nutricional', durationMinutes: 60, price: 30000 },
+        { name: 'Control nutricional', durationMinutes: 30, price: 20000 },
+    ],
+    audiencePlaceholder: 'Ej. Personas que quieren comer mejor sin dietas extremas',
+    differentiatorsPlaceholder: 'Ej. Planes flexibles, atención online, seguimiento por WhatsApp',
+};
+
 const NUTRITION: PageContentExamples = {
+    wizard: NUTRITION_WIZARD,
     label: 'nutrición',
     highlights: [
         { title: 'Plan a tu medida', description: 'Partimos de tus hábitos y gustos, sin dietas imposibles de seguir.' },
@@ -72,7 +142,19 @@ const NUTRITION: PageContentExamples = {
     ],
 };
 
+const BEAUTY_WIZARD: PageWizardPreset = {
+    layout: 'portfolio', accentColor: 'rose', tone: 'cercano', sectionOrder: ORDER_VISUAL,
+    services: [
+        { name: 'Corte de pelo', durationMinutes: 45, price: 15000 },
+        { name: 'Manicure', durationMinutes: 60, price: 15000 },
+        { name: 'Limpieza facial', durationMinutes: 60, price: 25000 },
+    ],
+    audiencePlaceholder: 'Ej. Mujeres y hombres que buscan un cambio de look',
+    differentiatorsPlaceholder: 'Ej. Productos veganos, atención sin apuro, estacionamiento',
+};
+
 const BEAUTY: PageContentExamples = {
+    wizard: BEAUTY_WIZARD,
     label: 'belleza y estética',
     highlights: [
         { title: 'Productos de calidad', description: 'Trabajo con productos que conozco y que cuidan tu piel y tu cabello.' },
@@ -86,7 +168,18 @@ const BEAUTY: PageContentExamples = {
     ],
 };
 
+const TRAINING_WIZARD: PageWizardPreset = {
+    layout: 'booking', accentColor: 'orange', tone: 'dinamico', sectionOrder: ORDER_PRACTICAL,
+    services: [
+        { name: 'Sesión de entrenamiento', durationMinutes: 60, price: 20000 },
+        { name: 'Clase particular', durationMinutes: 60, price: 18000 },
+    ],
+    audiencePlaceholder: 'Ej. Personas que parten de cero o quieren retomar',
+    differentiatorsPlaceholder: 'Ej. Planes a tu medida, horarios temprano en la mañana',
+};
+
 const TRAINING: PageContentExamples = {
+    wizard: TRAINING_WIZARD,
     label: 'clases y entrenamiento',
     highlights: [
         { title: 'A tu ritmo', description: 'Adapto cada sesión a tu nivel y a lo que quieres lograr.' },
@@ -100,7 +193,18 @@ const TRAINING: PageContentExamples = {
     ],
 };
 
+const PROFESSIONAL_SERVICES_WIZARD: PageWizardPreset = {
+    layout: 'studio', accentColor: 'blue', tone: 'profesional', sectionOrder: ORDER_TRUST,
+    services: [
+        { name: 'Reunión de diagnóstico', durationMinutes: 45, price: 30000 },
+        { name: 'Asesoría', durationMinutes: 60, price: 45000 },
+    ],
+    audiencePlaceholder: 'Ej. Pymes y personas que inician un negocio',
+    differentiatorsPlaceholder: 'Ej. Respuesta en 24 horas, reuniones online',
+};
+
 const PROFESSIONAL_SERVICES: PageContentExamples = {
+    wizard: PROFESSIONAL_SERVICES_WIZARD,
     label: 'servicios profesionales',
     highlights: [
         { title: 'Respuesta clara', description: 'Te explico tu situación y tus opciones sin tecnicismos.' },
@@ -114,7 +218,18 @@ const PROFESSIONAL_SERVICES: PageContentExamples = {
     ],
 };
 
+const PETS_WIZARD: PageWizardPreset = {
+    layout: 'booking', accentColor: 'amber', tone: 'cercano', sectionOrder: ORDER_PRACTICAL,
+    services: [
+        { name: 'Consulta veterinaria', durationMinutes: 30, price: 20000 },
+        { name: 'Vacunación', durationMinutes: 15, price: 15000 },
+    ],
+    audiencePlaceholder: 'Ej. Perros y gatos de la comuna',
+    differentiatorsPlaceholder: 'Ej. Atención a domicilio, trato tranquilo para mascotas nerviosas',
+};
+
 const PETS: PageContentExamples = {
+    wizard: PETS_WIZARD,
     label: 'veterinaria',
     highlights: [
         { title: 'Trato cuidadoso', description: 'Atendemos con calma para que tu mascota se sienta segura.' },
@@ -128,7 +243,18 @@ const PETS: PageContentExamples = {
     ],
 };
 
+const GENERAL_WIZARD: PageWizardPreset = {
+    layout: 'booking', accentColor: 'teal', tone: 'profesional', sectionOrder: ORDER_PRACTICAL,
+    services: [
+        { name: 'Primera atención', durationMinutes: 60, price: 25000 },
+        { name: 'Sesión', durationMinutes: 60, price: 25000 },
+    ],
+    audiencePlaceholder: 'Ej. Personas de la comuna que buscan…',
+    differentiatorsPlaceholder: 'Ej. Atención puntual, online o presencial',
+};
+
 const GENERAL: PageContentExamples = {
+    wizard: GENERAL_WIZARD,
     label: 'tu rubro',
     highlights: [
         { title: 'Atención personalizada', description: 'Cada atención se adapta a lo que necesitas.' },

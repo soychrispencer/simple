@@ -118,6 +118,8 @@ export type OperatorSiteLandingConfig = {
     publishedAt?: string;
     /** Cambios del perfil pendientes de publicar. */
     draftProfile?: OperatorSiteProfileDraft;
+    /** Cuándo usó el asistente «Haz mi página» por primera vez (en Gratis es una vez). */
+    aiWizardUsedAt?: string;
 };
 
 export const DEFAULT_OPERATOR_SITE_LANDING_BRIEF: OperatorSiteLandingBrief = {
