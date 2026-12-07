@@ -23,6 +23,7 @@ import {
     type AdminAgendaSubscription,
     type AdminSessionUser,
 } from '@/lib/api';
+import { agendaPlanOrigin, agendaPlanOriginLabel, agendaPlanOriginTone } from '@/lib/plan-origin';
 
 function planPriceLabel(plan: (typeof AGENDA_PLAN_CATALOG)[keyof typeof AGENDA_PLAN_CATALOG]) {
     if (plan.id === 'pro') return formatAgendaProMonthlyPrice();
@@ -37,20 +38,6 @@ function planNameLabel(item: AdminAgendaSubscription) {
     if (item.plan === 'enterprise') return 'Negocios';
     if (item.plan === 'pro' || item.plan === 'pro_plus') return 'Pro';
     return 'Gratis';
-}
-
-function statusLabel(item: AdminAgendaSubscription) {
-    if (item.status === 'active') return item.plan === 'enterprise' ? 'Negocios activo' : 'Pro activo';
-    if (item.status === 'trial') return 'Prueba Pro';
-    if (item.status === 'expired') return 'Gratis · Vencido';
-    return 'Gratis';
-}
-
-function statusTone(status: AdminAgendaSubscription['status']): 'success' | 'info' | 'neutral' | 'warning' {
-    if (status === 'active') return 'success';
-    if (status === 'trial') return 'info';
-    if (status === 'expired') return 'warning';
-    return 'neutral';
 }
 
 const VISIBLE_CATALOG_PLANS = [
@@ -198,7 +185,10 @@ export function AdminAgendaPlansDashboard({ user }: { user: AdminSessionUser }) 
                             ) : null}
                         </div>
                         <p className="text-sm text-[var(--fg-secondary)]">{planNameLabel(item)}</p>
-                        <PanelStatusBadge label={statusLabel(item)} tone={statusTone(item.status)} />
+                        <PanelStatusBadge
+                            label={agendaPlanOriginLabel(agendaPlanOrigin(item), item.planExpiresAt)}
+                            tone={agendaPlanOriginTone(agendaPlanOrigin(item))}
+                        />
                         <div className="text-xs text-[var(--fg-secondary)]">
                             {item.isPublished ? (
                                 <a

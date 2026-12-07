@@ -25,6 +25,7 @@ import {
     type AdminUserStatus,
     type AdminVertical,
 } from '@/lib/api';
+import { agendaPlanOf, agendaPlanOrigin, agendaPlanOriginLabel, agendaPlanOriginTone, formatShortDate, type AgendaPlanOrigin } from '@/lib/plan-origin';
 import {
     activitySummary,
     dateInputToIso,
@@ -67,6 +68,12 @@ type SubscriptionForm = {
 function addMonthsIsoDate(months: number): string {
     const d = new Date();
     d.setMonth(d.getMonth() + months);
+    return d.toISOString().slice(0, 10);
+}
+
+function addDaysIsoDate(days: number): string {
+    const d = new Date();
+    d.setDate(d.getDate() + days);
     return d.toISOString().slice(0, 10);
 }
 
@@ -150,7 +157,7 @@ function subscriptionFormFor(user: AdminUserSnapshot, accountId: string): Subscr
     });
     return {
         agenda: {
-            plan: subscriptions?.agenda?.plan === 'pro_plus' ? 'pro' : (subscriptions?.agenda?.plan ?? 'free'),
+            plan: agendaPlanOf(subscriptions?.agenda),
             status: subscriptions?.agenda?.status ?? 'free',
             expiresAt: toDateInputValue(subscriptions?.agenda?.expiresAt),
             whatsappExtraCredits: String(user.agendaProfile?.whatsappExtraCredits ?? 0),
@@ -370,6 +377,12 @@ export function UserDetailSheet({
             const changes: Record<string, unknown> = {};
             for (const vertical of dirtyVerticals) {
                 if (vertical === 'agenda') {
+                    const origin = agendaPlanOrigin(selectedAccountSubs?.agenda ?? {});
+                    const isGift = subForm.agenda.plan !== 'free' && origin !== 'mercadopago' && origin !== 'ending';
+                    if (isGift && (!subForm.agenda.expiresAt || subForm.agenda.expiresAt <= new Date().toISOString().slice(0, 10))) {
+                        setSubFeedback({ type: 'error', message: 'Para regalar un plan indica hasta qué fecha dura (una fecha futura).' });
+                        return;
+                    }
                     const creditsNum = Number(subForm.agenda.whatsappExtraCredits);
                     changes.agenda = {
                         plan: subForm.agenda.plan,
@@ -412,9 +425,27 @@ export function UserDetailSheet({
         const currentSub = selectedAccountSubs?.[vertical];
         const isAgenda = vertical === 'agenda';
         const selectedPlan = subForm[vertical].plan;
-        const billingOrigin = isAgenda
-            ? billingSourceLabel(selectedAccountSubs?.agenda?.status, selectedAccountSubs?.agenda?.providerStatus, selectedAccountSubs?.agenda?.billingCycle)
+        const agendaOrigin: AgendaPlanOrigin | null = isAgenda ? agendaPlanOrigin(selectedAccountSubs?.agenda ?? {}) : null;
+        const agendaPaying = agendaOrigin === 'mercadopago' || agendaOrigin === 'ending';
+        const agendaCurrentPlan = agendaPlanOf(selectedAccountSubs?.agenda);
+        const billingOrigin = isAgenda && agendaOrigin
+            ? agendaPlanOriginLabel(agendaOrigin, selectedAccountSubs?.agenda?.expiresAt, selectedAccountSubs?.agenda?.billingCycle)
             : billingSourceLabel(currentSub?.status, currentSub?.providerStatus, currentSub?.billingCycle);
+        const badgeTone = isAgenda && agendaOrigin
+            ? agendaPlanOriginTone(agendaOrigin)
+            : currentSub?.status === 'active' ? 'success' : currentSub?.status === 'trial' ? 'info' : 'neutral';
+        const agendaHint = !isAgenda ? null
+            : agendaOrigin === 'mercadopago'
+                ? (selectedPlan === 'free'
+                    ? { tone: 'warning' as const, text: 'Se cortará la renovación en Mercado Pago. Mantiene su plan hasta el fin del período que ya pagó y después pasa a Gratis solo.' }
+                    : { tone: 'info' as const, text: 'Paga con Mercado Pago. Su plan y su fecha los maneja el cobro; desde aquí solo puedes cortar la renovación eligiendo Gratis.' })
+                : agendaOrigin === 'ending'
+                    ? (selectedPlan === 'free'
+                        ? { tone: 'warning' as const, text: 'Ya pagó este período. Si eliges Gratis pierde el plan de inmediato.' }
+                        : { tone: 'info' as const, text: `Pagó y no renueva: mantiene su plan hasta el ${formatShortDate(selectedAccountSubs?.agenda?.expiresAt)}.` })
+                    : selectedPlan === 'free'
+                        ? (agendaOrigin === 'gift' ? { tone: 'warning' as const, text: 'Se quita el regalo de inmediato.' } : null)
+                        : { tone: 'info' as const, text: 'Regalo: elige hasta qué fecha dura. Ese día pasa a Gratis solo; si quiere seguir, se suscribe y paga.' };
 
         return (
             <div key={vertical} className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 space-y-4">
@@ -422,7 +453,7 @@ export function UserDetailSheet({
                     <div>
                         <div className="flex items-center gap-2">
                             <h4 className="text-sm font-semibold text-[var(--fg)]">{verticalLabel(vertical)}</h4>
-                            <PanelStatusBadge label={billingOrigin} tone={currentSub?.status === 'active' ? 'success' : currentSub?.status === 'trial' ? 'info' : 'neutral'} size="sm" />
+                            <PanelStatusBadge label={billingOrigin} tone={badgeTone} size="sm" />
                         </div>
                         <p className="mt-0.5 text-xs text-[var(--fg-muted)]">
                             Estado actual: {getSubscriptionSummary({ ...user, subscriptions: selectedAccountSubs }, vertical)}
@@ -440,7 +471,7 @@ export function UserDetailSheet({
                                 <button
                                     key={opt.value}
                                     type="button"
-                                    disabled={!capabilities.manageSubscriptions || savingSubs}
+                                    disabled={!capabilities.manageSubscriptions || savingSubs || (isAgenda && agendaPaying && opt.value !== 'free' && opt.value !== agendaCurrentPlan)}
                                     onClick={() => setSubField(vertical, 'plan', opt.value)}
                                     className={`rounded-xl border px-3 py-2 text-left text-xs transition-all disabled:opacity-60 ${
                                         active
@@ -455,8 +486,10 @@ export function UserDetailSheet({
                     </div>
                 </div>
 
+                {agendaHint ? <PanelNotice tone={agendaHint.tone}>{agendaHint.text}</PanelNotice> : null}
+
                 {/* Status + Expiration + Quick presets */}
-                {(!isAgenda || selectedPlan !== 'free') ? (
+                {(!isAgenda || (selectedPlan !== 'free' && !agendaPaying)) ? (
                     <div className="grid gap-3 sm:grid-cols-2">
                         {!isAgenda ? (
                             <Field label="Estado">
@@ -470,14 +503,20 @@ export function UserDetailSheet({
                         ) : null}
                         <div className={isAgenda ? 'sm:col-span-2 space-y-2' : 'space-y-2'}>
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                                <span className="text-xs font-medium text-[var(--fg-muted)]">Fecha de expiración</span>
+                                <span className="text-xs font-medium text-[var(--fg-muted)]">{isAgenda ? 'Regalo hasta' : 'Fecha de expiración'}</span>
                                 <div className="flex flex-wrap gap-1.5">
-                                    {[
-                                        { label: '+1 mes', value: addMonthsIsoDate(1) },
-                                        { label: '+3 meses', value: addMonthsIsoDate(3) },
-                                        { label: '+1 año', value: addMonthsIsoDate(12) },
-                                        { label: 'Sin límite', value: '' },
-                                    ].map((preset) => (
+                                    {(isAgenda
+                                        ? [
+                                            { label: '+15 días', value: addDaysIsoDate(15) },
+                                            { label: '+1 mes', value: addMonthsIsoDate(1) },
+                                            { label: '+3 meses', value: addMonthsIsoDate(3) },
+                                        ]
+                                        : [
+                                            { label: '+1 mes', value: addMonthsIsoDate(1) },
+                                            { label: '+3 meses', value: addMonthsIsoDate(3) },
+                                            { label: '+1 año', value: addMonthsIsoDate(12) },
+                                            { label: 'Sin límite', value: '' },
+                                        ]).map((preset) => (
                                         <button
                                             key={preset.label}
                                             type="button"
