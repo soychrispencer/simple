@@ -23,7 +23,8 @@ export function AgendaPricingPlans() {
             priceDetail: '/ mes',
             annualDetail: null,
             description: 'Recibe citas desde tu enlace y organiza tu agenda sin costo.',
-            lead: AGENDA_PLAN_CATALOG.free.features[0],
+            // El detalle de las canceladas queda en la comparación y en las preguntas frecuentes.
+            lead: `Hasta ${AGENDA_PRICING.free.monthlyBookings} citas nuevas al mes, para siempre`,
             features: [
                 AGENDA_PLAN_CATALOG.free.features[1],
                 'Enlace de reservas, agenda y ficha de clientes',

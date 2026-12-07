@@ -7,7 +7,8 @@
     --agenda-header-border: color-mix(in srgb, var(--agenda-ink) 28%, transparent);
     --agenda-intro-paper: var(--agenda-paper);
     --agenda-demo-paper: var(--bg-subtle);
-    --agenda-hero-emphasis: #587400;
+    /* Segunda línea del titular en teal: sin un tercer verde. */
+    --agenda-hero-emphasis: var(--agenda-teal);
     --agenda-intro-ink: var(--agenda-green);
     --bg: var(--agenda-paper);
     --surface: var(--agenda-white);
@@ -255,7 +256,7 @@ body.simpleagenda-root .marketplace-header .header-nav-link:focus-visible {
     height: 0.16rem;
     flex: 0 0 auto;
     border-radius: 999px;
-    background: var(--agenda-lime);
+    background: var(--border-strong);
     content: "";
 }
 
@@ -410,18 +411,12 @@ body.simpleagenda-root .marketplace-header .header-nav-link:focus-visible {
 
 .agenda-plan-feature-lead {
     color: var(--fg);
-    text-decoration: underline;
-    text-decoration-color: var(--agenda-lime);
-    text-decoration-thickness: 0.12em;
-    text-underline-offset: 0.22em;
+    font-weight: 650;
 }
 
 .agenda-comparison-highlight {
     color: var(--fg);
-    text-decoration: underline;
-    text-decoration-color: var(--agenda-lime);
-    text-decoration-thickness: 0.12em;
-    text-underline-offset: 0.2em;
+    font-weight: 650;
 }
 
 .agenda-accordion-icon {
@@ -431,9 +426,10 @@ body.simpleagenda-root .marketplace-header .header-nav-link:focus-visible {
     flex: 0 0 auto;
     align-items: center;
     justify-content: center;
+    border: 1px solid var(--border);
     border-radius: 999px;
-    background: var(--agenda-lime);
-    color: var(--agenda-green);
+    background: var(--surface);
+    color: var(--fg);
     transition: transform 0.15s ease;
 }
 
@@ -1181,9 +1177,10 @@ body.simpleagenda-root .marketplace-header .header-nav-link:focus-visible {
     height: 2rem;
     flex: 0 0 auto;
     place-items: center;
+    border: 1px solid var(--border-strong);
     border-radius: 999px;
-    background: var(--agenda-lime);
-    color: var(--agenda-green);
+    background: var(--surface);
+    color: var(--fg);
     font-size: 0.875rem;
     font-variant-numeric: tabular-nums;
     font-weight: 760;
@@ -1230,7 +1227,7 @@ body.simpleagenda-root .marketplace-header .header-nav-link:focus-visible {
     max-width: 48ch;
     margin-top: 1rem;
     padding-inline-start: 0.85rem;
-    border-inline-start: 3px solid var(--agenda-lime);
+    border-inline-start: 3px solid var(--border-strong);
     color: var(--fg-secondary);
     font-size: 0.875rem;
     line-height: 1.55;
@@ -1362,4 +1359,198 @@ body.simpleagenda-root .marketplace-header .header-nav-link:focus-visible {
     .agenda-live-demo .agenda-button {
         transition: none;
     }
+}
+
+/* ── Portada con foto real (2026-12-07) ─────────────────────────────── */
+.agenda-hero-photo {
+    position: relative;
+    width: 100%;
+    max-width: 27.5rem;
+    margin: 0 auto;
+}
+
+.agenda-hero-photo__image {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 5;
+    border-radius: var(--agenda-radius-panel);
+    object-fit: cover;
+    object-position: 50% 30%;
+}
+
+.agenda-hero-card {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    max-width: calc(100% - 2rem);
+    padding: 0.7rem 0.9rem;
+    border: 1px solid var(--border);
+    border-radius: var(--agenda-radius-control);
+    background: var(--surface);
+    box-shadow: var(--agenda-shadow);
+    color: var(--fg);
+}
+
+.agenda-hero-card--booking {
+    bottom: 1.5rem;
+    left: -1.25rem;
+}
+
+.agenda-hero-card--reminder {
+    top: 1.5rem;
+    right: -1.25rem;
+    padding-block: 0.55rem;
+    color: var(--fg-secondary);
+}
+
+.agenda-hero-card__check {
+    display: grid;
+    width: 1.6rem;
+    height: 1.6rem;
+    flex: 0 0 auto;
+    place-items: center;
+    border-radius: 999px;
+    background: var(--agenda-lime);
+    color: var(--agenda-ink);
+}
+
+.agenda-hero-card__title {
+    font-size: 0.875rem;
+    font-weight: 650;
+    line-height: 1.3;
+}
+
+.agenda-hero-card__detail {
+    color: var(--fg-secondary);
+    font-size: 0.8125rem;
+    line-height: 1.35;
+}
+
+@media (max-width: 799px) {
+    .agenda-hero-photo__image {
+        aspect-ratio: 1 / 1;
+        object-position: 50% 40%;
+    }
+
+    .agenda-hero-card--booking {
+        bottom: 0.9rem;
+        left: 0.9rem;
+    }
+
+    .agenda-hero-card--reminder {
+        top: 0.9rem;
+        right: 0.9rem;
+    }
+}
+
+/* ── Funciones ──────────────────────────────────────────────────────── */
+.agenda-feature-grid {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 640px) {
+    .agenda-feature-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 1024px) {
+    .agenda-feature-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+.agenda-feature-card {
+    padding: 1.35rem;
+    border: 1px solid var(--border);
+    border-radius: var(--agenda-radius-panel);
+    background: var(--surface);
+}
+
+.agenda-feature-card__icon {
+    display: grid;
+    width: 2.5rem;
+    height: 2.5rem;
+    place-items: center;
+    border-radius: var(--agenda-radius-control);
+    background: var(--bg-muted);
+    color: var(--fg);
+}
+
+.agenda-feature-card__title {
+    margin-top: 1rem;
+    font-size: 1rem;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+}
+
+.agenda-feature-card__text {
+    margin-top: 0.4rem;
+    color: var(--fg-secondary);
+    font-size: 0.9375rem;
+    line-height: 1.55;
+}
+
+/* ── Por qué SimpleAgenda y confianza ───────────────────────────────── */
+.agenda-reasons {
+    display: grid;
+    gap: clamp(2rem, 5vw, 4rem);
+}
+
+@media (min-width: 900px) {
+    .agenda-reasons {
+        grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+        align-items: start;
+    }
+}
+
+.agenda-reason-list {
+    display: grid;
+    gap: 0;
+    border-top: 1px solid var(--border);
+}
+
+.agenda-reason {
+    display: grid;
+    gap: 0.3rem;
+    padding-block: 1.15rem;
+    border-bottom: 1px solid var(--border);
+}
+
+@media (min-width: 640px) {
+    .agenda-reason {
+        grid-template-columns: 12rem minmax(0, 1fr);
+        gap: 1.5rem;
+    }
+}
+
+.agenda-reason__title {
+    font-weight: 650;
+}
+
+.agenda-reason__text {
+    color: var(--fg-secondary);
+    line-height: 1.55;
+}
+
+.agenda-trust-list {
+    display: grid;
+    gap: 0.75rem;
+    color: var(--fg-secondary);
+    font-size: 0.9375rem;
+}
+
+.agenda-trust-list li {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.agenda-trust-list svg {
+    flex: 0 0 auto;
+    color: var(--fg);
 }

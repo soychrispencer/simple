@@ -2,6 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import {
     IconArrowRight,
+    IconBell,
     IconBrandWhatsapp,
     IconCheck,
     IconChevronDown,
@@ -12,6 +13,7 @@ import { PlanComparisonTable } from '@/components/landing/plan-comparison-table'
 import { MobileStickyCTA } from '@/components/landing/mobile-sticky-cta';
 import { AgendaCta } from '@/components/landing/agenda-cta';
 import { AgendaPricingPlans } from '@/components/landing/agenda-pricing-plans';
+import { AgendaFeaturesSection, AgendaReasonsSection } from '@/components/landing/agenda-value-sections';
 
 const questions = [
     ['¿Cómo funciona la prueba Pro?', `Todas las cuentas empiezan en Gratis. Puedes activar una prueba Pro de ${AGENDA_PRICING.trialDays} días desde tu panel cuando quieras. Empieza al activarla, una vez por espacio de trabajo, sin tarjeta ni cobro automático. Al terminar, sigues en Gratis.`],
@@ -21,7 +23,7 @@ const questions = [
     ['¿Cómo se envían los recordatorios?', 'Los recordatorios automáticos llegan por correo cuando tu cliente deja su email y por WhatsApp automático según la cuota de tu plan. En Agenda también puedes abrir un mensaje listo en WhatsApp y enviarlo tú. Con Pro puedes además preparar mensajes para clientes que llevan 30, 60 o 90 días sin una atención.'],
 ];
 
-const businessQuoteMessage = 'Hola, quiero cotizar el plan Empresa de SimpleAgenda. Somos ___ profesionales y tenemos ___ sucursales.';
+const businessQuoteMessage = 'Hola, quiero cotizar un plan a medida de SimpleAgenda. Somos ___ profesionales y tenemos ___ sucursales.';
 const businessWhatsAppHref = `https://wa.me/56978623828?text=${encodeURIComponent(businessQuoteMessage)}`;
 
 export default function HomePage() {
@@ -49,21 +51,39 @@ export default function HomePage() {
                                 : 'Empieza gratis y configura tu agenda sin tarjeta durante el lanzamiento.'}
                         </p>
                     </div>
+                    {/* Foto real + el producto encima: el mismo lenguaje que usará la publicidad. */}
                     <div className="agenda-hero__visual">
-                        <Image
-                            src="/hero/reserva-online-confirmada.png"
-                            alt="Una profesional atiende a un cliente mientras él reserva una hora desde su teléfono"
-                            width={1754}
-                            height={896}
-                            sizes="(min-width: 1120px) 560px, (min-width: 800px) 46vw, 92vw"
-                            className="agenda-hero__illustration"
-                            priority
-                        />
+                        <figure className="agenda-hero-photo">
+                            <Image
+                                src="/hero/mobile-agenda-professional.webp"
+                                alt="Una profesional revisa en su celular las citas del día en su salón"
+                                width={1024}
+                                height={1536}
+                                sizes="(min-width: 1120px) 440px, (min-width: 800px) 40vw, 92vw"
+                                className="agenda-hero-photo__image"
+                                priority
+                            />
+                            <div className="agenda-hero-card agenda-hero-card--booking" aria-hidden="true">
+                                <span className="agenda-hero-card__check"><IconCheck size={14} stroke={2.6} /></span>
+                                <div className="min-w-0">
+                                    <p className="agenda-hero-card__title">Nueva cita confirmada</p>
+                                    <p className="agenda-hero-card__detail">Limpieza facial · mañana, 11:00</p>
+                                </div>
+                            </div>
+                            <div className="agenda-hero-card agenda-hero-card--reminder" aria-hidden="true">
+                                <IconBell size={15} stroke={2} />
+                                <p className="agenda-hero-card__detail">Recordatorio enviado por WhatsApp</p>
+                            </div>
+                        </figure>
                     </div>
                 </div>
             </section>
 
             <AgendaHomepageExperience />
+
+            <AgendaFeaturesSection />
+
+            <AgendaReasonsSection />
 
             {showPlans && (
                 <section id="planes" className="agenda-content-band agenda-content-band--pricing scroll-mt-24">
