@@ -282,6 +282,10 @@ export function AuthProvider({ children, appId }: { children: ReactNode; appId?:
             }
             commitUser(data.user);
             setAuthLoading(false);
+            // Aviso para la analítica de cada app (p. ej. la conversión de registro en publicidad).
+            if (typeof window !== 'undefined') {
+                window.dispatchEvent(new CustomEvent('simple:auth-registered', { detail: { appId } }));
+            }
             return { ok: true, user: data.user, status };
         },
         [appId, commitUser]

@@ -1554,3 +1554,12 @@ body.simpleagenda-root .marketplace-header .header-nav-link:focus-visible {
     flex: 0 0 auto;
     color: var(--fg);
 }
+
+/* Foto horizontal en las páginas por rubro. */
+.agenda-hero-photo--wide {
+    max-width: 36rem;
+}
+
+.agenda-hero-photo--wide .agenda-hero-photo__image {
+    aspect-ratio: 4 / 3;
+}

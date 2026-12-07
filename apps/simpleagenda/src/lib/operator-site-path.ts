@@ -8,6 +8,7 @@ const RESERVED_TOP_LEVEL_SEGMENTS = new Set([
     'cancelar',
     'mi-cita',
     'nps',
+    'para',
 ]);
 
 /** Perfil público o vista de muestra: estas rutas usan su propia navegación. */
