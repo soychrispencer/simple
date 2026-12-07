@@ -1,4 +1,6 @@
 const GEMINI_TEXT_MODEL = 'gemini-3.8-flash';
+/** Respaldo más liviano para cuando el principal está saturado (503) o no responde a tiempo. */
+const GEMINI_FALLBACK_MODEL = 'gemini-flash-lite-latest';
 
 type GeminiGenerateContentResponse = {
     candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
@@ -9,12 +11,18 @@ export async function generateGeminiText(
     apiKey: string,
     options: { responseSchema?: Record<string, unknown>; timeoutMs?: number } = {},
 ): Promise<string> {
-    const deadline = Date.now() + (options.timeoutMs ?? 30_000);
-    let response = await requestGemini(prompt, apiKey, options.responseSchema, deadline);
-    // Saturación pasajera: un reintento corto si queda tiempo.
-    if (RETRYABLE_STATUS.has(response.status) && deadline - Date.now() > 5_000) {
-        await new Promise((resolve) => setTimeout(resolve, 1_500));
-        response = await requestGemini(prompt, apiKey, options.responseSchema, deadline);
+    const total = options.timeoutMs ?? 30_000;
+    const deadline = Date.now() + total;
+    // El principal tiene dos tercios del tiempo; lo que quede es para el respaldo.
+    const primaryDeadline = Date.now() + Math.round(total * 2 / 3);
+    let response: Response | null = null;
+    try {
+        response = await requestGemini(GEMINI_TEXT_MODEL, prompt, apiKey, options.responseSchema, primaryDeadline);
+    } catch (error) {
+        if (!(error instanceof Error) || (error.name !== 'TimeoutError' && error.name !== 'AbortError')) throw error;
+    }
+    if (!response || RETRYABLE_STATUS.has(response.status)) {
+        response = await requestGemini(GEMINI_FALLBACK_MODEL, prompt, apiKey, options.responseSchema, deadline);
     }
 
     if (!response.ok) {
@@ -30,13 +38,14 @@ export async function generateGeminiText(
 const RETRYABLE_STATUS = new Set([429, 500, 503]);
 
 function requestGemini(
+    model: string,
     prompt: string,
     apiKey: string,
     responseSchema: Record<string, unknown> | undefined,
     deadline: number,
 ): Promise<Response> {
     return fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_TEXT_MODEL}:generateContent`,
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
         {
             method: 'POST',
             headers: {
