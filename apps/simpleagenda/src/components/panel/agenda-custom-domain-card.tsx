@@ -199,7 +199,7 @@ export function AgendaCustomDomainCard({ profile }: { profile: AgendaProfile }) 
                         </div>
                         <Link
                             href="/panel/configuracion/plan?plan=pro"
-                            className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl bg-(--accent) px-3.5 text-xs font-semibold text-(--accent-contrast) hover:opacity-90"
+                            className="inline-flex shrink-0 items-center gap-1.5 px-3.5 agenda-panel-btn-accent justify-center h-9 rounded-button text-sm font-medium"
                         >
                             Mejorar a Pro <IconArrowRight size={14} aria-hidden="true" />
                         </Link>
@@ -227,7 +227,7 @@ export function AgendaCustomDomainCard({ profile }: { profile: AgendaProfile }) 
                                         href={`https://${state.customDomain}`}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg bg-(--accent) px-2.5 text-xs font-semibold text-(--accent-contrast) transition-opacity hover:opacity-90"
+                                        className="inline-flex shrink-0 items-center gap-1 px-2.5 agenda-panel-btn-accent justify-center h-9 rounded-button text-sm font-medium"
                                     >
                                         Abrir <IconExternalLink size={13} aria-hidden="true" />
                                     </a>
@@ -306,7 +306,7 @@ export function AgendaCustomDomainCard({ profile }: { profile: AgendaProfile }) 
                                                     type="button"
                                                     onClick={() => void handleRemove()}
                                                     disabled={removing}
-                                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-fg-muted hover:bg-(--bg) hover:text-(--danger)"
+                                                    className="inline-flex h-8 w-8 items-center justify-center rounded-button text-fg-muted hover:bg-(--bg) hover:text-(--danger)"
                                                     aria-label="Quitar dominio"
                                                     title="Quitar dominio"
                                                 >

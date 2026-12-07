@@ -313,7 +313,7 @@ export default function PorCobrarPage() {
                                                                 type="button"
                                                                 onClick={() => void waive(item)}
                                                                 disabled={busy}
-                                                                className="px-2.5 py-1.5 rounded-lg text-xs border transition-colors hover:bg-(--bg-subtle) disabled:opacity-60"
+                                                                className="px-2.5 border transition-colors hover:bg-(--bg-subtle) disabled:opacity-60 agenda-panel-btn-outline inline-flex items-center justify-center h-9 rounded-button text-sm font-medium"
                                                                 style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
                                                             >
                                                                 No cobrar
@@ -323,7 +323,7 @@ export default function PorCobrarPage() {
                                                             type="button"
                                                             onClick={() => openPay(item)}
                                                             disabled={busy}
-                                                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-opacity hover:opacity-90 disabled:opacity-60"
+                                                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-button text-xs font-semibold transition-opacity hover:opacity-90 disabled:opacity-60"
                                                             style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
                                                         >
                                                             {busy ? <IconLoader2 size={13} className="animate-spin" /> : <IconCheck size={13} />}
@@ -371,7 +371,7 @@ export default function PorCobrarPage() {
                             <button
                                 type="button"
                                 onClick={() => setPaying(null)}
-                                className="px-4 py-2.5 rounded-xl text-sm border transition-colors hover:bg-(--bg-subtle)"
+                                className="px-4 border transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline inline-flex items-center justify-center h-10 rounded-button text-sm font-medium"
                                 style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
                             >
                                 Cancelar
@@ -409,7 +409,7 @@ export default function PorCobrarPage() {
                                         key={option.value}
                                         type="button"
                                         onClick={() => setPayMethod(option.value)}
-                                        className="py-2 px-3 rounded-xl border text-xs transition-colors"
+                                        className="py-2 px-3 rounded-button border text-xs transition-colors"
                                         style={{
                                             borderColor: payMethod === option.value ? 'var(--signal)' : 'var(--border)',
                                             background: payMethod === option.value ? 'color-mix(in srgb, var(--signal) 14%, var(--surface))' : 'transparent',

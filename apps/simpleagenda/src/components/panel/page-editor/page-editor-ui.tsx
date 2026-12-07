@@ -23,7 +23,7 @@ export function AiButton({ onClick, busy, disabled, reason, label = 'Proponer co
             onClick={onClick}
             disabled={disabled || busy}
             title={disabled && reason ? reason : undefined}
-            className="inline-flex h-7 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-accent-ink transition hover:bg-(--accent-subtle) disabled:opacity-50"
+            className="inline-flex h-7 items-center gap-1 rounded-button px-2 text-xs font-semibold text-accent-ink transition hover:bg-(--accent-subtle) disabled:opacity-50"
         >
             {busy ? <IconLoader2 size={13} className="animate-spin" aria-hidden /> : <IconSparkles size={13} aria-hidden />}
             {busy ? 'Escribiendo…' : label}

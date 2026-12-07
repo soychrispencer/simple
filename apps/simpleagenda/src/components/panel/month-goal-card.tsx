@@ -82,7 +82,7 @@ export function MonthGoalCard({ goal, hasProAccess, loading, onSaved }: Props) {
                                 aria-checked={active}
                                 disabled={locked || saving}
                                 onClick={() => { setKind(value); setTarget(''); setError(''); }}
-                                className={`inline-flex items-center gap-1 rounded-md px-3 py-1.5 transition-colors disabled:opacity-50 ${active ? 'bg-(--accent) text-(--accent-contrast)' : 'agenda-home-muted hover:bg-(--bg-subtle)'}`}
+                                className={`inline-flex items-center gap-1 rounded-button px-3 py-1.5 transition-colors disabled:opacity-50 ${active ? 'bg-(--accent) text-(--accent-contrast)' : 'agenda-home-muted hover:bg-(--bg-subtle)'}`}
                                 title={locked ? 'La meta de ingresos es parte de Pro' : undefined}
                             >
                                 {locked ? <IconLock size={12} aria-hidden /> : null}
@@ -111,11 +111,11 @@ export function MonthGoalCard({ goal, hasProAccess, loading, onSaved }: Props) {
                 </div>
                 {error ? <p role="alert" className="text-xs text-red-700 dark:text-red-300">{error}</p> : null}
                 <div className="flex flex-wrap items-center gap-2">
-                    <button type="submit" disabled={saving} className="agenda-panel-btn-accent inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold disabled:opacity-60">
+                    <button type="submit" disabled={saving} className="agenda-panel-btn-accent inline-flex items-center gap-1.5 px-3 disabled:opacity-60 justify-center h-9 rounded-button text-sm font-medium">
                         {saving ? <IconLoader2 size={13} className="animate-spin" aria-hidden /> : <IconCheck size={13} aria-hidden />}
                         Guardar meta
                     </button>
-                    <button type="button" disabled={saving} onClick={() => setEditing(false)} className="inline-flex min-h-9 items-center rounded-lg border border-(--border) px-3 text-xs font-semibold agenda-home-fg hover:bg-(--bg-subtle)">
+                    <button type="button" disabled={saving} onClick={() => setEditing(false)} className="inline-flex items-center border border-(--border) px-3 agenda-home-fg hover:bg-(--bg-subtle) agenda-panel-btn-outline justify-center h-9 rounded-button text-sm font-medium">
                         Cancelar
                     </button>
                     {goal ? (

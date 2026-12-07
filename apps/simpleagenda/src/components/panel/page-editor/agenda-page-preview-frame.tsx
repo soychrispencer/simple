@@ -44,7 +44,7 @@ export function AgendaPagePreviewFrame({ src, frameRef, onOpenFull, openingFull 
                                 type="button"
                                 aria-pressed={device === key}
                                 onClick={() => setDevice(key)}
-                                className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition ${device === key ? 'bg-(--surface) text-fg shadow-xs' : 'text-fg-muted hover:text-fg'}`}
+                                className={`inline-flex h-8 items-center gap-1.5 rounded-button px-2.5 text-xs font-semibold transition ${device === key ? 'bg-(--surface) text-fg shadow-xs' : 'text-fg-muted hover:text-fg'}`}
                             >
                                 <Icon size={14} aria-hidden /> {label}
                             </button>
@@ -55,7 +55,7 @@ export function AgendaPagePreviewFrame({ src, frameRef, onOpenFull, openingFull 
                     type="button"
                     onClick={onOpenFull}
                     disabled={openingFull}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-fg-secondary hover:text-fg disabled:opacity-50"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-button px-2 text-xs font-semibold text-fg-secondary hover:text-fg disabled:opacity-50"
                 >
                     {openingFull ? <IconLoader2 size={13} className="animate-spin" aria-hidden /> : <IconExternalLink size={13} aria-hidden />}
                     Pantalla completa

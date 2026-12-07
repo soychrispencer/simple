@@ -955,7 +955,7 @@ export default function AgendaPage() {
                         type="button"
                         onClick={() => openWaitlist(null)}
                         aria-label={`Lista de espera${waitlist.length > 0 ? ` (${waitlist.length})` : ''}`}
-                        className="agenda-panel-search-btn relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition-colors active:bg-(--bg-subtle)"
+                        className="agenda-panel-search-btn relative flex h-10 w-10 shrink-0 items-center justify-center rounded-button border transition-colors active:bg-(--bg-subtle)"
                     >
                         <IconHourglass size={18} aria-hidden />
                         {waitlist.length > 0 && (
@@ -983,7 +983,7 @@ export default function AgendaPage() {
                         onClick={() => openWaitlist(null)}
                         aria-label={`Lista de espera${waitlist.length > 0 ? ` (${waitlist.length})` : ''}`}
                         title="Lista de espera"
-                        className="agenda-panel-btn-outline hidden min-h-9 items-center gap-1.5 rounded-button border px-3 text-xs font-semibold sm:inline-flex"
+                        className="agenda-panel-btn-outline hidden items-center gap-1.5 border px-3 sm:inline-flex justify-center h-9 rounded-button text-sm font-medium"
                     >
                         <IconHourglass size={14} aria-hidden />
                         <span>Lista de espera</span>
@@ -995,7 +995,7 @@ export default function AgendaPage() {
                         href="/panel/configuracion/integraciones"
                         aria-label="Calendarios"
                         title="Calendarios"
-                        className="agenda-panel-btn-outline inline-flex min-h-9 items-center gap-1.5 rounded-button border px-3 text-xs font-semibold"
+                        className="agenda-panel-btn-outline inline-flex items-center gap-1.5 border px-3 justify-center h-9 rounded-button text-sm font-medium"
                     >
                         {/* En móvil solo el ícono, para que la fila de controles quepa en una línea. */}
                         <IconCalendarEvent size={14} aria-hidden /> <span className="hidden sm:inline">Calendarios</span>
@@ -1047,26 +1047,26 @@ export default function AgendaPage() {
                             aria-pressed={onlySeries}
                             title={onlySeries ? 'Mostrar todas' : 'Ver solo series recurrentes'}
                             aria-label={onlySeries ? 'Mostrar todas las citas' : 'Ver solo series recurrentes'}
-                            className={`px-3 py-2 sm:py-1.5 rounded-lg text-xs border flex items-center gap-1.5 transition-colors ${onlySeries ? 'agenda-panel-chip--active' : 'agenda-panel-chip'}`}
+                            className={`px-3 py-2 sm:py-1.5 rounded-button text-xs border flex items-center gap-1.5 transition-colors ${onlySeries ? 'agenda-panel-chip--active' : 'agenda-panel-chip'}`}
                         >
                             <IconRepeat size={14} />
                             <span className="hidden sm:inline">{onlySeries ? 'Solo series' : 'Series'}</span>
                         </button>
                     )}
-                    <button onClick={handleToday} className="agenda-panel-btn-outline px-3 py-2 sm:py-1.5 rounded-button text-xs border transition-colors hover:bg-(--bg-subtle)">
+                    <button onClick={handleToday} className="agenda-panel-btn-outline px-3 border transition-colors hover:bg-(--bg-subtle) inline-flex items-center justify-center h-9 rounded-button text-sm font-medium">
                         Hoy
                     </button>
                     <button
                         onClick={handlePrev}
                         aria-label="Anterior"
-                        className="agenda-panel-btn-muted w-9 h-9 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center border transition-colors hover:bg-(--bg-subtle)"
+                        className="agenda-panel-btn-muted w-9 h-9 sm:w-8 sm:h-8 rounded-button flex items-center justify-center border transition-colors hover:bg-(--bg-subtle)"
                     >
                         <IconChevronLeft size={16} />
                     </button>
                     <button
                         onClick={handleNext}
                         aria-label="Siguiente"
-                        className="agenda-panel-btn-muted w-9 h-9 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center border transition-colors hover:bg-(--bg-subtle)"
+                        className="agenda-panel-btn-muted w-9 h-9 sm:w-8 sm:h-8 rounded-button flex items-center justify-center border transition-colors hover:bg-(--bg-subtle)"
                     >
                         <IconChevronRight size={16} />
                     </button>
@@ -1092,7 +1092,7 @@ export default function AgendaPage() {
                                 : <>Tienes {waitlist.length} {waitlist.length === 1 ? 'persona' : 'personas'} en lista de espera.</>}
                         </span>
                         <span className="flex shrink-0 items-center gap-2">
-                            <button type="button" onClick={() => openWaitlist(freedSlotNotice)} className="agenda-panel-btn-accent inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold">
+                            <button type="button" onClick={() => openWaitlist(freedSlotNotice)} className="agenda-panel-btn-accent inline-flex items-center gap-1.5 px-3 justify-center h-9 rounded-button text-sm font-medium">
                                 <IconBrandWhatsapp size={14} aria-hidden /> Avisarles
                             </button>
                             <button type="button" onClick={() => setFreedSlotNotice(null)} aria-label="Cerrar aviso" className="rounded-lg p-1.5 hover:bg-(--bg-subtle)">
@@ -1151,7 +1151,7 @@ export default function AgendaPage() {
                         <button
                             type="button"
                             onClick={() => { setSearchQuery(''); setStatusFilter('all'); }}
-                            className="px-3 py-1.5 rounded-lg text-xs border transition-colors hover:bg-(--bg-subtle) self-stretch sm:self-auto agenda-panel-btn-outline"
+                            className="px-3 border transition-colors hover:bg-(--bg-subtle) self-stretch sm:self-auto agenda-panel-btn-outline inline-flex items-center justify-center h-9 rounded-button text-sm font-medium"
                         >
                             Limpiar
                         </button>
@@ -1170,7 +1170,7 @@ export default function AgendaPage() {
                     <button
                         type="button"
                         onClick={() => { setSearchQuery(''); setStatusFilter('all'); }}
-                        className="px-2 py-0.5 rounded-md text-xs font-medium transition-opacity hover:opacity-70"
+                        className="px-2 py-0.5 rounded-button text-xs font-medium transition-opacity hover:opacity-70"
                     >
                         Limpiar
                     </button>
@@ -1576,7 +1576,7 @@ export default function AgendaPage() {
                                         type="button"
                                         onClick={() => void handleStatusChange(appt, 'no_show')}
                                         disabled={!!savingStatus}
-                                        className="agenda-panel-btn-outline inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl border text-sm font-semibold transition-colors hover:bg-(--bg-subtle) disabled:opacity-60"
+                                        className="agenda-panel-btn-outline inline-flex flex-1 items-center justify-center gap-2 border transition-colors hover:bg-(--bg-subtle) disabled:opacity-60 h-10 rounded-button text-sm font-medium"
                                     >
                                         {savingStatus === 'no_show' ? <IconLoader2 size={15} className="animate-spin" /> : null}
                                         No asistió
@@ -1594,7 +1594,7 @@ export default function AgendaPage() {
                             aria-haspopup="menu"
                             aria-expanded={detailMenuOpen}
                             onClick={() => setDetailMenuOpen((open) => !open)}
-                            className="agenda-panel-btn-outline inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition-colors hover:bg-(--bg-subtle)"
+                            className="agenda-panel-btn-outline inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-button border transition-colors hover:bg-(--bg-subtle)"
                         >
                             <IconDots size={18} />
                         </button>
@@ -1733,7 +1733,7 @@ export default function AgendaPage() {
                                     href={appt.meetingUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="agenda-panel-btn-outline inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors hover:bg-(--surface)"
+                                    className="agenda-panel-btn-outline inline-flex items-center gap-1.5 border px-3 transition-colors hover:bg-(--surface) justify-center h-9 rounded-button text-sm font-medium"
                                 >
                                     <IconVideo size={14} /> {meetingProviderLabel(appt.meetingUrl) === 'Videollamada' ? 'Unirse' : `Unirse a ${meetingProviderLabel(appt.meetingUrl)}`}
                                 </a>
@@ -1815,7 +1815,7 @@ export default function AgendaPage() {
                                 <button
                                     onClick={() => void handleSaveNote()}
                                     disabled={noteSaving || noteLoading || noteContent === noteOriginal}
-                                    className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs transition-colors hover:bg-(--bg-subtle) disabled:opacity-60"
+                                    className="inline-flex items-center gap-1 border px-2.5 transition-colors hover:bg-(--bg-subtle) disabled:opacity-60 agenda-panel-btn-outline justify-center h-9 rounded-button text-sm font-medium"
                                     style={{ borderColor: 'var(--border)', color: noteSaved ? 'var(--accent-ink)' : 'var(--fg-secondary)' }}
                                 >
                                     {noteSaving ? <IconLoader2 size={11} className="animate-spin" /> : noteSaved ? <IconCheck size={11} /> : null}
@@ -1855,14 +1855,14 @@ export default function AgendaPage() {
                                 <button
                                     onClick={() => { setConfirmCancelId(null); void handleStatusChange(appt, 'cancelled'); }}
                                     disabled={savingStatus === 'cancelled'}
-                                    className="rounded-lg px-2.5 py-1 text-xs font-semibold transition-opacity hover:opacity-90"
+                                    className="rounded-button px-2.5 py-1 text-xs font-semibold transition-opacity hover:opacity-90"
                                     style={{ background: 'var(--color-error-solid)', color: '#fff' }}
                                 >
                                     {savingStatus === 'cancelled' ? <IconLoader2 size={11} className="animate-spin" /> : 'Sí, cancelar'}
                                 </button>
                                 <button
                                     onClick={() => setConfirmCancelId(null)}
-                                    className="agenda-panel-btn-outline rounded-lg border px-2.5 py-1 text-xs transition-colors"
+                                    className="agenda-panel-btn-outline border px-2.5 transition-colors inline-flex items-center justify-center h-9 rounded-button text-sm font-medium"
                                 >
                                     No
                                 </button>
@@ -1928,7 +1928,7 @@ export default function AgendaPage() {
                                         type="button"
                                         onClick={() => void handleGenerateNpsLink()}
                                         disabled={npsLoading}
-                                        className="inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl border text-sm transition-colors hover:bg-(--bg-subtle) disabled:opacity-60"
+                                        className="inline-flex items-center justify-center gap-2 px-3 border transition-colors hover:bg-(--bg-subtle) disabled:opacity-60 agenda-panel-btn-outline h-10 rounded-button text-sm font-medium"
                                         style={{ borderColor: 'var(--border)', color: 'var(--fg)' }}
                                     >
                                         {npsLoading ? <IconLoader2 size={13} className="animate-spin" /> : <IconHeart size={13} />}
@@ -1946,7 +1946,7 @@ export default function AgendaPage() {
                                             <button
                                                 type="button"
                                                 onClick={() => void handleCopyNps()}
-                                                className="flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl border text-sm transition-colors hover:bg-(--bg-subtle)"
+                                                className="flex-1 inline-flex items-center justify-center gap-2 px-3 border transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline h-10 rounded-button text-sm font-medium"
                                                 style={{ borderColor: 'var(--border)', color: 'var(--fg)' }}
                                                 aria-label="Copiar enlace NPS"
                                             >
@@ -2046,14 +2046,14 @@ export default function AgendaPage() {
                             <button
                                 onClick={() => void handleSaveEdit()}
                                 disabled={editSaving}
-                                className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-60 agenda-panel-btn-accent"
+                                className="flex-1 inline-flex items-center justify-center gap-2 disabled:opacity-60 agenda-panel-btn-accent h-10 rounded-button text-sm font-medium"
                             >
                                 {editSaving && <IconLoader2 size={14} className="animate-spin" />}
                                 {editSaving ? 'Guardando...' : 'Guardar cambios'}
                             </button>
                             <button
                                 onClick={() => setShowEdit(false)}
-                                className="px-4 py-2.5 rounded-xl text-sm border transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline"
+                                className="px-4 border transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline inline-flex items-center justify-center h-10 rounded-button text-sm font-medium"
                             >
                                 Cancelar
                             </button>
@@ -2376,14 +2376,14 @@ export default function AgendaPage() {
                             <button
                                 onClick={() => void handleCreate()}
                                 disabled={creating}
-                                className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-60 agenda-panel-btn-accent"
+                                className="flex-1 inline-flex items-center justify-center gap-2 disabled:opacity-60 agenda-panel-btn-accent h-10 rounded-button text-sm font-medium"
                             >
                                 {creating && <IconLoader2 size={14} className="animate-spin" />}
                                 {creating ? 'Guardando...' : 'Crear cita'}
                             </button>
                             <button
                                 onClick={() => { setShowCreate(false); setClientSearch(''); setClientDropOpen(false); }}
-                                className="px-4 py-2.5 rounded-xl text-sm border transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline"
+                                className="px-4 border transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline inline-flex items-center justify-center h-10 rounded-button text-sm font-medium"
                             >
                                 Cancelar
                             </button>
@@ -2464,11 +2464,11 @@ export default function AgendaPage() {
                                 <button
                                     type="button"
                                     onClick={handleRemoveBlock}
-                                    className="agenda-panel-btn-accent inline-flex flex-1 items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-60"
+                                    className="agenda-panel-btn-accent inline-flex flex-1 items-center justify-center gap-2 disabled:opacity-60 h-10 rounded-button text-sm font-medium"
                                 >
                                     <IconX size={14} aria-hidden /> Quitar bloqueo
                                 </button>
-                                <button type="button" onClick={() => setSelectedBlock(null)} className="agenda-panel-btn-outline rounded-xl border px-4 py-2.5 text-sm transition-colors hover:bg-(--bg-subtle)">
+                                <button type="button" onClick={() => setSelectedBlock(null)} className="agenda-panel-btn-outline border px-4 transition-colors hover:bg-(--bg-subtle) inline-flex items-center justify-center h-10 rounded-button text-sm font-medium">
                                     Cerrar
                                 </button>
                             </div>

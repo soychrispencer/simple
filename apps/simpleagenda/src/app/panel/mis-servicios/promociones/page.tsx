@@ -210,7 +210,7 @@ function PromocionesPageContent() {
                         </p>
                         <Link
                             href="/panel/configuracion/plan"
-                            className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--accent)] px-4 text-sm font-semibold text-[var(--accent-contrast)] hover:opacity-90"
+                            className="mt-4 inline-flex items-center gap-2 px-4 agenda-panel-btn-accent justify-center h-10 rounded-button text-sm font-medium"
                         >
                             Ver planes y prueba gratis <IconArrowRight size={16} aria-hidden="true" />
                         </Link>

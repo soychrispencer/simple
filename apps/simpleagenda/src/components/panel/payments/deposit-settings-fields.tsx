@@ -53,7 +53,7 @@ function Choice<T extends string>({ value, options, onChange, ariaLabel }: {
                         role="radio"
                         aria-checked={active}
                         onClick={() => onChange(option.value)}
-                        className="rounded-lg px-3 py-1.5 text-xs font-medium transition-colors"
+                        className="rounded-button px-3 py-1.5 text-xs font-medium transition-colors"
                         style={active
                             ? { background: 'var(--accent)', color: 'var(--accent-contrast)' }
                             : { color: 'var(--fg-secondary)' }}

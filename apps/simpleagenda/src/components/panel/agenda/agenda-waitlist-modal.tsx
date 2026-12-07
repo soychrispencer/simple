@@ -198,7 +198,7 @@ export function AgendaWaitlistModal({
                     <button
                         type="button"
                         onClick={() => { setAdding(false); setError(''); }}
-                        className="agenda-panel-btn-outline rounded-xl border px-4 py-2.5 text-sm transition-colors hover:bg-(--bg-subtle)"
+                        className="agenda-panel-btn-outline border px-4 transition-colors hover:bg-(--bg-subtle) inline-flex items-center justify-center h-10 rounded-button text-sm font-medium"
                     >
                         {entries.length === 0 ? 'Cerrar' : 'Volver a la lista'}
                     </button>
@@ -206,7 +206,7 @@ export function AgendaWaitlistModal({
                         type="button"
                         onClick={() => void submit()}
                         disabled={saving}
-                        className="agenda-panel-btn-accent inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-60"
+                        className="agenda-panel-btn-accent inline-flex items-center gap-1.5 px-4 disabled:opacity-60 justify-center h-10 rounded-button text-sm font-medium"
                     >
                         {saving ? <IconLoader2 size={15} className="animate-spin" aria-hidden /> : <IconPlus size={15} aria-hidden />}
                         Agregar a la lista
@@ -217,11 +217,11 @@ export function AgendaWaitlistModal({
                     <button
                         type="button"
                         onClick={() => setAdding(true)}
-                        className="agenda-panel-btn-outline inline-flex items-center gap-1.5 rounded-xl border px-4 py-2.5 text-sm transition-colors hover:bg-(--bg-subtle)"
+                        className="agenda-panel-btn-outline inline-flex items-center gap-1.5 border px-4 transition-colors hover:bg-(--bg-subtle) justify-center h-10 rounded-button text-sm font-medium"
                     >
                         <IconPlus size={15} aria-hidden /> Agregar persona
                     </button>
-                    <button type="button" onClick={onClose} className="agenda-panel-btn-outline rounded-xl border px-4 py-2.5 text-sm transition-colors hover:bg-(--bg-subtle)">
+                    <button type="button" onClick={onClose} className="agenda-panel-btn-outline border px-4 transition-colors hover:bg-(--bg-subtle) inline-flex items-center justify-center h-10 rounded-button text-sm font-medium">
                         Cerrar
                     </button>
                 </div>
@@ -352,7 +352,7 @@ export function AgendaWaitlistModal({
                                             target="_blank"
                                             rel="noopener noreferrer"
                                             onClick={() => void markContacted(entry)}
-                                            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-(--border) px-2.5 text-xs font-semibold transition-colors hover:bg-(--bg-subtle)"
+                                            className="inline-flex items-center gap-1.5 border border-(--border) px-2.5 transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline justify-center h-9 rounded-button text-sm font-medium"
                                         >
                                             <IconBrandWhatsapp size={14} style={{ color: 'var(--brand-whatsapp)' }} aria-hidden /> Avisar
                                         </a>
@@ -360,7 +360,7 @@ export function AgendaWaitlistModal({
                                     <button
                                         type="button"
                                         onClick={() => onSchedule(entry)}
-                                        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-(--border) px-2.5 text-xs font-semibold transition-colors hover:bg-(--bg-subtle)"
+                                        className="inline-flex items-center gap-1.5 border border-(--border) px-2.5 transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline justify-center h-9 rounded-button text-sm font-medium"
                                     >
                                         <IconCalendarPlus size={14} aria-hidden /> Agendar
                                     </button>
@@ -368,7 +368,7 @@ export function AgendaWaitlistModal({
                                         type="button"
                                         onClick={() => remove(entry)}
                                         aria-label={`Quitar a ${entry.clientName} de la lista`}
-                                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-(--border) transition-colors hover:bg-red-500/10 disabled:opacity-50"
+                                        className="inline-flex h-8 w-8 items-center justify-center rounded-button border border-(--border) transition-colors hover:bg-red-500/10 disabled:opacity-50"
                                         style={{ color: 'var(--color-error)' }}
                                     >
                                         <IconTrash size={13} aria-hidden />

@@ -565,7 +565,7 @@ function AgendaPageEditor({ initialProfile, setup, initialTab, description }: {
             title="Mi página"
             description={description}
             headerActions={publicUrl && profile.isPublished ? (
-                <a href={publicUrl} target="_blank" rel="noopener" className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-(--border) px-3 text-sm font-semibold text-fg hover:bg-(--bg-subtle)">
+                <a href={publicUrl} target="_blank" rel="noopener" className="inline-flex items-center gap-1.5 border border-(--border) px-3 text-fg hover:bg-(--bg-subtle) agenda-panel-btn-outline justify-center h-10 rounded-button text-sm font-medium">
                     <IconEye size={15} aria-hidden /> Ver mi página
                 </a>
             ) : undefined}
@@ -578,7 +578,7 @@ function AgendaPageEditor({ initialProfile, setup, initialTab, description }: {
                         type="button"
                         aria-pressed={mobilePane === key}
                         onClick={() => setMobilePane(key)}
-                        className={`inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold ${mobilePane === key ? 'bg-(--surface) text-fg shadow-xs' : 'text-fg-muted'}`}
+                        className={`inline-flex h-9 items-center gap-1.5 rounded-button px-3 text-sm font-semibold ${mobilePane === key ? 'bg-(--surface) text-fg shadow-xs' : 'text-fg-muted'}`}
                     >
                         <Icon size={15} aria-hidden /> {label}
                     </button>

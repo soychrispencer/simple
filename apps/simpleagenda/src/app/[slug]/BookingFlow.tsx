@@ -854,7 +854,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                 <p className="font-bold text-sm booking-fg">{formattedPrice(service.price, service.currency)}</p>
                                 <button
                                     onClick={() => openBooking(service)}
-                                    className="mt-2 px-3 py-1.5 rounded-xl text-xs font-semibold transition-opacity hover:opacity-90 booking-btn-primary"
+                                    className="mt-2 px-3 booking-btn-primary inline-flex items-center justify-center min-h-11 rounded-button text-sm font-semibold"
                                 >
                                     <IconCalendar size={11} className="inline mr-1" />
                                     Reservar
@@ -903,7 +903,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                             type="button"
                             onClick={handleInfoNext}
                             disabled={submitting}
-                            className="w-full py-3 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-50 booking-btn-primary"
+                            className="w-full disabled:opacity-50 booking-btn-primary inline-flex items-center justify-center min-h-11 rounded-button text-sm font-semibold"
                         >
                             {submitting ? 'Registrando…' : needsAdvancePaymentStep || bookingTermsText || serviceConsentText || selectedService?.preconsultFields?.length ? 'Continuar' : 'Confirmar cita'}
                         </button>
@@ -1186,7 +1186,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                                         key={value}
                                                         type="button"
                                                         onClick={() => setBookingModality(value)}
-                                                        className={`flex-1 rounded-xl border px-3 py-2 text-sm transition-colors ${bookingModality === value ? 'booking-badge-online font-semibold' : 'booking-subtle'}`}
+                                                        className={`flex-1 rounded-button border px-3 py-2 text-sm transition-colors ${bookingModality === value ? 'booking-badge-online font-semibold' : 'booking-subtle'}`}
                                                     >
                                                         {label}
                                                     </button>
@@ -1324,7 +1324,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                                         type="button"
                                                         onClick={() => void handleApplyPromo()}
                                                         disabled={promoChecking || !promoCode.trim()}
-                                                        className="px-3 py-2 rounded-xl text-xs font-semibold transition-opacity hover:opacity-90 disabled:opacity-50 shrink-0 booking-btn-primary"
+                                                        className="px-3 disabled:opacity-50 shrink-0 booking-btn-primary inline-flex items-center justify-center min-h-11 rounded-button text-sm font-semibold"
                                                     >
                                                         {promoChecking ? <IconLoader2 size={13} className="animate-spin" /> : 'Aplicar'}
                                                     </button>
@@ -1410,14 +1410,14 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                     <button
                                         type="button"
                                         onClick={() => setStep('info')}
-                                        className="px-4 py-2.5 rounded-xl border text-sm transition-colors hover:bg-(--bg-subtle) booking-btn-secondary"
+                                        className="px-4 border transition-colors hover:bg-(--bg-subtle) booking-btn-secondary inline-flex items-center justify-center min-h-11 rounded-button text-sm font-semibold"
                                     >
                                         Atrás
                                     </button>
                                     <button
                                         type="button"
                                         onClick={handlePreconsultNext}
-                                        className="flex-1 py-2.5 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 booking-btn-primary"
+                                        className="flex-1 booking-btn-primary inline-flex items-center justify-center min-h-11 rounded-button text-sm font-semibold"
                                     >
                                         Continuar
                                     </button>
@@ -1481,7 +1481,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                     <button
                                         type="button"
                                         onClick={() => backFrom('consent')}
-                                        className="px-4 py-3 rounded-xl border text-sm transition-colors hover:bg-(--bg-subtle) booking-btn-secondary"
+                                        className="px-4 border transition-colors hover:bg-(--bg-subtle) booking-btn-secondary inline-flex items-center justify-center min-h-11 rounded-button text-sm font-semibold"
                                     >
                                         Atrás
                                     </button>
@@ -1489,7 +1489,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                         type="button"
                                         onClick={handleConsentNext}
                                         disabled={submitting}
-                                        className="flex-1 py-3 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-50 booking-btn-primary"
+                                        className="flex-1 disabled:opacity-50 booking-btn-primary inline-flex items-center justify-center min-h-11 rounded-button text-sm font-semibold"
                                     >
                                         {submitting
                                             ? <IconLoader2 size={16} className="animate-spin inline" />
@@ -1529,7 +1529,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                     <button
                                         type="button"
                                         onClick={() => backFrom('encuadre')}
-                                        className="px-4 py-3 rounded-xl border text-sm transition-colors hover:bg-(--bg-subtle) booking-btn-secondary"
+                                        className="px-4 border transition-colors hover:bg-(--bg-subtle) booking-btn-secondary inline-flex items-center justify-center min-h-11 rounded-button text-sm font-semibold"
                                     >
                                         Atrás
                                     </button>
@@ -1537,7 +1537,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                         type="button"
                                         onClick={handleEncuadreNext}
                                         disabled={!policyAgreed || submitting}
-                                        className="flex-1 py-3 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-50 booking-btn-primary"
+                                        className="flex-1 disabled:opacity-50 booking-btn-primary inline-flex items-center justify-center min-h-11 rounded-button text-sm font-semibold"
                                     >
                                         {submitting ? <IconLoader2 size={16} className="animate-spin inline" /> : needsAdvancePaymentStep ? 'Continuar al pago' : 'Confirmar cita'}
                                     </button>
@@ -1603,7 +1603,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                             <button
                                                 type="button"
                                                 disabled={submitting}
-                                                className="w-full py-2.5 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-50 booking-btn-primary"
+                                                className="w-full disabled:opacity-50 booking-btn-primary inline-flex items-center justify-center min-h-11 rounded-button text-sm font-semibold"
                                                 onClick={() => void handleSubmit('link')}
                                             >
                                                 Ir a pagar
@@ -1643,7 +1643,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                             <button
                                                 onClick={() => void handleSubmit('transfer')}
                                                 disabled={submitting}
-                                                className="w-full py-2.5 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-2 booking-btn-primary"
+                                                className="w-full disabled:opacity-50 flex items-center justify-center gap-2 booking-btn-primary min-h-11 rounded-button text-sm font-semibold"
                                             >
                                                 {submitting ? <IconLoader2 size={14} className="animate-spin" /> : null}
                                                 Registrar cita pendiente de pago
@@ -1660,7 +1660,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                             <button
                                                 onClick={() => void handleSubmit('manual')}
                                                 disabled={submitting}
-                                                className="w-full py-2.5 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-2 booking-btn-primary"
+                                                className="w-full disabled:opacity-50 flex items-center justify-center gap-2 booking-btn-primary min-h-11 rounded-button text-sm font-semibold"
                                             >
                                                 {submitting ? <IconLoader2 size={14} className="animate-spin" /> : null}
                                                 Enviar solicitud
@@ -1679,7 +1679,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                     type="button"
                                     disabled={submitting}
                                     onClick={() => backFrom('payment')}
-                                    className="w-full py-2.5 rounded-xl border text-sm transition-colors hover:bg-(--bg-subtle) booking-btn-secondary"
+                                    className="w-full border transition-colors hover:bg-(--bg-subtle) booking-btn-secondary inline-flex items-center justify-center min-h-11 rounded-button text-sm font-semibold"
                                 >
                                     Atrás
                                 </button>
@@ -1753,7 +1753,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                             href={confirmedAppt.meetingUrl}
                                             target="_blank"
                                             rel="noreferrer"
-                                            className="booking-btn-primary flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold"
+                                            className="booking-btn-primary flex w-full items-center justify-center gap-2 px-3 min-h-11 rounded-button text-sm font-semibold"
                                         >
                                             <IconVideo size={16} aria-hidden /> {meetingProviderLabel(confirmedAppt.meetingUrl) === 'Videollamada' ? 'Unirse a la videollamada' : `Unirse a ${meetingProviderLabel(confirmedAppt.meetingUrl)}`}
                                         </a>
@@ -1805,7 +1805,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                 )}
                                 {returnedAppointmentId && !checkingPayment && (paymentPending || paymentError) && (
                                     <button type="button" onClick={() => setPaymentRefresh((attempt) => attempt + 1)}
-                                        className="mb-3 min-h-11 w-full rounded-xl border px-3 py-2 text-sm font-semibold booking-btn-secondary">
+                                        className="mb-3 w-full border px-3 booking-btn-secondary inline-flex items-center justify-center min-h-11 rounded-button text-sm font-semibold">
                                         Verificar nuevamente
                                     </button>
                                 )}
@@ -1813,13 +1813,13 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                     <div className="mb-3 grid gap-2 sm:grid-cols-2">
                                         <button type="button"
                                             onClick={() => downloadCalendarEvent(confirmedAppt, selectedSlot, selectedService?.name ?? 'Cita de SimpleAgenda')}
-                                            className="flex min-h-11 items-center justify-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold booking-btn-secondary">
+                                            className="flex items-center justify-center gap-2 border px-3 booking-btn-secondary min-h-11 rounded-button text-sm font-semibold">
                                             <IconCalendarEvent size={16} aria-hidden /> Guardar en calendario
                                         </button>
                                         {confirmedAppt.modality === 'presential' && confirmedAppt.location?.trim() && (
                                             <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(confirmedAppt.location)}`}
                                                 target="_blank" rel="noopener noreferrer"
-                                                className="flex min-h-11 items-center justify-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold booking-btn-secondary">
+                                                className="flex items-center justify-center gap-2 border px-3 booking-btn-secondary min-h-11 rounded-button text-sm font-semibold">
                                                 <IconMapPin size={16} aria-hidden /> Cómo llegar
                                             </a>
                                         )}
@@ -1857,7 +1857,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                 ) : null}
                                 <button
                                     onClick={close}
-                                    className="px-6 py-2.5 rounded-xl text-sm font-semibold border transition-colors hover:bg-(--bg-subtle) booking-btn-secondary"
+                                    className="px-6 border transition-colors hover:bg-(--bg-subtle) booking-btn-secondary inline-flex items-center justify-center min-h-11 rounded-button text-sm font-semibold"
                                 >
                                     Cerrar
                                 </button>

@@ -395,7 +395,7 @@ export default function PagadosPage() {
                         <button
                             onClick={handleExportCsv}
                             aria-label="Descargar histórico en CSV"
-                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm border transition-colors hover:bg-(--bg-subtle) agenda-pagos-btn-outline"
+                            className="inline-flex items-center gap-1.5 px-3 border transition-colors hover:bg-(--bg-subtle) agenda-pagos-btn-outline justify-center h-10 rounded-button text-sm font-medium"
                             title="Descargar histórico en CSV"
                         >
                             <IconDownload size={14} />
@@ -405,7 +405,7 @@ export default function PagadosPage() {
                     <button
                         onClick={() => setShowCreate(true)}
                         aria-label="Registrar cobro"
-                        className="inline-flex items-center gap-2 px-3 sm:px-4 py-2 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 agenda-pagos-btn-accent"
+                        className="inline-flex items-center gap-2 px-3 sm:px-4 agenda-pagos-btn-accent justify-center h-10 rounded-button text-sm font-medium"
                     >
                         <IconPlus size={15} />
                         <span className="hidden sm:inline">Registrar cobro</span>
@@ -644,7 +644,7 @@ export default function PagadosPage() {
                                         onClick={() => void handleMarkPaid(payment)}
                                         disabled={markingPaid === payment.id}
                                         aria-label="Marcar como pagado"
-                                        className="inline-flex items-center justify-center gap-1.5 w-9 h-9 sm:w-auto sm:h-auto sm:px-3 sm:py-1.5 rounded-lg text-xs font-semibold transition-opacity hover:opacity-90 disabled:opacity-60"
+                                        className="inline-flex items-center justify-center gap-1.5 w-9 h-9 sm:w-auto sm:h-auto sm:px-3 sm:py-1.5 rounded-button text-xs font-semibold transition-opacity hover:opacity-90 disabled:opacity-60"
                                         style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
                                     >
                                         {markingPaid === payment.id ? <IconLoader2 size={14} className="animate-spin" /> : <IconCheck size={14} />}
@@ -671,7 +671,7 @@ export default function PagadosPage() {
                                         onClick={() => setBoletaPaymentId(payment.id)}
                                         aria-label="Boleta de honorarios"
                                         title={payment.boletaIssuedAt ? 'Boleta de honorarios (emitida)' : 'Datos para emitir la boleta de honorarios en el SII'}
-                                        className="inline-flex items-center justify-center gap-1 w-9 h-9 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-medium border transition-colors hover:bg-(--bg-subtle)"
+                                        className="inline-flex items-center justify-center gap-1 w-9 h-9 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 rounded-button text-xs font-medium border transition-colors hover:bg-(--bg-subtle)"
                                         style={{ borderColor: 'var(--border)', color: payment.boletaIssuedAt ? 'var(--fg-muted)' : 'var(--fg-secondary)' }}
                                     >
                                         <IconFileInvoice size={14} />
@@ -682,7 +682,7 @@ export default function PagadosPage() {
                                     type="button"
                                     aria-label="Editar cobro"
                                     onClick={() => handleOpenEdit(payment)}
-                                    className="w-9 h-9 sm:w-7 sm:h-7 rounded-lg flex items-center justify-center border transition-colors hover:bg-(--bg-subtle)"
+                                    className="w-9 h-9 sm:w-8 sm:h-8 rounded-button flex items-center justify-center border transition-colors hover:bg-(--bg-subtle)"
                                     style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
                                     title="Editar cobro"
                                 >
@@ -692,7 +692,7 @@ export default function PagadosPage() {
                                     type="button"
                                     aria-label="Eliminar cobro"
                                     onClick={() => handleDelete(payment)}
-                                    className="flex w-7 h-7 rounded-lg items-center justify-center border transition-colors hover:bg-red-500/10 hover:border-red-500/40"
+                                    className="flex w-8 h-8 rounded-button items-center justify-center border transition-colors hover:bg-red-500/10 hover:border-red-500/40"
                                     style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
                                     title="Eliminar cobro"
                                 >
@@ -733,7 +733,7 @@ export default function PagadosPage() {
                             </button>
                             <button
                                 onClick={() => setShowCreate(false)}
-                                className="px-4 py-2.5 rounded-xl text-sm border transition-colors hover:bg-(--bg-subtle)"
+                                className="px-4 border transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline inline-flex items-center justify-center h-10 rounded-button text-sm font-medium"
                                 style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
                             >
                                 Cancelar
@@ -812,7 +812,7 @@ export default function PagadosPage() {
                                         <button
                                             key={m}
                                             onClick={() => setForm((p) => ({ ...p, method: m }))}
-                                            className="py-2 px-3 rounded-xl border text-xs transition-colors"
+                                            className="py-2 px-3 rounded-button border text-xs transition-colors"
                                             style={{
                                                 borderColor: form.method === m ? 'var(--signal)' : 'var(--border)',
                                                 background: form.method === m ? 'color-mix(in srgb, var(--signal) 14%, var(--surface))' : 'transparent',
@@ -886,7 +886,7 @@ export default function PagadosPage() {
                             </button>
                             <button
                                 onClick={() => setEditingPayment(null)}
-                                className="px-4 py-2.5 rounded-xl text-sm border transition-colors hover:bg-(--bg-subtle)"
+                                className="px-4 border transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline inline-flex items-center justify-center h-10 rounded-button text-sm font-medium"
                                 style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
                             >
                                 Cancelar
@@ -912,7 +912,7 @@ export default function PagadosPage() {
                                         <button
                                             key={m}
                                             onClick={() => setEditMethod(m)}
-                                            className="py-2 px-3 rounded-xl border text-xs transition-colors"
+                                            className="py-2 px-3 rounded-button border text-xs transition-colors"
                                             style={{
                                                 borderColor: editMethod === m ? 'var(--signal)' : 'var(--border)',
                                                 background: editMethod === m ? 'color-mix(in srgb, var(--signal) 14%, var(--surface))' : 'transparent',

@@ -33,7 +33,7 @@ function CopyBox({ label, value, multiline }: { label: string; value: string; mu
         <div>
             <div className="mb-1.5 flex items-center justify-between gap-2">
                 <span className="text-sm font-medium text-fg">{label}</span>
-                <button type="button" onClick={() => void copy()} className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-accent-ink hover:bg-(--accent-subtle)">
+                <button type="button" onClick={() => void copy()} className="inline-flex h-8 items-center gap-1.5 rounded-button px-2 text-xs font-semibold text-accent-ink hover:bg-(--accent-subtle)">
                     {copied ? <IconCheck size={14} aria-hidden /> : <IconCopy size={14} aria-hidden />}
                     {copied ? 'Copiado' : 'Copiar'}
                 </button>

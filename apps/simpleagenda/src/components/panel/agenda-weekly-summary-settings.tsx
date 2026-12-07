@@ -64,7 +64,7 @@ export function AgendaWeeklySummarySettings() {
                     type="button"
                     onClick={() => void sendNow()}
                     disabled={sending}
-                    className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-(--border) px-3 text-xs font-semibold text-fg hover:bg-(--bg-subtle) disabled:opacity-60"
+                    className="inline-flex items-center gap-1.5 border border-(--border) px-3 text-fg hover:bg-(--bg-subtle) disabled:opacity-60 agenda-panel-btn-outline justify-center h-9 rounded-button text-sm font-medium"
                 >
                     {sending ? <IconLoader2 size={13} className="animate-spin" aria-hidden /> : null}
                     Enviarme uno ahora

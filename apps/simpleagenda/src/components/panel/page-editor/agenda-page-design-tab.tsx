@@ -237,7 +237,7 @@ export function AgendaPageDesignTab({ profile, appearance, onChange, disabled }:
                                                 type="button"
                                                 disabled={!!operation}
                                                 onClick={() => changeAppearance('colorMode', id)}
-                                                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                                                className={`inline-flex items-center gap-1.5 rounded-button px-3 py-1.5 text-xs font-semibold transition ${
                                                     selected ? 'bg-(--surface) text-fg shadow-xs' : 'text-fg-muted hover:text-fg'
                                                 }`}
                                             >

@@ -41,7 +41,7 @@ function ToggleChip({ active, label, onClick, disabled }: { active: boolean; lab
             aria-pressed={active}
             disabled={disabled}
             onClick={onClick}
-            className={`inline-flex min-h-10 items-center gap-2 rounded-xl border px-3.5 text-sm font-medium transition ${
+            className={`inline-flex min-h-10 items-center gap-2 rounded-button border px-3.5 text-sm font-medium transition ${
                 active
                     ? 'border-(--accent) bg-(--accent-subtle)/40 text-fg'
                     : 'border-(--border) bg-(--surface) text-fg-secondary hover:border-(--fg-muted)/40'
@@ -164,7 +164,7 @@ export function AgendaCredentialsCard({ value, onChange, disabled }: EditorProps
                                     type="button"
                                     disabled={disabled}
                                     onClick={() => update({ education: education.filter((_, i) => i !== index) })}
-                                    className="inline-flex size-10 items-center justify-center justify-self-end rounded-xl text-fg-muted hover:bg-(--bg-subtle) hover:text-fg"
+                                    className="inline-flex size-10 items-center justify-center justify-self-end rounded-button text-fg-muted hover:bg-(--bg-subtle) hover:text-fg"
                                     aria-label={`Quitar ${item.title || 'estudio'}`}
                                 >
                                     <IconTrash size={16} />
@@ -178,7 +178,7 @@ export function AgendaCredentialsCard({ value, onChange, disabled }: EditorProps
                         type="button"
                         disabled={disabled}
                         onClick={() => update({ education: [...education, { title: '', institution: '', year: '' }] })}
-                        className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-dashed border-(--border) px-3.5 text-sm font-semibold text-fg hover:border-(--fg-muted)/50"
+                        className="inline-flex min-h-10 items-center gap-2 rounded-button border border-dashed border-(--border) px-3.5 text-sm font-semibold text-fg hover:border-(--fg-muted)/50"
                     >
                         <IconPlus size={15} /> Agregar estudio
                     </button>
@@ -274,13 +274,13 @@ export function AgendaGalleryCard({ value, onChange, disabled }: EditorProps) {
                                     {/* eslint-disable-next-line @next/next/no-img-element */}
                                     <img src={src} alt={item.caption || `Foto ${index + 1}`} className="absolute inset-0 size-full object-cover" loading="lazy" />
                                     <div className="absolute right-2 top-2 flex gap-1">
-                                        <button type="button" disabled={disabled || index === 0} onClick={() => move(index, -1)} className="inline-flex size-8 items-center justify-center rounded-lg bg-black/55 text-white disabled:opacity-40" aria-label="Mover antes">
+                                        <button type="button" disabled={disabled || index === 0} onClick={() => move(index, -1)} className="inline-flex size-8 items-center justify-center rounded-button bg-black/55 text-white disabled:opacity-40" aria-label="Mover antes">
                                             <IconArrowUp size={15} />
                                         </button>
-                                        <button type="button" disabled={disabled || index === gallery.length - 1} onClick={() => move(index, 1)} className="inline-flex size-8 items-center justify-center rounded-lg bg-black/55 text-white disabled:opacity-40" aria-label="Mover después">
+                                        <button type="button" disabled={disabled || index === gallery.length - 1} onClick={() => move(index, 1)} className="inline-flex size-8 items-center justify-center rounded-button bg-black/55 text-white disabled:opacity-40" aria-label="Mover después">
                                             <IconArrowDown size={15} />
                                         </button>
-                                        <button type="button" disabled={disabled} onClick={() => setGallery(gallery.filter((_, i) => i !== index))} className="inline-flex size-8 items-center justify-center rounded-lg bg-black/55 text-white" aria-label="Quitar foto">
+                                        <button type="button" disabled={disabled} onClick={() => setGallery(gallery.filter((_, i) => i !== index))} className="inline-flex size-8 items-center justify-center rounded-button bg-black/55 text-white" aria-label="Quitar foto">
                                             <IconTrash size={15} />
                                         </button>
                                     </div>
@@ -317,7 +317,7 @@ export function AgendaGalleryCard({ value, onChange, disabled }: EditorProps) {
                     type="button"
                     disabled={disabled || uploading > 0 || remaining <= 0}
                     onClick={() => inputRef.current?.click()}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-dashed border-(--border) px-4 text-sm font-semibold text-fg hover:border-(--fg-muted)/50 disabled:opacity-60"
+                    className="inline-flex min-h-11 items-center gap-2 rounded-button border border-dashed border-(--border) px-4 text-sm font-semibold text-fg hover:border-(--fg-muted)/50 disabled:opacity-60"
                 >
                     {uploading > 0 ? <IconLoader2 size={16} className="animate-spin" /> : <IconPhotoPlus size={16} />}
                     {uploading > 0 ? `Subiendo ${uploading === 1 ? 'foto' : `${uploading} fotos`}…` : 'Agregar fotos'}

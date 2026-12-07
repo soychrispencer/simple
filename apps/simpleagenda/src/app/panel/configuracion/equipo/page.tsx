@@ -184,7 +184,7 @@ function ReceptionSchedule({ agenda, appointment, onSave, onClose }: {
                         {slots.slots.map(({ startsAt }) => (
                             <button key={startsAt} type="button" aria-pressed={selected === startsAt} disabled={working}
                                 onClick={() => setSelected(startsAt)}
-                                className="min-h-11 rounded-lg border border-(--border) px-3 text-sm aria-pressed:border-(--accent) aria-pressed:bg-(--accent-subtle)">
+                                className="min-h-11 rounded-button border border-(--border) px-3 text-sm aria-pressed:border-(--accent) aria-pressed:bg-(--accent-subtle)">
                                 {new Date(startsAt).toLocaleTimeString('es-CL', { timeZone: slots.timezone, hour: '2-digit', minute: '2-digit' })}
                             </button>
                         ))}

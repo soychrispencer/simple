@@ -163,7 +163,7 @@ function CancelPage() {
                                 </div>
                             )}
                             <button onClick={() => void confirmNewSlot()} disabled={busy || !slot}
-                                className="w-full rounded-xl bg-(--accent) p-3 text-sm font-semibold text-(--accent-contrast) disabled:opacity-60">
+                                className="w-full disabled:opacity-60 agenda-panel-btn-accent inline-flex items-center justify-center h-10 rounded-button text-sm font-medium">
                                 Confirmar nuevo horario
                             </button>
                             <button disabled={busy} onClick={() => { setState('idle'); setErrorMsg(''); }}

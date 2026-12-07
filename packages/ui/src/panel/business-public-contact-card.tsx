@@ -233,7 +233,7 @@ export function BusinessPublicContactCard({
                                     <button
                                         type="button"
                                         onClick={() => onSocialLinksChange(socialLinks.filter((_, index) => index !== idx))}
-                                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-red-500/10 hover:text-red-400"
+                                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-button transition-colors hover:bg-red-500/10 hover:text-red-400"
                                         style={{ color: 'var(--fg-muted)' }}
                                         aria-label="Eliminar"
                                         disabled={disabled}

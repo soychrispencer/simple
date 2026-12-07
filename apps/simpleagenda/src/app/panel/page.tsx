@@ -291,7 +291,7 @@ export default function PanelHomePage() {
                                             <button
                                                 type="button"
                                                 onClick={() => runAction(item.action)}
-                                                className="agenda-panel-btn-accent inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold disabled:opacity-60"
+                                                className="agenda-panel-btn-accent inline-flex shrink-0 items-center gap-1.5 px-3 disabled:opacity-60 justify-center h-9 rounded-button text-sm font-medium"
                                             >
                                                 <IconCheck size={13} aria-hidden />
                                                 {item.actionLabel}
@@ -342,22 +342,22 @@ export default function PanelHomePage() {
                                                 </Link>
                                                 <span className="flex flex-wrap gap-1.5">
                                                     {videoReady && (
-                                                        <a href={appt.meetingUrl!} target="_blank" rel="noopener noreferrer" className="agenda-panel-btn-accent inline-flex min-h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold">
+                                                        <a href={appt.meetingUrl!} target="_blank" rel="noopener noreferrer" className="agenda-panel-btn-accent inline-flex items-center gap-1 px-2.5 justify-center h-9 rounded-button text-sm font-medium">
                                                             <IconVideo size={13} aria-hidden /> Videollamada
                                                         </a>
                                                     )}
                                                     {open && (
                                                         <>
-                                                            <button type="button" onClick={() => runAction(setStatus(appt, 'completed', `${appt.clientName || 'Cita'}: asistió`))} className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-(--border) px-2.5 text-xs font-semibold agenda-home-fg hover:bg-(--bg-subtle) disabled:opacity-60">
+                                                            <button type="button" onClick={() => runAction(setStatus(appt, 'completed', `${appt.clientName || 'Cita'}: asistió`))} className="inline-flex items-center gap-1 border border-(--border) px-2.5 agenda-home-fg hover:bg-(--bg-subtle) disabled:opacity-60 agenda-panel-btn-outline justify-center h-9 rounded-button text-sm font-medium">
                                                                 <IconCheck size={13} aria-hidden /> Asistió
                                                             </button>
-                                                            <button type="button" onClick={() => runAction(setStatus(appt, 'no_show', `${appt.clientName || 'Cita'}: no asistió`))} className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-(--border) px-2.5 text-xs font-semibold agenda-home-muted hover:bg-(--bg-subtle) disabled:opacity-60">
+                                                            <button type="button" onClick={() => runAction(setStatus(appt, 'no_show', `${appt.clientName || 'Cita'}: no asistió`))} className="inline-flex items-center gap-1 border border-(--border) px-2.5 agenda-home-muted hover:bg-(--bg-subtle) disabled:opacity-60 agenda-panel-btn-outline justify-center h-9 rounded-button text-sm font-medium">
                                                                 No asistió
                                                             </button>
                                                         </>
                                                     )}
                                                     {unpaid && (
-                                                        <Link href={`/panel/agenda?appt=${appt.id}`} className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-(--border) px-2.5 text-xs font-semibold agenda-home-fg hover:bg-(--bg-subtle)">
+                                                        <Link href={`/panel/agenda?appt=${appt.id}`} className="inline-flex items-center gap-1 border border-(--border) px-2.5 agenda-home-fg hover:bg-(--bg-subtle) agenda-panel-btn-outline justify-center h-9 rounded-button text-sm font-medium">
                                                             <IconCash size={13} aria-hidden /> Cobrar
                                                         </Link>
                                                     )}

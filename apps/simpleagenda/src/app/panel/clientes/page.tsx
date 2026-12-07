@@ -320,7 +320,7 @@ export default function ClientesPage() {
                         <button
                             onClick={exportCSV}
                             aria-label="Exportar a CSV"
-                            className="inline-flex items-center gap-2 px-3 py-2 rounded-button text-sm border transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline"
+                            className="inline-flex items-center gap-2 px-3 border transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline justify-center h-10 rounded-button text-sm font-medium"
                         >
                             <IconDownload size={14} />
                             <span className="hidden sm:inline">Exportar CSV</span>
@@ -329,7 +329,7 @@ export default function ClientesPage() {
                     <button
                         onClick={() => { setShowForm(true); setForm(emptyClientForm()); setError(''); }}
                         aria-label={vocab.newClient}
-                        className="inline-flex items-center gap-2 px-3 sm:px-4 py-2 rounded-button text-sm font-semibold transition-opacity hover:opacity-90 agenda-panel-btn-accent"
+                        className="inline-flex items-center gap-2 px-3 sm:px-4 agenda-panel-btn-accent justify-center h-10 rounded-button text-sm font-medium"
                     >
                         <IconPlus size={15} />
                         <span className="hidden sm:inline">{vocab.newClient}</span>
@@ -426,14 +426,14 @@ export default function ClientesPage() {
                             <button
                                 onClick={() => void handleSave()}
                                 disabled={saving}
-                                className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 rounded-button text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-60 agenda-panel-btn-accent"
+                                className="flex-1 inline-flex items-center justify-center gap-2 disabled:opacity-60 agenda-panel-btn-accent h-10 rounded-button text-sm font-medium"
                             >
                                 {saving && <IconLoader2 size={14} className="animate-spin" />}
                                 {saving ? 'Guardando...' : `Crear ${vocab.client}`}
                             </button>
                             <button
                                 onClick={() => setShowForm(false)}
-                                className="px-4 py-2.5 rounded-button text-sm border transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline"
+                                className="px-4 border transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline inline-flex items-center justify-center h-10 rounded-button text-sm font-medium"
                             >
                                 Cancelar
                             </button>
@@ -529,7 +529,7 @@ export default function ClientesPage() {
                                             href={buildWhatsAppClickUrl(reactivationPhone, makeReactivationMessage(client, bookingUrl))}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="inline-flex h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors hover:bg-(--bg-subtle) sm:h-8"
+                                            className="inline-flex items-center gap-1.5 border px-2.5 transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline justify-center h-9 rounded-button text-sm font-medium"
                                             style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
                                         >
                                             <IconBrandWhatsapp size={14} style={{ color: 'var(--brand-whatsapp)' }} aria-hidden />
@@ -542,7 +542,7 @@ export default function ClientesPage() {
                                         onClick={(e) => openEdit(client, e)}
                                         title="Editar"
                                         aria-label="Editar"
-                                        className="w-9 h-9 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center border transition-colors hover:bg-(--bg-subtle)"
+                                        className="w-9 h-9 sm:w-8 sm:h-8 rounded-button flex items-center justify-center border transition-colors hover:bg-(--bg-subtle)"
                                         style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
                                     >
                                         <IconEdit size={14} />
@@ -551,7 +551,7 @@ export default function ClientesPage() {
                                         onClick={(e) => { e.preventDefault(); setDeleteClient(client); }}
                                         title="Eliminar"
                                         aria-label="Eliminar"
-                                        className="hidden sm:flex w-8 h-8 rounded-lg items-center justify-center border transition-colors hover:bg-red-500/10"
+                                        className="hidden sm:flex w-8 h-8 rounded-button items-center justify-center border transition-colors hover:bg-red-500/10"
                                         style={{ borderColor: 'var(--border)', color: 'var(--color-error)' }}
                                     >
                                         <IconTrash size={14} />
@@ -573,11 +573,11 @@ export default function ClientesPage() {
                     bodyClassName="agenda-panel-popover"
                     footer={(
                         <div className="flex gap-3">
-                            <button onClick={() => void handleEditSave()} disabled={editSaving} className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 rounded-button text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-60 agenda-panel-btn-accent">
+                            <button onClick={() => void handleEditSave()} disabled={editSaving} className="flex-1 inline-flex items-center justify-center gap-2 disabled:opacity-60 agenda-panel-btn-accent h-10 rounded-button text-sm font-medium">
                                 {editSaving ? <IconLoader2 size={14} className="animate-spin" /> : <IconCheck size={14} />}
                                 {editSaving ? 'Guardando...' : 'Guardar cambios'}
                             </button>
-                            <button onClick={() => setEditClient(null)} className="px-4 py-2.5 rounded-button text-sm border transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline">Cancelar</button>
+                            <button onClick={() => setEditClient(null)} className="px-4 border transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline inline-flex items-center justify-center h-10 rounded-button text-sm font-medium">Cancelar</button>
                         </div>
                     )}
                 >
@@ -631,7 +631,7 @@ function ContactMenu({ client }: { client: AgendaClient }) {
             <button
                 onClick={(e) => { e.preventDefault(); setOpen((v) => !v); }}
                 aria-label="Contactar"
-                className="inline-flex items-center gap-1 w-9 h-9 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 justify-center rounded-lg text-xs font-medium border transition-colors hover:bg-(--bg-subtle)"
+                className="inline-flex items-center gap-1 w-9 h-9 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 justify-center rounded-button text-xs font-medium border transition-colors hover:bg-(--bg-subtle)"
                 style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
             >
                 <IconPhone size={14} className="sm:hidden" />

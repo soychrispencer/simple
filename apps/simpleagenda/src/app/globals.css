@@ -162,6 +162,10 @@ body.simpleagenda-root :is(h1, h2, h3) {
     --button-primary-hover-shadow: none;
     /* El lima no se lee sobre blanco: en claro el foco va en teal. */
     --focus-ring: color-mix(in srgb, var(--agenda-teal) 70%, var(--agenda-lime));
+    /* Logo: cuadro teal con el ícono en lima. */
+    --agenda-logo-bg: var(--agenda-teal);
+    --agenda-logo-border: var(--agenda-teal);
+    --agenda-logo-fg: var(--agenda-lime);
     --field-focus-border: var(--agenda-teal);
     --field-focus-ring: color-mix(in srgb, var(--agenda-teal) 16%, transparent);
 }
@@ -199,6 +203,10 @@ body.simpleagenda-root :is(h1, h2, h3) {
     --field-focus-border: var(--agenda-lime);
     --field-focus-ring: color-mix(in srgb, var(--agenda-lime) 22%, transparent);
     --focus-ring: var(--agenda-lime);
+    /* Logo en oscuro: el teal se pierde sobre el fondo; carbón con borde y el ícono en lima. */
+    --agenda-logo-bg: var(--agenda-carbon);
+    --agenda-logo-border: color-mix(in srgb, var(--agenda-white) 14%, transparent);
+    --agenda-logo-fg: var(--agenda-lime);
 }
 
 /* SimpleAgenda: negro real como lienzo, carbón para superficies y texto legible. */

@@ -155,7 +155,7 @@ export function NoteTemplatePicker({
                 disabled={disabled}
                 aria-expanded={open}
                 aria-haspopup="dialog"
-                className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs transition-colors hover:bg-(--bg-subtle) disabled:opacity-60"
+                className="inline-flex items-center gap-1 border px-2.5 transition-colors hover:bg-(--bg-subtle) disabled:opacity-60 agenda-panel-btn-outline justify-center h-9 rounded-button text-sm font-medium"
                 style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
             >
                 <IconTemplate size={12} aria-hidden /> Plantillas <IconChevronDown size={11} aria-hidden />
@@ -239,7 +239,7 @@ export function NoteTemplatePicker({
                                             type="button"
                                             onClick={() => void saveCurrent()}
                                             disabled={busy || !savingName.trim() || atLimit}
-                                            className="rounded-lg px-2.5 py-1.5 text-xs font-semibold disabled:opacity-50"
+                                            className="rounded-button px-2.5 py-1.5 text-xs font-semibold disabled:opacity-50"
                                             style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
                                         >
                                             {busy ? <IconLoader2 size={12} className="animate-spin" /> : 'Guardar'}

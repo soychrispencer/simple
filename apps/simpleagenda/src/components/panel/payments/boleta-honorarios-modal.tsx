@@ -48,7 +48,7 @@ function CopyRow({ label, value, hint }: { label: string; value: string | null; 
                     onClick={() => void copy()}
                     aria-label={`Copiar ${label.toLowerCase()}`}
                     title={`Copiar ${label.toLowerCase()}`}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors hover:bg-(--bg-subtle)"
+                    className="inline-flex shrink-0 items-center gap-1 border px-2.5 transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline justify-center h-9 rounded-button text-sm font-medium"
                     style={{ borderColor: 'var(--border)', color: copied ? 'var(--color-success, #16a34a)' : 'var(--fg-secondary)' }}
                 >
                     {copied ? <IconCheck size={13} /> : <IconCopy size={13} />}
@@ -131,7 +131,7 @@ export function BoletaHonorariosModal({ paymentId, clientLabel, onClose, onSaved
                     type="button"
                     onClick={() => void save(false)}
                     disabled={saving}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-medium transition-colors hover:bg-(--bg-subtle) disabled:opacity-60"
+                    className="inline-flex items-center justify-center gap-2 border px-4 transition-colors hover:bg-(--bg-subtle) disabled:opacity-60 agenda-panel-btn-outline h-10 rounded-button text-sm font-medium"
                     style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
                 >
                     {saving ? <IconLoader2 size={14} className="animate-spin" /> : null}
@@ -155,7 +155,7 @@ export function BoletaHonorariosModal({ paymentId, clientLabel, onClose, onSaved
                     type="button"
                     onClick={() => void save(true)}
                     disabled={saving || data.status !== 'paid'}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-60"
+                    className="inline-flex items-center justify-center gap-2 rounded-button px-4 h-10 text-sm font-medium transition-opacity hover:opacity-90 disabled:opacity-60"
                     style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
                 >
                     {saving ? <IconLoader2 size={14} className="animate-spin" /> : <IconCheck size={14} />}

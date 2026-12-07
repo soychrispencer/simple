@@ -97,7 +97,7 @@ export function ClientEraseDialog({ clientId, clientName, clientLabel, onClose, 
                         type="button"
                         onClick={() => void handleExport()}
                         disabled={exporting || busy}
-                        className="mt-2 inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-medium transition-colors hover:bg-(--surface) disabled:opacity-60"
+                        className="mt-2 inline-flex items-center gap-1.5 rounded-button border px-2.5 py-1.5 font-medium transition-colors hover:bg-(--surface) disabled:opacity-60"
                         style={{ borderColor: 'var(--border)', color: 'var(--fg)' }}
                     >
                         {exporting ? <IconLoader2 size={13} className="animate-spin" /> : <IconDownload size={13} />}
@@ -134,7 +134,7 @@ export function ClientEraseDialog({ clientId, clientName, clientLabel, onClose, 
                         type="button"
                         onClick={onClose}
                         disabled={busy}
-                        className="flex-1 py-2.5 rounded-xl text-sm border transition-colors hover:bg-(--bg-subtle)"
+                        className="flex-1 border transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline inline-flex items-center justify-center h-10 rounded-button text-sm font-medium"
                         style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
                     >
                         Cancelar

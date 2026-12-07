@@ -65,14 +65,14 @@ export function AgendaBlockSlotModal({ start, onClose, onCreated }: {
             size="md"
             footer={(
                 <div className="flex justify-end gap-2">
-                    <button type="button" onClick={onClose} className="agenda-panel-btn-outline rounded-xl border px-4 py-2.5 text-sm transition-colors hover:bg-(--bg-subtle)">
+                    <button type="button" onClick={onClose} className="agenda-panel-btn-outline border px-4 transition-colors hover:bg-(--bg-subtle) inline-flex items-center justify-center h-10 rounded-button text-sm font-medium">
                         Cancelar
                     </button>
                     <button
                         type="button"
                         onClick={() => void submit()}
                         disabled={saving}
-                        className="agenda-panel-btn-accent inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-60"
+                        className="agenda-panel-btn-accent inline-flex items-center gap-1.5 px-4 disabled:opacity-60 justify-center h-10 rounded-button text-sm font-medium"
                     >
                         {saving ? <IconLoader2 size={15} className="animate-spin" aria-hidden /> : <IconBan size={15} aria-hidden />}
                         {saving ? 'Bloqueando…' : 'Bloquear'}

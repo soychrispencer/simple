@@ -447,7 +447,7 @@ export default function ClienteFichaPage() {
                                     disabled={exportingData}
                                     aria-label={`Descargar los datos del ${vocab.client}`}
                                     title={`Descargar los datos del ${vocab.client} (por si los pide)`}
-                                    className="w-9 h-9 rounded-lg flex items-center justify-center border transition-colors hover:bg-(--bg-subtle) disabled:opacity-60"
+                                    className="w-9 h-9 rounded-button flex items-center justify-center border transition-colors hover:bg-(--bg-subtle) disabled:opacity-60"
                                     style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
                                 >
                                     {exportingData ? <IconLoader2 size={15} className="animate-spin" /> : <IconDownload size={15} />}
@@ -457,7 +457,7 @@ export default function ClienteFichaPage() {
                                     onClick={handleEditClient}
                                     aria-label={`Editar ${vocab.client}`}
                                     title={`Editar ${vocab.client}`}
-                                    className="w-9 h-9 rounded-lg flex items-center justify-center border transition-colors hover:bg-(--bg-subtle)"
+                                    className="w-9 h-9 rounded-button flex items-center justify-center border transition-colors hover:bg-(--bg-subtle)"
                                     style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
                                 >
                                     <IconEdit size={15} />
@@ -467,7 +467,7 @@ export default function ClienteFichaPage() {
                                     onClick={() => { setConfirmDelete(true); }}
                                     aria-label={`Eliminar ${vocab.client}`}
                                     title={`Eliminar ${vocab.client}`}
-                                    className="w-9 h-9 rounded-lg flex items-center justify-center border transition-colors hover:bg-red-500/10 hover:border-red-500/40"
+                                    className="w-9 h-9 rounded-button flex items-center justify-center border transition-colors hover:bg-red-500/10 hover:border-red-500/40"
                                     style={{ borderColor: 'var(--border)', color: 'var(--color-error)' }}
                                 >
                                     <IconTrash size={15} />
@@ -555,7 +555,7 @@ export default function ClienteFichaPage() {
                                     <button
                                         type="submit"
                                         disabled={!tagInput.trim() || tagBusy}
-                                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold transition-opacity hover:opacity-90 disabled:opacity-50"
+                                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-button text-xs font-semibold transition-opacity hover:opacity-90 disabled:opacity-50"
                                         style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
                                     >
                                         {tagBusy ? <IconLoader2 size={11} className="animate-spin" /> : <IconPlus size={11} />}
@@ -600,7 +600,7 @@ export default function ClienteFichaPage() {
                             role="tab"
                             aria-selected={isActive}
                             onClick={() => setActiveTab(key)}
-                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium whitespace-nowrap transition-colors"
+                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-button text-xs font-medium whitespace-nowrap transition-colors"
                             style={{
                                 background: isActive ? 'var(--accent-soft)' : 'transparent',
                                 color: isActive ? 'var(--accent-ink)' : 'var(--fg-muted)',
@@ -645,7 +645,7 @@ export default function ClienteFichaPage() {
                             <button
                                 type="button"
                                 onClick={openPackModal}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors hover:bg-(--bg-subtle)"
+                                className="inline-flex items-center gap-1.5 px-3 border transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline justify-center h-9 rounded-button text-sm font-medium"
                                 style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
                             >
                                 <IconPlus size={11} /> Asignar
@@ -693,7 +693,7 @@ export default function ClienteFichaPage() {
                                                 <button
                                                     type="button"
                                                     onClick={() => handleCancelMembership(cp.id)}
-                                                    className="shrink-0 rounded-lg px-2 py-1 text-xs font-medium hover:bg-(--bg-muted)"
+                                                    className="shrink-0 rounded-button px-2 py-1 text-xs font-medium hover:bg-(--bg-muted)"
                                                     style={{ color: 'var(--fg-secondary)' }}
                                                 >
                                                     Cancelar
@@ -726,7 +726,7 @@ export default function ClienteFichaPage() {
                                         type="button"
                                         onClick={() => void handleAssignPack()}
                                         disabled={packBusy || availablePacks.length === 0}
-                                        className="px-3 py-1.5 rounded-lg text-xs font-medium disabled:opacity-60"
+                                        className="px-3 py-1.5 rounded-button text-xs font-medium disabled:opacity-60"
                                         style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
                                     >
                                         {packBusy ? <IconLoader2 size={11} className="animate-spin inline mr-1" /> : null}
@@ -776,7 +776,7 @@ export default function ClienteFichaPage() {
                         <button
                             onClick={() => void handleSaveNotes()}
                             disabled={saving}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors hover:bg-(--bg-subtle) disabled:opacity-60"
+                            className="inline-flex items-center gap-1.5 px-3 border transition-colors hover:bg-(--bg-subtle) disabled:opacity-60 agenda-panel-btn-outline justify-center h-9 rounded-button text-sm font-medium"
                             style={{ borderColor: 'var(--border)', color: notesSaved ? 'var(--accent-ink)' : 'var(--fg-secondary)' }}
                         >
                             {saving ? <IconLoader2 size={11} className="animate-spin" /> : notesSaved ? <IconCheck size={11} /> : null}
@@ -825,7 +825,7 @@ export default function ClienteFichaPage() {
                         <button
                             onClick={() => fileInputRef.current?.click()}
                             disabled={uploading}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors hover:bg-(--bg-subtle) disabled:opacity-60"
+                            className="inline-flex items-center gap-1.5 px-3 border transition-colors hover:bg-(--bg-subtle) disabled:opacity-60 agenda-panel-btn-outline justify-center h-9 rounded-button text-sm font-medium"
                             style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
                         >
                             {uploading ? <IconLoader2 size={11} className="animate-spin" /> : <IconUpload size={11} />}
@@ -908,7 +908,7 @@ export default function ClienteFichaPage() {
                                         onClick={() => void handleDeleteAttachment(att.id)}
                                         disabled={isDeleting}
                                         aria-label="Eliminar"
-                                        className="w-8 h-8 rounded-lg flex items-center justify-center border transition-colors hover:bg-red-500/10 hover:border-red-500/40 shrink-0 disabled:opacity-50"
+                                        className="w-8 h-8 rounded-button flex items-center justify-center border transition-colors hover:bg-red-500/10 hover:border-red-500/40 shrink-0 disabled:opacity-50"
                                         style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
                                     >
                                         {isDeleting ? <IconLoader2 size={13} className="animate-spin" /> : <IconTrash size={13} />}
@@ -967,7 +967,7 @@ export default function ClienteFichaPage() {
                                             target="_blank"
                                             rel="noopener noreferrer"
                                             title="Certificado de atención"
-                                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors hover:bg-(--bg-subtle) shrink-0"
+                                            className="inline-flex items-center gap-1.5 px-2.5 border transition-colors hover:bg-(--bg-subtle) shrink-0 agenda-panel-btn-outline justify-center h-9 rounded-button text-sm font-medium"
                                             style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
                                         >
                                             <IconCertificate size={12} />
@@ -977,7 +977,7 @@ export default function ClienteFichaPage() {
                                     {hasNotes && (
                                         <button
                                             onClick={() => toggleApptNotes(appt.id)}
-                                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors hover:bg-(--bg-subtle) shrink-0"
+                                            className="inline-flex items-center gap-1.5 px-2.5 border transition-colors hover:bg-(--bg-subtle) shrink-0 agenda-panel-btn-outline justify-center h-9 rounded-button text-sm font-medium"
                                             style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
                                         >
                                             <IconNotes size={12} />
@@ -1093,7 +1093,7 @@ export default function ClienteFichaPage() {
                         <button
                             type="button"
                             onClick={() => router.push(`/panel/clientes?edit=${client.id}`)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors hover:bg-(--bg-subtle)"
+                            className="inline-flex items-center gap-1.5 px-3 border transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline justify-center h-9 rounded-button text-sm font-medium"
                             style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
                         >
                             <IconEdit size={12} /> Editar datos

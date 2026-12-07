@@ -136,7 +136,7 @@ export function ClientConsentsPanel({
                     <button
                         type="button"
                         onClick={() => setPicking((value) => !value)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors hover:bg-(--bg-subtle)"
+                        className="inline-flex items-center gap-1.5 border px-3 transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline justify-center h-9 rounded-button text-sm font-medium"
                         style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
                         aria-expanded={picking}
                     >
@@ -224,7 +224,7 @@ export function ClientConsentsPanel({
                                                 <button
                                                     type="button"
                                                     onClick={() => void handleCopy(consent)}
-                                                    className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium"
+                                                    className="inline-flex items-center gap-1.5 rounded-button border px-3 py-1.5 text-xs font-medium"
                                                     style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
                                                 >
                                                     {copiedId === consent.id ? <IconCheck size={13} /> : <IconCopy size={13} />}
@@ -246,12 +246,12 @@ export function ClientConsentsPanel({
                                                             type="button"
                                                             onClick={() => void handleDelete(consent)}
                                                             disabled={busyId === consent.id}
-                                                            className="rounded-lg px-2.5 py-1 text-xs font-semibold"
+                                                            className="rounded-button px-2.5 py-1 text-xs font-semibold"
                                                             style={{ background: 'var(--color-error-solid)', color: '#fff' }}
                                                         >
                                                             {busyId === consent.id ? <IconLoader2 size={12} className="animate-spin" /> : 'Sí'}
                                                         </button>
-                                                        <button type="button" onClick={() => setConfirmId(null)} className="rounded-lg px-2.5 py-1 text-xs" style={{ color: 'var(--fg-secondary)' }}>
+                                                        <button type="button" onClick={() => setConfirmId(null)} className="rounded-button px-2.5 py-1 text-xs" style={{ color: 'var(--fg-secondary)' }}>
                                                             No
                                                         </button>
                                                     </>

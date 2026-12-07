@@ -147,7 +147,7 @@ export function AgendaPageContentTab(props: AgendaPageContentTabProps) {
                         </div>
                         <button
                             type="button"
-                            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-(--accent) px-4 text-xs font-semibold text-(--accent-contrast) transition hover:opacity-90 disabled:opacity-50"
+                            className="inline-flex items-center justify-center gap-2 px-4 transition disabled:opacity-50 agenda-panel-btn-accent h-9 rounded-button text-sm font-medium"
                             disabled={aiDisabled}
                             onClick={() => (hasSomeCopy ? setConfirmAll(true) : ai.run('all'))}
                         >
@@ -216,7 +216,7 @@ export function AgendaPageContentTab(props: AgendaPageContentTabProps) {
                                         type="button"
                                         disabled={uploading || disabled}
                                         onClick={() => onAppearanceChange('coverUrl', null)}
-                                        className="absolute right-3 top-3 inline-flex h-8 items-center rounded-lg border border-(--border) bg-(--surface)/90 px-2.5 text-xs font-medium text-fg-muted shadow-sm hover:text-fg"
+                                        className="absolute right-3 top-3 inline-flex h-8 items-center rounded-button border border-(--border) bg-(--surface)/90 px-2.5 text-xs font-medium text-fg-muted shadow-sm hover:text-fg"
                                     >
                                         Quitar
                                     </button>

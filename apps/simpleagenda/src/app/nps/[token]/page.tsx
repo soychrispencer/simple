@@ -259,7 +259,7 @@ export default function NpsPublicPage() {
                         type="button"
                         onClick={handleSubmit}
                         disabled={submitting || stars === null}
-                        className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-opacity disabled:opacity-60"
+                        className="flex-1 inline-flex items-center justify-center gap-2 px-4 h-10 rounded-button text-sm font-medium transition-opacity disabled:opacity-60"
                         style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
                     >
                         {submitting ? (

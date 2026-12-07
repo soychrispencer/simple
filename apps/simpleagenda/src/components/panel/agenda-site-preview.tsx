@@ -58,7 +58,7 @@ export function AgendaSitePreviewFrame({ url }: { url: string }) {
                 <h1 className="text-sm font-semibold text-fg">Vista previa privada</h1>
                 <div className="flex gap-1" aria-label="Dispositivo">
                     {buttons.map(({ value, label, icon: Icon }) => (
-                        <button key={value} type="button" aria-pressed={device === value} onClick={() => setDevice(value)} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold text-fg aria-pressed:bg-[var(--accent-subtle)]">
+                        <button key={value} type="button" aria-pressed={device === value} onClick={() => setDevice(value)} className="inline-flex min-h-10 items-center gap-1.5 rounded-button px-3 text-xs font-semibold text-fg aria-pressed:bg-[var(--accent-subtle)]">
                             <Icon size={16} aria-hidden="true" /> {label}
                         </button>
                     ))}
