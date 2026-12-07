@@ -29,7 +29,6 @@ import {
     type ClientFormValues,
 } from '@/components/panel/clients/client-form-fields';
 import { buildWhatsAppClickUrl, resolveClientWhatsAppPhone } from '@/lib/whatsapp-click';
-import { CalendarMascot } from '@/components/agenda/calendar-mascot';
 
 type QuickFilter = 'all' | 'upcoming' | 'inactive' | 'pending' | 'pack';
 
@@ -460,13 +459,9 @@ export default function ClientesPage() {
                 </div>
             ) : filtered.length === 0 ? (
                 <div className="rounded-2xl border flex flex-col items-center justify-center py-20 text-center agenda-panel-surface">
-                    {!isFiltering ? (
-                        <CalendarMascot className="mb-3 h-auto w-[76px]" />
-                    ) : (
-                        <div className="w-12 h-12 rounded-2xl flex items-center justify-center mb-3 agenda-panel-accent-soft">
-                            <IconUsers size={20} />
-                        </div>
-                    )}
+                    <div className="w-12 h-12 rounded-2xl flex items-center justify-center mb-3 agenda-panel-accent-soft">
+                        <IconUsers size={20} />
+                    </div>
                     <p className="text-sm font-medium mb-1 agenda-panel-fg">
                         {isFiltering ? 'Sin resultados' : vocab.noClients}
                     </p>

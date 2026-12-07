@@ -1,4 +1,5 @@
-/* Landing SimpleAgenda: comparte los tokens globales teal/lima de la marca. */
+/* Landing SimpleAgenda: mismos roles que el panel — botones en teal (claro) o papel
+   (oscuro y sobre bloques teal); el lima solo marca: subrayados, pasos, insignias. */
 .agenda-landing {
     --agenda-green-hover: var(--brand-green-hover);
     --agenda-hero-accent: var(--agenda-green);
@@ -22,9 +23,9 @@
     --agenda-dark-card: var(--agenda-green);
     --agenda-dark-ink: var(--agenda-white);
     --agenda-dark-ink-muted: color-mix(in srgb, var(--agenda-white) 72%, var(--agenda-ink));
-    --agenda-primary-bg: var(--agenda-lime);
-    --agenda-primary-fg: var(--agenda-ink);
-    --agenda-primary-bg-hover: var(--signal-hover);
+    --agenda-primary-bg: var(--agenda-teal);
+    --agenda-primary-fg: var(--agenda-white);
+    --agenda-primary-bg-hover: color-mix(in srgb, var(--agenda-teal) 86%, var(--agenda-white));
     --agenda-radius-panel: 1.25rem;
     --agenda-radius-control: 0.75rem;
     --radius-card: var(--agenda-radius-panel);
@@ -64,6 +65,9 @@
     --fg-muted: color-mix(in srgb, var(--agenda-paper) 55%, var(--agenda-ink));
     --agenda-tint: color-mix(in srgb, var(--agenda-green) 8%, var(--bg));
     --agenda-shadow: 0 12px 32px color-mix(in srgb, var(--agenda-ink) 45%, transparent);
+    --agenda-primary-bg: var(--agenda-paper);
+    --agenda-primary-bg-hover: color-mix(in srgb, var(--agenda-paper) 86%, var(--agenda-ink));
+    --agenda-primary-fg: var(--agenda-ink);
 }
 
 .agenda-landing .container-app {
@@ -76,12 +80,6 @@
 }
 
 .agenda-landing .marketplace-header:not(.marketplace-header--scrolled) {
-    --button-primary-bg: var(--agenda-lime);
-    --button-primary-color: var(--agenda-ink);
-    --button-primary-border: var(--agenda-lime);
-    --button-primary-hover-bg: color-mix(in srgb, var(--agenda-lime) 88%, var(--agenda-white));
-    --button-primary-hover-color: var(--agenda-ink);
-    --button-primary-hover-border: color-mix(in srgb, var(--agenda-lime) 88%, var(--agenda-white));
     background: transparent !important;
     border-bottom-color: transparent !important;
 }
@@ -456,8 +454,8 @@ body.simpleagenda-root .marketplace-header .header-nav-link:focus-visible {
     --fg: var(--agenda-white);
     --fg-secondary: color-mix(in srgb, var(--agenda-white) 79%, var(--agenda-green));
     --fg-muted: color-mix(in srgb, var(--agenda-white) 68%, var(--agenda-green));
-    --agenda-primary-bg: var(--agenda-lime);
-    --agenda-primary-bg-hover: var(--signal-hover);
+    --agenda-primary-bg: var(--agenda-paper);
+    --agenda-primary-bg-hover: color-mix(in srgb, var(--agenda-paper) 86%, var(--agenda-ink));
     --agenda-primary-fg: var(--agenda-ink);
 }
 
@@ -513,16 +511,17 @@ body.simpleagenda-root .marketplace-header .header-nav-link:focus-visible {
     --agenda-primary-fg: var(--agenda-white);
 }
 
+/* La acción principal de la portada: el mismo botón que el panel. */
 .agenda-button--signal {
-    border-color: var(--agenda-lime);
-    background: var(--agenda-lime);
-    color: var(--agenda-ink);
+    border-color: var(--agenda-primary-bg);
+    background: var(--agenda-primary-bg);
+    color: var(--agenda-primary-fg);
 }
 
 .agenda-button--signal:hover {
-    border-color: var(--signal-hover);
-    background: var(--signal-hover);
-    color: var(--agenda-ink);
+    border-color: var(--agenda-primary-bg-hover);
+    background: var(--agenda-primary-bg-hover);
+    color: var(--agenda-primary-fg);
 }
 
 .agenda-landing a:focus-visible,
@@ -536,6 +535,9 @@ body.simpleagenda-root .marketplace-header .header-nav-link:focus-visible {
 /* El cierre vuelve al teal del hero para cerrar el recorrido de marca. */
 .agenda-closing {
     --focus-ring: var(--agenda-lime);
+    --agenda-primary-bg: var(--agenda-paper);
+    --agenda-primary-bg-hover: color-mix(in srgb, var(--agenda-paper) 86%, var(--agenda-ink));
+    --agenda-primary-fg: var(--agenda-ink);
     --fg: var(--agenda-white);
     --fg-secondary: color-mix(in srgb, var(--agenda-white) 78%, var(--agenda-green));
     --border: color-mix(in srgb, var(--agenda-white) 25%, transparent);
@@ -955,12 +957,22 @@ body.simpleagenda-root .marketplace-header .header-nav-link:focus-visible {
     color: var(--fg);
 }
 
-.agenda-live-demo__radio:has(input:checked),
-.agenda-live-demo__radio:hover,
+/* Rubros: van sobre el fondo de la página, como el botón principal. */
+.agenda-live-demo__radio:has(input:checked) {
+    border-color: var(--agenda-primary-bg);
+    background: var(--agenda-primary-bg);
+    color: var(--agenda-primary-fg);
+}
+
+.agenda-live-demo__radio:hover:not(:has(input:checked)) {
+    border-color: var(--border-strong);
+}
+
+/* Horas: van dentro de la tarjeta clara de la demo. */
 .agenda-live-demo__slots button[aria-pressed="true"] {
-    border-color: var(--agenda-lime);
-    background: var(--agenda-lime);
-    color: var(--demo-ink);
+    border-color: var(--demo-ink);
+    background: var(--demo-ink);
+    color: #ffffff;
 }
 
 .agenda-live-demo__radio:has(input:focus-visible) {

@@ -5,11 +5,6 @@
     --color-info-text: var(--accent-ink);
 }
 
-:is(.dark, [data-theme="dark"]) .agenda-panel-workspace {
-    --agenda-action-bg: var(--agenda-green);
-    --agenda-action-fg: var(--agenda-white);
-}
-
 .agenda-panel-next-ticket {
     height: 100%;
     min-height: 7.75rem;
@@ -22,6 +17,13 @@
 
 .agenda-panel-workspace :is(h1, h2, h3) {
     font-family: var(--font-display);
+    letter-spacing: -0.015em;
+}
+
+/* Mismo peso en todos los títulos de página, los arme quien los arme. */
+.agenda-panel-workspace h1 {
+    font-weight: 600;
+    letter-spacing: -0.02em;
 }
 
 .agenda-calendar-today[aria-current="date"] {
@@ -33,7 +35,12 @@
     font-variant-numeric: tabular-nums;
 }
 
+/* El lima no se lee sobre blanco: en claro la hora confirmada va en teal. */
 .agenda-calendar-time[data-status="confirmed"] {
+    color: var(--agenda-teal);
+}
+
+:is(.dark, [data-theme="dark"]) .agenda-calendar-time[data-status="confirmed"] {
     color: var(--signal);
 }
 

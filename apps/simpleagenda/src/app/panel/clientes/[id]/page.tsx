@@ -738,7 +738,7 @@ export default function ClienteFichaPage() {
                             <div className="flex flex-col gap-3">
                                     {availablePacks.length === 0 ? (
                                         <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
-                                            No hay packs ni membresías activos. Créalos en Servicios › Packs y bonos.
+                                            No hay packs ni membresías activos. Créalos en Servicios › Packs y membresías.
                                         </p>
                                     ) : (
                                         <>

@@ -944,7 +944,7 @@ export default function AgendaPage() {
                 {/* shrink-0: son los controles los que pasan a otra línea, no el rango de fechas el que se corta. */}
                 <div className="min-w-0 flex items-center justify-between gap-3 sm:block sm:shrink-0">
                     <div className="min-w-0">
-                        <h1 className="text-2xl font-bold agenda-panel-fg">Mi Agenda</h1>
+                        <h1 className="text-2xl font-bold agenda-panel-fg">Agenda</h1>
                         <p className="text-sm mt-0.5 truncate agenda-panel-muted">
                             {/* Solo la primera letra en mayúscula: "sábado, 5 de diciembre", no "Sábado, 5 De Diciembre". */}
                             {headerLabel.charAt(0).toUpperCase() + headerLabel.slice(1)}

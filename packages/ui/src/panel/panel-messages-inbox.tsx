@@ -286,7 +286,7 @@ export function PanelMessagesInbox({ vertical, copy, className, headerActions }:
             <div className="mt-5">
                 <PanelPillNav
                     items={[
-                        { key: 'inbox', label: 'Inbox' },
+                        { key: 'inbox', label: 'Recibidos' },
                         { key: 'archived', label: 'Archivados' },
                         { key: 'spam', label: 'Spam' },
                     ]}
