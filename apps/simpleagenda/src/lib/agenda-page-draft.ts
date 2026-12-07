@@ -33,6 +33,8 @@ export type AgendaPagePreviewState = {
 
 export const PAGE_PREVIEW_STATE_MESSAGE = 'simple:agenda-page-preview-state';
 export const PAGE_PREVIEW_READY_MESSAGE = 'simple:agenda-page-preview-ready';
+/** La vista previa avisa qué sección tocó la persona, para abrir ese bloque en el editor. */
+export const PAGE_PREVIEW_SECTION_MESSAGE = 'simple:agenda-page-preview-section';
 
 export const EMPTY_PAGE_CONTENT: OperatorSiteLandingContent = {
     heroHeadline: '',

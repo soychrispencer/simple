@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import { IconLoader2, IconLock, IconSparkles } from '@tabler/icons-react';
+import { IconChevronDown, IconLoader2, IconLock, IconSparkles } from '@tabler/icons-react';
 import { PanelCard } from '@simple/ui/panel';
 
 export const fieldClassName = 'mt-1.5 min-h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-sm text-fg outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent-subtle)] disabled:opacity-60';
@@ -81,6 +81,63 @@ export function EditorBlock({ id, title, description, badge, children, onFocus }
                 </div>
                 {children}
             </PanelCard>
+        </div>
+    );
+}
+
+export type EditorSectionStatus = { tone: 'ok' | 'todo' | 'off' | 'pro'; label: string };
+
+const STATUS_CLASS: Record<EditorSectionStatus['tone'], string> = {
+    ok: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+    todo: 'bg-amber-500/12 text-amber-800 dark:text-amber-300',
+    off: 'bg-(--bg-subtle) text-fg-muted',
+    pro: 'bg-(--bg-subtle) text-fg-secondary',
+};
+
+/**
+ * Bloque plegable de «Mi página». Cerrado muestra solo su nombre y estado;
+ * abierto muestra lo que se edita. `trailing` va fuera del botón (interruptores).
+ */
+export function EditorSection({ id, icon, title, description, status, open, onToggle, trailing, children }: {
+    id: string;
+    icon: ReactNode;
+    title: string;
+    description?: ReactNode;
+    status?: EditorSectionStatus | null;
+    open: boolean;
+    onToggle: () => void;
+    trailing?: ReactNode;
+    children: ReactNode;
+}) {
+    const panelId = `${id}-panel`;
+    return (
+        <div id={id} className="scroll-mt-24">
+            <div className="flex min-h-12 items-center gap-2">
+                <button
+                    type="button"
+                    aria-expanded={open}
+                    aria-controls={panelId}
+                    onClick={onToggle}
+                    className="flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-xl px-1.5 text-left transition hover:bg-(--bg-subtle)/60"
+                >
+                    <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-(--bg-subtle) text-fg-secondary" aria-hidden>{icon}</span>
+                    <span className="min-w-0 flex-1 truncate text-sm font-semibold text-fg">{title}</span>
+                    {status ? (
+                        <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${STATUS_CLASS[status.tone]}`}>
+                            {status.tone === 'pro' ? <IconLock size={10} className="-mt-px mr-0.5 inline" aria-hidden /> : null}
+                            {status.label}
+                        </span>
+                    ) : null}
+                    <IconChevronDown size={16} aria-hidden className={`shrink-0 text-fg-muted transition-transform ${open ? 'rotate-180' : ''}`} />
+                </button>
+                {trailing}
+            </div>
+            {open ? (
+                <div id={panelId} className="space-y-4 px-1.5 pb-4 pt-2">
+                    {description ? <p className="text-xs text-fg-muted">{description}</p> : null}
+                    {children}
+                </div>
+            ) : null}
         </div>
     );
 }

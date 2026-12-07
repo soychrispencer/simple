@@ -25,6 +25,7 @@ import {
 import {
     currentProfileDraft,
     PAGE_PREVIEW_READY_MESSAGE,
+    PAGE_PREVIEW_SECTION_MESSAGE,
     PAGE_PREVIEW_STATE_MESSAGE,
     publicReviewsFromNps,
     reviewSummary,
@@ -42,6 +43,24 @@ type AgendaSitePreviewProps = {
     /** Vista previa dentro del editor: recibe el borrador por postMessage. */
     live?: boolean;
 };
+
+/** Secciones de la página pública que se abren en el editor al tocarlas. */
+const PREVIEW_SECTION_LABELS: Record<string, string> = {
+    inicio: 'portada',
+    servicios: 'servicios',
+    'sobre-mi': 'sobre mí',
+    trayectoria: 'trayectoria',
+    destacados: 'puntos destacados',
+    galeria: 'fotos',
+    resenas: 'reseñas',
+    horarios: 'ubicación y horarios',
+    ubicacion: 'ubicación y horarios',
+    modalidad: 'ubicación y horarios',
+    preguntas: 'preguntas frecuentes',
+    contacto: 'contacto',
+};
+const PREVIEW_SECTION_IDS = Object.keys(PREVIEW_SECTION_LABELS);
+const PREVIEW_SECTION_SELECTOR = PREVIEW_SECTION_IDS.map((id) => `[id="${id}"]`).join(',');
 
 export function AgendaSitePreviewFrame({ url }: { url: string }) {
     const [device, setDevice] = useState<'desktop' | 'mobile'>('desktop');
@@ -280,9 +299,53 @@ export function AgendaSitePreview({ layout, colorMode, accent, revision, draft, 
             if (message?.type !== PAGE_PREVIEW_STATE_MESSAGE || !message.state) return;
             setLiveState(message.state);
         };
+        // Tocar una sección avisa al editor cuál es (los enlaces y botones siguen igual).
+        const onClick = (event: MouseEvent) => {
+            const target = event.target as Element | null;
+            const section = target?.closest?.(PREVIEW_SECTION_SELECTOR);
+            if (section?.id) window.parent.postMessage({ type: PAGE_PREVIEW_SECTION_MESSAGE, section: section.id }, window.location.origin);
+        };
         window.addEventListener('message', onMessage);
+        document.addEventListener('click', onClick, true);
+
+        // Borde y etiqueta sobre la sección bajo el mouse, para que se note que se puede tocar.
+        const frame = document.createElement('div');
+        frame.setAttribute('aria-hidden', 'true');
+        frame.style.cssText = 'position:fixed;z-index:2147483646;pointer-events:none;border:2px solid #0f766e;border-radius:12px;display:none;transition:all .12s ease-out';
+        const tag = document.createElement('span');
+        tag.style.cssText = 'position:absolute;top:6px;right:6px;background:#0f766e;color:#fff;font:600 12px/1.2 system-ui,sans-serif;padding:4px 8px;border-radius:999px;white-space:nowrap';
+        frame.appendChild(tag);
+        document.body.appendChild(frame);
+        let hovered: Element | null = null;
+        const place = () => {
+            if (!hovered) { frame.style.display = 'none'; return; }
+            const rect = hovered.getBoundingClientRect();
+            frame.style.display = 'block';
+            frame.style.top = `${Math.max(rect.top, 0) + 2}px`;
+            frame.style.left = `${rect.left + 2}px`;
+            frame.style.width = `${rect.width - 4}px`;
+            frame.style.height = `${Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, 0) - 4}px`;
+        };
+        const onOver = (event: MouseEvent) => {
+            const section = (event.target as Element | null)?.closest?.(PREVIEW_SECTION_SELECTOR) ?? null;
+            if (section === hovered) return;
+            hovered = section;
+            if (section) tag.textContent = `Editar ${PREVIEW_SECTION_LABELS[section.id] ?? ''}`;
+            place();
+        };
+        const onLeave = () => { hovered = null; place(); };
+        document.addEventListener('mouseover', onOver);
+        document.documentElement.addEventListener('mouseleave', onLeave);
+        window.addEventListener('scroll', place, { passive: true });
         window.parent.postMessage({ type: PAGE_PREVIEW_READY_MESSAGE }, window.location.origin);
-        return () => window.removeEventListener('message', onMessage);
+        return () => {
+            window.removeEventListener('message', onMessage);
+            document.removeEventListener('click', onClick, true);
+            document.removeEventListener('mouseover', onOver);
+            document.documentElement.removeEventListener('mouseleave', onLeave);
+            window.removeEventListener('scroll', place);
+            frame.remove();
+        };
     }, [live]);
 
     // Lleva la vista al bloque que se está editando. Si el bloque aún no existe

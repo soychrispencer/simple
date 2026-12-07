@@ -36,10 +36,13 @@ export function PanelSortableList({
     items,
     onReorder,
     disabled,
+    align = 'center',
 }: {
     items: PanelSortableItem[];
     onReorder: (ids: string[]) => void;
     disabled?: boolean;
+    /** «start» deja la manilla arriba cuando la fila puede crecer (p. ej. un acordeón). */
+    align?: 'center' | 'start';
 }) {
     const sensors = useSensors(
         useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -78,7 +81,7 @@ export function PanelSortableList({
             <SortableContext items={ids} strategy={verticalListSortingStrategy}>
                 <ul className="divide-y divide-(--border) rounded-xl border border-(--border)">
                     {items.map((item) => (
-                        <SortableRow key={item.id} item={item} disabled={disabled} />
+                        <SortableRow key={item.id} item={item} disabled={disabled} align={align} />
                     ))}
                 </ul>
             </SortableContext>
@@ -86,12 +89,12 @@ export function PanelSortableList({
     );
 }
 
-function SortableRow({ item, disabled }: { item: PanelSortableItem; disabled?: boolean }) {
+function SortableRow({ item, disabled, align }: { item: PanelSortableItem; disabled?: boolean; align: 'center' | 'start' }) {
     const { setNodeRef, setActivatorNodeRef, transform, transition, isDragging, attributes, listeners } = useSortable({ id: item.id, disabled });
     return (
         <li
             ref={setNodeRef}
-            className={`relative flex items-center gap-2 bg-(--surface) px-2 py-2 first:rounded-t-xl last:rounded-b-xl ${isDragging ? 'z-10 shadow-lg' : ''}`}
+            className={`relative flex ${align === 'start' ? 'items-start' : 'items-center'} gap-2 bg-(--surface) px-2 py-2 first:rounded-t-xl last:rounded-b-xl ${isDragging ? 'z-10 shadow-lg' : ''}`}
             style={{ transform: CSS.Transform.toString(transform), transition }}
         >
             <button

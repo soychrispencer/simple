@@ -34,6 +34,7 @@ import {
     currentProfileDraft,
     EMPTY_PAGE_CONTENT,
     PAGE_PREVIEW_READY_MESSAGE,
+    PAGE_PREVIEW_SECTION_MESSAGE,
     PAGE_PREVIEW_STATE_MESSAGE,
     profileDraftPayload,
     publicReviewsFromNps,
@@ -46,7 +47,7 @@ import { agendaCanPublish, agendaSetupChecks, buildAgendaSetupSteps } from '@/li
 import { AgendaMiNegocioLoading, AgendaMiNegocioShell } from '@/components/panel/agenda-mi-negocio-shell';
 import { myPageTabs } from '@/components/panel/panel-section-tabs';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
-import { AgendaPageContentTab, type AgendaPageAi } from './agenda-page-content-tab';
+import { AgendaPageContentTab, blockForPreviewSection, type AgendaPageAi, type AgendaPageBlock } from './agenda-page-content-tab';
 import { AgendaPageDesignTab } from './agenda-page-design-tab';
 import { AgendaPagePreviewFrame } from './agenda-page-preview-frame';
 import { AgendaPageShareTab } from './agenda-page-share-tab';
@@ -168,6 +169,10 @@ function AgendaPageEditor({ initialProfile, setup, initialTab, description }: {
     const [npsRows, setNpsRows] = useState<NpsResponseRow[] | null>(isPro ? null : []);
     const [reviewBusy, setReviewBusy] = useState<string | null>(null);
     const [scrollTo, setScrollTo] = useState<string | null>(null);
+    // Bloque abierto en «Contenido». Si falta lo básico, parte en la portada.
+    const [openBlock, setOpenBlock] = useState<AgendaPageBlock | null>(() => (
+        !initialProfile.displayName?.trim() || !initialProfile.avatarUrl ? 'portada' : null
+    ));
 
     // Versiones: cada edición suma una; se guarda hasta alcanzar la última.
     const [version, setVersion] = useState(0);
@@ -454,7 +459,19 @@ function AgendaPageEditor({ initialProfile, setup, initialTab, description }: {
     useEffect(() => {
         const onMessage = (event: MessageEvent) => {
             if (event.origin !== window.location.origin || event.source !== frameRef.current?.contentWindow) return;
-            if ((event.data as { type?: string } | null)?.type === PAGE_PREVIEW_READY_MESSAGE) sendPreview();
+            const data = event.data as { type?: string; section?: string } | null;
+            if (data?.type === PAGE_PREVIEW_READY_MESSAGE) sendPreview();
+            if (data?.type === PAGE_PREVIEW_SECTION_MESSAGE && typeof data.section === 'string') {
+                // Tocar una sección en la vista previa abre su bloque en el editor.
+                const block = blockForPreviewSection(data.section);
+                if (!block) return;
+                setTab('contenido');
+                setMobilePane('edit');
+                setOpenBlock(block);
+                window.requestAnimationFrame(() => {
+                    document.getElementById(`bloque-${block}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                });
+            }
         };
         window.addEventListener('message', onMessage);
         return () => window.removeEventListener('message', onMessage);
@@ -605,6 +622,9 @@ function AgendaPageEditor({ initialProfile, setup, initialTab, description }: {
                             onToggleReview={(id, next) => void toggleReview(id, next)}
                             onFocusSection={setScrollTo}
                             place={place}
+                            services={setup.services.filter((service) => service.isActive).map((service) => ({ id: service.id, name: service.name }))}
+                            openBlock={openBlock}
+                            onOpenBlock={setOpenBlock}
                             disabled={busy}
                         />
                     ) : tab === 'diseno' ? (

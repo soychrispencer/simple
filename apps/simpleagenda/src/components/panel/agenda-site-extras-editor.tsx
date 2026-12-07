@@ -6,7 +6,7 @@
  * la galería vive en Página web › Fotos y se guarda por su cuenta.
  */
 
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import {
     IconArrowDown,
     IconArrowUp,
@@ -32,7 +32,13 @@ type EditorProps = {
     value: AgendaSiteExtras;
     onChange: (next: AgendaSiteExtras) => void;
     disabled?: boolean;
+    /** Sin tarjeta ni título: para incrustarla dentro de otro bloque. */
+    bare?: boolean;
 };
+
+function CardShell({ bare, className, children }: { bare?: boolean; className: string; children: ReactNode }) {
+    return bare ? <div className={className}>{children}</div> : <PanelCard size="lg" className={className}>{children}</PanelCard>;
+}
 
 function ToggleChip({ active, label, onClick, disabled }: { active: boolean; label: string; onClick: () => void; disabled?: boolean }) {
     return (
@@ -60,7 +66,7 @@ function ToggleChip({ active, label, onClick, disabled }: { active: boolean; lab
     );
 }
 
-export function AgendaCredentialsCard({ value, onChange, disabled }: EditorProps) {
+export function AgendaCredentialsCard({ value, onChange, disabled, bare }: EditorProps) {
     const update = (patch: Partial<AgendaSiteExtras>) => onChange({ ...value, ...patch });
     const updateCoverage = (patch: Partial<AgendaSiteExtras['coverage']>) => update({ coverage: { ...value.coverage, ...patch } });
     const education = value.education;
@@ -78,12 +84,14 @@ export function AgendaCredentialsCard({ value, onChange, disabled }: EditorProps
     };
 
     return (
-        <PanelCard size="lg" className="space-y-6">
-            <PanelBlockHeader
-                title="Formación y credenciales"
-                description="Genera confianza: aparecen en tu página web en la sección «Trayectoria»."
-                className="mb-0"
-            />
+        <CardShell bare={bare} className="space-y-6">
+            {bare ? null : (
+                <PanelBlockHeader
+                    title="Formación y credenciales"
+                    description="Genera confianza: aparecen en tu página web en la sección «Trayectoria»."
+                    className="mb-0"
+                />
+            )}
 
             <div className="grid gap-4 sm:grid-cols-2">
                 <PanelField
@@ -217,11 +225,11 @@ export function AgendaCredentialsCard({ value, onChange, disabled }: EditorProps
                     </PanelField>
                 ) : null}
             </div>
-        </PanelCard>
+        </CardShell>
     );
 }
 
-export function AgendaGalleryCard({ value, onChange, disabled }: EditorProps) {
+export function AgendaGalleryCard({ value, onChange, disabled, bare }: EditorProps) {
     const inputRef = useRef<HTMLInputElement>(null);
     const [uploading, setUploading] = useState(0);
     const [uploadError, setUploadError] = useState('');
@@ -257,12 +265,14 @@ export function AgendaGalleryCard({ value, onChange, disabled }: EditorProps) {
     };
 
     return (
-        <PanelCard size="lg" className="space-y-5">
-            <PanelBlockHeader
-                title="Galería de fotos"
-                description="Muestra tu consulta, tu equipo o tu trabajo. Aparecen en tu página web."
-                className="mb-0"
-            />
+        <CardShell bare={bare} className="space-y-5">
+            {bare ? null : (
+                <PanelBlockHeader
+                    title="Galería de fotos"
+                    description="Muestra tu consulta, tu equipo o tu trabajo. Aparecen en tu página web."
+                    className="mb-0"
+                />
+            )}
 
             {gallery.length > 0 ? (
                 <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -327,6 +337,6 @@ export function AgendaGalleryCard({ value, onChange, disabled }: EditorProps) {
                 </span>
             </div>
             {uploadError ? <p role="alert" className="text-sm text-(--danger,#dc2626)">{uploadError}</p> : null}
-        </PanelCard>
+        </CardShell>
     );
 }
