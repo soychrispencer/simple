@@ -11,6 +11,12 @@ import { PlanCta } from './agenda-cta';
 
 type BillingCycle = 'monthly' | 'annual';
 
+/** Total con IVA (19 %), para que nadie se sorprenda al pagar. */
+function withVat(netClp: number, annual: boolean): string {
+    const total = Math.round(netClp * 1.19).toLocaleString('es-CL');
+    return `Total con IVA: $${total} ${annual ? 'al año' : 'al mes'}`;
+}
+
 export function AgendaPricingPlans() {
     const [billingCycle, setBillingCycle] = useState<BillingCycle>('monthly');
     const annual = billingCycle === 'annual';
@@ -22,6 +28,7 @@ export function AgendaPricingPlans() {
             price: '$0',
             priceDetail: '/ mes',
             annualDetail: null,
+            withVat: null,
             description: 'Recibe citas desde tu enlace y organiza tu agenda sin costo.',
             // El detalle de las canceladas queda en la comparación y en las preguntas frecuentes.
             lead: `Hasta ${AGENDA_PRICING.free.monthlyBookings} citas nuevas al mes, para siempre`,
@@ -38,6 +45,7 @@ export function AgendaPricingPlans() {
             price: annual ? `$${AGENDA_PRICING.proAnnualTotalNetClp.toLocaleString('es-CL')}` : `$${AGENDA_PLAN_CATALOG.pro.priceMonthlyNetClp.toLocaleString('es-CL')}`,
             priceDetail: annual ? '+ IVA / año' : '+ IVA / mes',
             annualDetail: annual ? `Equivale a aprox. ${formatAgendaProAnnualMonthlyPrice()}` : null,
+            withVat: withVat(annual ? AGENDA_PRICING.proAnnualTotalNetClp : AGENDA_PLAN_CATALOG.pro.priceMonthlyNetClp, annual),
             description: 'Todo incluido para 1 profesional: tu web con dominio propio, cobros y WhatsApp automático.',
             lead: 'Citas, servicios y ubicaciones sin límites',
             features: [
@@ -53,7 +61,8 @@ export function AgendaPricingPlans() {
             name: AGENDA_PLAN_CATALOG.business.name,
             price: annual ? `$${AGENDA_PRICING.teamsAnnualTotalNetClp.toLocaleString('es-CL')}` : `$${AGENDA_PRICING.teamsMonthlyNetClp.toLocaleString('es-CL')}`,
             priceDetail: annual ? '+ IVA / año' : '+ IVA / mes',
-            annualDetail: annual ? `Equivale a aprox. $${AGENDA_PRICING.teamsAnnualMonthlyEquivalentNetClp.toLocaleString('es-CL')} + IVA / mes` : null,
+            annualDetail: annual ? `Equivale a aprox. ${AGENDA_PRICING.teamsAnnualMonthlyEquivalentNetClp.toLocaleString('es-CL')} + IVA / mes` : null,
+            withVat: withVat(annual ? AGENDA_PRICING.teamsAnnualTotalNetClp : AGENDA_PRICING.teamsMonthlyNetClp, annual),
             description: AGENDA_PLAN_CATALOG.business.description,
             lead: AGENDA_PLAN_CATALOG.business.features[0],
             features: [
@@ -114,6 +123,9 @@ export function AgendaPricingPlans() {
                                 </p>
                                 {plan.annualDetail ? (
                                     <p className="mt-2 text-xs leading-relaxed text-[var(--fg-muted)]">{plan.annualDetail}</p>
+                                ) : null}
+                                {plan.withVat ? (
+                                    <p className="mt-1 text-xs leading-relaxed text-[var(--fg-muted)]">{plan.withVat}</p>
                                 ) : null}
                             </div>
 

@@ -42,6 +42,7 @@ const questions = [
 ];
 
 const businessQuoteMessage = 'Hola, quiero cotizar un plan a medida de SimpleAgenda. Somos ___ profesionales y tenemos ___ sucursales.';
+const salesWhatsAppHref = `https://wa.me/56978623828?text=${encodeURIComponent('Hola, tengo una duda sobre SimpleAgenda.')}`;
 const businessWhatsAppHref = `https://wa.me/56978623828?text=${encodeURIComponent(businessQuoteMessage)}`;
 
 /** Página de marketing: la portada (/) y cada página por rubro (/para/...). */
@@ -147,7 +148,21 @@ export function AgendaLandingPage({ hero, initialIndustry, extraQuestions = [] }
 
             <section className="agenda-content-band agenda-content-band--tint">
                 <div className="container-app grid gap-6 sm:gap-8 md:grid-cols-[1fr_1.35fr] md:gap-10">
-                    <h2 className="agenda-heading">Preguntas frecuentes</h2>
+                    <div>
+                        <h2 className="agenda-heading">Preguntas frecuentes</h2>
+                        <p className="mt-4 max-w-sm text-[var(--fg-secondary)]">¿Te quedó alguna duda? Te respondemos personas, no un bot.</p>
+                        <TrackedLink
+                            event="contact_whatsapp"
+                            eventProps={{ source: 'preguntas' }}
+                            href={salesWhatsAppHref}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="agenda-button agenda-button--outline mt-5 inline-flex min-h-11 items-center justify-center gap-2 px-5"
+                        >
+                            <IconBrandWhatsapp size={17} aria-hidden="true" />
+                            Escríbenos por WhatsApp
+                        </TrackedLink>
+                    </div>
                     <div className="divide-y divide-[var(--border)] border-y border-[var(--border)]">
                         {allQuestions.map(([question, answer]) => (
                             <details key={question} className="group">
@@ -173,6 +188,21 @@ export function AgendaLandingPage({ hero, initialIndustry, extraQuestions = [] }
                 </div>
             </section>
             <MobileStickyCTA />
+            {/* Preguntas frecuentes para Google (resultado enriquecido). */}
+            <script
+                type="application/ld+json"
+                dangerouslySetInnerHTML={{
+                    __html: JSON.stringify({
+                        '@context': 'https://schema.org',
+                        '@type': 'FAQPage',
+                        mainEntity: allQuestions.map(([question, answer]) => ({
+                            '@type': 'Question',
+                            name: question,
+                            acceptedAnswer: { '@type': 'Answer', text: answer },
+                        })),
+                    }).replace(/</g, '\\u003c'),
+                }}
+            />
         </div>
     );
 }
