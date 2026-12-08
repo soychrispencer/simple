@@ -461,7 +461,7 @@ export function StudioPageEditor({
             />
 
             {/* Card 1: Portada, Avatar & Identidad (SimpleAgenda Visual Composition) */}
-            <form onSubmit={handleSaveProfileDetails} className="rounded-3xl border p-4 sm:p-5 space-y-4" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+            <form onSubmit={handleSaveProfileDetails} className="rounded-(--radius-card) border p-4 sm:p-5 space-y-4" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
                         <div>
@@ -529,7 +529,7 @@ export function StudioPageEditor({
                                     type="button"
                                     disabled={Boolean(uploadingMediaKind)}
                                     onClick={() => coverUploadRef.current?.openPicker()}
-                                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold shadow-sm backdrop-blur-sm"
+                                    className="inline-flex h-8 items-center gap-1.5 rounded-(--radius-button) border px-2.5 text-xs font-semibold shadow-sm backdrop-blur-sm"
                                     style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }}
                                 >
                                     <IconPhoto size={13} /> {uploadingMediaKind === 'cover' ? 'Subiendo…' : 'Cambiar'}
@@ -538,7 +538,7 @@ export function StudioPageEditor({
                                     type="button"
                                     disabled={Boolean(uploadingMediaKind)}
                                     onClick={() => void handleRemoveProfileMedia('cover')}
-                                    className="inline-flex h-8 items-center rounded-lg border px-2.5 text-xs font-medium text-rose-500 shadow-sm backdrop-blur-sm"
+                                    className="inline-flex h-8 items-center rounded-(--radius-button) border px-2.5 text-xs font-medium text-rose-500 shadow-sm backdrop-blur-sm"
                                     style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
                                 >
                                     Quitar
@@ -575,7 +575,7 @@ export function StudioPageEditor({
                                 )}
                             </button>
                             <div className="pt-1">
-                                <div className="text-xs font-extrabold">{editDisplayName || activeProfile.displayName}</div>
+                                <div className="text-xs font-bold">{editDisplayName || activeProfile.displayName}</div>
                                 <div className="flex items-center gap-2.5 mt-0.5">
                                     <button
                                         type="button"
@@ -612,13 +612,13 @@ export function StudioPageEditor({
                         value={editDisplayName}
                         onChange={(e) => setEditDisplayName(e.target.value)}
                         placeholder="Nombre visible"
-                        className="h-9 rounded-xl border px-3 text-xs"
+                        className="h-9 rounded-(--radius-button) border px-3 text-xs"
                         style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
                     />
                     <select
                         value={editCategory}
                         onChange={(e) => setEditCategory(e.target.value)}
-                        className="h-9 rounded-xl border px-2.5 text-xs"
+                        className="h-9 rounded-(--radius-button) border px-2.5 text-xs"
                         style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
                     >
                         <option value="fitness">Fitness & Salud</option>
@@ -635,7 +635,7 @@ export function StudioPageEditor({
                     value={editHeadline}
                     onChange={(e) => setEditHeadline(e.target.value)}
                     placeholder="Subtítulo breve del perfil"
-                    className="w-full h-9 rounded-xl border px-3 text-xs"
+                    className="w-full h-9 rounded-(--radius-button) border px-3 text-xs"
                     style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
                 />
                 <textarea
@@ -659,7 +659,7 @@ export function StudioPageEditor({
                     <button
                         type="submit"
                         disabled={!profileDirty || savingProfile}
-                        className="h-9 rounded-xl px-4 text-xs font-bold disabled:opacity-45 transition"
+                        className="h-9 rounded-(--radius-button) px-4 text-xs font-semibold disabled:opacity-45 transition"
                         style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
                     >
                         {savingProfile ? 'Guardando…' : profileDirty ? 'Guardar perfil' : 'Perfil al día'}
@@ -668,7 +668,7 @@ export function StudioPageEditor({
             </form>
 
             {/* Card 2: Estilo visual + Live Mini Preview */}
-            <div className="rounded-3xl border p-4 sm:p-5 space-y-3.5 overflow-hidden" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+            <div className="rounded-(--radius-card) border p-4 sm:p-5 space-y-3.5 overflow-hidden" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                 <div className="flex items-center justify-between gap-2">
                     <h3 className="text-sm font-bold flex items-center gap-1.5">
                         <IconPalette size={16} style={{ color: 'var(--accent)' }} /> Estilo visual de tu perfil
@@ -734,7 +734,7 @@ export function StudioPageEditor({
                             value={themeCtaLabelDraft}
                             onChange={(e) => setThemeCtaLabelDraft(e.target.value)}
                             placeholder="Suscribirme"
-                            className="w-full h-9 rounded-xl border px-3 text-xs"
+                            className="w-full h-9 rounded-(--radius-button) border px-3 text-xs"
                             style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
                         />
                     </div>
@@ -742,7 +742,7 @@ export function StudioPageEditor({
                         type="button"
                         disabled={!themeDirty || savingStyle}
                         onClick={() => void handleSaveVisual()}
-                        className="h-9 rounded-xl px-4 text-xs font-bold shrink-0 disabled:opacity-45 transition"
+                        className="h-9 rounded-(--radius-button) px-4 text-xs font-semibold shrink-0 disabled:opacity-45 transition"
                         style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
                     >
                         {savingStyle ? 'Guardando…' : themeDirty ? 'Guardar estilo' : 'Estilo al día'}
@@ -784,7 +784,7 @@ export function StudioPageEditor({
                                     ) : null}
                                 </div>
                                 <div className="min-w-0">
-                                    <div className="text-xs font-extrabold truncate">{editDisplayName || activeProfile.displayName}</div>
+                                    <div className="text-xs font-bold truncate">{editDisplayName || activeProfile.displayName}</div>
                                     <div className="text-[10px] truncate" style={{ color: 'var(--fg-muted)' }}>@{activeProfile.handle}</div>
                                 </div>
                             </div>
@@ -800,7 +800,7 @@ export function StudioPageEditor({
             </div>
 
             {/* Card 3: Enlace y Redes Sociales (BusinessPublicContactCard standard) */}
-            <div className="rounded-3xl border p-4 sm:p-5 space-y-4" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+            <div className="rounded-(--radius-card) border p-4 sm:p-5 space-y-4" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                 <div>
                     <h3 className="text-sm font-bold flex items-center gap-1.5">
                         <IconWorld size={16} style={{ color: 'var(--accent)' }} /> Tu enlace y redes sociales
@@ -826,7 +826,7 @@ export function StudioPageEditor({
                                 setTimeout(() => setCopiedProfileLink(false), 1800);
                                 onNotice('Enlace de perfil copiado.');
                             }}
-                            className="h-8 rounded-xl border px-2.5 text-[11px] font-bold inline-flex items-center gap-1"
+                            className="h-8 rounded-(--radius-button) border px-2.5 text-[11px] font-semibold inline-flex items-center gap-1"
                             style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
                         >
                             {copiedProfileLink ? <IconCheck size={12} /> : <IconCopy size={12} />}
@@ -834,7 +834,7 @@ export function StudioPageEditor({
                         </button>
                         <Link
                             href={`/creador/${activeProfile.handle}`}
-                            className="h-8 rounded-xl px-2.5 text-[11px] font-bold inline-flex items-center gap-1"
+                            className="h-8 rounded-(--radius-button) px-2.5 text-[11px] font-semibold inline-flex items-center gap-1"
                             style={{ background: 'var(--accent-subtle)', color: 'var(--accent)' }}
                         >
                             Abrir <IconExternalLink size={12} />
@@ -845,7 +845,7 @@ export function StudioPageEditor({
                                 setFanPreviewKey((k) => k + 1);
                                 setFanPreviewOpen(true);
                             }}
-                            className="h-8 rounded-xl px-2.5 text-[11px] font-bold inline-flex items-center gap-1"
+                            className="h-8 rounded-(--radius-button) px-2.5 text-[11px] font-semibold inline-flex items-center gap-1"
                             style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
                         >
                             <IconDeviceMobile size={12} /> Ver como fan
@@ -906,7 +906,7 @@ export function StudioPageEditor({
                             type="button"
                             disabled={!linksDirty || savingLinks}
                             onClick={() => void handleSaveSocials()}
-                            className="h-8 rounded-xl px-3.5 text-xs font-bold disabled:opacity-45 transition"
+                            className="h-8 rounded-(--radius-button) px-3.5 text-xs font-semibold disabled:opacity-45 transition"
                             style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
                         >
                             {savingLinks ? 'Guardando…' : linksDirty ? 'Guardar enlaces' : 'Enlaces al día'}
@@ -964,7 +964,7 @@ export function StudioPageEditor({
                                 <button
                                     type="button"
                                     onClick={() => setShowPlatformPicker((v) => !v)}
-                                    className="h-9 rounded-xl border px-3 text-xs font-semibold inline-flex items-center gap-1.5"
+                                    className="h-9 rounded-(--radius-button) border px-3 text-xs font-semibold inline-flex items-center gap-1.5"
                                     style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
                                 >
                                     Agregar red social <IconChevronDown size={14} style={{ color: 'var(--fg-muted)' }} />
@@ -984,7 +984,7 @@ export function StudioPageEditor({
                                                         setSocialLinks((prev) => [...prev, { platform, username: '' }]);
                                                         setShowPlatformPicker(false);
                                                     }}
-                                                    className="flex h-9 w-full items-center gap-2 rounded-xl px-2.5 text-xs font-medium hover:bg-black/5 dark:hover:bg-white/5"
+                                                    className="flex h-9 w-full items-center gap-2 rounded-(--radius-button) px-2.5 text-xs font-medium hover:bg-black/5 dark:hover:bg-white/5"
                                                 >
                                                     <SocialPlatformIcon platform={platform} size={15} style={{ color: 'var(--fg-muted)' }} />
                                                     <span>{info.label}</span>
@@ -999,7 +999,7 @@ export function StudioPageEditor({
                         <button
                             type="button"
                             onClick={() => setShowOtherLinkForm((v) => !v)}
-                            className="h-9 rounded-xl border px-3 text-xs font-semibold inline-flex items-center gap-1"
+                            className="h-9 rounded-(--radius-button) border px-3 text-xs font-semibold inline-flex items-center gap-1"
                             style={{ borderColor: 'var(--border)', background: 'var(--bg)', color: 'var(--fg-muted)' }}
                         >
                             <IconPlus size={13} /> Otro enlace web
@@ -1012,14 +1012,14 @@ export function StudioPageEditor({
                                 value={otherLabelDraft}
                                 onChange={(e) => setOtherLabelDraft(e.target.value)}
                                 placeholder="Nombre (ej: Mi tienda)"
-                                className="w-36 h-8 rounded-xl border px-2.5 text-xs"
+                                className="w-36 h-8 rounded-(--radius-button) border px-2.5 text-xs"
                                 style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
                             />
                             <input
                                 value={otherUrlDraft}
                                 onChange={(e) => setOtherUrlDraft(e.target.value)}
                                 placeholder="https://..."
-                                className="flex-1 min-w-[160px] h-8 rounded-xl border px-2.5 text-xs"
+                                className="flex-1 min-w-[160px] h-8 rounded-(--radius-button) border px-2.5 text-xs"
                                 style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
                             />
                             <button
@@ -1033,7 +1033,7 @@ export function StudioPageEditor({
                                     setOtherUrlDraft('');
                                     setShowOtherLinkForm(false);
                                 }}
-                                className="h-8 rounded-xl px-3 text-xs font-bold"
+                                className="h-8 rounded-(--radius-button) px-3 text-xs font-semibold"
                                 style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
                             >
                                 Añadir
@@ -1062,7 +1062,7 @@ export function StudioPageEditor({
             </div>
 
             {/* Card 4: Dominio propio (AgendaCustomDomainCard pattern with CNAME check) */}
-            <div className="rounded-3xl border p-4 sm:p-5 space-y-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+            <div className="rounded-(--radius-card) border p-4 sm:p-5 space-y-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                 {!canUseCustomDomain ? (
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <div className="min-w-0">
@@ -1078,7 +1078,7 @@ export function StudioPageEditor({
                         </div>
                         <Link
                             href="/cuenta?tab=plan"
-                            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold"
+                            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-(--radius-button) px-3.5 text-xs font-semibold"
                             style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
                         >
                             Mejorar plan <IconArrowRight size={14} />
@@ -1127,7 +1127,7 @@ export function StudioPageEditor({
                                         href={`https://${savedDomain}`}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold"
+                                        className="inline-flex h-8 shrink-0 items-center gap-1 rounded-(--radius-button) px-2.5 text-xs font-semibold"
                                         style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
                                     >
                                         Abrir <IconExternalLink size={13} />
@@ -1161,13 +1161,13 @@ export function StudioPageEditor({
                                             value={domainInput}
                                             onChange={(e) => setDomainInput(e.target.value)}
                                             placeholder="exclusivo.tudominio.cl"
-                                            className="h-10 min-w-0 flex-1 rounded-xl border px-3 text-xs sm:text-sm outline-none"
+                                            className="h-10 min-w-0 flex-1 rounded-(--radius-button) border px-3 text-xs sm:text-sm outline-none"
                                             style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
                                         />
                                         <button
                                             type="submit"
                                             disabled={savingDomain || !domainInput.trim()}
-                                            className="h-10 rounded-xl px-4 text-xs font-bold inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
+                                            className="h-10 rounded-(--radius-button) px-4 text-xs font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
                                             style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
                                         >
                                             {savingDomain ? <IconLoader2 size={14} className="animate-spin" /> : null}
@@ -1210,7 +1210,7 @@ export function StudioPageEditor({
                                                     type="button"
                                                     disabled={verifyingDomain}
                                                     onClick={() => void handleVerifyDomainDns()}
-                                                    className="h-8 rounded-xl border px-3 text-[11px] font-bold inline-flex items-center gap-1.5 disabled:opacity-50"
+                                                    className="h-8 rounded-(--radius-button) border px-3 text-[11px] font-semibold inline-flex items-center gap-1.5 disabled:opacity-50"
                                                     style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
                                                 >
                                                     {verifyingDomain ? <IconLoader2 size={13} className="animate-spin" /> : <IconRefresh size={13} />}
@@ -1255,7 +1255,7 @@ export function StudioPageEditor({
                         type="button"
                         disabled={savingAll}
                         onClick={() => void handleSaveAll()}
-                        className="h-8 rounded-xl px-4 text-xs font-bold inline-flex items-center gap-1.5"
+                        className="h-8 rounded-(--radius-button) px-4 text-xs font-semibold inline-flex items-center gap-1.5"
                         style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
                     >
                         {savingAll ? <IconLoader2 size={13} className="animate-spin" /> : <IconCheck size={13} />}

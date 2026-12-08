@@ -226,7 +226,7 @@ export function StudioWalletPricing({
             <>
             {/* Non-custodial model banner */}
             <div
-                className="rounded-3xl border p-4 flex flex-wrap items-center justify-between gap-3"
+                className="rounded-(--radius-card) border p-4 flex flex-wrap items-center justify-between gap-3"
                 style={{ borderColor: 'var(--border)', background: 'var(--accent-soft)' }}
             >
                 <div className="flex items-start gap-3">
@@ -245,7 +245,7 @@ export function StudioWalletPricing({
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                 <div className="rounded-2xl border p-3.5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                     <div className="text-[11px] font-medium" style={{ color: 'var(--fg-muted)' }}>Ventas directas confirmadas</div>
-                    <div className="mt-1 text-lg font-extrabold" style={{ color: 'var(--fg)' }}>
+                    <div className="mt-1 text-lg font-bold" style={{ color: 'var(--fg)' }}>
                         {fmt(wallet?.grossTotal ?? 0)}
                     </div>
                     <div className="text-[10px]" style={{ color: 'var(--fg-muted)' }}>
@@ -255,7 +255,7 @@ export function StudioWalletPricing({
 
                 <div className="rounded-2xl border p-3.5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                     <div className="text-[11px] font-medium" style={{ color: 'var(--fg-muted)' }}>Vía Mercado Pago</div>
-                    <div className="mt-1 text-lg font-extrabold" style={{ color: 'var(--accent)' }}>
+                    <div className="mt-1 text-lg font-bold" style={{ color: 'var(--accent)' }}>
                         {fmt(wallet?.mercadoPagoTotal ?? 0)}
                     </div>
                     <div className="text-[10px]" style={{ color: 'var(--fg-muted)' }}>Liquidado directo en tu cuenta MP</div>
@@ -263,7 +263,7 @@ export function StudioWalletPricing({
 
                 <div className="rounded-2xl border p-3.5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                     <div className="text-[11px] font-medium" style={{ color: 'var(--fg-muted)' }}>Vía Dólar Digital (USDC)</div>
-                    <div className="mt-1 text-lg font-extrabold text-emerald-600 dark:text-emerald-400">
+                    <div className="mt-1 text-lg font-bold text-emerald-600 dark:text-emerald-400">
                         {fmt(wallet?.usdcTotal ?? 0)}
                     </div>
                     <div className="text-[10px]" style={{ color: 'var(--fg-muted)' }}>Recibido directo en tu billetera</div>
@@ -271,7 +271,7 @@ export function StudioWalletPricing({
 
                 <div className="rounded-2xl border p-3.5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                     <div className="text-[11px] font-medium" style={{ color: 'var(--fg-muted)' }}>Ahorro real vs 20%</div>
-                    <div className="mt-1 text-lg font-extrabold text-emerald-600 dark:text-emerald-400">
+                    <div className="mt-1 text-lg font-bold text-emerald-600 dark:text-emerald-400">
                         +{fmt(wallet?.competitorFeeSaved ?? Math.round((wallet?.grossTotal ?? 0) * 0.2))}
                     </div>
                     <div className="text-[10px]" style={{ color: 'var(--fg-muted)' }}>Conservado por 0% comisión</div>
@@ -287,13 +287,13 @@ export function StudioWalletPricing({
 
             {/* Direct payout connections */}
             {!canEditPayouts ? (
-                <div className="rounded-3xl border p-4 text-xs" style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg-muted)' }}>
+                <div className="rounded-(--radius-card) border p-4 text-xs" style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg-muted)' }}>
                     <strong>Cuentas de cobro protegidas:</strong> puedes revisar ingresos, analítica y repartos, pero solo el <strong>Titular</strong> puede conectar o desconectar Mercado Pago y billeteras USDC.
                 </div>
             ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 {/* Mercado Pago OAuth Card */}
-                <div className="rounded-3xl border p-5 flex flex-col justify-between gap-4" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                <div className="rounded-(--radius-card) border p-5 flex flex-col justify-between gap-4" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                     <div className="space-y-2">
                         <div className="flex items-center justify-between gap-2">
                             <h3 className="text-sm font-bold flex items-center gap-2">
@@ -347,7 +347,7 @@ export function StudioWalletPricing({
                                 type="button"
                                 disabled={disconnectingMp}
                                 onClick={handleDisconnectMp}
-                                className="h-9 rounded-xl border px-3.5 text-xs font-bold inline-flex items-center gap-1.5 transition hover:opacity-80 disabled:opacity-50"
+                                className="h-9 rounded-(--radius-button) border px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 transition hover:opacity-80 disabled:opacity-50"
                                 style={{ borderColor: 'var(--border)', color: 'var(--fg)' }}
                             >
                                 <IconLinkOff size={14} />
@@ -363,7 +363,7 @@ export function StudioWalletPricing({
                                         onNotice('Mercado Pago solo está disponible para contenido general.');
                                     }
                                 }}
-                                className={`h-9 rounded-xl px-4 text-xs font-bold inline-flex items-center gap-2 transition ${
+                                className={`h-9 rounded-(--radius-button) px-4 text-xs font-semibold inline-flex items-center gap-2 transition ${
                                     isAdultLane ? 'opacity-50 cursor-not-allowed' : 'hover:opacity-95'
                                 }`}
                                 style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
@@ -377,7 +377,7 @@ export function StudioWalletPricing({
                 </div>
 
                 {/* Direct USDC Wallet Card */}
-                <div className="rounded-3xl border p-5 flex flex-col justify-between gap-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                <div className="rounded-(--radius-card) border p-5 flex flex-col justify-between gap-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                     <div className="space-y-2">
                         <div className="flex items-center justify-between gap-2">
                             <h3 className="text-sm font-bold flex items-center gap-2">
@@ -425,7 +425,7 @@ export function StudioWalletPricing({
                             <select
                                 value={usdcNetwork}
                                 onChange={(e) => setUsdcNetwork(e.target.value as FansUsdcNetworkId)}
-                                className="h-9 rounded-xl border px-3 text-xs font-medium"
+                                className="h-9 rounded-(--radius-button) border px-3 text-xs font-medium"
                                 style={{ borderColor: 'var(--border)', background: 'var(--bg)', color: 'var(--fg)' }}
                             >
                                 {(usdcNetworks.length > 0
@@ -446,7 +446,7 @@ export function StudioWalletPricing({
                                 value={usdcAddress}
                                 onChange={(e) => setUsdcAddress(e.target.value)}
                                 placeholder={usdcNetwork === 'solana' ? 'Dirección Solana...' : '0x... dirección de tu billetera'}
-                                className="sm:col-span-2 h-9 rounded-xl border px-3 font-mono text-xs"
+                                className="sm:col-span-2 h-9 rounded-(--radius-button) border px-3 font-mono text-xs"
                                 style={{ borderColor: 'var(--border)', background: 'var(--bg)', color: 'var(--fg)' }}
                             />
                         </div>
@@ -459,7 +459,7 @@ export function StudioWalletPricing({
                                     void handleSaveUsdc(false);
                                     setEditingUsdc(false);
                                 }}
-                                className="h-9 rounded-xl px-4 text-xs font-bold transition hover:opacity-95 disabled:opacity-50"
+                                className="h-9 rounded-(--radius-button) px-4 text-xs font-semibold transition hover:opacity-95 disabled:opacity-50"
                                 style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
                             >
                                 {savingUsdc ? 'Guardando...' : 'Guardar billetera USDC'}
@@ -470,7 +470,7 @@ export function StudioWalletPricing({
                                         type="button"
                                         disabled={savingUsdc}
                                         onClick={() => handleSaveUsdc(true)}
-                                        className="h-9 rounded-xl border px-3 text-xs font-semibold text-rose-500 transition hover:opacity-80"
+                                        className="h-9 rounded-(--radius-button) border px-3 text-xs font-semibold text-rose-500 transition hover:opacity-80"
                                         style={{ borderColor: 'var(--border)' }}
                                     >
                                         Quitar billetera
@@ -478,7 +478,7 @@ export function StudioWalletPricing({
                                     <button
                                         type="button"
                                         onClick={() => setEditingUsdc(false)}
-                                        className="h-9 rounded-xl border px-3 text-xs font-semibold transition hover:opacity-80"
+                                        className="h-9 rounded-(--radius-button) border px-3 text-xs font-semibold transition hover:opacity-80"
                                         style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
                                     >
                                         Cancelar
@@ -500,7 +500,7 @@ export function StudioWalletPricing({
             {/* SimpleFans Software Plans + Capacity Packs */}
             {showPlan ? (
             <>
-            <div className="rounded-3xl border p-5 space-y-4" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+            <div className="rounded-(--radius-card) border p-5 space-y-4" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                         <h3 className="text-base font-bold">Planes SimpleFans · 14 días de prueba sin pago adelantado</h3>
@@ -590,7 +590,7 @@ export function StudioWalletPricing({
                                             </span>
                                         ) : null}
                                     </div>
-                                    <div className="mt-1 text-xl font-extrabold">
+                                    <div className="mt-1 text-xl font-bold">
                                         US${p.priceMonthlyUsd}
                                         <span className="text-xs font-normal" style={{ color: 'var(--fg-muted)' }}>/mes</span>
                                     </div>
@@ -677,7 +677,7 @@ export function StudioWalletPricing({
                                             paymentOptions: platformBilling?.platformPaymentOptions ?? [],
                                             returnPath: '/cuenta?tab=plan',
                                         })}
-                                        className="h-8 rounded-xl px-3 text-[11px] font-bold shrink-0"
+                                        className="h-8 rounded-(--radius-button) px-3 text-[11px] font-semibold shrink-0"
                                         style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
                                     >
                                         + Perfil extra (US${studioExtraProfileAddon.priceUsd}/mes)
@@ -691,7 +691,7 @@ export function StudioWalletPricing({
 
             {/* Featured Boost in Explorar */}
             {featuredBoosts.length > 0 ? (
-                <div className="rounded-3xl border p-4 space-y-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                <div className="rounded-(--radius-card) border p-4 space-y-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
                             <h4 className="text-sm font-bold flex items-center gap-1.5">
@@ -729,7 +729,7 @@ export function StudioWalletPricing({
                                         paymentOptions: platformBilling?.platformPaymentOptions ?? [],
                                         returnPath: '/cuenta?tab=plan',
                                     })}
-                                    className="h-8 shrink-0 rounded-xl px-3 text-xs font-bold"
+                                    className="h-8 shrink-0 rounded-(--radius-button) px-3 text-xs font-semibold"
                                     style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
                                 >
                                     US${boost.priceUsd}
@@ -777,7 +777,7 @@ export function StudioWalletPricing({
                 }
 
                 return (
-                <div className="rounded-3xl border p-4 space-y-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                <div className="rounded-(--radius-card) border p-4 space-y-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <h4 className="text-sm font-bold flex items-center gap-2">
                             <IconBrandTelegram size={16} style={{ color: 'var(--accent)' }} />
@@ -822,7 +822,7 @@ export function StudioWalletPricing({
                             value={ledgerSearch}
                             onChange={(e) => setLedgerSearch(e.target.value)}
                             placeholder="Buscar por concepto, método o referencia..."
-                            className="w-full h-8 rounded-xl border px-3 text-xs outline-none"
+                            className="w-full h-8 rounded-(--radius-button) border px-3 text-xs outline-none"
                             style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
                         />
                     ) : null}

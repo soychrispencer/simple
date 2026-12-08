@@ -11,7 +11,7 @@ function AgencyMark({ name, logoUrl, size = 32 }: { name: string; logoUrl?: stri
         return <img src={logoUrl} alt={`Logo de ${name}`} width={size} height={size} className="rounded-xl object-cover shrink-0" style={{ width: size, height: size }} />;
     }
     return (
-        <span className="rounded-xl inline-flex items-center justify-center text-[11px] font-extrabold shrink-0" style={{ width: size, height: size, background: 'var(--bg)', color: 'var(--accent)' }} aria-hidden>
+        <span className="rounded-xl inline-flex items-center justify-center text-[11px] font-bold shrink-0" style={{ width: size, height: size, background: 'var(--bg)', color: 'var(--accent)' }} aria-hidden>
             {(name || 'A').slice(0, 1).toUpperCase()}
         </span>
     );
@@ -99,13 +99,13 @@ export function StudioAgencyAccess({
     if (!activeProfile?.isLegalOwner) return null;
 
     return (
-        <div ref={cardRef} className="scroll-mt-20 rounded-3xl border p-4 sm:p-5 space-y-4" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+        <div ref={cardRef} className="scroll-mt-20 rounded-(--radius-card) border p-4 sm:p-5 space-y-4" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
             <div className="flex items-start gap-3">
                 <span className="h-9 w-9 rounded-full flex items-center justify-center shrink-0" style={{ background: 'var(--accent-subtle)', color: 'var(--accent)' }}>
                     <IconBuildingStore size={18} />
                 </span>
                 <div className="space-y-0.5">
-                    <h3 className="text-sm font-extrabold">Agencia que gestiona tu perfil</h3>
+                    <h3 className="text-sm font-bold">Agencia que gestiona tu perfil</h3>
                     <p className="text-xs leading-relaxed" style={{ color: 'var(--fg-muted)' }}>
                         Si trabajas con una agencia, puedes darle acceso para que publique y responda por ti. Sigues siendo la dueña o el dueño:
                         ves todo lo que se vende y puedes quitar el acceso cuando quieras.
@@ -135,7 +135,7 @@ export function StudioAgencyAccess({
                             type="button"
                             disabled={saving}
                             onClick={() => void save({ operatorUserId: inviteAgency.id })}
-                            className="h-9 rounded-full px-4 text-xs font-bold disabled:opacity-50"
+                            className="h-9 rounded-(--radius-button) px-4 text-xs font-semibold disabled:opacity-50"
                             style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
                         >
                             Dar acceso
@@ -143,7 +143,7 @@ export function StudioAgencyAccess({
                         <button
                             type="button"
                             onClick={onInviteHandled}
-                            className="h-9 rounded-full border px-4 text-xs font-semibold"
+                            className="h-9 rounded-(--radius-button) border px-4 text-xs font-semibold"
                             style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
                         >
                             Ahora no
@@ -168,7 +168,7 @@ export function StudioAgencyAccess({
                         type="button"
                         disabled={saving}
                         onClick={() => void save({ operatorEmail: '' })}
-                        className="h-8 rounded-full border px-3.5 text-[11px] font-bold text-rose-500 disabled:opacity-50"
+                        className="h-8 rounded-(--radius-button) border px-3.5 text-[11px] font-semibold text-rose-500 disabled:opacity-50"
                         style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
                     >
                         Quitar acceso
@@ -191,13 +191,13 @@ export function StudioAgencyAccess({
                             value={emailDraft}
                             onChange={(e) => setEmailDraft(e.target.value)}
                             placeholder="agencia@correo.com"
-                            className="flex-1 min-w-0 h-9 rounded-xl border px-3 text-xs"
+                            className="flex-1 min-w-0 h-9 rounded-(--radius-button) border px-3 text-xs"
                             style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
                         />
                         <button
                             type="submit"
                             disabled={saving || !emailDraft.trim()}
-                            className="h-9 rounded-xl px-3.5 text-xs font-bold disabled:opacity-50"
+                            className="h-9 rounded-(--radius-button) px-3.5 text-xs font-semibold disabled:opacity-50"
                             style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
                         >
                             Dar acceso

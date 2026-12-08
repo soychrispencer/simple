@@ -121,7 +121,7 @@ export function ManualPaymentMethodsCard({
     }
 
     return (
-        <div className="lg:col-span-2 rounded-3xl border p-5 space-y-5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+        <div className="lg:col-span-2 rounded-(--radius-card) border p-5 space-y-5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
             <div>
                 <h3 className="text-sm font-bold">Transferencia y link de pago</h3>
                 <p className="text-xs mt-1 leading-relaxed" style={{ color: 'var(--fg-muted)' }}>
@@ -223,7 +223,7 @@ export function ManualPaymentMethodsCard({
                 type="button"
                 disabled={saving}
                 onClick={handleSave}
-                className="h-9 rounded-xl px-4 text-xs font-bold transition hover:opacity-95 disabled:opacity-50"
+                className="h-9 rounded-(--radius-button) px-4 text-xs font-semibold transition hover:opacity-95 disabled:opacity-50"
                 style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
             >
                 {saving ? 'Guardando...' : 'Guardar medios de cobro'}
@@ -314,7 +314,7 @@ export function PendingManualPaymentsCard({
     const money = (o: FansManualPaymentReviewItem) => formatFansMoney(o.amount, o.currency ?? displayCurrency ?? 'CLP');
 
     return (
-        <div className="rounded-3xl border p-5 space-y-4" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+        <div className="rounded-(--radius-card) border p-5 space-y-4" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
             <div className="flex items-center justify-between gap-2">
                 <h3 className="text-sm font-bold flex items-center gap-2">
                     <IconReceipt size={18} style={{ color: 'var(--accent)' }} />
@@ -341,7 +341,7 @@ export function PendingManualPaymentsCard({
                         type="button"
                         disabled={selected.size === 0 || bulkBusy}
                         onClick={approveSelected}
-                        className="h-8 rounded-xl px-3 text-[11px] font-bold inline-flex items-center gap-1.5 disabled:opacity-40"
+                        className="h-8 rounded-(--radius-button) px-3 text-[11px] font-semibold inline-flex items-center gap-1.5 disabled:opacity-40"
                         style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
                     >
                         <IconCheck size={14} />
@@ -381,7 +381,7 @@ export function PendingManualPaymentsCard({
                                     </div>
                                 </div>
                                 <div className="text-right">
-                                    <div className="text-sm font-extrabold">{money(o)}</div>
+                                    <div className="text-sm font-bold">{money(o)}</div>
                                     {o.local ? (
                                         <div className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
                                             ≈ {formatFansMoney(o.local.localAmount, o.local.localCurrency)} {o.local.localCurrency}
@@ -432,14 +432,14 @@ export function PendingManualPaymentsCard({
                                             type="button"
                                             disabled={busyId === o.id}
                                             onClick={() => review(o.id, 'reject')}
-                                            className="h-9 flex-1 rounded-xl px-3 text-xs font-bold bg-rose-500 text-white disabled:opacity-50"
+                                            className="h-9 flex-1 rounded-(--radius-button) px-3 text-xs font-semibold bg-rose-500 text-white disabled:opacity-50"
                                         >
                                             Rechazar pago
                                         </button>
                                         <button
                                             type="button"
                                             onClick={() => { setRejectingId(null); setRejectReason(''); }}
-                                            className="h-9 rounded-xl border px-3 text-xs font-semibold"
+                                            className="h-9 rounded-(--radius-button) border px-3 text-xs font-semibold"
                                             style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
                                         >
                                             Cancelar
@@ -452,7 +452,7 @@ export function PendingManualPaymentsCard({
                                         type="button"
                                         disabled={busyId === o.id}
                                         onClick={() => review(o.id, 'approve')}
-                                        className="h-10 flex-1 rounded-xl px-3 text-xs font-bold inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
+                                        className="h-10 flex-1 rounded-(--radius-button) px-3 text-xs font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
                                         style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
                                     >
                                         <IconCheck size={15} />
@@ -462,7 +462,7 @@ export function PendingManualPaymentsCard({
                                         type="button"
                                         disabled={busyId === o.id}
                                         onClick={() => setRejectingId(o.id)}
-                                        className="h-10 rounded-xl border px-3 text-xs font-semibold inline-flex items-center gap-1 disabled:opacity-50"
+                                        className="h-10 rounded-(--radius-button) border px-3 text-xs font-semibold inline-flex items-center gap-1 disabled:opacity-50"
                                         style={{ borderColor: 'var(--border)', color: 'var(--fg)' }}
                                     >
                                         <IconX size={15} />
