@@ -5,8 +5,13 @@ import { ThemeProvider } from '@simple/ui/theme';
 import { simpleFontClassName } from '@simple/ui/fonts';
 import { buildSimpleAppMetadata } from '@simple/config';
 
+const baseMetadata = buildSimpleAppMetadata('simplefans');
+
 export const metadata: Metadata = {
-    ...buildSimpleAppMetadata('simplefans'),
+    ...baseMetadata,
+    // La imagen para compartir sale de app/opengraph-image.tsx (no hay logo.png en public).
+    openGraph: { ...baseMetadata.openGraph, images: undefined },
+    twitter: { card: 'summary_large_image', title: baseMetadata.title, description: baseMetadata.description },
     appleWebApp: {
         capable: true,
         statusBarStyle: 'black-translucent',
@@ -26,7 +31,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     return (
         <html lang="es" data-scroll-behavior="smooth" suppressHydrationWarning>
             <body className={simpleFontClassName}>
-                <ThemeProvider>
+                {/* SimpleFans parte en modo oscuro (estándar del rubro); el usuario puede cambiarlo. */}
+                <ThemeProvider defaultTheme="dark">
                     <ClientProviders>{children}</ClientProviders>
                 </ThemeProvider>
             </body>

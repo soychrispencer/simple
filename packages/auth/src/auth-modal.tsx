@@ -27,6 +27,8 @@ type AuthModalProps = {
     registerIntro?: ReactNode;
     canSubmitRegister?: boolean;
     registerDisabledMessage?: string;
+    /** Reemplaza el texto «Acepto los Términos…» del registro (cada app enlaza sus propios documentos). */
+    registerConsent?: ReactNode;
 };
 
 const INPUT_CLASS = 'form-input form-input-has-leading-icon w-full';
@@ -73,6 +75,7 @@ export function AuthModal({
     registerIntro,
     canSubmitRegister = true,
     registerDisabledMessage = 'Completa los datos requeridos para crear tu cuenta.',
+    registerConsent,
 }: AuthModalProps = {}) {
     const { authOpen, authInitialMode, authOpenOptions, closeAuth, currentApp, login, register, logout } = useAuth();
     const continuation = resolveSafeInternalPath(authOpenOptions?.returnTo, '') || undefined;
@@ -646,10 +649,12 @@ export function AuthModal({
                                     required
                                 />
                                 <span>
+                                    {registerConsent ?? (<>
                                     Acepto los{' '}
                                     <a href="https://simpleplataforma.app/terminos" target="_blank" rel="noreferrer" className="font-medium underline" style={{ color: 'var(--fg)' }}>Términos</a>
                                     {' '}y la{' '}
                                     <a href="https://simpleplataforma.app/privacidad" target="_blank" rel="noreferrer" className="font-medium underline" style={{ color: 'var(--fg)' }}>Política de privacidad</a>.
+                                    </>)}
                                 </span>
                             </label>
                             {process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY ? (

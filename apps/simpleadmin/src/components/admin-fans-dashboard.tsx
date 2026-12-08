@@ -2,15 +2,149 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import {
+    adminFansPlatformPaymentProofUrl,
     decideAdminFansPost,
     decideAdminFansVerification,
     fetchAdminFansOverview,
+    fetchAdminFansPlatformPayments,
     resolveAdminFansReport,
+    reviewAdminFansPlatformPayment,
     setAdminFansProfileStatus,
     updateAdminFansPlan,
     type AdminFansOverviewResponse,
+    type AdminFansPlatformPayment,
 } from '@/lib/api';
 import { PanelButton, PanelNotice } from '@simple/ui/panel';
+
+const REPORT_REASON_LABELS: Record<string, string> = {
+    minor_safety: '⚠️ POSIBLE MENOR DE EDAD',
+    non_consensual: 'Sin consentimiento',
+    impersonation: 'Suplantación',
+    undisclosed_ai: 'IA oculta',
+    fraud_catfishing: 'Engaño / catfishing',
+    copyright: 'Derechos de autor',
+};
+
+function formatPlatformAmount(amount: number, currency: string): string {
+    const noDecimals = currency === 'CLP' || currency === 'COP' || currency === 'ARS';
+    const value = new Intl.NumberFormat('es-CL', { maximumFractionDigits: noDecimals ? 0 : 2 }).format(amount);
+    return currency === 'USD' ? `US$${value}` : `$${value} ${currency}`;
+}
+
+/** Pagos de planes SimpleFans por transferencia a la cuenta de Artestudio. */
+function PlatformPaymentsSection({ onNotice, onError }: { onNotice: (msg: string) => void; onError: (msg: string) => void }) {
+    const [orders, setOrders] = useState<AdminFansPlatformPayment[] | null>(null);
+    const [openProofId, setOpenProofId] = useState<string | null>(null);
+    const [busyId, setBusyId] = useState<string | null>(null);
+
+    const load = useCallback(async () => {
+        try {
+            setOrders(await fetchAdminFansPlatformPayments());
+        } catch (err) {
+            onError(err instanceof Error ? err.message : 'No se pudieron cargar los pagos de planes.');
+            setOrders([]);
+        }
+    }, [onError]);
+
+    useEffect(() => {
+        void load();
+    }, [load]);
+
+    async function review(order: AdminFansPlatformPayment, decision: 'approve' | 'reject') {
+        let reason: string | undefined;
+        if (decision === 'reject') {
+            const input = window.prompt('Motivo del rechazo (lo verá el creador):', 'No encontramos la transferencia.');
+            if (input === null) return;
+            reason = input.trim() || undefined;
+        }
+        setBusyId(order.id);
+        try {
+            await reviewAdminFansPlatformPayment(order.id, { decision, reason });
+            onNotice(decision === 'approve' ? `Plan de @${order.creatorHandle ?? ''} activado.` : 'Pago rechazado. Le avisamos al creador.');
+            await load();
+        } catch (err) {
+            onError(err instanceof Error ? err.message : 'No se pudo revisar el pago.');
+        } finally {
+            setBusyId(null);
+        }
+    }
+
+    const pending = (orders ?? []).filter((o) => o.status === 'pending');
+    const reviewed = (orders ?? []).filter((o) => o.status !== 'pending').slice(0, 8);
+
+    return (
+        <section className="rounded-2xl border p-4 space-y-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+            <div>
+                <h2 className="text-base font-semibold">Pagos de planes por transferencia ({pending.length})</h2>
+                <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
+                    Creadores que pagaron su plan a la cuenta de la plataforma. Revisa que el dinero llegó y confirma para activar el plan.
+                </p>
+            </div>
+            {orders === null ? (
+                <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Cargando…</p>
+            ) : pending.length === 0 ? (
+                <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Sin pagos por confirmar.</p>
+            ) : (
+                <div className="space-y-2">
+                    {pending.map((o) => (
+                        <div key={o.id} className="rounded-xl border p-3 space-y-2" style={{ borderColor: 'var(--border)' }}>
+                            <div className="flex flex-wrap items-start justify-between gap-3 text-xs">
+                                <div className="space-y-0.5">
+                                    <div className="font-bold">@{o.creatorHandle ?? '—'} · {o.title}</div>
+                                    <div style={{ color: 'var(--fg-muted)' }}>
+                                        {o.payerName} ({o.payerEmail}) · Ref. <span className="font-mono">{o.reference}</span>
+                                    </div>
+                                    <div style={{ color: 'var(--fg-muted)' }}>
+                                        {o.hasProof ? 'Comprobante subido' : 'Aún sin comprobante'}
+                                    </div>
+                                </div>
+                                <div className="text-right">
+                                    <div className="text-sm font-bold">{formatPlatformAmount(o.amount, o.currency)}</div>
+                                    {o.local ? (
+                                        <div style={{ color: 'var(--fg-muted)' }}>≈ {formatPlatformAmount(o.local.localAmount, o.local.localCurrency)}</div>
+                                    ) : null}
+                                </div>
+                            </div>
+                            {o.hasProof ? (
+                                <div className="text-xs">
+                                    <button
+                                        type="button"
+                                        className="font-semibold underline"
+                                        style={{ color: 'var(--accent)' }}
+                                        onClick={() => setOpenProofId(openProofId === o.id ? null : o.id)}
+                                    >
+                                        {openProofId === o.id ? 'Ocultar comprobante' : 'Ver comprobante'}
+                                    </button>
+                                    {openProofId === o.id ? (
+                                        <img src={adminFansPlatformPaymentProofUrl(o.id)} alt={`Comprobante ${o.reference}`} className="mt-2 max-h-96 rounded-lg border" style={{ borderColor: 'var(--border)' }} />
+                                    ) : null}
+                                </div>
+                            ) : null}
+                            <div className="flex flex-wrap gap-2">
+                                <PanelButton type="button" variant="primary" disabled={busyId === o.id} onClick={() => void review(o, 'approve')}>
+                                    Confirmar y activar plan
+                                </PanelButton>
+                                <PanelButton type="button" variant="danger" disabled={busyId === o.id} onClick={() => void review(o, 'reject')}>
+                                    Rechazar
+                                </PanelButton>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            )}
+            {reviewed.length > 0 ? (
+                <div className="border-t pt-2 space-y-1 text-xs" style={{ borderColor: 'var(--border)' }}>
+                    {reviewed.map((o) => (
+                        <div key={o.id} className="flex justify-between gap-2" style={{ color: 'var(--fg-muted)' }}>
+                            <span>@{o.creatorHandle ?? '—'} · {o.title} · {formatPlatformAmount(o.amount, o.currency)}</span>
+                            <span className="font-semibold">{o.status === 'approved' ? 'Confirmado' : 'Rechazado'}</span>
+                        </div>
+                    ))}
+                </div>
+            ) : null}
+        </section>
+    );
+}
 
 export function AdminFansDashboard() {
     const [data, setData] = useState<AdminFansOverviewResponse | null>(null);
@@ -158,6 +292,8 @@ export function AdminFansDashboard() {
                         </div>
                     </div>
 
+                    <PlatformPaymentsSection onNotice={setNotice} onError={setError} />
+
                     {/* Verification Queue */}
                     <section className="rounded-2xl border p-4 space-y-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                         <h2 className="text-base font-semibold">Solicitudes de verificación</h2>
@@ -225,7 +361,7 @@ export function AdminFansDashboard() {
                                     <div key={r.id} className="rounded-xl border p-3 flex flex-wrap items-center justify-between gap-3" style={{ borderColor: 'var(--border)' }}>
                                         <div className="text-xs space-y-0.5">
                                             <div className="font-bold">
-                                                @{r.targetHandle} · {r.reason === 'undisclosed_ai' ? 'IA oculta' : r.reason === 'impersonation' ? 'Suplantación' : r.reason} · {r.status === 'open' ? 'Abierto' : 'Resuelto'}
+                                                @{r.targetHandle} · {REPORT_REASON_LABELS[r.reason] ?? r.reason} · {r.status === 'open' ? 'Abierto' : 'Resuelto'}
                                             </div>
                                             <div style={{ color: 'var(--fg-muted)' }}>
                                                 {r.details || 'Sin detalles'} (reportó: {r.reporterEmail ?? 'usuario'})

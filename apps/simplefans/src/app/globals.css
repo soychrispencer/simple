@@ -39,7 +39,40 @@
     --fans-adult-subtle: rgba(251, 113, 133, 0.16);
 }
 
+@keyframes fans-pop-in {
+    from { opacity: 0; transform: translateY(8px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes fans-celebrate {
+    0% { transform: scale(0.4); }
+    55% { transform: scale(1.15); }
+    75% { transform: scale(0.95); }
+    100% { transform: scale(1); }
+}
+
+@keyframes fans-heart-pop {
+    0% { transform: scale(1); }
+    35% { transform: scale(1.35); }
+    65% { transform: scale(0.9); }
+    100% { transform: scale(1); }
+}
+
+@keyframes fans-fade-in {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
 @layer utilities {
+    .fans-pop-in { animation: fans-pop-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+    .fans-celebrate { animation: fans-celebrate 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+    .fans-heart-pop { animation: fans-heart-pop 380ms ease-out; }
+    .fans-fade-in { animation: fans-fade-in 220ms ease-out both; }
+
+    @media (prefers-reduced-motion: reduce) {
+        .fans-pop-in, .fans-celebrate, .fans-heart-pop, .fans-fade-in { animation: none; }
+    }
+
     .no-scrollbar::-webkit-scrollbar {
         display: none;
     }

@@ -166,7 +166,8 @@ export function formatBytes(bytes: number): string {
     return `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
-export type FansPaymentProviderId = 'mercadopago' | 'usdc_direct';
+export type FansManualPaymentProviderId = 'bank_transfer' | 'payment_link';
+export type FansPaymentProviderId = 'mercadopago' | 'usdc_direct' | FansManualPaymentProviderId;
 export type FansUsdcNetworkId = 'base' | 'polygon' | 'arbitrum' | 'optimism' | 'solana';
 
 export type FansPaymentOption = {
@@ -175,9 +176,86 @@ export type FansPaymentOption = {
     description: string;
     available: boolean;
     unavailableReason?: string;
+    /** Costo del medio de pago (SimpleFans no cobra comisión). */
+    feeLabel?: string;
+    /** automatic: se confirma solo · manual: el creador confirma con el comprobante. */
+    confirmation?: 'automatic' | 'manual';
     network?: FansUsdcNetworkId;
     networkLabel?: string;
     walletAddress?: string;
+};
+
+export function isManualPaymentProviderId(id: FansPaymentProviderId): id is FansManualPaymentProviderId {
+    return id === 'bank_transfer' || id === 'payment_link';
+}
+
+export type FansBankTransferData = {
+    bank: string;
+    accountType: string;
+    accountNumber: string;
+    holderName: string;
+    holderRut: string;
+    holderEmail: string;
+    alias?: string;
+    /** Moneda de la cuenta bancaria (el fan ve el equivalente aproximado). */
+    currency?: FansCurrencyCode;
+};
+
+/** Equivalente aproximado que el fan transfiere en la moneda de la cuenta del creador. */
+export type FansManualLocalAmount = {
+    localAmount: number;
+    localCurrency: FansCurrencyCode;
+    fxRate: number;
+    fxUpdatedAt: string;
+};
+
+export const FANS_PREPAID_OPTIONS = [
+    { months: 1, discountPct: 0 },
+    { months: 3, discountPct: 10 },
+    { months: 6, discountPct: 15 },
+    { months: 12, discountPct: 20 },
+] as const;
+
+/** Misma fórmula que el servidor (quotePrepaidSubscription), solo para mostrar el total. */
+export function quoteFansPrepaid(monthlyPrice: number, months: number): number {
+    const option = FANS_PREPAID_OPTIONS.find((o) => o.months === months) ?? FANS_PREPAID_OPTIONS[0];
+    const gross = Math.max(1, Math.round(monthlyPrice)) * option.months;
+    return Math.max(1, Math.round(gross * (1 - option.discountPct / 100)));
+}
+
+export type FansManualOrderStatus = {
+    id: string;
+    provider: FansPaymentProviderId;
+    status: 'pending' | 'approved' | 'declined' | string;
+    amount: number;
+    currency: FansCurrencyCode;
+    reference: string;
+    proofSubmittedAt: string | null;
+    rejectionReason: string | null;
+    paidAt: string | null;
+};
+
+export type FansManualPaymentReviewItem = {
+    id: string;
+    orderKind: string;
+    provider: FansManualPaymentProviderId;
+    providerLabel: string;
+    status: 'pending' | 'approved' | 'declined' | string;
+    amount: number;
+    currency: FansCurrencyCode;
+    reference: string;
+    local: FansManualLocalAmount | null;
+    /** Fecha hasta la que el fan tiene acceso provisional (pago aún sin confirmar). */
+    provisionalUntil: string | null;
+    payerName: string;
+    payerEmail: string;
+    title: string;
+    prepaidMonths: number;
+    hasProof: boolean;
+    proofSubmittedAt: string | null;
+    rejectionReason: string | null;
+    reviewedAt: string | null;
+    createdAt: string;
 };
 
 export type FansUsdcNetworkConfig = {
@@ -224,6 +302,19 @@ export type FansCheckoutInitResult =
     }
     | {
         ok: true;
+        mode: 'manual';
+        provider: FansManualPaymentProviderId;
+        providerLabel: string;
+        orderId: string;
+        reference: string;
+        amount: number;
+        currency: FansCurrencyCode;
+        local?: FansManualLocalAmount | null;
+        bankTransferData: FansBankTransferData | null;
+        paymentLinkUrl: string | null;
+    }
+    | {
+        ok: true;
         mode: 'immediate';
         profile?: unknown;
     }
@@ -262,6 +353,7 @@ export type FansCreatorSummary = {
     };
     followersCount: number;
     subscribersCount: number;
+    activity?: { newSubscribersLast7d: number; postsLast30d: number };
     followingByMe?: boolean;
     subscribedByMe?: boolean;
     isOwner?: boolean;
@@ -272,6 +364,12 @@ export type FansCreatorSummary = {
     usdcWalletAddress?: string | null;
     usdcNetwork?: FansUsdcNetworkId | null;
     paymentOptions?: FansPaymentOption[];
+    // Solo presentes en el Studio (perfil propio).
+    acceptsTransfer?: boolean;
+    bankTransferData?: FansBankTransferData | null;
+    acceptsPaymentLink?: boolean;
+    paymentLinkUrl?: string | null;
+    prepaidPlansEnabled?: boolean;
 };
 
 export type FansPostMediaItem = {
@@ -357,6 +455,8 @@ export type FansFeedPost = {
     visibility: 'public_sfw' | 'followers_free' | 'subscribers_only' | 'ppv';
     minTierId?: string | null;
     minTierName?: string | null;
+    entryTierPriceAmount?: number | null;
+    entryTierCurrency?: string | null;
     ppvPriceAmount: number;
     freePreviewCount?: number;
     currency: FansCurrencyCode;
@@ -494,6 +594,9 @@ export type FansAnalyticsSummary = {
     dailySeries: Array<{ dateIso: string; dayLabel: string; gross: number; net: number }>;
     dailySeries30d?: Array<{ dateIso: string; dayLabel: string; gross: number; net: number }>;
     activeSubscribers: number;
+    monthNet?: number;
+    newSubscribersThisMonth?: number;
+    pendingManualPayments?: number;
     renewalRatePct: number;
     topPosts: Array<{
         id: string;

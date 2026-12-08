@@ -5,7 +5,7 @@ import { z } from 'zod';
 import type { DrizzleDb } from '../../db/index.js';
 import { users } from '../../db/schema.js';
 import { agendaProfessionalProfiles, agendaServices } from '../../db/schema/agenda.js';
-import { fansCheckoutOrders } from '../../db/schema/fans.js';
+import { fansAgencies, fansAgencyTeam, fansCheckoutOrders } from '../../db/schema/fans.js';
 import type { AppUser } from '../../lib/domain-types.js';
 import { verifyMercadoPagoWebhookSignature, getPaymentById, isMercadoPagoConfigured } from '../mercadopago/service.js';
 import {
@@ -23,9 +23,21 @@ import {
     confirmMercadoPagoOrder,
     getFansPlatformBillingConfig,
     initiateFansCheckoutOrder,
+    isFansPaymentProviderId,
     verifyUsdcOrder,
     type FansPaymentProviderId,
 } from './checkout-service.js';
+import {
+    PREPAID_PERIOD_OPTIONS,
+    isManualPaymentProvider,
+    listManualPaymentsForCreator,
+    normalizeBankTransferData,
+    normalizePaymentLinkUrl,
+    quotePrepaidSubscription,
+    reviewManualPayment,
+    serializeManualOrderForFan,
+    submitManualPaymentProof,
+} from './manual-payments.js';
 import {
     FANS_CURRENCY_META,
     FANS_FEATURED_BOOSTS,
@@ -225,6 +237,12 @@ function isPromoUsable(promo: { maxRedemptions: number | null; conversionsCount:
         return false;
     }
     return true;
+}
+
+/** Medio de pago para compras a la plataforma (planes, destacados, perfiles extra). */
+function resolvePlatformProvider(raw: unknown): 'mercadopago' | 'usdc_direct' | 'bank_transfer' {
+    if (raw === 'usdc_direct' || raw === 'bank_transfer') return raw;
+    return 'mercadopago';
 }
 
 export function createFansRouter(deps: FansRouterDeps) {
@@ -703,7 +721,8 @@ export function createFansRouter(deps: FansRouterDeps) {
     });
 
     router.get('/creators/:handle', async (c) => {
-        const viewer = await authUser(c);
+        // ?asFan=1: el creador previsualiza su página tal como la ve un visitante (sin sesión).
+        const viewer = c.req.query('asFan') === '1' ? null : await authUser(c);
         const handle = sanitizeFansHandle(c.req.param('handle'));
         const promoCode = c.req.query('promo')?.trim();
 
@@ -765,6 +784,8 @@ export function createFansRouter(deps: FansRouterDeps) {
                 tab: 'for_you',
                 kindFilter: 'all',
                 creatorProfileId: creator.id,
+                // El creador ve sus publicaciones en revisión en su propia página; el público no.
+                includeUnpublished: Boolean(viewer && (viewer.id === creator.userId || viewer.id === creator.operatorUserId)),
                 limit: 30,
             }),
             db.select().from(fansCollections)
@@ -826,6 +847,25 @@ export function createFansRouter(deps: FansRouterDeps) {
             }
         }
 
+        // Prueba social: actividad reciente real del perfil (suscripciones nuevas y publicaciones).
+        const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+        const monthAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+        const [[newSubsRow], [recentPostsRow]] = await Promise.all([
+            db.select({ count: sql<number>`count(*)::int` }).from(fansSubscriptions).where(and(
+                eq(fansSubscriptions.creatorProfileId, creator.id),
+                gt(fansSubscriptions.startedAt, weekAgo),
+            )),
+            db.select({ count: sql<number>`count(*)::int` }).from(fansPosts).where(and(
+                eq(fansPosts.creatorProfileId, creator.id),
+                eq(fansPosts.moderationStatus, 'published'),
+                gt(fansPosts.createdAt, monthAgo),
+            )),
+        ]);
+        const activity = {
+            newSubscribersLast7d: Number(newSubsRow?.count ?? 0),
+            postsLast30d: Number(recentPostsRow?.count ?? 0),
+        };
+
         const isCreatorOwner = Boolean(viewer && (creator.userId === viewer.id || creator.operatorUserId === viewer.id));
         const formattedCollections = rawCollections.map((col) => {
             const itemsForCol = collectionItemRows.filter((ci) => ci.collectionId === col.id);
@@ -884,6 +924,10 @@ export function createFansRouter(deps: FansRouterDeps) {
             mpAccessToken: creator.mpAccessToken,
             usdcWalletAddress: creator.usdcWalletAddress,
             usdcNetwork: creator.usdcNetwork,
+            acceptsTransfer: creator.acceptsTransfer,
+            bankTransferData: creator.bankTransferData,
+            acceptsPaymentLink: creator.acceptsPaymentLink,
+            paymentLinkUrl: creator.paymentLinkUrl,
         });
         return c.json({
             ok: true,
@@ -914,6 +958,7 @@ export function createFansRouter(deps: FansRouterDeps) {
                 customRequestsEnabled: creator.customRequestsEnabled,
                 followersCount: creator.followersCount,
                 subscribersCount: creator.subscribersCount,
+                activity,
                 followingByMe,
                 subscribedByMe: Boolean(mySubscription),
                 mySubscription,
@@ -926,6 +971,7 @@ export function createFansRouter(deps: FansRouterDeps) {
                 usdcNetwork: creator.usdcNetwork ?? null,
                 billingState: resolveCreatorBillingState(creator),
                 paymentOptions,
+                prepaidPlansEnabled: creator.prepaidPlansEnabled,
             },
             tiers,
             tipMenu,
@@ -1052,6 +1098,7 @@ export function createFansRouter(deps: FansRouterDeps) {
                 tab: 'for_you',
                 kindFilter: 'all',
                 creatorProfileId: activeProfile.id,
+                includeUnpublished: true,
                 limit: 30,
             }),
             getCreatorCrmFans(db, activeProfile.id),
@@ -1179,13 +1226,19 @@ export function createFansRouter(deps: FansRouterDeps) {
         const isLegalOwner = activeProfile.userId === user.id;
 
         let operatorEmail: string | null = null;
+        let operatorName: string | null = null;
+        let operatorLogoUrl: string | null = null;
         if (activeProfile.operatorUserId && activeProfile.operatorUserId !== activeProfile.userId) {
-            const [opUser] = await db
-                .select({ email: users.email })
-                .from(users)
-                .where(eq(users.id, activeProfile.operatorUserId))
-                .limit(1);
+            const [[opUser], opAgency] = await Promise.all([
+                db.select({ email: users.email, name: users.name })
+                    .from(users)
+                    .where(eq(users.id, activeProfile.operatorUserId))
+                    .limit(1),
+                findAgencyByOwner(activeProfile.operatorUserId),
+            ]);
             operatorEmail = opUser?.email ?? null;
+            operatorName = opAgency?.name ?? opUser?.name ?? null;
+            operatorLogoUrl = opAgency?.logoUrl ?? null;
         }
 
         const sanitizedActiveBase = sanitizeCreatorProfileRow(activeProfile);
@@ -1194,6 +1247,8 @@ export function createFansRouter(deps: FansRouterDeps) {
             studioRole,
             isLegalOwner,
             operatorEmail,
+            operatorName,
+            operatorLogoUrl,
             paymentConfigHidden: !canViewFinancials,
             ...(canViewFinancials ? {} : {
                 mpConnected: false,
@@ -1291,6 +1346,508 @@ export function createFansRouter(deps: FansRouterDeps) {
             platformBilling,
             usdcNetworks: Object.values(USDC_NETWORKS),
         });
+    });
+
+    // ─── Agencia como entidad propia (nombre, logo y equipo) ───────────────
+    type FansAgencyRow = typeof fansAgencies.$inferSelect;
+    const AGENCY_TEAM_ROLES = ['manager', 'chatter', 'editor', 'accounting'] as const;
+    const AGENCY_ROLE_ES: Record<string, string> = { manager: 'Manager', chatter: 'Mensajes', editor: 'Contenido', accounting: 'Finanzas', owner: 'Titular' };
+
+    async function findAgencyByOwner(ownerUserId: string): Promise<FansAgencyRow | null> {
+        const [row] = await db.select().from(fansAgencies).where(eq(fansAgencies.ownerUserId, ownerUserId)).limit(1);
+        return row ?? null;
+    }
+
+    async function ensureAgencyForOwner(ownerUserId: string): Promise<FansAgencyRow> {
+        const existing = await findAgencyByOwner(ownerUserId);
+        if (existing) return existing;
+        const [owner] = await db.select({ name: users.name }).from(users).where(eq(users.id, ownerUserId)).limit(1);
+        const name = (owner?.name ?? '').trim().slice(0, 120) || 'Mi agencia';
+        await db.insert(fansAgencies).values({ ownerUserId, name }).onConflictDoNothing();
+        return (await findAgencyByOwner(ownerUserId))!;
+    }
+
+    /**
+     * Agencia desde la que trabaja el usuario: la propia si opera perfiles; si solo es
+     * manager en perfiles de otra persona, la agencia de esa persona.
+     * `assignable` son los perfiles de esa agencia donde el usuario puede armar equipo.
+     */
+    async function resolveAgencyContext(userId: string) {
+        const manageable = await listManageableProfilesForUser(db, userId);
+        const operatesOwn = manageable.some((p) => p.operatorUserId === userId);
+        const managerOf = manageable.filter((p) => p.studioRole === 'manager' && p.operatorUserId !== userId);
+        const ownerUserId = operatesOwn || managerOf.length === 0 ? userId : managerOf[0].operatorUserId;
+        const isOwner = ownerUserId === userId;
+        const assignable = manageable.filter((p) => p.operatorUserId === ownerUserId && (isOwner || p.studioRole === 'manager'));
+        return { manageable, ownerUserId, isOwner, assignable };
+    }
+
+    async function requireAgencyManager(userId: string) {
+        const ctx = await resolveAgencyContext(userId);
+        if (ctx.assignable.length === 0) return null;
+        const agency = await ensureAgencyForOwner(ctx.ownerUserId);
+        return { ...ctx, agency };
+    }
+
+    async function assignTeamMemberToProfiles(input: {
+        ctx: NonNullable<Awaited<ReturnType<typeof requireAgencyManager>>>;
+        team: typeof fansAgencyTeam.$inferSelect;
+        memberEmail: string;
+        profileIds: string[];
+        actor: { id: string; name: string | null };
+    }) {
+        const effectivePlans = await loadEffectiveFansSaasPlans(db);
+        const assigned: string[] = [];
+        const skipped: Array<{ profileId: string; handle: string; reason: string }> = [];
+        for (const profileId of Array.from(new Set(input.profileIds))) {
+            const profile = input.ctx.assignable.find((p) => p.id === profileId);
+            if (!profile) continue;
+            if (normalizeFansSaasPlanId(profile.saasPlan) !== 'studio') {
+                skipped.push({ profileId, handle: profile.handle, reason: 'necesita el plan Estudio' });
+                continue;
+            }
+            const plan = getFansSaasPlan(profile.saasPlan, effectivePlans);
+            const existing = await db
+                .select({ memberUserId: fansAgencyMemberships.memberUserId })
+                .from(fansAgencyMemberships)
+                .where(eq(fansAgencyMemberships.creatorProfileId, profileId));
+            const already = existing.some((m) => m.memberUserId === input.team.memberUserId);
+            if (!already && existing.length >= plan.maxAgencyMembers) {
+                skipped.push({ profileId, handle: profile.handle, reason: `llegó al límite de ${plan.maxAgencyMembers} personas` });
+                continue;
+            }
+            await db.insert(fansAgencyMemberships).values({
+                creatorProfileId: profileId,
+                memberUserId: input.team.memberUserId,
+                role: input.team.role,
+                splitPct: input.team.splitPct,
+                status: 'active',
+                agencyTeamId: input.team.id,
+            }).onConflictDoUpdate({
+                target: [fansAgencyMemberships.creatorProfileId, fansAgencyMemberships.memberUserId],
+                set: { role: input.team.role, splitPct: input.team.splitPct, status: 'active', agencyTeamId: input.team.id },
+            });
+            if (!already) {
+                await recordStudioAuditLog(db, {
+                    creatorProfileId: profileId,
+                    actorUserId: input.actor.id,
+                    actorName: input.actor.name ?? 'Agencia',
+                    actorRole: input.ctx.isOwner ? 'owner' : 'manager',
+                    action: 'member_invited',
+                    summary: `Sumó a ${input.memberEmail} al equipo (${AGENCY_ROLE_ES[input.team.role] ?? input.team.role}, ${input.team.splitPct}%).`,
+                });
+            }
+            assigned.push(profileId);
+        }
+        return { assigned, skipped };
+    }
+
+    function describeSkipped(skipped: Array<{ handle: string; reason: string }>) {
+        return skipped.map((s) => `@${s.handle} (${s.reason})`).join(', ');
+    }
+
+    // ─── Agencia: vista consolidada de todos los creadores que gestiona el usuario ───
+    router.get('/studio/agency', requireVerifiedSession, async (c) => {
+        const user = (await authUser(c))!;
+        const ctx = await resolveAgencyContext(user.id);
+        const manageable = ctx.manageable;
+        const managed = manageable
+            .filter((p) => p.studioRole === 'owner' || p.studioRole === 'manager')
+            .slice(0, 40);
+        const coverage = await resolveAccountStudioCoverage(db, user.id);
+        const ownedCount = manageable.filter((p) => p.userId === user.id).length;
+        const isAgency = coverage.active
+            || managed.some((p) => normalizeFansSaasPlanId(p.saasPlan) === 'studio')
+            || managed.length > 1;
+
+        const agencyRow = ctx.isOwner && isAgency && managed.length > 0
+            ? await ensureAgencyForOwner(user.id)
+            : await findAgencyByOwner(ctx.ownerUserId);
+        const agency = agencyRow
+            ? { id: agencyRow.id, name: agencyRow.name, logoUrl: agencyRow.logoUrl, isOwner: ctx.isOwner }
+            : null;
+        const assignableIds = new Set(ctx.assignable.map((p) => p.id));
+
+        if (managed.length === 0) {
+            return c.json({
+                ok: true,
+                isAgency: false,
+                agency,
+                agencyUserId: user.id,
+                agencyName: agency?.name ?? user.name,
+                creators: [],
+                team: [],
+                performance: [],
+                slots: { used: ownedCount, max: coverage.maxProfiles, studioActive: coverage.active },
+            });
+        }
+
+        const ids = managed.map((p) => p.id);
+        const now = new Date();
+        const [analyticsList, chatterLists, memberRows, convRows, teamRows] = await Promise.all([
+            Promise.all(managed.map((p) => getCreatorAnalyticsSummary(db, p.id))),
+            Promise.all(managed.map((p) => getChatterSalesAttribution(db, p.id))),
+            db.select({
+                id: fansAgencyMemberships.id,
+                creatorProfileId: fansAgencyMemberships.creatorProfileId,
+                memberUserId: fansAgencyMemberships.memberUserId,
+                role: fansAgencyMemberships.role,
+                splitPct: fansAgencyMemberships.splitPct,
+                status: fansAgencyMemberships.status,
+                agencyTeamId: fansAgencyMemberships.agencyTeamId,
+                memberEmail: users.email,
+                memberName: users.name,
+            }).from(fansAgencyMemberships)
+                .leftJoin(users, eq(fansAgencyMemberships.memberUserId, users.id))
+                .where(inArray(fansAgencyMemberships.creatorProfileId, ids)),
+            db.select({
+                creatorProfileId: fansConversations.creatorProfileId,
+                creatorUnreadCount: fansConversations.creatorUnreadCount,
+            }).from(fansConversations)
+                .where(inArray(fansConversations.creatorProfileId, ids)),
+            agencyRow
+                ? db.select({
+                    id: fansAgencyTeam.id,
+                    memberUserId: fansAgencyTeam.memberUserId,
+                    role: fansAgencyTeam.role,
+                    splitPct: fansAgencyTeam.splitPct,
+                    status: fansAgencyTeam.status,
+                    memberEmail: users.email,
+                    memberName: users.name,
+                }).from(fansAgencyTeam)
+                    .leftJoin(users, eq(fansAgencyTeam.memberUserId, users.id))
+                    .where(eq(fansAgencyTeam.agencyId, agencyRow.id))
+                : Promise.resolve([]),
+        ]);
+
+        const unreadByProfile = new Map<string, number>();
+        for (const row of convRows) {
+            unreadByProfile.set(row.creatorProfileId, (unreadByProfile.get(row.creatorProfileId) ?? 0) + (row.creatorUnreadCount ?? 0));
+        }
+
+        const creators = managed.map((p, index) => {
+            const analytics = analyticsList[index];
+            const isDirect = p.userId === user.id || p.operatorUserId === user.id;
+            const billing = resolveCreatorBillingState(
+                p,
+                now,
+                5,
+                isDirect && coverage.active ? { active: true, expiresAt: coverage.expiresAt, graceEndsAt: coverage.graceEndsAt } : null,
+            );
+            return {
+                id: p.id,
+                handle: p.handle,
+                displayName: p.displayName,
+                avatarUrl: p.avatarUrl,
+                currency: p.currency,
+                studioRole: p.studioRole,
+                isLegalOwner: p.userId === user.id,
+                isDelegated: p.userId !== user.id && p.operatorUserId === user.id,
+                saasPlan: normalizeFansSaasPlanId(p.saasPlan),
+                canAssignTeam: assignableIds.has(p.id),
+                billingStatus: billing.effectiveStatus,
+                monthNet: analytics.monthNet ?? 0,
+                activeSubscribers: analytics.activeSubscribers,
+                newSubscribersThisMonth: analytics.newSubscribersThisMonth ?? 0,
+                pendingManualPayments: analytics.pendingManualPayments ?? 0,
+                unreadCount: unreadByProfile.get(p.id) ?? 0,
+            };
+        });
+
+        const profileMeta = new Map(managed.map((p) => [p.id, { handle: p.handle, displayName: p.displayName, currency: p.currency }]));
+        const teamMap = new Map<string, {
+            userId: string;
+            teamId: string | null;
+            name: string;
+            email: string | null;
+            role: string | null;
+            splitPct: number;
+            assignments: Array<{ membershipId: string; profileId: string; handle: string; displayName: string; role: string; splitPct: number; status: string }>;
+        }>();
+        for (const t of teamRows) {
+            if (t.memberUserId === user.id) continue;
+            teamMap.set(t.memberUserId, {
+                userId: t.memberUserId,
+                teamId: t.id,
+                name: t.memberName || t.memberEmail || 'Miembro',
+                email: t.memberEmail ?? null,
+                role: t.role,
+                splitPct: t.splitPct ?? 0,
+                assignments: [],
+            });
+        }
+        for (const m of memberRows) {
+            if (m.memberUserId === user.id) continue;
+            const meta = profileMeta.get(m.creatorProfileId);
+            if (!meta) continue;
+            const entry = teamMap.get(m.memberUserId) ?? {
+                userId: m.memberUserId,
+                teamId: m.agencyTeamId ?? null,
+                name: m.memberName || m.memberEmail || 'Miembro',
+                email: m.memberEmail ?? null,
+                role: null,
+                splitPct: m.splitPct ?? 0,
+                assignments: [],
+            };
+            entry.assignments.push({
+                membershipId: m.id,
+                profileId: m.creatorProfileId,
+                handle: meta.handle,
+                displayName: meta.displayName,
+                role: m.role,
+                splitPct: m.splitPct ?? 0,
+                status: m.status,
+            });
+            teamMap.set(m.memberUserId, entry);
+        }
+
+        const performance = managed.flatMap((p, index) => chatterLists[index]
+            .filter((row) => row.messagesSentCount > 0 || row.attributedGrossAmount > 0 || row.role !== 'owner')
+            .map((row) => ({
+                userId: row.userId,
+                name: row.name,
+                role: row.role,
+                splitPct: row.splitPct,
+                profileId: p.id,
+                handle: p.handle,
+                displayName: p.displayName,
+                currency: p.currency,
+                messagesSentCount: row.messagesSentCount,
+                ppvSentCount: row.ppvSentCount,
+                attributedSalesCount: row.attributedSalesCount,
+                attributedGrossAmount: row.attributedGrossAmount,
+                estimatedCommissionAmount: row.estimatedCommissionAmount,
+            })));
+
+        return c.json({
+            ok: true,
+            isAgency,
+            agency,
+            agencyUserId: user.id,
+            agencyName: agency?.name ?? user.name,
+            creators,
+            team: Array.from(teamMap.values()).sort((a, b) => a.name.localeCompare(b.name)),
+            performance,
+            slots: { used: ownedCount, max: coverage.maxProfiles, studioActive: coverage.active },
+        });
+    });
+
+    // Datos públicos mínimos de una agencia para el link de invitación al creador.
+    // Acepta el id de la agencia o, para links antiguos, el id de la persona titular.
+    router.get('/studio/agency/invite/:agencyId', requireVerifiedSession, async (c) => {
+        const user = (await authUser(c))!;
+        const agencyUserId = c.req.param('agencyId');
+        if (!/^[0-9a-f-]{36}$/i.test(agencyUserId)) return c.json({ ok: false, error: 'Invitación no válida.' }, 400);
+        const [byId] = await db.select().from(fansAgencies).where(eq(fansAgencies.id, agencyUserId)).limit(1);
+        const agencyRow = byId ?? await findAgencyByOwner(agencyUserId);
+        if (agencyRow) {
+            return c.json({
+                ok: true,
+                agency: {
+                    id: agencyRow.ownerUserId,
+                    agencyId: agencyRow.id,
+                    name: agencyRow.name,
+                    logoUrl: agencyRow.logoUrl,
+                    isSelf: agencyRow.ownerUserId === user.id,
+                },
+            });
+        }
+        const [agencyUser] = await db.select({ id: users.id, name: users.name }).from(users).where(eq(users.id, agencyUserId)).limit(1);
+        if (!agencyUser) return c.json({ ok: false, error: 'Invitación no válida.' }, 404);
+        return c.json({ ok: true, agency: { id: agencyUser.id, name: agencyUser.name || 'Agencia', isSelf: agencyUser.id === user.id } });
+    });
+
+    // Nombre (y quitar logo) de la agencia. Solo la persona titular.
+    router.patch('/studio/agency', requireVerifiedSession, async (c) => {
+        const user = (await authUser(c))!;
+        const ctx = await requireAgencyManager(user.id);
+        if (!ctx || !ctx.isOwner) return c.json({ ok: false, error: 'Solo la persona titular de la agencia puede editarla.' }, 403);
+        const body = await c.req.json().catch(() => null) as { name?: string; logoUrl?: null } | null;
+        const patch: Partial<typeof fansAgencies.$inferInsert> = { updatedAt: new Date() };
+        if (typeof body?.name === 'string') {
+            const name = body.name.trim().replace(/\s+/g, ' ');
+            if (name.length < 2 || name.length > 80) return c.json({ ok: false, error: 'El nombre debe tener entre 2 y 80 caracteres.' }, 400);
+            patch.name = name;
+        }
+        if (body && 'logoUrl' in body && body.logoUrl === null) patch.logoUrl = null;
+        const [updated] = await db.update(fansAgencies).set(patch).where(eq(fansAgencies.id, ctx.agency.id)).returning();
+        return c.json({ ok: true, agency: { id: updated.id, name: updated.name, logoUrl: updated.logoUrl, isOwner: true }, message: 'Agencia actualizada.' });
+    });
+
+    router.post('/studio/agency/logo', requireVerifiedSession, async (c) => {
+        const user = (await authUser(c))!;
+        const ctx = await requireAgencyManager(user.id);
+        if (!ctx || !ctx.isOwner) return c.json({ ok: false, error: 'Solo la persona titular de la agencia puede cambiar el logo.' }, 403);
+        const form = await c.req.formData().catch(() => null);
+        const file = form?.get('file');
+        if (!(file instanceof File)) return c.json({ ok: false, error: 'Adjunta una imagen.' }, 400);
+        if (!file.type.startsWith('image/')) return c.json({ ok: false, error: 'El logo debe ser una imagen.' }, 400);
+        if (file.size > 5 * 1024 * 1024) return c.json({ ok: false, error: 'El logo no puede pesar más de 5 MB.' }, 400);
+        // La imagen se guarda en el almacenamiento de uno de los perfiles que opera la agencia.
+        const holder = ctx.assignable.find((p) => p.userId === user.id) ?? ctx.assignable[0];
+        const buffer = Buffer.from(await file.arrayBuffer());
+        const stored = await mediaAdapter.savePrivateAsset({
+            creatorProfileId: holder.id,
+            fileName: file.name || 'logo.jpg',
+            mimeType: file.type,
+            mediaType: 'image',
+            purpose: 'avatar',
+            buffer,
+        });
+        const [item] = await db.insert(fansVaultItems).values({
+            creatorProfileId: holder.id,
+            uploadedByUserId: user.id,
+            folderName: '__profile_public__',
+            title: 'Logo agencia',
+            mediaType: 'image',
+            storageKey: stored.storageKey,
+            previewKey: stored.previewKey,
+            mimeType: stored.mimeType ?? file.type,
+            sizeBytes: stored.sizeBytes,
+            width: stored.width,
+            height: stored.height,
+        }).returning();
+        const [updated] = await db.update(fansAgencies)
+            .set({ logoUrl: `/api/fans/public-avatar/${item.id}`, updatedAt: new Date() })
+            .where(eq(fansAgencies.id, ctx.agency.id))
+            .returning();
+        return c.json({ ok: true, agency: { id: updated.id, name: updated.name, logoUrl: updated.logoUrl, isOwner: true }, message: 'Logo actualizado.' }, 201);
+    });
+
+    // Suma a una persona al equipo de la agencia una sola vez y le da acceso a los creadores elegidos.
+    router.post('/studio/agency/team', requireVerifiedSession, async (c) => {
+        const user = (await authUser(c))!;
+        const ctx = await requireAgencyManager(user.id);
+        if (!ctx) return c.json({ ok: false, error: 'Necesitas gestionar al menos un creador para armar tu equipo.' }, 403);
+        const body = await c.req.json().catch(() => null) as { email?: string; role?: string; splitPct?: number; profileIds?: string[] } | null;
+        const email = (body?.email ?? '').trim().toLowerCase();
+        const role = body?.role ?? '';
+        if (!email) return c.json({ ok: false, error: 'Escribe el correo de la persona.' }, 400);
+        if (!(AGENCY_TEAM_ROLES as readonly string[]).includes(role)) return c.json({ ok: false, error: 'Rol de equipo no válido.' }, 400);
+        if (role === 'manager' && !ctx.isOwner) return c.json({ ok: false, error: 'Solo la persona titular puede sumar managers.' }, 403);
+
+        const [target] = await db.select().from(users).where(eq(users.email, email)).limit(1);
+        if (!target) return c.json({ ok: false, error: 'No encontramos una cuenta de Simple con ese correo. Pídele que se registre primero.' }, 404);
+        if (target.id === ctx.ownerUserId || target.id === user.id) return c.json({ ok: false, error: 'Esa cuenta ya es parte de la dirección de la agencia.' }, 400);
+
+        const [current] = await db.select().from(fansAgencyTeam)
+            .where(and(eq(fansAgencyTeam.agencyId, ctx.agency.id), eq(fansAgencyTeam.memberUserId, target.id))).limit(1);
+        if (current?.role === 'manager' && !ctx.isOwner) return c.json({ ok: false, error: 'Solo la persona titular puede cambiar a un manager.' }, 403);
+
+        const splitPct = Math.max(0, Math.min(50, Math.round(Number(body?.splitPct) || 0)));
+        const [team] = await db.insert(fansAgencyTeam).values({
+            agencyId: ctx.agency.id,
+            memberUserId: target.id,
+            role,
+            splitPct,
+            status: 'active',
+        }).onConflictDoUpdate({
+            target: [fansAgencyTeam.agencyId, fansAgencyTeam.memberUserId],
+            set: { role, splitPct, status: 'active', updatedAt: new Date() },
+        }).returning();
+        await db.update(fansAgencyMemberships).set({ role, splitPct }).where(eq(fansAgencyMemberships.agencyTeamId, team.id));
+
+        const { assigned, skipped } = await assignTeamMemberToProfiles({
+            ctx,
+            team,
+            memberEmail: target.email,
+            profileIds: Array.isArray(body?.profileIds) ? body!.profileIds : [],
+            actor: user,
+        });
+        const who = target.name || target.email;
+        const message = skipped.length > 0
+            ? `${who} quedó en tu equipo, pero no pudimos darle acceso a ${describeSkipped(skipped)}.`
+            : assigned.length > 0
+                ? `${who} ya es parte de tu equipo.`
+                : `${who} quedó en tu equipo. Aún no tiene creadores asignados.`;
+        return c.json({ ok: true, member: team, assignedCount: assigned.length, skipped, message }, 201);
+    });
+
+    // Cambia rol, comisión o creadores asignados de una persona del equipo.
+    router.patch('/studio/agency/team/:teamId', requireVerifiedSession, async (c) => {
+        const user = (await authUser(c))!;
+        const ctx = await requireAgencyManager(user.id);
+        if (!ctx) return c.json({ ok: false, error: 'No autorizado.' }, 403);
+        const [team] = await db.select().from(fansAgencyTeam)
+            .where(and(eq(fansAgencyTeam.id, c.req.param('teamId')), eq(fansAgencyTeam.agencyId, ctx.agency.id))).limit(1);
+        if (!team) return c.json({ ok: false, error: 'Esa persona no está en tu equipo.' }, 404);
+        const body = await c.req.json().catch(() => null) as { role?: string; splitPct?: number; profileIds?: string[] } | null;
+        if (team.role === 'manager' && !ctx.isOwner) return c.json({ ok: false, error: 'Solo la persona titular puede cambiar a un manager.' }, 403);
+        const role = body?.role ?? team.role;
+        if (!(AGENCY_TEAM_ROLES as readonly string[]).includes(role)) return c.json({ ok: false, error: 'Rol de equipo no válido.' }, 400);
+        if (role === 'manager' && !ctx.isOwner) return c.json({ ok: false, error: 'Solo la persona titular puede sumar managers.' }, 403);
+        const splitPct = body?.splitPct === undefined ? team.splitPct : Math.max(0, Math.min(50, Math.round(Number(body.splitPct) || 0)));
+
+        const [updated] = await db.update(fansAgencyTeam).set({ role, splitPct, updatedAt: new Date() })
+            .where(eq(fansAgencyTeam.id, team.id)).returning();
+        await db.update(fansAgencyMemberships).set({ role, splitPct }).where(eq(fansAgencyMemberships.agencyTeamId, team.id));
+
+        let skipped: Array<{ profileId: string; handle: string; reason: string }> = [];
+        if (Array.isArray(body?.profileIds)) {
+            const assignableIds = ctx.assignable.map((p) => p.id);
+            const wanted = new Set(body!.profileIds.filter((id) => assignableIds.includes(id)));
+            const current = await db.select({ creatorProfileId: fansAgencyMemberships.creatorProfileId }).from(fansAgencyMemberships)
+                .where(and(eq(fansAgencyMemberships.memberUserId, team.memberUserId), inArray(fansAgencyMemberships.creatorProfileId, assignableIds)));
+            const toRemove = current.map((m) => m.creatorProfileId).filter((id) => !wanted.has(id));
+            if (toRemove.length > 0) {
+                await db.delete(fansAgencyMemberships).where(and(
+                    eq(fansAgencyMemberships.memberUserId, team.memberUserId),
+                    inArray(fansAgencyMemberships.creatorProfileId, toRemove),
+                ));
+                for (const profileId of toRemove) {
+                    await recordStudioAuditLog(db, {
+                        creatorProfileId: profileId,
+                        actorUserId: user.id,
+                        actorName: user.name,
+                        actorRole: ctx.isOwner ? 'owner' : 'manager',
+                        action: 'member_removed',
+                        summary: `Quitó el acceso de una persona del equipo (${AGENCY_ROLE_ES[team.role] ?? team.role}).`,
+                    });
+                }
+            }
+            const [member] = await db.select({ email: users.email }).from(users).where(eq(users.id, team.memberUserId)).limit(1);
+            ({ skipped } = await assignTeamMemberToProfiles({
+                ctx,
+                team: updated,
+                memberEmail: member?.email ?? 'una persona',
+                profileIds: Array.from(wanted),
+                actor: user,
+            }));
+        }
+        return c.json({
+            ok: true,
+            member: updated,
+            skipped,
+            message: skipped.length > 0 ? `Guardado, salvo ${describeSkipped(skipped)}.` : 'Cambios guardados.',
+        });
+    });
+
+    // Saca a una persona del equipo y de todos los creadores de la agencia.
+    router.delete('/studio/agency/team/:teamId', requireVerifiedSession, async (c) => {
+        const user = (await authUser(c))!;
+        const ctx = await requireAgencyManager(user.id);
+        if (!ctx) return c.json({ ok: false, error: 'No autorizado.' }, 403);
+        const [team] = await db.select().from(fansAgencyTeam)
+            .where(and(eq(fansAgencyTeam.id, c.req.param('teamId')), eq(fansAgencyTeam.agencyId, ctx.agency.id))).limit(1);
+        if (!team) return c.json({ ok: false, error: 'Esa persona no está en tu equipo.' }, 404);
+        if (team.role === 'manager' && !ctx.isOwner) return c.json({ ok: false, error: 'Solo la persona titular puede quitar a un manager.' }, 403);
+        const assignableIds = ctx.assignable.map((p) => p.id);
+        const removed = await db.delete(fansAgencyMemberships).where(and(
+            eq(fansAgencyMemberships.memberUserId, team.memberUserId),
+            or(eq(fansAgencyMemberships.agencyTeamId, team.id), inArray(fansAgencyMemberships.creatorProfileId, assignableIds)),
+        )).returning({ creatorProfileId: fansAgencyMemberships.creatorProfileId });
+        await db.delete(fansAgencyTeam).where(eq(fansAgencyTeam.id, team.id));
+        for (const row of removed) {
+            await recordStudioAuditLog(db, {
+                creatorProfileId: row.creatorProfileId,
+                actorUserId: user.id,
+                actorName: user.name,
+                actorRole: ctx.isOwner ? 'owner' : 'manager',
+                action: 'member_removed',
+                summary: `Sacó del equipo a una persona (${AGENCY_ROLE_ES[team.role] ?? team.role}).`,
+            });
+        }
+        return c.json({ ok: true, message: 'Persona quitada del equipo.' });
     });
 
     // ─── Create Creator / AI Profile ───────────────────────────────────────
@@ -1505,7 +2062,7 @@ export function createFansRouter(deps: FansRouterDeps) {
             return c.json({ ok: false, error: 'Primero guarda un dominio para verificarlo.' }, 400);
         }
 
-        const targetHost = (process.env.FANS_CUSTOM_DOMAIN_TARGET || 'simplefans.cl').trim().toLowerCase();
+        const targetHost = (process.env.FANS_CUSTOM_DOMAIN_TARGET || 'simplefans.app').trim().toLowerCase();
         const check = await verifyCustomDomainDns(domain, targetHost);
         if (!check.verified) {
             await db.update(fansCreatorProfiles)
@@ -2867,10 +3424,14 @@ export function createFansRouter(deps: FansRouterDeps) {
             return c.json({ ok: false, error: 'Solo la persona titular del perfil puede asignar o revocar una agencia operadora.' }, 403);
         }
 
-        const body = await c.req.json().catch(() => null) as { operatorEmail?: string | null } | null;
+        const body = await c.req.json().catch(() => null) as { operatorEmail?: string | null; operatorUserId?: string | null } | null;
         const email = (body?.operatorEmail ?? '').trim().toLowerCase();
+        const operatorUserId = (body?.operatorUserId ?? '').trim();
+        if (operatorUserId && !/^[0-9a-f-]{36}$/i.test(operatorUserId)) {
+            return c.json({ ok: false, error: 'Invitación de agencia no válida.' }, 400);
+        }
 
-        if (!email) {
+        if (!email && !operatorUserId) {
             const [updated] = await db.update(fansCreatorProfiles).set({
                 operatorUserId: access.profile.userId,
                 updatedAt: new Date(),
@@ -2886,7 +3447,9 @@ export function createFansRouter(deps: FansRouterDeps) {
             return c.json({ ok: true, profile: updated ? sanitizeCreatorProfileRow(updated) : null, message: 'Delegación de agencia revocada.' });
         }
 
-        const [opUser] = await db.select().from(users).where(eq(users.email, email)).limit(1);
+        const [opUser] = operatorUserId
+            ? await db.select().from(users).where(eq(users.id, operatorUserId)).limit(1)
+            : await db.select().from(users).where(eq(users.email, email)).limit(1);
         if (!opUser) {
             return c.json({ ok: false, error: 'Usuario operador no encontrado en Simple.' }, 404);
         }
@@ -2905,10 +3468,11 @@ export function createFansRouter(deps: FansRouterDeps) {
             summary: `Asignó agencia operadora a ${opUser.email}.`,
         });
 
+        const opAgency = await findAgencyByOwner(opUser.id);
         return c.json({
             ok: true,
             profile: updated ? sanitizeCreatorProfileRow(updated) : null,
-            message: `Agencia operadora asignada a ${opUser.email}. Conservas visibilidad financiera total.`,
+            message: `Listo: ${opAgency?.name || opUser.name || opUser.email} ya puede gestionar tu perfil. Sigues viendo todo lo que se vende.`,
         });
     });
 
@@ -2921,7 +3485,7 @@ export function createFansRouter(deps: FansRouterDeps) {
             return c.json({ ok: false, error: 'Los perfiles adicionales requieren el plan Estudio / Agencia activo.' }, 422);
         }
         const body = await c.req.json().catch(() => null) as { paymentMethodId?: string; returnPath?: string } | null;
-        const provider = body?.paymentMethodId === 'usdc_direct' ? 'usdc_direct' : 'mercadopago';
+        const provider = resolvePlatformProvider(body?.paymentMethodId);
         const init = await initiateFansCheckoutOrder({
             db,
             payerUserId: user.id,
@@ -2985,6 +3549,151 @@ export function createFansRouter(deps: FansRouterDeps) {
         });
     });
 
+    // ─── Cobros manuales (transferencia / link de pago) ────────────────────
+    router.patch('/studio/profiles/:id/payments/manual', requireVerifiedSession, async (c) => {
+        const user = (await authUser(c))!;
+        const profileId = c.req.param('id');
+        const access = await getCreatorProfileAccess(db, profileId, user.id);
+        if (!access || (!access.isOwnerOrOperator && access.role !== 'accounting')) {
+            return c.json({ ok: false, error: 'Solo el titular o contabilidad puede configurar cobros.' }, 403);
+        }
+
+        const body = await c.req.json().catch(() => null) as {
+            acceptsTransfer?: boolean;
+            bankTransferData?: unknown;
+            acceptsPaymentLink?: boolean;
+            paymentLinkUrl?: string | null;
+            prepaidPlansEnabled?: boolean;
+            manualInstantAccess?: boolean;
+        } | null;
+        if (!body) return c.json({ ok: false, error: 'Datos de cobro inválidos.' }, 400);
+
+        const patch: Partial<typeof fansCreatorProfiles.$inferInsert> = { updatedAt: new Date() };
+
+        if (typeof body.acceptsTransfer === 'boolean') {
+            patch.acceptsTransfer = body.acceptsTransfer;
+            if (body.acceptsTransfer || body.bankTransferData) {
+                const bank = normalizeBankTransferData(body.bankTransferData);
+                if (!bank.ok) return c.json({ ok: false, error: bank.error }, 400);
+                patch.bankTransferData = bank.data;
+            }
+        }
+        if (typeof body.acceptsPaymentLink === 'boolean') {
+            patch.acceptsPaymentLink = body.acceptsPaymentLink;
+            if (body.acceptsPaymentLink || body.paymentLinkUrl) {
+                const link = normalizePaymentLinkUrl(body.paymentLinkUrl);
+                if (!link.ok) return c.json({ ok: false, error: link.error }, 400);
+                patch.paymentLinkUrl = link.url;
+            }
+        }
+        if (typeof body.prepaidPlansEnabled === 'boolean') {
+            patch.prepaidPlansEnabled = body.prepaidPlansEnabled;
+        }
+        if (typeof body.manualInstantAccess === 'boolean') {
+            patch.manualInstantAccess = body.manualInstantAccess;
+        }
+
+        const [updated] = await db.update(fansCreatorProfiles).set(patch)
+            .where(eq(fansCreatorProfiles.id, profileId)).returning();
+
+        return c.json({
+            ok: true,
+            profile: updated ? sanitizeCreatorProfileRow(updated) : null,
+            prepaidOptions: PREPAID_PERIOD_OPTIONS,
+            message: 'Medios de cobro guardados.',
+        });
+    });
+
+    router.get('/studio/profiles/:id/payments/manual-orders', requireVerifiedSession, async (c) => {
+        const user = (await authUser(c))!;
+        const profileId = c.req.param('id');
+        const access = await getCreatorProfileAccess(db, profileId, user.id);
+        if (!access || (!access.isManagerOrOwner && access.role !== 'accounting')) {
+            return c.json({ ok: false, error: 'Sin permiso para ver los pagos de este perfil.' }, 403);
+        }
+        const orders = await listManualPaymentsForCreator(db, profileId);
+        return c.json({ ok: true, orders });
+    });
+
+    router.get('/studio/profiles/:id/payments/manual-orders/:orderId/proof', requireVerifiedSession, async (c) => {
+        const user = (await authUser(c))!;
+        const profileId = c.req.param('id');
+        const access = await getCreatorProfileAccess(db, profileId, user.id);
+        if (!access || (!access.isManagerOrOwner && access.role !== 'accounting')) {
+            return c.json({ ok: false, error: 'Sin permiso para ver este comprobante.' }, 403);
+        }
+        const [order] = await db.select().from(fansCheckoutOrders).where(and(
+            eq(fansCheckoutOrders.id, c.req.param('orderId')),
+            eq(fansCheckoutOrders.creatorProfileId, profileId),
+        )).limit(1);
+        if (!order || !isManualPaymentProvider(order.provider) || !order.proofStorageKey) {
+            return c.json({ ok: false, error: 'Comprobante no encontrado.' }, 404);
+        }
+        const asset = await mediaAdapter.readAssetStream(order.proofStorageKey);
+        if (!asset) return c.json({ ok: false, error: 'Comprobante no disponible.' }, 404);
+        return new Response(new Uint8Array(asset.buffer), {
+            headers: {
+                'Content-Type': order.proofMimeType || 'image/jpeg',
+                'Content-Length': String(asset.sizeBytes),
+                'Cache-Control': 'private, no-store',
+            },
+        });
+    });
+
+    router.post('/studio/profiles/:id/payments/manual-orders/:orderId/review', requireVerifiedSession, async (c) => {
+        const user = (await authUser(c))!;
+        const profileId = c.req.param('id');
+        const access = await getCreatorProfileAccess(db, profileId, user.id);
+        if (!access || (!access.isManagerOrOwner && access.role !== 'accounting')) {
+            return c.json({ ok: false, error: 'Sin permiso para confirmar pagos de este perfil.' }, 403);
+        }
+        const body = await c.req.json().catch(() => null) as { decision?: string; reason?: string } | null;
+        if (body?.decision !== 'approve' && body?.decision !== 'reject') {
+            return c.json({ ok: false, error: 'Indica si confirmas o rechazas el pago.' }, 400);
+        }
+        const res = await reviewManualPayment({
+            db,
+            creatorProfileId: profileId,
+            orderId: c.req.param('orderId'),
+            reviewerUserId: user.id,
+            decision: body.decision,
+            reason: body.reason ?? null,
+        });
+        if (!res.ok) return c.json({ ok: false, error: res.error }, res.status as 400 | 404 | 409);
+        return c.json(res);
+    });
+
+    // Confirmar varios pagos de una vez (solo confirmar: rechazar siempre es uno a uno, con motivo).
+    router.post('/studio/profiles/:id/payments/manual-orders/approve-bulk', requireVerifiedSession, async (c) => {
+        const user = (await authUser(c))!;
+        const profileId = c.req.param('id');
+        const access = await getCreatorProfileAccess(db, profileId, user.id);
+        if (!access || (!access.isManagerOrOwner && access.role !== 'accounting')) {
+            return c.json({ ok: false, error: 'Sin permiso para confirmar pagos de este perfil.' }, 403);
+        }
+        const body = await c.req.json().catch(() => null) as { orderIds?: unknown } | null;
+        const orderIds = Array.isArray(body?.orderIds)
+            ? [...new Set(body.orderIds.filter((id): id is string => typeof id === 'string'))].slice(0, 50)
+            : [];
+        if (orderIds.length === 0) {
+            return c.json({ ok: false, error: 'Selecciona al menos un pago.' }, 400);
+        }
+        let approved = 0;
+        const failed: Array<{ orderId: string; error: string }> = [];
+        for (const orderId of orderIds) {
+            const res = await reviewManualPayment({
+                db,
+                creatorProfileId: profileId,
+                orderId,
+                reviewerUserId: user.id,
+                decision: 'approve',
+            });
+            if (res.ok) approved += 1;
+            else failed.push({ orderId, error: res.error });
+        }
+        return c.json({ ok: true, approved, failed });
+    });
+
     router.post('/studio/profiles/:id/saas/upgrade', requireVerifiedSession, async (c) => {
         const user = (await authUser(c))!;
         const profileId = c.req.param('id');
@@ -3000,7 +3709,7 @@ export function createFansRouter(deps: FansRouterDeps) {
         const effectivePlans = await loadEffectiveFansSaasPlans(db);
         const plan = effectivePlans[normalizedPlanId];
 
-        const provider = body?.paymentMethodId === 'usdc_direct' ? 'usdc_direct' : 'mercadopago';
+        const provider = resolvePlatformProvider(body?.paymentMethodId);
         const init = await initiateFansCheckoutOrder({
             db,
             payerUserId: user.id,
@@ -3036,7 +3745,7 @@ export function createFansRouter(deps: FansRouterDeps) {
         const boost = FANS_FEATURED_BOOSTS.find((b) => b.id === body?.boostId);
         if (!boost) return c.json({ ok: false, error: 'Opción de destacado inválida.' }, 400);
 
-        const provider = body?.paymentMethodId === 'usdc_direct' ? 'usdc_direct' : 'mercadopago';
+        const provider = resolvePlatformProvider(body?.paymentMethodId);
         const init = await initiateFansCheckoutOrder({
             db,
             payerUserId: user.id,
@@ -3588,12 +4297,13 @@ export function createFansRouter(deps: FansRouterDeps) {
             promoCode?: string;
             upgradeFromPostId?: string;
             returnPath?: string;
+            prepaidMonths?: number;
         } | null;
 
         if (!body?.creatorProfileId || !body.tierId || !body.paymentMethodId) {
             return c.json({ ok: false, error: 'creatorProfileId, tierId y paymentMethodId son requeridos.' }, 400);
         }
-        if (body.paymentMethodId !== 'mercadopago' && body.paymentMethodId !== 'usdc_direct') {
+        if (!isFansPaymentProviderId(body.paymentMethodId)) {
             return c.json({ ok: false, error: 'Método de pago no admitido.' }, 400);
         }
         const provider: FansPaymentProviderId = body.paymentMethodId;
@@ -3633,6 +4343,20 @@ export function createFansRouter(deps: FansRouterDeps) {
             }
         }
 
+        // Prepago: el descuento se aplica sobre el precio mensual (con promo); el crédito PPV se descuenta una sola vez.
+        const monthlyPrice = effectivePrice + ppvCreditApplied;
+        const prepaid = quotePrepaidSubscription({
+            monthlyPrice,
+            billingPeriodDays: tier.billingPeriodDays,
+            months: body.prepaidMonths ?? 1,
+            prepaidEnabled: creator.prepaidPlansEnabled,
+        });
+        if (!prepaid) {
+            return c.json({ ok: false, error: 'Este creador no ofrece ese período de prepago.' }, 400);
+        }
+        const totalAmount = Math.max(1, prepaid.totalAmount - ppvCreditApplied);
+        const periodLabel = prepaid.months === 1 ? 'mensual' : `por ${prepaid.months} meses`;
+
         const init = await initiateFansCheckoutOrder({
             db,
             payerUserId: user.id,
@@ -3641,18 +4365,21 @@ export function createFansRouter(deps: FansRouterDeps) {
             creatorProfileId: body.creatorProfileId,
             orderKind: 'subscription',
             provider,
-            amount: effectivePrice,
+            amount: totalAmount,
             currency: tier.currency as FansCurrencyCode,
             title: `Suscripción ${tier.name} · @${creator.handle}`,
-            description: `Suscripción mensual en SimpleFans (cobro directo al creador).`,
+            description: `Suscripción ${periodLabel} en SimpleFans (cobro directo al creador).`,
             originHeader: c.req.header('origin'),
             returnPath: body.returnPath ?? `/creador/${creator.handle}`,
             aiAcknowledged: body.aiAcknowledged,
             metadata: {
                 tierId: tier.id,
                 tierName: tier.name,
-                billingPeriodDays: tier.billingPeriodDays,
+                billingPeriodDays: prepaid.billingPeriodDays,
                 trialDays: tier.trialDays ?? 0,
+                monthlyPrice,
+                prepaidMonths: prepaid.months,
+                prepaidDiscountPct: prepaid.discountPct,
                 ppvCreditApplied,
                 promoDiscountPct,
                 promoCode: cleanPromo ?? null,
@@ -3664,7 +4391,43 @@ export function createFansRouter(deps: FansRouterDeps) {
             return c.json({ ok: false, error: init.error, code: (init as any).code }, init.status as 400 | 404 | 422 | 502 | 503);
         }
 
-        return c.json({ ...init, ppvCreditApplied }, 201);
+        return c.json({ ...init, ppvCreditApplied, prepaidMonths: prepaid.months, prepaidDiscountPct: prepaid.discountPct }, 201);
+    });
+
+    // ─── Cobros manuales: comprobante del fan ──────────────────────────────
+    router.post('/checkout/orders/:orderId/proof', requireVerifiedSession, async (c) => {
+        const user = (await authUser(c))!;
+        const orderId = c.req.param('orderId');
+        const contentType = c.req.header('content-type') ?? '';
+        if (!contentType.includes('multipart/form-data')) {
+            return c.json({ ok: false, error: 'Adjunta el comprobante como archivo.' }, 400);
+        }
+        const form = await c.req.formData();
+        const file = form.get('file');
+        if (!(file instanceof File)) {
+            return c.json({ ok: false, error: 'Adjunta una imagen del comprobante en el campo file.' }, 400);
+        }
+        const res = await submitManualPaymentProof({
+            db,
+            media: mediaAdapter,
+            orderId,
+            payerUserId: user.id,
+            fileName: file.name,
+            mimeType: file.type,
+            buffer: Buffer.from(await file.arrayBuffer()),
+        });
+        if (!res.ok) return c.json({ ok: false, error: res.error }, res.status as 400 | 403 | 404 | 409);
+        return c.json(res);
+    });
+
+    router.get('/checkout/orders/:orderId', requireVerifiedSession, async (c) => {
+        const user = (await authUser(c))!;
+        const [order] = await db.select().from(fansCheckoutOrders).where(and(
+            eq(fansCheckoutOrders.id, c.req.param('orderId')),
+            eq(fansCheckoutOrders.payerUserId, user.id),
+        )).limit(1);
+        if (!order) return c.json({ ok: false, error: 'Orden de pago no encontrada.' }, 404);
+        return c.json({ ok: true, order: serializeManualOrderForFan(order) });
     });
 
     router.post('/checkout/unlock-post', requireVerifiedSession, async (c) => {
@@ -3679,7 +4442,7 @@ export function createFansRouter(deps: FansRouterDeps) {
         if (!body?.postId || !body.paymentMethodId) {
             return c.json({ ok: false, error: 'postId y paymentMethodId requeridos.' }, 400);
         }
-        if (body.paymentMethodId !== 'mercadopago' && body.paymentMethodId !== 'usdc_direct') {
+        if (!isFansPaymentProviderId(body.paymentMethodId)) {
             return c.json({ ok: false, error: 'Método de pago no admitido.' }, 400);
         }
         const provider: FansPaymentProviderId = body.paymentMethodId;
@@ -3750,7 +4513,7 @@ export function createFansRouter(deps: FansRouterDeps) {
         if (!body?.collectionId || !body.paymentMethodId) {
             return c.json({ ok: false, error: 'collectionId y paymentMethodId requeridos.' }, 400);
         }
-        if (body.paymentMethodId !== 'mercadopago' && body.paymentMethodId !== 'usdc_direct') {
+        if (!isFansPaymentProviderId(body.paymentMethodId)) {
             return c.json({ ok: false, error: 'Método de pago no admitido.' }, 400);
         }
         const provider: FansPaymentProviderId = body.paymentMethodId;
@@ -3835,7 +4598,7 @@ export function createFansRouter(deps: FansRouterDeps) {
         if (!body?.creatorProfileId || !body.paymentMethodId) {
             return c.json({ ok: false, error: 'creatorProfileId y paymentMethodId requeridos.' }, 400);
         }
-        if (body.paymentMethodId !== 'mercadopago' && body.paymentMethodId !== 'usdc_direct') {
+        if (!isFansPaymentProviderId(body.paymentMethodId)) {
             return c.json({ ok: false, error: 'Método de pago no admitido.' }, 400);
         }
         const provider: FansPaymentProviderId = body.paymentMethodId;
@@ -3904,7 +4667,7 @@ export function createFansRouter(deps: FansRouterDeps) {
         if (!body?.creatorProfileId || !body.prompt || !body.offeredAmount || !body.paymentMethodId) {
             return c.json({ ok: false, error: 'Completa descripción, monto y método de pago.' }, 400);
         }
-        if (body.paymentMethodId !== 'mercadopago' && body.paymentMethodId !== 'usdc_direct') {
+        if (!isFansPaymentProviderId(body.paymentMethodId)) {
             return c.json({ ok: false, error: 'Método de pago no admitido.' }, 400);
         }
         const provider: FansPaymentProviderId = body.paymentMethodId;
@@ -3956,6 +4719,20 @@ export function createFansRouter(deps: FansRouterDeps) {
             reason: body.reason,
             details: body.details?.trim() ?? null,
         }).returning();
+
+        // Posible menor o contenido sin consentimiento: la publicación se oculta de inmediato
+        // y vuelve a la cola de revisión hasta que un admin decida.
+        if (body.targetPostId && (body.reason === 'minor_safety' || body.reason === 'non_consensual')) {
+            await db.update(fansPosts).set({
+                moderationStatus: 'in_review',
+                moderationReason: body.reason === 'minor_safety'
+                    ? 'Oculta por reporte de posible menor de edad.'
+                    : 'Oculta por reporte de falta de consentimiento.',
+            }).where(and(
+                eq(fansPosts.id, body.targetPostId),
+                eq(fansPosts.creatorProfileId, body.targetProfileId),
+            ));
+        }
 
         return c.json({ ok: true, report }, 201);
     });
@@ -4047,6 +4824,10 @@ export function createFansRouter(deps: FansRouterDeps) {
                             mpAccessToken: creator.mpAccessToken,
                             usdcWalletAddress: creator.usdcWalletAddress,
                             usdcNetwork: creator.usdcNetwork,
+                            acceptsTransfer: creator.acceptsTransfer,
+                            bankTransferData: creator.bankTransferData,
+                            acceptsPaymentLink: creator.acceptsPaymentLink,
+                            paymentLinkUrl: creator.paymentLinkUrl,
                         }),
                     } : null,
                     fan: fan ?? { id: conv.fanUserId, name: 'Fan', email: '', avatarUrl: null },
@@ -4428,7 +5209,7 @@ export function createFansRouter(deps: FansRouterDeps) {
             returnPath?: string;
         } | null;
         if (!body?.paymentMethodId) return c.json({ ok: false, error: 'paymentMethodId requerido.' }, 400);
-        if (body.paymentMethodId !== 'mercadopago' && body.paymentMethodId !== 'usdc_direct') {
+        if (!isFansPaymentProviderId(body.paymentMethodId)) {
             return c.json({ ok: false, error: 'Método de pago no admitido.' }, 400);
         }
 

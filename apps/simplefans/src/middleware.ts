@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 const API_BASE = process.env.API_INTERNAL_URL || process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:4000';
 
 function getPrimaryHost(): string {
-    const raw = process.env.NEXT_PUBLIC_APP_URL ?? 'https://simplefans.cl';
+    const raw = process.env.NEXT_PUBLIC_APP_URL ?? 'https://simplefans.app';
     return raw.replace(/^https?:\/\//i, '').replace(/\/.*$/, '').replace(/:\d+$/, '').trim().toLowerCase();
 }
 

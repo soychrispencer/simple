@@ -5,6 +5,7 @@ import {
     IconFlame,
     IconRobot,
     IconRosetteDiscountCheck,
+    IconRosetteDiscountCheckFilled,
     IconSparkles,
 } from '@tabler/icons-react';
 import type { FansContentLane, FansCreatorKind } from '@/lib/fans-api';
@@ -74,6 +75,46 @@ export function ContentLaneBadge({ lane }: { lane: FansContentLane }) {
         );
     }
     return null;
+}
+
+/**
+ * Marcas de confianza compactas junto al nombre: un check si es una persona verificada
+ * (o la etiqueta IA, que siempre debe verse) y una etiqueta pequeña "+18".
+ */
+export function CreatorTrustMarks({
+    creatorKind,
+    verificationStatus,
+    lane,
+    size = 'md',
+}: {
+    creatorKind: FansCreatorKind;
+    verificationStatus?: string;
+    lane?: FansContentLane;
+    size?: 'sm' | 'md';
+}) {
+    const iconSize = size === 'sm' ? 15 : 19;
+    return (
+        <span className="inline-flex items-center gap-1 shrink-0">
+            {creatorKind === 'human_verified' ? (
+                verificationStatus === 'verified' ? (
+                    <span title="Creador verificado" aria-label="Creador verificado" className="inline-flex">
+                        <IconRosetteDiscountCheckFilled size={iconSize} style={{ color: 'var(--accent)' }} aria-hidden />
+                    </span>
+                ) : null
+            ) : (
+                <CreatorKindBadge creatorKind={creatorKind} verificationStatus={verificationStatus} compact />
+            )}
+            {lane === 'adult_verified' ? (
+                <span
+                    className={`inline-flex items-center rounded-md font-extrabold leading-none ${size === 'sm' ? 'px-1 py-0.5 text-[9px]' : 'px-1.5 py-0.5 text-[10px]'}`}
+                    style={{ background: 'var(--fans-adult-subtle)', color: 'var(--fans-adult)' }}
+                    title="Contenido para mayores de 18 años"
+                >
+                    +18
+                </span>
+            ) : null}
+        </span>
+    );
 }
 
 export function AiDisclosureBanner({ text, compact = false }: { text?: string | null; compact?: boolean }) {

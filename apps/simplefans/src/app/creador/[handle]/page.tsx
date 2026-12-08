@@ -1,23 +1,27 @@
 'use client';
 
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import {
     IconBan,
     IconCalendar,
+    IconCalendarEvent,
     IconCheck,
     IconCoin,
     IconDots,
     IconExternalLink,
+    IconEye,
     IconFlag,
     IconGift,
     IconLayoutGrid,
     IconLayoutList,
     IconLock,
     IconMessageCircle,
-    IconMovie,
     IconPackage,
+    IconPlayerPlayFilled,
     IconSparkles,
+    IconStack2,
+    IconTrendingUp,
     IconUsers,
     IconWorld,
     IconX,
@@ -26,6 +30,7 @@ import { useAuth } from '@simple/auth';
 import {
     confirmMercadoPagoRedirectFromUrl,
     fansFetch,
+    convertFansAmount,
     formatApproximateCurrency,
     formatFansMoney,
     useFansDisplayCurrency,
@@ -41,11 +46,16 @@ import {
 } from '@/lib/fans-api';
 import { AgeGate18Modal, hasConfirmedAge18, setConfirmedAge18 } from '@/components/age-gate-modal';
 import { CheckoutBottomSheet, type CheckoutTarget } from '@/components/checkout-sheet';
-import { AiDisclosureBanner, ContentLaneBadge, CreatorKindBadge } from '@/components/creator-badge';
+import { AiDisclosureBanner, CreatorTrustMarks } from '@/components/creator-badge';
 import { FansShell } from '@/components/fans-shell';
-import { CreatorAvatar } from '@/components/fans-ui';
+import { CreatorAvatar, CreatorProfileSkeleton } from '@/components/fans-ui';
 import { FeedPostCard } from '@/components/feed-post-card';
 import { SocialPlatformIcon, detectLinkPlatform } from '@/components/social-platform-icon';
+
+/** 3190 → "3,2 mil": cifras cortas que caben en una línea en el celular. */
+function formatCompactCount(value: number): string {
+    return new Intl.NumberFormat('es-CL', { notation: 'compact', maximumFractionDigits: 1 }).format(value);
+}
 
 function CreatorProfileContent() {
     const params = useParams<{ handle: string }>();
@@ -56,6 +66,8 @@ function CreatorProfileContent() {
     const handle = params.handle;
     const promoCode = searchParams.get('promo') ?? undefined;
     const passCode = searchParams.get('pass')?.trim().toUpperCase() || undefined;
+    const asFanPreview = searchParams.get('asFan') === '1';
+    const verParam = searchParams.get('ver');
 
     const [currency, setCurrency] = useFansDisplayCurrency();
     const [loading, setLoading] = useState(true);
@@ -85,12 +97,24 @@ function CreatorProfileContent() {
     const [upsellOffer, setUpsellOffer] = useState<FansUpsellTier | null>(null);
     const [reportModalOpen, setReportModalOpen] = useState(false);
     const [overflowMenuOpen, setOverflowMenuOpen] = useState(false);
-    const [reportReason, setReportReason] = useState('undisclosed_ai');
+    const [reportReason, setReportReason] = useState('minor_safety');
     const [reportDetails, setReportDetails] = useState('');
 
+    // ?ver=planes (desde el contenido bloqueado): abre la pestaña de planes y la lleva a la vista.
+    useEffect(() => {
+        if (verParam !== 'planes' || loading) return;
+        setActiveSection('tiers');
+        requestAnimationFrame(() => {
+            document.querySelector('[role="tablist"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+    }, [verParam, loading]);
+    const initialViewSetRef = useRef(false);
     const loadProfile = useCallback(async () => {
         setLoading(true);
-        const query = promoCode ? `?promo=${encodeURIComponent(promoCode)}` : '';
+        const params = new URLSearchParams();
+        if (promoCode) params.set('promo', promoCode);
+        if (asFanPreview) params.set('asFan', '1');
+        const query = params.toString() ? `?${params.toString()}` : '';
         const res = await fansFetch<{
             creator: FansCreatorSummary;
             tiers: FansTier[];
@@ -117,15 +141,20 @@ function CreatorProfileContent() {
             setPromoOffer(res.promoOffer ?? null);
             setPaymentOptions(res.paymentOptions ?? res.creator.paymentOptions ?? []);
             setCustomOffer(String(res.creator.currency === 'USD' ? 25 : 15000));
-            if (res.creator.linkInBioTheme?.layoutStyle === 'cards') {
-                setPostsView('grid');
+            // Vista inicial (solo la primera carga): cuadrícula si el tema lo pide o si el perfil es muy visual.
+            if (!initialViewSetRef.current) {
+                initialViewSetRef.current = true;
+                const visualPosts = (res.posts ?? []).filter((p) => p.media.length > 0).length;
+                if (res.creator.linkInBioTheme?.layoutStyle === 'cards' || visualPosts >= 6) {
+                    setPostsView('grid');
+                }
             }
             if (res.creator.contentLane === 'adult_verified' && !hasConfirmedAge18()) {
                 setAgeGateOpen(true);
             }
         }
         setLoading(false);
-    }, [handle, promoCode]);
+    }, [handle, promoCode, asFanPreview]);
 
     async function handleRedeemVipPass(code: string) {
         if (!user) return openAuth('login');
@@ -163,6 +192,48 @@ function CreatorProfileContent() {
             active = false;
         };
     }, [user, searchParams, handle, loadProfile]);
+
+    // Enlace de recordatorio de renovación (?renovar=1): abre el pago directamente.
+    // Barra fija de suscripción en móvil: aparece cuando el botón principal sale de pantalla.
+    const heroCtaRef = useRef<HTMLButtonElement | null>(null);
+    const [heroCtaHidden, setHeroCtaHidden] = useState(false);
+    useEffect(() => {
+        const node = heroCtaRef.current;
+        if (!node || typeof IntersectionObserver === 'undefined') return;
+        const observer = new IntersectionObserver(
+            ([entry]) => setHeroCtaHidden(!entry.isIntersecting && entry.boundingClientRect.top < 0),
+            { threshold: 0 },
+        );
+        observer.observe(node);
+        return () => observer.disconnect();
+    }, [creator?.id, loading, tiers.length]);
+
+    const renewHandledRef = useRef(false);
+    useEffect(() => {
+        if (renewHandledRef.current || searchParams.get('renovar') !== '1' || !creator || loading) return;
+        if (!user) {
+            renewHandledRef.current = true;
+            openAuth('login');
+            return;
+        }
+        renewHandledRef.current = true;
+        window.history.replaceState(null, '', `/creador/${handle}`);
+        const activeTiers = tiers;
+        if (activeTiers.length === 1) {
+            const tier = activeTiers[0];
+            setCheckoutTarget({
+                kind: 'subscription',
+                creator,
+                tierId: tier.id,
+                tierName: tier.name,
+                amount: tier.priceAmount,
+                currency: tier.currency,
+            });
+        } else if (activeTiers.length > 1) {
+            setActiveSection('tiers');
+            setToast('Elige tu plan para renovar.');
+        }
+    }, [searchParams, creator, tiers, loading, user, openAuth, handle]);
 
     async function handleFollow() {
         if (!user) return openAuth('login');
@@ -240,6 +311,36 @@ function CreatorProfileContent() {
     const themeAccent = creator?.linkInBioTheme?.accentColor?.trim() || undefined;
     const themeLayout = creator?.linkInBioTheme?.layoutStyle ?? 'editorial';
     const customCtaLabel = creator?.linkInBioTheme?.ctaLabel?.trim() || 'Suscribirme';
+    // Precio "desde" en el botón principal: el fan sabe cuánto cuesta antes de tocar.
+    const cheapestTier = tiers.length > 0
+        ? tiers.reduce((min, t) => (
+            convertFansAmount(t.priceAmount, t.currency, 'USD') < convertFansAmount(min.priceAmount, min.currency, 'USD') ? t : min
+        ), tiers[0])
+        : null;
+    const ctaPriceLabel = cheapestTier
+        ? `${tiers.length > 1 ? 'desde ' : ''}${formatFansMoney(convertFansAmount(cheapestTier.priceAmount, cheapestTier.currency, currency), currency)}/mes`
+        : null;
+    const handleSubscribeCta = () => {
+        if (!creator) return;
+        if (tiers.length !== 1) {
+            setActiveSection('tiers');
+            return;
+        }
+        if (!user) {
+            openAuth('login');
+            return;
+        }
+        const t = tiers[0];
+        setCheckoutTarget({
+            kind: 'subscription',
+            creator,
+            tierId: t.id,
+            tierName: t.name,
+            amount: t.priceAmount,
+            currency: t.currency,
+            promoCode: promoOffer?.code ?? promoCode,
+        });
+    };
     const themedStyle = themeAccent
         ? ({
             '--accent': themeAccent,
@@ -252,6 +353,11 @@ function CreatorProfileContent() {
     return (
         <FansShell currency={currency} onCurrencyChange={setCurrency}>
             <div className="mx-auto max-w-2xl px-3 sm:px-0 py-4 space-y-4" style={themedStyle}>
+                {asFanPreview ? (
+                    <div className="rounded-2xl border px-4 py-2.5 text-xs font-semibold flex items-center gap-1.5" style={{ borderColor: 'var(--accent)', background: 'var(--accent-subtle)', color: 'var(--accent)' }}>
+                        <IconEye size={15} /> Vista previa: así ve tu página un visitante sin suscripción.
+                    </div>
+                ) : null}
                 {toast ? (
                     <div
                         className="rounded-2xl border px-4 py-2.5 text-xs font-semibold flex items-center justify-between"
@@ -300,7 +406,7 @@ function CreatorProfileContent() {
                 ) : null}
 
                 {loading ? (
-                    <div className="h-80 rounded-3xl border animate-pulse" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }} />
+                    <CreatorProfileSkeleton />
                 ) : !creator ? (
                     <div className="rounded-3xl border p-8 text-center" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                         <h1 className="font-bold text-lg mb-1">Perfil @{handle} no encontrado</h1>
@@ -382,54 +488,41 @@ function CreatorProfileContent() {
                                         {tiers.length > 0 && !creator.subscribedByMe ? (
                                             <button
                                                 type="button"
-                                                onClick={() => {
-                                                    if (tiers.length === 1) {
-                                                        if (!user) return openAuth('login');
-                                                        const t = tiers[0];
-                                                        setCheckoutTarget({
-                                                            kind: 'subscription',
-                                                            creator,
-                                                            tierId: t.id,
-                                                            tierName: t.name,
-                                                            amount: t.priceAmount,
-                                                            currency: t.currency,
-                                                            promoCode: promoOffer?.code ?? promoCode,
-                                                        });
-                                                    } else {
-                                                        setActiveSection('tiers');
-                                                    }
-                                                }}
-                                                className="h-9 rounded-full px-4 text-xs font-bold inline-flex items-center gap-1 shadow-sm"
+                                                onClick={handleSubscribeCta}
+                                                className="hidden sm:inline-flex h-10 rounded-full px-4 text-xs font-bold items-center gap-1.5 shadow-sm whitespace-nowrap"
                                                 style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
                                             >
                                                 {customCtaLabel}
+                                                {ctaPriceLabel ? <span className="font-semibold opacity-85">· {ctaPriceLabel}</span> : null}
                                             </button>
                                         ) : null}
                                         <button
                                             type="button"
                                             onClick={handleFollow}
-                                            className="h-9 rounded-full px-3.5 text-xs font-bold border transition"
+                                            className="h-10 rounded-full px-3.5 text-xs font-semibold border transition"
                                             style={{
-                                                borderColor: creator.followingByMe ? 'var(--border)' : 'var(--accent)',
-                                                background: creator.followingByMe ? 'transparent' : 'var(--accent-subtle)',
-                                                color: creator.followingByMe ? 'var(--fg)' : 'var(--accent)',
+                                                borderColor: 'var(--border)',
+                                                background: 'transparent',
+                                                color: creator.followingByMe ? 'var(--fg-muted)' : 'var(--fg)',
                                             }}
                                         >
-                                            {creator.followingByMe ? 'Siguiendo' : 'Seguir gratis'}
+                                            {creator.followingByMe ? 'Siguiendo' : 'Seguir'}
                                         </button>
                                         <button
                                             type="button"
                                             onClick={handleOpenDm}
-                                            className="h-9 rounded-full px-3.5 text-xs font-bold border inline-flex items-center gap-1"
+                                            className="h-10 w-10 rounded-full border inline-flex items-center justify-center"
                                             style={{ borderColor: 'var(--border)' }}
+                                            aria-label="Enviar mensaje"
+                                            title="Mensaje"
                                         >
-                                            <IconMessageCircle size={15} /> Mensaje
+                                            <IconMessageCircle size={17} />
                                         </button>
                                         <div className="relative">
                                             <button
                                                 type="button"
                                                 onClick={() => setOverflowMenuOpen((o) => !o)}
-                                                className="h-9 w-9 rounded-full border flex items-center justify-center transition hover:bg-(--bg-subtle)"
+                                                className="h-10 w-10 rounded-full border flex items-center justify-center transition hover:bg-(--bg-subtle)"
                                                 style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
                                                 aria-label="Más opciones"
                                                 aria-expanded={overflowMenuOpen}
@@ -472,15 +565,21 @@ function CreatorProfileContent() {
                                 <div className={`space-y-1.5 ${themeLayout === 'minimal' ? 'flex flex-col items-center' : ''}`}>
                                     <div className={`flex items-center gap-2 flex-wrap ${themeLayout === 'minimal' ? 'justify-center' : ''}`}>
                                         <h1 className="text-xl font-extrabold">{creator.displayName}</h1>
-                                        <CreatorKindBadge creatorKind={creator.creatorKind} verificationStatus={creator.verificationStatus} />
-                                        <ContentLaneBadge lane={creator.contentLane} />
+                                        <CreatorTrustMarks
+                                            creatorKind={creator.creatorKind}
+                                            verificationStatus={creator.verificationStatus}
+                                            lane={creator.contentLane}
+                                        />
                                     </div>
                                     <div className={`text-xs font-medium flex flex-wrap items-center gap-1.5 ${themeLayout === 'minimal' ? 'justify-center' : ''}`} style={{ color: 'var(--fg-muted)' }}>
-                                        <span>@{creator.handle} · {creator.countryCode} · {creator.followersCount} seguidores · {creator.subscribersCount} suscriptores</span>
-                                        {paymentOptions.some((o) => o.available) ? (
-                                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 px-2 py-0.5 text-[10px] font-semibold">
-                                                Cobro directo: {paymentOptions.filter((o) => o.available).map((o) => o.label).join(' · ')}
-                                            </span>
+                                        <span>@{creator.handle}</span>
+                                        <span aria-hidden>·</span>
+                                        <span><strong style={{ color: 'var(--fg)' }}>{formatCompactCount(creator.followersCount)}</strong> seguidores</span>
+                                        {creator.subscribersCount > 0 ? (
+                                            <>
+                                                <span aria-hidden>·</span>
+                                                <span><strong style={{ color: 'var(--fg)' }}>{formatCompactCount(creator.subscribersCount)}</strong> suscriptores</span>
+                                            </>
                                         ) : null}
                                         {creator.customDomain ? (
                                             <span className="inline-flex items-center gap-1 rounded-full border border-(--border) px-2 py-0.5 text-[10px] font-bold" style={{ color: 'var(--accent)' }}>
@@ -488,6 +587,20 @@ function CreatorProfileContent() {
                                             </span>
                                         ) : null}
                                     </div>
+                                    {(creator.activity?.newSubscribersLast7d ?? 0) >= 2 || (creator.activity?.postsLast30d ?? 0) >= 3 ? (
+                                        <div className={`flex flex-wrap items-center gap-1.5 text-[11px] font-semibold ${themeLayout === 'minimal' ? 'justify-center' : ''}`}>
+                                            {(creator.activity?.newSubscribersLast7d ?? 0) >= 2 ? (
+                                                <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5" style={{ background: 'var(--accent-subtle)', color: 'var(--accent)' }}>
+                                                    <IconTrendingUp size={12} /> {creator.activity!.newSubscribersLast7d} se unieron esta semana
+                                                </span>
+                                            ) : null}
+                                            {(creator.activity?.postsLast30d ?? 0) >= 3 ? (
+                                                <span className="inline-flex items-center gap-1 rounded-full border border-(--border) px-2.5 py-0.5" style={{ color: 'var(--fg-muted)' }}>
+                                                    <IconCalendarEvent size={12} /> {creator.activity!.postsLast30d} publicaciones este mes
+                                                </span>
+                                            ) : null}
+                                        </div>
+                                    ) : null}
                                     {creator.headline ? <p className="text-sm font-semibold pt-1">{creator.headline}</p> : null}
                                     {creator.bio ? (
                                         <p className={`text-xs leading-relaxed ${themeLayout === 'minimal' ? 'max-w-lg mx-auto' : ''}`} style={{ color: 'var(--fg-muted)' }}>
@@ -541,6 +654,19 @@ function CreatorProfileContent() {
                                             </div>
                                         );
                                     })() : null}
+
+                                    {tiers.length > 0 && !creator.subscribedByMe ? (
+                                        <button
+                                            ref={heroCtaRef}
+                                            type="button"
+                                            onClick={handleSubscribeCta}
+                                            className="sm:hidden mt-1 h-11 w-full rounded-full px-4 text-sm font-bold inline-flex items-center justify-center gap-1.5 shadow-sm"
+                                            style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                                        >
+                                            {customCtaLabel}
+                                            {ctaPriceLabel ? <span className="font-semibold opacity-85">· {ctaPriceLabel}</span> : null}
+                                        </button>
+                                    ) : null}
 
                                     {tiers.some((t) => (t.trialDays ?? 0) > 0) && !creator.subscribedByMe ? (
                                         <div className="pt-1.5">
@@ -662,30 +788,43 @@ function CreatorProfileContent() {
                         ) : null}
 
                         {/* Profile Navigation Tabs */}
-                        <div className="grid grid-cols-5 gap-1 rounded-2xl border p-1" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                        <div
+                            className="scroll-mt-20 flex gap-1 overflow-x-auto rounded-2xl border p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                            style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                            role="tablist"
+                        >
                             {([
-                                { id: 'posts', label: `Posts (${posts.length})` },
-                                { id: 'collections', label: `Packs (${collections.length})` },
-                                { id: 'tiers', label: `Planes (${tiers.length})` },
-                                { id: 'tips', label: `Aportes (${tipMenu.length})` },
-                                { id: 'custom', label: 'Pedidos' },
-                            ] as const).map((t) => (
-                                <button
-                                    key={t.id}
-                                    type="button"
-                                    onClick={() => setActiveSection(t.id)}
-                                    className="h-9 rounded-xl text-[11px] sm:text-xs font-bold transition truncate px-1"
-                                    style={{
-                                        background: activeSection === t.id ? 'var(--fans-ink)' : 'transparent',
-                                        color: activeSection === t.id ? 'var(--fans-ink-contrast)' : 'var(--fg-muted)',
-                                    }}
-                                >
-                                    {t.label}
-                                </button>
-                            ))}
+                                { id: 'posts', label: 'Posts', count: posts.length, alwaysShow: true },
+                                { id: 'collections', label: 'Packs', count: collections.length, alwaysShow: false },
+                                { id: 'tiers', label: 'Planes', count: tiers.length, alwaysShow: true },
+                                { id: 'tips', label: 'Aportes', count: tipMenu.length, alwaysShow: false },
+                                { id: 'custom', label: 'Pedidos', count: 0, alwaysShow: true },
+                            ] as const)
+                                // Las secciones vacías no se muestran, salvo la que está abierta.
+                                .filter((t) => t.alwaysShow || t.count > 0 || activeSection === t.id)
+                                .map((t) => (
+                                    <button
+                                        key={t.id}
+                                        type="button"
+                                        role="tab"
+                                        aria-selected={activeSection === t.id}
+                                        onClick={() => setActiveSection(t.id)}
+                                        className="h-9 flex-1 shrink-0 whitespace-nowrap rounded-xl px-3 text-xs font-bold transition inline-flex items-center justify-center gap-1.5"
+                                        style={{
+                                            background: activeSection === t.id ? 'var(--fans-ink)' : 'transparent',
+                                            color: activeSection === t.id ? 'var(--fans-ink-contrast)' : 'var(--fg-muted)',
+                                        }}
+                                    >
+                                        {t.label}
+                                        {t.count > 0 ? (
+                                            <span className="text-[10px] font-semibold opacity-70 tabular-nums">{t.count}</span>
+                                        ) : null}
+                                    </button>
+                                ))}
                         </div>
 
                         {/* Section Content */}
+                        <div key={activeSection} className="fans-fade-in space-y-4">
                         {activeSection === 'posts' ? (
                             <div className="space-y-4">
                                 {posts.length > 0 ? (
@@ -720,8 +859,26 @@ function CreatorProfileContent() {
                                     </div>
                                 ) : null}
                                 {posts.length === 0 ? (
-                                    <div className="rounded-3xl border p-8 text-center text-xs" style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg-muted)' }}>
-                                        Aún no hay publicaciones visibles en este perfil.
+                                    <div className="rounded-3xl border p-8 text-center space-y-2" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                                        <div className="mx-auto h-12 w-12 rounded-full flex items-center justify-center" style={{ background: 'var(--accent-subtle)', color: 'var(--accent)' }}>
+                                            <IconSparkles size={22} />
+                                        </div>
+                                        <p className="text-sm font-bold">{creator.displayName} está preparando su primer contenido</p>
+                                        <p className="text-xs max-w-xs mx-auto" style={{ color: 'var(--fg-muted)' }}>
+                                            {creator.followingByMe
+                                                ? 'Te avisaremos apenas publique.'
+                                                : 'Síguelo para recibir un aviso cuando publique lo próximo.'}
+                                        </p>
+                                        {!creator.followingByMe && !creator.isOwner ? (
+                                            <button
+                                                type="button"
+                                                onClick={handleFollow}
+                                                className="mt-1 h-9 rounded-full px-4 text-xs font-bold"
+                                                style={{ background: 'var(--fans-ink)', color: 'var(--fans-ink-contrast)' }}
+                                            >
+                                                Seguir gratis
+                                            </button>
+                                        ) : null}
                                     </div>
                                 ) : postsView === 'grid' ? (
                                     <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
@@ -765,8 +922,15 @@ function CreatorProfileContent() {
                                                         </div>
                                                     )}
                                                     {isVideo ? (
-                                                        <span className="absolute top-1.5 right-1.5 h-5 w-5 rounded-full bg-black/65 text-white flex items-center justify-center">
-                                                            <IconMovie size={11} />
+                                                        <span className="absolute top-1.5 right-1.5 z-10 inline-flex h-5 items-center gap-0.5 rounded-full bg-black/65 px-1.5 text-[9px] font-bold text-white">
+                                                            <IconPlayerPlayFilled size={9} />
+                                                            {media?.durationSeconds
+                                                                ? `${Math.floor(media.durationSeconds / 60)}:${String(Math.round(media.durationSeconds % 60)).padStart(2, '0')}`
+                                                                : null}
+                                                        </span>
+                                                    ) : post.media.length > 1 ? (
+                                                        <span className="absolute top-1.5 right-1.5 z-10 inline-flex h-5 items-center gap-0.5 rounded-full bg-black/65 px-1.5 text-[9px] font-bold text-white">
+                                                            <IconStack2 size={10} /> {post.media.length}
                                                         </span>
                                                     ) : null}
                                                     {media?.isFreePreview && !post.isUnlocked ? (
@@ -775,9 +939,11 @@ function CreatorProfileContent() {
                                                         </span>
                                                     ) : !post.isUnlocked ? (
                                                         <div className="absolute inset-0 bg-black/35 flex flex-col items-center justify-center text-white p-1 text-center">
-                                                            <IconLock size={16} />
-                                                            <span className="text-[10px] font-bold mt-0.5">
-                                                                {post.visibility === 'ppv' ? formatFansMoney(post.ppvPriceAmount, post.currency) : 'Exclusivo'}
+                                                            <span className="h-8 w-8 rounded-full bg-white/15 border border-white/25 flex items-center justify-center backdrop-blur-sm">
+                                                                <IconLock size={15} />
+                                                            </span>
+                                                            <span className="mt-1 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-bold">
+                                                                {post.visibility === 'ppv' ? formatApproximateCurrency(post.ppvPriceAmount, post.currency, currency) : 'Suscriptores'}
                                                             </span>
                                                         </div>
                                                     ) : null}
@@ -809,8 +975,10 @@ function CreatorProfileContent() {
                         {activeSection === 'collections' ? (
                             <div className="space-y-3">
                                 {collections.length === 0 ? (
-                                    <div className="rounded-3xl border p-8 text-center text-xs" style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg-muted)' }}>
-                                        Este creador aún no publica colecciones o packs temáticos.
+                                    <div className="rounded-3xl border p-8 text-center space-y-1" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                                        <IconPackage size={22} className="mx-auto" style={{ color: 'var(--accent)' }} />
+                                        <p className="text-sm font-bold">Todavía no hay packs</p>
+                                        <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Los packs son colecciones que se compran una vez y quedan para siempre.</p>
                                     </div>
                                 ) : collections.map((col) => (
                                     <div
@@ -885,76 +1053,125 @@ function CreatorProfileContent() {
                             </div>
                         ) : null}
 
-                        {activeSection === 'tiers' ? (
-                            <div className="space-y-3">
-                                {tiers.map((tier) => (
-                                    <div
-                                        key={tier.id}
-                                        className="rounded-3xl border p-4 space-y-3"
-                                        style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
-                                    >
-                                        <div className="flex items-start justify-between gap-3">
-                                            <div>
-                                                <div className="flex items-center gap-2 flex-wrap">
-                                                    <h3 className="text-base font-bold">{tier.name}</h3>
-                                                    {tier.trialDays && tier.trialDays > 0 ? (
-                                                        <span className="rounded-full px-2 py-0.5 text-[10px] font-bold bg-emerald-500/15 text-emerald-500">
-                                                            {tier.trialDays} días prueba gratis
-                                                        </span>
-                                                    ) : null}
-                                                    {tier.billingPeriodDays >= 90 ? (
-                                                        <span className="rounded-full px-2 py-0.5 text-[10px] font-bold" style={{ background: 'var(--accent-subtle)', color: 'var(--accent)' }}>
-                                                            Paquete {Math.round(tier.billingPeriodDays / 30)} meses
-                                                        </span>
-                                                    ) : null}
-                                                </div>
-                                                {tier.description ? <p className="text-xs mt-0.5" style={{ color: 'var(--fg-muted)' }}>{tier.description}</p> : null}
-                                            </div>
-                                            <div className="text-right shrink-0">
-                                                <div className="text-lg font-extrabold" style={{ color: 'var(--accent)' }}>
-                                                    {formatApproximateCurrency(tier.priceAmount, tier.currency, currency)}
-                                                </div>
-                                                <div className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>cada {tier.billingPeriodDays} días · Acceso directo</div>
-                                            </div>
-                                        </div>
-                                        {tier.perksJson?.length ? (
-                                            <ul className="space-y-1 text-xs">
-                                                {tier.perksJson.map((perk) => (
-                                                    <li key={perk} className="flex items-center gap-1.5">
-                                                        <IconCheck size={14} style={{ color: 'var(--accent)' }} /> {perk}
-                                                    </li>
-                                                ))}
-                                            </ul>
-                                        ) : null}
-                                        <button
-                                            type="button"
-                                            onClick={() => {
-                                                if (!user) return openAuth('login');
-                                                setCheckoutTarget({
-                                                    kind: 'subscription',
-                                                    creator,
-                                                    tierId: tier.id,
-                                                    tierName: tier.name,
-                                                    amount: tier.priceAmount,
-                                                    currency: tier.currency,
-                                                    promoCode: promoOffer?.code ?? promoCode,
-                                                });
-                                            }}
-                                            className="w-full h-10 rounded-2xl text-xs font-bold transition"
-                                            style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
-                                        >
-                                            {creator.subscribedByMe ? 'Renovar o cambiar plan' : `Suscribirme por ${formatApproximateCurrency(tier.priceAmount, tier.currency, currency)}`}
-                                        </button>
+                        {activeSection === 'tiers' ? (() => {
+                            // Plan destacado: el del medio por precio (o el más caro si hay dos).
+                            const sortedTiers = [...tiers].sort((a, b) => convertFansAmount(a.priceAmount, a.currency, 'USD') - convertFansAmount(b.priceAmount, b.currency, 'USD'));
+                            const recommendedId = sortedTiers.length >= 2 ? sortedTiers[Math.floor(sortedTiers.length / 2)].id : null;
+                            // Mensual de referencia para calcular el ahorro de los paquetes largos.
+                            const monthlyBase = sortedTiers.find((t) => t.billingPeriodDays <= 31) ?? null;
+                            const toDisplay = (amount: number, cur: FansCurrencyCode) => convertFansAmount(amount, cur, currency);
+                            if (tiers.length === 0) {
+                                return (
+                                    <div className="rounded-3xl border p-8 text-center space-y-1" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                                        <IconSparkles size={22} className="mx-auto" style={{ color: 'var(--accent)' }} />
+                                        <p className="text-sm font-bold">Aún no hay planes de suscripción</p>
+                                        <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Síguelo gratis para enterarte cuando abra su club.</p>
                                     </div>
-                                ))}
-                            </div>
-                        ) : null}
+                                );
+                            }
+                            return (
+                                <div className={`grid gap-3 ${tiers.length >= 2 ? 'sm:grid-cols-2' : ''}`}>
+                                    {sortedTiers.map((tier) => {
+                                        const isRecommended = tier.id === recommendedId;
+                                        const months = Math.max(1, Math.round(tier.billingPeriodDays / 30));
+                                        const perMonth = toDisplay(tier.priceAmount, tier.currency) / months;
+                                        const savingsPct = monthlyBase && months > 1
+                                            ? Math.round((1 - perMonth / toDisplay(monthlyBase.priceAmount, monthlyBase.currency)) * 100)
+                                            : 0;
+                                        return (
+                                            <div
+                                                key={tier.id}
+                                                className={`relative rounded-3xl p-4 flex flex-col gap-3 transition ${isRecommended ? 'border-2 shadow-lg' : 'border'}`}
+                                                style={{
+                                                    borderColor: isRecommended ? 'var(--accent)' : 'var(--border)',
+                                                    background: 'var(--surface)',
+                                                }}
+                                            >
+                                                {isRecommended ? (
+                                                    <span
+                                                        className="absolute -top-2.5 left-4 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide shadow"
+                                                        style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                                                    >
+                                                        Recomendado
+                                                    </span>
+                                                ) : null}
+                                                <div className="space-y-1">
+                                                    <div className="flex items-center gap-1.5 flex-wrap">
+                                                        <h3 className="text-base font-bold">{tier.name}</h3>
+                                                        {tier.trialDays && tier.trialDays > 0 ? (
+                                                            <span className="rounded-full px-2 py-0.5 text-[10px] font-bold bg-emerald-500/15 text-emerald-500">
+                                                                {tier.trialDays} días gratis
+                                                            </span>
+                                                        ) : null}
+                                                        {savingsPct >= 5 ? (
+                                                            <span className="rounded-full px-2 py-0.5 text-[10px] font-bold bg-amber-500/15 text-amber-500">
+                                                                Ahorras {savingsPct}%
+                                                            </span>
+                                                        ) : null}
+                                                    </div>
+                                                    <div className="flex items-baseline gap-1">
+                                                        <span className="text-2xl font-extrabold tracking-tight" style={{ color: 'var(--fg)' }}>
+                                                            {formatApproximateCurrency(tier.priceAmount, tier.currency, currency)}
+                                                        </span>
+                                                        <span className="text-xs" style={{ color: 'var(--fg-muted)' }}>
+                                                            {months === 1 ? '/mes' : `/ ${months} meses`}
+                                                        </span>
+                                                    </div>
+                                                    {months > 1 ? (
+                                                        <div className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
+                                                            Equivale a {formatFansMoney(perMonth, currency)}/mes
+                                                        </div>
+                                                    ) : null}
+                                                    {tier.description ? <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>{tier.description}</p> : null}
+                                                </div>
+                                                {tier.perksJson?.length ? (
+                                                    <ul className="space-y-1.5 text-xs flex-1">
+                                                        {tier.perksJson.map((perk) => (
+                                                            <li key={perk} className="flex items-start gap-1.5">
+                                                                <IconCheck size={14} className="shrink-0 mt-px" style={{ color: 'var(--accent)' }} /> {perk}
+                                                            </li>
+                                                        ))}
+                                                    </ul>
+                                                ) : <div className="flex-1" />}
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        if (!user) return openAuth('login');
+                                                        setCheckoutTarget({
+                                                            kind: 'subscription',
+                                                            creator,
+                                                            tierId: tier.id,
+                                                            tierName: tier.name,
+                                                            amount: tier.priceAmount,
+                                                            currency: tier.currency,
+                                                            promoCode: promoOffer?.code ?? promoCode,
+                                                        });
+                                                    }}
+                                                    className="w-full h-11 rounded-2xl text-sm font-bold transition hover:opacity-90 active:scale-[0.98]"
+                                                    style={isRecommended
+                                                        ? { background: 'var(--accent)', color: 'var(--accent-contrast)' }
+                                                        : { background: 'var(--fans-ink)', color: 'var(--fans-ink-contrast)' }}
+                                                >
+                                                    {creator.subscribedByMe
+                                                        ? 'Renovar o cambiar plan'
+                                                        : tier.trialDays && tier.trialDays > 0
+                                                            ? `Probar ${tier.trialDays} días gratis`
+                                                            : 'Suscribirme'}
+                                                </button>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            );
+                        })() : null}
 
                         {activeSection === 'tips' ? (
                             <div className="space-y-2.5">
                                 {tipMenu.length === 0 ? (
-                                    <div className="rounded-3xl border p-6 text-center text-xs" style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg-muted)' }}>
-                                        Este creador aún no configura opciones de propina.
+                                    <div className="rounded-3xl border p-8 text-center space-y-1" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                                        <IconCoin size={22} className="mx-auto" style={{ color: 'var(--accent)' }} />
+                                        <p className="text-sm font-bold">Sin aportes configurados por ahora</p>
+                                        <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Puedes apoyarlo con una suscripción o pidiéndole contenido a medida.</p>
                                     </div>
                                 ) : tipMenu.map((item) => (
                                     <div
@@ -1032,6 +1249,7 @@ function CreatorProfileContent() {
                                 </div>
                             </form>
                         ) : null}
+                        </div>
                     </>
                 )}
             </div>
@@ -1053,10 +1271,12 @@ function CreatorProfileContent() {
                             className="w-full h-10 rounded-xl border px-3 text-xs outline-none"
                             style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
                         >
-                            <option value="undisclosed_ai">Perfil IA oculto / afirma ser real</option>
+                            <option value="minor_safety">Posible menor de edad</option>
+                            <option value="non_consensual">Contenido sin consentimiento de quien aparece</option>
                             <option value="impersonation">Suplantación de identidad (deepfake sin contrato)</option>
+                            <option value="undisclosed_ai">Perfil IA oculto / afirma ser real</option>
                             <option value="fraud_catfishing">Engaño económico / catfishing</option>
-                            <option value="non_consensual">Falta de consentimiento / colaboración</option>
+                            <option value="copyright">Contenido robado / derechos de autor</option>
                         </select>
                         <textarea
                             rows={3}
@@ -1103,6 +1323,36 @@ function CreatorProfileContent() {
                             }}
                             onMutated={() => void loadProfile()}
                         />
+                    </div>
+                </div>
+            ) : null}
+
+            {creator && tiers.length > 0 && !creator.subscribedByMe && !creator.isOwner ? (
+                <div
+                    className={`md:hidden fixed inset-x-0 bottom-16 z-30 px-3 pb-2 transition-all duration-300 ${heroCtaHidden && !checkoutTarget ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-4 opacity-0'}`}
+                    style={themedStyle}
+                    aria-hidden={!heroCtaHidden}
+                >
+                    <div
+                        className="flex items-center gap-2.5 rounded-2xl border p-2 pl-2.5 shadow-2xl backdrop-blur-md"
+                        style={{ borderColor: 'var(--border)', background: 'color-mix(in srgb, var(--surface) 92%, transparent)' }}
+                    >
+                        <CreatorAvatar src={creator.avatarUrl} name={creator.displayName} size="sm" isAi={creator.isAiProfile} />
+                        <div className="min-w-0 flex-1 leading-tight">
+                            <div className="text-xs font-bold truncate">{creator.displayName}</div>
+                            {ctaPriceLabel ? (
+                                <div className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>{ctaPriceLabel}</div>
+                            ) : null}
+                        </div>
+                        <button
+                            type="button"
+                            tabIndex={heroCtaHidden ? 0 : -1}
+                            onClick={handleSubscribeCta}
+                            className="h-10 shrink-0 rounded-xl px-4 text-xs font-bold shadow-sm active:scale-95 transition"
+                            style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                        >
+                            {customCtaLabel}
+                        </button>
                     </div>
                 </div>
             ) : null}

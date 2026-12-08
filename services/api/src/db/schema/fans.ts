@@ -14,6 +14,18 @@ import {
 } from 'drizzle-orm/pg-core';
 import { accounts, users } from './users.js';
 
+export type FansBankTransferData = {
+  bank: string;
+  accountType: string;
+  accountNumber: string;
+  holderName: string;
+  holderRut: string;
+  holderEmail: string;
+  alias?: string;
+  /** Moneda de la cuenta bancaria; el fan ve el equivalente aproximado en esta moneda. */
+  currency?: string;
+};
+
 export const fansCreatorProfiles = pgTable('fans_creator_profiles', {
   id: uuid('id').primaryKey().defaultRandom(),
   userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
@@ -69,6 +81,14 @@ export const fansCreatorProfiles = pgTable('fans_creator_profiles', {
   usdcWalletAddress: varchar('usdc_wallet_address', { length: 120 }),
   usdcNetwork: varchar('usdc_network', { length: 30 }).notNull().default('base'),
   usdcConnectedAt: timestamp('usdc_connected_at'),
+  // Cobros manuales directos al creador (transferencia / link de pago propio).
+  acceptsTransfer: boolean('accepts_transfer').notNull().default(false),
+  bankTransferData: jsonb('bank_transfer_data').$type<FansBankTransferData | null>(),
+  acceptsPaymentLink: boolean('accepts_payment_link').notNull().default(false),
+  paymentLinkUrl: varchar('payment_link_url', { length: 500 }),
+  prepaidPlansEnabled: boolean('prepaid_plans_enabled').notNull().default(true),
+  /** Da acceso provisional al subir el comprobante; se retira si el creador rechaza. */
+  manualInstantAccess: boolean('manual_instant_access').notNull().default(false),
   escrowHoldDays: integer('escrow_hold_days').notNull().default(7),
   followersCount: integer('followers_count').notNull().default(0),
   subscribersCount: integer('subscribers_count').notNull().default(0),
@@ -220,6 +240,7 @@ export const fansSubscriptions = pgTable('fans_subscriptions', {
   autoRenew: boolean('auto_renew').notNull().default(true),
   startedAt: timestamp('started_at').notNull().defaultNow(),
   expiresAt: timestamp('expires_at').notNull(),
+  lastReminderSentAt: timestamp('last_reminder_sent_at'),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 }, (table) => ({
   uniqueSub: uniqueIndex('fans_subscriptions_unique_idx').on(table.fanUserId, table.creatorProfileId),
@@ -359,6 +380,32 @@ export const fansMessages = pgTable('fans_messages', {
   convCreatedIdx: index('fans_messages_conv_created_idx').on(table.conversationId, table.createdAt),
 }));
 
+/** Agencia como entidad propia: gestiona los perfiles cuyo operador es owner_user_id. */
+export const fansAgencies = pgTable('fans_agencies', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  ownerUserId: uuid('owner_user_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
+  name: varchar('name', { length: 120 }).notNull(),
+  logoUrl: varchar('logo_url', { length: 500 }),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+  updatedAt: timestamp('updated_at').notNull().defaultNow(),
+}, (table) => ({
+  ownerIdx: uniqueIndex('fans_agencies_owner_idx').on(table.ownerUserId),
+}));
+
+/** Persona del equipo de una agencia (una vez); sus accesos por creador viven en fans_agency_memberships. */
+export const fansAgencyTeam = pgTable('fans_agency_team', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  agencyId: uuid('agency_id').references(() => fansAgencies.id, { onDelete: 'cascade' }).notNull(),
+  memberUserId: uuid('member_user_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
+  role: varchar('role', { length: 25 }).notNull().default('chatter'),
+  splitPct: integer('split_pct').notNull().default(0),
+  status: varchar('status', { length: 20 }).notNull().default('active'),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+  updatedAt: timestamp('updated_at').notNull().defaultNow(),
+}, (table) => ({
+  memberIdx: uniqueIndex('fans_agency_team_member_idx').on(table.agencyId, table.memberUserId),
+}));
+
 export const fansAgencyMemberships = pgTable('fans_agency_memberships', {
   id: uuid('id').primaryKey().defaultRandom(),
   creatorProfileId: uuid('creator_profile_id').references(() => fansCreatorProfiles.id, { onDelete: 'cascade' }).notNull(),
@@ -366,6 +413,8 @@ export const fansAgencyMemberships = pgTable('fans_agency_memberships', {
   role: varchar('role', { length: 25 }).notNull().default('chatter'),
   splitPct: integer('split_pct').notNull().default(0),
   status: varchar('status', { length: 20 }).notNull().default('active'),
+  /** Persona del equipo de la agencia a la que pertenece este acceso (null en accesos sueltos). */
+  agencyTeamId: uuid('agency_team_id').references(() => fansAgencyTeam.id, { onDelete: 'cascade' }),
   createdAt: timestamp('created_at').notNull().defaultNow(),
 }, (table) => ({
   uniqueMember: uniqueIndex('fans_agency_memberships_unique_idx').on(table.creatorProfileId, table.memberUserId),
@@ -503,11 +552,18 @@ export const fansCheckoutOrders = pgTable('fans_checkout_orders', {
   txHash: varchar('tx_hash', { length: 180 }),
   returnUrl: varchar('return_url', { length: 500 }),
   metadataJson: jsonb('metadata_json').$type<Record<string, unknown>>().notNull().default(sql`'{}'::jsonb`),
+  proofStorageKey: varchar('proof_storage_key', { length: 300 }),
+  proofMimeType: varchar('proof_mime_type', { length: 80 }),
+  proofSubmittedAt: timestamp('proof_submitted_at'),
+  reviewedByUserId: uuid('reviewed_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+  reviewedAt: timestamp('reviewed_at'),
+  rejectionReason: varchar('rejection_reason', { length: 300 }),
   paidAt: timestamp('paid_at'),
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 }, (table) => ({
   payerIdx: index('fans_checkout_orders_payer_idx').on(table.payerUserId, table.createdAt),
+  creatorReviewIdx: index('fans_checkout_orders_creator_review_idx').on(table.creatorProfileId, table.status, table.proofSubmittedAt),
   txHashUniqueIdx: uniqueIndex('fans_checkout_orders_tx_hash_idx').on(table.txHash),
 }));
 

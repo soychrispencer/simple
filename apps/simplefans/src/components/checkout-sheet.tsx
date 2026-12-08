@@ -6,8 +6,10 @@ import {
     IconArrowRight,
     IconCheck,
     IconCircleCheck,
+    IconClockHour4,
     IconCopy,
     IconExternalLink,
+    IconPhotoUp,
     IconShieldCheck,
     IconSparkles,
     IconTag,
@@ -15,8 +17,12 @@ import {
     IconX,
 } from '@tabler/icons-react';
 import {
+    FANS_PREPAID_OPTIONS,
+    type FansBankTransferData,
+    type FansManualLocalAmount,
     type FansCreatorSummary,
     type FansCurrencyCode,
+    type FansManualPaymentProviderId,
     type FansPaymentOption,
     type FansPaymentProviderId,
     type FansSaasPlanId,
@@ -26,6 +32,8 @@ import {
     convertFansAmount,
     fansFetch,
     formatFansMoney,
+    isManualPaymentProviderId,
+    quoteFansPrepaid,
     resolveLocalCurrencyForCountry,
 } from '@/lib/fans-api';
 
@@ -133,6 +141,20 @@ type UsdcOrderState = {
     explorerTxPrefix: string;
 };
 
+type ManualOrderState = {
+    orderId: string;
+    provider: FansManualPaymentProviderId;
+    providerLabel: string;
+    reference: string;
+    amount: number;
+    currency: FansCurrencyCode;
+    local: FansManualLocalAmount | null;
+    bankTransferData: FansBankTransferData | null;
+    paymentLinkUrl: string | null;
+};
+
+const PROOF_MAX_BYTES = 8 * 1024 * 1024;
+
 type Props = {
     target: CheckoutTarget | null;
     paymentOptions?: FansPaymentOption[];
@@ -194,6 +216,21 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
     const [usdcOrder, setUsdcOrder] = useState<UsdcOrderState | null>(null);
     const [txHash, setTxHash] = useState('');
     const [copiedField, setCopiedField] = useState<string | null>(null);
+    const [manualOrder, setManualOrder] = useState<ManualOrderState | null>(null);
+    const [proofFile, setProofFile] = useState<File | null>(null);
+    const [prepaidMonths, setPrepaidMonths] = useState<number>(1);
+    // Pantalla final dentro del panel: celebra el pago (o explica que quedó pendiente) antes de cerrar.
+    const [success, setSuccess] = useState<{
+        tone: 'done' | 'pending';
+        title: string;
+        body: string;
+        message: string;
+        upsell?: FansUpsellTier | null;
+    } | null>(null);
+    const finishSuccess = () => {
+        if (!success) return;
+        onSuccess(success.message, success.upsell ?? null);
+    };
 
     const creator: FansCreatorSummary | null = useMemo(() => {
         if (!target) return null;
@@ -223,6 +260,9 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
         setUsdcOrder(null);
         setTxHash('');
         setCopiedField(null);
+        setManualOrder(null);
+        setProofFile(null);
+        setPrepaidMonths(1);
 
         if (target.kind === 'tip') {
             setTipAmount(target.amount ?? (target.creator.currency === 'USD' ? 10 : 5000));
@@ -263,10 +303,15 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
     let heading = '';
     let subheading = '';
 
+    const prepaidAvailable = target.kind === 'subscription' && target.creator.prepaidPlansEnabled !== false;
+    const effectiveMonths = prepaidAvailable ? prepaidMonths : 1;
+
     if (target.kind === 'subscription') {
-        baseAmount = target.amount;
+        baseAmount = quoteFansPrepaid(target.amount, effectiveMonths);
         heading = `Suscripción · ${target.tierName}`;
-        subheading = `Pago directo a @${target.creator.handle}`;
+        subheading = effectiveMonths > 1
+            ? `${effectiveMonths} meses · Pago directo a @${target.creator.handle}`
+            : `Pago directo a @${target.creator.handle}`;
     } else if (target.kind === 'ppv_post') {
         baseAmount = target.amount;
         heading = target.title || 'Desbloquear publicación';
@@ -302,9 +347,12 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
         subheading = 'Promoción en Creadores destacados de Explorar';
     }
 
-    const promoDiscounted = appliedPromo && (target.kind === 'subscription' || target.kind === 'ppv_post' || target.kind === 'collection')
-        ? Math.max(1, Math.round(baseAmount * (1 - appliedPromo.discountPct / 100)))
-        : baseAmount;
+    // Igual que el servidor: en suscripciones el código aplica al precio mensual y luego el descuento de prepago.
+    const promoDiscounted = appliedPromo && target.kind === 'subscription'
+        ? quoteFansPrepaid(Math.max(1, Math.round(target.amount * (1 - appliedPromo.discountPct / 100))), effectiveMonths)
+        : appliedPromo && (target.kind === 'ppv_post' || target.kind === 'collection')
+            ? Math.max(1, Math.round(baseAmount * (1 - appliedPromo.discountPct / 100)))
+            : baseAmount;
 
     const noMethodAvailable = resolvedOptions.every((o) => !o.available);
     const chosenOption = resolvedOptions.find((o) => o.id === selectedMethod);
@@ -373,6 +421,7 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                     aiAcknowledged: aiAck,
                     promoCode: appliedPromo?.code,
                     upgradeFromPostId: target.upgradeFromPostId,
+                    prepaidMonths: effectiveMonths,
                     returnPath: target.returnPath ?? (typeof window !== 'undefined' ? window.location.pathname : '/'),
                 };
             } else if (target.kind === 'ppv_post') {
@@ -475,13 +524,33 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
             }
 
             if (res.alreadyUnlocked || res.mode === 'immediate') {
-                onSuccess('Actualización aplicada.');
+                setSuccess({
+                    tone: 'done',
+                    title: '¡Listo!',
+                    body: 'Tu acceso ya está activo.',
+                    message: 'Actualización aplicada.',
+                });
                 return;
             }
 
             if (res.mode === 'mercadopago_redirect' && res.checkoutUrl) {
                 setRedirectUrl(res.checkoutUrl);
                 window.location.href = res.checkoutUrl;
+                return;
+            }
+
+            if (res.mode === 'manual') {
+                setManualOrder({
+                    orderId: res.orderId,
+                    provider: res.provider,
+                    providerLabel: res.providerLabel,
+                    reference: res.reference,
+                    amount: res.amount,
+                    currency: res.currency,
+                    local: res.local ?? null,
+                    bankTransferData: res.bankTransferData ?? null,
+                    paymentLinkUrl: res.paymentLinkUrl ?? null,
+                });
                 return;
             }
 
@@ -501,6 +570,46 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
             }
 
             setError('Respuesta inesperada al iniciar el pago.');
+        } finally {
+            setSubmitting(false);
+        }
+    }
+
+    async function handleSubmitProof() {
+        if (!manualOrder) return;
+        if (!proofFile) {
+            setError('Adjunta una captura o foto del comprobante.');
+            return;
+        }
+        if (proofFile.size > PROOF_MAX_BYTES) {
+            setError('El comprobante debe pesar menos de 8 MB.');
+            return;
+        }
+        setError(null);
+        setSubmitting(true);
+        try {
+            const form = new FormData();
+            form.append('file', proofFile);
+            const res = await fansFetch<{ order?: { provisionalUntil?: string | null } }>(`/api/fans/checkout/orders/${manualOrder.orderId}/proof`, {
+                method: 'POST',
+                body: form,
+            });
+            if (!res.ok) {
+                setError(res.error || 'No pudimos enviar tu comprobante.');
+                return;
+            }
+            const handle = creator?.handle ? `@${creator.handle}` : 'El creador';
+            const provisional = Boolean(res.order?.provisionalUntil);
+            setSuccess({
+                tone: provisional ? 'done' : 'pending',
+                title: provisional ? '¡Ya tienes acceso!' : 'Comprobante recibido',
+                body: provisional
+                    ? `Puedes ver el contenido ahora mientras ${handle} confirma tu pago.`
+                    : `${handle} revisará tu transferencia y te avisaremos apenas se confirme. Suele tardar pocas horas.`,
+                message: provisional
+                    ? `Comprobante enviado. Ya tienes acceso mientras ${handle} confirma tu pago.`
+                    : `Comprobante enviado. ${handle} confirmará tu pago y te avisaremos cuando tengas acceso.`,
+            });
         } finally {
             setSubmitting(false);
         }
@@ -528,10 +637,13 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                 setError(res.error || 'No pudimos verificar esa transacción en la blockchain.');
                 return;
             }
-            onSuccess(
-                `Transferencia USDC confirmada en ${usdcOrder.networkLabel}.`,
-                res.upsellTier ?? null,
-            );
+            setSuccess({
+                tone: 'done',
+                title: '¡Pago confirmado!',
+                body: `Recibimos tu transferencia USDC en ${usdcOrder.networkLabel}. Tu acceso ya está activo.`,
+                message: `Transferencia USDC confirmada en ${usdcOrder.networkLabel}.`,
+                upsell: res.upsellTier ?? null,
+            });
         } finally {
             setSubmitting(false);
         }
@@ -559,7 +671,7 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                     </div>
                     <button
                         type="button"
-                        onClick={onClose}
+                        onClick={success ? finishSuccess : onClose}
                         aria-label="Cerrar"
                         className="rounded-full p-1.5 transition hover:opacity-80"
                         style={{ color: 'var(--fg-muted)' }}
@@ -568,7 +680,33 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                     </button>
                 </div>
 
-                {redirectUrl ? (
+                {success ? (
+                    <div className="mt-5 text-center space-y-3 py-4 fans-pop-in">
+                        <div
+                            className={`mx-auto h-16 w-16 rounded-full flex items-center justify-center shadow-lg ${success.tone === 'done' ? 'fans-celebrate' : ''}`}
+                            style={success.tone === 'done'
+                                ? { background: 'var(--accent)', color: 'var(--accent-contrast)' }
+                                : { background: 'rgba(245,158,11,0.15)', color: '#F59E0B' }}
+                        >
+                            {success.tone === 'done' ? <IconCheck className="h-8 w-8" strokeWidth={3} /> : <IconClockHour4 className="h-8 w-8" />}
+                        </div>
+                        <h4 className="text-xl font-extrabold tracking-tight">{success.title}</h4>
+                        <p className="text-sm max-w-sm mx-auto" style={{ color: 'var(--fg-muted)' }}>{success.body}</p>
+                        <button
+                            type="button"
+                            onClick={finishSuccess}
+                            className="mt-2 inline-flex h-11 items-center gap-2 rounded-full px-6 text-sm font-bold shadow-lg transition hover:opacity-90 active:scale-95"
+                            style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                        >
+                            {target.kind === 'saas_plan' || target.kind === 'capacity_pack' || target.kind === 'featured_boost'
+                                ? 'Volver al Studio'
+                                : success.tone === 'done'
+                                    ? 'Ver el contenido ahora'
+                                    : 'Entendido'}
+                            <IconArrowRight className="h-4 w-4" />
+                        </button>
+                    </div>
+                ) : redirectUrl ? (
                     <div className="mt-5 rounded-2xl border p-5 text-center" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
                         <IconCircleCheck className="mx-auto h-9 w-9" style={{ color: 'var(--accent)' }} />
                         <p className="mt-2 text-sm font-semibold">Redirigiendo a Mercado Pago...</p>
@@ -695,8 +833,173 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                             </button>
                         </div>
                     </div>
+                ) : manualOrder ? (
+                    <div className="mt-4 space-y-4">
+                        <div className="rounded-2xl border p-4 space-y-3" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
+                            <div className="flex items-center justify-between gap-2">
+                                <div>
+                                    {manualOrder.local ? (
+                                        <>
+                                            <div className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>Transfiere aprox.</div>
+                                            <div className="text-lg font-bold">
+                                                {formatFansMoney(manualOrder.local.localAmount, manualOrder.local.localCurrency)} {manualOrder.local.localCurrency}
+                                            </div>
+                                            <div className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
+                                                Equivale a {formatFansMoney(manualOrder.amount, manualOrder.currency)} · tipo de cambio del día
+                                            </div>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <div className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>Monto a pagar</div>
+                                            <div className="text-lg font-bold">{formatFansMoney(manualOrder.amount, manualOrder.currency)}</div>
+                                        </>
+                                    )}
+                                </div>
+                                <span className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}>
+                                    {manualOrder.providerLabel}
+                                </span>
+                            </div>
+
+                            {manualOrder.bankTransferData ? (
+                                <dl className="space-y-1.5 border-t pt-3 text-xs" style={{ borderColor: 'var(--border)' }}>
+                                    {([
+                                        ['Banco', manualOrder.bankTransferData.bank],
+                                        ['Tipo de cuenta', manualOrder.bankTransferData.accountType],
+                                        ['N° de cuenta', manualOrder.bankTransferData.accountNumber],
+                                        ['Titular', manualOrder.bankTransferData.holderName],
+                                        ['RUT', manualOrder.bankTransferData.holderRut],
+                                        ['Correo', manualOrder.bankTransferData.holderEmail],
+                                    ] as const).filter(([, value]) => Boolean(value)).map(([label, value]) => (
+                                        <div key={label} className="flex items-center justify-between gap-2">
+                                            <dt style={{ color: 'var(--fg-muted)' }}>{label}</dt>
+                                            <dd className="flex items-center gap-1.5 font-medium text-right">
+                                                <span className="break-all">{value}</span>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleCopy(label, value)}
+                                                    aria-label={`Copiar ${label}`}
+                                                    className="shrink-0 rounded-md p-1 transition hover:opacity-70"
+                                                >
+                                                    {copiedField === label ? <IconCheck className="h-3.5 w-3.5 text-emerald-600" /> : <IconCopy className="h-3.5 w-3.5" />}
+                                                </button>
+                                            </dd>
+                                        </div>
+                                    ))}
+                                </dl>
+                            ) : null}
+
+                            {manualOrder.paymentLinkUrl ? (
+                                <a
+                                    href={manualOrder.paymentLinkUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="flex w-full items-center justify-center gap-1.5 rounded-full px-4 py-2.5 text-sm font-semibold transition hover:opacity-95"
+                                    style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                                >
+                                    Ir al link de pago
+                                    <IconExternalLink className="h-4 w-4" />
+                                </a>
+                            ) : null}
+
+                            <div className="flex items-center justify-between gap-2 border-t pt-3 text-xs" style={{ borderColor: 'var(--border)' }}>
+                                <div>
+                                    <div style={{ color: 'var(--fg-muted)' }}>Escribe esta referencia en el mensaje del pago</div>
+                                    <div className="font-mono font-bold">{manualOrder.reference}</div>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => handleCopy('reference', manualOrder.reference)}
+                                    className="inline-flex shrink-0 items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium"
+                                    style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                                >
+                                    {copiedField === 'reference' ? <IconCheck className="h-3.5 w-3.5 text-emerald-600" /> : <IconCopy className="h-3.5 w-3.5" />}
+                                    {copiedField === 'reference' ? 'Copiado' : 'Copiar'}
+                                </button>
+                            </div>
+                        </div>
+
+                        <label
+                            className="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed p-4 text-center text-xs transition hover:opacity-90"
+                            style={{ borderColor: proofFile ? 'var(--accent)' : 'var(--border)', background: proofFile ? 'var(--accent-soft)' : 'var(--bg)' }}
+                        >
+                            <IconPhotoUp className="h-6 w-6" style={{ color: 'var(--accent)' }} />
+                            <span className="font-semibold">{proofFile ? proofFile.name : 'Sube la captura del comprobante'}</span>
+                            <span style={{ color: 'var(--fg-muted)' }}>JPG, PNG o WEBP · máx. 8 MB</span>
+                            <input
+                                type="file"
+                                accept="image/jpeg,image/png,image/webp"
+                                className="sr-only"
+                                onChange={(e) => setProofFile(e.target.files?.[0] ?? null)}
+                            />
+                        </label>
+
+                        <p className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
+                            @{creator?.handle ?? 'el creador'} revisa el pago y confirma tu acceso. Te avisamos apenas lo haga.
+                        </p>
+
+                        {error && (
+                            <div className="flex items-start gap-2 rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-700 dark:text-red-300">
+                                <IconAlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                                <span>{error}</span>
+                            </div>
+                        )}
+
+                        <div className="flex gap-2">
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setManualOrder(null);
+                                    setProofFile(null);
+                                    setError(null);
+                                }}
+                                className="rounded-full border px-4 py-2.5 text-xs font-semibold transition hover:bg-(--bg-subtle)"
+                                style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
+                            >
+                                Cambiar método
+                            </button>
+                            <button
+                                type="button"
+                                disabled={submitting || !proofFile}
+                                onClick={handleSubmitProof}
+                                className="flex flex-1 items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold transition hover:opacity-95 disabled:opacity-50 cursor-pointer"
+                                style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                            >
+                                {submitting ? 'Enviando...' : 'Enviar comprobante'}
+                                <IconArrowRight className="h-4 w-4" />
+                            </button>
+                        </div>
+                    </div>
                 ) : (
                     <>
+                        {prepaidAvailable && (
+                            <div className="mt-4">
+                                <div className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>¿Por cuánto tiempo?</div>
+                                <div className="mt-1.5 grid grid-cols-4 gap-1.5">
+                                    {FANS_PREPAID_OPTIONS.map((option) => {
+                                        const selected = prepaidMonths === option.months;
+                                        return (
+                                            <button
+                                                key={option.months}
+                                                type="button"
+                                                onClick={() => setPrepaidMonths(option.months)}
+                                                className="rounded-xl border px-1 py-2 text-center text-xs transition"
+                                                style={
+                                                    selected
+                                                        ? { borderColor: 'var(--accent)', background: 'var(--accent-soft)', color: 'var(--accent)' }
+                                                        : { borderColor: 'var(--border)', background: 'var(--bg)', color: 'var(--fg)' }
+                                                }
+                                            >
+                                                <div className="font-semibold">{option.months === 1 ? '1 mes' : `${option.months} meses`}</div>
+                                                <div className="text-[10px]" style={{ color: selected ? 'var(--accent)' : 'var(--fg-muted)' }}>
+                                                    {option.discountPct > 0 ? `−${option.discountPct}%` : 'Mensual'}
+                                                </div>
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        )}
+
                         {target.kind === 'tip' && (
                             <div className="mt-4 space-y-3">
                                 {target.tipMenu && target.tipMenu.length > 0 && (
@@ -826,7 +1129,7 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                                     <p className="mt-1">
                                         {target.kind === 'saas_plan' || target.kind === 'capacity_pack' || target.kind === 'featured_boost'
                                             ? 'Aún no hay un método de cobro real habilitado en este entorno para planes SimpleFans.'
-                                            : `@${creator?.handle ?? 'Este creador'} aún no conectó su cuenta de Mercado Pago ni su billetera USDC.`}
+                                            : `@${creator?.handle ?? 'Este creador'} aún no configuró cómo recibir pagos.`}
                                     </p>
                                 </div>
                             ) : (
@@ -866,8 +1169,24 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                                                         <div className="mt-0.5 text-[11px]" style={{ color: 'var(--fg-muted)' }}>
                                                             {opt.available ? opt.description : opt.unavailableReason || opt.description}
                                                         </div>
+                                                        {opt.available && opt.feeLabel ? (
+                                                            <div className="mt-1 text-[10px]" style={{ color: 'var(--fg-muted)' }}>
+                                                                Costo del medio: {opt.feeLabel}
+                                                            </div>
+                                                        ) : null}
                                                     </div>
                                                 </div>
+                                                {opt.available && opt.confirmation ? (
+                                                    <span
+                                                        className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                                                            opt.confirmation === 'automatic'
+                                                                ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                                                                : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                                                        }`}
+                                                    >
+                                                        {opt.confirmation === 'automatic' ? 'Acceso inmediato' : 'Confirma el creador'}
+                                                    </span>
+                                                ) : null}
                                             </button>
                                         );
                                     })}
@@ -878,8 +1197,19 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                         <div className="mt-4 rounded-2xl bg-(--bg-subtle) p-3.5 text-xs">
                             <div className="flex items-center justify-between" style={{ color: 'var(--fg-muted)' }}>
                                 <span>Subtotal</span>
-                                <span>{formatFansMoney(baseAmount, currency)}</span>
+                                <span>
+                                    {formatFansMoney(
+                                        target.kind === 'subscription' ? target.amount * effectiveMonths : baseAmount,
+                                        currency,
+                                    )}
+                                </span>
                             </div>
+                            {target.kind === 'subscription' && effectiveMonths > 1 && (
+                                <div className="mt-1 flex items-center justify-between text-emerald-600">
+                                    <span>Ahorro por prepagar {effectiveMonths} meses</span>
+                                    <span>-{formatFansMoney(target.amount * effectiveMonths - baseAmount, currency)}</span>
+                                </div>
+                            )}
                             {appliedPromo && promoDiscounted < baseAmount && (
                                 <div className="mt-1 flex items-center justify-between text-emerald-600">
                                     <span>Descuento ({appliedPromo.code})</span>
@@ -938,7 +1268,11 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                                 ? 'Iniciando cobro...'
                                 : selectedMethod === 'usdc_direct'
                                     ? 'Ver datos de transferencia USDC'
-                                    : 'Continuar con Mercado Pago'}
+                                    : selectedMethod === 'bank_transfer'
+                                        ? 'Ver datos de transferencia'
+                                        : selectedMethod === 'payment_link'
+                                            ? 'Continuar al link de pago'
+                                            : 'Continuar con Mercado Pago'}
                             <IconArrowRight className="h-4 w-4" />
                         </button>
                     </>

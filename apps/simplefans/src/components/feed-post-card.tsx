@@ -4,17 +4,20 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import {
     IconBookmark,
+    IconInfoCircle,
     IconBookmarkFilled,
     IconCalendar,
     IconChevronLeft,
     IconChevronRight,
     IconCoin,
+    IconDots,
     IconFlag,
     IconFlame,
     IconHeart,
     IconHeartFilled,
     IconLock,
     IconMessageCircle,
+    IconPhoto,
     IconSend,
     IconShare3,
     IconSparkles,
@@ -28,9 +31,18 @@ import {
     type FansCurrencyCode,
     type FansFeedPost,
 } from '@/lib/fans-api';
-import { AiDisclosureBanner, ContentLaneBadge, CreatorKindBadge } from './creator-badge';
+import { AiDisclosureBanner, CreatorTrustMarks } from './creator-badge';
 import type { CheckoutTarget } from './checkout-sheet';
 import { CreatorAvatar } from './fans-ui';
+
+const POST_REPORT_REASONS = [
+    { id: 'minor_safety', label: 'Posible menor de edad' },
+    { id: 'non_consensual', label: 'Sin consentimiento de quien aparece' },
+    { id: 'impersonation', label: 'Suplantación de identidad' },
+    { id: 'undisclosed_ai', label: 'IA oculta / afirma ser real' },
+    { id: 'fraud_catfishing', label: 'Engaño o estafa' },
+    { id: 'copyright', label: 'Contenido robado' },
+] as const;
 
 export function FeedPostCard({
     post,
@@ -52,12 +64,17 @@ export function FeedPostCard({
     const [heartBurst, setHeartBurst] = useState(false);
     const [copied, setCopied] = useState(false);
     const [following, setFollowing] = useState(Boolean(post.creator.followingByMe));
+    // Si ya lo seguías al cargar, no mostramos el botón; si lo sigues aquí, se ve "Siguiendo".
+    const [followedHere, setFollowedHere] = useState(false);
+    const [aiInfoOpen, setAiInfoOpen] = useState(false);
     const [commentsOpen, setCommentsOpen] = useState(false);
     const [comments, setComments] = useState(post.recentComments);
     const [commentDraft, setCommentDraft] = useState('');
     const [replyTo, setReplyTo] = useState<{ id: string; authorName: string } | null>(null);
     const [reporting, setReporting] = useState(false);
     const [reportNotice, setReportNotice] = useState<string | null>(null);
+    const [menuOpen, setMenuOpen] = useState(false);
+    const [failedMediaSrc, setFailedMediaSrc] = useState<string | null>(null);
     const [slideIdx, setSlideIdx] = useState(0);
     const [videoHovered, setVideoHovered] = useState(false);
     const [pollCounts, setPollCounts] = useState<Record<string, number>>(post.pollVoteCounts ?? {});
@@ -203,7 +220,8 @@ export function FeedPostCard({
         await fansFetch<{ liked: boolean }>(`/api/fans/comments/${commentId}/like`, { method: 'POST' });
     }
 
-    async function handleReport() {
+    async function handleReport(reason: (typeof POST_REPORT_REASONS)[number]['id']) {
+        setMenuOpen(false);
         if (!user) return openAuth('login');
         setReporting(true);
         const res = await fansFetch('/api/fans/reports', {
@@ -211,13 +229,13 @@ export function FeedPostCard({
             body: JSON.stringify({
                 targetProfileId: post.creator.id,
                 targetPostId: post.id,
-                reason: post.creator.isAiProfile ? 'undisclosed_ai' : 'fraud_catfishing',
-                details: 'Reporte enviado desde tarjeta del feed para revisión de moderación.',
+                reason,
+                details: 'Reporte enviado desde el feed.',
             }),
         });
         setReporting(false);
         if (res.ok) {
-            setReportNotice('Reporte enviado a moderación.');
+            setReportNotice('Gracias. Nuestro equipo revisará esta publicación.');
             setTimeout(() => setReportNotice(null), 3500);
         }
     }
@@ -263,8 +281,12 @@ export function FeedPostCard({
                     <div className="min-w-0">
                         <div className="flex items-center gap-1.5 flex-wrap">
                             <span className="font-bold text-sm truncate">{post.creator.displayName}</span>
-                            <CreatorKindBadge creatorKind={post.creator.creatorKind} verificationStatus={post.creator.verificationStatus} compact />
-                            <ContentLaneBadge lane={post.contentLane} />
+                            <CreatorTrustMarks
+                                creatorKind={post.creator.creatorKind}
+                                verificationStatus={post.creator.verificationStatus}
+                                lane={post.contentLane}
+                                size="sm"
+                            />
                         </div>
                         <div className="text-xs flex items-center gap-1.5 flex-wrap" style={{ color: 'var(--fg-muted)' }}>
                             <span>@{post.creator.handle}</span>
@@ -280,34 +302,78 @@ export function FeedPostCard({
                 </Link>
 
                 <div className="flex items-center gap-1.5 shrink-0">
-                    <button
-                        type="button"
-                        onClick={handleFollow}
-                        className="h-8 rounded-full px-3 text-xs font-semibold transition border"
-                        style={{
-                            borderColor: following ? 'var(--border)' : 'var(--accent)',
-                            background: following ? 'transparent' : 'var(--accent-subtle)',
-                            color: following ? 'var(--fg)' : 'var(--accent)',
-                        }}
-                    >
-                        {following ? 'Siguiendo' : 'Seguir'}
-                    </button>
-                    <button
-                        type="button"
-                        disabled={reporting}
-                        onClick={handleReport}
-                        title="Reportar suplantación o engaño"
-                        className="h-8 w-8 rounded-full flex items-center justify-center hover:bg-rose-500/10 text-rose-500/75 hover:text-rose-500"
-                    >
-                        <IconFlag size={15} />
-                    </button>
+                    {!following || followedHere ? (
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setFollowedHere(true);
+                                void handleFollow();
+                            }}
+                            className="h-8 rounded-full px-2 text-xs font-bold transition hover:opacity-80"
+                            style={{ color: following ? 'var(--fg-muted)' : 'var(--accent)' }}
+                        >
+                            {following ? 'Siguiendo' : 'Seguir'}
+                        </button>
+                    ) : null}
+                    <div className="relative">
+                        <button
+                            type="button"
+                            disabled={reporting}
+                            onClick={() => setMenuOpen((o) => !o)}
+                            aria-label="Más opciones"
+                            aria-expanded={menuOpen}
+                            className="h-8 w-8 rounded-full flex items-center justify-center transition hover:bg-(--bg-subtle)"
+                            style={{ color: 'var(--fg-muted)' }}
+                        >
+                            <IconDots size={17} />
+                        </button>
+                        {menuOpen ? (
+                            <>
+                                <button
+                                    type="button"
+                                    aria-label="Cerrar menú"
+                                    className="fixed inset-0 z-30 cursor-default"
+                                    onClick={() => setMenuOpen(false)}
+                                />
+                                <div className="absolute right-0 mt-1.5 w-60 rounded-2xl border border-(--border) bg-(--surface) p-1.5 shadow-xl z-40 text-xs">
+                                    <div className="px-2.5 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wide" style={{ color: 'var(--fg-muted)' }}>
+                                        Reportar publicación
+                                    </div>
+                                    {POST_REPORT_REASONS.map((r) => (
+                                        <button
+                                            key={r.id}
+                                            type="button"
+                                            onClick={() => void handleReport(r.id)}
+                                            className={`w-full flex items-center gap-2 rounded-xl px-2.5 py-2 text-left font-medium hover:bg-(--bg-subtle) ${r.id === 'minor_safety' ? 'text-rose-500' : ''}`}
+                                        >
+                                            <IconFlag size={13} className="shrink-0" />
+                                            {r.label}
+                                        </button>
+                                    ))}
+                                </div>
+                            </>
+                        ) : null}
+                    </div>
                 </div>
             </div>
 
             {/* AI Transparency Banner whenever AI */}
             {post.creator.isAiProfile ? (
                 <div className="px-3.5 pb-2.5">
-                    <AiDisclosureBanner text={post.creator.aiDisclosureText} compact />
+                    {aiInfoOpen ? (
+                        <button type="button" onClick={() => setAiInfoOpen(false)} className="block w-full text-left fans-fade-in">
+                            <AiDisclosureBanner text={post.creator.aiDisclosureText} compact />
+                        </button>
+                    ) : (
+                        <button
+                            type="button"
+                            onClick={() => setAiInfoOpen(true)}
+                            className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
+                            style={{ background: 'var(--fans-ai-subtle)', color: 'var(--fans-ai)' }}
+                        >
+                            <IconInfoCircle size={12} /> Contenido generado con IA · ver aviso
+                        </button>
+                    )}
                 </div>
             ) : null}
 
@@ -315,15 +381,20 @@ export function FeedPostCard({
             {post.collaborators.length > 0 ? (
                 <div className="px-3.5 pb-2.5 flex items-center gap-2 flex-wrap text-xs">
                     <div className="flex -space-x-2 shrink-0">
-                        {post.creator.avatarUrl ? (
-                            <img src={post.creator.avatarUrl} alt={post.creator.displayName} className="h-6 w-6 rounded-full object-cover border border-white dark:border-slate-900" />
-                        ) : null}
-                        {post.collaborators.map((col) => col.avatarUrl ? (
-                            <img key={col.id} src={col.avatarUrl} alt={col.displayName} className="h-6 w-6 rounded-full object-cover border border-white dark:border-slate-900" />
-                        ) : (
-                            <span key={col.id} className="h-6 w-6 rounded-full bg-slate-700 text-white text-[9px] font-bold flex items-center justify-center border border-white">
-                                {col.handle.slice(0, 2).toUpperCase()}
-                            </span>
+                        <CreatorAvatar
+                            src={post.creator.avatarUrl}
+                            name={post.creator.displayName}
+                            size="xs"
+                            className="h-6! w-6! border border-white dark:border-slate-900"
+                        />
+                        {post.collaborators.map((col) => (
+                            <CreatorAvatar
+                                key={col.id}
+                                src={col.avatarUrl}
+                                name={col.displayName}
+                                size="xs"
+                                className="h-6! w-6! border border-white dark:border-slate-900"
+                            />
                         ))}
                     </div>
                     <span
@@ -391,12 +462,20 @@ export function FeedPostCard({
                             </p>
                             <audio src={activeSrc} controls className="w-full max-w-xs" />
                         </div>
-                    ) : activeSrc ? (
+                    ) : activeSrc && failedMediaSrc !== activeSrc ? (
                         <img
                             src={activeSrc}
-                            alt={post.caption || post.creator.displayName}
+                            alt=""
+                            aria-label={post.caption || post.creator.displayName}
+                            onError={() => setFailedMediaSrc(activeSrc)}
                             className={`h-full w-full object-cover transition duration-300 ${!canSeeSlide ? 'scale-105 blur-xl opacity-75' : ''}`}
                         />
+                    ) : activeSrc ? (
+                        // La imagen no cargó: bloque neutro en vez del texto alternativo del navegador.
+                        <div className="h-full w-full flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-zinc-800 to-zinc-950 text-white/55">
+                            <IconPhoto size={30} />
+                            {canSeeSlide ? <span className="text-xs font-semibold">No pudimos cargar esta imagen</span> : null}
+                        </div>
                     ) : null}
 
                     {heartBurst ? (
@@ -429,7 +508,7 @@ export function FeedPostCard({
                                     </button>
                                 ) : (
                                     <Link
-                                        href={`/creador/${post.creator.handle}`}
+                                        href={`/creador/${post.creator.handle}?ver=planes`}
                                         className="inline-flex h-7 shrink-0 items-center rounded-full px-3 text-[11px] font-bold shadow"
                                         style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
                                     >
@@ -485,9 +564,22 @@ export function FeedPostCard({
                         const imgCount = mediaList.filter((m) => m.mediaType === 'image').length;
                         const vidCount = mediaList.filter((m) => m.mediaType === 'video').length;
                         const audCount = mediaList.filter((m) => m.mediaType === 'audio').length;
+                        const videoSeconds = mediaList
+                            .filter((m) => m.mediaType === 'video')
+                            .reduce((acc, m) => acc + Math.max(0, m.durationSeconds ?? 0), 0);
+                        const videoDuration = videoSeconds > 0
+                            ? `${Math.floor(videoSeconds / 60)}:${String(Math.round(videoSeconds % 60)).padStart(2, '0')}`
+                            : null;
+                        const entryPrice = post.entryTierPriceAmount
+                            ? formatApproximateCurrency(
+                                post.entryTierPriceAmount,
+                                (post.entryTierCurrency as FansCurrencyCode) || post.currency,
+                                displayCurrency,
+                            )
+                            : null;
                         const summaryParts = [
                             imgCount > 0 ? `${imgCount} ${imgCount === 1 ? 'foto' : 'fotos'}` : null,
-                            vidCount > 0 ? `${vidCount} ${vidCount === 1 ? 'video' : 'videos'}` : null,
+                            vidCount > 0 ? `${vidCount} ${vidCount === 1 ? 'video' : 'videos'}${videoDuration ? ` (${videoDuration})` : ''}` : null,
                             audCount > 0 ? `${audCount} ${audCount === 1 ? 'audio' : 'audios'}` : null,
                         ].filter(Boolean);
                         return (
@@ -506,7 +598,9 @@ export function FeedPostCard({
                                         : `Exclusivo para suscriptores${post.minTierName ? ` (${post.minTierName})` : ''}`}
                                 </div>
                                 <p className="text-xs text-white/80 max-w-xs mb-4">
-                                    Acceso permanente tras el pago{post.unlocksCount > 0 ? ` · ${post.unlocksCount} desbloqueos` : ''}.
+                                    {post.visibility === 'ppv'
+                                        ? `Acceso permanente tras el pago${post.unlocksCount > 0 ? ` · ${post.unlocksCount} ya lo desbloquearon` : ''}.`
+                                        : `Incluido en la suscripción de ${post.creator.displayName}, junto a todo su contenido exclusivo.`}
                                 </p>
                                 {post.visibility === 'ppv' ? (
                                     <button
@@ -519,11 +613,11 @@ export function FeedPostCard({
                                     </button>
                                 ) : (
                                     <Link
-                                        href={`/creador/${post.creator.handle}`}
+                                        href={`/creador/${post.creator.handle}?ver=planes`}
                                         className="inline-flex h-10 items-center rounded-full px-5 font-bold text-xs sm:text-sm shadow-lg transition hover:opacity-90"
                                         style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
                                     >
-                                        Ver planes de suscripción
+                                        {entryPrice ? `Suscribirme desde ${entryPrice}/mes` : 'Ver planes de suscripción'}
                                     </Link>
                                 )}
                             </div>
@@ -542,7 +636,7 @@ export function FeedPostCard({
                             className="inline-flex items-center gap-1 text-sm font-semibold transition active:scale-95"
                             style={{ color: liked ? '#F43F5E' : 'var(--fg)' }}
                         >
-                            {liked ? <IconHeartFilled size={21} /> : <IconHeart size={21} />}
+                            <span key={liked ? 'on' : 'off'} className={`inline-flex ${liked ? 'fans-heart-pop' : ''}`}>{liked ? <IconHeartFilled size={21} /> : <IconHeart size={21} />}</span>
                             <span>{likesCount}</span>
                         </button>
                         <button
@@ -553,37 +647,28 @@ export function FeedPostCard({
                             <IconMessageCircle size={20} />
                             <span>{post.commentsCount + Math.max(0, comments.length - post.recentComments.length)}</span>
                         </button>
-                        <Link
-                            href={`/mensajes?creatorId=${post.creator.id}`}
-                            className="inline-flex items-center gap-1 text-xs font-semibold rounded-full px-2.5 py-1 border"
-                            style={{ borderColor: 'var(--border)' }}
-                        >
-                            Mensaje
-                        </Link>
-                    </div>
-
-                    <div className="flex items-center gap-1.5">
                         <button
                             type="button"
                             onClick={() => void handleBookmark()}
-                            className="h-8 w-8 rounded-full border inline-flex items-center justify-center transition"
-                            style={{
-                                borderColor: 'var(--border)',
-                                color: bookmarked ? '#F59E0B' : 'var(--fg-muted)',
-                            }}
+                            className="inline-flex items-center transition active:scale-95"
+                            style={{ color: bookmarked ? '#F59E0B' : 'var(--fg)' }}
                             aria-label="Guardar publicación"
                             title="Guardar en Mi actividad"
                         >
-                            {bookmarked ? <IconBookmarkFilled size={16} /> : <IconBookmark size={16} />}
+                            {bookmarked ? <IconBookmarkFilled size={20} /> : <IconBookmark size={20} />}
                         </button>
+                    </div>
+
+                    <div className="flex items-center gap-1">
                         <button
                             type="button"
                             onClick={() => void handleShare()}
-                            className="h-8 px-2.5 rounded-full border inline-flex items-center gap-1 text-[11px] font-semibold transition"
-                            style={{ borderColor: 'var(--border)', color: copied ? 'var(--accent)' : 'var(--fg-muted)' }}
+                            className="h-9 min-w-9 px-2 rounded-full inline-flex items-center justify-center gap-1 text-[11px] font-semibold transition hover:bg-(--bg-subtle)"
+                            style={{ color: copied ? 'var(--accent)' : 'var(--fg-muted)' }}
+                            aria-label="Copiar enlace"
                             title="Copiar enlace"
                         >
-                            <IconShare3 size={15} /> {copied ? 'Copiado' : ''}
+                            <IconShare3 size={18} />{copied ? 'Copiado' : null}
                         </button>
                         <button
                             type="button"
@@ -598,10 +683,12 @@ export function FeedPostCard({
                                     title: `Propina en post de @${post.creator.handle}`,
                                 });
                             }}
-                            className="inline-flex h-8 items-center gap-1 rounded-full px-3 text-xs font-semibold transition"
+                            className="h-9 w-9 rounded-full inline-flex items-center justify-center transition hover:opacity-85"
                             style={{ background: 'var(--accent-subtle)', color: 'var(--accent)' }}
+                            aria-label="Enviar propina"
+                            title="Enviar propina"
                         >
-                            <IconCoin size={15} /> Propina
+                            <IconCoin size={18} />
                         </button>
                     </div>
                 </div>

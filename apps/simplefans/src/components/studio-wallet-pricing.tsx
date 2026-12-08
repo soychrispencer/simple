@@ -26,6 +26,7 @@ import {
     type FansUsdcNetworkId,
 } from '@/lib/fans-api';
 import type { CheckoutTarget } from '@/components/checkout-sheet';
+import { ManualPaymentMethodsCard, PendingManualPaymentsCard } from '@/components/studio-manual-payments';
 
 type Props = {
     profile: any;
@@ -98,6 +99,8 @@ const ENTRY_TYPE_ES: Record<string, string> = {
 const PAYMENT_METHOD_ES: Record<string, string> = {
     mercadopago: 'Mercado Pago',
     usdc_direct: 'Dólar Digital (USDC)',
+    bank_transfer: 'Transferencia bancaria',
+    payment_link: 'Link de pago',
 };
 
 export function StudioWalletPricing({
@@ -229,8 +232,8 @@ export function StudioWalletPricing({
                     <div>
                         <h3 className="text-sm font-bold">Tus ventas van directo a tus cuentas · 0% comisión siempre</h3>
                         <p className="text-xs mt-0.5" style={{ color: 'var(--fg-muted)' }}>
-                            Cada pago de tus fans entra directo a tu cuenta de <strong>Mercado Pago</strong> o tu billetera de{' '}
-                            <strong>Dólar Digital (USDC)</strong>. SimpleFans nunca retiene tu dinero y cobra solo tu plan de software por separado.
+                            Cada pago de tus fans entra directo a tu <strong>Mercado Pago</strong>, tu <strong>cuenta bancaria</strong>,
+                            tu <strong>link de pago</strong> o tu billetera de <strong>Dólar Digital (USDC)</strong>. SimpleFans nunca retiene tu dinero y cobra solo tu plan de software por separado.
                         </p>
                     </div>
                 </div>
@@ -273,6 +276,13 @@ export function StudioWalletPricing({
                 </div>
             </div>
 
+            <PendingManualPaymentsCard
+                profileId={profile.id}
+                displayCurrency={displayCurrency}
+                onRefresh={onRefresh}
+                onNotice={onNotice}
+            />
+
             {/* Direct payout connections */}
             {!canEditPayouts ? (
                 <div className="rounded-3xl border p-4 text-xs" style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg-muted)' }}>
@@ -305,7 +315,7 @@ export function StudioWalletPricing({
                         {isAdultLane && (
                             <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-300 flex items-start gap-2">
                                 <IconAlertCircle size={16} className="shrink-0 mt-0.5" />
-                                <span>Mercado Pago no admite contenido +18. Para este perfil está habilitado el cobro en Dólar Digital (USDC).</span>
+                                <span>Mercado Pago no admite contenido +18. Para este perfil usa transferencia, link de pago o Dólar Digital (USDC).</span>
                             </div>
                         )}
 
@@ -475,6 +485,8 @@ export function StudioWalletPricing({
                     </div>
                     ) : null}
                 </div>
+
+                <ManualPaymentMethodsCard profile={profile} onRefresh={onRefresh} onNotice={onNotice} />
             </div>
             )}
 

@@ -78,6 +78,10 @@ export function sanitizeCreatorProfileRow<T extends {
     usdcWalletAddress?: string | null;
     usdcNetwork?: string | null;
     usdcConnectedAt?: Date | null;
+    acceptsTransfer?: boolean | null;
+    bankTransferData?: unknown;
+    acceptsPaymentLink?: boolean | null;
+    paymentLinkUrl?: string | null;
 }>(creator: T) {
     const {
         mpAccessToken,
@@ -104,6 +108,10 @@ export function sanitizeCreatorProfileRow<T extends {
             mpAccessToken,
             usdcWalletAddress: creator.usdcWalletAddress,
             usdcNetwork: creator.usdcNetwork,
+            acceptsTransfer: creator.acceptsTransfer,
+            bankTransferData: creator.bankTransferData,
+            acceptsPaymentLink: creator.acceptsPaymentLink,
+            paymentLinkUrl: creator.paymentLinkUrl,
         }),
     };
 }
@@ -355,6 +363,8 @@ export async function listFansFeedPosts(input: {
     kindFilter: 'all' | 'human' | 'ai';
     laneFilter?: 'all' | 'sfw' | 'adult_verified';
     creatorProfileId?: string;
+    /** Incluye publicaciones en revisión o rechazadas. Solo para el propio creador (Studio). */
+    includeUnpublished?: boolean;
     onlyVideos?: boolean;
     query?: string;
     tag?: string;
@@ -370,8 +380,10 @@ export async function listFansFeedPosts(input: {
         .select()
         .from(fansPosts)
         .where(and(
-            input.creatorProfileId
-                ? eq(fansPosts.creatorProfileId, input.creatorProfileId)
+            input.creatorProfileId ? eq(fansPosts.creatorProfileId, input.creatorProfileId) : undefined,
+            // El público solo ve lo publicado; lo que está en revisión o rechazado solo lo ve su creador.
+            input.creatorProfileId && input.includeUnpublished
+                ? undefined
                 : eq(fansPosts.moderationStatus, 'published'),
             input.tab === 'stories'
                 ? eq(fansPosts.postType, 'story')
@@ -587,6 +599,10 @@ export async function listFansFeedPosts(input: {
         const activeSub = activeSubsByCreator.get(creator.id);
         const requiredTier = post.minTierId ? tierMap.get(post.minTierId) : null;
         const subTier = activeSub?.tierId ? tierMap.get(activeSub.tierId) : null;
+        // Precio de entrada para mostrar sobre el contenido bloqueado: el plan exigido o el más barato activo.
+        const entryTier = requiredTier ?? creatorTiers
+            .filter((t) => t.creatorProfileId === post.creatorProfileId && t.isActive)
+            .sort((x, y) => x.priceAmount - y.priceAmount)[0] ?? null;
         const subCoversPost = Boolean(
             activeSub && (!requiredTier || (subTier && subTier.priceAmount >= requiredTier.priceAmount)),
         );
@@ -664,6 +680,8 @@ export async function listFansFeedPosts(input: {
             visibility: post.visibility,
             minTierId: post.minTierId,
             minTierName: requiredTier?.name ?? null,
+            entryTierPriceAmount: entryTier?.priceAmount ?? null,
+            entryTierCurrency: entryTier?.currency ?? null,
             ppvPriceAmount: post.ppvPriceAmount,
             freePreviewCount,
             currency: post.currency,
@@ -716,7 +734,12 @@ export async function listFansFeedPosts(input: {
                     mpAccessToken: creator.mpAccessToken,
                     usdcWalletAddress: creator.usdcWalletAddress,
                     usdcNetwork: creator.usdcNetwork,
+                    acceptsTransfer: creator.acceptsTransfer,
+                    bankTransferData: creator.bankTransferData,
+                    acceptsPaymentLink: creator.acceptsPaymentLink,
+                    paymentLinkUrl: creator.paymentLinkUrl,
                 }),
+                prepaidPlansEnabled: creator.prepaidPlansEnabled,
             },
             collaborators: collabsForPost.map((c) => {
                 const cp = collabProfileMap.get(c.collaboratorProfileId);
@@ -1042,17 +1065,24 @@ export async function fulfillFansCheckoutOrder(
                 const baseDate = existingSub && existingSub.expiresAt > now ? existingSub.expiresAt : now;
                 const newExpiresAt = new Date(baseDate.getTime() + (billingDays + trialDays) * 86_400_000);
 
+                // Precio mensual de referencia (en prepagos, `amount` es el total de varios meses).
+                const monthlyPrice = typeof meta.monthlyPrice === 'number' && meta.monthlyPrice > 0
+                    ? Math.round(meta.monthlyPrice)
+                    : amount;
+
+                // autoRenew = el fan recibe recordatorios de renovación (los cobros no son automáticos).
                 if (existingSub) {
                     await tx
                         .update(fansSubscriptions)
                         .set({
                             tierId,
                             status: 'active',
-                            priceAmount: amount,
+                            priceAmount: monthlyPrice,
                             currency,
                             paymentLane: claimed.provider,
-                            autoRenew: false,
+                            autoRenew: existingSub.autoRenew,
                             expiresAt: newExpiresAt,
+                            lastReminderSentAt: null,
                             updatedAt: now,
                         })
                         .where(eq(fansSubscriptions.id, existingSub.id));
@@ -1062,10 +1092,10 @@ export async function fulfillFansCheckoutOrder(
                         creatorProfileId: creator.id,
                         tierId,
                         status: 'active',
-                        priceAmount: amount,
+                        priceAmount: monthlyPrice,
                         currency,
                         paymentLane: claimed.provider,
-                        autoRenew: false,
+                        autoRenew: true,
                         expiresAt: newExpiresAt,
                     });
                 }
@@ -1717,11 +1747,21 @@ export async function getCreatorCrmFans(db: DrizzleDb, profileId: string) {
 
 export async function getCreatorAnalyticsSummary(db: DrizzleDb, profileId: string) {
     const now = new Date();
-    const [entries, subs, posts] = await Promise.all([
+    const [entries, subs, posts, [pendingProofRow]] = await Promise.all([
         db.select().from(fansLedgerEntries).where(eq(fansLedgerEntries.creatorProfileId, profileId)),
         db.select().from(fansSubscriptions).where(eq(fansSubscriptions.creatorProfileId, profileId)),
         db.select().from(fansPosts).where(eq(fansPosts.creatorProfileId, profileId)),
+        // Pagos manuales de fans con comprobante enviado que esperan la confirmación del creador.
+        db.select({ count: sql<number>`count(*)::int` }).from(fansCheckoutOrders).where(and(
+            eq(fansCheckoutOrders.creatorProfileId, profileId),
+            eq(fansCheckoutOrders.status, 'pending'),
+            inArray(fansCheckoutOrders.provider, ['bank_transfer', 'payment_link']),
+            sql`${fansCheckoutOrders.proofSubmittedAt} IS NOT NULL`,
+            sql`coalesce((${fansCheckoutOrders.metadataJson}->>'isPlatformOrder')::boolean, false) = false`,
+        )),
     ]);
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+    let monthNet = 0;
 
     const byType = { subscription: 0, ppv: 0, tip: 0, custom_request: 0 };
     const dailyMap = new Map<string, { dateIso: string; dayLabel: string; gross: number; net: number }>();
@@ -1745,6 +1785,7 @@ export async function getCreatorAnalyticsSummary(db: DrizzleDb, profileId: strin
         else if (e.entryType === 'ppv_post' || e.entryType === 'ppv_dm' || e.entryType === 'collection') byType.ppv += e.netAmount;
         else if (e.entryType === 'tip' || e.entryType === 'tip_menu') byType.tip += e.netAmount;
         else if (e.entryType === 'custom_request') byType.custom_request += e.netAmount;
+        if (e.createdAt >= monthStart) monthNet += e.netAmount;
 
         const key = e.createdAt.toISOString().slice(0, 10);
         const bucket = dailyMap.get(key);
@@ -1782,6 +1823,9 @@ export async function getCreatorAnalyticsSummary(db: DrizzleDb, profileId: strin
         dailySeries: Array.from(dailyMap.values()),
         dailySeries30d: Array.from(dailyMap30d.values()),
         activeSubscribers: activeSubs.length,
+        monthNet,
+        newSubscribersThisMonth: subs.filter((s) => s.startedAt >= monthStart).length,
+        pendingManualPayments: Number(pendingProofRow?.count ?? 0),
         renewalRatePct,
         topPosts,
     };

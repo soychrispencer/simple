@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Suspense, useCallback, useEffect, useState } from 'react';
+import { Fragment, Suspense, useCallback, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
     IconAdjustmentsHorizontal,
@@ -14,6 +14,7 @@ import {
     IconLivePhoto,
     IconMovie,
     IconPhoto,
+    IconPlus,
     IconRobot,
     IconSearch,
     IconSend,
@@ -68,6 +69,7 @@ function SimpleFansFeedContent() {
     const [onlyVideoPosts, setOnlyVideoPosts] = useState(false);
     const [exploreCategory, setExploreCategory] = useState<'all' | 'fitness' | 'ai_virtual' | 'photography' | 'glamour'>('all');
     const [filtersOpen, setFiltersOpen] = useState(false);
+    const [searchOpen, setSearchOpen] = useState(false);
     const [kindFilter, setKindFilter] = useState<'all' | 'human' | 'ai'>('all');
     const [laneFilter, setLaneFilter] = useState<'all' | 'sfw' | 'adult_verified'>('all');
     const [searchInput, setSearchInput] = useState('');
@@ -83,6 +85,29 @@ function SimpleFansFeedContent() {
     const [stories, setStories] = useState<FansFeedPost[]>([]);
     const [liveRooms, setLiveRooms] = useState<FansLiveRoom[]>([]);
     const [recommendedCreators, setRecommendedCreators] = useState<Array<FansCreatorSummary & { minPriceAmount?: number | null }>>([]);
+    // Suscripciones del fan para la barra lateral de escritorio (solo se piden en pantallas anchas).
+    const [mySubs, setMySubs] = useState<Array<{
+        id: string;
+        status: string;
+        expiresAt: string;
+        autoRenew?: boolean;
+        creator?: { handle?: string; displayName?: string; avatarUrl?: string | null };
+    }>>([]);
+    useEffect(() => {
+        if (!user || typeof window === 'undefined' || !window.matchMedia('(min-width: 1280px)').matches) return;
+        let active = true;
+        void fansFetch<{ subscriptions?: typeof mySubs }>('/api/fans/library').then((res) => {
+            if (!active || !res.ok) return;
+            const now = Date.now();
+            setMySubs((res.subscriptions ?? [])
+                .filter((sub) => sub.status === 'active' && new Date(sub.expiresAt).getTime() > now)
+                .sort((a, b) => new Date(a.expiresAt).getTime() - new Date(b.expiresAt).getTime())
+                .slice(0, 4));
+        });
+        return () => {
+            active = false;
+        };
+    }, [user?.id]);
     const [seenStoryIds, setSeenStoryIds] = useState<string[]>([]);
     const [storyMuted, setStoryMuted] = useState(true);
     const [activeStory, setActiveStory] = useState<FansFeedPost | null>(null);
@@ -207,7 +232,7 @@ function SimpleFansFeedContent() {
             setLiveRooms(liveRes.rooms ?? []);
         }
         if (exploreRes.ok && Array.isArray(exploreRes.creators)) {
-            setRecommendedCreators(exploreRes.creators.slice(0, 4));
+            setRecommendedCreators(exploreRes.creators.slice(0, 10));
         }
         setLoading(false);
     }, [user?.id, tab, kindFilter, laneFilter, exploreCategory, viewMode, onlyVideoPosts, debouncedQuery, activeTag]);
@@ -387,13 +412,76 @@ function SimpleFansFeedContent() {
                     </div>
                 ) : null}
 
-                {/* Visible Feed Tabs (Para ti / Siguiendo) + Search & Expandable Filters */}
+                {/* 24h Interactive Stories Rail */}
+                {stories.length > 0 || (user && creatorQuick) ? (
+                    <section aria-label="Historias 24 horas" className="flex gap-3 overflow-x-auto no-scrollbar pb-1">
+                        {user && creatorQuick ? (
+                            <button
+                                type="button"
+                                onClick={() => openPublishModal({ profileId: creatorQuick.id })}
+                                className="flex flex-col items-center gap-1 shrink-0 group"
+                            >
+                                <div className="relative h-16 w-16 rounded-full p-[2.5px] transition group-active:scale-95" style={{ background: 'var(--border)' }}>
+                                    <CreatorAvatar src={creatorQuick.avatarUrl} name={creatorQuick.displayName} size="lg" className="h-full! w-full!" />
+                                    <span
+                                        className="absolute -bottom-0.5 -right-0.5 h-5 w-5 rounded-full border-2 flex items-center justify-center"
+                                        style={{ background: 'var(--accent)', color: 'var(--accent-contrast)', borderColor: 'var(--surface)' }}
+                                    >
+                                        <IconPlus size={12} strokeWidth={3} />
+                                    </span>
+                                </div>
+                                <span className="text-[11px] font-medium pt-0.5">Tu historia</span>
+                            </button>
+                        ) : null}
+                        {stories.map((st) => {
+                            const isLiveNow = liveRooms.some((r) => r.hostHandle === st.creator.handle || r.coHostHandle === st.creator.handle);
+                            const isSeen = seenStoryIds.includes(st.id);
+                            return (
+                                <button
+                                    key={st.id}
+                                    type="button"
+                                    onClick={() => setActiveStory(st)}
+                                    className="flex flex-col items-center gap-1 shrink-0 group relative"
+                                >
+                                    <div
+                                        className="h-16 w-16 rounded-full p-[2.5px] transition group-active:scale-95 relative"
+                                        style={{
+                                            background: isLiveNow
+                                                ? 'linear-gradient(135deg, #F43F5E, #FB7185)'
+                                                : isSeen
+                                                    ? 'rgba(148,163,184,0.45)'
+                                                    : st.creator.isAiProfile
+                                                        ? 'linear-gradient(135deg, #7C3AED, #38BDF8)'
+                                                        : 'linear-gradient(135deg, #0284C7, #10B981)',
+                                        }}
+                                    >
+                                        <div className="h-full w-full rounded-full overflow-hidden border-2 border-white dark:border-slate-900 bg-slate-900">
+                                            {st.creator.avatarUrl ? (
+                                                <img src={st.creator.avatarUrl} alt={st.creator.displayName} className="h-full w-full object-cover" />
+                                            ) : null}
+                                        </div>
+                                        {isLiveNow ? (
+                                            <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-rose-600 px-2 py-[1px] text-[8px] font-extrabold text-white border border-white dark:border-slate-900">
+                                                EN VIVO
+                                            </span>
+                                        ) : null}
+                                    </div>
+                                    <span className="text-[11px] font-medium max-w-[68px] truncate pt-0.5">
+                                        @{st.creator.handle}
+                                    </span>
+                                </button>
+                            );
+                        })}
+                    </section>
+                ) : null}
+
+                {/* Feed Tabs + acciones en una sola fila; búsqueda y filtros se despliegan a pedido */}
                 <section
-                    className="rounded-2xl border p-2 space-y-2"
+                    className="rounded-2xl border px-2 py-1.5 space-y-2"
                     style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
                 >
                     <div className="flex items-center justify-between gap-2">
-                        <div className="grid grid-cols-2 gap-1 rounded-xl p-1 flex-1" style={{ background: 'var(--bg)' }}>
+                        <div className="flex items-center gap-4 pl-1.5" role="tablist">
                             {([
                                 { id: 'for_you', label: 'Para ti' },
                                 { id: 'following', label: 'Siguiendo' },
@@ -401,6 +489,8 @@ function SimpleFansFeedContent() {
                                 <button
                                     key={item.id}
                                     type="button"
+                                    role="tab"
+                                    aria-selected={tab === item.id}
                                     onClick={() => {
                                         if (item.id === 'following' && !user) {
                                             openAuth('login');
@@ -408,91 +498,84 @@ function SimpleFansFeedContent() {
                                         }
                                         setTab(item.id);
                                     }}
-                                    className="h-8 rounded-lg text-xs font-bold transition"
-                                    style={{
-                                        background: tab === item.id ? 'var(--surface)' : 'transparent',
-                                        color: tab === item.id ? 'var(--accent)' : 'var(--fg-muted)',
-                                        boxShadow: tab === item.id ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
-                                    }}
+                                    className="relative h-9 text-sm font-bold transition"
+                                    style={{ color: tab === item.id ? 'var(--fg)' : 'var(--fg-muted)' }}
                                 >
                                     {item.label}
+                                    <span
+                                        className="absolute inset-x-0 -bottom-0.5 h-0.5 rounded-full transition-opacity"
+                                        style={{ background: 'var(--accent)', opacity: tab === item.id ? 1 : 0 }}
+                                    />
                                 </button>
                             ))}
                         </div>
-                        <div className="flex rounded-xl p-0.5 border border-(--border) bg-(--bg) shrink-0">
+                        <div className="flex items-center gap-1 shrink-0">
                             <button
                                 type="button"
-                                onClick={() => setViewMode('cards')}
-                                className="h-8 px-2.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1"
-                                style={{
-                                    background: viewMode === 'cards' ? 'var(--surface)' : 'transparent',
-                                    color: viewMode === 'cards' ? 'var(--accent)' : 'var(--fg-muted)',
-                                }}
-                                title="Vista Feed Social"
+                                onClick={() => setSearchOpen((v) => !v)}
+                                className="h-9 w-9 rounded-full inline-flex items-center justify-center transition hover:bg-(--bg-subtle)"
+                                style={{ color: searchOpen || searchInput ? 'var(--accent)' : 'var(--fg-muted)' }}
+                                aria-label="Buscar"
+                                aria-expanded={searchOpen}
                             >
-                                <IconLayoutList size={14} /> <span className="hidden sm:inline">Feed</span>
+                                <IconSearch size={18} />
                             </button>
+                            {(() => {
+                                const activeFilterCount = (kindFilter !== 'all' ? 1 : 0)
+                                    + (laneFilter !== 'all' ? 1 : 0)
+                                    + (exploreCategory !== 'all' ? 1 : 0)
+                                    + (activeTag ? 1 : 0)
+                                    + (onlyVideoPosts ? 1 : 0);
+                                return (
+                                    <button
+                                        type="button"
+                                        onClick={() => setFiltersOpen((v) => !v)}
+                                        className="relative h-9 w-9 rounded-full inline-flex items-center justify-center transition hover:bg-(--bg-subtle)"
+                                        style={{ color: filtersOpen || activeFilterCount > 0 ? 'var(--accent)' : 'var(--fg-muted)' }}
+                                        aria-label="Filtros"
+                                        aria-expanded={filtersOpen}
+                                    >
+                                        <IconAdjustmentsHorizontal size={18} />
+                                        {activeFilterCount > 0 ? (
+                                            <span
+                                                className="absolute top-1 right-1 h-3.5 min-w-[14px] px-0.5 rounded-full text-[9px] font-bold inline-flex items-center justify-center"
+                                                style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                                            >
+                                                {activeFilterCount}
+                                            </span>
+                                        ) : null}
+                                    </button>
+                                );
+                            })()}
                             <button
                                 type="button"
-                                onClick={() => setViewMode('videos')}
-                                className="h-8 px-2.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1"
-                                style={{
-                                    background: viewMode === 'videos' ? 'var(--surface)' : 'transparent',
-                                    color: viewMode === 'videos' ? 'var(--accent)' : 'var(--fg-muted)',
-                                }}
-                                title="Vista Videos Vertical"
+                                onClick={() => setViewMode(viewMode === 'cards' ? 'videos' : 'cards')}
+                                className="h-9 w-9 rounded-full inline-flex items-center justify-center transition hover:bg-(--bg-subtle)"
+                                style={{ color: viewMode === 'videos' ? 'var(--accent)' : 'var(--fg-muted)' }}
+                                aria-label={viewMode === 'videos' ? 'Ver como feed' : 'Ver videos en pantalla completa'}
+                                title={viewMode === 'videos' ? 'Vista feed' : 'Vista videos'}
                             >
-                                <IconMovie size={14} /> <span className="hidden sm:inline">Videos</span>
+                                {viewMode === 'videos' ? <IconLayoutList size={18} /> : <IconMovie size={18} />}
                             </button>
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-1.5">
-                        <div className="relative flex-1 min-w-0">
+                    {searchOpen || searchInput ? (
+                        <div className="relative fans-fade-in pb-1">
                             <IconSearch size={15} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--fg-muted)' }} />
                             <input
                                 type="search"
+                                autoFocus={searchOpen && !searchInput}
                                 value={searchInput}
                                 onChange={(e) => setSearchInput(e.target.value)}
                                 placeholder="Buscar @creador, tema o #etiqueta..."
                                 className="w-full h-9 rounded-xl border border-(--border) bg-(--bg) pl-8 pr-3 text-xs outline-none"
                             />
                         </div>
-                        {(() => {
-                            const activeFilterCount = (kindFilter !== 'all' ? 1 : 0)
-                                + (laneFilter !== 'all' ? 1 : 0)
-                                + (exploreCategory !== 'all' ? 1 : 0)
-                                + (activeTag ? 1 : 0)
-                                + (onlyVideoPosts ? 1 : 0);
-                            return (
-                                <button
-                                    type="button"
-                                    onClick={() => setFiltersOpen((v) => !v)}
-                                    className="h-9 px-2.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 transition"
-                                    style={{
-                                        borderColor: filtersOpen || activeFilterCount > 0 ? 'var(--accent)' : 'var(--border)',
-                                        background: filtersOpen || activeFilterCount > 0 ? 'var(--accent-subtle)' : 'var(--bg)',
-                                        color: filtersOpen || activeFilterCount > 0 ? 'var(--accent)' : 'var(--fg-muted)',
-                                    }}
-                                    aria-expanded={filtersOpen}
-                                >
-                                    <IconAdjustmentsHorizontal size={15} />
-                                    <span className="hidden sm:inline">Filtros</span>
-                                    {activeFilterCount > 0 ? (
-                                        <span
-                                            className="h-4 min-w-[16px] px-1 rounded-full text-[10px] font-bold inline-flex items-center justify-center"
-                                            style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
-                                        >
-                                            {activeFilterCount}
-                                        </span>
-                                    ) : null}
-                                </button>
-                            );
-                        })()}
-                    </div>
+                    ) : null}
 
                     {filtersOpen ? (
-                        <div className="pt-2 border-t border-(--border) space-y-2.5">
+                        <div className="pt-2 pb-1 border-t border-(--border) space-y-2.5 fans-fade-in">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                                 <div className="flex items-center gap-1.5 flex-wrap">
                                     {([
@@ -615,7 +698,7 @@ function SimpleFansFeedContent() {
                     <button
                         type="button"
                         onClick={() => openPublishModal({ profileId: creatorQuick.id })}
-                        className="w-full rounded-2xl border px-3.5 py-2.5 flex items-center justify-between gap-3 text-left transition hover:opacity-95 cursor-pointer"
+                        className="hidden md:flex w-full rounded-2xl border px-3.5 py-2.5 items-center justify-between gap-3 text-left transition hover:opacity-95 cursor-pointer"
                         style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
                     >
                         <div className="flex items-center gap-2.5 min-w-0">
@@ -637,51 +720,6 @@ function SimpleFansFeedContent() {
                     </button>
                 ) : null}
 
-                {/* 24h Interactive Stories Rail */}
-                {stories.length > 0 ? (
-                    <section aria-label="Historias 24 horas" className="flex gap-3 overflow-x-auto no-scrollbar pb-1">
-                        {stories.map((st) => {
-                            const isLiveNow = liveRooms.some((r) => r.hostHandle === st.creator.handle || r.coHostHandle === st.creator.handle);
-                            const isSeen = seenStoryIds.includes(st.id);
-                            return (
-                                <button
-                                    key={st.id}
-                                    type="button"
-                                    onClick={() => setActiveStory(st)}
-                                    className="flex flex-col items-center gap-1 shrink-0 group relative"
-                                >
-                                    <div
-                                        className="h-16 w-16 rounded-full p-[2.5px] transition group-active:scale-95 relative"
-                                        style={{
-                                            background: isLiveNow
-                                                ? 'linear-gradient(135deg, #F43F5E, #FB7185)'
-                                                : isSeen
-                                                    ? 'rgba(148,163,184,0.45)'
-                                                    : st.creator.isAiProfile
-                                                        ? 'linear-gradient(135deg, #7C3AED, #38BDF8)'
-                                                        : 'linear-gradient(135deg, #0284C7, #10B981)',
-                                        }}
-                                    >
-                                        <div className="h-full w-full rounded-full overflow-hidden border-2 border-white dark:border-slate-900 bg-slate-900">
-                                            {st.creator.avatarUrl ? (
-                                                <img src={st.creator.avatarUrl} alt={st.creator.displayName} className="h-full w-full object-cover" />
-                                            ) : null}
-                                        </div>
-                                        {isLiveNow ? (
-                                            <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-rose-600 px-2 py-[1px] text-[8px] font-extrabold text-white border border-white dark:border-slate-900">
-                                                EN VIVO
-                                            </span>
-                                        ) : null}
-                                    </div>
-                                    <span className="text-[11px] font-medium max-w-[68px] truncate pt-0.5">
-                                        @{st.creator.handle}
-                                    </span>
-                                </button>
-                            );
-                        })}
-                    </section>
-                ) : null}
-
                 {/* Feed Cards OR Fullscreen Videos Vertical Viewer */}
                 {loading ? (
                     <FeedSkeleton count={2} />
@@ -696,6 +734,18 @@ function SimpleFansFeedContent() {
                         }}
                     />
                 ) : posts.length === 0 ? (
+                    tab === 'following' && !activeTag && !debouncedQuery ? (
+                        <div className="space-y-4">
+                            <div className="rounded-3xl border p-6 text-center space-y-1.5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                                <IconUsers size={24} className="mx-auto" style={{ color: 'var(--accent)' }} />
+                                <div className="font-bold text-base">Tu feed personal está vacío</div>
+                                <p className="text-xs max-w-sm mx-auto" style={{ color: 'var(--fg-muted)' }}>
+                                    Sigue a algunos creadores y aquí verás solo lo que publican ellos.
+                                </p>
+                            </div>
+                            <SuggestedCreatorsRail creators={recommendedCreators} currency={currency} onFollow={(id) => void handleFollowRecommended(id)} />
+                        </div>
+                    ) : (
                     <div
                         className="rounded-3xl border p-8 text-center space-y-3"
                         style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
@@ -709,17 +759,28 @@ function SimpleFansFeedContent() {
                                     : 'Prueba cambiar entre Todos, Reales o Perfiles IA.'}
                         </p>
                     </div>
+                    )
                 ) : (
                     <div className="space-y-5">
-                        {posts.map((post) => (
-                            <FeedPostCard
-                                key={post.id}
-                                post={post}
-                                displayCurrency={currency}
-                                onOpenCheckout={setCheckoutTarget}
-                                onMutated={() => void loadFeed()}
-                                onTagClick={(t) => setActiveTag(t)}
-                            />
+                        {posts.map((post, idx) => (
+                            <Fragment key={post.id}>
+                                <FeedPostCard
+                                    post={post}
+                                    displayCurrency={currency}
+                                    onOpenCheckout={setCheckoutTarget}
+                                    onMutated={() => void loadFeed()}
+                                    onTagClick={(t) => setActiveTag(t)}
+                                />
+                                {/* Descubrimiento en móvil/tablet (en escritorio ya está en la barra lateral). */}
+                                {idx === Math.min(2, posts.length - 1) && tab === 'for_you' ? (
+                                    <SuggestedCreatorsRail
+                                        className="xl:hidden"
+                                        creators={recommendedCreators}
+                                        currency={currency}
+                                        onFollow={(id) => void handleFollowRecommended(id)}
+                                    />
+                                ) : null}
+                            </Fragment>
                         ))}
                         {hasMore ? (
                             <div className="flex justify-center pt-1">
@@ -783,6 +844,41 @@ function SimpleFansFeedContent() {
                                 )}
                             </div>
 
+                            {mySubs.length > 0 ? (
+                                <div className="rounded-3xl border p-4 space-y-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                                    <div className="flex items-center justify-between gap-2">
+                                        <h2 className="text-xs font-bold uppercase tracking-wider">Tus suscripciones</h2>
+                                        <Link href="/actividad?section=subs" className="text-[11px] font-bold hover:underline" style={{ color: 'var(--accent)' }}>
+                                            Ver todas →
+                                        </Link>
+                                    </div>
+                                    <div className="space-y-2.5">
+                                        {mySubs.map((sub) => {
+                                            const daysLeft = Math.max(0, Math.ceil((new Date(sub.expiresAt).getTime() - Date.now()) / 86_400_000));
+                                            const soon = daysLeft <= 7 && !sub.autoRenew;
+                                            return (
+                                                <Link key={sub.id} href={`/creador/${sub.creator?.handle ?? ''}`} className="flex items-center gap-2 group">
+                                                    <CreatorAvatar src={sub.creator?.avatarUrl} name={sub.creator?.displayName} size="sm" className="h-9 w-9" />
+                                                    <div className="min-w-0 flex-1">
+                                                        <div className="text-xs font-bold truncate group-hover:underline">{sub.creator?.displayName ?? `@${sub.creator?.handle}`}</div>
+                                                        <div className={`text-[11px] truncate ${soon ? 'font-bold text-amber-500' : ''}`} style={soon ? undefined : { color: 'var(--fg-muted)' }}>
+                                                            {sub.autoRenew
+                                                                ? `Se renueva en ${daysLeft} día${daysLeft === 1 ? '' : 's'}`
+                                                                : `Vence en ${daysLeft} día${daysLeft === 1 ? '' : 's'}`}
+                                                        </div>
+                                                    </div>
+                                                    {soon ? (
+                                                        <span className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold" style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}>
+                                                            Renovar
+                                                        </span>
+                                                    ) : null}
+                                                </Link>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            ) : null}
+
                             {recommendedCreators.length > 0 ? (
                                 <div className="rounded-3xl border p-4 space-y-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                                     <div className="flex items-center justify-between gap-2">
@@ -792,7 +888,7 @@ function SimpleFansFeedContent() {
                                         </Link>
                                     </div>
                                     <div className="space-y-2.5">
-                                        {recommendedCreators.map((cr) => (
+                                        {recommendedCreators.slice(0, 5).map((cr) => (
                                             <div key={cr.id} className="flex items-center justify-between gap-2">
                                                 <Link href={`/creador/${cr.handle}`} className="flex items-center gap-2 min-w-0 flex-1 group">
                                                     <CreatorAvatar
@@ -1125,6 +1221,79 @@ function SimpleFansFeedContent() {
         <FansShell currency={currency} onCurrencyChange={setCurrency}>
             {feedBody}
         </FansShell>
+    );
+}
+
+type SuggestedCreator = FansCreatorSummary & { minPriceAmount?: number | null };
+
+/** Carrusel horizontal de creadores para descubrir (portada, avatar, precio y seguir). */
+function SuggestedCreatorsRail({
+    creators,
+    currency,
+    onFollow,
+    title = 'Creadores para ti',
+    className = '',
+}: {
+    creators: SuggestedCreator[];
+    currency: FansCurrencyCode;
+    onFollow: (creatorId: string) => void;
+    title?: string;
+    className?: string;
+}) {
+    // Si ya sigues a todos los sugeridos, el carrusel no aporta nada.
+    if (creators.length === 0 || creators.every((c) => c.followingByMe)) return null;
+    return (
+        <section className={`space-y-2.5 ${className}`} aria-label={title}>
+            <div className="flex items-center justify-between px-1">
+                <h2 className="text-sm font-extrabold tracking-tight">{title}</h2>
+                <Link href="/explorar" className="text-xs font-bold hover:underline" style={{ color: 'var(--accent)' }}>
+                    Ver todos
+                </Link>
+            </div>
+            <div className="flex gap-3 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-1">
+                {creators.map((cr) => (
+                    <div
+                        key={cr.id}
+                        className="snap-start shrink-0 w-40 rounded-2xl border overflow-hidden"
+                        style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                    >
+                        <Link href={`/creador/${cr.handle}`} className="block">
+                            <div
+                                className="h-16 bg-cover bg-center"
+                                style={{
+                                    backgroundImage: cr.coverUrl
+                                        ? `url("${cr.coverUrl}")`
+                                        : 'linear-gradient(135deg, var(--accent), #0F172A)',
+                                }}
+                            />
+                            <div className="-mt-6 flex flex-col items-center px-2 text-center">
+                                <div className="rounded-full border-[3px]" style={{ borderColor: 'var(--surface)' }}>
+                                    <CreatorAvatar src={cr.avatarUrl} name={cr.displayName} size="md" isAi={cr.isAiProfile} />
+                                </div>
+                                <div className="mt-1 w-full text-xs font-bold truncate">{cr.displayName}</div>
+                                <div className="w-full text-[11px] truncate" style={{ color: 'var(--fg-muted)' }}>
+                                    {typeof cr.minPriceAmount === 'number'
+                                        ? `desde ${formatApproximateCurrency(cr.minPriceAmount, cr.currency, currency)}`
+                                        : `@${cr.handle}`}
+                                </div>
+                            </div>
+                        </Link>
+                        <div className="p-2 pt-2">
+                            <button
+                                type="button"
+                                onClick={() => onFollow(cr.id)}
+                                className="w-full h-8 rounded-full text-[11px] font-bold transition active:scale-95"
+                                style={cr.followingByMe
+                                    ? { background: 'transparent', color: 'var(--fg-muted)', border: '1px solid var(--border)' }
+                                    : { background: 'var(--fans-ink)', color: 'var(--fans-ink-contrast)' }}
+                            >
+                                {cr.followingByMe ? 'Siguiendo' : 'Seguir'}
+                            </button>
+                        </div>
+                    </div>
+                ))}
+            </div>
+        </section>
     );
 }
 

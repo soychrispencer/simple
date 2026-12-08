@@ -9,6 +9,7 @@ import {
     IconBookmark,
     IconCompass,
     IconHome,
+    IconUserHeart,
     IconLayoutDashboard,
     IconLivePhoto,
     IconMessageCircle,
@@ -18,6 +19,7 @@ import {
     IconSun,
     IconUser,
     IconX,
+    IconBuildingStore,
 } from '@tabler/icons-react';
 import { useAuth } from '@simple/auth';
 import { BrandLogo } from '@simple/ui/brand';
@@ -243,6 +245,12 @@ export function FansShell({
     const activeCreator = creatorOverview?.activeProfile ?? null;
     const creatorRole = (activeCreator?.studioRole ?? creatorOverview?.studioRole ?? 'owner') as string;
     const canQuickPublish = Boolean(activeCreator && ['owner', 'manager', 'editor'].includes(creatorRole));
+    // Agencia: gestiona más de un perfil (o tiene plan Estudio) como titular o manager.
+    const isAgencyUser = Boolean(
+        activeCreator
+        && (creatorOverview?.profiles ?? []).some((p: any) => p.studioRole === 'owner' || p.studioRole === 'manager')
+        && ((creatorOverview?.profiles?.length ?? 0) > 1 || creatorOverview?.studioCoverage?.active || activeCreator.saasPlan === 'studio'),
+    );
 
     const isNavActive = (href: string) => {
         if (href === '/') return pathname === '/';
@@ -320,7 +328,9 @@ export function FansShell({
                             </HeaderSelect>
                         ) : null}
 
+                        {/* Con sesión iniciada, en móvil la moneda y el tema viven en el menú de la cuenta. */}
                         <HeaderSelect
+                            wrapperClassName={user ? 'hidden sm:inline-flex' : 'inline-flex'}
                             aria-label="Moneda de visualización"
                             title="Divisa de referencia visual (todos los precios base son en USD)"
                             value={currency}
@@ -333,12 +343,14 @@ export function FansShell({
                             ))}
                         </HeaderSelect>
 
-                        <ThemeToggleButton
-                            variant="plain"
-                            SunIcon={IconSun}
-                            MoonIcon={IconMoon}
-                            className="h-8 w-8 rounded-full border border-(--border) bg-(--surface) transition hover:opacity-80"
-                        />
+                        <span className={user ? 'hidden sm:inline-flex' : 'inline-flex'}>
+                            <ThemeToggleButton
+                                variant="plain"
+                                SunIcon={IconSun}
+                                MoonIcon={IconMoon}
+                                className="h-8 w-8 rounded-full border border-(--border) bg-(--surface) transition hover:opacity-80"
+                            />
+                        </span>
 
                         {user ? (
                             <div className="relative">
@@ -412,7 +424,8 @@ export function FansShell({
                                         setNotifOpen(false);
                                         setMenuOpen((o) => !o);
                                     }}
-                                    className="inline-flex h-8 items-center gap-1.5 rounded-full border border-(--border) bg-(--surface) px-2.5 text-xs font-semibold"
+                                    aria-label="Menú de la cuenta"
+                                    className="inline-flex h-8 items-center gap-1.5 rounded-full border border-(--border) bg-(--surface) px-1.5 sm:px-2.5 text-xs font-semibold"
                                 >
                                     {headerAvatarUrl ? (
                                         <img
@@ -423,7 +436,7 @@ export function FansShell({
                                     ) : (
                                         <IconUser size={14} style={{ color: 'var(--accent)' }} />
                                     )}
-                                    <span className="max-w-[92px] truncate">{user.name.split(' ')[0]}</span>
+                                    <span className="hidden sm:inline max-w-[92px] truncate">{user.name.split(' ')[0]}</span>
                                 </button>
                                 {menuOpen ? (
                                     <div
@@ -449,6 +462,11 @@ export function FansShell({
                                             </>
                                         ) : null}
                                         <div className="my-1 border-t border-(--border)" />
+                                        {isAgencyUser ? (
+                                            <Link href="/agencia" onClick={() => setMenuOpen(false)} className="block rounded-lg px-2.5 py-1.5 text-xs font-medium hover:bg-black/5 dark:hover:bg-white/5">
+                                                Mi agencia
+                                            </Link>
+                                        ) : null}
                                         <Link href="/studio" onClick={() => setMenuOpen(false)} className="block rounded-lg px-2.5 py-1.5 text-xs font-medium hover:bg-black/5 dark:hover:bg-white/5">
                                             {activeCreator ? 'Estudio de creador' : 'Conviértete en creador'}
                                         </Link>
@@ -458,6 +476,36 @@ export function FansShell({
                                         <Link href="/mensajes" onClick={() => setMenuOpen(false)} className="block rounded-lg px-2.5 py-1.5 text-xs font-medium hover:bg-black/5 dark:hover:bg-white/5">
                                             Mensajes privados
                                         </Link>
+                                        <div className="mt-1 pt-1.5 border-t border-(--border) px-2.5 pb-1 flex flex-wrap gap-x-2.5 gap-y-1 text-[10px]" style={{ color: 'var(--fg-muted)' }}>
+                                            <Link href="/terminos" onClick={() => setMenuOpen(false)} className="hover:underline">Términos</Link>
+                                            <Link href="/privacidad" onClick={() => setMenuOpen(false)} className="hover:underline">Privacidad</Link>
+                                            <Link href="/contenido" onClick={() => setMenuOpen(false)} className="hover:underline">Contenido</Link>
+                                            <Link href="/denuncias" onClick={() => setMenuOpen(false)} className="hover:underline">Denuncias</Link>
+                                        </div>
+                                        <div className="sm:hidden mt-1 pt-1 border-t border-(--border) px-2.5 py-1.5 flex items-center justify-between gap-2">
+                                            <span className="text-xs font-medium">Moneda</span>
+                                            <select
+                                                aria-label="Moneda de visualización"
+                                                value={currency}
+                                                onChange={(e) => onCurrencyChange(e.target.value as FansCurrencyCode)}
+                                                className="h-8 rounded-lg border border-(--border) bg-(--bg) px-2 text-[11px] font-semibold"
+                                            >
+                                                {Object.values(FANS_CURRENCY_RATES).map((c) => (
+                                                    <option key={c.code} value={c.code}>
+                                                        {c.label}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </div>
+                                        <div className="sm:hidden px-2.5 py-1 flex items-center justify-between gap-2">
+                                            <span className="text-xs font-medium">Tema</span>
+                                            <ThemeToggleButton
+                                                variant="plain"
+                                                SunIcon={IconSun}
+                                                MoonIcon={IconMoon}
+                                                className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-(--border) bg-(--bg) transition hover:opacity-80"
+                                            />
+                                        </div>
                                         {devAccounts.length > 0 ? (
                                             <div className="lg:hidden mt-1 pt-1 border-t border-(--border) px-2 py-1">
                                                 <select
@@ -517,7 +565,11 @@ export function FansShell({
             {/* Body with Desktop Sidebar Rail + Center Social Feed */}
             <div className="mx-auto flex w-full max-w-6xl flex-1 gap-6 px-0 sm:px-5 pb-20 md:pb-8">
                 <aside className="hidden md:flex w-60 shrink-0 flex-col gap-1.5 pt-5 sticky top-14 h-[calc(100vh-3.5rem)]">
-                    {DESKTOP_RAIL_ITEMS.map((item) => {
+                    {DESKTOP_RAIL_ITEMS.flatMap((item): NavItem[] => (
+                        item.href === '/studio' && isAgencyUser
+                            ? [{ href: '/agencia', label: 'Agencia', icon: IconBuildingStore }, item]
+                            : [item]
+                    )).map((item) => {
                         const isCreatorEntry = item.href === '/studio';
                         const showBecomeCreator = isCreatorEntry && (!user || (creatorOverview !== null && !activeCreator));
                         const Icon = showBecomeCreator ? IconSparkles : item.icon;
@@ -573,7 +625,12 @@ export function FansShell({
                     paddingBottom: 'env(safe-area-inset-bottom, 0px)',
                 }}
             >
-                {MOBILE_DOCK_ITEMS.filter((item) => !item.accent || canQuickPublish).map((item) => {
+                {MOBILE_DOCK_ITEMS.map((item): NavItem => (
+                    // Para fans el botón central de publicar no aplica: lo reemplazamos por sus suscripciones.
+                    item.accent && !canQuickPublish
+                        ? { href: '/actividad', label: 'Suscripciones', icon: IconUserHeart }
+                        : item
+                )).map((item) => {
                     const isCreatorEntry = item.href === '/studio';
                     const showBecomeCreator = isCreatorEntry && (!user || (creatorOverview !== null && !activeCreator));
                     const Icon = showBecomeCreator ? IconSparkles : item.icon;
@@ -596,7 +653,7 @@ export function FansShell({
                     return (
                         <Link
                             key={item.href}
-                            href={item.href}
+                            href={item.href === '/actividad' ? '/actividad?section=subs' : item.href}
                             className="relative flex flex-col items-center justify-center gap-0.5 px-2 py-1 text-[11px] font-medium"
                             style={{ color: active ? 'var(--accent)' : 'var(--fg-muted)' }}
                         >
