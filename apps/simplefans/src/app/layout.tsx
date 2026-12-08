@@ -30,7 +30,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
     return (
         <html lang="es" data-scroll-behavior="smooth" suppressHydrationWarning>
-            <body className={simpleFontClassName}>
+            <body className={`${simpleFontClassName} simplefans-root`}>
                 {/* SimpleFans parte en modo oscuro (estándar del rubro); el usuario puede cambiarlo. */}
                 <ThemeProvider defaultTheme="dark">
                     <ClientProviders>{children}</ClientProviders>

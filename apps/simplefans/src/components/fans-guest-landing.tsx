@@ -262,7 +262,7 @@ export function FansGuestLanding({
 
             <main className="flex-1">
                 {/* HERO: mensaje para creadores + mosaico de fotos reales */}
-                <section className="relative overflow-hidden bg-[#0B0B0F] text-white">
+                <section className="fans-on-dark relative overflow-hidden bg-[#0B0B0F] text-white">
                     <div
                         className="pointer-events-none absolute inset-0"
                         style={{
@@ -500,7 +500,7 @@ export function FansGuestLanding({
 
                 {/* Cuánto ganas: calculadora compacta */}
                 <section id="creadores" className="mx-auto max-w-6xl px-4 sm:px-6 pt-16 sm:pt-24 scroll-mt-16">
-                    <div className="relative overflow-hidden rounded-3xl bg-[#0B0B0F] text-white grid grid-cols-1 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] items-stretch">
+                    <div className="fans-on-dark relative overflow-hidden rounded-3xl bg-[#0B0B0F] text-white grid grid-cols-1 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] items-stretch">
                         <div className="relative p-6 sm:p-10 space-y-5 flex flex-col justify-center">
                             <div
                                 className="pointer-events-none absolute -top-24 -left-24 h-72 w-72 rounded-full opacity-30 blur-3xl"
@@ -592,7 +592,7 @@ export function FansGuestLanding({
 
                 {/* CTA final */}
                 <section className="mx-auto max-w-6xl px-4 sm:px-6 py-16 sm:py-24">
-                    <div className="relative overflow-hidden rounded-3xl text-white">
+                    <div className="fans-on-dark relative overflow-hidden rounded-3xl text-white">
                         <img
                             src={stockPhoto('1571310100246-e0676f359b42', 1400, 700)}
                             alt=""
