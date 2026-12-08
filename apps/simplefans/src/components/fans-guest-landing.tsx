@@ -38,6 +38,8 @@ import {
 } from '@/lib/fans-api';
 import { ExploreCreatorCard, type ExploreCreator } from './explore-creator-card';
 import { ExploreSkeleton, HeaderSelect } from './fans-ui';
+import { PaymentFeeBadge } from './payment-fee-badge';
+import { PAYMENT_METHOD_FEES } from '@/lib/payment-method-fees';
 
 type DevDemoAccount = {
     id: string;
@@ -321,19 +323,23 @@ export function FansGuestLanding({
                         <div className="text-xs font-bold uppercase tracking-wider shrink-0" style={{ color: 'var(--fg-muted)' }}>
                             Cobra como quieras
                         </div>
-                        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm font-bold">
-                            {[
-                                { icon: IconBuildingBank, label: 'Transferencia bancaria' },
-                                { icon: IconWallet, label: 'Mercado Pago' },
-                                { icon: IconLink, label: 'Link de pago' },
-                                { icon: IconCurrencyDollar, label: 'USDC' },
-                            ].map(({ icon: Icon, label }) => (
+                        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-sm font-bold">
+                            {([
+                                { icon: IconBuildingBank, label: 'Transferencia bancaria', fee: 'bank_transfer' },
+                                { icon: IconWallet, label: 'Mercado Pago', fee: 'mercadopago' },
+                                { icon: IconLink, label: 'Link de pago', fee: 'payment_link' },
+                                { icon: IconCurrencyDollar, label: 'USDC', fee: 'usdc_direct' },
+                            ] as const).map(({ icon: Icon, label, fee }) => (
                                 <span key={label} className="inline-flex items-center gap-2">
                                     <Icon size={18} style={{ color: 'var(--accent)' }} />
                                     {label}
+                                    <PaymentFeeBadge fee={PAYMENT_METHOD_FEES[fee]} showDetail={false} />
                                 </span>
                             ))}
                         </div>
+                        <p className="text-xs md:ml-auto md:max-w-56" style={{ color: 'var(--fg-muted)' }}>
+                            SimpleFans cobra 0% en todos. Si un medio cobra comisión, es la suya.
+                        </p>
                     </div>
                 </section>
 

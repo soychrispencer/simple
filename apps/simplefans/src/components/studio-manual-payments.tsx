@@ -19,6 +19,8 @@ import {
     type FansCurrencyCode,
     type FansManualPaymentReviewItem,
 } from '@/lib/fans-api';
+import { PAYMENT_METHOD_FEES } from '@/lib/payment-method-fees';
+import { PaymentFeeBadge } from '@/components/payment-fee-badge';
 
 const EMPTY_BANK: FansBankTransferData = {
     bank: '',
@@ -135,7 +137,8 @@ export function ManualPaymentMethodsCard({
                         <IconBuildingBank size={18} style={{ color: 'var(--accent)' }} className="shrink-0 mt-0.5" />
                         <div>
                             <div className="text-xs font-bold">Transferencia bancaria</div>
-                            <div className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>Sin comisión · confirmas tú</div>
+                            <div className="mt-1"><PaymentFeeBadge fee={PAYMENT_METHOD_FEES.bank_transfer} /></div>
+                            <div className="mt-0.5 text-[11px]" style={{ color: 'var(--fg-muted)' }}>Confirmas tú con el comprobante</div>
                         </div>
                     </div>
                     <Toggle checked={acceptsTransfer} onChange={setAcceptsTransfer} label="Recibir transferencias" />
@@ -177,7 +180,8 @@ export function ManualPaymentMethodsCard({
                         <IconLink size={18} style={{ color: 'var(--accent)' }} className="shrink-0 mt-0.5" />
                         <div>
                             <div className="text-xs font-bold">Link de pago</div>
-                            <div className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>Comisión de tu proveedor · confirmas tú</div>
+                            <div className="mt-1"><PaymentFeeBadge fee={PAYMENT_METHOD_FEES.payment_link} /></div>
+                            <div className="mt-0.5 text-[11px]" style={{ color: 'var(--fg-muted)' }}>Confirmas tú con el comprobante</div>
                         </div>
                     </div>
                     <Toggle checked={acceptsLink} onChange={setAcceptsLink} label="Recibir pagos con link" />

@@ -27,6 +27,8 @@ import {
 } from '@/lib/fans-api';
 import type { CheckoutTarget } from '@/components/checkout-sheet';
 import { ManualPaymentMethodsCard, PendingManualPaymentsCard } from '@/components/studio-manual-payments';
+import { PAYMENT_METHOD_FEES } from '@/lib/payment-method-fees';
+import { PaymentFeeBadge } from '@/components/payment-fee-badge';
 
 type Props = {
     profile: any;
@@ -311,6 +313,7 @@ export function StudioWalletPricing({
                         <p className="text-xs leading-relaxed" style={{ color: 'var(--fg-muted)' }}>
                             Vincula tu propia cuenta de Mercado Pago para recibir suscripciones, aportes y compras de contenido general directamente.
                         </p>
+                        <PaymentFeeBadge fee={PAYMENT_METHOD_FEES.mercadopago} />
 
                         {isAdultLane && (
                             <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-300 flex items-start gap-2">
@@ -394,6 +397,7 @@ export function StudioWalletPricing({
                         <p className="text-xs leading-relaxed" style={{ color: 'var(--fg-muted)' }}>
                             Recibe pagos internacionales y para contenido +18 directo en dólares digitales verificados automáticamente en blockchain.
                         </p>
+                        <PaymentFeeBadge fee={PAYMENT_METHOD_FEES.usdc_direct} />
 
                         {profile.usdcConnected && !editingUsdc ? (
                             <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border px-3 py-2.5 text-xs" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
