@@ -1,20 +1,67 @@
 @import "tailwindcss";
 
-/* SimpleFans — Editorial Ink (#111111) + Electric Sky (#0284C7 / #38BDF8) */
+/* SimpleFans — tinta y azul noche #0B2740; celeste #38BDF8 solo como señal (mismo sistema que SimpleAgenda). */
 
 @source "../../../../packages/ui/src";
 @source "../../../../packages/auth/src";
 @import "../../../../packages/ui/src/theme-base.css";
+@import "../../../../packages/ui/src/theme-sober.css";
+
+/* Instrument Sans para títulos, igual que SimpleAgenda. */
+body.simplefans-root :is(h1, h2, h3) {
+    font-family: var(--font-display);
+}
 
 :root {
-    --accent: #0284C7;
-    --accent-subtle: rgba(2, 132, 199, 0.12);
-    --accent-soft: rgba(2, 132, 199, 0.08);
-    --accent-border: rgba(2, 132, 199, 0.24);
-    --accent-contrast: #ffffff;
-    --accent-surface: #111111;
-    --accent-surface-fg: #ffffff;
-    --fans-ink: #111111;
+    /*
+     * Roles (2026-12-08), alineados con SimpleAgenda:
+     *   NOCHE   #0B2740 → marca, estructura y acción principal.
+     *   CELESTE #38BDF8 → señal: lo seleccionado, el progreso, los avisos y el foco en oscuro.
+     *   TINTA   #0E0E10 / PAPEL #FAFAFA → neutros; el tema solo invierte los neutros.
+     * Rojo +18 y morado IA se mantienen: señalan algo concreto.
+     */
+    --fans-night: #0B2740;
+    --fans-sky: #38BDF8;
+    --fans-paper: #FAFAFA;
+    --fans-ink-base: #0E0E10;
+    --fans-carbon: #2A2A2E;
+
+    --signal: var(--fans-sky);
+    --signal-hover: color-mix(in srgb, var(--fans-sky) 84%, var(--fans-ink-base));
+    --signal-contrast: var(--fans-ink-base);
+
+    --accent: var(--fans-night);
+    --accent-ink: var(--fans-night);
+    --accent-subtle: color-mix(in srgb, var(--fans-night) 8%, transparent);
+    --accent-soft: color-mix(in srgb, var(--fans-night) 5%, transparent);
+    --accent-border: color-mix(in srgb, var(--fans-night) 20%, transparent);
+    --accent-contrast: #FFFFFF;
+    --accent-surface: var(--fans-night);
+    --accent-surface-fg: #FFFFFF;
+    --accent-surface-tint: color-mix(in srgb, #FFFFFF 16%, transparent);
+
+    --panel-nav-active-icon-background: var(--fans-night);
+    --panel-nav-active-icon-border: var(--fans-night);
+    --panel-nav-active-icon-color: var(--fans-sky);
+    --panel-stat-icon-background: var(--bg-muted);
+    --panel-stat-icon-color: var(--fans-night);
+    --panel-stat-accent-icon-background: var(--fans-night);
+    --panel-stat-accent-icon-color: var(--fans-sky);
+
+    --button-primary-bg: var(--fans-night);
+    --button-primary-color: #FFFFFF;
+    --button-primary-border: var(--fans-night);
+    --button-primary-hover-bg: color-mix(in srgb, var(--fans-night) 86%, #FFFFFF);
+    --button-primary-hover-color: #FFFFFF;
+    --button-primary-hover-border: color-mix(in srgb, var(--fans-night) 86%, #FFFFFF);
+
+    /* El celeste no se lee sobre blanco: en claro el foco va en azul noche. */
+    --focus-ring: color-mix(in srgb, var(--fans-night) 70%, var(--fans-sky));
+    --field-focus-border: var(--fans-night);
+    --field-focus-ring: color-mix(in srgb, var(--fans-night) 16%, transparent);
+
+    /* Botón sólido propio de Fans: mismo color que el botón principal. */
+    --fans-ink: var(--fans-night);
     --fans-ink-contrast: #ffffff;
     --fans-ai: #7C3AED;
     --fans-ai-subtle: rgba(124, 58, 237, 0.12);
@@ -24,19 +71,56 @@
 
 .dark,
 [data-theme="dark"] {
-    --accent: #38BDF8;
-    --accent-subtle: rgba(56, 189, 248, 0.16);
-    --accent-soft: rgba(56, 189, 248, 0.10);
-    --accent-border: rgba(56, 189, 248, 0.30);
-    --accent-contrast: #06131E;
-    --accent-surface: #F4F4F5;
-    --accent-surface-fg: #111111;
+    /* En oscuro la acción principal se invierte a papel; el celeste sigue siendo solo señal. */
+    --accent: var(--fans-paper);
+    --accent-ink: var(--fans-paper);
+    --accent-subtle: color-mix(in srgb, #FFFFFF 8%, transparent);
+    --accent-soft: color-mix(in srgb, #FFFFFF 5%, transparent);
+    --accent-border: color-mix(in srgb, #FFFFFF 18%, transparent);
+    --accent-contrast: var(--fans-ink-base);
+    /* Superficies estructurales: el mismo azul noche en ambos modos, como el teal de SimpleAgenda. */
+    --accent-surface: var(--fans-night);
+    --accent-surface-fg: #FFFFFF;
+
+    --panel-nav-active-icon-background: var(--fans-carbon);
+    --panel-nav-active-icon-border: var(--fans-carbon);
+    --panel-nav-active-icon-color: var(--fans-sky);
+    --panel-stat-icon-color: var(--fans-paper);
+    --panel-stat-accent-icon-background: var(--fans-carbon);
+    --panel-stat-accent-icon-color: var(--fans-sky);
+
+    --button-primary-bg: var(--fans-paper);
+    --button-primary-color: var(--fans-ink-base);
+    --button-primary-border: var(--fans-paper);
+    --button-primary-hover-bg: color-mix(in srgb, var(--fans-paper) 86%, var(--fans-ink-base));
+    --button-primary-hover-color: var(--fans-ink-base);
+    --button-primary-hover-border: color-mix(in srgb, var(--fans-paper) 86%, var(--fans-ink-base));
+
+    --focus-ring: var(--fans-sky);
+    --field-focus-border: var(--fans-sky);
+    --field-focus-ring: color-mix(in srgb, var(--fans-sky) 22%, transparent);
+
     --fans-ink: #F4F4F5;
     --fans-ink-contrast: #111111;
     --fans-ai: #A78BFA;
     --fans-ai-subtle: rgba(167, 139, 250, 0.16);
     --fans-adult: #FB7185;
     --fans-adult-subtle: rgba(251, 113, 133, 0.16);
+}
+
+/* Igual que SimpleAgenda: negro real como lienzo y carbón para superficies. */
+:is(.dark, [data-theme="dark"]) body.simplefans-root {
+    --bg: var(--fans-ink-base);
+    --bg-subtle: #222226;
+    --bg-muted: var(--fans-carbon);
+    --bg-elevated: #1C1C1C;
+    --surface: #1C1C1C;
+    --border: color-mix(in srgb, #FFFFFF 12%, var(--fans-ink-base));
+    --border-strong: color-mix(in srgb, #FFFFFF 40%, var(--fans-ink-base));
+    --fg: var(--fans-paper);
+    --fg-secondary: color-mix(in srgb, var(--fans-paper) 78%, var(--fans-ink-base));
+    --fg-muted: color-mix(in srgb, var(--fans-paper) 62%, var(--fans-ink-base));
+    --fg-faint: color-mix(in srgb, var(--fans-paper) 40%, var(--fans-ink-base));
 }
 
 @keyframes fans-pop-in {
@@ -87,4 +171,14 @@
         -ms-overflow-style: none;
         scrollbar-width: none;
     }
+}
+
+/* Bloques siempre oscuros (hero, calculadora, CTA final): el celeste hace de acento, como la señal en SimpleAgenda. */
+.fans-on-dark {
+    --accent: var(--fans-sky);
+    --accent-ink: var(--fans-sky);
+    --accent-contrast: var(--fans-ink-base);
+    --accent-subtle: color-mix(in srgb, var(--fans-sky) 16%, transparent);
+    --accent-soft: color-mix(in srgb, var(--fans-sky) 10%, transparent);
+    --accent-border: color-mix(in srgb, var(--fans-sky) 30%, transparent);
 }
