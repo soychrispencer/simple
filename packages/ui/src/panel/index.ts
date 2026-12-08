@@ -18,7 +18,15 @@ export {
     type FormErrorProps,
 } from './panel-primitives';
 export { PanelFilterChip, type PanelFilterChipProps } from './panel-filter-chip';
-export { PanelShell, type PanelShellProps } from './panel-shell';
+export { PanelShell, PANEL_MOBILE_MENU_EVENT, openPanelMobileMenu, type PanelShellProps } from './panel-shell';
+export {
+    PanelCommandPalette,
+    PANEL_COMMAND_PALETTE_EVENT,
+    openPanelCommandPalette,
+    type PanelCommandItem,
+    type PanelCommandPaletteProps,
+} from './panel-command-palette';
+export { PanelSettingsShell, type PanelSettingsGroup, type PanelSettingsShellProps } from './panel-settings-shell';
 export { PanelAccountSwitcher } from './account-switcher';
 export { PanelPageFrame, type PanelPageFrameProps } from './panel-page-frame.js';
 export { PanelSectionPage, type PanelSectionPageProps } from './panel-section-page.js';
@@ -38,6 +46,16 @@ export {
     usePanelConfirm,
     type PanelConfirmOptions,
 } from './panel-confirm-provider';
+export {
+    PanelUndoProvider,
+    usePanelUndo,
+    useOptionalPanelUndo,
+    type PanelUndoAction,
+} from './panel-undo-provider';
+export { PanelInstallAppProvider, PanelInstallAppCard } from './panel-install-app';
+export { PanelHelpTip } from './panel-help-tip';
+export { PanelSortableList, type PanelSortableItem } from './panel-sortable-list';
+export { PanelUsageTracker, normalizePanelUsagePath, type PanelUsageVertical } from './panel-usage-tracker';
 export {
     PanelPersonalDataList,
     PanelPersonalDataRow,
@@ -105,6 +123,17 @@ export {
     type MarketplaceOperatorAnalyticsViewProps,
 } from './marketplace-operator-analytics-view.js';
 export { PanelAccountLocationContent, type PanelAccountLocationContentProps } from './account-location-content';
+export {
+    PanelAccountPlatforms,
+    PanelAccountHelp,
+    ACCOUNT_PLATFORMS_TAB,
+    ACCOUNT_HELP_TAB,
+    ACCOUNT_PLATFORMS_PAGE,
+    ACCOUNT_HELP_PAGE,
+    SIMPLE_SUPPORT_WHATSAPP_URL,
+    SIMPLE_SUPPORT_EMAIL,
+    type SimplePlatformKey,
+} from './account-platforms';
 export {
     PanelAccountShell,
     DEFAULT_ACCOUNT_SECTION_TABS,

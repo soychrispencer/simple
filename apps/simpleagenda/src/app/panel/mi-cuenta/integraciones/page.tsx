@@ -12,6 +12,6 @@ export default async function LegacyIntegracionesPage({
         else value?.forEach((item) => query.append(key, item));
     }
     const suffix = query.size ? `?${query}` : '';
-    if (params.gc) redirect(`/panel/agenda/calendarios${suffix}`);
-    redirect(`/panel/mi-negocio/agenda${suffix}#cobros`);
+    if (params.mp) redirect(`/panel/cobros/como-te-pagan${suffix}`);
+    redirect(`/panel/configuracion/integraciones${suffix}`);
 }

@@ -1,11 +1,12 @@
 @import "tailwindcss";
 
-/* SimpleAgenda — teal profundo #002E32, lima #B8DB3A y neutros. */
+/* SimpleAgenda — tinta y teal profundo #002E32; lima #B8DB3A solo como señal. */
 
 @source "../../../../packages/ui/src";
 @source "../../../../packages/auth/src";
 @source "../../../../packages/marketplace-header/src";
 @import "../../../../packages/ui/src/theme-base.css";
+@import "../../../../packages/ui/src/theme-sober.css";
 @import "./agenda-reservation.css";
 @import "./agenda-landing.css";
 
@@ -121,64 +122,91 @@ body.simpleagenda-root :is(h1, h2, h3) {
     --brand-green: var(--agenda-green);
     --brand-green-hover: color-mix(in srgb, var(--agenda-green) 88%, var(--agenda-white));
 
-    --accent: var(--brand-green);
-    /* Acentos de texto e iconos: lima destaca sobre los neutros oscuros. */
-    --accent-ink: var(--brand-green);
-    --accent-subtle: color-mix(in srgb, var(--brand-green) 10%, transparent);
-    --accent-soft: color-mix(in srgb, var(--brand-green) 6%, transparent);
-    --accent-border: color-mix(in srgb, var(--brand-green) 22%, transparent);
+    /*
+     * Roles (2026-12-06): la marca se apoya en tinta y teal; el lima es solo
+     * señal — lo seleccionado, el progreso, los puntos de aviso y el foco en
+     * modo oscuro. Botones, enlaces y pestañas van en neutros.
+     */
+    --accent: var(--agenda-teal);
+    --accent-ink: var(--agenda-teal);
+    --accent-subtle: color-mix(in srgb, var(--agenda-teal) 8%, transparent);
+    --accent-soft: color-mix(in srgb, var(--agenda-teal) 5%, transparent);
+    --accent-border: color-mix(in srgb, var(--agenda-teal) 20%, transparent);
     --accent-contrast: var(--agenda-white);
     /* Superficies estructurales: el mismo teal profundo en ambos modos. */
-    --accent-surface: var(--agenda-green);
+    --accent-surface: var(--agenda-teal);
     --accent-surface-fg: var(--agenda-white);
     --accent-surface-tint: color-mix(in srgb, var(--agenda-white) 16%, transparent);
-    --panel-nav-active-icon-background: var(--agenda-lime);
-    --panel-nav-active-icon-border: var(--agenda-lime);
-    --panel-nav-active-icon-color: var(--agenda-green);
-    --panel-stat-icon-background: color-mix(in srgb, var(--agenda-lime) 12%, var(--agenda-white));
-    --panel-stat-icon-color: var(--agenda-green);
-    --panel-stat-accent-icon-background: var(--agenda-lime);
-    --panel-stat-accent-icon-color: var(--agenda-green);
-    --agenda-action-bg: var(--agenda-lime);
-    --agenda-action-fg: var(--agenda-ink);
-    --button-primary-bg: var(--agenda-lime);
-    --button-primary-color: var(--agenda-ink);
-    --button-primary-border: var(--agenda-lime);
-    --button-primary-shadow: 0 8px 20px color-mix(in srgb, var(--agenda-lime) 18%, transparent);
-    --button-primary-hover-bg: var(--signal-hover);
-    --button-primary-hover-color: var(--agenda-ink);
-    --button-primary-hover-border: var(--signal-hover);
-    --button-primary-hover-shadow: 0 10px 24px color-mix(in srgb, var(--agenda-lime) 24%, transparent);
-    --focus-ring: var(--agenda-lime);
-    --field-focus-border: var(--agenda-lime);
-    --field-focus-ring: color-mix(in srgb, var(--agenda-lime) 22%, transparent);
+    /* Menú: la sección activa es una pastilla teal con el ícono en lima (la firma). */
+    --panel-nav-active-icon-background: var(--agenda-teal);
+    --panel-nav-active-icon-border: var(--agenda-teal);
+    --panel-nav-active-icon-color: var(--agenda-lime);
+    --panel-stat-icon-background: var(--bg-muted);
+    --panel-stat-icon-color: var(--agenda-teal);
+    --panel-stat-accent-icon-background: var(--agenda-teal);
+    --panel-stat-accent-icon-color: var(--agenda-lime);
+    /* Pestañas: la activa se rellena en neutro, no con el color del botón. */
+    --panel-tab-active-bg: var(--surface);
+    --panel-tab-active-color: var(--fg);
+    --panel-tab-active-border: var(--border-strong);
+    /* Botón principal: teal casi tinta, sin brillo. */
+    --agenda-action-bg: var(--agenda-teal);
+    --agenda-action-fg: var(--agenda-white);
+    --button-primary-bg: var(--agenda-teal);
+    --button-primary-color: var(--agenda-white);
+    --button-primary-border: var(--agenda-teal);
+    --button-primary-shadow: none;
+    --button-primary-hover-bg: color-mix(in srgb, var(--agenda-teal) 86%, var(--agenda-white));
+    --button-primary-hover-color: var(--agenda-white);
+    --button-primary-hover-border: color-mix(in srgb, var(--agenda-teal) 86%, var(--agenda-white));
+    --button-primary-hover-shadow: none;
+    /* El lima no se lee sobre blanco: en claro el foco va en teal. */
+    --focus-ring: color-mix(in srgb, var(--agenda-teal) 70%, var(--agenda-lime));
+    /* Logo: cuadro teal con el ícono en lima. */
+    --agenda-logo-bg: var(--agenda-teal);
+    --agenda-logo-border: var(--agenda-teal);
+    --agenda-logo-fg: var(--agenda-lime);
+    --field-focus-border: var(--agenda-teal);
+    --field-focus-ring: color-mix(in srgb, var(--agenda-teal) 16%, transparent);
 }
 
 .dark,
 [data-theme="dark"] {
-    /* Teal y lima conservan sus roles; el tema oscuro invierte los neutros. */
+    /* En oscuro el botón principal se invierte a papel; el lima sigue siendo solo señal. */
     --agenda-status-noshow: color-mix(in srgb, var(--agenda-ink) 62%, var(--agenda-white));
-    --accent: var(--agenda-green);
-    --accent-contrast: var(--agenda-white);
-    --accent-ink: var(--agenda-lime);
-    --accent-subtle: color-mix(in srgb, var(--agenda-lime) 14%, transparent);
-    --accent-soft: color-mix(in srgb, var(--agenda-lime) 9%, transparent);
-    --accent-border: color-mix(in srgb, var(--agenda-lime) 34%, transparent);
-    --panel-stat-icon-background: color-mix(in srgb, var(--agenda-lime) 9%, var(--agenda-dark-surface));
-    --panel-stat-icon-color: var(--agenda-lime);
-    --agenda-action-bg: var(--agenda-lime);
+    --accent: var(--agenda-paper);
+    --accent-contrast: var(--agenda-ink);
+    --accent-ink: var(--agenda-paper);
+    --accent-subtle: color-mix(in srgb, var(--agenda-white) 8%, transparent);
+    --accent-soft: color-mix(in srgb, var(--agenda-white) 5%, transparent);
+    --accent-border: color-mix(in srgb, var(--agenda-white) 18%, transparent);
+    --panel-nav-active-icon-background: var(--agenda-carbon);
+    --panel-nav-active-icon-border: var(--agenda-carbon);
+    --panel-nav-active-icon-color: var(--agenda-lime);
+    --panel-stat-icon-background: var(--bg-muted);
+    --panel-stat-icon-color: var(--agenda-paper);
+    --panel-stat-accent-icon-background: var(--agenda-carbon);
+    --panel-stat-accent-icon-color: var(--agenda-lime);
+    --panel-tab-active-bg: var(--bg-muted);
+    --panel-tab-active-color: var(--fg);
+    --panel-tab-active-border: var(--border-strong);
+    --agenda-action-bg: var(--agenda-paper);
     --agenda-action-fg: var(--agenda-ink);
-    --button-primary-bg: var(--agenda-lime);
+    --button-primary-bg: var(--agenda-paper);
     --button-primary-color: var(--agenda-ink);
-    --button-primary-border: var(--agenda-lime);
-    --button-primary-hover-bg: var(--signal-hover);
+    --button-primary-border: var(--agenda-paper);
+    --button-primary-hover-bg: color-mix(in srgb, var(--agenda-paper) 86%, var(--agenda-ink));
     --button-primary-hover-color: var(--agenda-ink);
-    --button-primary-hover-border: var(--signal-hover);
-    --button-primary-shadow: 0 8px 20px color-mix(in srgb, var(--agenda-lime) 18%, transparent);
-    --button-primary-hover-shadow: 0 10px 24px color-mix(in srgb, var(--agenda-lime) 24%, transparent);
+    --button-primary-hover-border: color-mix(in srgb, var(--agenda-paper) 86%, var(--agenda-ink));
+    --button-primary-shadow: none;
+    --button-primary-hover-shadow: none;
     --field-focus-border: var(--agenda-lime);
     --field-focus-ring: color-mix(in srgb, var(--agenda-lime) 22%, transparent);
     --focus-ring: var(--agenda-lime);
+    /* Logo en oscuro: el teal se pierde sobre el fondo; carbón con borde y el ícono en lima. */
+    --agenda-logo-bg: var(--agenda-carbon);
+    --agenda-logo-border: color-mix(in srgb, var(--agenda-white) 14%, transparent);
+    --agenda-logo-fg: var(--agenda-lime);
 }
 
 /* SimpleAgenda: negro real como lienzo, carbón para superficies y texto legible. */
@@ -238,7 +266,6 @@ body.simpleagenda-root :is(h1, h2, h3) {
 .agenda-pagos-secondary { color: var(--fg-secondary); }
 .agenda-pagos-surface { border-color: var(--border); background: var(--surface); }
 .agenda-pagos-btn-outline { border-color: var(--border); color: var(--fg-secondary); }
-.agenda-pagos-btn-accent { background: var(--accent); color: var(--accent-contrast); }
 .agenda-pagos-tab { border-color: var(--border); background: var(--surface); color: var(--fg-secondary); }
 .agenda-pagos-tab--active { border-color: var(--signal); background: var(--signal); color: var(--signal-contrast); }
 .agenda-pagos-stat-accent { color: var(--accent-ink); }
@@ -250,9 +277,8 @@ body.simpleagenda-root :is(h1, h2, h3) {
 .agenda-pagos-chart-bar--muted { background: var(--accent-soft); border: 1px solid var(--accent-border, var(--border)); }
 
 /* Panel agenda (calendario) */
-.agenda-panel-quick-action .tabler-icon-plus {
-    color: var(--agenda-lime);
-}
+/* El "+" de "Nueva cita" hereda el color del texto del botón: antes se forzaba a lima
+   y desaparecía sobre el botón lima. */
 
 .agenda-panel-quick-action :is(a, button):focus-visible {
     outline: 2px solid var(--fg);
@@ -265,21 +291,31 @@ body.simpleagenda-root :is(h1, h2, h3) {
 .agenda-panel-accent { color: var(--accent-ink); }
 .agenda-panel-border { border-color: var(--border); }
 .agenda-panel-surface { border-color: var(--border); background: var(--surface); }
-.agenda-panel-accent-soft { border-color: var(--accent-ink); background: var(--accent-soft); color: var(--accent-ink); }
+.agenda-panel-accent-soft { border-color: var(--accent-border); background: var(--accent-soft); color: var(--fg); }
 .agenda-panel-accent-dot { background: var(--signal); }
-.agenda-panel-btn-accent { background: var(--accent); color: var(--accent-contrast); }
-.agenda-panel-btn-outline { border-color: var(--border); color: var(--fg-secondary); }
-.agenda-panel-btn-muted { border-color: var(--border); color: var(--fg-muted); }
+/* Botones armados a mano: mismos colores y radio que PanelButton (sin CSS por página). */
+.agenda-panel-btn-accent,
+.agenda-pagos-btn-accent {
+    background: var(--button-primary-bg);
+    color: var(--button-primary-color);
+    border: 1px solid var(--button-primary-border);
+    border-radius: var(--radius-button);
+}
+.agenda-panel-btn-accent:hover:not(:disabled),
+.agenda-pagos-btn-accent:hover:not(:disabled) { background: var(--button-primary-hover-bg); opacity: 1; }
+.agenda-panel-btn-outline { border-color: var(--border); background: var(--surface); color: var(--fg); border-radius: var(--radius-button); }
+.agenda-panel-btn-outline:hover:not(:disabled) { background: var(--bg-subtle); border-color: var(--border-strong); }
+.agenda-panel-btn-muted { border-color: var(--border); color: var(--fg-muted); border-radius: var(--radius-button); }
 .agenda-panel-view-toggle { border-color: var(--border); }
 .agenda-panel-view-btn { background: transparent; color: var(--fg-muted); }
-.agenda-panel-view-btn--active { background: var(--signal); color: var(--signal-contrast); }
+.agenda-panel-view-btn--active { background: var(--panel-tab-active-bg); color: var(--panel-tab-active-color); box-shadow: 0 0 0 1px var(--panel-tab-active-border); }
 .agenda-panel-search-btn { border-color: var(--border); background: transparent; color: var(--fg-muted); }
-.agenda-panel-search-btn--active { border-color: var(--signal); background: color-mix(in srgb, var(--signal) 14%, var(--surface)); color: var(--accent-ink); }
+.agenda-panel-search-btn--active { border-color: var(--panel-tab-active-border); background: var(--panel-tab-active-bg); color: var(--panel-tab-active-color); }
 .agenda-panel-chip { border-color: var(--border); background: transparent; color: var(--fg-secondary); }
-.agenda-panel-chip--active { border-color: var(--signal); background: color-mix(in srgb, var(--signal) 14%, var(--surface)); color: var(--accent-ink); font-weight: 600; }
+.agenda-panel-chip--active { border-color: var(--panel-tab-active-border); background: var(--panel-tab-active-bg); color: var(--panel-tab-active-color); font-weight: 600; }
 .agenda-panel-card { border-color: var(--border); }
 .agenda-panel-card-surface { border-color: var(--border); background: var(--surface); }
-.agenda-panel-today { border-color: var(--border); background: color-mix(in srgb, var(--signal) 12%, var(--surface)); }
+.agenda-panel-today { border-color: var(--border); background: color-mix(in srgb, var(--signal) 6%, var(--surface)); }
 .agenda-panel-hour { color: var(--fg-muted); }
 .agenda-panel-hour-row { border-top: 1px solid var(--border); }
 .agenda-panel-now-dot { border: 1px solid var(--brand-green); background: var(--signal); }
@@ -301,7 +337,7 @@ body.simpleagenda-root :is(h1, h2, h3) {
 .agenda-panel-input { border: 1px solid var(--border); color: var(--fg); }
 .agenda-panel-input-danger { border: 1px solid var(--color-error); color: var(--color-error); }
 .agenda-panel-error { color: var(--color-error); }
-.agenda-panel-day--today { border-color: var(--border); background: color-mix(in srgb, var(--signal) 12%, var(--surface)); }
+.agenda-panel-day--today { border-color: var(--border); background: color-mix(in srgb, var(--signal) 6%, var(--surface)); }
 .agenda-panel-day--default { border-color: var(--border); background: transparent; }
 .agenda-panel-avatar { background: var(--accent-subtle); color: var(--accent-ink); }
 .agenda-panel-delete-icon { background: var(--color-error-subtle); color: var(--color-error); }
@@ -341,3 +377,47 @@ body.simpleagenda-root :is(h1, h2, h3) {
 .booking-slot:hover:not([aria-pressed="true"]) { border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); background: color-mix(in srgb, var(--accent) 4%, transparent); }
 .booking-checkbox { border: 2px solid var(--border); background: transparent; transition: border-color 0.15s ease, background 0.15s ease; }
 .booking-checkbox--checked { border-color: var(--signal); background: var(--signal); }
+
+/* Aviso de cookies de medición (solo portada y páginas por rubro). */
+.agenda-cookie-banner {
+    position: fixed;
+    z-index: 60;
+    left: 1rem;
+    right: 1rem;
+    bottom: calc(1rem + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    max-width: 26rem;
+    padding: 1rem 1.1rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card, 1rem);
+    background: var(--surface);
+    box-shadow: 0 10px 30px color-mix(in srgb, var(--agenda-ink) 12%, transparent);
+    color: var(--fg);
+}
+
+.agenda-cookie-banner__text {
+    color: var(--fg-secondary);
+    font-size: 0.875rem;
+    line-height: 1.5;
+}
+
+.agenda-cookie-banner__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+}
+
+.agenda-cookie-banner__actions .agenda-button {
+    min-height: 2.5rem;
+    padding-inline: 1rem;
+    font-size: 0.875rem;
+}
+
+@media (max-width: 639px) {
+    /* Sobre el botón fijo de registro del celular. */
+    .agenda-cookie-banner {
+        bottom: calc(5.25rem + env(safe-area-inset-bottom));
+    }
+}

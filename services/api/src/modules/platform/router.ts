@@ -28,6 +28,8 @@ import {
     relationshipNoteVerticalSchema,
     resolveRelationshipBusinessId,
 } from './relationship-notes.js';
+import { isPlatformAdmin, panelUsageVisitSchema, PANEL_USAGE_VERTICALS, recordPanelVisit, summarizePanelUsage } from './panel-usage.js';
+import { listMyPlatforms } from './my-platforms.js';
 
 export type PlatformRouterDeps = {
     authUser: (c: Context) => Promise<{ id: string } | null>;
@@ -379,5 +381,32 @@ export function createPlatformRouter(deps: PlatformRouterDeps) {
         return c.json({ ok: true });
     });
 
+
+    // Mi cuenta › Tus plataformas: qué plataformas Simple usa la persona y con qué plan.
+    app.get('/my-platforms', async (c) => {
+        const user = await deps.authUser(c);
+        if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        return c.json({ ok: true, platforms: await listMyPlatforms(user.id) });
+    });
+
+    // Medición de uso del panel: una visita por cambio de sección.
+    app.post('/usage', async (c) => {
+        const user = await deps.authUser(c);
+        if (!user) return c.json({ ok: false }, 401);
+        const parsed = panelUsageVisitSchema.safeParse(await c.req.json().catch(() => null));
+        if (!parsed.success) return c.json({ ok: false }, 400);
+        await recordPanelVisit(user.id, parsed.data).catch(() => undefined);
+        return c.json({ ok: true });
+    });
+
+    app.get('/usage/summary', async (c) => {
+        const user = await deps.authUser(c);
+        if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        if (!await isPlatformAdmin(user.id)) return c.json({ ok: false, error: 'No autorizado' }, 403);
+        const vertical = z.enum(PANEL_USAGE_VERTICALS).safeParse(c.req.query('vertical') ?? 'agenda');
+        if (!vertical.success) return c.json({ ok: false, error: 'Vertical inválida' }, 400);
+        const days = Math.min(Math.max(Number(c.req.query('days') ?? 30) || 30, 1), 180);
+        return c.json({ ok: true, ...(await summarizePanelUsage(vertical.data, days)) });
+    });
     return app;
 }

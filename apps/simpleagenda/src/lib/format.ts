@@ -4,6 +4,7 @@
  */
 export {
     fmtCLP,
+    fmtCLPExact,
     fmtCalendarDateYmd,
     fmtDateShort,
     fmtDateLong,

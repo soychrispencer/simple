@@ -6,7 +6,9 @@ export const APP_COMMISSION_FREE_BPS = 0;
 export const APP_COMMISSION_PRO_BPS = 0;
 export const COMMISSION_VAT_BPS = CHILE_VAT_RATE_BPS;
 export const SERENATA_PRO_PRICE_MONTHLY_CLP = 19_990;
-export const SERENATA_TRIAL_DAYS = 30;
+export const SERENATA_TRIAL_DAYS = 14;
+/** Gratis: serenatas nuevas que el dueño puede registrar en su agenda cada mes. */
+export const SERENATA_FREE_MONTHLY_SERENATAS = 10;
 
 export { BILLING_TRIAL_DAYS, defaultTrialEndsAt as defaultSerenataTrialEndsAt } from '../billing/trial-config.js';
 
@@ -32,7 +34,7 @@ export function appCommissionBpsForPlan(plan: SerenataBillingPlanId): number {
 
 export function planLabel(plan: SerenataBillingPlanId): string {
     if (plan === 'pro') return 'Pro';
-    return 'Prueba gratis';
+    return 'Gratis';
 }
 
 /** @deprecated Ejemplo legacy. SimpleSerenatas no cobra comisión por serenata. */

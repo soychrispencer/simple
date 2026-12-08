@@ -1,6 +1,5 @@
-// Non-Agenda billing still uses the legacy 30-day trial (SimpleSerenatas).
-// Agenda now owns its separate, optional trial length in AGENDA_PRICING.
-export const BILLING_TRIAL_DAYS = 30;
+// Prueba Pro opcional de SimpleSerenatas (Agenda usa AGENDA_PRICING.trialDays). Ambas duran 14 días.
+export const BILLING_TRIAL_DAYS = 14;
 
 export function defaultTrialEndsAt(from = new Date()): Date {
     const trialEndsAt = new Date(from);
@@ -8,7 +7,7 @@ export function defaultTrialEndsAt(from = new Date()): Date {
     return trialEndsAt;
 }
 
-/** Fechas de prueba irreales (p. ej. seeds en 2099) → ventana canónica de 30 días. */
+/** Fechas de prueba irreales (p. ej. seeds en 2099) → ventana canónica de la prueba. */
 const FAR_FUTURE_TRIAL_YEAR = 2035;
 
 export function normalizeTrialEndsAtForDisplay(

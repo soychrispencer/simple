@@ -2,11 +2,12 @@ import {
     IconLayoutDashboard,
     IconCalendarEvent,
     IconUsers,
-    IconUser,
-    IconBriefcase,
     IconMessageCircle,
     IconCash,
-    IconRocket,
+    IconWorld,
+    IconListDetails,
+    IconClock,
+    IconSettings,
     type Icon,
 } from '@tabler/icons-react';
 
@@ -15,21 +16,47 @@ export type PanelNavItem = {
     label: string;
     icon: Icon;
     badge?: string;
+    section?: string;
+    sectionHidden?: boolean;
+    /** Falta completar algo aquí para recibir reservas. */
+    attention?: boolean;
 };
 
-/** Orden: panel → operación → mensajes → crecer → números → configuración del negocio y la cuenta */
+const BUSINESS = 'Negocio';
+const SETTINGS = 'settings';
+
+/**
+ * Arriba lo de todos los días (sin título), luego "Negocio" en el orden en que se arma
+ * (qué ofreces → cuándo y dónde → cómo te ven) y Configuración al final, aparte.
+ * Tu cuenta vive dentro de Configuración (bloque «Tu cuenta»); tu foto lleva directo ahí.
+ */
 function buildBaseItems(clientsLabel: string): PanelNavItem[] {
     return [
-        { href: '/panel', label: 'Hoy', icon: IconLayoutDashboard },
+        { href: '/panel', label: 'Inicio', icon: IconLayoutDashboard },
         { href: '/panel/agenda', label: 'Agenda', icon: IconCalendarEvent },
         { href: '/panel/clientes', label: clientsLabel, icon: IconUsers },
         { href: '/panel/mensajes', label: 'Mensajes', icon: IconMessageCircle },
-        { href: '/panel/crecimiento', label: 'Crecimiento', icon: IconRocket },
-        { href: '/panel/finanzas', label: 'Finanzas', icon: IconCash },
-        { href: '/panel/mi-negocio', label: 'Mi negocio', icon: IconBriefcase },
-        { href: '/panel/mi-cuenta', label: 'Mi cuenta', icon: IconUser },
+        { href: '/panel/cobros', label: 'Cobros', icon: IconCash },
+        { href: '/panel/mis-servicios', label: 'Servicios', icon: IconListDetails, section: BUSINESS },
+        { href: '/panel/disponibilidad', label: 'Disponibilidad', icon: IconClock, section: BUSINESS },
+        { href: '/panel/mi-pagina', label: 'Mi página', icon: IconWorld, section: BUSINESS },
+        { href: '/panel/configuracion', label: 'Configuración', icon: IconSettings, section: SETTINGS, sectionHidden: true },
     ];
 }
+
+/** Marca con un punto la sección donde se completa cada paso pendiente de la guía. */
+export function withSetupAttention(items: PanelNavItem[], pendingStepHrefs: string[]): PanelNavItem[] {
+    const flagged = new Set<string>();
+    for (const stepHref of pendingStepHrefs) {
+        const path = stepHref.split('#')[0]?.split('?')[0] ?? stepHref;
+        const owner = items
+            .filter((item) => item.href !== '/panel' && matches(path, item.href))
+            .sort((a, b) => b.href.length - a.href.length)[0];
+        if (owner) flagged.add(owner.href);
+    }
+    return items.map((item) => (flagged.has(item.href) ? { ...item, attention: true } : item));
+}
+
 export function getPanelNavItems(
     clientsLabel = 'Clientes',
     accountRole?: string | null,
@@ -43,26 +70,21 @@ export function getPanelNavItems(
         '/panel/agenda',
         '/panel/clientes',
         '/panel/mensajes',
-        '/panel/mi-negocio',
-        '/panel/mi-cuenta',
+        '/panel/mi-pagina',
     ]);
     return items.filter((item) => agentWorkItems.has(item.href));
 }
 
+function matches(pathname: string, path: string): boolean {
+    return pathname === path || pathname.startsWith(`${path}/`);
+}
+
 export function isPanelNavActive(pathname: string, href: string): boolean {
-    if (href === '/panel') return pathname === '/panel';
-    if (href === '/panel/crecimiento') {
-        return ['/panel/crecimiento', '/panel/publicidad', '/panel/analytics', '/panel/mi-cuenta/referidos']
-            .some((path) => pathname === path || pathname.startsWith(`${path}/`));
+    if (href === '/panel') return pathname === '/panel' || matches(pathname, '/panel/analytics');
+    if (href === '/panel/configuracion') {
+        return matches(pathname, '/panel/configuracion')
+            || matches(pathname, '/panel/mi-negocio')
+            || matches(pathname, '/panel/mi-cuenta');
     }
-    if (href === '/panel/mi-cuenta') {
-        return pathname === href || pathname.startsWith('/panel/mi-cuenta/');
-    }
-    if (href === '/panel/mi-negocio') {
-        return pathname === href
-            || pathname.startsWith(`${href}/`)
-            || pathname === '/panel/mis-servicios'
-            || pathname.startsWith('/panel/mis-servicios/');
-    }
-    return pathname === href || pathname.startsWith(`${href}/`);
+    return matches(pathname, href);
 }

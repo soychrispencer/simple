@@ -23,7 +23,8 @@ export function resolveSerenatasBillingAccess(plan: SerenataMePlan): PanelBillin
     if (isPlatformLaunchActive('serenatas')) {
         return { status: 'trial', daysRemaining: null, subscriptionHref: SERENATAS_SUBSCRIPTION_HREF };
     }
-    const hasPaidPlan = plan.plan === 'pro' || plan.profileVisibilityStatus === 'active';
+    // Gratis también deja el perfil visible: solo Pro cuenta como plan pagado.
+    const hasPaidPlan = plan.plan === 'pro';
 
     if (hasPaidPlan) {
         return { status: 'pro', daysRemaining: null, subscriptionHref: SERENATAS_SUBSCRIPTION_HREF };

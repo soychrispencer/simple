@@ -1,3 +1,5 @@
+import { CookiePreferencesButton } from '@/components/analytics/cookie-preferences-button';
+
 export default function PrivacidadPage() {
     return (
         <div className="container-app panel-page py-8 max-w-3xl">
@@ -43,7 +45,11 @@ export default function PrivacidadPage() {
                     <li>Revocar autorizaciones</li>
                 </ul>
 
-                <h2 className="text-lg font-semibold mt-6 mb-3">6. Contacto</h2>
+                <h2 id="cookies" className="text-lg font-semibold mt-6 mb-3 scroll-mt-24">6. Cookies de medición</h2>
+                <p className="mb-4">En la página principal de SimpleAgenda y en las páginas por rubro usamos, solo si las aceptas, cookies de Google Analytics y del píxel de Meta para saber qué anuncios y páginas funcionan. No las usamos en las páginas de reserva de los profesionales, así que nunca miden a los clientes que reservan una hora. Dentro del panel solo registran cuándo empiezas a contratar un plan.</p>
+                <p className="mb-4"><CookiePreferencesButton /></p>
+
+                <h2 className="text-lg font-semibold mt-6 mb-3">7. Contacto</h2>
                 <p className="mb-4">Para consultas sobre privacidad, contáctanos en: hola@simpleplataforma.app</p>
             </div>
         </div>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
     ALL_BUSINESS_SOCIAL_PLATFORMS,
     BUSINESS_SOCIAL_PLATFORM_META,
@@ -51,6 +51,8 @@ export type BusinessPublicContactForm = {
 };
 
 export type BusinessPublicContactCardProps = {
+    /** Sin tarjeta ni título: para incrustarla dentro de otro bloque. */
+    bare?: boolean;
     form: BusinessPublicContactForm;
     onFormChange: (key: keyof BusinessPublicContactForm, value: string) => void;
     socialLinks?: BusinessSocialLink[];
@@ -85,6 +87,7 @@ export function BusinessPublicContactCard({
     showWebsite = true,
     showSocial = true,
     contactResetKey,
+    bare = false,
 }: BusinessPublicContactCardProps) {
     const [showPlatformPicker, setShowPlatformPicker] = useState(false);
     const [whatsappLinked, setWhatsappLinked] = useState(() => inferWhatsappLinkedToPhone(form.publicPhone, form.publicWhatsapp));
@@ -111,12 +114,14 @@ export function BusinessPublicContactCard({
         : 'WhatsApp con número distinto. Pulsa para usar el mismo que teléfono.';
 
     return (
-        <PanelCard size="lg" className="space-y-5">
-            <PanelBlockHeader
-                title={BUSINESS_PUBLIC_CONTACT_SECTION.title}
-                description={BUSINESS_PUBLIC_CONTACT_SECTION.description}
-                className="mb-0"
-            />
+        <Shell bare={bare}>
+            {bare ? null : (
+                <PanelBlockHeader
+                    title={BUSINESS_PUBLIC_CONTACT_SECTION.title}
+                    description={BUSINESS_PUBLIC_CONTACT_SECTION.description}
+                    className="mb-0"
+                />
+            )}
             <div className="grid gap-4 sm:grid-cols-2">
                 <PanelField label="Teléfono">
                     <input
@@ -233,7 +238,7 @@ export function BusinessPublicContactCard({
                                     <button
                                         type="button"
                                         onClick={() => onSocialLinksChange(socialLinks.filter((_, index) => index !== idx))}
-                                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-red-500/10 hover:text-red-400"
+                                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-button transition-colors hover:bg-red-500/10 hover:text-red-400"
                                         style={{ color: 'var(--fg-muted)' }}
                                         aria-label="Eliminar"
                                         disabled={disabled}
@@ -294,6 +299,10 @@ export function BusinessPublicContactCard({
                     </div>
                 </div>
             ) : null}
-        </PanelCard>
+        </Shell>
     );
+}
+
+function Shell({ bare, children }: { bare: boolean; children: ReactNode }) {
+    return bare ? <div className="space-y-5">{children}</div> : <PanelCard size="lg" className="space-y-5">{children}</PanelCard>;
 }

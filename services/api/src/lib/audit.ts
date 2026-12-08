@@ -26,7 +26,19 @@ export type AuditAction =
     | 'slug_change'
     | 'status_change'
     | 'cancel'
-    | 'reschedule';
+    | 'reschedule'
+    | 'export'
+    // Accesos a la ficha de un cliente (registro de accesos)
+    | 'view'
+    | 'note_update'
+    | 'certificate'
+    | 'consent_request'
+    | 'consent_signed'
+    | 'consent_revoked'
+    // Datos de un cliente borrados a pedido y boleta de honorarios
+    | 'erase'
+    | 'boleta_issued'
+    | 'boleta_cleared';
 
 type AuditInput = {
     professionalId: string | null;
@@ -64,6 +76,8 @@ export async function logAudit(input: AuditInput): Promise<void> {
             metadata: input.metadata ?? {},
             ipAddress: extractIp(input.ctx),
             userAgent: extractUa(input.ctx),
+            // Hora UTC explícita: defaultNow() guarda la hora local de la base.
+            createdAt: new Date(),
         });
     } catch (err) {
         console.error('[audit] failed to log event', err);
@@ -83,7 +97,11 @@ export type NotificationEventType =
     | 'trial_d7'
     | 'trial_d3'
     | 'trial_d1'
-    | 'trial_expired';
+    | 'trial_expired'
+    | 'survey'
+    | 'auto_birthday'
+    | 'auto_winback'
+    | 'auto_packEnding';
 
 type NotificationInput = {
     professionalId: string | null;

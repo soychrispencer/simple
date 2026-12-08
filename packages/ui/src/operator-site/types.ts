@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { OperatorSiteColorMode, OperatorSiteLayout } from '@simple/utils';
-import type { OperatorSiteLandingContent } from '@simple/utils';
+import type { AgendaSiteExtras, OperatorSiteLandingContent } from '@simple/utils';
 
 export type { OperatorSiteLayout } from '@simple/utils';
 
@@ -36,6 +36,15 @@ export type OperatorSitePaymentMethods = {
         holderEmail: string;
         alias?: string;
     } | null;
+    /** Abono al reservar (si se cobra solo una parte); null = se paga el total. */
+    deposit?: {
+        type: 'percent' | 'fixed';
+        value: number;
+        noShowPolicy: string;
+        cancellationHours: number;
+    } | null;
+    /** Regla de inasistencia sobre lo pagado por adelantado (total o abono). */
+    noShowPolicy?: { policy: string; cancellationHours: number } | null;
 };
 
 export type AgendaOperatorSiteProfile = {
@@ -57,6 +66,8 @@ export type AgendaOperatorSiteProfile = {
     servesPresential?: boolean;
     paymentMethods: OperatorSitePaymentMethods;
     locations: OperatorSiteLocation[];
+    /** Formación, registro, convenios y galería. */
+    siteExtras?: AgendaSiteExtras | null;
     reviewSummary?: { averageStars: number; count: number } | null;
     reviews?: Array<{
         id: string;
@@ -101,6 +112,8 @@ export type OperatorSitePackItem = {
     price: string;
     currency: string;
     validityDays?: number | null;
+    /** membership = se paga cada mes y las sesiones se renuevan. */
+    kind?: 'pack' | 'membership';
 };
 
 export type OperatorSitePromotionItem = {
@@ -134,4 +147,17 @@ export type AgendaOperatorSiteProps = {
     };
     brandName?: string;
     brandHref?: string;
+    /** Próxima hora libre, ya formateada en la zona del visitante. */
+    nextAvailable?: OperatorSiteNextAvailable | null;
+    /** URL pública canónica: si se entrega, se publican datos estructurados (schema.org). */
+    canonicalUrl?: string;
+};
+
+export type OperatorSiteNextAvailable = {
+    /** Ej.: «Martes 8 de diciembre · 09:00». */
+    label: string;
+    /** Ej.: «Mar 8 · 09:00», para espacios chicos. */
+    shortLabel: string;
+    serviceName?: string;
+    onBook: () => void;
 };

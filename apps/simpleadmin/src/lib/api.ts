@@ -69,6 +69,7 @@ export type AdminAgendaSubscription = {
     isPublished: boolean;
     whatsappExtraCredits?: number;
     status: 'active' | 'expired' | 'trial' | 'free';
+    providerStatus?: string | null;
     createdAt: string;
 };
 

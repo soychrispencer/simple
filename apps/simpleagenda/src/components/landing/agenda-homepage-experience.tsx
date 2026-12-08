@@ -6,6 +6,7 @@ import { AGENDA_PRICING, isPlatformLaunchActive } from '@simple/utils';
 import { AgendaCta } from './agenda-cta';
 import { InteractiveBookingDemo } from './interactive-booking-demo';
 import { INDUSTRY_SITE_DEMOS } from '@/lib/industry-site-demos';
+import { track } from '@/lib/analytics';
 
 const sampleAppointments = [
     { time: '09:30', client: 'Daniela Rivas', status: 'Completada' },
@@ -13,9 +14,13 @@ const sampleAppointments = [
     { time: '12:30', client: 'Paula López', status: 'Confirmada' },
 ];
 
-export function AgendaHomepageExperience() {
+export function AgendaHomepageExperience({ initialIndustry = 'barber' }: { initialIndustry?: string }) {
     const launchMode = isPlatformLaunchActive('agenda');
-    const [industryId, setIndustryId] = useState('barber');
+    const [industryId, setIndustryId] = useState(initialIndustry);
+    const changeIndustry = (id: string) => {
+        track('industry_select', { industry: id });
+        setIndustryId(id);
+    };
     const industry = INDUSTRY_SITE_DEMOS.find((item) => item.id === industryId) ?? INDUSTRY_SITE_DEMOS[0]!;
     const appointments = industry.catalog.services.slice(0, sampleAppointments.length).map((service, index) => ({
         ...sampleAppointments[index]!,
@@ -26,7 +31,7 @@ export function AgendaHomepageExperience() {
         <>
             <section id="como-funciona" className="agenda-demo-band scroll-mt-24">
                 <div className="container-app">
-                    <InteractiveBookingDemo industryId={industry.id} onIndustryChange={setIndustryId} />
+                    <InteractiveBookingDemo industryId={industry.id} onIndustryChange={changeIndustry} />
                     <div className="agenda-experience-cta">
                         <div>
                             <p className="agenda-experience-cta__title">¿Te gustaría tener una página así?</p>

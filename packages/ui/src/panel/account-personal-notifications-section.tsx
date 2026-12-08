@@ -128,7 +128,7 @@ export function PanelAccountPersonalNotificationsSection({
             <div>
                 <PanelButton variant="accent" onClick={() => void onSave()} disabled={saving || !hasChanges}>
                     {saving ? <IconLoader2 size={14} className="animate-spin" /> : null}
-                    {saving ? 'Guardando…' : 'Guardar preferencias'}
+                    {saving ? 'Guardando…' : 'Guardar cambios'}
                 </PanelButton>
             </div>
         </div>

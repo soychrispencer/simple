@@ -27,7 +27,7 @@ describe('continuing from an Agenda plan on the landing', () => {
         result.current.startPlan('enterprise', 'annual');
 
         expect(mocks.openAuth).toHaveBeenCalledWith('register', {
-            returnTo: '/panel/mi-negocio/plan?plan=enterprise&billingCycle=annual',
+            returnTo: '/panel/configuracion/plan?plan=enterprise&billingCycle=annual',
             contextLabel: `Negocios anual · ${formatAgendaTeamsAnnualTotalPrice()}`,
         });
         expect(mocks.push).not.toHaveBeenCalled();
@@ -38,7 +38,7 @@ describe('continuing from an Agenda plan on the landing', () => {
         const { result } = renderHook(() => useAgendaSignup());
         result.current.startPlan('pro', 'monthly');
 
-        expect(mocks.push).toHaveBeenCalledWith('/panel/mi-negocio/plan?plan=pro&billingCycle=monthly');
+        expect(mocks.push).toHaveBeenCalledWith('/panel/configuracion/plan?plan=pro&billingCycle=monthly');
         expect(mocks.openAuth).not.toHaveBeenCalled();
     });
 

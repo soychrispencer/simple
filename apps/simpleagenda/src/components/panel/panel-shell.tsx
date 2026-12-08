@@ -8,7 +8,9 @@ import { PanelShell as SharedPanelShell } from '@simple/ui/panel';
 import { fetchCurrentAccountContext, switchCurrentAccount } from '@simple/utils';
 import { usePushNotifications } from '@/hooks/use-push-notifications';
 import { PanelBottomNav } from '@/components/panel/panel-bottom-nav';
-import { getPanelNavItems, isPanelNavActive } from '@/components/panel/panel-nav-config';
+import { getPanelNavItems, isPanelNavActive, withSetupAttention } from '@/components/panel/panel-nav-config';
+import { useAgendaBusinessSetup } from '@/hooks/use-agenda-business-setup';
+import { buildAgendaCommandItems, createAgendaClientSearch } from '@/components/panel/agenda-command-palette';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 
 const STORAGE_COLLAPSED = 'simpleagenda:panel:collapsed';
@@ -67,10 +69,16 @@ export function PanelShell({ children }: { children: ReactNode }) {
         return () => { active = false; };
     }, [handleAccountContext, user?.id]);
 
-    const navItems = useMemo(
-        () => getPanelNavItems(vocab.Clients, accountRole, isPersonalAccount),
-        [accountRole, isPersonalAccount, vocab.Clients],
-    );
+    const setup = useAgendaBusinessSetup(Boolean(user?.id));
+    const navItems = useMemo(() => {
+        const items = getPanelNavItems(vocab.Clients, accountRole, isPersonalAccount);
+        if (setup.loading) return items;
+        return withSetupAttention(items, setup.steps.filter((step) => !step.complete).map((step) => step.href));
+    }, [accountRole, isPersonalAccount, vocab.Clients, setup.loading, setup.steps]);
+    const commandPalette = useMemo(() => ({
+        items: buildAgendaCommandItems(navItems, vocab.Clients),
+        search: createAgendaClientSearch(vocab.Clients),
+    }), [navItems, vocab.Clients]);
     const activeHref = useMemo(
         () => navItems.find((item) => isPanelNavActive(pathname, item.href))?.href ?? null,
         [navItems, pathname],
@@ -78,7 +86,7 @@ export function PanelShell({ children }: { children: ReactNode }) {
 
     const userName = user?.name?.trim() || 'Usuario';
     const roleLabel = isPersonalAccount
-        ? 'Cuenta personal'
+        ? 'Personal'
         : accountRole === 'owner'
             ? 'Dueño del espacio'
             : accountRole === 'admin'
@@ -94,8 +102,12 @@ export function PanelShell({ children }: { children: ReactNode }) {
             roleLabel={roleLabel}
             collapsedStorageKey={STORAGE_COLLAPSED}
             footerHref="/"
-            footerLabel="Ir al inicio"
+            footerLabel="Volver al sitio"
+            mobileDrawerTitle="Menú"
             footerIcon={IconHome}
+            accountHref="/panel/mi-cuenta"
+            accountLabel="Tu cuenta"
+            commandPalette={commandPalette}
             bottomNav={<PanelBottomNav />}
             chromeEnabled
             isVerified={user?.status === 'verified'}

@@ -517,7 +517,7 @@ export function createAgendaTeamRouter({
             void sendBookingConfirmationEmail(appointment.clientEmail, {
                 ...appointment, clientName: appointment.clientName ?? 'Cliente', professionalName: profile.displayName ?? 'el profesional',
                 timezone: profile.timezone, slug: profile.slug, rescheduled, appUrl,
-                cancelUrl: `${appUrl}/cancelar?appt=${appointment.id}&slug=${encodeURIComponent(profile.slug)}`,
+                cancelUrl: `${appUrl}/mi-cita?appt=${appointment.id}&slug=${encodeURIComponent(profile.slug)}`,
             }).catch((error) => console.error('[agenda] reception scheduling email:', error));
         }
         return c.json({ ok: true });
@@ -552,7 +552,7 @@ export function createAgendaTeamRouter({
                         eq(agendaAppointments.id, appointmentId.data),
                         eq(agendaAppointments.professionalId, agendaId.data),
                         eq(agendaAppointments.status, 'pending'),
-                        inArray(agendaAppointments.paymentStatus, ['paid', 'not_required']),
+                        inArray(agendaAppointments.paymentStatus, ['paid', 'partial', 'not_required', 'waived']),
                         gt(agendaAppointments.startsAt, new Date()),
                     )).returning();
                 return appointment ? { profile: profile.agenda_professional_profiles, appointment } : null;
@@ -571,7 +571,7 @@ export function createAgendaTeamRouter({
                 durationMinutes: appointment.durationMinutes, modality: appointment.modality, timezone: profile.timezone,
                 status: appointment.status, paymentStatus: appointment.paymentStatus,
                 meetingUrl: appointment.meetingUrl, location: appointment.location,
-                appUrl, cancelUrl: `${appUrl}/cancelar?appt=${appointment.id}&slug=${encodeURIComponent(profile.slug)}`,
+                appUrl, cancelUrl: `${appUrl}/mi-cita?appt=${appointment.id}&slug=${encodeURIComponent(profile.slug)}`,
             }).catch((error) => console.error('[agenda] reception confirmation email:', error));
         }
         return c.json({ ok: true });

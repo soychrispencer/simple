@@ -378,6 +378,8 @@ export function warnMercadoPagoWebhookSecretAtStartup(): void {
         console.info('[mercadopago] Token de producción detectado (APP_USR).');
     }
 
+    void logMercadoPagoAccountOwner();
+
     const webhookSecret = asString(process.env.MERCADO_PAGO_WEBHOOK_SECRET);
     if (process.env.NODE_ENV === 'production' && !webhookSecret) {
         console.error(
@@ -395,5 +397,26 @@ export function warnMercadoPagoWebhookSecretAtStartup(): void {
         console.error(
             '[mercadopago] CRÍTICO: API_BASE_URL debe ser HTTPS en producción para notificaciones de pago.',
         );
+    }
+}
+
+/** Deja en el registro a qué cuenta de Mercado Pago llegan los cobros (solo nombre e ID, nunca el token). */
+async function logMercadoPagoAccountOwner(): Promise<void> {
+    const token = asString(process.env.MERCADO_PAGO_ACCESS_TOKEN);
+    if (!token) return;
+    try {
+        const res = await fetch('https://api.mercadopago.com/users/me', {
+            headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+            signal: AbortSignal.timeout(5_000),
+        });
+        if (!res.ok) {
+            console.error(`[mercadopago] No se pudo identificar la cuenta del token (HTTP ${res.status}).`);
+            return;
+        }
+        const me = await res.json() as { id?: number; nickname?: string; first_name?: string; last_name?: string };
+        const name = [me.first_name, me.last_name].filter(Boolean).join(' ');
+        console.info(`[mercadopago] Cobros a la cuenta: ${me.nickname ?? '?'} (${name || 'sin nombre'}), id ${me.id ?? '?'}.`);
+    } catch (error) {
+        console.error('[mercadopago] No se pudo identificar la cuenta del token:', error instanceof Error ? error.message : error);
     }
 }

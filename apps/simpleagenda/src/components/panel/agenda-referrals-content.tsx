@@ -12,8 +12,6 @@ import {
     IconAlertCircle,
     IconUsers,
     IconGift,
-    IconCopy,
-    IconExternalLink,
 } from '@tabler/icons-react';
 import { AgendaScrollModal } from '@/components/panel/agenda-scroll-modal';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
@@ -21,14 +19,13 @@ import {
     PanelBlockHeader,
     PanelButton,
     PanelCard,
-    PanelConfirmDialog,
     PanelEmptyState,
     PanelField,
     PanelNotice,
     PanelPageHeader,
     PanelStatCard,
     PanelStatusBadge,
-    ACCOUNT_REFERRALS_PAGE,
+    usePanelUndo,
 } from '@simple/ui/panel';
 import {
     fetchAgendaReferrals,
@@ -36,12 +33,10 @@ import {
     patchAgendaReferral,
     deleteAgendaReferral,
     fetchAgendaClients,
-    fetchAgendaProfile,
     type AgendaReferral,
     type ReferralStats,
     type ReferralStatus,
     type AgendaClient,
-    type AgendaProfile,
 } from '@/lib/agenda-api';
 import { usePanelFormatters } from '@simple/auth';
 import { useEscapeClose } from '@/lib/use-modal-a11y';
@@ -64,35 +59,17 @@ function clientFullName(c: AgendaClient): string {
     return `${c.firstName}${c.lastName ? ` ${c.lastName}` : ''}`.trim();
 }
 
-function resolveAppOrigin(): string {
-    if (typeof window !== 'undefined' && window.location.origin) {
-        return window.location.origin;
-    }
-    return process.env.NEXT_PUBLIC_APP_URL ?? 'https://simpleagenda.app';
-}
-
-function platformReferralUrl(profile: AgendaProfile | null): string {
-    const url = new URL(resolveAppOrigin());
-    url.searchParams.set('utm_source', 'simpleagenda_panel');
-    url.searchParams.set('utm_medium', 'referral');
-    url.searchParams.set('utm_campaign', 'professional_recommendation');
-    if (profile?.slug) url.searchParams.set('ref', profile.slug);
-    return url.toString();
-}
-
 export function AgendaReferralsContent() {
     const vocab = useAgendaVocab();
+    const undo = usePanelUndo();
     const fmt = usePanelFormatters();
     const [referrals, setReferrals] = useState<AgendaReferral[]>([]);
     const [stats, setStats] = useState<ReferralStats>({ total: 0, pending: 0, converted: 0, rewarded: 0 });
     const [clients, setClients] = useState<AgendaClient[]>([]);
-    const [profile, setProfile] = useState<AgendaProfile | null>(null);
     const [loading, setLoading] = useState(true);
     const [showCreate, setShowCreate] = useState(false);
-    const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
     const [savingStatus, setSavingStatus] = useState<string | null>(null);
     const [error, setError] = useState('');
-    const [copied, setCopied] = useState<'booking' | 'platform' | null>(null);
 
     const [form, setForm] = useState({
         referrerClientId: '',
@@ -107,15 +84,13 @@ export function AgendaReferralsContent() {
         setLoading(true);
         setError('');
         try {
-            const [refData, cls, agendaProfile] = await Promise.all([
+            const [refData, cls] = await Promise.all([
                 fetchAgendaReferrals(),
                 fetchAgendaClients(),
-                fetchAgendaProfile(),
             ]);
             setReferrals(refData.referrals);
             setStats(refData.stats);
             setClients(cls);
-            setProfile(agendaProfile);
         } catch {
             setError('No pudimos cargar los referidos. Intenta nuevamente.');
         } finally {
@@ -133,18 +108,6 @@ export function AgendaReferralsContent() {
     );
 
     const conversionRate = stats.total > 0 ? Math.round(((stats.converted + stats.rewarded) / stats.total) * 100) : 0;
-    const bookingUrl = profile?.slug ? `${resolveAppOrigin()}/${profile.slug}` : '';
-    const platformUrl = platformReferralUrl(profile);
-
-    const copyToClipboard = async (value: string, type: 'booking' | 'platform') => {
-        try {
-            await navigator.clipboard.writeText(value);
-            setCopied(type);
-            window.setTimeout(() => setCopied(null), 1800);
-        } catch {
-            setError('No pudimos copiar al portapapeles. Copia el enlace manualmente.');
-        }
-    };
 
     const handleCreate = async () => {
         setCreateError('');
@@ -173,24 +136,26 @@ export function AgendaReferralsContent() {
         await load();
     };
 
-    const handleDelete = async (id: string) => {
-        setSavingStatus(id);
-        const res = await deleteAgendaReferral(id);
-        setSavingStatus(null);
-        setConfirmDeleteId(null);
-        if (!res.ok) { setError(res.error ?? 'No se pudo eliminar.'); return; }
-        await load();
+    const handleDelete = (referral: AgendaReferral) => {
+        setReferrals((prev) => prev.filter((item) => item.id !== referral.id));
+        undo.run({
+            message: 'Recomendación eliminada',
+            commit: () => deleteAgendaReferral(referral.id),
+            revert: () => setReferrals((prev) => (prev.some((item) => item.id === referral.id) ? prev : [...prev, referral])),
+            onCommitted: () => void load(),
+            errorMessage: 'No se pudo eliminar.',
+        });
     };
 
     if (loading) {
         return (
             <div className="container-app panel-page min-w-0 py-4 lg:py-8">
-                <Link href="/panel/crecimiento" className="mb-3 inline-flex items-center gap-1.5 text-sm text-fg-muted hover:text-fg">
-                    <IconArrowLeft size={15} aria-hidden /> Volver a Crecimiento
+                <Link href="/panel/clientes" className="mb-3 inline-flex items-center gap-1.5 text-sm text-fg-muted hover:text-fg">
+                    <IconArrowLeft size={15} aria-hidden /> Volver a {vocab.Clients}
                 </Link>
                 <PanelPageHeader
-                    title={ACCOUNT_REFERRALS_PAGE.title}
-                    description={`Seguimiento de recomendaciones de ${vocab.clients} y link para invitar colegas.`}
+                    title="Recomendaciones"
+                    description={`Quién te recomendó a quién, para agradecerle a tus ${vocab.clients}.`}
                 />
                 <div className="mt-4 flex items-center gap-2 text-sm" style={{ color: 'var(--fg-muted)' }}>
                     <IconLoader2 size={16} className="animate-spin" aria-hidden />
@@ -203,12 +168,12 @@ export function AgendaReferralsContent() {
     return (
         <div className="container-app panel-page min-w-0 space-y-6 py-4 lg:py-8">
             <div>
-                <Link href="/panel/crecimiento" className="mb-3 inline-flex items-center gap-1.5 text-sm text-fg-muted hover:text-fg">
-                    <IconArrowLeft size={15} aria-hidden /> Volver a Crecimiento
+                <Link href="/panel/clientes" className="mb-3 inline-flex items-center gap-1.5 text-sm text-fg-muted hover:text-fg">
+                    <IconArrowLeft size={15} aria-hidden /> Volver a {vocab.Clients}
                 </Link>
                 <PanelPageHeader
-                    title={ACCOUNT_REFERRALS_PAGE.title}
-                    description={`Seguimiento de recomendaciones de ${vocab.clients} y link para invitar colegas.`}
+                    title="Recomendaciones"
+                    description={`Quién te recomendó a quién, para agradecerle a tus ${vocab.clients}.`}
                     actions={
                         <PanelButton variant="accent" size="sm" onClick={() => setShowCreate(true)}>
                             <IconPlus size={15} />
@@ -228,56 +193,18 @@ export function AgendaReferralsContent() {
                 <PanelStatCard label="Conversión" value={`${conversionRate}%`} icon={<IconGift size={16} />} />
             </div>
 
-            <div className="grid gap-4 lg:grid-cols-2">
-                <PanelCard size="md">
-                    <PanelBlockHeader
-                        title={`Recomendaciones de ${vocab.clients}`}
-                        description="Registra quién refirió a quién y marca el estado cuando reserve."
-                        className="mb-4"
-                    />
-                    <ol className="space-y-2 text-sm text-fg-secondary">
-                        <li>1. Un {vocab.client} te recomienda a alguien</li>
-                        <li>2. Guardas el contacto aquí</li>
-                        <li>3. Si agenda, lo marcas convertido o premiado</li>
-                    </ol>
-                </PanelCard>
-
-                <PanelCard size="md">
-                    <PanelBlockHeader
-                        title="Invita colegas a SimpleAgenda"
-                        description="Tu link identifica el origen si un colega se registra."
-                        className="mb-4"
-                    />
-                    <p className="mb-3 truncate rounded-xl border border-border bg-(--bg-subtle) px-3 py-2 text-xs text-fg-muted">
-                        {platformUrl}
-                    </p>
-                    <PanelButton variant="secondary" size="sm" onClick={() => void copyToClipboard(platformUrl, 'platform')}>
-                        <IconCopy size={14} />
-                        {copied === 'platform' ? 'Copiado' : 'Copiar link'}
-                    </PanelButton>
-                </PanelCard>
-            </div>
-
-            {bookingUrl ? (
-                <PanelCard size="sm" className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="min-w-0">
-                        <p className="text-sm font-semibold text-fg">Tu perfil para agendar citas</p>
-                        <p className="mt-0.5 truncate text-xs text-fg-muted">{bookingUrl}</p>
-                    </div>
-                    <div className="flex shrink-0 gap-2">
-                        <PanelButton variant="secondary" size="sm" onClick={() => void copyToClipboard(bookingUrl, 'booking')}>
-                            <IconCopy size={14} />
-                            {copied === 'booking' ? 'Copiado' : 'Copiar'}
-                        </PanelButton>
-                        <a href={bookingUrl} target="_blank" rel="noopener noreferrer">
-                            <PanelButton variant="secondary" size="sm" type="button">
-                                <IconExternalLink size={14} />
-                                Abrir
-                            </PanelButton>
-                        </a>
-                    </div>
-                </PanelCard>
-            ) : null}
+            <PanelCard size="md">
+                <PanelBlockHeader
+                    title="Cómo funciona"
+                    description="Registra quién refirió a quién y marca el estado cuando reserve."
+                    className="mb-4"
+                />
+                <ol className="space-y-2 text-sm text-fg-secondary">
+                    <li>1. Un {vocab.client} te recomienda a alguien</li>
+                    <li>2. Guardas el contacto aquí</li>
+                    <li>3. Si agenda, lo marcas convertido o premiado</li>
+                </ol>
+            </PanelCard>
 
             {error ? <PanelNotice tone="error">{error}</PanelNotice> : null}
 
@@ -339,7 +266,7 @@ export function AgendaReferralsContent() {
                                             variant="secondary"
                                             size="sm"
                                             aria-label="Eliminar referido"
-                                            onClick={() => setConfirmDeleteId(r.id)}
+                                            onClick={() => handleDelete(r)}
                                         >
                                             <IconTrash size={14} />
                                         </PanelButton>
@@ -413,17 +340,6 @@ export function AgendaReferralsContent() {
                 </AgendaScrollModal>
             ) : null}
 
-            <PanelConfirmDialog
-                open={confirmDeleteId !== null}
-                title="Eliminar referido"
-                message="Esta acción no se puede deshacer."
-                confirmLabel="Eliminar"
-                cancelLabel="Cancelar"
-                tone="danger"
-                busy={savingStatus === confirmDeleteId}
-                onConfirm={() => confirmDeleteId && void handleDelete(confirmDeleteId)}
-                onClose={() => setConfirmDeleteId(null)}
-            />
         </div>
     );
 }

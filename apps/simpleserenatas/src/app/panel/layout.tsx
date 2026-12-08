@@ -9,7 +9,7 @@ import { PanelShell } from '@/components/panel/panel-shell';
 import { PanelQueryRedirect } from '@/components/panel/panel-query-redirect';
 import { SerenataProvider } from '@/context/serenata-context';
 import { useSerenata } from '@/context/serenata-context';
-import { PanelConfirmProvider, PostRegistrationRoleWizardGate } from '@simple/ui/panel';
+import { PanelConfirmProvider, PanelUsageTracker, PostRegistrationRoleWizardGate } from '@simple/ui/panel';
 
 function SerenatasPostRegistrationGate({ children }: { children: React.ReactNode }) {
     const pathname = usePathname() ?? '';
@@ -40,6 +40,7 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
                 <PanelQueryRedirect />
             </Suspense>
             <AuthGuard>
+                <PanelUsageTracker vertical="serenatas" />
                 <SerenataProvider>
                     <PanelConfirmProvider>
                         <SerenatasPostRegistrationGate>

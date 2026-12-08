@@ -9,7 +9,7 @@ import {
     type PublicRescheduleAvailability,
     type TimeSlot,
 } from '@/lib/agenda-api';
-import { IconCalendarX, IconCheck, IconLoader2, IconAlertCircle, IconCalendarEvent } from '@tabler/icons-react';
+import { IconCheck, IconLoader2, IconAlertCircle, IconCalendarEvent } from '@tabler/icons-react';
 
 function CancelPage() {
     const params = useSearchParams();
@@ -163,7 +163,7 @@ function CancelPage() {
                                 </div>
                             )}
                             <button onClick={() => void confirmNewSlot()} disabled={busy || !slot}
-                                className="w-full rounded-xl bg-(--accent) p-3 text-sm font-semibold text-(--accent-contrast) disabled:opacity-60">
+                                className="w-full disabled:opacity-60 agenda-panel-btn-accent inline-flex items-center justify-center h-10 rounded-button text-sm font-medium">
                                 Confirmar nuevo horario
                             </button>
                             <button disabled={busy} onClick={() => { setState('idle'); setErrorMsg(''); }}
@@ -203,12 +203,12 @@ function CancelPage() {
     return (
         <div className="min-h-screen flex items-center justify-center p-4 sm:p-6" style={{ background: 'var(--bg)' }}>
             <div className="w-full max-w-md rounded-2xl border p-6 sm:p-8" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
-                <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-5 mx-auto" style={{ background: 'var(--color-error-subtle)' }}>
-                    <IconCalendarX size={28} className="text-(--color-error)" aria-hidden="true" />
+                <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-5 mx-auto" style={{ background: 'var(--bg-subtle)' }}>
+                    <IconCalendarEvent size={28} style={{ color: 'var(--fg)' }} aria-hidden="true" />
                 </div>
-                <h1 className="text-xl font-bold text-center mb-1" style={{ color: 'var(--fg)' }}>Cancelar o reprogramar</h1>
+                <h1 className="text-xl font-bold text-center mb-1" style={{ color: 'var(--fg)' }}>Tu cita</h1>
                 <p className="text-sm text-center mb-5" style={{ color: 'var(--fg-muted)' }}>
-                    Elige si quieres cancelar tu cita o cambiar a otra fecha.
+                    Puedes cambiarla a otra fecha o cancelarla.
                 </p>
 
                 {appointmentPreview ? (

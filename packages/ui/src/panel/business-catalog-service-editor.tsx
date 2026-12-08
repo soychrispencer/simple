@@ -11,6 +11,7 @@ import { PanelButton } from './panel-button.js';
 import { PanelEmptyState } from './panel-display.js';
 import { PanelNotice } from './panel-primitives.js';
 import { usePanelConfirm } from './panel-confirm-provider.js';
+import { useOptionalPanelUndo } from './panel-undo-provider.js';
 import {
     DEFAULT_CATALOG_SERVICE_EDITOR_COPY,
     type BusinessCatalogServiceEditorProps,
@@ -38,6 +39,7 @@ export function BusinessCatalogServiceEditor<
 }: BusinessCatalogServiceEditorProps<T, TForm>) {
     const copy = { ...DEFAULT_CATALOG_SERVICE_EDITOR_COPY, ...copyInput };
     const { confirm } = usePanelConfirm();
+    const undo = useOptionalPanelUndo();
     const [items, setItems] = useState<T[]>([]);
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState('');
@@ -138,6 +140,23 @@ export function BusinessCatalogServiceEditor<
     }
 
     async function removeItem(item: T) {
+        // Con «Deshacer» disponible no se pregunta: se archiva al terminar el plazo.
+        if (undo) {
+            const snapshot = items;
+            if (editingId === item.id) closeForm();
+            setItems((prev) => prev.filter((entry) => entry.id !== item.id));
+            undo.run({
+                message: `Archivaste «${item.name}»`,
+                commit: () => adapter.remove(item),
+                revert: () => setItems(snapshot),
+                onCommitted: () => {
+                    void loadItems();
+                    void onSaved?.();
+                },
+                errorMessage: 'No se pudo archivar el servicio.',
+            });
+            return;
+        }
         const confirmed = await confirm({
             title: copy.archiveTitle,
             message: copy.archiveMessage(item.name),

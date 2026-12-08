@@ -32,6 +32,7 @@ import {
 const AGENDA_EMPTY_PACK: CatalogPackFormValues = {
     ...EMPTY_CATALOG_PACK_FORM,
     sessionsCount: '',
+    kind: 'pack',
 };
 
 const formatCLP = (n: number) => n.toLocaleString('es-CL');
@@ -48,15 +49,16 @@ function packToForm(pack: AgendaPack): CatalogPackFormValues {
         validityDays: pack.validityDays !== null ? String(pack.validityDays) : '',
         imageUrl: '',
         isActive: pack.isActive,
+        kind: pack.kind ?? 'pack',
     };
 }
 
 function validateAgendaPackForm(values: CatalogPackFormValues): string | null {
     const name = values.name.trim();
-    if (!name) return 'Falta el nombre del pack.';
+    if (!name) return 'Falta el nombre.';
     const sessionsCount = Number(values.sessionsCount);
     if (!Number.isFinite(sessionsCount) || sessionsCount <= 0) {
-        return 'Indica cuántas sesiones incluye el pack.';
+        return values.kind === 'membership' ? 'Indica cuántas sesiones incluye cada mes.' : 'Indica cuántas sesiones incluye el pack.';
     }
     const price = Number(values.price);
     if (!Number.isFinite(price) || price < 0) return 'Precio inválido.';
@@ -103,7 +105,8 @@ function PacksPageContent() {
                 price: Number(values.price),
                 appliesTo: values.appliesTo,
                 serviceIds: values.serviceIds,
-                validityDays: values.validityDays ? Math.floor(Number(values.validityDays)) : null,
+                validityDays: values.kind === 'membership' ? null : values.validityDays ? Math.floor(Number(values.validityDays)) : null,
+                kind: values.kind ?? 'pack',
                 isActive: values.isActive,
             };
             const result = id
@@ -132,6 +135,17 @@ function PacksPageContent() {
         getRowProps: (pack) => {
             const price = Number(pack.price);
             const pricePerSession = pack.sessionsCount > 0 ? Math.round(price / pack.sessionsCount) : 0;
+            if (pack.kind === 'membership') {
+                return {
+                    description: pack.description,
+                    meta: [
+                        'Membresía mensual',
+                        `$${formatCLP(price)} al mes`,
+                        `${pack.sessionsCount} sesiones al mes`,
+                        pack.appliesTo === 'services' ? `${pack.serviceIds.length} servicio(s)` : null,
+                    ].filter(Boolean).join(' · '),
+                };
+            }
             return {
                 description: pack.description,
                 meta: [
@@ -163,11 +177,11 @@ function PacksPageContent() {
                     <PanelCard size="lg">
                         <h2 className="text-lg font-bold tracking-tight text-fg">Vende sesiones en pack</h2>
                         <p className="mt-2 text-sm text-fg-secondary">
-                            Los packs y bonos de sesiones están disponibles desde Plan Pro o durante tus 30 días de prueba gratis.
+                            Los packs y bonos de sesiones están disponibles desde Plan Pro o durante tu prueba Pro.
                         </p>
                         <Link
-                            href="/panel/mi-negocio/plan"
-                            className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--accent)] px-4 text-sm font-semibold text-[var(--accent-contrast)] hover:opacity-90"
+                            href="/panel/configuracion/plan"
+                            className="mt-4 inline-flex items-center gap-2 px-4 agenda-panel-btn-accent justify-center h-10 rounded-button text-sm font-medium"
                         >
                             Ver planes y prueba gratis <IconArrowRight size={16} aria-hidden="true" />
                         </Link>
@@ -188,10 +202,11 @@ function PacksPageContent() {
                             services={services}
                             formLayout="modal"
                             onNotice={setFlash}
-                            packFormFields={{ showImage: false, showPromoPrice: false, namePlaceholder: 'Pack 5 sesiones' }}
+                            packFormFields={{ showImage: false, showPromoPrice: false, namePlaceholder: 'Pack 5 sesiones o Membresía 4 clases', allowMembership: true }}
                             copy={{
-                                emptyTitle: 'Aún no tienes packs',
-                                emptyDescription: 'Crea tu primer pack de sesiones (por ejemplo, 5 sesiones con un 10% de descuento).',
+                                actionLabel: 'Nuevo pack o membresía',
+                                emptyTitle: 'Aún no tienes packs ni membresías',
+                                emptyDescription: 'Crea un pack (por ejemplo, 5 sesiones con un 10% de descuento) o una membresía mensual (por ejemplo, 4 clases al mes).',
                                 archiveMessage: () => 'El pack se pausará y dejará de mostrarse. Los bonos ya vendidos no se borran. Podrás reactivarlo con el interruptor.',
                                 createSubmitLabel: 'Guardar',
                                 editSubmitLabel: 'Guardar',

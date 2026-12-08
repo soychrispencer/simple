@@ -4,6 +4,7 @@
 @source "../../../../packages/marketplace-header/src";
 @source "../../../../packages/simulador-ui/src";
 @import "../../../../packages/ui/src/theme-base.css";
+@import "../../../../packages/ui/src/theme-sober.css";
 @import "leaflet/dist/leaflet.css";
 
 /* Paleta de ruta SimpleAutos: papel cálido, grafito y naranja vial. */

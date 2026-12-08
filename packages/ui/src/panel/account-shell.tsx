@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { joinClasses } from '../shared/join-classes.js';
 import { PanelPageHeader } from './panel-display.js';
 import { PanelSectionTabs, type PanelSectionTabItem } from './panel-section-tabs.js';
+import { ACCOUNT_HELP_TAB, ACCOUNT_PLATFORMS_TAB } from './account-platforms.js';
 
 const PANEL_ACCOUNT_SHELL_CLASS = 'container-app panel-page min-w-0 py-4 lg:py-8';
 const PANEL_ACCOUNT_SHELL_EMBEDDED_CLASS = 'w-full min-w-0';
@@ -43,9 +44,11 @@ export function buildAccountSectionTabs(
 }
 
 /** Pestañas de Mi cuenta en marketplaces (autos, propiedades). */
-export const MARKETPLACE_ACCOUNT_SECTION_TABS = buildAccountSectionTabs('integraciones', [
-    MARKETPLACE_ACCOUNT_SAVED_TAB,
-]);
+export const MARKETPLACE_ACCOUNT_SECTION_TABS = [
+    ...buildAccountSectionTabs('integraciones', [MARKETPLACE_ACCOUNT_SAVED_TAB]),
+    ACCOUNT_PLATFORMS_TAB,
+    ACCOUNT_HELP_TAB,
+];
 
 export const ACCOUNT_PAGE_DEFAULTS = {
     title: 'Mi cuenta',

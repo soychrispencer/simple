@@ -8,6 +8,11 @@ import { cleanupReplacedMediaUrl, isOwnedStorageUrl, toProtectedMediaUrl, unwrap
 import { getPaymentById, verifyMercadoPagoWebhookSignature } from '../mercadopago/service.js';
 import { refreshMercadoPagoOperatorOAuthToken } from '../mercadopago/operator-oauth.js';
 import { ensureAgendaProfileTrial, getAgendaMonthlyBookingCount, getAgendaWhatsappMonthlyLimit, getAgendaWhatsappQuota, hasAgendaProPlusAccess } from './plan-limits.js';
+import { boletaDataForPayment, collectClientData, eraseClientData } from './client-data.js';
+import { autoMessagesSummary, normalizeAutoMessages, parseAutoNoticesPatch, sendAppointmentSurvey, verifyAutoMessageUnsubscribeToken } from './auto-notices.js';
+import { buildWeeklySummary, monthGoalProgress, parseMonthGoalPatch } from './month-goal.js';
+import { addOneMonth, renewDueMemberships } from './memberships.js';
+import { sendAgendaWeeklySummaryEmail } from '../../lib/agenda-weekly-summary-email.js';
 import {
     extractWhatsAppButtonActions,
     extractWhatsAppOptOuts,
@@ -27,7 +32,8 @@ import {
     verifyCustomDomainDns,
 } from './custom-domain.js';
 import { buildAgendaOAuthState, verifyAgendaOAuthState } from './oauth-state.js';
-import { resolveAgendaProfessionalTimezone, syncAgendaProfileTimezoneFromOperatingLocation } from '../../lib/sync-user-timezone.js';
+import { resolveAgendaProfessionalTimezone } from '../../lib/sync-user-timezone.js';
+import { agendaAuditEvents, agendaConsentSignatures, agendaWaitlistEntries } from '../../db/schema.js';
 import { generateAgendaLandingPageContent } from './generate-landing-page.js';
 import { recurringBookingStart } from './recurrence.js';
 import {
@@ -37,6 +43,7 @@ import {
     landingContentSchema,
     landingGenerationTargetSchema,
     landingMutationContextSchema,
+    landingProfileDraftSchema,
     mergeGeneratedLandingContent,
     normalizeLandingConfig,
 } from './site-page-config.js';
@@ -60,9 +67,15 @@ import {
     parseDateTimeInTimezone,
     AGENDA_PRICING,
     addChileVat,
+    formatRut,
+    validateRut,
+    normalizeAgendaSiteExtras,
+    validateAgendaNoShowPolicy,
     type OperatorSiteLandingBrief,
     type OperatorSiteLandingConfig,
     type OperatorSiteLandingContent,
+    type OperatorSiteProfileDraft,
+    OPERATOR_SITE_PROFILE_DRAFT_KEYS,
 } from '@simple/utils';
 import {
     agendaBusiness,
@@ -185,16 +198,164 @@ const AGENDA_PROFILE_FIELDS = [
     'websiteUrl', 'instagramUrl', 'facebookUrl', 'linkedinUrl', 'tiktokUrl', 'youtubeUrl', 'twitterUrl',
     'operatorSiteLayout', 'operatorSiteColorMode', 'operatorSiteAccentColor',
     'customDomain', 'customDomainStatus', 'customDomainVerifiedAt',
-    'notificationsLastSeenAt', 'createdAt', 'updatedAt',
+    'notificationsLastSeenAt', 'defaultMeetingUrl', 'noteTemplates',
+    'advancePaymentMode', 'depositType', 'depositValue', 'depositNoShowPolicy', 'professionalRut',
+    'reminder24hEnabled', 'reminder30minEnabled', 'surveyAutoEnabled', 'surveyDelayHours',
+    'monthlyGoalKind', 'monthlyGoalTarget', 'weeklySummaryEnabled', 'listedInDirectory',
+    'createdAt', 'updatedAt',
 ] as const;
 
 function serializeAgendaProfile(profile: Record<string, unknown>) {
     return {
         ...Object.fromEntries(AGENDA_PROFILE_FIELDS.map((field) => [field, profile[field]])),
         operatorSiteLandingConfig: normalizeLandingConfig(profile.operatorSiteLandingConfig),
+        siteExtras: normalizeAgendaSiteExtras(profile.siteExtras),
+        autoMessages: normalizeAutoMessages(profile.autoMessages as any),
         mpConnected: Boolean(profile.mpAccessToken),
         googleCalendarConnected: Boolean(profile.googleCalendarId && profile.googleAccessToken),
     };
+}
+
+const NOTE_TEMPLATE_LIMITS = { count: 20, name: 60, body: 4000 } as const;
+const CONSENT_TEXT_MAX = 20_000;
+
+/** Plantillas propias de notas de sesión: [{ id, name, body }], sin vacías ni repetidas. */
+function normalizeNoteTemplates(raw: unknown, randomUUID: () => string): Array<{ id: string; name: string; body: string }> {
+    if (!Array.isArray(raw)) return [];
+    const out: Array<{ id: string; name: string; body: string }> = [];
+    const seen = new Set<string>();
+    for (const item of raw) {
+        if (!item || typeof item !== 'object') continue;
+        const rec = item as Record<string, unknown>;
+        const name = typeof rec.name === 'string' ? rec.name.trim().slice(0, NOTE_TEMPLATE_LIMITS.name) : '';
+        const body = typeof rec.body === 'string' ? rec.body.replace(/\r\n/g, '\n').trim().slice(0, NOTE_TEMPLATE_LIMITS.body) : '';
+        if (!name || !body) continue;
+        const id = typeof rec.id === 'string' && /^[a-zA-Z0-9-]{6,40}$/.test(rec.id) && !seen.has(rec.id) ? rec.id : randomUUID();
+        seen.add(id);
+        out.push({ id, name, body });
+        if (out.length >= NOTE_TEMPLATE_LIMITS.count) break;
+    }
+    return out;
+}
+
+/** Sala fija de videollamada: solo https, sin espacios. Vacío = sin sala. */
+function normalizeMeetingUrl(raw: unknown): { ok: true; value: string | null } | { ok: false } {
+    if (raw === null || raw === undefined) return { ok: true, value: null };
+    if (typeof raw !== 'string') return { ok: false };
+    const value = raw.trim();
+    if (!value) return { ok: true, value: null };
+    if (value.length > 500 || /\s/.test(value)) return { ok: false };
+    try {
+        const url = new URL(value);
+        if (url.protocol !== 'https:') return { ok: false };
+        return { ok: true, value: url.toString() };
+    } catch {
+        return { ok: false };
+    }
+}
+
+/** Texto del consentimiento informado de un servicio (null = no se pide). */
+function normalizeConsentText(raw: unknown): string | null {
+    if (typeof raw !== 'string') return null;
+    const value = raw.replace(/\r\n/g, '\n').trim().slice(0, CONSENT_TEXT_MAX);
+    return value || null;
+}
+
+/** RUT opcional del firmante: vacío = null; inválido = error. */
+function parseSignerRut(raw: unknown): { ok: true; value: string | null } | { ok: false } {
+    if (raw === null || raw === undefined) return { ok: true, value: null };
+    if (typeof raw !== 'string') return { ok: false };
+    if (!raw.trim()) return { ok: true, value: null };
+    const value = formatRut(raw).toUpperCase();
+    return validateRut(value) ? { ok: true, value } : { ok: false };
+}
+
+/** Firma del consentimiento: aceptar + nombre completo (y RUT opcional). */
+function parseConsentSignature(raw: unknown): { ok: true; signerName: string; signerRut: string | null } | { ok: false; error: string } {
+    const rec = raw && typeof raw === 'object' ? raw as Record<string, unknown> : {};
+    if (rec.accepted !== true) return { ok: false, error: 'Debes leer y aceptar el consentimiento informado.' };
+    const signerName = typeof rec.signerName === 'string' ? rec.signerName.trim().replace(/\s+/g, ' ').slice(0, 160) : '';
+    if (signerName.length < 3) return { ok: false, error: 'Escribe tu nombre completo para firmar el consentimiento.' };
+    const rut = parseSignerRut(rec.signerRut);
+    if (!rut.ok) return { ok: false, error: 'El RUT no es válido.' };
+    return { ok: true, signerName, signerRut: rut.value };
+}
+
+/** Por cobrar mira las citas de los últimos 60 días (y las futuras con pago anticipado). */
+const RECEIVABLES_WINDOW_DAYS = 60;
+const ADVANCE_PAYMENT_MODES = ['full', 'deposit'] as const;
+const DEPOSIT_TYPES = ['percent', 'fixed'] as const;
+
+type DepositConfig = {
+    advancePaymentMode?: string | null;
+    depositType?: string | null;
+    depositValue?: number | null;
+};
+
+/**
+ * Monto que se pide al reservar: el total o solo el abono. Si el abono calculado
+ * no es menor que el precio, se pide el total (no tiene sentido un «abono» igual al precio).
+ */
+function advanceAmountFor(profile: DepositConfig, price: number): { amount: number; isDeposit: boolean } {
+    if (!Number.isFinite(price) || price <= 0) return { amount: 0, isDeposit: false };
+    if (profile.advancePaymentMode !== 'deposit') return { amount: price, isDeposit: false };
+    const value = Math.max(0, Number(profile.depositValue ?? 0));
+    const raw = profile.depositType === 'fixed'
+        ? value
+        : Math.round((price * Math.min(value, 100)) / 100);
+    const deposit = Math.min(Math.round(raw), price);
+    if (deposit <= 0 || deposit >= price) return { amount: price, isDeposit: false };
+    return { amount: deposit, isDeposit: true };
+}
+
+/** Valida la configuración de abono que llega del panel. */
+function parseDepositPatch(body: Record<string, unknown>): { ok: true; patch: Record<string, unknown> } | { ok: false; error: string } {
+    const patch: Record<string, unknown> = {};
+    if ('advancePaymentMode' in body) {
+        if (!ADVANCE_PAYMENT_MODES.includes(body.advancePaymentMode as typeof ADVANCE_PAYMENT_MODES[number])) {
+            return { ok: false, error: 'Elige si cobras el total o un abono.' };
+        }
+        patch.advancePaymentMode = body.advancePaymentMode;
+    }
+    if ('depositType' in body) {
+        if (!DEPOSIT_TYPES.includes(body.depositType as typeof DEPOSIT_TYPES[number])) {
+            return { ok: false, error: 'Elige si el abono es un porcentaje o un monto fijo.' };
+        }
+        patch.depositType = body.depositType;
+    }
+    if ('depositValue' in body) {
+        const value = Number(body.depositValue);
+        if (!Number.isFinite(value) || !Number.isInteger(value) || value <= 0) {
+            return { ok: false, error: 'El abono debe ser un número entero mayor que cero.' };
+        }
+        const type = (patch.depositType ?? body.depositType) as string | undefined;
+        if (type === 'percent' && (value < 5 || value > 90)) {
+            return { ok: false, error: 'El abono debe estar entre 5% y 90% del precio.' };
+        }
+        if (value > 100_000_000) return { ok: false, error: 'El monto del abono es demasiado alto.' };
+        patch.depositValue = value;
+    }
+    if ('depositNoShowPolicy' in body) {
+        const policy = validateAgendaNoShowPolicy(body.depositNoShowPolicy);
+        if (!policy.ok) return { ok: false, error: policy.error };
+        patch.depositNoShowPolicy = policy.value;
+    }
+    return { ok: true, patch };
+}
+
+/** Estado de pago de una cita según lo pagado y el abono pedido. */
+function settledPaymentStatus(price: number, paidTotal: number, depositAmount: number | null): 'paid' | 'partial' | null {
+    if (!Number.isFinite(price) || price <= 0) return null;
+    if (paidTotal >= price) return 'paid';
+    if (depositAmount !== null && depositAmount > 0 && paidTotal >= depositAmount) return 'partial';
+    if (paidTotal > 0) return 'partial';
+    return null;
+}
+
+function requestIp(c: Context): string | null {
+    const xff = c.req.header('x-forwarded-for');
+    if (xff) return xff.split(',')[0]!.trim().slice(0, 60) || null;
+    return c.req.header('x-real-ip')?.trim().slice(0, 60) || null;
 }
 
 function normalizePreconsultFields(raw: unknown, randomUUID: () => string): PreconsultField[] {
@@ -337,6 +498,17 @@ function mapPublicAgendaProfile(
         bookingTermsText: bookingTermsFromRecord(profile),
         requiresAdvancePayment: profile.requiresAdvancePayment,
         advancePaymentInstructions: profile.advancePaymentInstructions,
+        deposit: profile.advancePaymentMode === 'deposit' ? {
+            type: profile.depositType === 'fixed' ? 'fixed' : 'percent',
+            value: Number(profile.depositValue ?? 0),
+            noShowPolicy: profile.depositNoShowPolicy ?? 'forfeit',
+            cancellationHours: profile.cancellationHours ?? 24,
+        } : null,
+        // Regla de inasistencia: aplica a lo pagado por adelantado (total o abono).
+        noShowPolicy: profile.requiresAdvancePayment ? {
+            policy: profile.depositNoShowPolicy ?? 'forfeit',
+            cancellationHours: profile.cancellationHours ?? 24,
+        } : null,
         whatsappRemindersEnabled: Boolean(profile.whatsappRemindersEnabled ?? true),
         paymentMethods: {
             requiresAdvancePayment: profile.requiresAdvancePayment,
@@ -369,6 +541,7 @@ function mapPublicAgendaProfile(
             price: String(pack.price),
             currency: pack.currency,
             validityDays: pack.validityDays ?? null,
+            kind: pack.kind === 'membership' ? 'membership' : 'pack',
         })),
         promotions: promotions.map((promo) => ({
             id: promo.id,
@@ -394,18 +567,24 @@ function mapPublicAgendaProfile(
         },
         // Only the explicitly approved content crosses the public boundary.
         landingPage: normalizeLandingConfig(profile.operatorSiteLandingConfig).published,
+        siteExtras: normalizeAgendaSiteExtras(profile.siteExtras),
     };
 }
 
 const PROMOTION_DISCOUNT_TYPES = new Set(['percent', 'fixed']);
 const PROMOTION_APPLIES_TO = new Set(['all', 'services']);
 const PACK_APPLIES_TO = new Set(['all', 'services']);
-const CLIENT_PACK_STATUS = new Set(['active', 'expired', 'completed', 'refunded']);
+const CLIENT_PACK_STATUS = new Set(['active', 'expired', 'completed', 'refunded', 'cancelled']);
+const PACK_KINDS = new Set(['pack', 'membership']);
 const REFERRAL_STATUSES = ['pending', 'converted', 'rewarded', 'cancelled'] as const;
 const GROUP_ATTENDEE_STATUS = new Set(['registered', 'attended', 'no_show', 'cancelled']);
 const AGENDA_SERVICE_KINDS = new Set(['appointment', 'group_event']);
 const GROUP_SESSION_STATUS = new Set(['scheduled', 'completed', 'cancelled']);
 const ATTACHMENT_KINDS = ['document', 'image', 'prescription', 'other'] as const;
+const AGENDA_ACQUISITION_SOURCES = ['instagram', 'google', 'referral', 'my_page', 'other'] as const;
+const AGENDA_HEALTH_INSURANCES = ['fonasa', 'isapre', 'particular'] as const;
+const WAITLIST_PREFERRED_TIMES = ['any', 'morning', 'afternoon', 'evening'] as const;
+const WAITLIST_STATUSES = ['waiting', 'contacted', 'booked', 'removed'] as const;
 const ACCOUNT_VISIT_STATUSES = ['scheduled', 'confirmed', 'cancelled', 'completed', 'no_show'] as const;
 const ACCOUNT_VISIT_TYPES = ['property_visit', 'brokerage_meeting'] as const;
 
@@ -1643,16 +1822,20 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
 
     app.post('/site-page/generate', requireVerifiedSession, rateLimit({
         name: 'agenda-landing-generation',
-        limit: 5,
+        limit: 20,
         windowMs: 60 * 60 * 1000,
     }), async (c) => {
         const user = await authUser(c);
         if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
         const profile = await ensureAgendaProfile(user);
-        if (isFreePlan(profile)) {
-            return c.json({ ok: false, error: 'La página personalizada con IA está disponible desde Pro.' }, 403);
-        }
         const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
+        // Gratis: el asistente «Haz mi página» se puede usar una vez; rehacer es Pro.
+        const freeFirstUse = isFreePlan(profile)
+            && body.target === 'all'
+            && !normalizeLandingConfig(profile.operatorSiteLandingConfig).aiWizardUsedAt;
+        if (isFreePlan(profile) && !freeFirstUse) {
+            return c.json({ ok: false, error: 'Rehacer tu página con IA está disponible desde Pro.' }, 403);
+        }
         const briefResult = landingBriefSchema.safeParse(body.brief);
         const appearanceResult = landingAppearanceSchema.optional().safeParse(body.appearance);
         const context = landingMutationContextSchema.safeParse(body);
@@ -1664,7 +1847,10 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         if (context.data.profileId && context.data.profileId !== profile.id) {
             return c.json({ ok: false, error: PAGE_DRAFT_CONFLICT }, 409);
         }
-        if (!profile.displayName?.trim() || !profile.profession?.trim()) {
+        // Lo que está escribiendo ahora (borrador) pesa más que lo publicado.
+        const pendingProfile = normalizeLandingConfig(profile.operatorSiteLandingConfig).draftProfile;
+        const generationName = pendingProfile?.displayName?.trim() || profile.displayName?.trim() || '';
+        if (!generationName || !profile.profession?.trim()) {
             return c.json({ ok: false, error: 'Completa primero el nombre y la actividad de tu negocio.' }, 400);
         }
 
@@ -1678,10 +1864,10 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         if (!services.length) return c.json({ ok: false, error: 'Agrega un servicio reservable antes de generar tu página.' }, 400);
 
         const generation = await generateAgendaLandingPageContent({
-            displayName: profile.displayName,
+            displayName: generationName,
             profession: profile.profession,
-            existingHeadline: profile.headline,
-            existingBio: profile.bio,
+            existingHeadline: pendingProfile ? pendingProfile.headline : profile.headline,
+            existingBio: pendingProfile ? pendingProfile.bio : profile.bio,
             city: profile.city,
             servesOnline: profile.servesOnline,
             servesPresential: profile.servesPresential,
@@ -1692,9 +1878,17 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
 
         const nextConfig = await withCurrentAgendaProfileWrite(user.id, profile, async (tx, current) => {
             const config = normalizeLandingConfig(current.operatorSiteLandingConfig);
-            if (isFreePlan(current) || !matchesLandingRevision(config, context.data.revision)) return null;
-            const value: OperatorSiteLandingConfig = {
+            if (!matchesLandingRevision(config, context.data.revision)) return null;
+            if (isFreePlan(current) && config.aiWizardUsedAt) return null;
+            const usedAt = config.aiWizardUsedAt ?? new Date().toISOString();
+            // En Gratis solo se marca el uso: los textos vuelven al editor y se guardan en tu perfil.
+            const value: OperatorSiteLandingConfig = isFreePlan(current) ? {
                 ...config,
+                aiWizardUsedAt: usedAt,
+                draftRevision: randomUUID(),
+            } : {
+                ...config,
+                aiWizardUsedAt: target.data === 'all' ? usedAt : config.aiWizardUsedAt,
                 brief: briefResult.data as OperatorSiteLandingBrief,
                 draft: mergeGeneratedLandingContent(currentCopy.data ?? config.draft ?? config.published ?? undefined, generation.content, target.data),
                 draftAppearance: appearanceResult.data ?? config.draftAppearance,
@@ -1711,37 +1905,59 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             return updated ? value : null;
         });
         if (!nextConfig) return c.json({ ok: false, error: PAGE_DRAFT_CONFLICT }, 409);
-        return c.json({ ok: true, config: nextConfig });
+        return c.json({ ok: true, config: nextConfig, generated: generation.content });
     });
+
+    /** Normaliza el borrador del perfil; en Gratis las fotos de la galería no cambian. */
+    function sanitizeProfileDraft(
+        draft: OperatorSiteProfileDraft,
+        current: { siteExtras?: unknown },
+        freePlan: boolean,
+    ): OperatorSiteProfileDraft {
+        const currentExtras = normalizeAgendaSiteExtras(current.siteExtras);
+        const incoming = normalizeAgendaSiteExtras({ ...currentExtras, ...(draft.siteExtras && typeof draft.siteExtras === 'object' ? draft.siteExtras as Record<string, unknown> : {}) });
+        return {
+            ...draft,
+            siteExtras: freePlan ? { ...incoming, gallery: currentExtras.gallery } : incoming,
+        };
+    }
 
     app.patch('/site-page/draft', requireVerifiedSession, async (c) => {
         const user = await authUser(c);
         if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
         const profile = await ensureAgendaProfile(user);
-        if (isFreePlan(profile)) {
-            return c.json({ ok: false, error: 'La página personalizada está disponible desde Pro.' }, 403);
-        }
+        const freePlan = isFreePlan(profile);
         const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
-        const contentResult = landingContentSchema.safeParse(body.content);
-        const briefResult = landingBriefSchema.safeParse(body.brief);
-        const appearanceResult = landingAppearanceSchema.optional().safeParse(body.appearance);
+        const contentResult = landingContentSchema.nullable().optional().safeParse(body.content);
+        const briefResult = landingBriefSchema.optional().safeParse(body.brief);
+        const appearanceResult = landingAppearanceSchema.nullable().optional().safeParse(body.appearance);
+        const profileResult = landingProfileDraftSchema.nullable().optional().safeParse(body.profile);
         const context = landingMutationContextSchema.safeParse(body);
-        if (!contentResult.success || !briefResult.success || !appearanceResult.success || !context.success) {
-            return c.json({ ok: false, error: 'Hay campos de la página que necesitan revisión.' }, 400);
+        if (!contentResult.success || !briefResult.success || !appearanceResult.success || !profileResult.success || !context.success) {
+            const issue = !profileResult.success ? profileResult.error.issues[0]?.message : null;
+            return c.json({ ok: false, error: issue && issue !== 'Invalid input' ? `Revisa tus datos: ${issue}.` : 'Hay campos de la página que necesitan revisión.' }, 400);
         }
         if (context.data.profileId && context.data.profileId !== profile.id) {
             return c.json({ ok: false, error: PAGE_DRAFT_CONFLICT }, 409);
         }
         const nextConfig = await withCurrentAgendaProfileWrite(user.id, profile, async (tx, current) => {
             const config = normalizeLandingConfig(current.operatorSiteLandingConfig);
-            if (isFreePlan(current) || !matchesLandingRevision(config, context.data.revision)) return null;
+            if (!matchesLandingRevision(config, context.data.revision)) return null;
+            const currentFree = isFreePlan(current);
             const value: OperatorSiteLandingConfig = {
                 ...config,
-                brief: briefResult.data as OperatorSiteLandingBrief,
-                draft: contentResult.data as OperatorSiteLandingContent,
-                draftAppearance: appearanceResult.data ?? config.draftAppearance,
                 draftRevision: randomUUID(),
             };
+            if (!currentFree) {
+                if (briefResult.data) value.brief = briefResult.data as OperatorSiteLandingBrief;
+                // null = igual a lo publicado.
+                if (contentResult.data === null) value.draft = config.published;
+                else if (contentResult.data) value.draft = contentResult.data as OperatorSiteLandingContent;
+                if (appearanceResult.data === null) value.draftAppearance = undefined;
+                else if (appearanceResult.data) value.draftAppearance = appearanceResult.data;
+            }
+            if (profileResult.data === null) value.draftProfile = undefined;
+            else if (profileResult.data) value.draftProfile = sanitizeProfileDraft(profileResult.data as OperatorSiteProfileDraft, current, currentFree);
             const [updated] = await tx.update(agendaProfessionalProfiles)
                 .set({ operatorSiteLandingConfig: value, updatedAt: new Date() })
                 .where(and(
@@ -1756,72 +1972,154 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         return c.json({ ok: true, config: nextConfig });
     });
 
-    app.post('/site-page/publish', requireVerifiedSession, async (c) => {
+    app.post('/site-page/discard', requireVerifiedSession, async (c) => {
         const user = await authUser(c);
         if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
         const profile = await ensureAgendaProfile(user);
-        if (isFreePlan(profile)) {
-            return c.json({ ok: false, error: 'La página personalizada está disponible desde Pro.' }, 403);
-        }
         const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
         const context = landingMutationContextSchema.safeParse(body);
-        if (!context.success) return c.json({ ok: false, error: 'Revisa el borrador antes de publicar.' }, 400);
+        if (!context.success) return c.json({ ok: false, error: 'No pudimos descartar los cambios.' }, 400);
         if (context.data.profileId && context.data.profileId !== profile.id) {
             return c.json({ ok: false, error: PAGE_DRAFT_CONFLICT }, 409);
         }
         const result = await withCurrentAgendaProfileWrite(user.id, profile, async (tx, current) => {
             const config = normalizeLandingConfig(current.operatorSiteLandingConfig);
-            if (isFreePlan(current) || !matchesLandingRevision(config, context.data.revision)) return null;
-            const publishedAppearance = getPublishedAppearance(current);
-            if (!config.draft) return { error: 'Guarda un borrador antes de publicar.' };
-            if (config.draft.sections?.highlights !== false && config.draft.highlights.some((item) => !item.title || !item.description)) {
-                return { error: 'Completa el título y la descripción de cada punto destacado.' };
-            }
-            const version = {
-                content: config.draft,
-                appearance: {
-                    ...(config.draftAppearance ?? publishedAppearance),
-                    avatarUrl: current.avatarUrl,
-                },
-            };
-            if (!current.isPublished) {
-                const missing = await getAgendaPublishMissing(tx, current);
-                if (missing.length) return { error: `Para publicar tu agenda, completa: ${missing.join(', ')}.` };
-            }
-            const now = new Date();
+            if (!matchesLandingRevision(config, context.data.revision)) return null;
             const value: OperatorSiteLandingConfig = {
                 ...config,
-                draft: version.content,
+                draft: config.published,
                 draftAppearance: undefined,
+                draftProfile: undefined,
                 draftRevision: randomUUID(),
-                published: version.content,
-                previous: current.isPublished || config.publishedAt
-                    ? { content: config.published, appearance: publishedAppearance }
-                    : undefined,
-                publishedAt: now.toISOString(),
             };
             const [updated] = await tx.update(agendaProfessionalProfiles)
-                .set({
-                    operatorSiteLandingConfig: value,
-                    operatorSiteLayout: version.appearance.layout,
-                    operatorSiteColorMode: version.appearance.colorMode,
-                    operatorSiteAccentColor: version.appearance.accentColor,
-                    coverUrl: version.appearance.coverUrl,
-                    isPublished: true,
-                    updatedAt: now,
-                })
+                .set({ operatorSiteLandingConfig: value, updatedAt: new Date() })
                 .where(and(
                     eq(agendaProfessionalProfiles.id, current.id),
                     eq(agendaProfessionalProfiles.userId, user.id),
                     eq(agendaProfessionalProfiles.accountId, current.accountId),
                 ))
                 .returning({ id: agendaProfessionalProfiles.id });
-            return updated ? { config: value, appearance: version.appearance } : null;
+            return updated ? { value, discarded: config, current } : null;
+        });
+        if (!result) return c.json({ ok: false, error: PAGE_DRAFT_CONFLICT }, 409);
+        // Imágenes subidas solo para el borrador: ya no las usa nadie.
+        const { discarded, current } = result;
+        const draftAvatar = discarded.draftProfile?.avatarUrl;
+        if (draftAvatar && draftAvatar !== current.avatarUrl) await cleanupReplacedMediaUrl(draftAvatar, null);
+        const draftCover = discarded.draftAppearance?.coverUrl;
+        if (draftCover && draftCover !== current.coverUrl) await cleanupReplacedMediaUrl(draftCover, null);
+        const liveGallery = new Set(normalizeAgendaSiteExtras(current.siteExtras).gallery.map((item) => item.url));
+        for (const item of normalizeAgendaSiteExtras(discarded.draftProfile?.siteExtras).gallery) {
+            if (!liveGallery.has(item.url)) await cleanupReplacedMediaUrl(item.url, null);
+        }
+        return c.json({ ok: true, config: result.value });
+    });
+
+    app.post('/site-page/publish', requireVerifiedSession, async (c) => {
+        const user = await authUser(c);
+        if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        const profile = await ensureAgendaProfile(user);
+        const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
+        const context = landingMutationContextSchema.safeParse(body);
+        if (!context.success) return c.json({ ok: false, error: 'Revisa el borrador antes de publicar.' }, 400);
+        if (context.data.profileId && context.data.profileId !== profile.id) {
+            return c.json({ ok: false, error: PAGE_DRAFT_CONFLICT }, 409);
+        }
+        const replacedMedia: Array<{ previousUrl: string | null | undefined; nextUrl: string | null }> = [];
+        const result = await withCurrentAgendaProfileWrite(user.id, profile, async (tx, current) => {
+            const config = normalizeLandingConfig(current.operatorSiteLandingConfig);
+            if (!matchesLandingRevision(config, context.data.revision)) return null;
+            const freePlan = isFreePlan(current);
+            const draftProfile = config.draftProfile;
+            const displayName = (draftProfile?.displayName ?? current.displayName ?? '').trim();
+            if (!displayName) return { error: 'Escribe el nombre que verán en tu página.' };
+
+            const publishedAppearance = getPublishedAppearance(current);
+            const content = freePlan ? config.published : (config.draft ?? config.published);
+            if (!freePlan && content && content.sections?.highlights !== false && content.highlights.some((item) => !item.title || !item.description)) {
+                return { error: 'Completa el título y la descripción de cada punto destacado.' };
+            }
+            if (!freePlan && content && content.sections?.faq !== false && (content.faqs ?? []).some((item) => Boolean(item.question) !== Boolean(item.answer))) {
+                return { error: 'Completa la pregunta y la respuesta de cada pregunta frecuente.' };
+            }
+            if (!current.isPublished) {
+                const missing = await getAgendaPublishMissing(tx, { ...current, displayName });
+                if (missing.length) return { error: `Para publicar tu página, completa: ${missing.join(', ')}.` };
+            }
+
+            const now = new Date();
+            const patch: Record<string, unknown> = { isPublished: true, updatedAt: now };
+            if (draftProfile) {
+                for (const key of OPERATOR_SITE_PROFILE_DRAFT_KEYS) {
+                    if (key === 'avatarUrl') continue;
+                    patch[key] = key === 'displayName' ? displayName : draftProfile[key];
+                }
+                if ((draftProfile.avatarUrl ?? null) !== (current.avatarUrl ?? null)) {
+                    replacedMedia.push({ previousUrl: current.avatarUrl, nextUrl: draftProfile.avatarUrl ?? null });
+                    patch.avatarUrl = draftProfile.avatarUrl ?? null;
+                }
+                if (draftProfile.siteExtras !== undefined) {
+                    const currentExtras = normalizeAgendaSiteExtras(current.siteExtras);
+                    const nextExtras = normalizeAgendaSiteExtras(draftProfile.siteExtras);
+                    if (freePlan) nextExtras.gallery = currentExtras.gallery;
+                    const keep = new Set(nextExtras.gallery.map((item) => item.url));
+                    for (const item of currentExtras.gallery) {
+                        if (!keep.has(item.url)) replacedMedia.push({ previousUrl: item.url, nextUrl: null });
+                    }
+                    patch.siteExtras = nextExtras;
+                }
+            }
+
+            const appearance = {
+                ...(freePlan ? publishedAppearance : (config.draftAppearance ?? publishedAppearance)),
+                avatarUrl: (patch.avatarUrl as string | null | undefined) ?? current.avatarUrl,
+            };
+            if (!freePlan) {
+                if ((appearance.coverUrl ?? null) !== (current.coverUrl ?? null)) {
+                    replacedMedia.push({ previousUrl: current.coverUrl, nextUrl: appearance.coverUrl ?? null });
+                }
+                patch.operatorSiteLayout = appearance.layout;
+                patch.operatorSiteColorMode = appearance.colorMode;
+                patch.operatorSiteAccentColor = appearance.accentColor;
+                patch.coverUrl = appearance.coverUrl;
+            }
+            const value: OperatorSiteLandingConfig = {
+                ...config,
+                draft: content,
+                draftAppearance: undefined,
+                draftProfile: undefined,
+                draftRevision: randomUUID(),
+                published: content,
+                previous: current.isPublished || config.publishedAt
+                    ? { content: config.published, appearance: publishedAppearance }
+                    : undefined,
+                publishedAt: now.toISOString(),
+            };
+            patch.operatorSiteLandingConfig = value;
+            const [updated] = await tx.update(agendaProfessionalProfiles)
+                .set(patch)
+                .where(and(
+                    eq(agendaProfessionalProfiles.id, current.id),
+                    eq(agendaProfessionalProfiles.userId, user.id),
+                    eq(agendaProfessionalProfiles.accountId, current.accountId),
+                ))
+                .returning();
+            return updated ? { config: value, appearance, profile: updated, wasPublished: Boolean(current.isPublished) } : null;
         });
         if (!result) return c.json({ ok: false, error: PAGE_DRAFT_CONFLICT }, 409);
         if ('error' in result) return c.json({ ok: false, error: result.error }, 400);
-        await logAudit({ professionalId: profile.id, userId: user.id, entityType: 'profile', entityId: profile.id, action: 'publish', metadata: { source: 'site-page' }, ctx: c });
-        return c.json({ ok: true, config: result.config, appearance: result.appearance, isPublished: true });
+        for (const item of replacedMedia) {
+            await cleanupReplacedMediaUrl(item.previousUrl, item.nextUrl);
+        }
+        await logAudit({ professionalId: profile.id, userId: user.id, entityType: 'profile', entityId: profile.id, action: 'publish', metadata: { source: 'site-page', firstPublish: !result.wasPublished }, ctx: c });
+        return c.json({
+            ok: true,
+            config: result.config,
+            appearance: result.appearance,
+            isPublished: true,
+            profile: serializeAgendaProfile(result.profile),
+        });
     });
 
     app.patch('/profile', requireVerifiedSession, async (c) => {
@@ -1888,6 +2186,33 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             }
             patch.operatorSiteAccentColor = normalizeOperatorSiteAccentHex(accent) ?? accent;
         }
+        if ('defaultMeetingUrl' in body) {
+            const meeting = normalizeMeetingUrl(body.defaultMeetingUrl);
+            if (!meeting.ok) return c.json({ ok: false, error: 'El enlace de la sala debe empezar con https:// (por ejemplo, tu sala de Zoom o Meet).' }, 400);
+            patch.defaultMeetingUrl = meeting.value;
+        }
+        if ('noteTemplates' in body) {
+            patch.noteTemplates = normalizeNoteTemplates(body.noteTemplates, randomUUID);
+        }
+        // El tipo actual sirve para validar el valor si el panel solo manda el número.
+        const depositPatch = parseDepositPatch('depositValue' in body && !('depositType' in body) ? { ...body, depositType: profile.depositType } : body);
+        if (!depositPatch.ok) return c.json({ ok: false, error: depositPatch.error }, 400);
+        Object.assign(patch, depositPatch.patch);
+        if ('professionalRut' in body) {
+            const rut = parseSignerRut(body.professionalRut);
+            if (!rut.ok) return c.json({ ok: false, error: 'Tu RUT no es válido.' }, 400);
+            patch.professionalRut = rut.value;
+        }
+        const noticesPatch = parseAutoNoticesPatch(body, profile.autoMessages);
+        if (noticesPatch.error) return c.json({ ok: false, error: noticesPatch.error }, 400);
+        Object.assign(patch, noticesPatch.updates);
+        const goalPatch = parseMonthGoalPatch(body, profile);
+        if (goalPatch.error) return c.json({ ok: false, error: goalPatch.error }, 400);
+        Object.assign(patch, goalPatch.updates);
+        if ('listedInDirectory' in body) {
+            if (typeof body.listedInDirectory !== 'boolean') return c.json({ ok: false, error: 'Ajuste del directorio inválido.' }, 400);
+            patch.listedInDirectory = body.listedInDirectory;
+        }
         const operatingExtras = agendaOperatingPatchFromBody(body);
         for (const [key, value] of Object.entries(operatingExtras)) {
             if (key !== 'updatedAt') patch[key] = value;
@@ -1910,6 +2235,20 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
                       : profile.avatarUrl ?? null;
             replacedMedia.push({ previousUrl: profile.avatarUrl, nextUrl: nextAvatarUrl });
             patch.avatarUrl = nextAvatarUrl;
+        }
+        if ('siteExtras' in body) {
+            // Perfil (trayectoria) y Página web (fotos) guardan por separado: solo se
+            // reemplazan las claves que llegan, el resto se conserva.
+            const currentExtras = normalizeAgendaSiteExtras(profile.siteExtras);
+            const incoming = body.siteExtras && typeof body.siteExtras === 'object' && !Array.isArray(body.siteExtras)
+                ? body.siteExtras as Record<string, unknown>
+                : {};
+            const nextExtras = normalizeAgendaSiteExtras({ ...currentExtras, ...incoming });
+            const nextGallery = new Set(nextExtras.gallery.map((item) => item.url));
+            for (const item of currentExtras.gallery) {
+                if (!nextGallery.has(item.url)) replacedMedia.push({ previousUrl: item.url, nextUrl: null });
+            }
+            patch.siteExtras = nextExtras;
         }
         if ('coverUrl' in body) {
             const raw = body.coverUrl;
@@ -1939,7 +2278,6 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         }
         if ('isPublished' in body && body.isPublished !== profile.isPublished) await logAudit({ professionalId: profile.id, userId: user.id, entityType: 'profile', entityId: profile.id, action: body.isPublished ? 'publish' : 'unpublish', ctx: c });
         if ('slug' in body && patch.slug && patch.slug !== profile.slug) await logAudit({ professionalId: profile.id, userId: user.id, entityType: 'profile', entityId: profile.id, action: 'slug_change', metadata: { from: profile.slug, to: patch.slug }, ctx: c });
-        await syncAgendaProfileTimezoneFromOperatingLocation(user.id, synced as Record<string, unknown>);
         const operationalTz = await resolveAgendaProfessionalTimezone(user.id, synced as Record<string, unknown>);
         return c.json({
             ok: true,
@@ -2202,6 +2540,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
                 imageUrl: typeof body.imageUrl === 'string' && body.imageUrl.trim() ? body.imageUrl.trim() : null,
                 position: typeof body.position === 'number' ? body.position : 0,
                 preconsultFields: kind === 'appointment' ? normalizePreconsultFields(body.preconsultFields, randomUUID) : [],
+                consentText: kind === 'appointment' ? normalizeConsentText(body.consentText) : null,
                 kind,
                 capacity,
                 startsAt,
@@ -2271,6 +2610,9 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             if (imageChanged) patch.imageUrl = nextImageUrl;
             if ('preconsultFields' in body && (existing.kind ?? 'appointment') === 'appointment') {
                 patch.preconsultFields = normalizePreconsultFields(body.preconsultFields, randomUUID);
+            }
+            if ('consentText' in body && (existing.kind ?? 'appointment') === 'appointment') {
+                patch.consentText = normalizeConsentText(body.consentText);
             }
             const nextOnline = 'isOnline' in patch ? patch.isOnline === true : existing.isOnline !== false;
             const nextPresential = 'isPresential' in patch ? patch.isPresential === true : existing.isPresential === true;
@@ -2388,12 +2730,20 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         const profile = await ensureAgendaProfile(user);
         const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
         const profileTz = profile.timezone ?? 'America/Santiago';
+        const blockStart = parseDateTimeInTimezone(String(body.startsAt), profileTz);
+        const blockEnd = parseDateTimeInTimezone(String(body.endsAt), profileTz);
+        if (Number.isNaN(blockStart.getTime()) || Number.isNaN(blockEnd.getTime())) {
+            return c.json({ ok: false, error: 'Fecha u hora inválida.' }, 400);
+        }
+        if (blockEnd.getTime() <= blockStart.getTime()) {
+            return c.json({ ok: false, error: 'La hora de término debe ser después de la de inicio.' }, 400);
+        }
         const slot = await withCurrentAgendaProfileWrite(user.id, profile, async (tx, current) => {
             const [created] = await tx.insert(agendaBlockedSlots).values({
                 professionalId: current.id,
-                startsAt: parseDateTimeInTimezone(String(body.startsAt), profileTz),
-                endsAt: parseDateTimeInTimezone(String(body.endsAt), profileTz),
-                reason: typeof body.reason === 'string' ? body.reason : null,
+                startsAt: blockStart,
+                endsAt: blockEnd,
+                reason: typeof body.reason === 'string' ? body.reason.trim().slice(0, 160) || null : null,
             }).returning();
             return created;
         });
@@ -2626,7 +2976,150 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         return c.json({ ok: true });
     });
 
+    // ── Waitlist ──────────────────────────────────────────────────────────────
+    /** Normaliza los campos de una entrada de la lista de espera; solo devuelve los enviados. */
+    const readWaitlistFields = async (body: Record<string, unknown>, professionalId: string, partial: boolean): Promise<{ ok: true; fields: Record<string, unknown> } | { ok: false; error: string }> => {
+        const fields: Record<string, unknown> = {};
+        if ('clientName' in body || !partial) {
+            const name = typeof body.clientName === 'string' ? body.clientName.trim().slice(0, 160) : '';
+            if (!name) return { ok: false, error: 'Indica el nombre de la persona.' };
+            fields.clientName = name;
+        }
+        if ('clientPhone' in body) {
+            fields.clientPhone = typeof body.clientPhone === 'string' && body.clientPhone.trim() ? body.clientPhone.trim().slice(0, 30) : null;
+        }
+        if ('clientId' in body) {
+            const value = body.clientId;
+            if (value === null || value === '') fields.clientId = null;
+            else {
+                if (typeof value !== 'string' || !/^[0-9a-f-]{36}$/i.test(value)) return { ok: false, error: 'Cliente no válido.' };
+                const client = await db.query.agendaClients.findFirst({ where: and(eq(agendaClients.id, value), eq(agendaClients.professionalId, professionalId)), columns: { id: true } });
+                if (!client) return { ok: false, error: 'Cliente no encontrado.' };
+                fields.clientId = value;
+            }
+        }
+        if ('serviceId' in body) {
+            const value = body.serviceId;
+            if (value === null || value === '') fields.serviceId = null;
+            else {
+                if (typeof value !== 'string' || !(await areProfileAppointmentServices(professionalId, [value]))) return { ok: false, error: 'Servicio no válido.' };
+                fields.serviceId = value;
+            }
+        }
+        if ('preferredDays' in body) {
+            if (!Array.isArray(body.preferredDays)) return { ok: false, error: 'Días preferidos no válidos.' };
+            const days = [...new Set(body.preferredDays.map(Number))].filter((day) => Number.isInteger(day) && day >= 0 && day <= 6).sort();
+            fields.preferredDays = days;
+        }
+        if ('preferredTime' in body) {
+            if (!(WAITLIST_PREFERRED_TIMES as readonly unknown[]).includes(body.preferredTime)) return { ok: false, error: 'Horario preferido no válido.' };
+            fields.preferredTime = body.preferredTime;
+        }
+        if ('notes' in body) {
+            fields.notes = typeof body.notes === 'string' && body.notes.trim() ? body.notes.trim().slice(0, 280) : null;
+        }
+        if ('status' in body) {
+            if (!(WAITLIST_STATUSES as readonly unknown[]).includes(body.status)) return { ok: false, error: 'Estado no válido.' };
+            fields.status = body.status;
+            if (body.status === 'contacted') fields.contactedAt = new Date();
+        }
+        return { ok: true, fields };
+    };
+
+    app.get('/waitlist', requireVerifiedSession, async (c) => {
+        const user = await authUser(c);
+        if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        const profile = await getCurrentAgendaProfile(user.id);
+        if (!profile) return c.json({ ok: true, entries: [] });
+        const entries = await db.select().from(agendaWaitlistEntries)
+            .where(and(eq(agendaWaitlistEntries.professionalId, profile.id), inArray(agendaWaitlistEntries.status, ['waiting', 'contacted'])))
+            .orderBy(asc(agendaWaitlistEntries.createdAt));
+        return c.json({ ok: true, entries });
+    });
+
+    app.post('/waitlist', requireVerifiedSession, async (c) => {
+        const user = await authUser(c);
+        if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        const profile = await getCurrentAgendaProfile(user.id);
+        if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
+        const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
+        const parsed = await readWaitlistFields({ ...body, status: 'waiting' }, profile.id, false);
+        if (!parsed.ok) return c.json({ ok: false, error: parsed.error }, 400);
+        const entry = await withCurrentAgendaProfileWrite(user.id, profile, async (tx, current) => {
+            const [created] = await tx.insert(agendaWaitlistEntries).values({ ...parsed.fields, professionalId: current.id, createdAt: new Date(), updatedAt: new Date() } as any).returning();
+            return created;
+        });
+        if (!entry) return c.json({ ok: false, error: 'El espacio activo cambió. Actualiza la página e inténtalo nuevamente.' }, 409);
+        return c.json({ ok: true, entry });
+    });
+
+    app.patch('/waitlist/:id', requireVerifiedSession, async (c) => {
+        const user = await authUser(c);
+        if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        const profile = await getCurrentAgendaProfile(user.id);
+        if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
+        const id = c.req.param('id') ?? '';
+        const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
+        const parsed = await readWaitlistFields(body, profile.id, true);
+        if (!parsed.ok) return c.json({ ok: false, error: parsed.error }, 400);
+        const result = await withCurrentAgendaProfileWrite(user.id, profile, async (tx, current) => {
+            const [updated] = await tx.update(agendaWaitlistEntries).set({ ...parsed.fields, updatedAt: new Date() }).where(and(
+                eq(agendaWaitlistEntries.id, id),
+                eq(agendaWaitlistEntries.professionalId, current.id),
+            )).returning();
+            return { entry: updated ?? null };
+        });
+        if (!result) return c.json({ ok: false, error: 'El espacio activo cambió. Actualiza la página e inténtalo nuevamente.' }, 409);
+        if (!result.entry) return c.json({ ok: false, error: 'No encontramos a esa persona en la lista de espera.' }, 404);
+        return c.json({ ok: true, entry: result.entry });
+    });
+
+    app.delete('/waitlist/:id', requireVerifiedSession, async (c) => {
+        const user = await authUser(c);
+        if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        const profile = await getCurrentAgendaProfile(user.id);
+        if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
+        const id = c.req.param('id') ?? '';
+        const deleted = await withCurrentAgendaProfileWrite(user.id, profile, async (tx, current) => {
+            const rows = await tx.delete(agendaWaitlistEntries).where(and(
+                eq(agendaWaitlistEntries.id, id),
+                eq(agendaWaitlistEntries.professionalId, current.id),
+            )).returning({ id: agendaWaitlistEntries.id });
+            return rows.length;
+        });
+        if (deleted === null) return c.json({ ok: false, error: 'El espacio activo cambió. Actualiza la página e inténtalo nuevamente.' }, 409);
+        return c.json({ ok: true });
+    });
+
     // ── Clients ───────────────────────────────────────────────────────────────
+    /** Valida «¿Cómo llegó?», quién lo recomendó y la previsión; solo devuelve los campos enviados. */
+    const readClientOriginFields = async (body: Record<string, unknown>, professionalId: string): Promise<{ ok: true; fields: Record<string, unknown> } | { ok: false; error: string }> => {
+        const fields: Record<string, unknown> = {};
+        if ('acquisitionSource' in body) {
+            const value = body.acquisitionSource;
+            if (value === null || value === '') fields.acquisitionSource = null;
+            else if (typeof value === 'string' && (AGENDA_ACQUISITION_SOURCES as readonly string[]).includes(value)) fields.acquisitionSource = value;
+            else return { ok: false, error: 'Origen del cliente no válido.' };
+        }
+        if ('healthInsurance' in body) {
+            const value = body.healthInsurance;
+            if (value === null || value === '') fields.healthInsurance = null;
+            else if (typeof value === 'string' && (AGENDA_HEALTH_INSURANCES as readonly string[]).includes(value)) fields.healthInsurance = value;
+            else return { ok: false, error: 'Previsión no válida.' };
+        }
+        if ('referredByClientId' in body) {
+            const value = body.referredByClientId;
+            if (value === null || value === '') fields.referredByClientId = null;
+            else {
+                if (typeof value !== 'string' || !/^[0-9a-f-]{36}$/i.test(value)) return { ok: false, error: 'Cliente que recomendó no válido.' };
+                const referrer = await db.query.agendaClients.findFirst({ where: and(eq(agendaClients.id, value), eq(agendaClients.professionalId, professionalId)), columns: { id: true } });
+                if (!referrer) return { ok: false, error: 'Cliente que recomendó no encontrado.' };
+                fields.referredByClientId = value;
+            }
+        }
+        return { ok: true, fields };
+    };
+
     app.get('/clients', requireVerifiedSession, async (c) => {
         const user = await authUser(c);
         if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
@@ -2639,7 +3132,45 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             const rows = await db.select({ clientId: agendaClientTagAssignments.clientId, tagId: agendaClientTagAssignments.tagId }).from(agendaClientTagAssignments).where(inArray(agendaClientTagAssignments.clientId, clientIds));
             for (const r of rows) { (tagsByClient[r.clientId] ??= []).push(r.tagId); }
         }
-        return c.json({ ok: true, clients: clients.map((cl: any) => ({ ...cl, tagIds: tagsByClient[cl.id] ?? [] })) });
+        // Datos para los filtros rápidos: próxima cita, última atención, pagos pendientes y packs activos.
+        // Las horas se guardan en UTC sin zona; se comparan contra «ahora» en UTC y se devuelven en ISO.
+        const statsByClient = new Map<string, { nextAppointmentAt: string | null; lastVisitAt: string | null; pendingPayments: number }>();
+        const activePacksByClient = new Map<string, number>();
+        if (clientIds.length > 0) {
+            const nowUtc = sql`(now() at time zone 'UTC')`;
+            const iso = (expr: unknown) => sql<string | null>`to_char(${expr}, 'YYYY-MM-DD"T"HH24:MI:SS"Z"')`;
+            const statRows = await db.select({
+                clientId: agendaAppointments.clientId,
+                nextAppointmentAt: iso(sql`min(${agendaAppointments.startsAt}) filter (where ${agendaAppointments.status} in ('pending', 'confirmed') and ${agendaAppointments.startsAt} > ${nowUtc})`),
+                lastVisitAt: iso(sql`max(${agendaAppointments.startsAt}) filter (where ${agendaAppointments.status} = 'completed' and ${agendaAppointments.startsAt} <= ${nowUtc})`),
+                pendingPayments: sql<number>`(count(*) filter (where ${agendaAppointments.paymentStatus} = 'pending' and ${agendaAppointments.status} <> 'cancelled'))::int`,
+            }).from(agendaAppointments)
+                .where(and(eq(agendaAppointments.professionalId, profile.id), inArray(agendaAppointments.clientId, clientIds)))
+                .groupBy(agendaAppointments.clientId);
+            for (const row of statRows) {
+                if (row.clientId) statsByClient.set(row.clientId, { nextAppointmentAt: row.nextAppointmentAt, lastVisitAt: row.lastVisitAt, pendingPayments: Number(row.pendingPayments) || 0 });
+            }
+            const packRows = await db.select({
+                clientId: agendaClientPacks.clientId,
+                count: sql<number>`count(*)::int`,
+            }).from(agendaClientPacks)
+                .where(and(
+                    eq(agendaClientPacks.professionalId, profile.id),
+                    eq(agendaClientPacks.status, 'active'),
+                    sql`${agendaClientPacks.sessionsUsed} < ${agendaClientPacks.sessionsTotal}`,
+                    sql`(${agendaClientPacks.expiresAt} is null or ${agendaClientPacks.expiresAt} > ${nowUtc})`,
+                ))
+                .groupBy(agendaClientPacks.clientId);
+            for (const row of packRows) activePacksByClient.set(row.clientId, Number(row.count) || 0);
+        }
+        return c.json({ ok: true, clients: clients.map((cl: any) => ({
+            ...cl,
+            tagIds: tagsByClient[cl.id] ?? [],
+            nextAppointmentAt: statsByClient.get(cl.id)?.nextAppointmentAt ?? null,
+            lastVisitAt: statsByClient.get(cl.id)?.lastVisitAt ?? null,
+            pendingPayments: statsByClient.get(cl.id)?.pendingPayments ?? 0,
+            activePacks: activePacksByClient.get(cl.id) ?? 0,
+        })) });
     });
 
     app.post('/clients', requireVerifiedSession, async (c) => {
@@ -2650,6 +3181,8 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         if (isFreePlan(profile)) { const limitError = await checkClientLimit(profile.id); if (limitError) return c.json({ ok: false, error: limitError }, 403); }
         const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
         if (!body.firstName) return c.json({ ok: false, error: 'El nombre es requerido' }, 400);
+        const origin = await readClientOriginFields(body, profile.id);
+        if (!origin.ok) return c.json({ ok: false, error: origin.error }, 400);
         const client = await withCurrentAgendaProfileWrite(user.id, profile, async (tx, current) => {
             const [created] = await tx.insert(agendaClients).values({
                 professionalId: current.id,
@@ -2665,6 +3198,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
                 city: typeof body.city === 'string' ? body.city || null : null,
                 referredBy: typeof body.referredBy === 'string' ? body.referredBy || null : null,
                 internalNotes: typeof body.internalNotes === 'string' ? body.internalNotes || null : null,
+                ...origin.fields,
             }).returning();
             return created;
         });
@@ -2688,6 +3222,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         const id = c.req.param('id') ?? '';
         const client = await db.query.agendaClients.findFirst({ where: and(eq(agendaClients.id, id), eq(agendaClients.professionalId, profile.id)) });
         if (!client) return c.json({ ok: false, error: 'Cliente no encontrado' }, 404);
+        await logClientAccess(c, profile.id, user.id, id, 'view');
         const appointments = await db.select().from(agendaAppointments).where(and(eq(agendaAppointments.clientId, id), eq(agendaAppointments.professionalId, profile.id))).orderBy(desc(agendaAppointments.startsAt));
         const apptIds = appointments.map((a: any) => a.id);
         const sessionNotes = apptIds.length > 0 ? await db.select().from(agendaSessionNotes).where(inArray(agendaSessionNotes.appointmentId, apptIds)) : [];
@@ -2732,6 +3267,10 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
         const patch: Record<string, unknown> = { updatedAt: new Date() };
         for (const key of ['firstName','lastName','email','phone','whatsapp','rut','dateOfBirth','gender','occupation','address','city','emergencyContactName','emergencyContactPhone','referredBy','internalNotes','status'] as const) { if (key in body) patch[key] = body[key] === '' ? null : body[key]; }
+        if (body.referredByClientId === id) return c.json({ ok: false, error: 'Un cliente no puede recomendarse a sí mismo.' }, 400);
+        const origin = await readClientOriginFields(body, profile.id);
+        if (!origin.ok) return c.json({ ok: false, error: origin.error }, 400);
+        Object.assign(patch, origin.fields);
         const result = await withCurrentAgendaProfileWrite(user.id, profile, async (tx, current) => {
             const [updated] = await tx.update(agendaClients).set(patch).where(and(
                 eq(agendaClients.id, id),
@@ -2750,16 +3289,34 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         const profile = await getCurrentAgendaProfile(user.id);
         if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
         const id = c.req.param('id') ?? '';
-        const result = await withCurrentAgendaProfileWrite(user.id, profile, async (tx, current) => {
-            const [deleted] = await tx.delete(agendaClients).where(and(
-                eq(agendaClients.id, id),
-                eq(agendaClients.professionalId, current.id),
-            )).returning({ id: agendaClients.id });
-            return { deleted: Boolean(deleted) };
-        });
+        // Borra los datos personales: las citas y pagos quedan para tus cuentas, sin nombre ni notas.
+        const result = await withCurrentAgendaProfileWrite(user.id, profile, async (tx, current) => ({
+            summary: await eraseClientData(tx, current.id, id),
+        }));
         if (!result) return c.json({ ok: false, error: 'El espacio activo cambió. Actualiza la página e inténtalo nuevamente.' }, 409);
-        if (!result.deleted) return c.json({ ok: false, error: 'Cliente no encontrado' }, 404);
-        return c.json({ ok: true });
+        if (!result.summary) return c.json({ ok: false, error: 'Cliente no encontrado' }, 404);
+        await logAudit({ professionalId: profile.id, userId: user.id, entityType: 'client', entityId: id, action: 'erase', metadata: result.summary, ctx: c });
+        return c.json({ ok: true, summary: result.summary });
+    });
+
+    /** Todo lo que guardamos de un cliente, en JSON, para entregárselo si lo pide. */
+    app.get('/clients/:id/export', requireVerifiedSession, async (c) => {
+        const user = await authUser(c);
+        if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        const profile = await getCurrentAgendaProfile(user.id);
+        if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
+        const id = c.req.param('id') ?? '';
+        const data = await collectClientData(profile.id, id);
+        if (!data) return c.json({ ok: false, error: 'Cliente no encontrado' }, 404);
+        await logAudit({ professionalId: profile.id, userId: user.id, entityType: 'client', entityId: id, action: 'export', ctx: c });
+        c.header('Cache-Control', 'no-store');
+        return c.json({
+            ok: true,
+            exportedAt: new Date().toISOString(),
+            format: 'simpleagenda-client-export-v1',
+            professional: { name: profile.displayName ?? null, rut: profile.professionalRut ?? null },
+            ...data,
+        });
     });
 
     // ── Client Tags ────────────────────────────────────────────────────────────
@@ -2991,6 +3548,258 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
     });
 
     // ── Session Notes ─────────────────────────────────────────────────────────
+    // ── Registro de accesos a la ficha ──────────────────────────────────────
+    async function logClientAccess(
+        c: Context,
+        profileId: string,
+        userId: string,
+        clientId: string,
+        action: 'view' | 'note_update' | 'certificate' | 'consent_request' | 'consent_revoked',
+        metadata: Record<string, unknown> = {},
+    ) {
+        try {
+            if (action === 'view' || action === 'certificate') {
+                // Una visita (o un certificado de la misma cita) cada 10 minutos por persona basta:
+                // recargar la página no llena el registro.
+                const appointmentId = typeof metadata.appointmentId === 'string' ? metadata.appointmentId : null;
+                const [recent] = await db.select({ id: agendaAuditEvents.id }).from(agendaAuditEvents).where(and(
+                    eq(agendaAuditEvents.professionalId, profileId),
+                    eq(agendaAuditEvents.userId, userId),
+                    eq(agendaAuditEvents.entityType, 'client'),
+                    eq(agendaAuditEvents.entityId, clientId),
+                    eq(agendaAuditEvents.action, action),
+                    gte(agendaAuditEvents.createdAt, new Date(Date.now() - 10 * 60_000)),
+                    appointmentId ? sql`${agendaAuditEvents.metadata}->>'appointmentId' = ${appointmentId}` : undefined,
+                )).limit(1);
+                if (recent) return;
+            }
+            await logAudit({ professionalId: profileId, userId, entityType: 'client', entityId: clientId, action, metadata, ctx: c });
+        } catch (error) {
+            console.error('[agenda] No se pudo registrar el acceso a la ficha:', error);
+        }
+    }
+
+    async function findOwnClient(profileId: string, clientId: string) {
+        if (!/^[0-9a-f-]{36}$/i.test(clientId)) return null;
+        return db.query.agendaClients.findFirst({ where: and(eq(agendaClients.id, clientId), eq(agendaClients.professionalId, profileId)) });
+    }
+
+    app.get('/clients/:id/access-log', requireVerifiedSession, async (c) => {
+        const user = await authUser(c);
+        if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        const profile = await getCurrentAgendaProfile(user.id);
+        if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
+        const id = c.req.param('id') ?? '';
+        if (!await findOwnClient(profile.id, id)) return c.json({ ok: false, error: 'Cliente no encontrado' }, 404);
+        const rows = await db.select({
+            id: agendaAuditEvents.id,
+            action: agendaAuditEvents.action,
+            metadata: agendaAuditEvents.metadata,
+            createdAt: agendaAuditEvents.createdAt,
+            userId: agendaAuditEvents.userId,
+            userName: users.name,
+            userEmail: users.email,
+        }).from(agendaAuditEvents)
+            .leftJoin(users, eq(users.id, agendaAuditEvents.userId))
+            .where(and(
+                eq(agendaAuditEvents.professionalId, profile.id),
+                eq(agendaAuditEvents.entityType, 'client'),
+                eq(agendaAuditEvents.entityId, id),
+            ))
+            .orderBy(desc(agendaAuditEvents.createdAt))
+            .limit(100);
+        return c.json({
+            ok: true,
+            events: rows.map((row: any) => ({
+                id: row.id,
+                action: row.action,
+                metadata: row.metadata ?? {},
+                createdAt: row.createdAt,
+                isMe: row.userId === user.id,
+                userName: row.userName ?? null,
+                userEmail: row.userEmail ?? null,
+            })),
+        });
+    });
+
+    // ── Consentimiento informado ────────────────────────────────────────────
+    function serializeConsent(row: any) {
+        return {
+            id: row.id,
+            title: row.title,
+            body: row.body,
+            status: row.status,
+            serviceId: row.serviceId ?? null,
+            appointmentId: row.appointmentId ?? null,
+            signerName: row.signerName ?? null,
+            signerRut: row.signerRut ? formatRut(row.signerRut) : null,
+            signedAt: row.signedAt ?? null,
+            createdAt: row.createdAt,
+            // El enlace solo sirve mientras falta la firma.
+            token: row.status === 'pending' ? row.token : null,
+        };
+    }
+
+    app.get('/clients/:id/consents', requireVerifiedSession, async (c) => {
+        const user = await authUser(c);
+        if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        const profile = await getCurrentAgendaProfile(user.id);
+        if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
+        const id = c.req.param('id') ?? '';
+        if (!await findOwnClient(profile.id, id)) return c.json({ ok: false, error: 'Cliente no encontrado' }, 404);
+        const rows = await db.select().from(agendaConsentSignatures).where(and(
+            eq(agendaConsentSignatures.professionalId, profile.id),
+            eq(agendaConsentSignatures.clientId, id),
+        )).orderBy(desc(agendaConsentSignatures.createdAt));
+        return c.json({ ok: true, consents: rows.map(serializeConsent) });
+    });
+
+    app.post('/clients/:id/consents', requireVerifiedSession, async (c) => {
+        const user = await authUser(c);
+        if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        const profile = await getCurrentAgendaProfile(user.id);
+        if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
+        const id = c.req.param('id') ?? '';
+        const client = await findOwnClient(profile.id, id);
+        if (!client) return c.json({ ok: false, error: 'Cliente no encontrado' }, 404);
+        const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
+        const serviceId = typeof body.serviceId === 'string' && body.serviceId ? body.serviceId : null;
+        let title = '';
+        let text: string | null = null;
+        if (serviceId) {
+            const [service] = await db.select().from(agendaServices).where(and(
+                eq(agendaServices.id, serviceId),
+                eq(agendaServices.professionalId, profile.id),
+            )).limit(1);
+            if (!service) return c.json({ ok: false, error: 'Servicio no encontrado.' }, 404);
+            text = normalizeConsentText(service.consentText);
+            if (!text) return c.json({ ok: false, error: 'Ese servicio no tiene consentimiento informado.' }, 400);
+            title = `Consentimiento informado — ${service.name}`.slice(0, 200);
+        } else {
+            title = typeof body.title === 'string' ? body.title.trim().slice(0, 200) : '';
+            text = normalizeConsentText(body.body);
+            if (!title || !text) return c.json({ ok: false, error: 'Escribe el título y el texto del consentimiento.' }, 400);
+        }
+        const appointmentId = typeof body.appointmentId === 'string' && /^[0-9a-f-]{36}$/i.test(body.appointmentId) ? body.appointmentId : null;
+        if (appointmentId) {
+            const [appointment] = await db.select({ id: agendaAppointments.id }).from(agendaAppointments).where(and(
+                eq(agendaAppointments.id, appointmentId),
+                eq(agendaAppointments.professionalId, profile.id),
+                eq(agendaAppointments.clientId, id),
+            )).limit(1);
+            if (!appointment) return c.json({ ok: false, error: 'Cita no encontrada.' }, 404);
+        }
+        const [row] = await db.insert(agendaConsentSignatures).values({
+            professionalId: profile.id,
+            clientId: id,
+            appointmentId,
+            serviceId,
+            title,
+            body: text,
+            status: 'pending',
+            token: randomBytes(24).toString('hex'),
+            createdAt: new Date(),
+        }).returning();
+        await logClientAccess(c, profile.id, user.id, id, 'consent_request', { consentId: row.id, title });
+        return c.json({ ok: true, consent: serializeConsent(row) });
+    });
+
+    app.delete('/consents/:id', requireVerifiedSession, async (c) => {
+        const user = await authUser(c);
+        if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        const profile = await getCurrentAgendaProfile(user.id);
+        if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
+        const consentId = c.req.param('id') ?? '';
+        if (!/^[0-9a-f-]{36}$/i.test(consentId)) return c.json({ ok: false, error: 'Consentimiento no encontrado.' }, 404);
+        const [row] = await db.select().from(agendaConsentSignatures).where(and(
+            eq(agendaConsentSignatures.id, consentId),
+            eq(agendaConsentSignatures.professionalId, profile.id),
+        )).limit(1);
+        if (!row) return c.json({ ok: false, error: 'Consentimiento no encontrado.' }, 404);
+        if (row.status === 'pending') {
+            // Un pedido sin firmar se puede borrar: el enlace deja de funcionar.
+            await db.delete(agendaConsentSignatures).where(eq(agendaConsentSignatures.id, row.id));
+            return c.json({ ok: true, deleted: true });
+        }
+        if (row.status === 'revoked') return c.json({ ok: true, consent: serializeConsent(row) });
+        // Uno firmado no se borra: queda como revocado para mantener el respaldo.
+        const [updated] = await db.update(agendaConsentSignatures).set({ status: 'revoked' })
+            .where(eq(agendaConsentSignatures.id, row.id)).returning();
+        if (row.clientId) await logClientAccess(c, profile.id, user.id, row.clientId, 'consent_revoked', { consentId: row.id, title: row.title });
+        return c.json({ ok: true, consent: serializeConsent(updated) });
+    });
+
+    // ── Certificado de atención ─────────────────────────────────────────────
+    app.get('/appointments/:id/certificate', requireVerifiedSession, async (c) => {
+        const user = await authUser(c);
+        if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        const profile = await getCurrentAgendaProfile(user.id);
+        if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
+        const appointmentId = c.req.param('id') ?? '';
+        if (!/^[0-9a-f-]{36}$/i.test(appointmentId)) return c.json({ ok: false, error: 'Cita no encontrada.' }, 404);
+        const [entry] = await db.select({
+            appointment: agendaAppointments,
+            serviceName: agendaServices.name,
+        }).from(agendaAppointments)
+            .leftJoin(agendaServices, eq(agendaAppointments.serviceId, agendaServices.id))
+            .where(and(eq(agendaAppointments.id, appointmentId), eq(agendaAppointments.professionalId, profile.id)))
+            .limit(1);
+        if (!entry) return c.json({ ok: false, error: 'Cita no encontrada.' }, 404);
+        const { appointment } = entry;
+        if (appointment.status === 'cancelled') return c.json({ ok: false, error: 'Una cita cancelada no tiene certificado de atención.' }, 400);
+        const client = appointment.clientId ? await findOwnClient(profile.id, appointment.clientId) : null;
+        const clientName = client
+            ? [client.firstName, client.lastName].filter(Boolean).join(' ').trim()
+            : (appointment.clientName ?? '');
+        if (appointment.clientId) {
+            await logClientAccess(c, profile.id, user.id, appointment.clientId, 'certificate', { appointmentId: appointment.id });
+        }
+        // Si la ficha no tiene RUT, se usa el que la persona escribió al firmar un consentimiento.
+        let clientRut = client?.rut ?? null;
+        if (!clientRut && appointment.clientId) {
+            const [signed] = await db.select({ signerRut: agendaConsentSignatures.signerRut })
+                .from(agendaConsentSignatures)
+                .where(and(
+                    eq(agendaConsentSignatures.professionalId, profile.id),
+                    eq(agendaConsentSignatures.clientId, appointment.clientId),
+                    eq(agendaConsentSignatures.status, 'signed'),
+                    isNotNull(agendaConsentSignatures.signerRut),
+                ))
+                .orderBy(desc(agendaConsentSignatures.signedAt))
+                .limit(1);
+            clientRut = signed?.signerRut ? formatRut(signed.signerRut) : null;
+        }
+        const extras = normalizeAgendaSiteExtras(profile.siteExtras);
+        return c.json({
+            ok: true,
+            certificate: {
+                appointmentId: appointment.id,
+                status: appointment.status,
+                startsAt: appointment.startsAt,
+                endsAt: appointment.endsAt,
+                durationMinutes: appointment.durationMinutes,
+                modality: appointment.modality,
+                location: appointment.location ?? null,
+                serviceName: entry.serviceName ?? null,
+                clientId: appointment.clientId ?? null,
+                clientName: clientName || 'Paciente',
+                clientRut,
+                professional: {
+                    displayName: profile.displayName ?? '',
+                    profession: profile.profession ?? null,
+                    rut: profile.professionalRut ?? null,
+                    registryNumber: extras.registryNumber || null,
+                    address: profile.address ?? null,
+                    city: profile.city ?? null,
+                    publicEmail: profile.publicEmail ?? null,
+                    publicPhone: profile.publicPhone ?? null,
+                    avatarUrl: profile.avatarUrl ?? null,
+                    timezone: profile.timezone ?? 'America/Santiago',
+                },
+            },
+        });
+    });
+
     app.get('/notes/:appointmentId', requireVerifiedSession, async (c) => {
         const user = await authUser(c);
         if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
@@ -3033,6 +3842,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         if (!result) return c.json({ ok: false, error: 'El espacio activo cambió. Actualiza la página e inténtalo nuevamente.' }, 409);
         if (!result.appointment || !result.note) return c.json({ ok: false, error: 'Cita no encontrada' }, 404);
         const { appointment: appt, note } = result;
+        if (appt.clientId) await logClientAccess(c, profile.id, user.id, appt.clientId, 'note_update', { appointmentId: appt.id });
         emitTimelineEvent(db, timelineEvents, {
             type: 'note.written',
             business: agendaBusiness(profile.id),
@@ -3092,6 +3902,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         if (clientPackId) {
             const bClientId = appointmentClientId;
             if (!bClientId) return c.json({ ok: false, error: 'Para usar un bono, selecciona primero un cliente.' }, 400);
+            await renewDueMemberships(new Date(), profile.id).catch(() => undefined);
             const clientPack = await db.query.agendaClientPacks.findFirst({ where: and(eq(agendaClientPacks.id, clientPackId), eq(agendaClientPacks.professionalId, profile.id), eq(agendaClientPacks.clientId, bClientId)) }) ?? null;
             if (!clientPack) return c.json({ ok: false, error: 'Bono no encontrado para este cliente.' }, 404);
             if (clientPack.status !== 'active') return c.json({ ok: false, error: 'Este bono ya no está activo.' }, 400);
@@ -3181,6 +3992,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
                     endsAt: occEnd,
                     durationMinutes,
                     modality: currentBookingModality,
+                    meetingUrl: currentBookingModality === 'online' ? (current.defaultMeetingUrl ?? null) : null,
                     location: typeof body.location === 'string' ? body.location || null : null,
                     status: 'confirmed',
                     price: currentPack ? null : (typeof body.price === 'string' && body.price ? body.price : null),
@@ -3251,7 +4063,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             const agendaAppUrl = asString(process.env.AGENDA_APP_URL) || 'https://simpleagenda.app';
             let svcName: string|null = null;
             if (firstAppt.serviceId) { const svc = await db.query.agendaServices.findFirst({ where: eq(agendaServices.id, firstAppt.serviceId) }); svcName = svc?.name ?? null; }
-            void sendBookingConfirmationEmail(firstAppt.clientEmail, { appointmentId: firstAppt.id, clientName: firstAppt.clientName ?? 'Paciente', professionalName: profile.displayName ?? 'el profesional', slug: profile.slug, serviceName: svcName, startsAt: firstAppt.startsAt, endsAt: firstAppt.endsAt, durationMinutes: firstAppt.durationMinutes, modality: firstAppt.modality, price: firstAppt.price, currency: firstAppt.currency, timezone: tz, status: 'confirmed', seriesDates: seriesId ? appointmentsList.map((a: any) => a.startsAt) : null, seriesFrequency: seriesId ? effectiveFrequency : null, paymentMethods: null, cancelUrl: `${agendaAppUrl}/cancelar?appt=${firstAppt.id}&slug=${profile.slug}`, appUrl: agendaAppUrl }).catch((err: any) => console.error('[agenda] Failed to send confirmation email:', err));
+            void sendBookingConfirmationEmail(firstAppt.clientEmail, { appointmentId: firstAppt.id, clientName: firstAppt.clientName ?? 'Paciente', professionalName: profile.displayName ?? 'el profesional', slug: profile.slug, serviceName: svcName, startsAt: firstAppt.startsAt, endsAt: firstAppt.endsAt, durationMinutes: firstAppt.durationMinutes, modality: firstAppt.modality, price: firstAppt.price, currency: firstAppt.currency, timezone: tz, status: 'confirmed', seriesDates: seriesId ? appointmentsList.map((a: any) => a.startsAt) : null, seriesFrequency: seriesId ? effectiveFrequency : null, paymentMethods: null, cancelUrl: `${agendaAppUrl}/mi-cita?appt=${firstAppt.id}&slug=${profile.slug}`, appUrl: agendaAppUrl }).catch((err: any) => console.error('[agenda] Failed to send confirmation email:', err));
         }
         const { insertPlatformNotifications } = await import('../platform/notifications-service.js');
         void insertPlatformNotifications({
@@ -3401,31 +4213,9 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         const { prev, appointment: updated } = result;
         if (status === 'cancelled') { void syncToGoogleCalendar(profile, updated, 'delete'); }
         else { void syncToGoogleCalendar(profile, updated, 'update'); }
-        if (status === 'completed' && !isFreePlan(profile)) {
-            void (async () => {
-                try {
-                    const out = await ensureNpsForAppointment(profile.id, updated.id, updated.clientId);
-                    if (!out?.token || !updated.clientEmail) return;
-                    const existingNps = await db.query.agendaNpsResponses.findFirst({
-                        where: eq(agendaNpsResponses.token, out.token),
-                    });
-                    if (existingNps?.sentAt || existingNps?.submittedAt) return;
-                    const { baseUrl } = resolvePublicProfileUrls(profile);
-                    const { sendAppointmentReviewEmail } = await import('../../lib/auth-email.js');
-                    const sent = await sendAppointmentReviewEmail(updated.clientEmail, {
-                        clientName: updated.clientName ?? 'Paciente',
-                        professionalName: profile.displayName ?? 'tu profesional',
-                        reviewUrl: `${baseUrl}/nps/${out.token}`,
-                    });
-                    if (sent) {
-                        await db.update(agendaNpsResponses)
-                            .set({ sentAt: new Date() })
-                            .where(eq(agendaNpsResponses.token, out.token));
-                    }
-                } catch {
-                    // No bloquea el cierre de cita si falla el correo
-                }
-            })();
+        if (status === 'completed' && !isFreePlan(profile) && profile.surveyAutoEnabled !== false) {
+            // No bloquea el cierre de cita si falla el correo.
+            void sendAppointmentSurvey(profile, updated).catch(() => undefined);
         }
         emitTimelineEvent(db, timelineEvents, {
             type: 'booking.status_changed',
@@ -3520,7 +4310,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         const todayStr = todayStart.toISOString().slice(0,10);
         const weeklyData = Array.from({length:7},(_,i)=>{ const d=new Date(weekStart); d.setDate(weekStart.getDate()+i); const ds=d.toISOString().slice(0,10); return {label:DAY_LABELS[i],date:ds,count:weeklyMap.get(ds)??0,isToday:ds===todayStr}; });
         const hasProAccess = !isFreePlan(profile);
-        return c.json({ ok:true, stats:{ todayCount:Number(todayAppts[0]?.count??0), activeClients:Number(activeClientsResult[0]?.count??0), pendingPayments:hasProAccess?Number(pendingPaymentsResult[0]?.total??0):0, nextAppointment:nextAppt[0]??null, weeklyData, thisMonthRevenue:hasProAccess?Number(thisMonthPaid[0]?.total??0):0, lastMonthRevenue:hasProAccess?Number(lastMonthPaid[0]?.total??0):0, thisMonthAppointments:Number(thisMonthApptCount[0]?.count??0), hasServices:Number(servicesCount[0]?.count??0)>0, hasRules:Number(rulesCount[0]?.count??0)>0, hasLocations:Number(locationsCount[0]?.count??0)>0 } });
+        return c.json({ ok:true, stats:{ todayCount:Number(todayAppts[0]?.count??0), activeClients:Number(activeClientsResult[0]?.count??0), pendingPayments:hasProAccess?Number(pendingPaymentsResult[0]?.total??0):0, nextAppointment:nextAppt[0]??null, weeklyData, thisMonthRevenue:hasProAccess?Number(thisMonthPaid[0]?.total??0):0, lastMonthRevenue:hasProAccess?Number(lastMonthPaid[0]?.total??0):0, thisMonthAppointments:Number(thisMonthApptCount[0]?.count??0), hasServices:Number(servicesCount[0]?.count??0)>0, hasRules:Number(rulesCount[0]?.count??0)>0, hasLocations:Number(locationsCount[0]?.count??0)>0, monthGoal: await monthGoalProgress(profile, now) } });
     });
 
     app.get('/analytics', requireVerifiedSession, async (c) => {
@@ -3902,10 +4692,12 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         const serviceIds: string[] = Array.isArray(body.serviceIds) ? body.serviceIds.filter((x): x is string => typeof x === 'string') : [];
         if (!await areProfileAppointmentServices(profile.id, serviceIds)) return c.json({ ok: false, error: 'Uno o más servicios no pertenecen a este espacio.' }, 400);
         if (appliesTo === 'services' && serviceIds.length === 0) return c.json({ ok: false, error: 'Selecciona al menos un servicio para este pack.' }, 400);
-        const validityDays = parseOptionalNumber(body.validityDays); const position = parseOptionalNumber(body.position);
+        const packKind = typeof body.kind === 'string' && PACK_KINDS.has(body.kind) ? body.kind : 'pack';
+        const validityDays = packKind === 'membership' ? null : parseOptionalNumber(body.validityDays); const position = parseOptionalNumber(body.position);
         const result = await withCurrentAgendaProfileWrite(user.id, profile, async (tx, current) => {
             if (!await areProfileAppointmentServices(current.id, serviceIds, tx)) return { kind: 'service_missing' as const };
             const [pack] = await tx.insert(agendaPacks).values({
+                kind: packKind,
                 professionalId: current.id,
                 name,
                 description: typeof body.description === 'string' ? body.description : null,
@@ -3950,6 +4742,8 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             patch.serviceIds = serviceIds;
         }
         if ('validityDays' in body) { const v = parseOptionalNumber(body.validityDays); patch.validityDays = v !== null ? Math.floor(v) : null; }
+        if (typeof body.kind === 'string' && PACK_KINDS.has(body.kind)) patch.kind = body.kind;
+        if ((patch.kind ?? existing.kind) === 'membership') patch.validityDays = null;
         if (typeof body.isActive === 'boolean') patch.isActive = body.isActive;
         if ('position' in body) { const v = parseOptionalNumber(body.position); if (v !== null) patch.position = Math.floor(v); }
         const result = await withCurrentAgendaProfileWrite(user.id, profile, async (tx, current) => {
@@ -3998,6 +4792,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
         const profile = await getCurrentAgendaProfile(user.id);
         if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
+        await renewDueMemberships(new Date(), profile.id).catch((error) => console.error('[agenda] renovación de membresías:', error));
         const clientId = c.req.query('clientId'); const status = c.req.query('status');
         const conditions: SQL[] = [eq(agendaClientPacks.professionalId, profile.id)];
         if (clientId) conditions.push(eq(agendaClientPacks.clientId, clientId));
@@ -4023,6 +4818,8 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         let appliesTo = typeof body.appliesTo === 'string' && PACK_APPLIES_TO.has(body.appliesTo) ? body.appliesTo : 'all';
         let serviceIds: string[] = Array.isArray(body.serviceIds) ? body.serviceIds.filter((x): x is string => typeof x === 'string') : [];
         let expiresAt = parseOptionalDate(body.expiresAt);
+        let packKind = body.kind === 'membership' ? 'membership' : 'pack';
+        let monthlyPrice = parseOptionalNumber(body.monthlyPrice);
         const result = await withCurrentAgendaProfileWrite(user.id, profile, async (tx, current) => {
             const client = await tx.query.agendaClients.findFirst({ where: and(eq(agendaClients.id, clientId), eq(agendaClients.professionalId, current.id)) });
             if (!client) return { error: 'Cliente no encontrado.', status: 404 as const };
@@ -4034,12 +4831,22 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
                 if (pricePaid === null && pack.price) pricePaid = Number(pack.price);
                 currency = pack.currency; appliesTo = pack.appliesTo;
                 if (serviceIds.length === 0) serviceIds = Array.isArray(pack.serviceIds) ? pack.serviceIds : [];
-                if (!expiresAt && pack.validityDays && pack.validityDays > 0) expiresAt = addDays(new Date(), pack.validityDays);
+                if (pack.kind === 'membership') {
+                    packKind = 'membership';
+                    if (monthlyPrice === null) monthlyPrice = Number(pack.price);
+                } else if (!expiresAt && pack.validityDays && pack.validityDays > 0) expiresAt = addDays(new Date(), pack.validityDays);
             }
+            const membershipFields = packKind === 'membership'
+                ? (() => {
+                    const startedAt = new Date();
+                    expiresAt = null;
+                    return { kind: 'membership', monthlyPrice: monthlyPrice !== null ? String(monthlyPrice) : (pricePaid !== null ? String(pricePaid) : null), periodStartedAt: startedAt, renewsAt: addOneMonth(startedAt) };
+                })()
+                : {};
             if (!await areProfileAppointmentServices(current.id, serviceIds, tx)) return { error: 'Uno o más servicios no pertenecen a este espacio.', status: 400 as const };
             if (!name) return { error: 'Falta el nombre del pack.', status: 400 as const };
             if (sessionsTotal === null || sessionsTotal <= 0) return { error: 'Indica cuántas sesiones incluye el pack.', status: 400 as const };
-            const [created] = await tx.insert(agendaClientPacks).values({ professionalId: current.id, packId: packId ?? null, clientId, name, sessionsTotal: Math.floor(sessionsTotal), sessionsUsed: 0, pricePaid: pricePaid !== null ? String(pricePaid) : null, currency, appliesTo, serviceIds, expiresAt, status: 'active', notes: typeof body.notes === 'string' ? body.notes : null }).returning();
+            const [created] = await tx.insert(agendaClientPacks).values({ professionalId: current.id, packId: packId ?? null, clientId, name, sessionsTotal: Math.floor(sessionsTotal), sessionsUsed: 0, pricePaid: pricePaid !== null ? String(pricePaid) : null, currency, appliesTo, serviceIds, expiresAt, status: 'active', notes: typeof body.notes === 'string' ? body.notes : null, ...membershipFields }).returning();
             return { created };
         });
         if (!result) return c.json({ ok: false, error: 'El espacio activo cambió. Actualiza la página e inténtalo nuevamente.' }, 409);
@@ -4243,9 +5050,50 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
         const profile = await getCurrentAgendaProfile(user.id);
         if (!profile) return c.json({ ok: true, payments: [] });
-        if (isFreePlan(profile)) return c.json({ ok: false, error: 'Activa Pro para continuar.' }, 403);
         const payments = await db.select().from(agendaPayments).where(eq(agendaPayments.professionalId, profile.id)).orderBy(desc(agendaPayments.createdAt));
         return c.json({ ok: true, payments });
+    });
+
+    /** Exporta todo el negocio en JSON. Disponible en todos los planes: los datos son del profesional. */
+    app.get('/export', requireVerifiedSession, async (c) => {
+        const user = await authUser(c);
+        if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        const profile = await getCurrentAgendaProfile(user.id);
+        if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
+        const byPro = (table: any) => db.select().from(table).where(eq(table.professionalId, profile.id));
+        const [
+            services, availability, blockedSlots, locations, clients, tags, attachments,
+            appointments, sessionNotes, payments, promotions, packs, clientPacks, nps, referrals,
+        ] = await Promise.all([
+            byPro(agendaServices), byPro(agendaAvailabilityRules), byPro(agendaBlockedSlots), byPro(agendaLocations),
+            byPro(agendaClients), byPro(agendaClientTags), byPro(agendaClientAttachments),
+            byPro(agendaAppointments), byPro(agendaSessionNotes), byPro(agendaPayments),
+            byPro(agendaPromotions), byPro(agendaPacks), byPro(agendaClientPacks),
+            byPro(agendaNpsResponses), byPro(agendaReferrals),
+        ]);
+        const clientIds = clients.map((client: any) => client.id);
+        const tagAssignments = clientIds.length > 0
+            ? await db.select().from(agendaClientTagAssignments).where(inArray(agendaClientTagAssignments.clientId, clientIds))
+            : [];
+        // Nunca exportar credenciales de integraciones (Google, Mercado Pago, etc.).
+        const safeProfile = Object.fromEntries(
+            Object.entries(profile).filter(([key]) => !/token|secret|password|refresh/i.test(key)),
+        );
+        await logAudit({ professionalId: profile.id, userId: user.id, entityType: 'profile', entityId: profile.id, action: 'export', ctx: c });
+        const stamp = new Date().toISOString().slice(0, 10);
+        c.header('Content-Disposition', `attachment; filename="simpleagenda-${profile.slug ?? 'datos'}-${stamp}.json"`);
+        c.header('Cache-Control', 'no-store');
+        return c.json({
+            ok: true,
+            exportedAt: new Date().toISOString(),
+            format: 'simpleagenda-export-v1',
+            profile: safeProfile,
+            services, availability, blockedSlots, locations,
+            clients, tags, tagAssignments,
+            attachments: attachments.map(({ url: _url, storageKey: _key, ...rest }: any) => rest),
+            appointments, sessionNotes, payments, promotions, packs, clientPacks,
+            npsResponses: nps, referrals,
+        });
     });
 
     async function recordSettledAppointmentPayment(tx: any, professionalId: string, payment: any) {
@@ -4253,9 +5101,11 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         const [appointment] = await tx.select().from(agendaAppointments).where(and(
             eq(agendaAppointments.id, payment.appointmentId),
             eq(agendaAppointments.professionalId, professionalId),
-            eq(agendaAppointments.paymentStatus, 'pending'),
+            inArray(agendaAppointments.paymentStatus, ['pending', 'partial', 'not_required']),
         )).limit(1).for('update');
-        if (!appointment || appointment.bookingPaymentMethod === 'mp') return null;
+        if (!appointment) return null;
+        // Un pago anticipado por Mercado Pago lo confirma el webhook, no un registro manual.
+        if (appointment.paymentStatus === 'pending' && appointment.bookingPaymentMethod === 'mp') return null;
 
         const [ledger] = await tx.select({ total: sql<string>`coalesce(sum(${agendaPayments.amount}), 0)` })
             .from(agendaPayments)
@@ -4265,12 +5115,17 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
                 eq(agendaPayments.status, 'paid'),
                 eq(agendaPayments.currency, appointment.currency),
             ));
-        const due = Number(appointment.price);
-        if (!Number.isFinite(due) || due <= 0 || Number(ledger?.total ?? 0) < due) return null;
+        const next = settledPaymentStatus(
+            Number(appointment.price),
+            Number(ledger?.total ?? 0),
+            appointment.depositAmount !== null ? Number(appointment.depositAmount) : null,
+        );
+        if (!next || next === appointment.paymentStatus) return null;
         const [updated] = await tx.update(agendaAppointments)
-            .set({ paymentStatus: 'paid', updatedAt: new Date() })
+            .set({ paymentStatus: next, updatedAt: new Date() })
             .where(eq(agendaAppointments.id, appointment.id)).returning();
-        return updated;
+        // Solo se avisa a la persona cuando se confirma el pago anticipado (no al cobrar el saldo).
+        return appointment.paymentStatus === 'pending' ? updated : null;
     }
 
     async function notifySettledAppointment(profile: any, appointment: any) {
@@ -4290,7 +5145,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             professionalName: profile.displayName ?? 'el profesional',
             timezone: profile.timezone ?? 'America/Santiago',
             serviceName,
-            cancelUrl: `${baseUrl}/cancelar?appt=${appointment.id}&slug=${profile.slug}`,
+            cancelUrl: `${baseUrl}/mi-cita?appt=${appointment.id}&slug=${profile.slug}`,
             appUrl: baseUrl,
         }).catch((error: unknown) => console.error('[agenda] Payment confirmation email error:', error));
     }
@@ -4300,7 +5155,6 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
         const profile = await getCurrentAgendaProfile(user.id);
         if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
-        if (isFreePlan(profile)) return c.json({ ok: false, error: 'Activa Pro para continuar.' }, 403);
         const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
         if (!body.amount) return c.json({ ok: false, error: 'El monto es requerido' }, 400);
         const requestedAppointmentId = typeof body.appointmentId === 'string' && body.appointmentId ? body.appointmentId : null;
@@ -4362,7 +5216,6 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
         const profile = await getCurrentAgendaProfile(user.id);
         if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
-        if (isFreePlan(profile)) return c.json({ ok: false, error: 'Activa Pro para continuar.' }, 403);
         const id = c.req.param('id') ?? '';
         const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
         const patch: Record<string, unknown> = { updatedAt: new Date() };
@@ -4399,12 +5252,79 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         return c.json({ ok: true, payment: updated });
     });
 
+    /** Datos listos para emitir la boleta de honorarios de un pago en el SII. */
+    app.get('/payments/:id/boleta', requireVerifiedSession, async (c) => {
+        const user = await authUser(c);
+        if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        const profile = await getCurrentAgendaProfile(user.id);
+        if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
+        const data = await boletaDataForPayment(profile.id, c.req.param('id') ?? '');
+        if (!data) return c.json({ ok: false, error: 'Cobro no encontrado' }, 404);
+        const { payment, client, appointment, serviceName } = data;
+        const clientName = client
+            ? [client.firstName, client.lastName].filter(Boolean).join(' ')
+            : appointment?.clientName ?? null;
+        return c.json({
+            ok: true,
+            boleta: {
+                paymentId: payment.id,
+                status: payment.status,
+                amount: payment.amount,
+                currency: payment.currency,
+                paidAt: payment.paidAt,
+                issuedAt: payment.boletaIssuedAt,
+                number: payment.boletaNumber,
+                professionalRut: profile.professionalRut ?? null,
+                client: {
+                    id: client?.id ?? null,
+                    name: clientName,
+                    rut: client?.rut ?? null,
+                    address: client?.address ?? null,
+                    city: client?.city ?? null,
+                    email: client?.email ?? appointment?.clientEmail ?? null,
+                },
+                serviceName,
+                appointmentStartsAt: appointment?.startsAt ?? null,
+            },
+        });
+    });
+
+    /** Marca (o desmarca) la boleta de honorarios de un pago como emitida en el SII. */
+    app.put('/payments/:id/boleta', requireVerifiedSession, async (c) => {
+        const user = await authUser(c);
+        if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        const profile = await getCurrentAgendaProfile(user.id);
+        if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
+        const parsed = z.object({
+            issued: z.boolean(),
+            number: z.string().trim().max(30).regex(/^[0-9A-Za-z-]*$/, 'El folio solo puede tener números y letras.').optional(),
+        }).safeParse(await c.req.json().catch(() => ({})));
+        if (!parsed.success) return c.json({ ok: false, error: parsed.error.issues[0]?.message ?? 'Datos inválidos' }, 400);
+        const id = c.req.param('id') ?? '';
+        const { issued, number } = parsed.data;
+        const result = await withCurrentAgendaProfileWrite(user.id, profile, async (tx, current) => {
+            const [existing] = await tx.select({ status: agendaPayments.status }).from(agendaPayments)
+                .where(and(eq(agendaPayments.id, id), eq(agendaPayments.professionalId, current.id))).limit(1);
+            if (!existing) return { error: 'Cobro no encontrado', status: 404 as const };
+            if (issued && existing.status !== 'paid') return { error: 'Solo se emite boleta de un cobro pagado.', status: 400 as const };
+            const [updated] = await tx.update(agendaPayments).set({
+                boletaIssuedAt: issued ? new Date() : null,
+                boletaNumber: issued ? (number || null) : null,
+                updatedAt: new Date(),
+            }).where(and(eq(agendaPayments.id, id), eq(agendaPayments.professionalId, current.id))).returning();
+            return { payment: updated };
+        });
+        if (!result) return c.json({ ok: false, error: 'El espacio activo cambió. Actualiza la página e inténtalo nuevamente.' }, 409);
+        if ('error' in result) return c.json({ ok: false, error: result.error }, result.status);
+        await logAudit({ professionalId: profile.id, userId: user.id, entityType: 'payment', entityId: id, action: issued ? 'boleta_issued' : 'boleta_cleared', ctx: c });
+        return c.json({ ok: true, payment: result.payment });
+    });
+
     app.delete('/payments/:id', requireVerifiedSession, async (c) => {
         const user = await authUser(c);
         if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
         const profile = await getCurrentAgendaProfile(user.id);
         if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
-        if (isFreePlan(profile)) return c.json({ ok: false, error: 'Activa Pro para continuar.' }, 403);
         const id = c.req.param('id') ?? '';
         const result = await withCurrentAgendaProfileWrite(user.id, profile, async (tx, current) => {
             const [deleted] = await tx.delete(agendaPayments).where(and(eq(agendaPayments.id, id), eq(agendaPayments.professionalId, current.id))).returning({ id: agendaPayments.id });
@@ -4424,9 +5344,11 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
 
         const id = c.req.param('id') ?? '';
         const parsed = z.object({
-            method: z.enum(['cash', 'transfer', 'link', 'other']).default('cash'),
+            method: z.enum(['cash', 'transfer', 'link', 'card', 'mercadopago', 'other']).default('cash'),
             amount: z.number().positive().optional(),
             notes: z.string().max(300).optional(),
+            // 'deposit' = solo el abono pedido al reservar; 'balance' = lo que falta (por defecto).
+            scope: z.enum(['deposit', 'balance']).optional(),
         }).safeParse(await c.req.json().catch(() => ({})));
         if (!parsed.success) return c.json({ ok: false, error: 'Datos de pago inválidos.' }, 400);
 
@@ -4439,7 +5361,22 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             if (appt.status === 'cancelled') return { error: 'No se puede registrar pago en una cita cancelada.', status: 400 as const };
 
             const wasPending = appt.paymentStatus === 'pending';
-            const resolvedAmount = parsed.data.amount ?? (Number(appt.price) > 0 ? Number(appt.price) : 0);
+            const price = Number(appt.price) > 0 ? Number(appt.price) : 0;
+            const depositAmount = appt.depositAmount !== null && appt.depositAmount !== undefined ? Number(appt.depositAmount) : null;
+            const [ledger] = await tx.select({ total: sql<string>`coalesce(sum(${agendaPayments.amount}), 0)` })
+                .from(agendaPayments)
+                .where(and(
+                    eq(agendaPayments.appointmentId, appt.id),
+                    eq(agendaPayments.professionalId, current.id),
+                    eq(agendaPayments.status, 'paid'),
+                ));
+            const paidSoFar = Number(ledger?.total ?? 0);
+            // Por defecto: el abono si la cita la espera; si no, el saldo que falta.
+            const scope = parsed.data.scope ?? (appt.paymentStatus === 'pending' && depositAmount ? 'deposit' : 'balance');
+            const defaultAmount = scope === 'deposit' && depositAmount
+                ? Math.max(0, depositAmount - paidSoFar)
+                : Math.max(0, price - paidSoFar);
+            const resolvedAmount = parsed.data.amount ?? defaultAmount;
             const now = new Date();
 
             const [existingPending] = await tx.select().from(agendaPayments)
@@ -4457,7 +5394,11 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
                     method: parsed.data.method,
                     paidAt: now,
                     ...(parsed.data.amount ? { amount: String(parsed.data.amount) } : {}),
-                    ...(parsed.data.notes ? { notes: parsed.data.notes } : {}),
+                    ...(parsed.data.notes
+                        ? { notes: parsed.data.notes }
+                        : scope === 'deposit' && !/^(Seña|Abono)/.test(existingPending.notes ?? '')
+                            ? { notes: existingPending.notes ? `Abono · ${existingPending.notes}` : 'Abono' }
+                            : {}),
                     updatedAt: now,
                 }).where(eq(agendaPayments.id, existingPending.id)).returning();
                 paymentRecord = updatedPay ?? null;
@@ -4471,13 +5412,16 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
                     method: parsed.data.method,
                     status: 'paid',
                     paidAt: now,
-                    notes: parsed.data.notes ?? null,
+                    notes: parsed.data.notes ?? (scope === 'deposit' ? 'Abono' : null),
                 }).returning();
                 paymentRecord = insertedPay ?? null;
             }
 
+            const newTotal = paidSoFar + (paymentRecord ? Number(paymentRecord.amount) : 0);
+            // Sin precio (o sin monto) se marca pagada como antes; con precio, según lo recibido.
+            const nextStatus = price > 0 ? (settledPaymentStatus(price, newTotal, depositAmount) ?? appt.paymentStatus) : 'paid';
             const [updatedAppt] = await tx.update(agendaAppointments).set({
-                paymentStatus: 'paid',
+                paymentStatus: nextStatus,
                 updatedAt: now,
             }).where(eq(agendaAppointments.id, appt.id)).returning();
 
@@ -4501,6 +5445,193 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             });
         }
         return c.json({ ok: true, appointment: result.appointment, payment: result.payment });
+    });
+
+    /** «No cobrar»: la cita deja de aparecer en Por cobrar (se puede deshacer). */
+    app.post('/appointments/:id/waive-payment', requireVerifiedSession, async (c) => {
+        const user = await authUser(c);
+        if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        const profile = await getCurrentAgendaProfile(user.id);
+        if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
+        const id = c.req.param('id') ?? '';
+        const undo = (await c.req.json().catch(() => ({})) as Record<string, unknown>).undo === true;
+        const result = await withCurrentAgendaProfileWrite(user.id, profile, async (tx, current) => {
+            const [appt] = await tx.select().from(agendaAppointments)
+                .where(and(eq(agendaAppointments.id, id), eq(agendaAppointments.professionalId, current.id)))
+                .limit(1).for('update');
+            if (!appt) return { error: 'Cita no encontrada.', status: 404 as const };
+            if (!undo && ['paid', 'refunded', 'waived'].includes(appt.paymentStatus)) {
+                return { error: 'Esta cita ya no tiene un cobro pendiente.', status: 400 as const };
+            }
+            if (undo && appt.paymentStatus !== 'waived') return { appointment: appt };
+            let nextStatus = 'waived';
+            if (undo) {
+                const [ledger] = await tx.select({ total: sql<string>`coalesce(sum(${agendaPayments.amount}), 0)` })
+                    .from(agendaPayments)
+                    .where(and(eq(agendaPayments.appointmentId, appt.id), eq(agendaPayments.status, 'paid')));
+                nextStatus = Number(ledger?.total ?? 0) > 0 ? 'partial' : 'not_required';
+            }
+            const [updated] = await tx.update(agendaAppointments)
+                .set({ paymentStatus: nextStatus, updatedAt: new Date() })
+                .where(eq(agendaAppointments.id, appt.id)).returning();
+            return { appointment: updated };
+        });
+        if (!result) return c.json({ ok: false, error: 'El espacio activo cambió. Actualiza la página e inténtalo nuevamente.' }, 409);
+        if ('error' in result) return c.json({ ok: false, error: result.error }, result.status);
+        return c.json({ ok: true, appointment: result.appointment });
+    });
+
+    /** Avisos automáticos: cuántos salieron en los últimos 30 días. */
+    app.get('/auto-notices/summary', requireVerifiedSession, async (c) => {
+        const user = await authUser(c);
+        if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        const profile = await getCurrentAgendaProfile(user.id);
+        if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
+        return c.json({ ok: true, summary: await autoMessagesSummary(profile.id), proAccess: !isFreePlan(profile) });
+    });
+
+    /** Resumen semanal: el profesional puede pedirse uno ahora para ver cómo llega. */
+    const weeklySummaryTestSentAt = new Map<string, number>();
+    app.post('/weekly-summary/send', requireVerifiedSession, async (c) => {
+        const user = await authUser(c);
+        if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        const profile = await getCurrentAgendaProfile(user.id);
+        if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
+        const last = weeklySummaryTestSentAt.get(profile.id) ?? 0;
+        if (Date.now() - last < 60_000) return c.json({ ok: false, error: 'Espera un minuto antes de pedir otro.' }, 429);
+        weeklySummaryTestSentAt.set(profile.id, Date.now());
+        try {
+            const summary = await buildWeeklySummary(profile);
+            const status = await sendAgendaWeeklySummaryEmail(profile, summary);
+            if (status === 'skipped') {
+                return c.json({ ok: false, error: 'Tienes apagados los correos de agenda en Mi cuenta › Notificaciones.' }, 409);
+            }
+            return c.json({ ok: true, summary });
+        } catch (error) {
+            console.error('[agenda] weekly summary test failed', error);
+            return c.json({ ok: false, error: 'No pudimos enviar el correo. Inténtalo más tarde.' }, 502);
+        }
+    });
+
+    /**
+     * Por cobrar: transferencias o pagos anticipados por confirmar, saldos de citas ya
+     * realizadas y cobros registrados a mano que siguen pendientes.
+     */
+    app.get('/payments/receivables', requireVerifiedSession, async (c) => {
+        const user = await authUser(c);
+        if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        const profile = await getCurrentAgendaProfile(user.id);
+        if (!profile) return c.json({ ok: true, items: [] });
+        const since = new Date(Date.now() - RECEIVABLES_WINDOW_DAYS * 86_400_000);
+        const now = new Date();
+        const rows = await db.select({
+            appointment: agendaAppointments,
+            serviceName: agendaServices.name,
+            clientFirstName: agendaClients.firstName,
+            clientLastName: agendaClients.lastName,
+            clientPhone: agendaClients.phone,
+            clientWhatsapp: agendaClients.whatsapp,
+        }).from(agendaAppointments)
+            .leftJoin(agendaServices, eq(agendaAppointments.serviceId, agendaServices.id))
+            .leftJoin(agendaClients, eq(agendaAppointments.clientId, agendaClients.id))
+            .where(and(
+                eq(agendaAppointments.professionalId, profile.id),
+                gte(agendaAppointments.startsAt, since),
+                inArray(agendaAppointments.paymentStatus, ['pending', 'partial', 'not_required']),
+                inArray(agendaAppointments.status, ['pending', 'confirmed', 'completed', 'no_show']),
+                sql`coalesce(${agendaAppointments.price}, 0) > 0`,
+            ))
+            .orderBy(asc(agendaAppointments.startsAt))
+            .limit(400);
+        const appointmentIds = rows.map((row: any) => row.appointment.id);
+        const paidRows = appointmentIds.length > 0
+            ? await db.select({
+                appointmentId: agendaPayments.appointmentId,
+                total: sql<string>`coalesce(sum(${agendaPayments.amount}), 0)`,
+            }).from(agendaPayments)
+                .where(and(
+                    eq(agendaPayments.professionalId, profile.id),
+                    eq(agendaPayments.status, 'paid'),
+                    inArray(agendaPayments.appointmentId, appointmentIds),
+                ))
+                .groupBy(agendaPayments.appointmentId)
+            : [];
+        const paidByAppointment = new Map<string, number>(paidRows.map((row: any) => [row.appointmentId, Number(row.total)]));
+        const items: Array<Record<string, unknown>> = [];
+        for (const row of rows) {
+            const appt = row.appointment;
+            const price = Number(appt.price);
+            const paidSoFar = paidByAppointment.get(appt.id) ?? 0;
+            const deposit = appt.depositAmount !== null ? Number(appt.depositAmount) : null;
+            const started = appt.startsAt <= now;
+            let kind: 'confirm' | 'online' | 'balance' | null = null;
+            let amountDue = 0;
+            if (appt.paymentStatus === 'pending') {
+                if (appt.status === 'no_show') continue;
+                kind = appt.bookingPaymentMethod === 'mp' ? 'online' : 'confirm';
+                amountDue = Math.max(0, (deposit ?? price) - paidSoFar);
+            } else if (started && appt.status !== 'no_show' && appt.status !== 'pending') {
+                // Ya se atendió: falta el saldo (con o sin abono pagado).
+                kind = 'balance';
+                amountDue = Math.max(0, price - paidSoFar);
+            }
+            if (!kind || amountDue <= 0) continue;
+            const clientName = [row.clientFirstName, row.clientLastName].filter(Boolean).join(' ').trim() || appt.clientName || null;
+            items.push({
+                kind,
+                appointmentId: appt.id,
+                paymentId: null,
+                clientId: appt.clientId ?? null,
+                clientName,
+                clientPhone: row.clientWhatsapp || row.clientPhone || appt.clientPhone || null,
+                serviceName: row.serviceName ?? null,
+                startsAt: appt.startsAt,
+                status: appt.status,
+                bookingPaymentMethod: appt.bookingPaymentMethod ?? null,
+                price,
+                depositAmount: deposit,
+                paidSoFar,
+                amountDue,
+                currency: appt.currency,
+                createdAt: appt.createdAt,
+            });
+        }
+        // Cobros registrados a mano, pendientes y sin una cita que ya esté en la lista.
+        const listed = new Set(items.map((item) => item.appointmentId));
+        const manual = await db.select({
+            payment: agendaPayments,
+            clientFirstName: agendaClients.firstName,
+            clientLastName: agendaClients.lastName,
+            clientPhone: agendaClients.phone,
+            clientWhatsapp: agendaClients.whatsapp,
+        }).from(agendaPayments)
+            .leftJoin(agendaClients, eq(agendaPayments.clientId, agendaClients.id))
+            .where(and(eq(agendaPayments.professionalId, profile.id), eq(agendaPayments.status, 'pending')))
+            .orderBy(asc(agendaPayments.createdAt))
+            .limit(200);
+        for (const row of manual) {
+            const pay = row.payment;
+            if (pay.appointmentId && listed.has(pay.appointmentId)) continue;
+            items.push({
+                kind: 'manual',
+                appointmentId: pay.appointmentId ?? null,
+                paymentId: pay.id,
+                clientId: pay.clientId ?? null,
+                clientName: [row.clientFirstName, row.clientLastName].filter(Boolean).join(' ').trim() || null,
+                clientPhone: row.clientWhatsapp || row.clientPhone || null,
+                serviceName: pay.notes ?? null,
+                startsAt: null,
+                status: null,
+                bookingPaymentMethod: pay.method ?? null,
+                price: Number(pay.amount),
+                depositAmount: null,
+                paidSoFar: 0,
+                amountDue: Number(pay.amount),
+                currency: pay.currency,
+                createdAt: pay.createdAt,
+            });
+        }
+        return c.json({ ok: true, items, windowDays: RECEIVABLES_WINDOW_DAYS });
     });
 
     // ── Google Calendar ───────────────────────────────────────────────────────
@@ -4694,11 +5825,12 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
                     .limit(1).for('update');
                 if (!appointment || appointment.paymentStatus !== 'pending' || !appointment.price
                     || (appointment.bookingPaymentMethod && appointment.bookingPaymentMethod !== 'mp')
-                    || Number(appointment.price) !== receivedAmount || appointment.currency !== receivedCurrency) {
+                    || Number(appointment.depositAmount ?? appointment.price) !== receivedAmount || appointment.currency !== receivedCurrency) {
                     return null;
                 }
+                const isDeposit = appointment.depositAmount !== null && Number(appointment.depositAmount) < Number(appointment.price);
                 const [updated] = await tx.update(agendaAppointments)
-                    .set({ paymentStatus: 'paid', updatedAt: new Date() })
+                    .set({ paymentStatus: isDeposit ? 'partial' : 'paid', updatedAt: new Date() })
                     .where(eq(agendaAppointments.id, appointment.id)).returning();
                 const prior = await tx.select({ id: agendaPayments.id }).from(agendaPayments)
                     .where(and(eq(agendaPayments.appointmentId, appointment.id), eq(agendaPayments.status, 'paid')))
@@ -4708,12 +5840,12 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
                     professionalId: appointment.professionalId,
                     appointmentId: appointment.id,
                     clientId: appointment.clientId ?? null,
-                    amount: appointment.price,
+                    amount: String(receivedAmount),
                     currency: appointment.currency,
                     method: 'mercadopago',
                     status: 'paid',
                     paidAt: new Date(),
-                    notes: `Pago automático MP ref: ${paymentId}`,
+                    notes: isDeposit ? `Abono · pago automático MP ref: ${paymentId}` : `Pago automático MP ref: ${paymentId}`,
                 }).returning();
                 return { appointment: updated, payment: record };
             });
@@ -4781,7 +5913,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         if (proGateError(profile)) return c.json({ ok: false, error: proGateError(profile) }, 403);
 
         const { baseUrl } = resolvePublicProfileUrls(profile);
-        const returnBase = `${baseUrl}/panel/mi-negocio/agenda`;
+        const returnBase = `${baseUrl}/panel/configuracion/avisos`;
         const amount = addChileVat(AGENDA_PRICING.whatsappPackNetClp);
         const pref = await createCheckoutPreference({
             externalReference: `wa-pack:${profile.id}:${randomUUID()}`,
@@ -4954,7 +6086,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             const fmtT = (d: Date) => d.toLocaleTimeString('es-CL', { hour:'2-digit', minute:'2-digit', hour12:false, timeZone:tz });
             const fmtD = (d: Date) => d.toLocaleDateString('es-CL', { weekday:'long', day:'numeric', month:'long', timeZone:tz });
             const dateLabel = `${fmtD(appt.startsAt)} a las ${fmtT(appt.startsAt)}`;
-            const cancelUrl = `${agendaAppUrl}/cancelar?appt=${appt.id}&slug=${profile.slug}`;
+            const cancelUrl = `${agendaAppUrl}/mi-cita?appt=${appt.id}&slug=${profile.slug}`;
             try {
                 if (appt.clientEmail) await sendAppointmentReminderEmail(appt.clientEmail, { clientName: appt.clientName ?? 'Paciente', professionalName: profile.displayName ?? 'el profesional', dateLabel, modality: appt.modality, meetingUrl: appt.meetingUrl, location: appt.location, cancelUrl });
                 sent++;
@@ -5283,14 +6415,14 @@ export function createAgendaBookingSchedule(deps: Pick<AgendaRouterDeps, 'db' | 
         return generateSlots(expandedRules, durationMinutes, slotAnchor, existingAppointments, blockedSlots, timezone);
     }
 
-    return { localDateKey, getPublicBookingSlots };
+    return { localDateKey, nextLocalDateKey, getPublicBookingSlots };
 }
 
 // ── Public Agenda Router ──────────────────────────────────────────────────────
 export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
     const {
         db, sql, tables, dbHelpers: { eq, and, or, asc, desc, gte, lte, lt, inArray, isNull },
-        asString, randomUUID,
+        asString, randomUUID, randomBytes,
         isFreePlan, checkClientLimit, checkAppointmentLimit,
         logAudit, logNotification, syncToGoogleCalendar, sendPushToUser,
         sendBookingConfirmationEmail,
@@ -5328,6 +6460,7 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
 
     const publicReadLimit = rateLimit({ name: 'agenda-read', limit: 60, windowMs: 60_000 });
     const publicSlotsLimit = rateLimit({ name: 'agenda-slots', limit: 30, windowMs: 60_000 });
+    const publicAvailableDaysLimit = rateLimit({ name: 'agenda-available-days', limit: 20, windowMs: 60_000 });
     const publicBookLimit = rateLimit({ name: 'agenda-book', limit: 5, windowMs: 60_000 });
     const publicCancelLimit = rateLimit({ name: 'agenda-cancel', limit: 10, windowMs: 60_000 });
     const publicCheckoutLimit = rateLimit({ name: 'agenda-checkout', limit: 10, windowMs: 60_000 });
@@ -5370,14 +6503,17 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
             )).limit(1).for('update');
             if (!appointment || (appointment.bookingPaymentMethod && appointment.bookingPaymentMethod !== 'mp')) return null;
             if (appointment.mpCheckoutUrl) return appointment.mpCheckoutUrl;
-            const amount = Number(appointment.price);
+            const isDeposit = appointment.depositAmount !== null && appointment.depositAmount !== undefined;
+            const amount = Number(isDeposit ? appointment.depositAmount : appointment.price);
             if (!Number.isFinite(amount) || amount <= 0) return null;
 
             const apiUrl = process.env.API_BASE_URL ?? 'http://localhost:4000';
             const { bookingUrl } = resolvePublicProfileUrls(profile);
             const prefPayload = {
                 externalReference: appointment.id,
-                title: `Sesión con ${profile.displayName ?? 'el profesional'}`,
+                title: isDeposit
+                    ? `Abono · sesión con ${profile.displayName ?? 'el profesional'}`
+                    : `Sesión con ${profile.displayName ?? 'el profesional'}`,
                 amount,
                 currencyId: appointment.currency,
                 payerEmail: appointment.clientEmail ?? 'paciente@simpleagenda.app',
@@ -5408,7 +6544,7 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
         });
     }
 
-    const { localDateKey, getPublicBookingSlots } = createAgendaBookingSchedule(deps);
+    const { localDateKey, nextLocalDateKey, getPublicBookingSlots } = createAgendaBookingSchedule(deps);
 
     const app = new Hono();
 
@@ -5462,7 +6598,7 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
                 timezone: agendaProfessionalProfiles.timezone,
             })
             .from(agendaProfessionalProfiles)
-            .where(eq(agendaProfessionalProfiles.isPublished, true))
+            .where(and(eq(agendaProfessionalProfiles.isPublished, true), eq(agendaProfessionalProfiles.listedInDirectory, true)))
             .orderBy(asc(agendaProfessionalProfiles.displayName));
 
         const filtered = filterAgendaMarketplaceProfiles(rows, {
@@ -5485,6 +6621,90 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
         });
     });
 
+    const publicConsentLimit = rateLimit({ name: 'agenda-consent', limit: 20, windowMs: 60_000 });
+
+    async function findConsentByToken(token: string) {
+        if (!/^[0-9a-f]{48}$/.test(token)) return null;
+        const [row] = await db.select().from(agendaConsentSignatures).where(eq(agendaConsentSignatures.token, token)).limit(1);
+        return row ?? null;
+    }
+
+    async function publicConsentPayload(row: any) {
+        const profile = await db.query.agendaProfessionalProfiles.findFirst({ where: eq(agendaProfessionalProfiles.id, row.professionalId) });
+        const client = row.clientId
+            ? await db.query.agendaClients.findFirst({ where: eq(agendaClients.id, row.clientId) })
+            : null;
+        return {
+            title: row.title,
+            body: row.body,
+            status: row.status,
+            signerName: row.signerName ?? null,
+            signedAt: row.signedAt ?? null,
+            suggestedName: client ? [client.firstName, client.lastName].filter(Boolean).join(' ').trim() : '',
+            professional: profile ? {
+                displayName: profile.displayName ?? '',
+                profession: profile.profession ?? null,
+                avatarUrl: profile.avatarUrl ?? null,
+                slug: profile.slug,
+            } : null,
+        };
+    }
+
+    /** Darse de baja de los mensajes automáticos (cumpleaños, sin volver, fin de pack). */
+    app.get('/auto-messages/unsubscribe', publicConsentLimit, async (c) => {
+        const clientId = verifyAutoMessageUnsubscribeToken(c.req.query('t') ?? '');
+        if (!clientId) return c.json({ ok: false, error: 'Este enlace no es válido.' }, 404);
+        const [client] = await db.select({
+            optOutAt: agendaClients.autoMessagesOptOutAt,
+            professionalName: agendaProfessionalProfiles.displayName,
+        }).from(agendaClients)
+            .innerJoin(agendaProfessionalProfiles, eq(agendaClients.professionalId, agendaProfessionalProfiles.id))
+            .where(eq(agendaClients.id, clientId)).limit(1);
+        if (!client) return c.json({ ok: false, error: 'Este enlace no es válido.' }, 404);
+        return c.json({ ok: true, professionalName: client.professionalName ?? 'tu profesional', unsubscribed: Boolean(client.optOutAt) });
+    });
+
+    app.post('/auto-messages/unsubscribe', publicConsentLimit, async (c) => {
+        const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
+        const clientId = verifyAutoMessageUnsubscribeToken(typeof body.token === 'string' ? body.token : '');
+        if (!clientId) return c.json({ ok: false, error: 'Este enlace no es válido.' }, 404);
+        const resubscribe = body.resubscribe === true;
+        const [updated] = await db.update(agendaClients)
+            .set({ autoMessagesOptOutAt: resubscribe ? null : new Date(), updatedAt: new Date() })
+            .where(eq(agendaClients.id, clientId))
+            .returning({ id: agendaClients.id });
+        if (!updated) return c.json({ ok: false, error: 'Este enlace no es válido.' }, 404);
+        return c.json({ ok: true, unsubscribed: !resubscribe });
+    });
+
+    app.get('/consent/:token', publicConsentLimit, async (c) => {
+        const row = await findConsentByToken(c.req.param('token') ?? '');
+        if (!row || row.status === 'revoked') return c.json({ ok: false, error: 'Este enlace ya no está disponible.' }, 404);
+        return c.json({ ok: true, consent: await publicConsentPayload(row) });
+    });
+
+    app.post('/consent/:token', publicConsentLimit, async (c) => {
+        const row = await findConsentByToken(c.req.param('token') ?? '');
+        if (!row || row.status === 'revoked') return c.json({ ok: false, error: 'Este enlace ya no está disponible.' }, 404);
+        if (row.status === 'signed') return c.json({ ok: false, error: 'Este consentimiento ya fue firmado.' }, 409);
+        const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
+        const signature = parseConsentSignature(body);
+        if (!signature.ok) return c.json({ ok: false, error: signature.error }, 400);
+        const [updated] = await db.update(agendaConsentSignatures).set({
+            status: 'signed',
+            signerName: signature.signerName,
+            signerRut: signature.signerRut,
+            signedAt: new Date(),
+            ipAddress: requestIp(c),
+            userAgent: c.req.header('user-agent')?.slice(0, 500) ?? null,
+        }).where(and(eq(agendaConsentSignatures.id, row.id), eq(agendaConsentSignatures.status, 'pending'))).returning();
+        if (!updated) return c.json({ ok: false, error: 'Este consentimiento ya fue firmado.' }, 409);
+        if (updated.clientId) {
+            await logAudit({ professionalId: updated.professionalId, userId: null, entityType: 'client', entityId: updated.clientId, action: 'consent_signed', metadata: { consentId: updated.id, title: updated.title, via: 'link' }, ctx: c });
+        }
+        return c.json({ ok: true, consent: await publicConsentPayload(updated) });
+    });
+
     app.get('/nps/:token', async (c) => {
         const token = c.req.param('token') ?? '';
         if (!token) return c.json({ ok: false, error: 'Token inválido' }, 400);
@@ -5492,7 +6712,7 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
         if (!record) return c.json({ ok: false, error: 'Encuesta no encontrada' }, 404);
         const appt = await db.query.agendaAppointments.findFirst({ where: eq(agendaAppointments.id, record.appointmentId) });
         const profile = await db.query.agendaProfessionalProfiles.findFirst({ where: eq(agendaProfessionalProfiles.id, record.professionalId) });
-        return c.json({ ok: true, alreadySubmitted: !!record.submittedAt, professional: profile ? { displayName: profile.displayName, slug: profile.slug, avatarUrl: profile.avatarUrl } : null, appointment: appt ? { startsAt: appt.startsAt, clientName: appt.clientName } : null, response: record.submittedAt ? { score: record.score, comment: record.comment } : null });
+        return c.json({ ok: true, alreadySubmitted: !!record.submittedAt, professional: profile ? { displayName: profile.displayName, slug: profile.slug, avatarUrl: profile.avatarUrl, googleReviewUrl: normalizeAgendaSiteExtras(profile.siteExtras).googleReviewUrl || null } : null, appointment: appt ? { startsAt: appt.startsAt, clientName: appt.clientName } : null, response: record.submittedAt ? { score: record.score, comment: record.comment } : null });
     });
 
     app.post('/nps/:token', async (c) => {
@@ -5641,6 +6861,7 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
             publicProfile.landingPage = null;
             publicProfile.packs = [];
             publicProfile.promotions = [];
+            publicProfile.siteExtras = { ...publicProfile.siteExtras, gallery: [] };
             publicProfile.allowsRecurrentBooking = false;
             publicProfile.customDomain = null;
             publicProfile.appearance = {
@@ -5681,6 +6902,52 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
         }
         const slots = await getPublicBookingSlots(profile, dateStr, durationMinutes);
         return c.json({ ok: true, slots });
+    });
+
+    // Días con al menos un horario libre en un rango (máx. 62 días, recortado a la ventana de reserva).
+    // El calendario público lo usa para marcar días llenos y ofrecer "próxima hora disponible".
+    app.get('/:slug/available-days', publicAvailableDaysLimit, async (c) => {
+        const slug = c.req.param('slug') ?? '';
+        const serviceId = c.req.query('serviceId');
+        const from = c.req.query('from') ?? '';
+        const to = c.req.query('to') ?? '';
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to)) {
+            return c.json({ ok: false, error: 'Rango inválido' }, 400);
+        }
+        const access = await requirePublicBookingProfile(slug);
+        if (!access.ok) return c.json(access.body, access.status);
+        const profile = access.profile;
+        let durationMinutes = 60;
+        if (serviceId) {
+            const service = await db.query.agendaServices.findFirst({
+                where: and(
+                    eq(agendaServices.id, serviceId),
+                    eq(agendaServices.professionalId, profile.id),
+                    eq(agendaServices.isActive, true),
+                    eq(agendaServices.kind, 'appointment'),
+                ),
+                columns: { durationMinutes: true },
+            });
+            if (!service) return c.json({ ok: false, error: 'Servicio no disponible.' }, 400);
+            durationMinutes = service.durationMinutes;
+        }
+
+        const tz = profile.timezone ?? 'America/Santiago';
+        const today = localDateKey(new Date(), tz);
+        const lastDay = new Date(`${today}T12:00:00Z`);
+        lastDay.setUTCDate(lastDay.getUTCDate() + (profile.bookingWindowDays ?? 30));
+        const windowEnd = lastDay.toISOString().slice(0, 10);
+        const start = from < today ? today : from;
+        const end = to > windowEnd ? windowEnd : to;
+
+        const days: Array<{ date: string; count: number; firstSlot: { startsAt: string; endsAt: string } }> = [];
+        let cursor = start;
+        for (let i = 0; i < 62 && cursor <= end; i += 1) {
+            const slots = await getPublicBookingSlots(profile, cursor, durationMinutes);
+            if (slots.length > 0) days.push({ date: cursor, count: slots.length, firstSlot: slots[0] });
+            cursor = nextLocalDateKey(cursor);
+        }
+        return c.json({ ok: true, from: start, to: end, days });
     });
 
     app.get('/:slug/next-available', publicSlotsLimit, async (c) => {
@@ -5744,11 +7011,54 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
         if (!entry) return c.json({ ok: false, error: 'Comprobante no encontrado.' }, 404);
 
         const { appointment, professional, serviceName } = entry;
+        // Datos para pedir reembolso (Isapre, seguro): pagos recibidos y RUT de ambas partes.
+        const payments = await db.select({
+            amount: agendaPayments.amount,
+            method: agendaPayments.method,
+            paidAt: agendaPayments.paidAt,
+            notes: agendaPayments.notes,
+        }).from(agendaPayments)
+            .where(and(eq(agendaPayments.appointmentId, appointment.id), eq(agendaPayments.status, 'paid')))
+            .orderBy(asc(agendaPayments.paidAt));
+        const paidTotal = payments.reduce((sum: number, item: { amount: string }) => sum + Number(item.amount), 0);
+        let clientRut: string | null = null;
+        if (appointment.clientId) {
+            const client = await db.query.agendaClients.findFirst({
+                where: eq(agendaClients.id, appointment.clientId),
+                columns: { rut: true },
+            });
+            clientRut = client?.rut ? formatRut(client.rut) : null;
+            if (!clientRut) {
+                const [signed] = await db.select({ signerRut: agendaConsentSignatures.signerRut })
+                    .from(agendaConsentSignatures)
+                    .where(and(
+                        eq(agendaConsentSignatures.clientId, appointment.clientId),
+                        eq(agendaConsentSignatures.status, 'signed'),
+                        isNotNull(agendaConsentSignatures.signerRut),
+                    ))
+                    .orderBy(desc(agendaConsentSignatures.signedAt))
+                    .limit(1);
+                clientRut = signed?.signerRut ? formatRut(signed.signerRut) : null;
+            }
+        }
+        const extras = normalizeAgendaSiteExtras(professional.siteExtras);
         return c.json({
             ok: true,
             receipt: {
                 id: appointment.id,
                 clientName: appointment.clientName ?? 'Paciente',
+                clientRut,
+                professionalRut: professional.professionalRut ?? null,
+                professionalRegistry: extras.registryNumber || null,
+                professionalAddress: [professional.address, professional.city].filter(Boolean).join(', ') || null,
+                payments: payments.map((item: { amount: string; method: string | null; paidAt: Date | null; notes: string | null }) => ({
+                    amount: item.amount,
+                    method: item.method,
+                    paidAt: item.paidAt ? item.paidAt.toISOString() : null,
+                    isDeposit: /^(Seña|Abono)/i.test(item.notes ?? ''),
+                })),
+                paidTotal,
+                depositAmount: appointment.depositAmount ?? null,
                 professionalName: professional.displayName ?? 'Profesional',
                 professionalProfession: professional.profession ?? null,
                 professionalSlug: professional.slug,
@@ -5896,7 +7206,7 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
                             ? profile.bankTransferData : null,
                         instructions: profile.advancePaymentInstructions ?? null,
                     } : null,
-                    cancelUrl: `${baseUrl}/cancelar?appt=${updated.id}&slug=${profile.slug}`,
+                    cancelUrl: `${baseUrl}/mi-cita?appt=${updated.id}&slug=${profile.slug}`,
                     appUrl: baseUrl,
                 }).catch((error: unknown) => console.error('[agenda] Reschedule confirmation email error:', error));
             }
@@ -6070,6 +7380,12 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
                 }
             }
 
+            const serviceConsentText = normalizeConsentText(currentService?.consentText);
+            const consentSignature = serviceConsentText ? parseConsentSignature(body.consent) : null;
+            if (consentSignature && !consentSignature.ok) {
+                return { ok: false as const, status: 400 as const, error: consentSignature.error };
+            }
+
             let appliedPromotion: any = null;
             let originalPriceForPromo: number | null = null;
             let discountAmount: number | null = null;
@@ -6105,6 +7421,8 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
                 return { ok: false as const, status: 400 as const, error: 'El medio de pago elegido ya no está disponible. Revisa las opciones de la cita.' };
             }
             const requiresPayment = hasAdvance && (hasMp || hasLink || hasTransfer || Boolean(currentProfile.advancePaymentInstructions));
+            const advance = advanceAmountFor(currentProfile, Number(price));
+            const depositAmount = requiresPayment && advance.isDeposit ? String(advance.amount) : null;
             const status = currentProfile.confirmationMode === 'manual' ? 'pending' : 'confirmed';
             const occurrences: Array<{ startsAt: Date; endsAt: Date }> = [];
             for (let i = 0; i < publicTotalOccurrences; i++) {
@@ -6220,6 +7538,7 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
                     endsAt: occurrence.endsAt,
                     durationMinutes,
                     modality: bookingModality,
+                    meetingUrl: bookingModality === 'online' ? (currentProfile.defaultMeetingUrl ?? null) : null,
                     location: resolvedLocationLabel,
                     status,
                     price,
@@ -6227,6 +7546,7 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
                     policyAgreed: body.policyAgreed === true,
                     policyAgreedAt: body.policyAgreed === true ? new Date() : null,
                     paymentStatus: requiresPayment ? 'pending' : 'not_required',
+                    depositAmount,
                     bookingPaymentMethod: chosenMethod ?? null,
                     seriesId: publicSeriesId,
                     recurrenceFrequency: publicSeriesId ? requestedFrequency : null,
@@ -6267,16 +7587,38 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
                     .where(inArray(agendaAppointments.id, insertedAppointments.map((item) => item.id)));
             }
 
+            if (serviceConsentText && consentSignature?.ok && insertedAppointments[0]) {
+                await tx.insert(agendaConsentSignatures).values({
+                    professionalId: currentProfile.id,
+                    clientId: resolvedClientId,
+                    appointmentId: insertedAppointments[0].id,
+                    serviceId: currentService.id,
+                    title: `Consentimiento informado — ${currentService.name}`.slice(0, 200),
+                    body: serviceConsentText,
+                    status: 'signed',
+                    token: randomBytes(24).toString('hex'),
+                    signerName: consentSignature.signerName,
+                    signerRut: consentSignature.signerRut,
+                    signedAt: new Date(),
+                    ipAddress: requestIp(c),
+                    userAgent: c.req.header('user-agent')?.slice(0, 500) ?? null,
+                    createdAt: new Date(),
+                });
+            }
+
             if (requiresPayment && Number(price) > 0 && chosenMethod && chosenMethod !== 'mp') {
                 for (const item of insertedAppointments) {
                     await tx.insert(agendaPayments).values({
                         professionalId: currentProfile.id,
                         appointmentId: item.id,
                         clientId: resolvedClientId,
-                        amount: String(price),
+                        // Con abono, lo que se espera al reservar es el abono; el saldo se cobra en la cita.
+                        amount: depositAmount ?? String(price),
                         currency: currentProfile.currency,
                         method: chosenMethod,
                         status: 'pending',
+                        notes: depositAmount ? 'Abono' : null,
+                        createdAt: new Date(),
                     });
                 }
             }
@@ -6388,14 +7730,14 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
         const clientEmail2 = typeof body.clientEmail === 'string' && body.clientEmail ? body.clientEmail : null;
         if (clientEmail2) {
             const { baseUrl } = resolvePublicProfileUrls(profile);
-            void sendBookingConfirmationEmail(clientEmail2, { appointmentId: appointment.id, clientName: String(body.clientName), professionalName: profile.displayName ?? 'el profesional', slug: profile.slug, serviceName, startsAt, endsAt, durationMinutes, modality: bookingModality, price, currency: profile.currency, meetingUrl: appointment.meetingUrl, location: appointment.location, timezone: profile.timezone ?? 'America/Santiago', status, paymentStatus: appointment.paymentStatus, seriesDates: publicSeriesId ? insertedAppointments.map((a: { startsAt: Date }) => a.startsAt) : null, seriesFrequency: publicSeriesId ? requestedFrequency : null, paymentMethods: {
+            void sendBookingConfirmationEmail(clientEmail2, { appointmentId: appointment.id, clientName: String(body.clientName), professionalName: profile.displayName ?? 'el profesional', slug: profile.slug, serviceName, startsAt, endsAt, durationMinutes, modality: bookingModality, price, currency: profile.currency, depositAmount: appointment.depositAmount ?? null, meetingUrl: appointment.meetingUrl, location: appointment.location, timezone: profile.timezone ?? 'America/Santiago', status, paymentStatus: appointment.paymentStatus, seriesDates: publicSeriesId ? insertedAppointments.map((a: { startsAt: Date }) => a.startsAt) : null, seriesFrequency: publicSeriesId ? requestedFrequency : null, paymentMethods: {
                 requiresAdvancePayment: appointment.paymentStatus === 'pending',
                 mpConnected: !!(profile.acceptsMp && profile.mpAccessToken),
                 paymentLinkUrl: (!appointment.bookingPaymentMethod || appointment.bookingPaymentMethod === 'link') && profile.acceptsPaymentLink ? (profile.paymentLinkUrl ?? null) : null,
                 bankTransferData: (!appointment.bookingPaymentMethod || appointment.bookingPaymentMethod === 'transfer') && profile.acceptsTransfer ? ((profile.bankTransferData ?? null) as Record<string,string>|null) : null,
                 instructions: profile.advancePaymentInstructions ?? null,
                 checkoutUrl,
-            }, cancelUrl: `${baseUrl}/cancelar?appt=${appointment.id}&slug=${profile.slug}`, appUrl: baseUrl }).catch((err: any) => console.error('[agenda] Failed to send booking confirmation email:', err));
+            }, cancelUrl: `${baseUrl}/mi-cita?appt=${appointment.id}&slug=${profile.slug}`, appUrl: baseUrl }).catch((err: any) => console.error('[agenda] Failed to send booking confirmation email:', err));
         }
         await logAudit({ professionalId: profile.id, entityType: 'appointment', entityId: appointment.id, action: 'create', metadata: { source: 'public_booking', seriesId: publicSeriesId, occurrences: insertedAppointments.length, serviceId, serviceName, clientName: typeof body.clientName === 'string' ? body.clientName.slice(0,100) : null }, ctx: c });
         void (async () => {

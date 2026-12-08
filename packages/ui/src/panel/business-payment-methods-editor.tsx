@@ -11,6 +11,7 @@ import {
     IconExternalLink,
     IconLink,
     IconLoader2,
+    IconSparkles,
 } from '@tabler/icons-react';
 import type { BusinessPaymentMethodsValue } from '@simple/utils';
 import {
@@ -18,6 +19,7 @@ import {
     BANK_ACCOUNT_TYPES,
     getBusinessPaymentMethodsSaveError,
     hasCompleteBankTransferData,
+    suggestAdvancePaymentInstructions,
 } from '@simple/utils';
 import { PanelButton } from './panel-button.js';
 import { PanelCard } from './panel-card.js';
@@ -51,9 +53,13 @@ export type BusinessPaymentMethodsEditorProps = {
     saveError?: string | null;
     mercadoPago?: BusinessPaymentMethodsMercadoPagoConfig;
     mercadoPagoSlot?: ReactNode;
+    /** Contenido extra dentro de «Pago anticipado» cuando está activo (por ejemplo, el abono). */
+    advancePaymentSlot?: ReactNode;
     copy?: BusinessPaymentMethodsEditorCopy;
     showSubscriptionNotice?: boolean;
     hideSaveButton?: boolean;
+    /** true si al reservar se paga un abono (para el texto sugerido de instrucciones). */
+    advancePaymentIsDeposit?: boolean;
 };
 
 const DEFAULT_COPY: Required<BusinessPaymentMethodsEditorCopy> = {
@@ -94,9 +100,11 @@ export function BusinessPaymentMethodsEditor({
     saveError = null,
     mercadoPago = { mode: 'toggle' },
     mercadoPagoSlot,
+    advancePaymentSlot,
     copy,
     showSubscriptionNotice = false,
     hideSaveButton = false,
+    advancePaymentIsDeposit = false,
 }: BusinessPaymentMethodsEditorProps) {
     const labels = {
         ...DEFAULT_COPY,
@@ -174,6 +182,23 @@ export function BusinessPaymentMethodsEditor({
                                 Activa al menos un medio de pago abajo para que esto tenga efecto.
                             </div>
                         ) : null}
+                        {advancePaymentSlot}
+                        <div className="mb-1.5 flex items-center justify-end">
+                            <PanelButton
+                                variant="secondary"
+                                size="sm"
+                                onClick={() => {
+                                    const current = value.advancePaymentInstructions.trim();
+                                    if (current && !window.confirm('¿Reemplazar tus instrucciones actuales por el texto sugerido?')) return;
+                                    onChange(patchValue(value, {
+                                        advancePaymentInstructions: suggestAdvancePaymentInstructions(value, { isDeposit: advancePaymentIsDeposit }),
+                                    }));
+                                }}
+                            >
+                                <IconSparkles size={14} />
+                                Sugerir texto
+                            </PanelButton>
+                        </div>
                         <PanelField label="Instrucciones de pago" hint={labels.advancePaymentInstructionsHint}>
                             <textarea
                                 value={value.advancePaymentInstructions}

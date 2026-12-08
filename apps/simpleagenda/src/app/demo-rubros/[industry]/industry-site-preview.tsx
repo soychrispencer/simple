@@ -23,20 +23,6 @@ function scrollToDemoBooking() {
 }
 
 export function IndustrySitePreview({ demo }: { demo: IndustrySiteDemo }) {
-    const booking = demo.appearance.layout === 'booking'
-        ? (
-            <section className="os-section os-demo-booking-section" aria-label="Ejemplo de reserva online">
-                <div className="os-section__inner">
-                    <div className="os-booking-panel">
-                        <h2 className="os-booking-panel__title">Reserva online</h2>
-                        <p className="os-booking-panel__lead">Elige una hora disponible para ver cómo se presenta la reserva.</p>
-                        <div className="os-booking-shell"><DemoBookingSample /></div>
-                    </div>
-                </div>
-            </section>
-        )
-        : <DemoBookingSample />;
-
     return (
         <AgendaOperatorSite
             profile={demo.profile}
@@ -47,7 +33,7 @@ export function IndustrySitePreview({ demo }: { demo: IndustrySiteDemo }) {
             catalog={demo.catalog}
             onServiceBook={scrollToDemoBooking}
             appearance={demo.appearance}
-            booking={booking}
+            booking={<DemoBookingSample />}
         />
     );
 }

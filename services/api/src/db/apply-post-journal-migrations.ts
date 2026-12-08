@@ -166,7 +166,18 @@ export const POST_JOURNAL_TAGS = [
     '0199_simplefans_account_settings',
     '0200_simplefans_manual_payments',
     '0201_simplefans_manual_instant_access',
+    '0202_agenda_site_extras',
+    '0203_agenda_waitlist_client_origin',
+    '0204_agenda_consent_notes_meeting',
+    '0205_agenda_deposit_receipts',
+    '0206_agenda_auto_notices',
+    '0207_agenda_boleta_honorarios',
+    '0210_agenda_monthly_goal_weekly_summary',
+    '0211_serenatas_optional_trial',
     '0212_simplefans_agencies',
+    '0213_agenda_directory_listing',
+    '0214_panel_usage_daily',
+    '0215_agenda_memberships',
 ] as const;
 
 export type PostJournalTag = (typeof POST_JOURNAL_TAGS)[number];

@@ -201,7 +201,7 @@ export function PublicProfileEditor({ vertical, section, publicLinkBelowBrand }:
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [featureEnabled, setFeatureEnabled] = useState(false);
-    const [currentPlanName, setCurrentPlanName] = useState('Gratuito');
+    const [currentPlanName, setCurrentPlanName] = useState('Gratis');
     const [currentPlanId, setCurrentPlanId] = useState<'free' | 'basic' | 'pro' | 'enterprise'>('free');
     const [form, setForm] = useState<EditablePublicProfile | null>(null);
     const [businessAddresses, setBusinessAddresses] = useState<AddressBookEntry[]>([]);

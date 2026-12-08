@@ -15,7 +15,7 @@ export function AgendaPublicLinkPanel({ previewUrl }: { previewUrl?: string }) {
     const adapter = useMemo<BusinessPublicLinkAdapter>(() => ({
         appBaseUrl: APP_URL,
         profilePathPrefix: '/',
-        profileEditHref: '/panel/mi-negocio',
+        profileEditHref: '/panel/mi-pagina',
         refreshEvents: ['simple:agenda-profile-changed', 'simple:agenda-publish-changed'],
         normalizeSlug: normalizeBusinessPublicSlugStrict,
         slugMinLength: 3,

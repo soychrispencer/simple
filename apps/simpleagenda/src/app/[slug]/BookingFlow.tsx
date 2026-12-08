@@ -18,8 +18,10 @@ import {
     IconVideo,
     IconBrandWhatsapp,
     IconMapPin,
+    IconBolt,
+    IconChevronDown,
 } from '@tabler/icons-react';
-import { fetchPublicSlots, bookAppointment, retryPublicBookingCheckout, fetchPublicBookingPaymentStatus, validatePublicPromo, type TimeSlot, type PaymentMethods, type RecurrenceFrequency } from '@/lib/agenda-api';
+import { fetchPublicSlots, fetchPublicAvailableDays, bookAppointment, retryPublicBookingCheckout, fetchPublicBookingPaymentStatus, validatePublicPromo, type PublicAvailableDay, type TimeSlot, type PaymentMethods, type RecurrenceFrequency } from '@/lib/agenda-api';
 import { track } from '@/lib/analytics';
 import { PanelScrollModal } from '@simple/ui/panel';
 import { ReservationTicket } from '@/components/agenda/reservation-ticket';
@@ -29,6 +31,8 @@ import {
     buildWhatsAppClickUrl,
     formatAppointmentWhenLabel,
 } from '@/lib/whatsapp-click';
+import { meetingProviderLabel } from '@/lib/meeting-url';
+import { depositAmountFor, depositPolicySentence } from '@/lib/deposit';
 
 type PreconsultField = { id: string; label: string; type: 'text' | 'textarea' | 'select' | 'checkbox' | 'number'; required: boolean; placeholder?: string; options?: string[] };
 
@@ -42,10 +46,13 @@ type Service = {
     isOnline: boolean;
     isPresential: boolean;
     preconsultFields?: PreconsultField[];
+    /** Consentimiento informado que se firma al reservar (null = no se pide). */
+    consentText?: string | null;
 };
 
 export type BookingFlowHandle = {
-    openService: (serviceId: string) => void;
+    /** Abre la reserva; con `preset` salta directo a los datos con esa hora elegida. */
+    openService: (serviceId: string, preset?: { date: string; slot: TimeSlot }) => void;
 };
 
 type BookingFlowProps = {
@@ -53,6 +60,8 @@ type BookingFlowProps = {
     hasCustomAccent?: boolean;
     /** En operator site: oculta lista plana y usa tarjetas externas. */
     embedded?: boolean;
+    /** Texto de ayuda mientras no hay servicio elegido; solo tiene sentido dentro de un panel de reserva. */
+    showIdleHint?: boolean;
 };
 
 type PublicProfile = {
@@ -67,6 +76,10 @@ type PublicProfile = {
     bookingTermsText?: string | null;
     requiresAdvancePayment: boolean;
     advancePaymentInstructions: string | null;
+    /** Abono al reservar (null = se paga el total). */
+    deposit?: { type: 'percent' | 'fixed'; value: number; noShowPolicy: string; cancellationHours: number } | null;
+    /** Regla de inasistencia sobre lo pagado por adelantado (total o abono). */
+    noShowPolicy?: { policy: string; cancellationHours: number } | null;
     paymentMethods: PaymentMethods;
     services: Service[];
     locations?: Array<{ id: string; name: string; addressLine?: string | null }>;
@@ -76,7 +89,15 @@ type PublicProfile = {
     };
 };
 
-type Step = 'idle' | 'date' | 'info' | 'preconsult' | 'encuadre' | 'payment' | 'confirmed';
+/** Lo que se paga al reservar: el abono (si el profesional lo usa) o el total. */
+function advanceForProfile(profile: Pick<PublicProfile, 'deposit'>, price: number) {
+    return depositAmountFor(
+        profile.deposit ? { advancePaymentMode: 'deposit', depositType: profile.deposit.type, depositValue: profile.deposit.value } : null,
+        price,
+    );
+}
+
+type Step = 'idle' | 'date' | 'info' | 'preconsult' | 'consent' | 'encuadre' | 'payment' | 'confirmed';
 type BookingPaymentMethod = 'mp' | 'link' | 'transfer' | 'manual';
 type BookingResult = {
     id: string;
@@ -141,12 +162,61 @@ function formatTime(iso: string, tz: string): string {
     });
 }
 
+// Datos del paciente guardados solo en este dispositivo para que no los escriba de nuevo.
+const SAVED_PATIENT_KEY = 'simpleagenda:paciente';
+type SavedPatient = { name: string; lastName: string; email: string; phone: string };
+
+function readSavedPatient(): SavedPatient | null {
+    try {
+        const raw = window.localStorage.getItem(SAVED_PATIENT_KEY);
+        if (!raw) return null;
+        const data = JSON.parse(raw) as Partial<SavedPatient>;
+        if (typeof data.name !== 'string' || !data.name.trim()) return null;
+        return {
+            name: data.name,
+            lastName: typeof data.lastName === 'string' ? data.lastName : '',
+            email: typeof data.email === 'string' ? data.email : '',
+            phone: typeof data.phone === 'string' ? data.phone : '',
+        };
+    } catch {
+        return null;
+    }
+}
+
+function writeSavedPatient(patient: SavedPatient | null) {
+    try {
+        if (patient) window.localStorage.setItem(SAVED_PATIENT_KEY, JSON.stringify(patient));
+        else window.localStorage.removeItem(SAVED_PATIENT_KEY);
+    } catch {
+        // Sin almacenamiento disponible (modo privado): no pasa nada.
+    }
+}
+
 function formattedPrice(price: string | null, currency: string): string {
     if (!price) return 'Consultar precio';
     return new Intl.NumberFormat('es-CL', { style: 'currency', currency, minimumFractionDigits: 0 }).format(parseFloat(price));
 }
 
-export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingFlow({ profile, embedded = false, hasCustomAccent = false }, ref) {
+/** Nombre legible de la zona horaria, p. ej. "hora de verano de Chile". */
+function timezoneLongName(tz: string): string {
+    try {
+        const name = new Intl.DateTimeFormat('es-CL', { timeZone: tz, timeZoneName: 'long' })
+            .formatToParts(new Date())
+            .find((part) => part.type === 'timeZoneName')?.value;
+        return name ? name.charAt(0).toLowerCase() + name.slice(1) : timezoneShortLabel(tz);
+    } catch {
+        return timezoneShortLabel(tz);
+    }
+}
+
+/** Primer y último día (YYYY-MM-DD) de un mes; `month` es 0-11. */
+function monthRange(year: number, month: number): { from: string; to: string } {
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const lastDay = new Date(year, month + 1, 0).getDate();
+    return { from: `${year}-${pad(month + 1)}-01`, to: `${year}-${pad(month + 1)}-${pad(lastDay)}` };
+}
+
+export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingFlow({ profile, embedded = false, hasCustomAccent = false, showIdleHint = true }, ref) {
     const searchParams = useSearchParams();
     const returnedPayment = searchParams.get('payment');
     const returnedAppointmentId = ['success', 'pending', 'failure'].includes(returnedPayment ?? '') ? searchParams.get('appt') : null;
@@ -177,6 +247,15 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
     const [viewMonth, setViewMonth] = useState(todayM - 1);
     const [selectedDate, setSelectedDate] = useState<string | null>(null); // YYYY-MM-DD
 
+    // Días con horas libres del mes visible (null = sin datos: se cae al horario semanal).
+    const [monthDays, setMonthDays] = useState<Map<string, PublicAvailableDay> | null>(null);
+    const [monthDaysLoading, setMonthDaysLoading] = useState(false);
+    const [firstAvailable, setFirstAvailable] = useState<PublicAvailableDay | null>(null);
+    const availableDaysCacheRef = useRef<Map<string, PublicAvailableDay[] | null>>(new Map());
+    const autoPickDoneRef = useRef(false);
+    const autoAdvanceCountRef = useRef(0);
+    const [moreOptionsOpen, setMoreOptionsOpen] = useState(false);
+
     // Time slots
     const [slots, setSlots] = useState<TimeSlot[]>([]);
     const [loadingSlots, setLoadingSlots] = useState(false);
@@ -196,6 +275,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
     const [clientPhone, setClientPhone] = useState('');
     const [whatsappReminderOptIn, setWhatsappReminderOptIn] = useState(false);
     const [clientNotes, setClientNotes] = useState('');
+    const [usingSavedPatient, setUsingSavedPatient] = useState(false);
 
     // Pre-consulta
     const [preconsultValues, setPreconsultValues] = useState<Record<string, string | boolean>>({});
@@ -203,6 +283,12 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
 
     // Encuadre
     const [policyAgreed, setPolicyAgreed] = useState(false);
+
+    // Consentimiento informado del servicio
+    const [consentAccepted, setConsentAccepted] = useState(false);
+    const [consentSignerName, setConsentSignerName] = useState('');
+    const [consentSignerRut, setConsentSignerRut] = useState('');
+    const [consentError, setConsentError] = useState('');
 
     // Recurrence
     const [isRecurring, setIsRecurring] = useState(false);
@@ -274,6 +360,51 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
         return () => { active = false; };
     }, [selectedDate, selectedService, step, profile.slug, isDemo, slotsRetry]);
 
+    // Disponibilidad real por día del mes visible. Al abrir, salta al primer día con horas
+    // (avanzando hasta dos meses si el actual está lleno) y lo deja seleccionado.
+    useEffect(() => {
+        if (!selectedService || step !== 'date' || isDemo) return;
+        let active = true;
+        const serviceId = selectedService.id;
+        const cacheKey = `${serviceId}:${viewYear}-${viewMonth}`;
+        const apply = (days: PublicAvailableDay[] | null) => {
+            setMonthDays(days ? new Map(days.map((day) => [day.date, day])) : null);
+            setMonthDaysLoading(false);
+            if (autoPickDoneRef.current || !days) {
+                if (!days) autoPickDoneRef.current = true;
+                return;
+            }
+            if (days.length > 0) {
+                autoPickDoneRef.current = true;
+                setFirstAvailable(days[0]);
+                setSelectedDate((current) => current ?? days[0].date);
+                return;
+            }
+            const lastBookable = new Date(Date.UTC(todayY, todayM - 1, todayD) + profile.bookingWindowDays * 86_400_000);
+            const nextMonthStart = Date.UTC(viewMonth === 11 ? viewYear + 1 : viewYear, (viewMonth + 1) % 12, 1);
+            if (autoAdvanceCountRef.current < 2 && nextMonthStart <= lastBookable.getTime()) {
+                autoAdvanceCountRef.current += 1;
+                if (viewMonth === 11) { setViewMonth(0); setViewYear((y) => y + 1); }
+                else setViewMonth((m) => m + 1);
+            } else {
+                autoPickDoneRef.current = true;
+            }
+        };
+        if (availableDaysCacheRef.current.has(cacheKey)) {
+            apply(availableDaysCacheRef.current.get(cacheKey) ?? null);
+            return;
+        }
+        setMonthDays(null);
+        setMonthDaysLoading(true);
+        const { from, to } = monthRange(viewYear, viewMonth);
+        void fetchPublicAvailableDays(profile.slug, serviceId, from, to).then((days) => {
+            if (!active) return;
+            availableDaysCacheRef.current.set(cacheKey, days);
+            apply(days);
+        });
+        return () => { active = false; };
+    }, [selectedService, step, isDemo, viewYear, viewMonth, profile.slug, profile.bookingWindowDays, todayY, todayM, todayD]);
+
     useEffect(() => {
         if (isDemo || !returnedAppointmentId) return;
         let active = true;
@@ -319,6 +450,14 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
 
     const openBooking = useCallback((service: Service) => {
         slotsCacheRef.current.clear();
+        availableDaysCacheRef.current.clear();
+        autoPickDoneRef.current = false;
+        autoAdvanceCountRef.current = 0;
+        setMonthDays(null);
+        setFirstAvailable(null);
+        setMoreOptionsOpen(false);
+        setViewYear(todayY);
+        setViewMonth(todayM - 1);
         setSelectedService(service);
         const modality = resolveBookingModality(service);
         setBookingModality(modality ?? 'online');
@@ -327,12 +466,18 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
         setStep('date');
         setSelectedDate(null);
         setSelectedSlot(null);
-        setClientName('');
-        setClientLastName('');
-        setClientEmail('');
-        setClientPhone('');
+        const savedPatient = isDemo ? null : readSavedPatient();
+        setClientName(savedPatient?.name ?? '');
+        setClientLastName(savedPatient?.lastName ?? '');
+        setClientEmail(savedPatient?.email ?? '');
+        setClientPhone(savedPatient?.phone ?? '');
+        setUsingSavedPatient(Boolean(savedPatient));
         setClientNotes('');
         setPolicyAgreed(false);
+        setConsentAccepted(false);
+        setConsentSignerName('');
+        setConsentSignerRut('');
+        setConsentError('');
         setIsRecurring(false);
         setRecurrenceFrequency('biweekly');
         setRecurrenceCount(4);
@@ -348,14 +493,25 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
         setPromoError(null);
         setAppliedPromo(null);
         if (!isDemo) track('public_booking_start');
-    }, [isDemo]);
+    }, [isDemo, todayY, todayM]);
 
     useImperativeHandle(ref, () => ({
-        openService(serviceId: string) {
+        openService(serviceId: string, preset?: { date: string; slot: TimeSlot }) {
             const service = profile.services.find((item) => item.id === serviceId);
-            if (service) openBooking(service);
+            if (!service) return;
+            openBooking(service);
+            if (preset) {
+                const [year, month] = preset.date.split('-').map(Number);
+                autoPickDoneRef.current = true;
+                setViewYear(year);
+                setViewMonth(month - 1);
+                setSelectedDate(preset.date);
+                setSelectedSlot(preset.slot);
+                setStep('info');
+                requestAnimationFrame(() => document.getElementById(nameInputId)?.focus());
+            }
         },
-    }), [openBooking, profile.services]);
+    }), [openBooking, profile.services, nameInputId]);
 
     const close = () => {
         if (submitting) return;
@@ -374,8 +530,9 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
             case 'date': return 'Elige día y hora';
             case 'info': return 'Tus datos';
             case 'preconsult': return 'Antes de tu cita';
+            case 'consent': return 'Consentimiento informado';
             case 'encuadre': return 'Condiciones de atención';
-            case 'payment': return 'Pago anticipado';
+            case 'payment': return advanceForProfile(profile, appliedPromo ? appliedPromo.finalPrice : Number(selectedService?.price ?? 0)).isDeposit ? 'Abono para reservar' : 'Pago anticipado';
             case 'confirmed': return resultTitle;
             default: return '';
         }
@@ -416,6 +573,13 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
         ? appliedPromo.finalPrice
         : Number(selectedService?.price ?? 0);
     const needsAdvancePaymentStep = profile.requiresAdvancePayment && effectiveSessionPrice > 0;
+    const advance = advanceForProfile(profile, effectiveSessionPrice);
+    const noShowRule = profile.noShowPolicy
+        ?? (profile.deposit ? { policy: profile.deposit.noShowPolicy, cancellationHours: profile.deposit.cancellationHours } : null);
+    const advanceLabel = selectedService ? formattedPrice(String(advance.amount), selectedService.currency) : '';
+    const balanceLabel = selectedService && advance.isDeposit
+        ? formattedPrice(String(effectiveSessionPrice - advance.amount), selectedService.currency)
+        : '';
 
     // Calendar grid helpers (aligned with professional timezone & active rules)
     const todayUtcMidnight = Date.UTC(todayY, todayM - 1, todayD);
@@ -436,7 +600,33 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
             const dow = new Date(dateUtc).getUTCDay();
             if (!activeWeekdays.has(dow)) return false;
         }
+        // Con la disponibilidad real cargada, un día sin horas libres queda deshabilitado.
+        if (monthDays && y === viewYear && m === viewMonth && !monthDays.has(toDateStr(y, m, d))) return false;
         return true;
+    };
+
+    // Pasos del flujo según el servicio, para mostrar "Paso n de N".
+    const hasPreconsultStep = (selectedService?.preconsultFields?.length ?? 0) > 0;
+    const serviceConsentText = selectedService?.consentText?.trim() || '';
+    const flowSteps: Step[] = [
+        'date',
+        'info',
+        ...(hasPreconsultStep ? ['preconsult' as const] : []),
+        ...(serviceConsentText ? ['consent' as const] : []),
+        ...(bookingTermsText ? ['encuadre' as const] : []),
+        ...(needsAdvancePaymentStep ? ['payment' as const] : []),
+    ];
+    const flowStepIndex = flowSteps.indexOf(step);
+
+    /** Pasa al paso siguiente del flujo o, si no quedan, confirma la reserva. */
+    const advanceFrom = (current: Step) => {
+        const next = flowSteps[flowSteps.indexOf(current) + 1];
+        if (next) setStep(next);
+        else void handleSubmit();
+    };
+    const backFrom = (current: Step) => {
+        const previous = flowSteps[flowSteps.indexOf(current) - 1];
+        setStep(previous && previous !== 'date' ? previous : 'info');
     };
 
     const toDateStr = (y: number, m: number, d: number) =>
@@ -498,16 +688,10 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
             setInfoError('Ingresa al menos un correo o teléfono de contacto. Si dejas un correo, te enviaremos el estado de tu cita.');
             return;
         }
-        const hasPreconsult = (selectedService?.preconsultFields?.length ?? 0) > 0;
-        if (hasPreconsult) {
-            setStep('preconsult');
-        } else if (bookingTermsText) {
-            setStep('encuadre');
-        } else if (needsAdvancePaymentStep) {
-            setStep('payment');
-        } else {
-            void handleSubmit();
+        if (serviceConsentText && !consentSignerName.trim()) {
+            setConsentSignerName(`${clientName.trim()} ${clientLastName.trim()}`.trim());
         }
+        advanceFrom('info');
     };
 
     const handlePreconsultNext = () => {
@@ -527,22 +711,30 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
             }
         }
         setPreconsultError('');
-        if (bookingTermsText) {
-            setStep('encuadre');
-        } else if (needsAdvancePaymentStep) {
-            setStep('payment');
-        } else {
-            void handleSubmit();
+        advanceFrom('preconsult');
+    };
+
+    const handleConsentNext = () => {
+        if (!consentAccepted) {
+            setConsentError('Marca que leíste y aceptas el consentimiento.');
+            return;
         }
+        if (consentSignerName.trim().length < 3) {
+            setConsentError('Escribe tu nombre completo para firmar.');
+            return;
+        }
+        const rut = consentSignerRut.trim();
+        if (rut && !/^[0-9.]{6,12}-?[0-9kK]$/.test(rut.replace(/\s/g, ''))) {
+            setConsentError('Revisa el RUT (por ejemplo, 12.345.678-9) o déjalo en blanco.');
+            return;
+        }
+        setConsentError('');
+        advanceFrom('consent');
     };
 
     const handleEncuadreNext = () => {
         if (!policyAgreed) return;
-        if (needsAdvancePaymentStep) {
-            setStep('payment');
-        } else {
-            void handleSubmit();
-        }
+        advanceFrom('encuadre');
     };
 
     const handleSubmit = async (method?: BookingPaymentMethod) => {
@@ -572,6 +764,9 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                 clientNotes: clientNotes.trim() || undefined,
                 startsAt: selectedSlot.startsAt,
                 policyAgreed: !!bookingTermsText && policyAgreed,
+                consent: serviceConsentText
+                    ? { accepted: consentAccepted, signerName: consentSignerName.trim(), signerRut: consentSignerRut.trim() || undefined }
+                    : undefined,
                 recurrenceFrequency: isRecurring ? recurrenceFrequency : undefined,
                 recurrenceCount: isRecurring ? recurrenceCount : undefined,
                 preconsultResponses: selectedService.preconsultFields?.length ? preconsultValues : undefined,
@@ -586,6 +781,12 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
             }
             setConfirmedAppt(result.appointment);
             setConfirmedSeries(result.appointments && result.appointments.length > 1 ? result.appointments : null);
+            writeSavedPatient({
+                name: clientName.trim(),
+                lastName: clientLastName.trim(),
+                email: clientEmail.trim(),
+                phone: clientPhone.trim(),
+            });
             track('public_booking_submitted', {
                 status: result.appointment.status,
                 payment_status: result.appointment.paymentStatus,
@@ -623,6 +824,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
 
     if (step === 'idle') {
         if (embedded) {
+            if (!showIdleHint) return null;
             return (
                 <p className="text-sm text-center py-3 booking-muted">
                     Selecciona un servicio arriba para elegir fecha y horario.
@@ -656,7 +858,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                 <p className="font-bold text-sm booking-fg">{formattedPrice(service.price, service.currency)}</p>
                                 <button
                                     onClick={() => openBooking(service)}
-                                    className="mt-2 px-3 py-1.5 rounded-xl text-xs font-semibold transition-opacity hover:opacity-90 booking-btn-primary"
+                                    className="mt-2 px-3 booking-btn-primary inline-flex items-center justify-center min-h-11 rounded-button text-sm font-semibold"
                                 >
                                     <IconCalendar size={11} className="inline mr-1" />
                                     Reservar
@@ -694,6 +896,23 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                 overlayClassName="bg-black/40 backdrop-blur-[2px]"
                 panelClassName={hasCustomAccent ? 'booking-modal booking-modal--custom-accent' : 'booking-modal'}
                 titleId="booking-step-title"
+                footer={step === 'info' ? (
+                    <div className="flex flex-col gap-2">
+                        {infoError && (
+                            <p role="alert" className="flex items-center gap-1.5 text-xs booking-error">
+                                <IconAlertCircle size={13} />{infoError}
+                            </p>
+                        )}
+                        <button
+                            type="button"
+                            onClick={handleInfoNext}
+                            disabled={submitting}
+                            className="w-full disabled:opacity-50 booking-btn-primary inline-flex items-center justify-center min-h-11 rounded-button text-sm font-semibold"
+                        >
+                            {submitting ? 'Registrando…' : needsAdvancePaymentStep || bookingTermsText || serviceConsentText || selectedService?.preconsultFields?.length ? 'Continuar' : 'Confirmar cita'}
+                        </button>
+                    </div>
+                ) : undefined}
                 headerContent={(
                     <>
                         <p className="text-xs booking-muted">
@@ -703,11 +922,49 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                         </p>
                         <p id="booking-step-title" className="text-sm font-semibold booking-fg">
                             {bookingStepTitle}
+                            {flowStepIndex >= 0 ? (
+                                <span className="ml-2 text-xs font-normal booking-muted">
+                                    Paso {flowStepIndex + 1} de {flowSteps.length}
+                                </span>
+                            ) : null}
                         </p>
+                        {flowStepIndex >= 0 ? (
+                            <div className="mt-2 flex gap-1" aria-hidden="true">
+                                {flowSteps.map((s, i) => (
+                                    <span
+                                        key={s}
+                                        className="h-1 flex-1 rounded-full transition-colors"
+                                        style={{ background: i <= flowStepIndex ? 'var(--signal)' : 'var(--border)' }}
+                                    />
+                                ))}
+                            </div>
+                        ) : null}
                     </>
                 )}
             >
                         {step === 'date' && (
+                            <div className="flex flex-col gap-5">
+                            {firstAvailable ? (
+                                <button
+                                    type="button"
+                                    onClick={() => { setSelectedDate(firstAvailable.date); handleSlotSelect(firstAvailable.firstSlot); }}
+                                    className="booking-subtle flex w-full items-center gap-3 rounded-card border p-3 text-left transition-opacity hover:opacity-90"
+                                >
+                                    <span className="booking-btn-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-button">
+                                        <IconBolt size={16} aria-hidden />
+                                    </span>
+                                    <span className="min-w-0 flex-1">
+                                        <span className="block text-xs booking-muted">Próxima hora disponible</span>
+                                        <span className="block text-sm font-semibold booking-fg">
+                                            {(() => {
+                                                const label = formatDate(firstAvailable.firstSlot.startsAt, clientTz);
+                                                return label.charAt(0).toUpperCase() + label.slice(1);
+                                            })()} · {formatTime(firstAvailable.firstSlot.startsAt, clientTz)}
+                                        </span>
+                                    </span>
+                                    <IconChevronRight size={16} className="shrink-0 booking-muted" aria-hidden />
+                                </button>
+                            ) : null}
                             <div className="grid gap-6 sm:grid-cols-2">
                                 <div>
                                 <div className="flex items-center justify-between mb-4">
@@ -758,7 +1015,18 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                         : 'Horarios disponibles'}
                                 </h3>
                                 {!selectedDate ? (
-                                    <p className="text-sm booking-muted">Selecciona un día para ver las horas.</p>
+                                    monthDaysLoading ? (
+                                        <div role="status" className="flex items-center py-5 gap-2 text-sm booking-muted">
+                                            <IconLoader2 size={16} className="animate-spin" /> Buscando la próxima hora disponible...
+                                        </div>
+                                    ) : monthDays && monthDays.size === 0 ? (
+                                        <div className="py-3" role="status">
+                                            <p className="text-sm font-medium mb-1 booking-fg">No hay horas libres este mes</p>
+                                            <p className="text-xs booking-muted">Prueba con el mes siguiente o escribe directamente al profesional.</p>
+                                        </div>
+                                    ) : (
+                                        <p className="text-sm booking-muted">Selecciona un día para ver las horas.</p>
+                                    )
                                 ) : loadingSlots ? (
                                     <div role="status" className="flex items-center py-5 gap-2 text-sm booking-muted">
                                         <IconLoader2 size={16} className="animate-spin" /> Buscando horarios disponibles...
@@ -777,11 +1045,11 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                     </div>
                                 ) : (
                                     <div>
-                                        {showDualTimezone ? (
-                                            <p className="text-xs booking-muted mb-3">
-                                                Horarios en tu zona ({timezoneShortLabel(clientTz)}). El profesional opera en {timezoneShortLabel(professionalTz)}.
-                                            </p>
-                                        ) : null}
+                                        <p className="text-xs booking-muted mb-3">
+                                            {showDualTimezone
+                                                ? `Horarios en tu zona (${timezoneLongName(clientTz)}). El profesional atiende en ${timezoneLongName(professionalTz)}.`
+                                                : `Horarios en ${timezoneLongName(professionalTz)}.`}
+                                        </p>
                                         <div className="grid grid-cols-3 gap-2">
                                         {slots.map((slot) => (
                                             <button
@@ -798,6 +1066,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                     </div>
                                 )}
                                 </div>
+                            </div>
                             </div>
                         )}
 
@@ -822,6 +1091,27 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                         </button>
                                     </div>
                                 )}
+                                {usingSavedPatient && (
+                                    <p className="booking-muted mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                                        <IconCheck size={13} className="shrink-0" aria-hidden />
+                                        Completamos tus datos de la última reserva.
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                writeSavedPatient(null);
+                                                setUsingSavedPatient(false);
+                                                setClientName('');
+                                                setClientLastName('');
+                                                setClientEmail('');
+                                                setClientPhone('');
+                                                requestAnimationFrame(() => document.getElementById(nameInputId)?.focus());
+                                            }}
+                                            className="font-semibold underline underline-offset-4 booking-fg"
+                                        >
+                                            ¿No eres {clientName.trim() || 'tú'}? Borrar
+                                        </button>
+                                    </p>
+                                )}
                                 <div className="flex flex-col gap-4">
                                     <div className="grid grid-cols-2 gap-3">
                                         <div>
@@ -843,6 +1133,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                             <input
                                                 id="agenda-booking-lastname"
                                                 type="text"
+                                                autoComplete="family-name"
                                                 value={clientLastName}
                                                 onChange={(e) => { setClientLastName(e.target.value); setInfoError(''); }}
                                                 placeholder="Tu apellido"
@@ -852,15 +1143,18 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                     </div>
                                     <div>
                                         <label htmlFor="agenda-booking-email" className="text-xs font-medium block mb-1.5 booking-muted">
-                                            <IconMail size={11} className="inline mr-1" />Email
+                                            <IconMail size={11} className="inline mr-1" />Email <span className="font-normal">(recomendado)</span>
                                         </label>
-                                        <input id="agenda-booking-email" type="email" value={clientEmail} onChange={(e) => { setClientEmail(e.target.value); setInfoError(''); }} placeholder="tu@email.com" className="booking-input" />
+                                        <input id="agenda-booking-email" type="email" autoComplete="email" value={clientEmail} onChange={(e) => { setClientEmail(e.target.value); setInfoError(''); }} placeholder="tu@email.com" className="booking-input" />
+                                        <p className="mt-1.5 text-[11px] leading-relaxed booking-muted">
+                                            Aquí te llega la confirmación y el enlace para cambiar o cancelar tu cita. Si prefieres, deja solo tu teléfono.
+                                        </p>
                                     </div>
                                     <div>
                                         <label htmlFor="agenda-booking-phone" className="text-xs font-medium block mb-1.5 booking-muted">
                                             <IconPhone size={11} className="inline mr-1" />Teléfono
                                         </label>
-                                        <input id="agenda-booking-phone" type="tel" value={clientPhone} onChange={(e) => { setClientPhone(e.target.value); setWhatsappReminderOptIn(false); setInfoError(''); }} placeholder="+56 9 1234 5678" className="booking-input" />
+                                        <input id="agenda-booking-phone" type="tel" autoComplete="tel" value={clientPhone} onChange={(e) => { setClientPhone(e.target.value); setWhatsappReminderOptIn(false); setInfoError(''); }} placeholder="+56 9 1234 5678" className="booking-input" />
                                         {clientPhone.trim() && profile.whatsappRemindersAvailable && (
                                             <button
                                                 type="button"
@@ -896,7 +1190,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                                         key={value}
                                                         type="button"
                                                         onClick={() => setBookingModality(value)}
-                                                        className={`flex-1 rounded-xl border px-3 py-2 text-sm transition-colors ${bookingModality === value ? 'booking-badge-online font-semibold' : 'booking-subtle'}`}
+                                                        className={`flex-1 rounded-button border px-3 py-2 text-sm transition-colors ${bookingModality === value ? 'booking-badge-online font-semibold' : 'booking-subtle'}`}
                                                     >
                                                         {label}
                                                     </button>
@@ -923,6 +1217,27 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                         </div>
                                     ) : null}
 
+                                    {/* Opciones poco usadas (varias sesiones, cupón): plegadas para que el formulario sea corto. */}
+                                    {(profile.allowsRecurrentBooking || selectedService?.price) ? (
+                                    <div>
+                                        <button
+                                            type="button"
+                                            aria-expanded={moreOptionsOpen || isRecurring || Boolean(appliedPromo)}
+                                            onClick={() => setMoreOptionsOpen((open) => !open)}
+                                            className="flex w-full items-center gap-2 text-left text-xs font-semibold booking-fg"
+                                        >
+                                            Más opciones
+                                            <span className="min-w-0 flex-1 truncate font-normal booking-muted">
+                                                {[profile.allowsRecurrentBooking ? 'varias sesiones' : null, selectedService?.price ? 'cupón de descuento' : null].filter(Boolean).join(' · ')}
+                                            </span>
+                                            <IconChevronDown
+                                                size={14}
+                                                className={`shrink-0 booking-muted transition-transform ${moreOptionsOpen || isRecurring || appliedPromo ? 'rotate-180' : ''}`}
+                                                aria-hidden
+                                            />
+                                        </button>
+                                        {(moreOptionsOpen || isRecurring || appliedPromo) ? (
+                                    <div className="mt-3 flex flex-col gap-4">
                                     {/* Recurrencia */}
                                     {profile.allowsRecurrentBooking && (
                                     <div className="rounded-xl border p-3 booking-subtle">
@@ -1013,7 +1328,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                                         type="button"
                                                         onClick={() => void handleApplyPromo()}
                                                         disabled={promoChecking || !promoCode.trim()}
-                                                        className="px-3 py-2 rounded-xl text-xs font-semibold transition-opacity hover:opacity-90 disabled:opacity-50 shrink-0 booking-btn-primary"
+                                                        className="px-3 disabled:opacity-50 shrink-0 booking-btn-primary inline-flex items-center justify-center min-h-11 rounded-button text-sm font-semibold"
                                                     >
                                                         {promoChecking ? <IconLoader2 size={13} className="animate-spin" /> : 'Aplicar'}
                                                     </button>
@@ -1026,20 +1341,10 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                             )}
                                         </div>
                                     )}
-
-                                    {infoError && (
-                                        <p className="flex items-center gap-1.5 text-xs booking-error">
-                                            <IconAlertCircle size={13} />{infoError}
-                                        </p>
-                                    )}
-                                    <button
-                                        type="button"
-                                        onClick={handleInfoNext}
-                                        disabled={submitting}
-                                        className="w-full py-3 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-50 booking-btn-primary"
-                                    >
-                                        {submitting ? 'Registrando…' : needsAdvancePaymentStep || bookingTermsText || selectedService?.preconsultFields?.length ? 'Continuar' : 'Confirmar cita'}
-                                    </button>
+                                    </div>
+                                        ) : null}
+                                    </div>
+                                    ) : null}
                                 </div>
                             </div>
                         )}
@@ -1109,16 +1414,90 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                     <button
                                         type="button"
                                         onClick={() => setStep('info')}
-                                        className="px-4 py-2.5 rounded-xl border text-sm transition-colors hover:bg-(--bg-subtle) booking-btn-secondary"
+                                        className="px-4 border transition-colors hover:bg-(--bg-subtle) booking-btn-secondary inline-flex items-center justify-center min-h-11 rounded-button text-sm font-semibold"
                                     >
                                         Atrás
                                     </button>
                                     <button
                                         type="button"
                                         onClick={handlePreconsultNext}
-                                        className="flex-1 py-2.5 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 booking-btn-primary"
+                                        className="flex-1 booking-btn-primary inline-flex items-center justify-center min-h-11 rounded-button text-sm font-semibold"
                                     >
                                         Continuar
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Step: Consentimiento informado */}
+                        {step === 'consent' && serviceConsentText && (
+                            <div>
+                                <p className="text-xs mb-3 booking-muted">
+                                    Para esta atención necesitamos tu consentimiento. Léelo y fírmalo con tu nombre.
+                                </p>
+                                <div className="max-h-64 overflow-y-auto whitespace-pre-wrap rounded-xl border p-4 mb-4 text-sm leading-relaxed booking-encuadre-box" tabIndex={0} aria-label="Texto del consentimiento informado">
+                                    {serviceConsentText}
+                                </div>
+                                <button
+                                    type="button"
+                                    role="checkbox"
+                                    aria-checked={consentAccepted}
+                                    onClick={() => { setConsentAccepted((v) => !v); setConsentError(''); }}
+                                    className="flex items-start gap-3 cursor-pointer mb-4 text-left w-full"
+                                >
+                                    <span
+                                        aria-hidden="true"
+                                        className={`mt-0.5 w-5 h-5 rounded border-2 flex items-center justify-center shrink-0 transition-colors booking-checkbox ${consentAccepted ? 'booking-checkbox--checked' : ''}`}
+                                    >
+                                        {consentAccepted && <IconCheck size={12} color="var(--accent-contrast)" />}
+                                    </span>
+                                    <span className="text-sm booking-fg">
+                                        Leí el consentimiento informado y acepto recibir la atención.
+                                    </span>
+                                </button>
+                                <div className="grid grid-cols-1 gap-3 mb-4 sm:grid-cols-[1fr_10rem]">
+                                    <div>
+                                        <label htmlFor="agenda-booking-consent-name" className="text-xs font-medium block mb-1.5 booking-muted">Firma: tu nombre completo *</label>
+                                        <input
+                                            id="agenda-booking-consent-name"
+                                            type="text"
+                                            autoComplete="name"
+                                            value={consentSignerName}
+                                            onChange={(e) => { setConsentSignerName(e.target.value); setConsentError(''); }}
+                                            className="booking-input"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label htmlFor="agenda-booking-consent-rut" className="text-xs font-medium block mb-1.5 booking-muted">RUT (opcional)</label>
+                                        <input
+                                            id="agenda-booking-consent-rut"
+                                            type="text"
+                                            inputMode="text"
+                                            value={consentSignerRut}
+                                            onChange={(e) => { setConsentSignerRut(e.target.value); setConsentError(''); }}
+                                            placeholder="12.345.678-9"
+                                            className="booking-input"
+                                        />
+                                    </div>
+                                </div>
+                                {consentError && <p className="mb-3 text-xs booking-error">{consentError}</p>}
+                                <div className="flex gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={() => backFrom('consent')}
+                                        className="px-4 border transition-colors hover:bg-(--bg-subtle) booking-btn-secondary inline-flex items-center justify-center min-h-11 rounded-button text-sm font-semibold"
+                                    >
+                                        Atrás
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={handleConsentNext}
+                                        disabled={submitting}
+                                        className="flex-1 disabled:opacity-50 booking-btn-primary inline-flex items-center justify-center min-h-11 rounded-button text-sm font-semibold"
+                                    >
+                                        {submitting
+                                            ? <IconLoader2 size={16} className="animate-spin inline" />
+                                            : flowSteps[flowSteps.indexOf('consent') + 1] ? 'Firmar y continuar' : 'Firmar y confirmar cita'}
                                     </button>
                                 </div>
                             </div>
@@ -1153,8 +1532,8 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                 <div className="flex gap-2">
                                     <button
                                         type="button"
-                                        onClick={() => setStep((selectedService?.preconsultFields?.length ?? 0) > 0 ? 'preconsult' : 'info')}
-                                        className="px-4 py-3 rounded-xl border text-sm transition-colors hover:bg-(--bg-subtle) booking-btn-secondary"
+                                        onClick={() => backFrom('encuadre')}
+                                        className="px-4 border transition-colors hover:bg-(--bg-subtle) booking-btn-secondary inline-flex items-center justify-center min-h-11 rounded-button text-sm font-semibold"
                                     >
                                         Atrás
                                     </button>
@@ -1162,7 +1541,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                         type="button"
                                         onClick={handleEncuadreNext}
                                         disabled={!policyAgreed || submitting}
-                                        className="flex-1 py-3 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-50 booking-btn-primary"
+                                        className="flex-1 disabled:opacity-50 booking-btn-primary inline-flex items-center justify-center min-h-11 rounded-button text-sm font-semibold"
                                     >
                                         {submitting ? <IconLoader2 size={16} className="animate-spin inline" /> : needsAdvancePaymentStep ? 'Continuar al pago' : 'Confirmar cita'}
                                     </button>
@@ -1174,18 +1553,25 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                         {step === 'payment' && (
                             <div>
                                 <div className="flex items-center justify-between gap-2 mb-1">
-                                    <p className="text-sm font-semibold booking-fg">Pago anticipado</p>
+                                    <p className="text-sm font-semibold booking-fg">{advance.isDeposit ? 'Abono' : 'Pago anticipado'}</p>
                                     {selectedService?.price ? (
                                         <span className="text-sm font-bold booking-fg">
-                                            {formattedPrice(String(effectiveSessionPrice), selectedService.currency)}
+                                            {advanceLabel}
                                         </span>
                                     ) : null}
                                 </div>
                                 <p className="text-xs mb-4 booking-muted">
-                                    {isRecurring
-                                        ? `El pago inicial cubre la 1.ª sesión (${recurrenceCount} reservadas); las siguientes se coordinan con el profesional.`
-                                        : 'Esta sesión requiere pago anticipado. Elige tu método de pago preferido.'}
+                                    {advance.isDeposit
+                                        ? `Para reservar pagas un abono de ${advanceLabel}. El resto (${balanceLabel}) se paga en la cita.${isRecurring ? ` El abono es de la 1.ª sesión (${recurrenceCount} reservadas); las siguientes se coordinan con el profesional.` : ''}`
+                                        : isRecurring
+                                            ? `El pago inicial cubre la 1.ª sesión (${recurrenceCount} reservadas); las siguientes se coordinan con el profesional.`
+                                            : 'Esta sesión requiere pago anticipado. Elige tu método de pago preferido.'}
                                 </p>
+                                {noShowRule ? (
+                                    <p className="mb-4 rounded-xl border border-(--border) px-3.5 py-2.5 text-xs leading-relaxed booking-fg">
+                                        {depositPolicySentence(noShowRule.policy, noShowRule.cancellationHours)}
+                                    </p>
+                                ) : null}
 
                                 {profile.advancePaymentInstructions ? (
                                     <div className="mb-4 rounded-xl border border-(--border) bg-(--bg-subtle) px-3.5 py-2.5 text-xs leading-relaxed booking-fg whitespace-pre-line">
@@ -1206,7 +1592,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                                 className="w-full py-2.5 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-2 booking-mercadopago"
                                             >
                                                 {submitting ? <IconLoader2 size={14} className="animate-spin" /> : null}
-                                                Pagar con Mercado Pago
+                                                {advance.isDeposit ? `Pagar abono de ${advanceLabel}` : 'Pagar con Mercado Pago'}
                                             </button>
                                         </div>
                                     )}
@@ -1221,7 +1607,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                             <button
                                                 type="button"
                                                 disabled={submitting}
-                                                className="w-full py-2.5 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-50 booking-btn-primary"
+                                                className="w-full disabled:opacity-50 booking-btn-primary inline-flex items-center justify-center min-h-11 rounded-button text-sm font-semibold"
                                                 onClick={() => void handleSubmit('link')}
                                             >
                                                 Ir a pagar
@@ -1232,7 +1618,10 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                     {/* Bank transfer */}
                                     {(profile.paymentMethods.acceptsTransfer || profile.paymentMethods.bankTransferData) && (
                                         <div className="rounded-xl border p-4 booking-subtle">
-                                            <p className="text-xs font-semibold mb-2 booking-fg">Transferencia bancaria</p>
+                                            <div className="flex items-center justify-between gap-2 mb-2">
+                                                <p className="text-xs font-semibold booking-fg">Transferencia bancaria</p>
+                                                {selectedService?.price ? <span className="text-xs font-semibold booking-fg">Monto: {advanceLabel}</span> : null}
+                                            </div>
                                             {profile.paymentMethods.bankTransferData ? (
                                             <div className="flex flex-col gap-1 mb-3">
                                                 {[
@@ -1258,7 +1647,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                             <button
                                                 onClick={() => void handleSubmit('transfer')}
                                                 disabled={submitting}
-                                                className="w-full py-2.5 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-2 booking-btn-primary"
+                                                className="w-full disabled:opacity-50 flex items-center justify-center gap-2 booking-btn-primary min-h-11 rounded-button text-sm font-semibold"
                                             >
                                                 {submitting ? <IconLoader2 size={14} className="animate-spin" /> : null}
                                                 Registrar cita pendiente de pago
@@ -1275,7 +1664,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                             <button
                                                 onClick={() => void handleSubmit('manual')}
                                                 disabled={submitting}
-                                                className="w-full py-2.5 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-2 booking-btn-primary"
+                                                className="w-full disabled:opacity-50 flex items-center justify-center gap-2 booking-btn-primary min-h-11 rounded-button text-sm font-semibold"
                                             >
                                                 {submitting ? <IconLoader2 size={14} className="animate-spin" /> : null}
                                                 Enviar solicitud
@@ -1293,8 +1682,8 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                 <button
                                     type="button"
                                     disabled={submitting}
-                                    onClick={() => setStep(bookingTermsText ? 'encuadre' : (selectedService?.preconsultFields?.length ?? 0) > 0 ? 'preconsult' : 'info')}
-                                    className="w-full py-2.5 rounded-xl border text-sm transition-colors hover:bg-(--bg-subtle) booking-btn-secondary"
+                                    onClick={() => backFrom('payment')}
+                                    className="w-full border transition-colors hover:bg-(--bg-subtle) booking-btn-secondary inline-flex items-center justify-center min-h-11 rounded-button text-sm font-semibold"
                                 >
                                     Atrás
                                 </button>
@@ -1361,19 +1750,19 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                         <div className="flex items-center gap-2 mb-1.5">
                                             <IconVideo size={14} className="booking-video-label" />
                                             <span className="text-xs font-semibold uppercase tracking-wide booking-video-label">
-                                                Google Meet
+                                                {meetingProviderLabel(confirmedAppt.meetingUrl)}
                                             </span>
                                         </div>
                                         <a
                                             href={confirmedAppt.meetingUrl}
                                             target="_blank"
                                             rel="noreferrer"
-                                            className="block text-xs break-all font-mono booking-fg"
+                                            className="booking-btn-primary flex w-full items-center justify-center gap-2 px-3 min-h-11 rounded-button text-sm font-semibold"
                                         >
-                                            {confirmedAppt.meetingUrl}
+                                            <IconVideo size={16} aria-hidden /> {meetingProviderLabel(confirmedAppt.meetingUrl) === 'Videollamada' ? 'Unirse a la videollamada' : `Unirse a ${meetingProviderLabel(confirmedAppt.meetingUrl)}`}
                                         </a>
                                         <p className="text-[11px] mt-1.5 booking-muted">
-                                            Guarda este enlace. También te lo enviamos por correo con la confirmación.
+                                            El enlace sirve el día de la cita. También te lo enviamos por correo.
                                         </p>
                                     </div>
                                 )}
@@ -1405,6 +1794,11 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                         <p className="text-xs booking-muted">
                                             {profile.paymentMethods.bankTransferData.bank} · {profile.paymentMethods.bankTransferData.accountType} {profile.paymentMethods.bankTransferData.accountNumber} · {profile.paymentMethods.bankTransferData.holderName}
                                         </p>
+                                        {selectedService?.price ? (
+                                            <p className="mt-1 text-xs font-semibold booking-fg">
+                                                {advance.isDeposit ? `Abono a transferir: ${advanceLabel} (el resto, ${balanceLabel}, en la cita)` : `Monto a transferir: ${advanceLabel}`}
+                                            </p>
+                                        ) : null}
                                     </div>
                                 )}
                                 {paymentPending && paymentMethod === 'mp' && !isDemo && !cancelled && !checkingPayment && (
@@ -1415,7 +1809,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                 )}
                                 {returnedAppointmentId && !checkingPayment && (paymentPending || paymentError) && (
                                     <button type="button" onClick={() => setPaymentRefresh((attempt) => attempt + 1)}
-                                        className="mb-3 min-h-11 w-full rounded-xl border px-3 py-2 text-sm font-semibold booking-btn-secondary">
+                                        className="mb-3 w-full border px-3 booking-btn-secondary inline-flex items-center justify-center min-h-11 rounded-button text-sm font-semibold">
                                         Verificar nuevamente
                                     </button>
                                 )}
@@ -1423,13 +1817,13 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                     <div className="mb-3 grid gap-2 sm:grid-cols-2">
                                         <button type="button"
                                             onClick={() => downloadCalendarEvent(confirmedAppt, selectedSlot, selectedService?.name ?? 'Cita de SimpleAgenda')}
-                                            className="flex min-h-11 items-center justify-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold booking-btn-secondary">
+                                            className="flex items-center justify-center gap-2 border px-3 booking-btn-secondary min-h-11 rounded-button text-sm font-semibold">
                                             <IconCalendarEvent size={16} aria-hidden /> Guardar en calendario
                                         </button>
                                         {confirmedAppt.modality === 'presential' && confirmedAppt.location?.trim() && (
                                             <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(confirmedAppt.location)}`}
                                                 target="_blank" rel="noopener noreferrer"
-                                                className="flex min-h-11 items-center justify-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold booking-btn-secondary">
+                                                className="flex items-center justify-center gap-2 border px-3 booking-btn-secondary min-h-11 rounded-button text-sm font-semibold">
                                                 <IconMapPin size={16} aria-hidden /> Cómo llegar
                                             </a>
                                         )}
@@ -1445,7 +1839,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                                 serviceName: selectedService?.name,
                                                 meetingUrl: confirmedAppt.meetingUrl,
                                                 location: confirmedAppt.location,
-                                                cancelUrl: `${typeof window !== 'undefined' ? window.location.origin : ''}/cancelar?appt=${encodeURIComponent(confirmedAppt.id)}&slug=${encodeURIComponent(profile.slug)}`,
+                                                cancelUrl: `${typeof window !== 'undefined' ? window.location.origin : ''}/mi-cita?appt=${encodeURIComponent(confirmedAppt.id)}&slug=${encodeURIComponent(profile.slug)}`,
                                             }),
                                         )}
                                         target="_blank"
@@ -1457,9 +1851,17 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                         Guardar o compartir por WhatsApp
                                     </a>
                                 ) : null}
+                                {confirmedAppt && !isDemo && !cancelled ? (
+                                    <a
+                                        href={`/mi-cita?appt=${encodeURIComponent(confirmedAppt.id)}&slug=${encodeURIComponent(profile.slug)}`}
+                                        className="mb-4 block text-xs font-semibold underline underline-offset-4 booking-fg"
+                                    >
+                                        Cambiar hora o cancelar
+                                    </a>
+                                ) : null}
                                 <button
                                     onClick={close}
-                                    className="px-6 py-2.5 rounded-xl text-sm font-semibold border transition-colors hover:bg-(--bg-subtle) booking-btn-secondary"
+                                    className="px-6 border transition-colors hover:bg-(--bg-subtle) booking-btn-secondary inline-flex items-center justify-center min-h-11 rounded-button text-sm font-semibold"
                                 >
                                     Cerrar
                                 </button>

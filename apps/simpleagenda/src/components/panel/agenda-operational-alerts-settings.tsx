@@ -8,10 +8,10 @@ import {
     PanelBlockHeader,
     PanelButton,
     PanelCard,
+    PanelSectionSaveFooter,
     PanelSwitch,
     BUSINESS_OPERATIONAL_ALERTS_BROWSER_SUBSECTION,
     BUSINESS_OPERATIONAL_ALERTS_EMAIL_SUBSECTION,
-    BUSINESS_OPERATIONAL_ALERTS_SECTION,
 } from '@simple/ui/panel';
 import {
     accountNotificationPrefsFromUser,
@@ -49,7 +49,15 @@ export function useAgendaProfessionalNotificationPrefs() {
     }
 
     async function save(): Promise<string | null> {
-        const result = await saveAccountNotificationPrefs(prefs);
+        // Solo se cambian los avisos de la agenda: el resto se toma fresco del servidor
+        // para no pisar lo que se guardó en otra tarjeta de Notificaciones.
+        const fresh = await fetchAccountUser();
+        const current = accountNotificationPrefsFromUser(fresh.user);
+        const result = await saveAccountNotificationPrefs({
+            ...current,
+            emailNotifyRequests: prefs.emailNotifyRequests,
+            emailNotifyAgenda: prefs.emailNotifyAgenda,
+        });
         if (!result.ok) {
             return result.error ?? 'No pudimos guardar tus preferencias.';
         }
@@ -136,7 +144,7 @@ export function AgendaOperationalAlertsSettings({
     return (
         <PanelCard size="lg" className="space-y-8">
             <PanelBlockHeader
-                title={BUSINESS_OPERATIONAL_ALERTS_SECTION.title}
+                title="Avisos de tu agenda"
                 description={`Alertas cuando llegan citas online o un ${vocab.client} cancela.`}
                 className="mb-0"
             />
@@ -171,5 +179,55 @@ export function AgendaOperationalAlertsSettings({
                 ))}
             </BusinessOperationalAlertsSubsection>
         </PanelCard>
+    );
+}
+
+/** Tarjeta con guardado propio, para Configuración › Avisos de citas. */
+export function AgendaBookingAlertsCard() {
+    const notificationPrefs = useAgendaProfessionalNotificationPrefs();
+    const [saving, setSaving] = useState(false);
+    const [saved, setSaved] = useState(false);
+    const [error, setError] = useState('');
+
+    if (notificationPrefs.loading) {
+        return <p role="status" className="text-sm text-fg-muted">Cargando avisos de tu agenda…</p>;
+    }
+
+    const handleSave = async () => {
+        if (saving) return;
+        setSaving(true);
+        setError('');
+        setSaved(false);
+        const saveError = await notificationPrefs.save();
+        setSaving(false);
+        if (saveError) {
+            setError(saveError);
+            return;
+        }
+        setSaved(true);
+    };
+
+    return (
+        <div className="space-y-4">
+            <AgendaOperationalAlertsSettings
+                prefs={notificationPrefs.prefs}
+                onPrefsChange={(next) => {
+                    setSaved(false);
+                    setError('');
+                    notificationPrefs.updatePrefs(next);
+                }}
+                disabled={saving}
+            />
+            {notificationPrefs.dirty || saved || error ? (
+                <PanelSectionSaveFooter
+                    saving={saving}
+                    saved={saved}
+                    saveError={error || null}
+                    onSave={() => void handleSave()}
+                    saveLabel="Guardar avisos"
+                    savedMessage="Avisos guardados."
+                />
+            ) : null}
+        </div>
     );
 }

@@ -36,10 +36,23 @@ export function OperatorSiteServiceGrid({
                     currency: item.currency,
                 });
 
+                const badges = (
+                    <>
+                        {item.isOnline ? <span className="os-service-card__badge">Online</span> : null}
+                        {item.isPresential ? <span className="os-service-card__badge">Presencial</span> : null}
+                    </>
+                );
+                const cardClass = [
+                    'os-service-card',
+                    variant === 'carousel' ? 'os-service-card--carousel' : '',
+                    imageSrc ? '' : 'os-service-card--no-media',
+                ].filter(Boolean).join(' ');
+
                 return (
-                    <article key={item.id} className={`os-service-card${variant === 'carousel' ? ' os-service-card--carousel' : ''}`}>
-                        <div className="os-service-card__media">
-                            {imageSrc ? (
+                    <article key={item.id} className={cardClass}>
+                        {/* Sin foto, la tarjeta se vuelve compacta en vez de mostrar un bloque vacío. */}
+                        {imageSrc ? (
+                            <div className="os-service-card__media">
                                 <Image
                                     src={imageSrc}
                                     alt={item.name}
@@ -47,17 +60,18 @@ export function OperatorSiteServiceGrid({
                                     className="os-service-card__image"
                                     sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                                 />
-                            ) : (
-                                <div className="os-service-card__placeholder" aria-hidden />
-                            )}
-                            <div className="os-service-card__overlay" aria-hidden />
-                            <div className="os-service-card__badges">
-                                {item.isOnline ? <span className="os-service-card__badge">Online</span> : null}
-                                {item.isPresential ? <span className="os-service-card__badge">Presencial</span> : null}
+                                <div className="os-service-card__overlay" aria-hidden />
+                                <div className="os-service-card__badges">{badges}</div>
+                                <p className="os-service-card__price-tag">{price}</p>
                             </div>
-                            <p className="os-service-card__price-tag">{price}</p>
-                        </div>
+                        ) : null}
                         <div className="os-service-card__body">
+                            {imageSrc ? null : (
+                                <div className="os-service-card__topline">
+                                    <div className="os-service-card__topline-badges">{badges}</div>
+                                    <p className="os-service-card__price-inline">{price}</p>
+                                </div>
+                            )}
                             <h3 className="os-service-card__title">{item.name}</h3>
                             {item.description ? (
                                 <p className="os-service-card__desc">{item.description}</p>

@@ -3,7 +3,7 @@
 import { AuthGuard } from '@/components/auth/auth-guard';
 import { Header } from '@/components/layout/header';
 import { PanelShell } from '@/components/panel/panel-shell';
-import { PanelConfirmProvider, PostRegistrationRoleWizardGate } from '@simple/ui/panel';
+import { PanelConfirmProvider, PanelUsageTracker, PostRegistrationRoleWizardGate } from '@simple/ui/panel';
 import { simpleFontClassName } from '@simple/ui/fonts';
 import { usePathname } from 'next/navigation';
 
@@ -15,6 +15,7 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
     return (
         <div className={simpleFontClassName}>
             <AuthGuard allowInvitationPreview={isInvitationRoute}>
+                <PanelUsageTracker vertical="propiedades" />
                 <PanelConfirmProvider>
                     {isPublishFlow ? (
                         <PostRegistrationRoleWizardGate vertical="propiedades" enabled>

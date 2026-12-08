@@ -47,6 +47,25 @@ export function SubscriptionSection({ billingProfileType }: { billingProfileType
                 subscriptionsPath="/panel/mi-cuenta?account_tab=subscription"
                 fetchCompanyBillingContext={fetchCompanyBillingContext}
                 launchVertical="serenatas"
+                optionalTrialDays={14}
+                freePlanSummary={billingProfileType === 'provider' ? 'hasta 10 serenatas nuevas al mes y 1 grupo activo' : 'tu perfil de músico y tus invitaciones'}
+                fetchAgendaTrialStatus={async () => {
+                    const plan = await serenatasApi.mePlan(billingProfileType);
+                    if (!plan.ok) return null;
+                    const remainingDays = plan.trialEndsAt
+                        ? Math.max(0, Math.ceil((new Date(plan.trialEndsAt).getTime() - Date.now()) / 86_400_000))
+                        : null;
+                    return {
+                        state: plan.trialActive ? 'active' : plan.trialAvailable ? 'available' : 'used',
+                        endsAt: plan.trialEndsAt,
+                        remainingDays,
+                        canManage: true,
+                    };
+                }}
+                activateAgendaTrial={async () => {
+                    const response = await serenatasApi.activateProTrial(billingProfileType);
+                    return { ok: response.ok, error: response.error };
+                }}
             />
         </div>
     );

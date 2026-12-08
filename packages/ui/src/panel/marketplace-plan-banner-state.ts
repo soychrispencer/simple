@@ -32,17 +32,17 @@ export function resolveMarketplacePlanBannerState(
     const proPlan = catalog?.plans.find((plan) => plan.id === 'pro');
     const paidMax = proPlan?.maxListings ?? 50;
 
-    let planLabel = catalog?.freePlan?.name ?? 'Gratuito';
+    let planLabel = catalog?.freePlan?.name ?? 'Gratis';
     let maxListings = freeMax;
 
     if (billing.status === 'pro') {
         planLabel = sub?.planName ?? 'Pro';
         maxListings = sub?.planId === 'enterprise' ? -1 : paidMax;
     } else if (billing.status === 'expired') {
-        planLabel = 'Gratuito';
+        planLabel = 'Gratis';
         maxListings = freeMax;
     } else if (sub?.planId === 'enterprise') {
-        planLabel = sub.planName ?? 'Enterprise';
+        planLabel = sub.planName ?? 'Negocios';
         maxListings = -1;
     }
 

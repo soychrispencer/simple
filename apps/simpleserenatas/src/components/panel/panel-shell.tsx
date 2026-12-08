@@ -10,7 +10,7 @@ import {
     isPanelNavActive,
     panelAccountTypeLabel,
 } from '@/components/panel/panel-nav-config';
-import { sectionFromPanelPath } from '@/lib/panel-routes';
+import { panelSectionHref, sectionFromPanelPath } from '@/lib/panel-routes';
 import { PanelBottomNav } from '@/components/panel/panel-bottom-nav';
 import { SerenataRoleSwitcher } from '@/components/panel/serenata-role-switcher';
 
@@ -23,10 +23,12 @@ export function PanelShell({ children }: { children: ReactNode }) {
 
     const navItems = useMemo(
         () =>
-            getPanelNavItems(mode, profiles, activeRole).map(({ href, label, icon, badge, id }) => ({
+            // Mi cuenta se abre desde la foto, no desde la lista.
+            getPanelNavItems(mode, profiles, activeRole).filter((item) => item.id !== 'profile').map(({ href, label, icon, badge, id, section: group }) => ({
                 href,
                 label,
                 icon,
+                section: group,
                 badge: id === 'solicitudes' && solicitudesPendingCount > 0
                     ? String(solicitudesPendingCount)
                     : badge,
@@ -51,6 +53,7 @@ export function PanelShell({ children }: { children: ReactNode }) {
             footerHref="/mariachis"
             footerLabel="Explorar mariachis"
             footerIcon={IconArrowLeft}
+            accountHref={panelSectionHref('profile')}
             bottomNav={<PanelBottomNav />}
             chromeEnabled
             isVerified={user?.status === 'verified'}

@@ -9,6 +9,7 @@ import {
     type OperatorSiteLandingBrief,
     type OperatorSiteLandingAppearance,
     type OperatorSiteLandingConfig,
+    type OperatorSiteProfileDraft,
     type OperatorSiteLandingContent,
     type OperatorSiteLandingGenerationTarget,
 } from '@simple/utils';
@@ -68,9 +69,10 @@ export function hasAgendaFullAccess(profile: { plan: string; planExpiresAt: stri
     return false;
 }
 
+/** Dominio propio: incluido en Pro y Negocios pagados (no en la prueba). Igual que en la API. */
 export function hasAgendaProPlusAccess(profile: { plan: string; planExpiresAt: string | null }): boolean {
     if (isPlatformLaunchActive('agenda')) return true;
-    if (profile.plan !== 'pro_plus') return false;
+    if (profile.plan !== 'pro' && profile.plan !== 'pro_plus' && profile.plan !== 'enterprise') return false;
     return !profile.planExpiresAt || new Date(profile.planExpiresAt) >= new Date();
 }
 
@@ -86,7 +88,7 @@ export function agendaTrialDaysRemaining(profile: { planExpiresAt: string | null
 
 // ── Profile ──────────────────────────────────────────────────────────────────
 
-import type { BankTransferData } from '@simple/utils';
+import type { AgendaSiteExtras, BankTransferData } from '@simple/utils';
 
 export type { BankTransferData };
 
@@ -152,6 +154,29 @@ export type AgendaProfile = {
     googleCalendarId: string | null;
     googleCalendarConnected?: boolean;
     mpConnected?: boolean;
+    /** Sala fija de videollamada para citas online sin Google Meet. */
+    defaultMeetingUrl?: string | null;
+    /** Plantillas propias de notas de sesión. */
+    noteTemplates?: AgendaNoteTemplate[];
+    /** Pago anticipado: el total o solo un abono. */
+    advancePaymentMode?: 'full' | 'deposit';
+    depositType?: 'percent' | 'fixed';
+    depositValue?: number;
+    /** Qué pasa con el abono si no llegan o cancelan tarde. */
+    depositNoShowPolicy?: DepositNoShowPolicy;
+    /** RUT del profesional para certificados y comprobantes. */
+    professionalRut?: string | null;
+    /** Avisos automáticos (Configuración › Avisos). */
+    reminder24hEnabled?: boolean;
+    reminder30minEnabled?: boolean;
+    surveyAutoEnabled?: boolean;
+    surveyDelayHours?: number;
+    autoMessages?: AgendaAutoMessages;
+    /** Meta del mes (Inicio › Tu mes) y resumen semanal por correo. */
+    monthlyGoalKind?: AgendaMonthGoalKind | null;
+    monthlyGoalTarget?: number | null;
+    weeklySummaryEnabled?: boolean;
+    listedInDirectory?: boolean;
     paymentLinkUrl: string | null;
     bankTransferData: BankTransferData | null;
     websiteUrl: string | null;
@@ -165,6 +190,7 @@ export type AgendaProfile = {
     operatorSiteColorMode?: string | null;
     operatorSiteAccentColor?: string | null;
     operatorSiteLandingConfig?: OperatorSiteLandingConfig | null;
+    siteExtras?: AgendaSiteExtras | null;
     customDomain?: string | null;
     customDomainStatus?: 'none' | 'pending' | 'verified' | 'error';
     customDomainVerifiedAt?: string | null;
@@ -184,7 +210,14 @@ export async function fetchAgendaProfile(): Promise<AgendaProfile | null> {
     }
 }
 
-export async function saveAgendaProfile(body: Partial<AgendaProfile>): Promise<{ ok: boolean; profile?: AgendaProfile; error?: string }> {
+/** `siteExtras` es parcial: la API solo reemplaza las claves que se envían. */
+export type AgendaProfilePatch = Omit<Partial<AgendaProfile>, 'siteExtras'> & {
+    siteExtras?: Partial<AgendaSiteExtras> | null;
+    /** null quita la meta. */
+    monthlyGoal?: { kind: AgendaMonthGoalKind; target: number } | null;
+};
+
+export async function saveAgendaProfile(body: AgendaProfilePatch): Promise<{ ok: boolean; profile?: AgendaProfile; error?: string }> {
     return apiFetch('/api/agenda/profile', { method: 'PATCH', body: JSON.stringify(body) });
 }
 
@@ -202,6 +235,8 @@ export async function generateAgendaLandingPage(
 ): Promise<{
     ok: boolean;
     config?: OperatorSiteLandingConfig;
+    /** Lo que escribió la IA (en Gratis no se guarda en el borrador: lo aplica el editor). */
+    generated?: OperatorSiteLandingContent;
     error?: string;
 }> {
     return agendaMutation('/api/agenda/site-page/generate', {
@@ -210,15 +245,27 @@ export async function generateAgendaLandingPage(
     });
 }
 
-export async function saveAgendaLandingDraft(
-    brief: OperatorSiteLandingBrief,
-    content: OperatorSiteLandingContent,
-    appearance: OperatorSiteLandingAppearance,
+/** Guarda el borrador de Mi página. En Gratis la API solo toma `profile`. */
+export async function saveAgendaPageDraft(
+    draft: {
+        brief?: OperatorSiteLandingBrief;
+        content?: OperatorSiteLandingContent | null;
+        appearance?: OperatorSiteLandingAppearance | null;
+        profile?: OperatorSiteProfileDraft | null;
+    },
     context: AgendaLandingMutationContext,
 ): Promise<{ ok: boolean; config?: OperatorSiteLandingConfig; error?: string }> {
     return agendaMutation('/api/agenda/site-page/draft', {
         method: 'PATCH',
-        body: JSON.stringify({ brief, content, appearance, ...context }),
+        body: JSON.stringify({ ...draft, ...context }),
+    });
+}
+
+/** Vuelve a lo publicado y borra el borrador. */
+export async function discardAgendaPageDraft(context: AgendaLandingMutationContext): Promise<{ ok: boolean; config?: OperatorSiteLandingConfig; error?: string }> {
+    return agendaMutation('/api/agenda/site-page/discard', {
+        method: 'POST',
+        body: JSON.stringify(context),
     });
 }
 
@@ -227,6 +274,7 @@ export async function publishAgendaLandingDraft(context: AgendaLandingMutationCo
     config?: OperatorSiteLandingConfig;
     appearance?: OperatorSiteLandingAppearance;
     isPublished?: boolean;
+    profile?: AgendaProfile;
     error?: string;
 }> {
     return agendaMutation('/api/agenda/site-page/publish', {
@@ -322,7 +370,11 @@ export type AgendaService = {
     sessionStatus?: AgendaGroupSessionStatus | null;
     attendeeCount?: number;
     preconsultFields?: PreconsultField[];
+    /** Texto del consentimiento informado que se firma al reservar (null = no se pide). */
+    consentText?: string | null;
 };
+
+export type AgendaNoteTemplate = { id: string; name: string; body: string };
 
 export type PreconsultResponse = { label: string; value: string };
 
@@ -430,6 +482,55 @@ export async function deleteBlockedSlot(id: string): Promise<{ ok: boolean; erro
     return agendaMutation(`/api/agenda/availability/blocked-slots/${id}`, { method: 'DELETE' });
 }
 
+// ── Lista de espera ───────────────────────────────────────────────────────────
+
+export type WaitlistPreferredTime = 'any' | 'morning' | 'afternoon' | 'evening';
+export type WaitlistStatus = 'waiting' | 'contacted' | 'booked' | 'removed';
+
+export type WaitlistEntry = {
+    id: string;
+    professionalId: string;
+    clientId: string | null;
+    clientName: string;
+    clientPhone: string | null;
+    serviceId: string | null;
+    /** 0 = domingo … 6 = sábado; vacío = cualquier día. */
+    preferredDays: number[];
+    preferredTime: WaitlistPreferredTime;
+    notes: string | null;
+    status: WaitlistStatus;
+    contactedAt: string | null;
+    createdAt: string;
+    updatedAt: string;
+};
+
+export type WaitlistInput = {
+    clientId?: string | null;
+    clientName: string;
+    clientPhone?: string | null;
+    serviceId?: string | null;
+    preferredDays?: number[];
+    preferredTime?: WaitlistPreferredTime;
+    notes?: string | null;
+};
+
+export async function fetchWaitlist(): Promise<WaitlistEntry[]> {
+    const data = await apiFetch<{ ok: boolean; entries?: WaitlistEntry[] }>('/api/agenda/waitlist');
+    return data.entries ?? [];
+}
+
+export async function createWaitlistEntry(body: WaitlistInput): Promise<{ ok: boolean; entry?: WaitlistEntry; error?: string }> {
+    return agendaMutation('/api/agenda/waitlist', { method: 'POST', body: JSON.stringify(body) });
+}
+
+export async function updateWaitlistEntry(id: string, body: Partial<WaitlistInput> & { status?: WaitlistStatus }): Promise<{ ok: boolean; entry?: WaitlistEntry; error?: string }> {
+    return agendaMutation(`/api/agenda/waitlist/${id}`, { method: 'PATCH', body: JSON.stringify(body) });
+}
+
+export async function deleteWaitlistEntry(id: string): Promise<{ ok: boolean; error?: string }> {
+    return agendaMutation(`/api/agenda/waitlist/${id}`, { method: 'DELETE' });
+}
+
 // ── Locations (consulting rooms) ──────────────────────────────────────────────
 
 export type AgendaLocation = {
@@ -467,6 +568,23 @@ export async function deleteAgendaLocation(id: string): Promise<{ ok: boolean }>
 
 // ── Clients ───────────────────────────────────────────────────────────────────
 
+export type AgendaAcquisitionSource = 'instagram' | 'google' | 'referral' | 'my_page' | 'other';
+export type AgendaHealthInsurance = 'fonasa' | 'isapre' | 'particular';
+
+export const AGENDA_ACQUISITION_SOURCE_LABELS: Record<AgendaAcquisitionSource, string> = {
+    instagram: 'Instagram',
+    google: 'Google',
+    referral: 'Recomendación',
+    my_page: 'Mi página',
+    other: 'Otro',
+};
+
+export const AGENDA_HEALTH_INSURANCE_LABELS: Record<AgendaHealthInsurance, string> = {
+    fonasa: 'Fonasa',
+    isapre: 'Isapre',
+    particular: 'Particular',
+};
+
 export type ClientTag = {
     id: string;
     name: string;
@@ -490,10 +608,20 @@ export type AgendaClient = {
     emergencyContactName: string | null;
     emergencyContactPhone: string | null;
     referredBy: string | null;
+    referredByClientId?: string | null;
+    /** Cómo llegó: instagram | google | referral | my_page | other */
+    acquisitionSource?: AgendaAcquisitionSource | null;
+    /** Previsión de salud: fonasa | isapre | particular */
+    healthInsurance?: AgendaHealthInsurance | null;
     internalNotes: string | null;
     status: string;
     createdAt: string;
     updatedAt: string;
+    // Solo en la lista: datos para los filtros rápidos.
+    nextAppointmentAt?: string | null;
+    lastVisitAt?: string | null;
+    pendingPayments?: number;
+    activePacks?: number;
     // Populated by list endpoint (IDs only) and detail endpoint (full tag objects).
     tagIds?: string[];
     tags?: ClientTag[];
@@ -574,8 +702,16 @@ export async function updateAgendaClient(id: string, body: Partial<AgendaClient>
     return apiFetch(`/api/agenda/clients/${id}`, { method: 'PUT', body: JSON.stringify(body) });
 }
 
-export async function deleteAgendaClient(id: string): Promise<{ ok: boolean; error?: string }> {
+/** Borra los datos personales del cliente; sus citas y pagos quedan sin nombre para tus cuentas. */
+export async function deleteAgendaClient(id: string): Promise<{ ok: boolean; summary?: AgendaClientEraseSummary; error?: string }> {
     return apiFetch(`/api/agenda/clients/${id}`, { method: 'DELETE' });
+}
+
+export type AgendaClientEraseSummary = { appointments: number; payments: number; sessionNotes: number; attachments: number; consents: number };
+
+/** Todo lo que SimpleAgenda guarda de un cliente, en JSON. */
+export async function exportAgendaClientData(id: string): Promise<Record<string, unknown>> {
+    return apiFetch(`/api/agenda/clients/${id}/export`);
 }
 
 // ── Client attachments ────────────────────────────────────────────────────────
@@ -646,7 +782,12 @@ export type AgendaAppointment = {
     meetingUrl: string | null;
     location: string | null;
     status: string;
+    /** not_required | pending | partial (abono pagado) | paid | refunded | waived (no se cobra). */
     paymentStatus?: string | null;
+    /** Cómo eligió pagar al reservar: mp | link | transfer | manual. */
+    bookingPaymentMethod?: string | null;
+    /** Abono pedido al reservar, si se pidió solo una parte. */
+    depositAmount?: string | null;
     price: string | null;
     currency: string;
     internalNotes: string | null;
@@ -713,6 +854,8 @@ export type AgendaPayment = {
     method: string | null;
     status: string;
     paidAt: string | null;
+    boletaIssuedAt?: string | null;
+    boletaNumber?: string | null;
     notes: string | null;
     createdAt: string;
 };
@@ -734,14 +877,99 @@ export async function deleteAgendaPayment(id: string): Promise<{ ok: boolean; er
     return apiFetch(`/api/agenda/payments/${id}`, { method: 'DELETE' });
 }
 
+export type AgendaBoletaData = {
+    paymentId: string;
+    status: string;
+    amount: string;
+    currency: string;
+    paidAt: string | null;
+    issuedAt: string | null;
+    number: string | null;
+    professionalRut: string | null;
+    client: { id: string | null; name: string | null; rut: string | null; address: string | null; city: string | null; email: string | null };
+    serviceName: string | null;
+    appointmentStartsAt: string | null;
+};
+
+export async function fetchAgendaPaymentBoleta(id: string): Promise<AgendaBoletaData> {
+    const data = await apiFetch<{ ok: boolean; boleta: AgendaBoletaData }>(`/api/agenda/payments/${id}/boleta`);
+    return data.boleta;
+}
+
+export async function setAgendaPaymentBoleta(id: string, body: { issued: boolean; number?: string }): Promise<{ ok: boolean; payment?: AgendaPayment; error?: string }> {
+    return apiFetch(`/api/agenda/payments/${id}/boleta`, { method: 'PUT', body: JSON.stringify(body) });
+}
+
+export type AgendaPaymentMethod = 'cash' | 'transfer' | 'link' | 'card' | 'mercadopago' | 'other';
+
 export async function markAppointmentPaid(
     appointmentId: string,
-    body: { method: 'cash' | 'transfer' | 'link' | 'other'; amount?: number; notes?: string },
+    body: { method: AgendaPaymentMethod; amount?: number; notes?: string; scope?: 'deposit' | 'balance' },
 ): Promise<{ ok: boolean; appointment?: AgendaAppointment; error?: string }> {
     return agendaMutation(`/api/agenda/appointments/${encodeURIComponent(appointmentId)}/mark-paid`, {
         method: 'POST',
         body: JSON.stringify(body),
     });
+}
+
+/** «No cobrar» una cita (o deshacerlo con undo). */
+export async function waiveAppointmentPayment(
+    appointmentId: string,
+    undo = false,
+): Promise<{ ok: boolean; appointment?: AgendaAppointment; error?: string }> {
+    return agendaMutation(`/api/agenda/appointments/${encodeURIComponent(appointmentId)}/waive-payment`, {
+        method: 'POST',
+        body: JSON.stringify({ undo }),
+    });
+}
+
+/** 'refund' | 'forfeit' | 'credit' | 'keep:NN' (ver @simple/utils agenda-no-show). */
+export type DepositNoShowPolicy = string;
+
+/**
+ * confirm = pago anticipado por confirmar (transferencia, link, a coordinar);
+ * online = esperando Mercado Pago; balance = saldo de una cita ya atendida;
+ * manual = cobro registrado a mano.
+ */
+export type AgendaReceivable = {
+    kind: 'confirm' | 'online' | 'balance' | 'manual';
+    appointmentId: string | null;
+    paymentId: string | null;
+    clientId: string | null;
+    clientName: string | null;
+    clientPhone: string | null;
+    serviceName: string | null;
+    startsAt: string | null;
+    status: string | null;
+    bookingPaymentMethod: string | null;
+    price: number;
+    depositAmount: number | null;
+    paidSoFar: number;
+    amountDue: number;
+    currency: string;
+    createdAt: string;
+};
+
+export async function fetchAgendaReceivables(): Promise<{ items: AgendaReceivable[]; windowDays: number }> {
+    const data = await apiFetch<{ ok: boolean; items?: AgendaReceivable[]; windowDays?: number; error?: string }>('/api/agenda/payments/receivables');
+    if (!data.ok) throw new Error(data.error ?? 'No se pudo cargar lo que tienes por cobrar.');
+    return { items: data.items ?? [], windowDays: data.windowDays ?? 60 };
+}
+
+// ── Avisos automáticos ───────────────────────────────────────────────────────
+
+export type AgendaAutoMessageKind = 'birthday' | 'winback' | 'packEnding';
+export type AgendaAutoMessages = {
+    birthday: { enabled: boolean; text: string };
+    winback: { enabled: boolean; days: number; text: string };
+    packEnding: { enabled: boolean; text: string };
+};
+export type AgendaAutoNoticesSummary = Record<AgendaAutoMessageKind | 'survey', number>;
+
+/** Cuántos avisos automáticos salieron en los últimos 30 días. */
+export async function fetchAgendaAutoNoticesSummary(): Promise<AgendaAutoNoticesSummary | null> {
+    const data = await apiFetch<{ ok: boolean; summary?: AgendaAutoNoticesSummary }>('/api/agenda/auto-notices/summary').catch(() => null);
+    return data?.ok && data.summary ? data.summary : null;
 }
 
 // ── Session notes ─────────────────────────────────────────────────────────────
@@ -786,7 +1014,32 @@ export type AgendaStats = {
     hasServices: boolean;
     hasRules: boolean;
     hasLocations: boolean;
+    /** null si no hay meta para el mes. */
+    monthGoal?: AgendaMonthGoal | null;
 };
+
+export type AgendaMonthGoalKind = 'revenue' | 'appointments';
+
+export type AgendaMonthGoal = {
+    kind: AgendaMonthGoalKind;
+    target: number;
+    /** Meta de ingresos con plan Gratis: queda guardada, pero no se calcula. */
+    locked: boolean;
+    current: number;
+    /** Solo ingresos: citas agendadas que faltan este mes y aún no se pagan. */
+    scheduled: number;
+    day: number;
+    daysInMonth: number;
+};
+
+/** Manda ahora el resumen semanal al correo del profesional. */
+export async function sendAgendaWeeklySummaryNow(): Promise<{ ok: boolean; error?: string }> {
+    try {
+        return await apiFetch<{ ok: boolean; error?: string }>('/api/agenda/weekly-summary/send', { method: 'POST' });
+    } catch (error) {
+        return { ok: false, error: error instanceof Error ? error.message : 'No pudimos enviar el correo.' };
+    }
+}
 
 async function publicFetchJson<T extends { ok: boolean; error?: string }>(url: string, init?: RequestInit): Promise<T> {
     try {
@@ -865,7 +1118,8 @@ export async function disconnectGoogleCalendar(): Promise<{ ok: boolean }> {
 export type NotificationEvent = {
     id: string;
     channel: 'email' | 'whatsapp' | 'push' | 'sms';
-    eventType: 'confirmation' | 'reminder_24h' | 'reminder_30min' | 'cancellation' | 'test' | 'professional_new_booking' | 'reschedule';
+    eventType: 'confirmation' | 'reminder_24h' | 'reminder_30min' | 'cancellation' | 'test' | 'professional_new_booking' | 'reschedule'
+        | 'survey' | 'auto_birthday' | 'auto_winback' | 'auto_packEnding';
     recipient: string | null;
     status: 'sent' | 'failed' | 'skipped';
     errorMessage: string | null;
@@ -924,6 +1178,26 @@ export async function fetchPublicSlots(slug: string, date: string, serviceId?: s
     return data.slots ?? [];
 }
 
+export type PublicAvailableDay = { date: string; count: number; firstSlot: TimeSlot };
+
+/** Días con horarios libres entre `from` y `to` (YYYY-MM-DD). Devuelve null si no se pudo consultar. */
+export async function fetchPublicAvailableDays(
+    slug: string,
+    serviceId: string,
+    from: string,
+    to: string,
+): Promise<PublicAvailableDay[] | null> {
+    const params = new URLSearchParams({ serviceId, from, to });
+    try {
+        const res = await fetch(`${API_BASE}/api/public/agenda/${slug}/available-days?${params.toString()}`, { cache: 'no-store' });
+        if (!res.ok) return null;
+        const data = await res.json() as { ok: boolean; days?: PublicAvailableDay[] };
+        return data.ok ? data.days ?? [] : null;
+    } catch {
+        return null;
+    }
+}
+
 export type PublicRescheduleAvailability = {
     ok: boolean;
     startsAt?: string;
@@ -970,6 +1244,120 @@ export async function markNotificationsSeen(): Promise<void> {
     await apiFetch('/api/agenda/notifications/seen', { method: 'POST' });
 }
 
+// ── Consentimiento informado ──────────────────────────────────────────────────
+
+export type AgendaConsentStatus = 'pending' | 'signed' | 'revoked';
+
+export type AgendaConsent = {
+    id: string;
+    title: string;
+    body: string;
+    status: AgendaConsentStatus;
+    serviceId: string | null;
+    appointmentId: string | null;
+    signerName: string | null;
+    signerRut: string | null;
+    signedAt: string | null;
+    createdAt: string;
+    /** Solo mientras falta la firma: arma el enlace /consentimiento/{token}. */
+    token: string | null;
+};
+
+export async function fetchClientConsents(clientId: string): Promise<AgendaConsent[]> {
+    const data = await apiFetch<{ ok: boolean; consents?: AgendaConsent[] }>(`/api/agenda/clients/${clientId}/consents`);
+    return data.consents ?? [];
+}
+
+export async function requestClientConsent(
+    clientId: string,
+    body: { serviceId: string; appointmentId?: string } | { title: string; body: string; appointmentId?: string },
+): Promise<{ ok: boolean; consent?: AgendaConsent; error?: string }> {
+    return agendaMutation(`/api/agenda/clients/${clientId}/consents`, { method: 'POST', body: JSON.stringify(body) });
+}
+
+export async function deleteClientConsent(consentId: string): Promise<{ ok: boolean; deleted?: boolean; consent?: AgendaConsent; error?: string }> {
+    return agendaMutation(`/api/agenda/consents/${consentId}`, { method: 'DELETE' });
+}
+
+export function consentSignUrl(token: string): string {
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://simpleagenda.app';
+    return `${origin}/consentimiento/${token}`;
+}
+
+export type PublicConsent = {
+    title: string;
+    body: string;
+    status: AgendaConsentStatus;
+    signerName: string | null;
+    signedAt: string | null;
+    suggestedName: string;
+    professional: { displayName: string; profession: string | null; avatarUrl: string | null; slug: string } | null;
+};
+
+export async function fetchPublicConsent(token: string): Promise<{ ok: boolean; consent?: PublicConsent; error?: string }> {
+    return publicFetchJson(`${API_BASE}/api/public/agenda/consent/${encodeURIComponent(token)}`);
+}
+
+export async function signPublicConsent(token: string, body: { accepted: boolean; signerName: string; signerRut?: string }): Promise<{ ok: boolean; consent?: PublicConsent; error?: string }> {
+    return publicFetchJson(`${API_BASE}/api/public/agenda/consent/${encodeURIComponent(token)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+    });
+}
+
+// ── Registro de accesos a la ficha ────────────────────────────────────────────
+
+export type AgendaClientAccessAction = 'view' | 'note_update' | 'certificate' | 'consent_request' | 'consent_signed' | 'consent_revoked' | 'export' | string;
+
+export type AgendaClientAccessEvent = {
+    id: string;
+    action: AgendaClientAccessAction;
+    metadata: Record<string, unknown>;
+    createdAt: string;
+    isMe: boolean;
+    userName: string | null;
+    userEmail: string | null;
+};
+
+export async function fetchClientAccessLog(clientId: string): Promise<AgendaClientAccessEvent[]> {
+    const data = await apiFetch<{ ok: boolean; events?: AgendaClientAccessEvent[] }>(`/api/agenda/clients/${clientId}/access-log`);
+    return data.events ?? [];
+}
+
+// ── Certificado de atención ───────────────────────────────────────────────────
+
+export type AgendaCertificate = {
+    appointmentId: string;
+    status: string;
+    startsAt: string;
+    endsAt: string;
+    durationMinutes: number;
+    modality: string;
+    location: string | null;
+    serviceName: string | null;
+    clientId: string | null;
+    clientName: string;
+    clientRut: string | null;
+    professional: {
+        displayName: string;
+        profession: string | null;
+        rut: string | null;
+        registryNumber: string | null;
+        address: string | null;
+        city: string | null;
+        publicEmail: string | null;
+        publicPhone: string | null;
+        avatarUrl: string | null;
+        timezone: string;
+    };
+};
+
+export async function fetchAppointmentCertificate(appointmentId: string): Promise<AgendaCertificate> {
+    const data = await apiFetch<{ ok: boolean; certificate: AgendaCertificate }>(`/api/agenda/appointments/${appointmentId}/certificate`);
+    return data.certificate;
+}
+
 // ── Public booking ────────────────────────────────────────────────────────────
 
 export async function bookAppointment(slug: string, body: {
@@ -983,6 +1371,7 @@ export async function bookAppointment(slug: string, body: {
     modality?: string;
     locationId?: string;
     policyAgreed?: boolean;
+    consent?: { accepted: boolean; signerName: string; signerRut?: string };
     recurrenceFrequency?: RecurrenceFrequency;
     recurrenceCount?: number;
     preconsultResponses?: Record<string, string | boolean>;
@@ -1079,14 +1468,14 @@ export async function createNpsTokenForAppointment(appointmentId: string): Promi
 
 export type PublicNpsContext = {
     alreadySubmitted: boolean;
-    professional: { displayName: string; slug: string; avatarUrl: string | null } | null;
+    professional: { displayName: string; slug: string; avatarUrl: string | null; googleReviewUrl?: string | null } | null;
     appointment: { startsAt: string; clientName: string | null } | null;
     response: { score: number | null; comment: string | null } | null;
 };
 
 export async function fetchPublicNpsContext(token: string): Promise<PublicNpsContext | null> {
     try {
-        const res = await fetch(`${API_BASE}/api/public/nps/${token}`);
+        const res = await fetch(`${API_BASE}/api/public/agenda/nps/${encodeURIComponent(token)}`);
         if (!res.ok) return null;
         const data = await res.json() as { ok: boolean } & PublicNpsContext;
         return data.ok ? data : null;
@@ -1099,7 +1488,7 @@ export async function submitPublicNps(
     comment?: string,
     publicConsent?: boolean,
 ): Promise<{ ok: boolean; error?: string }> {
-    return publicFetchJson(`${API_BASE}/api/public/nps/${encodeURIComponent(token)}`, {
+    return publicFetchJson(`${API_BASE}/api/public/agenda/nps/${encodeURIComponent(token)}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ratingStars, comment, publicConsent: Boolean(publicConsent) }),
@@ -1276,7 +1665,8 @@ export async function validatePublicPromo(slug: string, params: {
 // ── Packs / bonos ────────────────────────────────────────────────────────────
 
 export type PackAppliesTo = 'all' | 'services';
-export type ClientPackStatus = 'active' | 'expired' | 'completed' | 'refunded';
+export type ClientPackStatus = 'active' | 'expired' | 'completed' | 'refunded' | 'cancelled';
+export type PackKind = 'pack' | 'membership';
 
 export type AgendaPack = {
     id: string;
@@ -1289,6 +1679,8 @@ export type AgendaPack = {
     serviceIds: string[];
     appliesTo: PackAppliesTo;
     validityDays: number | null;
+    /** membership = sesiones que se renuevan cada mes. */
+    kind?: PackKind;
     isActive: boolean;
     position: number;
     createdAt: string;
@@ -1304,6 +1696,7 @@ export type PackInput = {
     serviceIds?: string[];
     appliesTo?: PackAppliesTo;
     validityDays?: number | null;
+    kind?: PackKind;
     isActive?: boolean;
     position?: number;
 };
@@ -1323,6 +1716,10 @@ export type AgendaClientPack = {
     purchasedAt: string;
     expiresAt: string | null;
     status: ClientPackStatus;
+    kind?: PackKind;
+    monthlyPrice?: string | null;
+    periodStartedAt?: string | null;
+    renewsAt?: string | null;
     notes: string | null;
     createdAt: string;
     updatedAt: string;

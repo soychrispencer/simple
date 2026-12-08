@@ -7,6 +7,7 @@
 @source "../../../../packages/marketplace-header/src";
 @source "../../../../packages/simulador-ui/src";
 @import "../../../../packages/ui/src/theme-base.css";
+@import "../../../../packages/ui/src/theme-sober.css";
 
 :root {
     --accent: #4F46E5;

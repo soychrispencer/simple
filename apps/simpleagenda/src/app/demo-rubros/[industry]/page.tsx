@@ -5,7 +5,7 @@ import { getIndustrySiteDemo } from '@/lib/industry-site-demos';
 import { IndustrySitePreview } from './industry-site-preview';
 
 export const metadata: Metadata = {
-    title: 'Ejemplo de página por rubro | SimpleAgenda',
+    title: 'Ejemplo de página por rubro',
     robots: { index: false, follow: false },
 };
 

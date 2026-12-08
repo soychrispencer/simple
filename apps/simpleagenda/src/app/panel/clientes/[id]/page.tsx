@@ -20,20 +20,19 @@ import {
     IconPill,
     IconFile,
     IconUserCircle,
-    IconClipboardList,
+    IconId,
     IconPlus,
     IconX,
     IconTag,
     IconPackage,
     IconEdit,
-    IconAlertTriangle,
     IconHistory,
+    IconCertificate,
 } from '@tabler/icons-react';
 import {
     fetchAgendaClient,
     fetchAgendaClientTimeline,
     updateAgendaClient,
-    deleteAgendaClient,
     fetchClientAttachments,
     createClientAttachment,
     deleteClientAttachment,
@@ -43,9 +42,12 @@ import {
     assignTagToClient,
     unassignTagFromClient,
     fetchClientPacks,
+    patchClientPack,
     fetchAgendaPacks,
     createClientPack,
     deleteClientPack,
+    AGENDA_ACQUISITION_SOURCE_LABELS,
+    AGENDA_HEALTH_INSURANCE_LABELS,
     type AgendaClient,
     type AgendaAppointment,
     type ClientAttachment,
@@ -57,7 +59,11 @@ import {
     type AgendaTimelineEvent,
 } from '@/lib/agenda-api';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
+import { usePanelUndo } from '@simple/ui/panel';
+import { ClientEraseDialog, downloadClientData } from '@/components/panel/client-erase-dialog';
 import { AgendaScrollModal } from '@/components/panel/agenda-scroll-modal';
+import { ClientConsentsPanel } from '@/components/panel/clients/client-consents-panel';
+import { ClientAccessLog } from '@/components/panel/clients/client-access-log';
 import { usePanelFormatters } from '@simple/auth';
 
 const STATUS_LABELS: Record<string, string> = {
@@ -108,6 +114,7 @@ function timelineEventLabel(type: string): string {
 
 export default function ClienteFichaPage() {
     const vocab = useAgendaVocab();
+    const undo = usePanelUndo();
     const fmt = usePanelFormatters();
     const params = useParams();
     const router = useRouter();
@@ -118,8 +125,7 @@ export default function ClienteFichaPage() {
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [confirmDelete, setConfirmDelete] = useState(false);
-    const [deleting, setDeleting] = useState(false);
-    const [deleteError, setDeleteError] = useState('');
+    const [exportingData, setExportingData] = useState(false);
     const [notes, setNotes] = useState('');
     const [notesSaved, setNotesSaved] = useState(false);
     const [expandedNotes, setExpandedNotes] = useState<Set<string>>(new Set());
@@ -130,7 +136,8 @@ export default function ClienteFichaPage() {
     const [uploadError, setUploadError] = useState('');
     const [deletingAttId, setDeletingAttId] = useState<string | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
-    const [activeTab, setActiveTab] = useState<'overview' | 'sessions' | 'notes' | 'files' | 'timeline'>('overview');
+    const [activeTab, setActiveTab] = useState<'overview' | 'history' | 'notes' | 'data'>('overview');
+    const [referrerName, setReferrerName] = useState<string | null>(null);
 
     const [allTags, setAllTags] = useState<AgendaClientTag[]>([]);
     const [assignedTags, setAssignedTags] = useState<ClientTag[]>([]);
@@ -176,6 +183,11 @@ export default function ClienteFichaPage() {
                 setClientPacks(packs);
                 setAvailablePacks(catalog.filter((p) => p.isActive));
                 setTimeline(events);
+                if (data.client.referredByClientId) {
+                    void fetchAgendaClient(data.client.referredByClientId).then((referrer) => {
+                        if (referrer) setReferrerName(`${referrer.client.firstName} ${referrer.client.lastName ?? ''}`.trim());
+                    }).catch(() => undefined);
+                }
             } catch {
                 router.push('/panel/clientes');
             } finally {
@@ -261,12 +273,28 @@ export default function ClienteFichaPage() {
         closePackModal();
     };
 
-    const handleDeleteClientPack = async (packId: string) => {
-        if (typeof window !== 'undefined' && !window.confirm('¿Eliminar este bono del cliente?')) return;
-        const res = await deleteClientPack(packId);
-        if (res.ok) {
-            setClientPacks((prev) => prev.filter((x) => x.id !== packId));
-        }
+    const handleCancelMembership = (packId: string) => {
+        const pack = clientPacks.find((x) => x.id === packId);
+        if (!pack) return;
+        setClientPacks((prev) => prev.map((x) => (x.id === packId ? { ...x, status: 'cancelled' } : x)));
+        undo.run({
+            message: 'Membresía cancelada: no se renovará',
+            commit: () => patchClientPack(packId, { status: 'cancelled' }),
+            revert: () => setClientPacks((prev) => prev.map((x) => (x.id === packId ? pack : x))),
+            errorMessage: 'No se pudo cancelar la membresía.',
+        });
+    };
+
+    const handleDeleteClientPack = (packId: string) => {
+        const pack = clientPacks.find((x) => x.id === packId);
+        if (!pack) return;
+        setClientPacks((prev) => prev.filter((x) => x.id !== packId));
+        undo.run({
+            message: 'Bono eliminado',
+            commit: () => deleteClientPack(packId),
+            revert: () => setClientPacks((prev) => (prev.some((x) => x.id === packId) ? prev : [...prev, pack])),
+            errorMessage: 'No se pudo eliminar el bono.',
+        });
     };
 
     const handleSaveNotes = async () => {
@@ -341,21 +369,15 @@ export default function ClienteFichaPage() {
         }
     };
 
-    const handleDeleteClient = async () => {
+    const handleExportData = async () => {
         if (!client) return;
-        setDeleting(true);
-        setDeleteError('');
+        setExportingData(true);
         try {
-            const result = await deleteAgendaClient(client.id);
-            if (result.ok) {
-                router.push('/panel/clientes');
-            } else {
-                setDeleteError(result.error ?? `No se pudo eliminar el ${vocab.client}.`);
-            }
+            await downloadClientData(client.id, `${client.firstName} ${client.lastName ?? ''}`.trim());
         } catch (err) {
-            setDeleteError(err instanceof Error ? err.message : `No se pudo eliminar el ${vocab.client}.`);
+            window.alert(err instanceof Error ? err.message : 'No pudimos descargar los datos.');
         } finally {
-            setDeleting(false);
+            setExportingData(false);
         }
     };
 
@@ -387,6 +409,8 @@ export default function ClienteFichaPage() {
         return a;
     })() : null;
     const completedAppts = appointments.filter((a) => a.status === 'completed');
+    const nextAppt = sortedAppts.find((a) => (a.status === 'pending' || a.status === 'confirmed') && new Date(a.startsAt).getTime() > Date.now()) ?? null;
+    const historyAppts = [...sortedAppts].reverse();
     const totalPaid = completedAppts.reduce((sum, a) => sum + (a.price ? parseFloat(a.price) : 0), 0);
 
     return (
@@ -419,20 +443,31 @@ export default function ClienteFichaPage() {
                             <div className="flex items-center gap-1.5 shrink-0">
                                 <button
                                     type="button"
+                                    onClick={() => void handleExportData()}
+                                    disabled={exportingData}
+                                    aria-label={`Descargar los datos del ${vocab.client}`}
+                                    title={`Descargar los datos del ${vocab.client} (por si los pide)`}
+                                    className="w-9 h-9 rounded-button flex items-center justify-center border transition-colors hover:bg-(--bg-subtle) disabled:opacity-60"
+                                    style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
+                                >
+                                    {exportingData ? <IconLoader2 size={15} className="animate-spin" /> : <IconDownload size={15} />}
+                                </button>
+                                <button
+                                    type="button"
                                     onClick={handleEditClient}
                                     aria-label={`Editar ${vocab.client}`}
                                     title={`Editar ${vocab.client}`}
-                                    className="w-9 h-9 rounded-lg flex items-center justify-center border transition-colors hover:bg-(--bg-subtle)"
+                                    className="w-9 h-9 rounded-button flex items-center justify-center border transition-colors hover:bg-(--bg-subtle)"
                                     style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
                                 >
                                     <IconEdit size={15} />
                                 </button>
                                 <button
                                     type="button"
-                                    onClick={() => { setDeleteError(''); setConfirmDelete(true); }}
+                                    onClick={() => { setConfirmDelete(true); }}
                                     aria-label={`Eliminar ${vocab.client}`}
                                     title={`Eliminar ${vocab.client}`}
-                                    className="w-9 h-9 rounded-lg flex items-center justify-center border transition-colors hover:bg-red-500/10 hover:border-red-500/40"
+                                    className="w-9 h-9 rounded-button flex items-center justify-center border transition-colors hover:bg-red-500/10 hover:border-red-500/40"
                                     style={{ borderColor: 'var(--border)', color: 'var(--color-error)' }}
                                 >
                                     <IconTrash size={15} />
@@ -520,7 +555,7 @@ export default function ClienteFichaPage() {
                                     <button
                                         type="submit"
                                         disabled={!tagInput.trim() || tagBusy}
-                                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold transition-opacity hover:opacity-90 disabled:opacity-50"
+                                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-button text-xs font-semibold transition-opacity hover:opacity-90 disabled:opacity-50"
                                         style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
                                     >
                                         {tagBusy ? <IconLoader2 size={11} className="animate-spin" /> : <IconPlus size={11} />}
@@ -553,10 +588,9 @@ export default function ClienteFichaPage() {
             >
                 {[
                     { key: 'overview' as const, label: 'Resumen', icon: IconUserCircle },
-                    { key: 'timeline' as const, label: `Historial${timeline.length > 0 ? ` (${timeline.length})` : ''}`, icon: IconHistory },
-                    { key: 'sessions' as const, label: `Sesiones${appointments.length > 0 ? ` (${appointments.length})` : ''}`, icon: IconClipboardList },
-                    { key: 'notes' as const, label: 'Notas', icon: IconNotes },
-                    { key: 'files' as const, label: `Archivos${attachments.length > 0 ? ` (${attachments.length})` : ''}`, icon: IconPaperclip },
+                    { key: 'history' as const, label: `Historial${appointments.length > 0 ? ` (${appointments.length})` : ''}`, icon: IconHistory },
+                    { key: 'notes' as const, label: `Notas${attachments.length > 0 ? ` · ${attachments.length} archivo${attachments.length === 1 ? '' : 's'}` : ''}`, icon: IconNotes },
+                    { key: 'data' as const, label: 'Datos', icon: IconId },
                 ].map(({ key, label, icon: Icon }) => {
                     const isActive = activeTab === key;
                     return (
@@ -566,7 +600,7 @@ export default function ClienteFichaPage() {
                             role="tab"
                             aria-selected={isActive}
                             onClick={() => setActiveTab(key)}
-                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium whitespace-nowrap transition-colors"
+                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-button text-xs font-medium whitespace-nowrap transition-colors"
                             style={{
                                 background: isActive ? 'var(--accent-soft)' : 'transparent',
                                 color: isActive ? 'var(--accent-ink)' : 'var(--fg-muted)',
@@ -580,72 +614,25 @@ export default function ClienteFichaPage() {
                 })}
             </div>
 
-            {/* Tab: Historial */}
-            {activeTab === 'timeline' && (
-                <div className="rounded-2xl border p-5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
-                    {timelineLoading ? (
-                        <div className="flex items-center gap-2 text-sm" style={{ color: 'var(--fg-muted)' }}>
-                            <IconLoader2 size={16} className="animate-spin" /> Cargando historial…
-                        </div>
-                    ) : timeline.length === 0 ? (
-                        <p className="text-sm text-center py-8" style={{ color: 'var(--fg-muted)' }}>
-                            Todavía no hay eventos registrados. Se irán agregando con citas, pagos y altas.
-                        </p>
-                    ) : (
-                        <ol className="relative space-y-4 border-l pl-4" style={{ borderColor: 'var(--border)' }}>
-                            {timeline.map((event) => {
-                                const statusTo = typeof event.payload?.to === 'string' ? event.payload.to : null;
-                                const amount = typeof event.payload?.amount === 'string' || typeof event.payload?.amount === 'number'
-                                    ? String(event.payload.amount)
-                                    : null;
-                                return (
-                                    <li key={event.id} className="relative">
-                                        <span
-                                            className="absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full"
-                                            style={{ background: 'var(--accent)' }}
-                                            aria-hidden
-                                        />
-                                        <p className="text-sm font-medium" style={{ color: 'var(--fg)' }}>
-                                            {timelineEventLabel(event.type)}
-                                            {statusTo ? ` → ${statusTo}` : null}
-                                        </p>
-                                        <p className="text-xs mt-0.5" style={{ color: 'var(--fg-muted)' }}>
-                                            {fmt.dateTimeShort(event.occurredAt)}
-                                            {amount ? ` · $${amount}` : ''}
-                                            {event.actor ? ` · ${event.actor}` : ''}
-                                        </p>
-                                    </li>
-                                );
-                            })}
-                        </ol>
-                    )}
-                </div>
-            )}
-
             {/* Tab: Resumen */}
             {activeTab === 'overview' && (
                 <>
-                    {[client.rut, client.dateOfBirth, client.gender, client.occupation, client.phone, client.email, client.whatsapp, client.referredBy].some(Boolean) ? (
-                        <div className="rounded-2xl border p-5 grid sm:grid-cols-2 gap-4" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
-                            {[
-                                { label: 'Teléfono', value: client.phone },
-                                { label: 'Email', value: client.email },
-                                { label: 'WhatsApp', value: client.whatsapp },
-                                { label: 'RUT', value: client.rut },
-                                { label: 'Fecha de nacimiento', value: client.dateOfBirth ? new Date(client.dateOfBirth + 'T12:00:00').toLocaleDateString('es-CL', { day: 'numeric', month: 'long', year: 'numeric' }) : null },
-                                { label: 'Género', value: client.gender },
-                                { label: 'Ocupación', value: client.occupation },
-                                { label: 'Derivado por', value: client.referredBy },
-                            ].filter((f) => f.value).map((f) => (
-                                <div key={f.label} className="flex flex-col gap-0.5">
-                                    <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>{f.label}</p>
-                                    <p className="text-sm" style={{ color: 'var(--fg)' }}>{f.value}</p>
-                                </div>
-                            ))}
+                    {/* Próxima cita */}
+                    {nextAppt ? (
+                        <div className="rounded-2xl border p-5 flex items-center gap-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                            <div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}>
+                                <IconCalendarEvent size={16} />
+                            </div>
+                            <div className="min-w-0">
+                                <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Próxima cita</p>
+                                <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>
+                                    {fmt.dateLong(nextAppt.startsAt)} — {fmt.time(nextAppt.startsAt)} · {STATUS_LABELS[nextAppt.status] ?? nextAppt.status}
+                                </p>
+                            </div>
                         </div>
                     ) : (
-                        <div className="rounded-2xl border p-8 text-center text-sm" style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg-muted)' }}>
-                            Sin información de contacto registrada todavía.
+                        <div className="rounded-2xl border p-5 text-sm" style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg-muted)' }}>
+                            Sin citas próximas.
                         </div>
                     )}
 
@@ -653,27 +640,31 @@ export default function ClienteFichaPage() {
                     <div className="mt-4 rounded-2xl border p-5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                         <div className="flex items-center justify-between mb-3 gap-2 flex-wrap">
                             <h2 className="text-sm font-semibold flex items-center gap-1.5" style={{ color: 'var(--fg)' }}>
-                                <IconPackage size={14} /> Bonos y packs
+                                <IconPackage size={14} /> Packs y membresías
                             </h2>
                             <button
                                 type="button"
                                 onClick={openPackModal}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors hover:bg-(--bg-subtle)"
+                                className="inline-flex items-center gap-1.5 px-3 border transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline justify-center h-9 rounded-button text-sm font-medium"
                                 style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
                             >
-                                <IconPlus size={11} /> Asignar pack
+                                <IconPlus size={11} /> Asignar
                             </button>
                         </div>
                         {clientPacks.length === 0 ? (
                             <p className="text-xs py-2" style={{ color: 'var(--fg-muted)' }}>
-                                Este cliente aún no tiene bonos. Asigna uno al cobrarle un pack de sesiones.
+                                Aún no tiene packs ni membresías. Asígnale uno al venderle un pack de sesiones o una membresía mensual.
                             </p>
                         ) : (
                             <div className="flex flex-col gap-2">
                                 {clientPacks.map((cp) => {
                                     const remaining = cp.sessionsTotal - cp.sessionsUsed;
                                     const expired = cp.expiresAt && new Date(cp.expiresAt) < new Date();
+                                    const isMembership = cp.kind === 'membership';
+                                    const renewLabel = cp.renewsAt ? new Date(cp.renewsAt).toLocaleDateString('es-CL', { day: '2-digit', month: 'short' }) : null;
                                     const statusTone =
+                                        cp.status === 'cancelled' ? { bg: 'var(--bg-muted)', fg: 'var(--fg-muted)', label: 'Cancelada' } :
+                                        isMembership && cp.status === 'completed' ? { bg: 'var(--bg-muted)', fg: 'var(--fg-muted)', label: 'Sin sesiones este mes' } :
                                         cp.status === 'completed' ? { bg: 'var(--bg-muted)', fg: 'var(--fg-muted)', label: 'Completado' } :
                                         cp.status === 'refunded' ? { bg: 'var(--bg-muted)', fg: 'var(--fg-muted)', label: 'Reembolsado' } :
                                         expired || cp.status === 'expired' ? { bg: 'var(--bg-muted)', fg: 'var(--fg-muted)', label: 'Expirado' } :
@@ -691,10 +682,23 @@ export default function ClienteFichaPage() {
                                                     </span>
                                                 </div>
                                                 <p className="text-xs mt-0.5" style={{ color: 'var(--fg-muted)' }}>
-                                                    {remaining} de {cp.sessionsTotal} sesiones disponibles
+                                                    {isMembership ? 'Membresía · ' : null}
+                                                    {remaining} de {cp.sessionsTotal} sesiones disponibles{isMembership ? ' este mes' : ''}
+                                                    {isMembership && cp.monthlyPrice ? ` · $${Number(cp.monthlyPrice).toLocaleString('es-CL')} al mes` : null}
+                                                    {isMembership && renewLabel && cp.status !== 'cancelled' ? ` · se renueva el ${renewLabel}` : null}
                                                     {cp.expiresAt && ` · vence ${new Date(cp.expiresAt).toLocaleDateString('es-CL', { day: '2-digit', month: 'short', year: 'numeric' })}`}
                                                 </p>
                                             </div>
+                                            {isMembership && cp.status !== 'cancelled' ? (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleCancelMembership(cp.id)}
+                                                    className="shrink-0 rounded-button px-2 py-1 text-xs font-medium hover:bg-(--bg-muted)"
+                                                    style={{ color: 'var(--fg-secondary)' }}
+                                                >
+                                                    Cancelar
+                                                </button>
+                                            ) : null}
                                             <button
                                                 type="button"
                                                 onClick={() => void handleDeleteClientPack(cp.id)}
@@ -722,7 +726,7 @@ export default function ClienteFichaPage() {
                                         type="button"
                                         onClick={() => void handleAssignPack()}
                                         disabled={packBusy || availablePacks.length === 0}
-                                        className="px-3 py-1.5 rounded-lg text-xs font-medium disabled:opacity-60"
+                                        className="px-3 py-1.5 rounded-button text-xs font-medium disabled:opacity-60"
                                         style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
                                     >
                                         {packBusy ? <IconLoader2 size={11} className="animate-spin inline mr-1" /> : null}
@@ -734,7 +738,7 @@ export default function ClienteFichaPage() {
                             <div className="flex flex-col gap-3">
                                     {availablePacks.length === 0 ? (
                                         <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
-                                            No hay packs activos. Crea uno en Configuración → Packs y bonos.
+                                            No hay packs ni membresías activos. Créalos en Servicios › Packs y membresías.
                                         </p>
                                     ) : (
                                         <>
@@ -748,7 +752,7 @@ export default function ClienteFichaPage() {
                                                 >
                                                     {availablePacks.map((p) => (
                                                         <option key={p.id} value={p.id}>
-                                                            {p.name} · {p.sessionsCount} sesiones · ${Number(p.price).toLocaleString('es-CL')}
+                                                            {p.name} · {p.kind === 'membership' ? `membresía · ${p.sessionsCount} sesiones al mes · $${Number(p.price).toLocaleString('es-CL')} al mes` : `${p.sessionsCount} sesiones · $${Number(p.price).toLocaleString('es-CL')}`}
                                                         </option>
                                                     ))}
                                                 </select>
@@ -772,7 +776,7 @@ export default function ClienteFichaPage() {
                         <button
                             onClick={() => void handleSaveNotes()}
                             disabled={saving}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors hover:bg-(--bg-subtle) disabled:opacity-60"
+                            className="inline-flex items-center gap-1.5 px-3 border transition-colors hover:bg-(--bg-subtle) disabled:opacity-60 agenda-panel-btn-outline justify-center h-9 rounded-button text-sm font-medium"
                             style={{ borderColor: 'var(--border)', color: notesSaved ? 'var(--accent-ink)' : 'var(--fg-secondary)' }}
                         >
                             {saving ? <IconLoader2 size={11} className="animate-spin" /> : notesSaved ? <IconCheck size={11} /> : null}
@@ -790,9 +794,17 @@ export default function ClienteFichaPage() {
                 </div>
             )}
 
+            {activeTab === 'notes' && (
+                <ClientConsentsPanel
+                    clientId={client.id}
+                    clientFirstName={client.firstName}
+                    clientPhone={client.whatsapp || client.phone}
+                />
+            )}
+
             {/* Tab: Archivos */}
-            {activeTab === 'files' && (
-            <div className="rounded-2xl border p-5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+            {activeTab === 'notes' && (
+            <div className="mt-4 rounded-2xl border p-5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                 <div className="flex items-center justify-between mb-3 gap-2 flex-wrap">
                     <h2 className="text-sm font-semibold flex items-center gap-1.5" style={{ color: 'var(--fg)' }}>
                         <IconPaperclip size={14} /> Documentos y archivos
@@ -813,7 +825,7 @@ export default function ClienteFichaPage() {
                         <button
                             onClick={() => fileInputRef.current?.click()}
                             disabled={uploading}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors hover:bg-(--bg-subtle) disabled:opacity-60"
+                            className="inline-flex items-center gap-1.5 px-3 border transition-colors hover:bg-(--bg-subtle) disabled:opacity-60 agenda-panel-btn-outline justify-center h-9 rounded-button text-sm font-medium"
                             style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
                         >
                             {uploading ? <IconLoader2 size={11} className="animate-spin" /> : <IconUpload size={11} />}
@@ -896,7 +908,7 @@ export default function ClienteFichaPage() {
                                         onClick={() => void handleDeleteAttachment(att.id)}
                                         disabled={isDeleting}
                                         aria-label="Eliminar"
-                                        className="w-8 h-8 rounded-lg flex items-center justify-center border transition-colors hover:bg-red-500/10 hover:border-red-500/40 shrink-0 disabled:opacity-50"
+                                        className="w-8 h-8 rounded-button flex items-center justify-center border transition-colors hover:bg-red-500/10 hover:border-red-500/40 shrink-0 disabled:opacity-50"
                                         style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
                                     >
                                         {isDeleting ? <IconLoader2 size={13} className="animate-spin" /> : <IconTrash size={13} />}
@@ -910,7 +922,7 @@ export default function ClienteFichaPage() {
             )}
 
             {/* Tab: Sesiones */}
-            {activeTab === 'sessions' && (
+            {activeTab === 'history' && (
             <>
             {appointments.length === 0 ? (
                 <div className="rounded-2xl border py-10 text-center" style={{ borderColor: 'var(--border)' }}>
@@ -919,7 +931,7 @@ export default function ClienteFichaPage() {
                 </div>
             ) : (
                 <div className="flex flex-col gap-2">
-                    {sortedAppts.map((appt) => {
+                    {historyAppts.map((appt) => {
                         const hasNotes = !!(appt.sessionNote ?? appt.internalNotes ?? appt.clientNotes);
                         const expanded = expandedNotes.has(appt.id);
                         return (
@@ -949,10 +961,23 @@ export default function ClienteFichaPage() {
                                             </span>
                                         </div>
                                     </div>
+                                    {appt.status !== 'cancelled' && new Date(appt.startsAt).getTime() <= Date.now() && (
+                                        <a
+                                            href={`/certificado/${encodeURIComponent(appt.id)}`}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            title="Certificado de atención"
+                                            className="inline-flex items-center gap-1.5 px-2.5 border transition-colors hover:bg-(--bg-subtle) shrink-0 agenda-panel-btn-outline justify-center h-9 rounded-button text-sm font-medium"
+                                            style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
+                                        >
+                                            <IconCertificate size={12} />
+                                            <span className="hidden sm:inline">Certificado</span>
+                                        </a>
+                                    )}
                                     {hasNotes && (
                                         <button
                                             onClick={() => toggleApptNotes(appt.id)}
-                                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors hover:bg-(--bg-subtle) shrink-0"
+                                            className="inline-flex items-center gap-1.5 px-2.5 border transition-colors hover:bg-(--bg-subtle) shrink-0 agenda-panel-btn-outline justify-center h-9 rounded-button text-sm font-medium"
                                             style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
                                         >
                                             <IconNotes size={12} />
@@ -991,46 +1016,103 @@ export default function ClienteFichaPage() {
             </>
             )}
 
-            {/* Delete confirmation modal */}
-            {confirmDelete && (
-                <div className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="cliente-delete-title">
-                    <button type="button" aria-label="Cerrar" className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" onClick={() => !deleting && setConfirmDelete(false)} />
-                    <div className="relative w-full max-w-sm rounded-2xl border p-5" style={{ background: 'var(--surface)', borderColor: 'var(--border)', boxShadow: 'var(--shadow-md)' }}>
-                        <div className="flex items-start gap-3 mb-4">
-                            <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{ background: 'var(--color-error-subtle)', color: 'var(--color-error)' }}>
-                                <IconAlertTriangle size={18} />
-                            </div>
-                            <div className="min-w-0">
-                                <h2 id="cliente-delete-title" className="text-base font-semibold" style={{ color: 'var(--fg)' }}>Eliminar {vocab.client}</h2>
-                                <p className="text-sm mt-1" style={{ color: 'var(--fg-muted)' }}>
-                                    Se eliminará a <span style={{ color: 'var(--fg)', fontWeight: 600 }}>{fullName}</span> y su historial. Esta acción no se puede deshacer.
-                                </p>
-                            </div>
+            {/* Historial: actividad */}
+            {activeTab === 'history' && (
+                <div className="mt-4 rounded-2xl border p-5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                    <h2 className="text-sm font-semibold mb-3" style={{ color: 'var(--fg)' }}>Actividad</h2>
+                    {timelineLoading ? (
+                        <div className="flex items-center gap-2 text-sm" style={{ color: 'var(--fg-muted)' }}>
+                            <IconLoader2 size={16} className="animate-spin" /> Cargando historial…
                         </div>
-                        {deleteError && (
-                            <p className="text-sm mb-3" style={{ color: 'var(--color-error)' }}>{deleteError}</p>
-                        )}
-                        <div className="flex gap-3">
-                            <button
-                                onClick={() => void handleDeleteClient()}
-                                disabled={deleting}
-                                className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold border transition-opacity hover:opacity-80 disabled:opacity-50"
-                                style={{ background: 'var(--color-error-subtle)', color: 'var(--color-error)', borderColor: 'var(--color-error-border)' }}
-                            >
-                                {deleting ? <IconLoader2 size={14} className="animate-spin" /> : <IconTrash size={14} />}
-                                {deleting ? 'Eliminando...' : 'Eliminar'}
-                            </button>
-                            <button
-                                onClick={() => setConfirmDelete(false)}
-                                disabled={deleting}
-                                className="flex-1 py-2.5 rounded-xl text-sm border transition-colors hover:bg-(--bg-subtle)"
-                                style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
-                            >
-                                Cancelar
-                            </button>
-                        </div>
-                    </div>
+                    ) : timeline.length === 0 ? (
+                        <p className="text-sm text-center py-8" style={{ color: 'var(--fg-muted)' }}>
+                            Todavía no hay eventos registrados. Se irán agregando con citas, pagos y altas.
+                        </p>
+                    ) : (
+                        <ol className="relative space-y-4 border-l pl-4" style={{ borderColor: 'var(--border)' }}>
+                            {timeline.map((event) => {
+                                const statusTo = typeof event.payload?.to === 'string' ? event.payload.to : null;
+                                const amount = typeof event.payload?.amount === 'string' || typeof event.payload?.amount === 'number'
+                                    ? String(event.payload.amount)
+                                    : null;
+                                return (
+                                    <li key={event.id} className="relative">
+                                        <span
+                                            className="absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full"
+                                            style={{ background: 'var(--accent)' }}
+                                            aria-hidden
+                                        />
+                                        <p className="text-sm font-medium" style={{ color: 'var(--fg)' }}>
+                                            {timelineEventLabel(event.type)}
+                                            {statusTo ? ` → ${statusTo}` : null}
+                                        </p>
+                                        <p className="text-xs mt-0.5" style={{ color: 'var(--fg-muted)' }}>
+                                            {fmt.dateTimeShort(event.occurredAt)}
+                                            {amount ? ` · $${amount}` : ''}
+                                            {event.actor ? ` · ${event.actor}` : ''}
+                                        </p>
+                                    </li>
+                                );
+                            })}
+                        </ol>
+                    )}
                 </div>
+            )}
+
+            {/* Tab: Datos */}
+            {activeTab === 'data' && (
+                <>
+                    {[client.rut, client.dateOfBirth, client.gender, client.occupation, client.phone, client.email, client.whatsapp, client.referredBy, client.acquisitionSource, client.healthInsurance, client.city].some(Boolean) ? (
+                        <div className="rounded-2xl border p-5 grid sm:grid-cols-2 gap-4" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                            {[
+                                { label: 'Teléfono', value: client.phone },
+                                { label: 'Email', value: client.email },
+                                { label: 'WhatsApp', value: client.whatsapp },
+                                { label: 'RUT', value: client.rut },
+                                { label: 'Fecha de nacimiento', value: client.dateOfBirth ? new Date(client.dateOfBirth + 'T12:00:00').toLocaleDateString('es-CL', { day: 'numeric', month: 'long', year: 'numeric' }) : null },
+                                { label: 'Género', value: client.gender },
+                                { label: 'Ocupación', value: client.occupation },
+                                { label: 'Ciudad', value: client.city },
+                                { label: '¿Cómo llegó?', value: client.acquisitionSource ? AGENDA_ACQUISITION_SOURCE_LABELS[client.acquisitionSource] : null },
+                                { label: client.acquisitionSource === 'other' ? 'Detalle' : 'Recomendado por', value: referrerName ?? client.referredBy },
+                                { label: 'Previsión', value: client.healthInsurance ? AGENDA_HEALTH_INSURANCE_LABELS[client.healthInsurance] : null },
+                            ].filter((f) => f.value).map((f) => (
+                                <div key={f.label} className="flex flex-col gap-0.5">
+                                    <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>{f.label}</p>
+                                    <p className="text-sm" style={{ color: 'var(--fg)' }}>{f.value}</p>
+                                </div>
+                            ))}
+                        </div>
+                    ) : (
+                        <div className="rounded-2xl border p-8 text-center text-sm" style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg-muted)' }}>
+                            Sin datos registrados todavía.
+                        </div>
+                    )}
+
+                    <div className="mt-3 flex justify-end">
+                        <button
+                            type="button"
+                            onClick={() => router.push(`/panel/clientes?edit=${client.id}`)}
+                            className="inline-flex items-center gap-1.5 px-3 border transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline justify-center h-9 rounded-button text-sm font-medium"
+                            style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
+                        >
+                            <IconEdit size={12} /> Editar datos
+                        </button>
+                    </div>
+
+                    <ClientAccessLog clientId={client.id} />
+                </>
+            )}
+
+            {/* Borrar datos del cliente */}
+            {confirmDelete && (
+                <ClientEraseDialog
+                    clientId={client.id}
+                    clientName={fullName}
+                    clientLabel={vocab.client}
+                    onClose={() => setConfirmDelete(false)}
+                    onErased={() => router.push('/panel/clientes')}
+                />
             )}
 
         </div>

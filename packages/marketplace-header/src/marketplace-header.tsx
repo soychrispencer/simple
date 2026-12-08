@@ -19,6 +19,8 @@ export type MarketplacePanelNavItem = {
   visibility?: 'all' | 'admin_plus' | 'professional_plus';
   badge?: string;
   section?: string;
+  /** La sección agrupa con un separador pero sin título visible. */
+  sectionHidden?: boolean;
 };
 
 export type PanelNotification = {
@@ -286,6 +288,8 @@ export function MarketplaceHeader({
         top: 'calc(100% + 10px)',
         right: 0,
         width: 'min(290px, calc(100vw - 1rem))',
+        maxHeight: 'calc(100dvh - 6rem)',
+        overflowY: 'auto',
         background: 'var(--surface)',
         borderColor: 'var(--border)',
         boxShadow: 'var(--shadow-md)',
@@ -567,9 +571,13 @@ export function MarketplaceHeader({
                         <div key={item.href}>
                           {showSectionDivider ? (
                             <div className="my-2 px-2.5">
-                              <p className="text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: 'var(--fg-muted)' }}>
-                                {item.section}
-                              </p>
+                              {item.sectionHidden ? (
+                                <div className="border-t" style={{ borderColor: 'var(--border)' }} />
+                              ) : (
+                                <p className="text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: 'var(--fg-muted)' }}>
+                                  {item.section}
+                                </p>
+                              )}
                             </div>
                           ) : null}
                         <Link
@@ -613,7 +621,7 @@ export function MarketplaceHeader({
                     })}
                   </nav>
 
-                  <div className="mt-2 pt-2 border-t" style={{ borderColor: 'var(--border)' }}>
+                  <div className="sticky -bottom-2 -mx-2 -mb-2 mt-2 border-t px-2 pb-2 pt-2" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                     <button
                       type="button"
                       onClick={() => {

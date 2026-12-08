@@ -21,6 +21,10 @@ import { isWhatsAppCloudConfigured, normalizeWhatsAppRecipient, sendAppointmentR
 import { sendAgendaTrialEmail, type AgendaTrialEmailKind } from '../../lib/agenda-trial-email.js';
 import { createAccountNotificationRecipientResolver, insertPlatformNotifications } from '../platform/notifications-service.js';
 import { downgradeExpiredAgendaProProfiles, getAgendaWhatsappQuota } from './plan-limits.js';
+import { sendDueAppointmentSurveys, sendDueAutoMessages } from './auto-notices.js';
+import { sendDueWeeklySummaries } from './month-goal.js';
+import { renewDueMemberships } from './memberships.js';
+import { sendAgendaWeeklySummaryEmail } from '../../lib/agenda-weekly-summary-email.js';
 
 const AGENDA_CRON_ADVISORY_LOCK_KEY = 839_201;
 const ACCOUNT_VISIT_CRON_ADVISORY_LOCK_KEY = 839_204;
@@ -112,7 +116,7 @@ function agendaAppBaseUrl(): string {
 }
 
 function buildCancelUrl(appointmentId: string, slug: string): string {
-    return `${agendaAppBaseUrl()}/cancelar?appt=${encodeURIComponent(appointmentId)}&slug=${encodeURIComponent(slug)}`;
+    return `${agendaAppBaseUrl()}/mi-cita?appt=${encodeURIComponent(appointmentId)}&slug=${encodeURIComponent(slug)}`;
 }
 
 async function sendUpcomingAccountVisitReminders(): Promise<void> {
@@ -247,7 +251,7 @@ async function sendUpcomingAppointmentReminders(kind: '24h' | '30min', entitleme
     const eventType = kind === '24h' ? 'reminder_24h' : 'reminder_30min';
     const confirmedInWindow = and(
         eq(agendaAppointments.status, 'confirmed'),
-        inArray(agendaAppointments.paymentStatus, ['paid', 'not_required']),
+        inArray(agendaAppointments.paymentStatus, ['paid', 'partial', 'not_required', 'waived']),
         gte(agendaAppointments.startsAt, windowStart),
         lte(agendaAppointments.startsAt, windowEnd),
         isNull(reminderColumn),
@@ -257,7 +261,12 @@ async function sendUpcomingAppointmentReminders(kind: '24h' | '30min', entitleme
         professional: agendaProfessionalProfiles,
     }).from(agendaAppointments)
         .innerJoin(agendaProfessionalProfiles, eq(agendaAppointments.professionalId, agendaProfessionalProfiles.id))
-        .where(and(confirmedInWindow, entitlement));
+        .where(and(
+            confirmedInWindow,
+            entitlement,
+            // El profesional puede apagar cada recordatorio en Configuración › Avisos.
+            eq(kind === '24h' ? agendaProfessionalProfiles.reminder24hEnabled : agendaProfessionalProfiles.reminder30minEnabled, true),
+        ));
 
     for (const { appointment, professional } of appointments) {
         const { dateLabel, timeLabel } = formatReminderLabels(appointment.startsAt, professional.timezone ?? 'America/Santiago');
@@ -482,6 +491,26 @@ export function registerAgendaCronJobs() {
     cron.schedule('*/5 * * * *', () => runWithLock(() => sendUpcomingAppointmentReminders('30min', entitlement)));
     cron.schedule('*/5 * * * *', () => runWithLock(async () => {
         await releaseExpiredUnpaidMercadoPagoBookings();
+    }));
+    // Encuesta después de la cita (Pro): sale sola unas horas después de que termina.
+    cron.schedule('*/10 * * * *', () => runWithLock(async () => {
+        const sent = await sendDueAppointmentSurveys();
+        if (sent > 0) console.info(`[agenda] encuestas enviadas: ${sent}`);
+    }));
+    // Mensajes por segmento (Pro): cumpleaños, sin volver y fin de pack, en horario local.
+    cron.schedule('7 * * * *', () => runWithLock(async () => {
+        const sent = await sendDueAutoMessages();
+        if (sent > 0) console.info(`[agenda] mensajes automáticos enviados: ${sent}`);
+    }));
+    // Membresías: renueva sesiones y deja el cobro del mes en «Por cobrar».
+    cron.schedule('23 * * * *', () => runWithLock(async () => {
+        const renewed = await renewDueMemberships();
+        if (renewed > 0) console.info(`[agenda] membresías renovadas: ${renewed}`);
+    }));
+    // Resumen semanal al profesional: lunes en la mañana (hora local de cada uno).
+    cron.schedule('17 * * * *', () => runWithLock(async () => {
+        const sent = await sendDueWeeklySummaries(sendAgendaWeeklySummaryEmail);
+        if (sent > 0) console.info(`[agenda] resúmenes semanales enviados: ${sent}`);
     }));
 
     // Hora local estable incluso al cambiar el horario de verano.

@@ -26,11 +26,15 @@ import {
     type BusinessPaymentMethodsValue,
 } from '@simple/utils';
 import { fetchAgendaProfile, saveAgendaProfile, type AgendaProfile } from '@/lib/agenda-api';
-import {
-    AgendaOperationalAlertsSettings,
-    useAgendaProfessionalNotificationPrefs,
-} from '@/components/panel/agenda-operational-alerts-settings';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
+import {
+    DepositSettingsFields,
+    depositFormError,
+    depositFormFromProfile,
+    type DepositForm,
+} from '@/components/panel/payments/deposit-settings-fields';
+import { NoShowPolicyFields } from '@/components/panel/payments/no-show-policy-fields';
+import { MercadoPagoFeeNotice } from '@/components/panel/payments/mercadopago-fee-notice';
 
 type BookingForm = {
     confirmationMode: 'auto' | 'manual';
@@ -39,6 +43,7 @@ type BookingForm = {
     bookingWindowDays: number;
     cancellationHours: number;
     bookingTermsText: string;
+    noShowPolicy: string;
 };
 
 function applyProfileToBookingForm(profile: AgendaProfile): BookingForm {
@@ -49,6 +54,7 @@ function applyProfileToBookingForm(profile: AgendaProfile): BookingForm {
         bookingWindowDays: profile.bookingWindowDays ?? 30,
         cancellationHours: profile.cancellationHours ?? 24,
         bookingTermsText: bookingTermsFromRecord(profile),
+        noShowPolicy: profile.depositNoShowPolicy ?? 'forfeit',
     };
 }
 
@@ -58,21 +64,25 @@ function bookingFormDirty(profile: AgendaProfile, form: BookingForm): boolean {
         || form.whatsappRemindersEnabled !== (profile.whatsappRemindersEnabled ?? true)
         || form.bookingWindowDays !== (profile.bookingWindowDays ?? 30)
         || form.cancellationHours !== (profile.cancellationHours ?? 24)
-        || form.bookingTermsText !== bookingTermsFromRecord(profile);
+        || form.bookingTermsText !== bookingTermsFromRecord(profile)
+        || form.noShowPolicy !== (profile.depositNoShowPolicy ?? 'forfeit');
 }
 
-function paymentFormDirty(profile: AgendaProfile, form: BusinessPaymentMethodsValue): boolean {
+function paymentFormDirty(profile: AgendaProfile, form: BusinessPaymentMethodsValue, deposit?: DepositForm | null): boolean {
     const baseline = businessPaymentMethodsFromRecord(profile);
-    return JSON.stringify(form) !== JSON.stringify(baseline);
+    if (JSON.stringify(form) !== JSON.stringify(baseline)) return true;
+    return deposit ? JSON.stringify(deposit) !== JSON.stringify(depositFormFromProfile(profile)) : false;
 }
 
-export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'all' | 'rules' | 'payments' }) {
+export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'all' | 'rules' | 'reminders' | 'payments' }) {
     const vocab = useAgendaVocab();
     const showRules = section === 'all' || section === 'rules';
+    const showReminders = section === 'all' || section === 'reminders';
     const showPayments = section === 'all' || section === 'payments';
     const [profile, setProfile] = useState<AgendaProfile | null>(null);
     const [bookingForm, setBookingForm] = useState<BookingForm | null>(null);
     const [paymentForm, setPaymentForm] = useState<BusinessPaymentMethodsValue>(emptyBusinessPaymentMethodsValue());
+    const [depositForm, setDepositForm] = useState<DepositForm | null>(null);
     const [mpConnected, setMpConnected] = useState(false);
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState(false);
@@ -81,7 +91,7 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
     const [saveError, setSaveError] = useState('');
     const [saved, setSaved] = useState(false);
     const [generatingPolicies, setGeneratingPolicies] = useState(false);
-    const notificationPrefs = useAgendaProfessionalNotificationPrefs();
+    const [policiesError, setPoliciesError] = useState<string | null>(null);
 
     useEffect(() => {
         let active = true;
@@ -98,6 +108,7 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
                 setProfile(loaded);
                 setBookingForm(applyProfileToBookingForm(loaded));
                 setPaymentForm(businessPaymentMethodsFromRecord(loaded));
+                setDepositForm(depositFormFromProfile(loaded));
                 setMpConnected(Boolean(loaded.mpConnected));
             } catch {
                 if (active) setLoadError(true);
@@ -116,23 +127,31 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
 
     const rulesDirty = useMemo(() => {
         if (!profile || !bookingForm) return false;
-        return bookingFormDirty(profile, bookingForm) || notificationPrefs.dirty;
-    }, [profile, bookingForm, notificationPrefs.dirty]);
+        return bookingFormDirty(profile, bookingForm);
+    }, [profile, bookingForm]);
 
     const paymentsDirty = useMemo(() => {
         if (!profile) return false;
-        return paymentFormDirty(profile, paymentForm);
-    }, [profile, paymentForm]);
+        return paymentFormDirty(profile, paymentForm, depositForm);
+    }, [profile, paymentForm, depositForm]);
+
+    const remindersDirty = useMemo(() => {
+        if (!profile || !bookingForm) return false;
+        return applyProfileToBookingForm(profile).whatsappRemindersEnabled !== bookingForm.whatsappRemindersEnabled;
+    }, [profile, bookingForm]);
 
     const profileDirty = useMemo(() => {
         if (!profile || !bookingForm) return false;
+        if (section === 'reminders') return applyProfileToBookingForm(profile).whatsappRemindersEnabled !== bookingForm.whatsappRemindersEnabled;
         if (section === 'rules') return bookingFormDirty(profile, bookingForm);
-        if (section === 'payments') return paymentFormDirty(profile, paymentForm);
-        return bookingFormDirty(profile, bookingForm) || paymentFormDirty(profile, paymentForm);
-    }, [profile, bookingForm, paymentForm, section]);
+        if (section === 'payments') return paymentFormDirty(profile, paymentForm, depositForm);
+        return bookingFormDirty(profile, bookingForm) || paymentFormDirty(profile, paymentForm, depositForm);
+    }, [profile, bookingForm, paymentForm, depositForm, section]);
 
     const hasChanges = section === 'rules'
         ? rulesDirty
+        : section === 'reminders'
+            ? remindersDirty
         : section === 'payments'
             ? paymentsDirty
             : (rulesDirty || paymentsDirty);
@@ -140,7 +159,7 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
     const handleGeneratePolicies = async () => {
         if (!profile || !bookingForm) return;
         setGeneratingPolicies(true);
-        setSaveError('');
+        setPoliciesError(null);
         const result = await generateBusinessBookingPolicies({
             vertical: 'agenda',
             profession: profile.profession ?? '',
@@ -153,15 +172,16 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
         setGeneratingPolicies(false);
         if (result.ok && result.text) {
             setBooking('bookingTermsText', result.text);
-        } else if (result.error) {
-            setSaveError(result.error);
+        } else {
+            setPoliciesError(result.error || 'No pudimos generar las políticas. Intenta de nuevo en un momento.');
         }
     };
 
     const handleSave = async () => {
         if (!bookingForm) return;
         if (showPayments) {
-            const paymentError = getBusinessPaymentMethodsSaveError(paymentForm);
+            const paymentError = getBusinessPaymentMethodsSaveError(paymentForm)
+                ?? (paymentForm.requiresAdvancePayment && depositForm ? depositFormError(depositForm) : null);
             if (paymentError) {
                 setSaveError(paymentError);
                 return;
@@ -172,12 +192,22 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
         setSaved(false);
 
         if (profileDirty) {
+            const { noShowPolicy: _noShowPolicy, ...bookingFormFields } = bookingForm;
             const payload: Record<string, unknown> = {
                 ...(showRules ? {
-                    ...bookingForm,
+                    ...bookingFormFields,
+                    depositNoShowPolicy: bookingForm.noShowPolicy,
                     ...serializeBookingTermsWrite(bookingForm.bookingTermsText),
                 } : {}),
+                ...(showReminders && !showRules ? { whatsappRemindersEnabled: bookingForm.whatsappRemindersEnabled } : {}),
                 ...(showPayments ? serializeBusinessPaymentMethodsWrite(paymentForm) : {}),
+                ...(showPayments && depositForm ? {
+                    advancePaymentMode: depositForm.advancePaymentMode,
+                    depositType: depositForm.depositType,
+                    ...(depositForm.advancePaymentMode === 'deposit' || depositFormError(depositForm) === null
+                        ? { depositValue: Number(depositForm.depositValue) }
+                        : {}),
+                } : {}),
             };
             const result = await saveAgendaProfile(payload);
             if (!result.ok) {
@@ -188,17 +218,11 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
             const nextProfile = result.profile ?? (profile ? { ...profile, ...payload } as AgendaProfile : null);
             if (nextProfile) {
                 setProfile(nextProfile);
-                if (showRules) setBookingForm(applyProfileToBookingForm(nextProfile));
-                if (showPayments) setPaymentForm(businessPaymentMethodsFromRecord(nextProfile));
-            }
-        }
-
-        if (showRules && notificationPrefs.dirty) {
-            const notificationError = await notificationPrefs.save();
-            if (notificationError) {
-                setSaving(false);
-                setSaveError(notificationError);
-                return;
+                if (showRules || showReminders) setBookingForm(applyProfileToBookingForm(nextProfile));
+                if (showPayments) {
+                    setPaymentForm(businessPaymentMethodsFromRecord(nextProfile));
+                    setDepositForm(depositFormFromProfile(nextProfile));
+                }
             }
         }
 
@@ -215,7 +239,7 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
             </PanelNotice>
         );
     }
-    if (loading || !bookingForm || (showRules && notificationPrefs.loading)) {
+    if (loading || !bookingForm) {
         return (
             <div className="flex items-center gap-2 text-sm text-fg-muted">
                 <IconLoader2 size={16} className="animate-spin" /> Cargando configuración…
@@ -232,7 +256,7 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
                     <section className="space-y-4">
                         <PanelBlockHeader
                             title="Condiciones de reserva"
-                            description="Define cómo se confirman las citas y las condiciones que aceptan tus clientes."
+                            description={`Define cómo se confirman las citas y las condiciones que aceptan tus ${vocab.clients}.`}
                             className="mb-0"
                         />
                         <BusinessBookingResponseModeCard
@@ -258,21 +282,28 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
                             onAllowsRecurrentBookingChange={(value) => setBooking('allowsRecurrentBooking', value)}
                         />
 
+                        <NoShowPolicyFields
+                            value={bookingForm.noShowPolicy}
+                            onChange={(next) => setBooking('noShowPolicy', next)}
+                            cancellationHours={bookingForm.cancellationHours}
+                            clientLabel={vocab.client}
+                            requiresAdvancePayment={Boolean(profile?.requiresAdvancePayment)}
+                        />
+
                         <BusinessBookingPoliciesSection
                             value={bookingForm.bookingTermsText}
                             onChange={(next) => setBooking('bookingTermsText', next)}
                             clientLabel={vocab.client}
                             generating={generatingPolicies}
+                            generateError={policiesError}
                             onGenerate={handleGeneratePolicies}
                         />
                     </section>
+                </>
+            ) : null}
 
-                    <AgendaOperationalAlertsSettings
-                        prefs={notificationPrefs.prefs}
-                        onPrefsChange={notificationPrefs.updatePrefs}
-                        disabled={saving}
-                    />
-
+            {showReminders ? (
+                <>
                     {profile?.whatsappQuota ? (
                         <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 space-y-3">
                             <div className="flex flex-wrap items-start justify-between gap-3">
@@ -352,19 +383,24 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
                                 </p>
                             )}
                         </section>
-                    ) : null}
+                    ) : (
+                        <p className="text-xs text-fg-muted">
+                            Los recordatorios por correo se envían solos 24 horas antes de cada cita.
+                        </p>
+                    )}
                 </>
             ) : null}
 
             {showPayments ? (
                 <section id="cobros" className={`scroll-mt-24 space-y-4 ${showRules ? 'border-t border-[var(--border)] pt-6' : ''}`}>
                     <PanelBlockHeader
-                        title="Cobros"
+                        title="Cómo te pagan"
                         description={BUSINESS_PAYMENT_METHODS_PAGE.description}
                         className="mb-0"
                     />
                     <BusinessPaymentMethodsEditor
                         value={paymentForm}
+                        advancePaymentIsDeposit={depositForm?.advancePaymentMode === 'deposit'}
                         onChange={(next) => {
                             setSaved(false);
                             setPaymentForm(next);
@@ -377,13 +413,24 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
                             connected: mpConnected,
                             inlineCard: true,
                         }}
+                        advancePaymentSlot={depositForm ? (
+                            <DepositSettingsFields
+                                value={depositForm}
+                                onChange={(next) => {
+                                    setSaved(false);
+                                    setDepositForm(next);
+                                }}
+                                cancellationHours={profile?.cancellationHours ?? 24}
+                                clientLabel={vocab.client}
+                            />
+                        ) : null}
                         mercadoPagoSlot={(
                             <div id="mercadopago" className="scroll-mt-24">
                                 <MercadoPagoIntegrationCard
                                     embedded
                                     vertical="agenda"
                                     description="Cobros online con tarjeta o débito en tu cuenta de MercadoPago. Sin comisión de Simple."
-                                    subscriptionHref="/panel/mi-negocio/plan"
+                                    subscriptionHref="/panel/configuracion/plan"
                                     lockedHint="Disponible con Pro, Negocios o una prueba activa."
                                     onConnectionChange={setMpConnected}
                                     extraControl={(
@@ -397,6 +444,7 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
                                         />
                                     )}
                                 />
+                                <MercadoPagoFeeNotice clientLabel={vocab.client} />
                             </div>
                         )}
                         copy={{
@@ -408,13 +456,15 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
                 </section>
             ) : null}
 
-            <PanelSectionSaveFooter
-                saving={saving}
-                saved={saved}
-                saveError={saveError}
-                disabled={!hasChanges}
-                onSave={handleSave}
-            />
+            {section === 'reminders' && !(profile?.whatsappQuota?.cloudConfigured && profile.whatsappQuota.planLimit > 0) ? null : (
+                <PanelSectionSaveFooter
+                    saving={saving}
+                    saved={saved}
+                    saveError={saveError}
+                    disabled={!hasChanges}
+                    onSave={handleSave}
+                />
+            )}
         </div>
     );
 }
