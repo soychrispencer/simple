@@ -29,6 +29,10 @@ type AuthModalProps = {
     registerDisabledMessage?: string;
     /** Reemplaza el texto «Acepto los Términos…» del registro (cada app enlaza sus propios documentos). */
     registerConsent?: ReactNode;
+    /** Oculta el WhatsApp (+569) del registro: para apps que no lo usan o que no son solo de Chile. */
+    hideRegisterPhone?: boolean;
+    /** Reemplaza el texto bajo «Crear tu cuenta». */
+    registerSubtitle?: ReactNode;
 };
 
 const INPUT_CLASS = 'form-input form-input-has-leading-icon w-full';
@@ -76,6 +80,8 @@ export function AuthModal({
     canSubmitRegister = true,
     registerDisabledMessage = 'Completa los datos requeridos para crear tu cuenta.',
     registerConsent,
+    hideRegisterPhone = false,
+    registerSubtitle,
 }: AuthModalProps = {}) {
     const { authOpen, authInitialMode, authOpenOptions, closeAuth, currentApp, login, register, logout } = useAuth();
     const continuation = resolveSafeInternalPath(authOpenOptions?.returnTo, '') || undefined;
@@ -325,7 +331,7 @@ export function AuthModal({
             setError('Las contraseñas no coinciden.');
             return;
         }
-        if (!/^\+569\d{8}$/.test(normalizedPhone)) {
+        if (!hideRegisterPhone && !/^\+569\d{8}$/.test(normalizedPhone)) {
             setError('Ingresa tu WhatsApp con formato +569 y 8 dígitos.');
             return;
         }
@@ -340,7 +346,7 @@ export function AuthModal({
             const captchaToken = await getCaptchaToken();
             result = await register({
                 name,
-                phone: normalizedPhone,
+                phone: hideRegisterPhone ? '' : normalizedPhone,
                 email,
                 password,
                 termsAccepted,
@@ -561,9 +567,10 @@ export function AuthModal({
                                 Crear tu cuenta
                             </h2>
                             <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--fg-muted)' }}>
-                                {contextLabel
-                                    ? 'Crea tu cuenta para continuar a la contratación. Podrás revisar el plan antes de pagar.'
-                                    : 'Primero creas tu cuenta. Después eliges cómo vas a trabajar y preparamos las herramientas que necesitas.'}
+                                {registerSubtitle
+                                    ?? (contextLabel
+                                        ? 'Crea tu cuenta para continuar a la contratación. Podrás revisar el plan antes de pagar.'
+                                        : 'Primero creas tu cuenta. Después eliges cómo vas a trabajar y preparamos las herramientas que necesitas.')}
                             </p>
                         </div>
                         {contextLabel ? <PanelNotice tone="info" className="mb-5">{contextLabel}</PanelNotice> : null}
@@ -577,6 +584,7 @@ export function AuthModal({
                             <Field label="Nombre completo" htmlFor="auth-register-name" icon={<IconUser size={16} />}>
                                 <input id="auth-register-name" type="text" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className={INPUT_CLASS} placeholder="Tu nombre y apellido" required style={INPUT_STYLE} />
                             </Field>
+                            {hideRegisterPhone ? null : (
                             <div className="grid gap-1.5">
                                 <label htmlFor="auth-register-phone" className={LABEL_CLASS} style={LABEL_STYLE}>
                                     WhatsApp
@@ -604,6 +612,7 @@ export function AuthModal({
                                     />
                                 </div>
                             </div>
+                            )}
                             <Field label="Correo electrónico" htmlFor="auth-register-email" icon={<IconMail size={16} />}>
                                 <input id="auth-register-email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={INPUT_CLASS} placeholder="tucorreo@ejemplo.com" required style={INPUT_STYLE} />
                             </Field>

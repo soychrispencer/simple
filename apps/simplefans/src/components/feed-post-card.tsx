@@ -24,6 +24,7 @@ import {
     IconUsers,
 } from '@tabler/icons-react';
 import { useAuth } from '@simple/auth';
+import { getCachedCreatorProfile } from '@/lib/publish-bus';
 import {
     fansFetch,
     formatApproximateCurrency,
@@ -66,6 +67,8 @@ export function FeedPostCard({
     const [following, setFollowing] = useState(Boolean(post.creator.followingByMe));
     // Si ya lo seguías al cargar, no mostramos el botón; si lo sigues aquí, se ve "Siguiendo".
     const [followedHere, setFollowedHere] = useState(false);
+    // En tus propias publicaciones no tiene sentido «Seguir».
+    const isOwnPost = Boolean(post.creator.isOwner) || getCachedCreatorProfile()?.id === post.creator.id;
     const [aiInfoOpen, setAiInfoOpen] = useState(false);
     const [commentsOpen, setCommentsOpen] = useState(false);
     const [comments, setComments] = useState(post.recentComments);
@@ -302,7 +305,7 @@ export function FeedPostCard({
                 </Link>
 
                 <div className="flex items-center gap-1.5 shrink-0">
-                    {!following || followedHere ? (
+                    {!isOwnPost && (!following || followedHere) ? (
                         <button
                             type="button"
                             onClick={() => {

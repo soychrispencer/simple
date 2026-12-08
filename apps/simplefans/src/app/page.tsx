@@ -1206,14 +1206,7 @@ function SimpleFansFeedContent() {
 
     if (!user) {
         return (
-            <FansGuestLanding
-                currency={currency}
-                onCurrencyChange={setCurrency}
-                creators={recommendedCreators}
-                liveRooms={liveRooms}
-            >
-                {feedBody}
-            </FansGuestLanding>
+            <FansGuestLanding currency={currency} onCurrencyChange={setCurrency} liveRooms={liveRooms} />
         );
     }
 

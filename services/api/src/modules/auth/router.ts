@@ -575,8 +575,11 @@ export function createAuthRouter(deps: AuthRouterDeps) {
                 error: 'Este correo ya tiene una Cuenta Simple. Inicia sesión para activar esta plataforma con la misma cuenta, o usa otro correo si prefieres separar tus cuentas.',
             }, 409);
         }
+        // SimpleFans es para toda LatAm y no usa WhatsApp: ahí el teléfono es opcional.
+        const phoneOptional = resolveCurrentApp(c) === 'simplefans';
+        const rawPhone = typeof parsed.data.phone === 'string' ? parsed.data.phone.trim() : '';
         const normalizedPhone = normalizeSignupPhone(parsed.data.phone);
-        if (!normalizedPhone) {
+        if (!normalizedPhone && !(phoneOptional && rawPhone === '')) {
             return c.json({ ok: false, error: 'Ingresa un WhatsApp válido con formato +569XXXXXXXX.' }, 400);
         }
         if (parsed.data.termsAccepted !== true) {
