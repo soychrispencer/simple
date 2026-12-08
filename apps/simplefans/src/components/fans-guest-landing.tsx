@@ -28,6 +28,7 @@ import {
     type FansLiveRoom,
 } from '@/lib/fans-api';
 import { CreatorKindBadge } from './creator-badge';
+import { FansHeroMockup } from './fans-hero-mockup';
 import { CreatorAvatar, HeaderSelect } from './fans-ui';
 
 type DevDemoAccount = {
@@ -64,6 +65,8 @@ export function FansGuestLanding({
     const heroCreators = creators.filter((cr) => cr.coverUrl || cr.avatarUrl).slice(0, 4);
     const heroIds = new Set(heroCreators.map((cr) => cr.id));
     const moreCreators = creators.filter((cr) => !heroIds.has(cr.id)).slice(0, 4);
+    // Con menos de 4 creadores con foto la galería se ve vacía: mostramos la vista del producto.
+    const showCreatorGallery = heroCreators.length >= 4;
     // Calculadora para creadores: comisión típica de 20% vs plan fijo de US$9.
     // El medio de pago cambia lo que llega: un link de pago cobra su comisión (estimada en ~4%).
     const [monthlySales, setMonthlySales] = useState(1000);
@@ -99,6 +102,11 @@ export function FansGuestLanding({
             setSwitching(false);
         }
     }
+
+    // Los fans vuelven al feed al terminar el registro (sin returnTo, la app los mandaría al Estudio).
+    const openFanSignup = () => {
+        openAuth('register', { returnTo: '/' });
+    };
 
     const openCreatorSignup = () => {
         openAuth('register', {
@@ -194,7 +202,7 @@ export function FansGuestLanding({
                         ) : null}
                         <button
                             type="button"
-                            onClick={() => openAuth('register')}
+                            onClick={openFanSignup}
                             className="inline-flex h-8 shrink-0 items-center rounded-full px-3.5 text-xs font-bold transition hover:opacity-90 cursor-pointer"
                             style={{ background: 'var(--fans-ink)', color: 'var(--fans-ink-contrast)' }}
                         >
@@ -215,7 +223,7 @@ export function FansGuestLanding({
                         }}
                     />
                     <div className="relative mx-auto max-w-6xl px-4 sm:px-6 py-6 sm:py-12 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] gap-6 lg:gap-10 items-center">
-                        {heroCreators.length > 0 ? (
+                        {showCreatorGallery ? (
                             <div className="order-first lg:order-last grid grid-cols-2 gap-2.5 sm:gap-3">
                                 {heroCreators.map((cr, idx) => {
                                     const isLive = liveRooms.some((r) => r.hostHandle === cr.handle || r.coHostHandle === cr.handle);
@@ -261,7 +269,11 @@ export function FansGuestLanding({
                                     );
                                 })}
                             </div>
-                        ) : null}
+                        ) : (
+                            <div className="order-last">
+                                <FansHeroMockup />
+                            </div>
+                        )}
 
                         <div className="space-y-5">
                             <div
@@ -285,7 +297,7 @@ export function FansGuestLanding({
                             <div className="space-y-3 pt-1">
                                 <button
                                     type="button"
-                                    onClick={() => openAuth('register')}
+                                    onClick={openFanSignup}
                                     className="h-12 w-full sm:w-auto rounded-full px-7 text-sm font-bold inline-flex items-center justify-center gap-2 shadow-lg transition hover:opacity-90 active:scale-[0.98] cursor-pointer"
                                     style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
                                 >
@@ -607,7 +619,7 @@ export function FansGuestLanding({
                         <button type="button" onClick={() => openAuth('login')} className="hover:underline cursor-pointer">
                             Iniciar sesión
                         </button>
-                        <button type="button" onClick={() => openAuth('register')} className="hover:underline cursor-pointer">
+                        <button type="button" onClick={openFanSignup} className="hover:underline cursor-pointer">
                             Crear cuenta
                         </button>
                     </div>

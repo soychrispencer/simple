@@ -126,13 +126,13 @@ function CuentaContent() {
     const [confirmAdultOpen, setConfirmAdultOpen] = useState(false);
 
     const [verifLegalName, setVerifLegalName] = useState('');
-    const [verifBirthDate, setVerifBirthDate] = useState('1996-05-10');
+    const [verifBirthDate, setVerifBirthDate] = useState('');
     const [verifCountry, setVerifCountry] = useState('CL');
     const [verifLast4, setVerifLast4] = useState('');
     const [verifTwinEmail, setVerifTwinEmail] = useState('');
     const [verifNotes, setVerifNotes] = useState('');
-    const [verifAdultConfirmed, setVerifAdultConfirmed] = useState(true);
-    const [verifContractAccepted, setVerifContractAccepted] = useState(true);
+    const [verifAdultConfirmed, setVerifAdultConfirmed] = useState(false);
+    const [verifContractAccepted, setVerifContractAccepted] = useState(false);
     const [verifDocVaultId, setVerifDocVaultId] = useState('');
     const [verifDocName, setVerifDocName] = useState('');
     const [verifSelfieVaultId, setVerifSelfieVaultId] = useState('');
@@ -311,6 +311,10 @@ function CuentaContent() {
         if (!activeProfile || !verifLegalName.trim()) return;
         if (!verifAdultConfirmed) {
             setNotice('Debes confirmar que eres mayor de 18 años y titular del documento.');
+            return;
+        }
+        if (activeProfile.creatorKind !== 'human_verified' && !verifContractAccepted) {
+            setNotice('Debes aceptar la declaración de transparencia IA y autorización de imagen.');
             return;
         }
         setVerifSubmitting(true);
@@ -800,7 +804,7 @@ function CuentaContent() {
                                     </div>
 
                                     <div className="rounded-2xl border p-3 text-[11px] leading-relaxed" style={{ borderColor: 'var(--border)', background: 'var(--bg)', color: 'var(--fg-muted)' }}>
-                                        Validamos mayoría de edad (+18) y autoría de forma interna desde SimpleAdmin antes de habilitar ventas o contenido +18.
+                                        Nuestro equipo revisa tu edad e identidad antes de habilitar publicaciones, ventas o contenido +18.
                                     </div>
 
                                     {activeProfile.contentLane !== 'adult_verified' && confirmAdultOpen ? (
@@ -942,47 +946,59 @@ function CuentaContent() {
                                             <div className="text-[11px] font-bold" style={{ color: 'var(--fg-muted)' }}>
                                                 {isPendingReview ? 'Actualizar solicitud en revisión' : 'Enviar solicitud de verificación'}
                                             </div>
+                                            <label className="grid gap-1 text-[11px] font-semibold" style={{ color: 'var(--fg-muted)' }}>
+                                                Nombre completo, como aparece en tu documento
                                             <input
                                                 required
                                                 value={verifLegalName}
                                                 onChange={(e) => setVerifLegalName(e.target.value)}
-                                                placeholder="Nombre legal completo (+18)"
-                                                className="w-full h-9 rounded-xl border px-3 text-xs"
-                                                style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
+                                                placeholder="Nombre y apellidos"
+                                                className="w-full h-9 rounded-xl border px-3 text-xs font-normal"
+                                                style={{ borderColor: 'var(--border)', background: 'var(--bg)', color: 'var(--fg)' }}
                                             />
-                                            <div className="grid grid-cols-3 gap-2">
+                                            </label>
+                                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                                <label className="grid gap-1 text-[11px] font-semibold" style={{ color: 'var(--fg-muted)' }}>
+                                                    Fecha de nacimiento
                                                 <input
                                                     required
                                                     type="date"
                                                     value={verifBirthDate}
                                                     onChange={(e) => setVerifBirthDate(e.target.value)}
-                                                    className="h-9 rounded-xl border px-2 text-xs"
-                                                    style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
+                                                    className="h-9 rounded-xl border px-2 text-xs font-normal"
+                                                    style={{ borderColor: 'var(--border)', background: 'var(--bg)', color: 'var(--fg)' }}
                                                 />
+                                                </label>
+                                                <label className="grid gap-1 text-[11px] font-semibold" style={{ color: 'var(--fg-muted)' }}>
+                                                    País del documento
                                                 <select
                                                     value={verifCountry}
                                                     onChange={(e) => setVerifCountry(e.target.value)}
                                                     className="h-9 rounded-xl border px-2 text-xs"
                                                     style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
                                                 >
-                                                    <option value="CL">CL</option>
-                                                    <option value="MX">MX</option>
-                                                    <option value="CO">CO</option>
-                                                    <option value="AR">AR</option>
-                                                    <option value="PE">PE</option>
-                                                    <option value="UY">UY</option>
-                                                    <option value="BR">BR</option>
-                                                    <option value="ES">ES</option>
-                                                    <option value="US">US</option>
+                                                    <option value="AR">Argentina</option>
+                                                    <option value="BR">Brasil</option>
+                                                    <option value="CL">Chile</option>
+                                                    <option value="CO">Colombia</option>
+                                                    <option value="ES">España</option>
+                                                    <option value="US">Estados Unidos</option>
+                                                    <option value="MX">México</option>
+                                                    <option value="PE">Perú</option>
+                                                    <option value="UY">Uruguay</option>
                                                 </select>
+                                                </label>
+                                                <label className="grid gap-1 text-[11px] font-semibold" style={{ color: 'var(--fg-muted)' }}>
+                                                    Últimos 4 del documento
                                                 <input
                                                     maxLength={4}
                                                     value={verifLast4}
                                                     onChange={(e) => setVerifLast4(e.target.value.replace(/[^a-zA-Z0-9]/g, '').slice(0, 4))}
-                                                    placeholder="Últimos 4 ID"
-                                                    className="h-9 rounded-xl border px-2.5 text-xs"
-                                                    style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
+                                                    placeholder="Ej: 4K21"
+                                                    className="h-9 rounded-xl border px-2.5 text-xs font-normal"
+                                                    style={{ borderColor: 'var(--border)', background: 'var(--bg)', color: 'var(--fg)' }}
                                                 />
+                                                </label>
                                             </div>
 
                                             {activeProfile.creatorKind === 'ai_authorized_twin' ? (

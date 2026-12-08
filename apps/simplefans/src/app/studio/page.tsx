@@ -48,6 +48,19 @@ type StudioTab = 'metrics' | 'posts' | 'growth' | 'payouts' | 'page';
 type GrowthSubTab = 'catalog' | 'campaigns' | 'orders';
 type StudioCreateModalKind = 'tier' | 'tip' | 'collection' | 'promo' | 'vip_pass';
 
+/** Misma regla que la API (sanitizeFansHandle): minúsculas, sin tildes, solo a-z 0-9 y guion bajo. */
+function suggestFansHandle(raw: string, opts: { keepTrailing?: boolean } = {}): string {
+    const base = raw
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[̀-ͯ]/g, '')
+        .replace(/^@+/, '')
+        .replace(/[^a-z0-9_]/g, '_')
+        .replace(/_+/g, '_')
+        .replace(/^_+/, '');
+    return (opts.keepTrailing ? base : base.replace(/_+$/, '')).slice(0, 40);
+}
+
 function resolveStudioTab(raw: string | null): StudioTab {
     if (raw === 'posts' || raw === 'publicaciones') return 'posts';
     if (raw === 'payouts' || raw === 'wallet' || raw === 'finanzas') return 'payouts';
@@ -120,8 +133,8 @@ function StudioContent() {
     const [headline, setHeadline] = useState('');
     const [bio, setBio] = useState('');
     const [creatorKind, setCreatorKind] = useState<FansCreatorKind>('human_verified');
-    const [kycName, setKycName] = useState('');
-    const [kycBirth, setKycBirth] = useState('1996-05-10');
+    const [handleTouched, setHandleTouched] = useState(false);
+    const [creatingProfile, setCreatingProfile] = useState(false);
     const [aiDisclosure, setAiDisclosure] = useState('Perfil IA transparente operado con control humano.');
     const [twinEmail, setTwinEmail] = useState('');
 
@@ -201,6 +214,14 @@ function StudioContent() {
         if (user) void loadOverview();
         else if (!authLoading) setLoading(false);
     }, [user, authLoading, loadOverview]);
+
+    // El primer perfil parte con el nombre de la cuenta y un @usuario sugerido (se pueden cambiar).
+    const accountName = user?.name ?? '';
+    useEffect(() => {
+        if (!showCreateForm || overview?.profiles?.length) return;
+        setDisplayName((current) => current || accountName);
+        setHandle((current) => current || suggestFansHandle(accountName));
+    }, [showCreateForm, accountName, overview?.profiles?.length]);
 
     useEffect(() => {
         if (rawTabParam === 'agency' || rawTabParam === 'profiles') {
@@ -334,6 +355,9 @@ function StudioContent() {
 
     async function handleCreateProfile(e: React.FormEvent) {
         e.preventDefault();
+        if (creatingProfile) return;
+        setCreatingProfile(true);
+        // La verificación de identidad (documento, selfie, fecha de nacimiento) se envía después en Mi cuenta.
         const res = await fansFetch<{ profile?: any }>('/api/fans/studio/profiles', {
             method: 'POST',
             body: JSON.stringify({
@@ -345,20 +369,19 @@ function StudioContent() {
                 creatorKind,
                 contentLane: 'sfw',
                 aiDisclosureText: creatorKind !== 'human_verified' ? aiDisclosure : null,
-                kycFullLegalName: kycName || displayName,
-                kycBirthDate: kycBirth,
                 twinRealPersonEmail: creatorKind === 'ai_authorized_twin' && twinEmail ? twinEmail : null,
-                kycLikenessContractAccepted: creatorKind === 'ai_authorized_twin',
             }),
         });
+        setCreatingProfile(false);
         if (!res.ok) {
-            setNotice(res.error || 'Error creando perfil.');
+            setNotice(res.error || 'No pudimos crear tu perfil. Revisa los datos e inténtalo de nuevo.');
             return;
         }
         setShowCreateForm(false);
         setHandle('');
+        setHandleTouched(false);
         setDisplayName('');
-        setNotice('Perfil creador creado y enviado a revisión de identidad.');
+        setNotice('¡Listo, tu perfil está creado! Último paso: verifica tu identidad en Mi cuenta para publicar, empezar tus 14 días gratis y aparecer en Explorar.');
         void loadOverview(res.profile?.id);
     }
 
@@ -878,7 +901,7 @@ function StudioContent() {
                                     <div className="rounded-2xl p-3.5 space-y-1 bg-(--bg-subtle)">
                                         <div className="text-xs font-extrabold" style={{ color: 'var(--accent)' }}>Cobro directo</div>
                                         <p className="text-[11px] leading-relaxed" style={{ color: 'var(--fg-muted)' }}>
-                                            Conecta Mercado Pago o tu billetera USDC y recibe sin intermediarios.
+                                            Tus fans te pagan por transferencia, link de pago, Mercado Pago o USDC, directo a tu cuenta.
                                         </p>
                                     </div>
                                     <div className="rounded-2xl p-3.5 space-y-1 bg-(--bg-subtle)">
@@ -933,7 +956,7 @@ function StudioContent() {
                                     </div>
                                     <div style={{ color: 'var(--fg-muted)' }}>
                                         {activeProfile.billingState?.effectiveStatus === 'pending_verification'
-                                            ? 'Configura tu perfil, precios y contenido sin pago adelantado. Los 14 días comienzan al aprobar tu verificación en Mi cuenta.'
+                                            ? 'Necesitas la verificación aprobada para publicar. Mientras tanto arma tu página y tus precios, sin pagar nada: los 14 días gratis empiezan al aprobarse.'
                                             : activeProfile.billingState?.effectiveStatus === 'trialing'
                                                 ? 'Ya apareces en Explorar y puedes cobrar directo sin comisiones. Elige tu plan antes del vencimiento.'
                                                 : activeProfile.billingState?.effectiveStatus === 'grace'
@@ -992,15 +1015,52 @@ function StudioContent() {
                                         </button>
                                     ))}
                                 </div>
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                                    <input required value={handle} onChange={(e) => setHandle(e.target.value)} placeholder="usuario (ej: luna_studio)" className="h-10 rounded-xl border px-3 text-xs" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }} />
-                                    <input required value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="Nombre público" className="h-10 rounded-xl border px-3 text-xs" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }} />
+                                <div className="grid grid-cols-1 sm:grid-cols-2 items-start gap-2.5">
+                                    <label className="grid gap-1 text-[11px] font-semibold" style={{ color: 'var(--fg-muted)' }}>
+                                        Nombre público
+                                        <input
+                                            required
+                                            minLength={2}
+                                            value={displayName}
+                                            onChange={(e) => {
+                                                setDisplayName(e.target.value);
+                                                if (!handleTouched) setHandle(suggestFansHandle(e.target.value));
+                                            }}
+                                            placeholder="Como te verán tus fans"
+                                            className="h-10 rounded-xl border px-3 text-xs font-normal"
+                                            style={{ borderColor: 'var(--border)', background: 'var(--bg)', color: 'var(--fg)' }}
+                                        />
+                                    </label>
+                                    <label className="grid min-w-0 gap-1 text-[11px] font-semibold" style={{ color: 'var(--fg-muted)' }}>
+                                        Tu @usuario
+                                        <span className="flex h-10 min-w-0 items-center rounded-xl border px-3 text-xs font-normal" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
+                                            <span style={{ color: 'var(--fg-muted)' }}>@</span>
+                                            <input
+                                                required
+                                                minLength={3}
+                                                value={handle}
+                                                onChange={(e) => {
+                                                    setHandleTouched(true);
+                                                    setHandle(suggestFansHandle(e.target.value, { keepTrailing: true }));
+                                                }}
+                                                placeholder="tu_usuario"
+                                                className="w-full min-w-0 flex-1 bg-transparent outline-none"
+                                                style={{ color: 'var(--fg)' }}
+                                            />
+                                        </span>
+                                        <span className="truncate font-normal">
+                                            Tu página: simplefans.app/creador/{handle || 'tu_usuario'}
+                                        </span>
+                                    </label>
                                 </div>
-                                <div className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
-                                    Moneda base: <strong style={{ color: 'var(--fg)' }}>USD (US$)</strong> · Acepta pagos 1:1 en USDC y conversión automática a moneda local en Mercado Pago.
-                                </div>
-                                <input value={headline} onChange={(e) => setHeadline(e.target.value)} placeholder="Titular breve..." className="w-full h-10 rounded-xl border px-3 text-xs" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }} />
-                                <textarea rows={2} value={bio} onChange={(e) => setBio(e.target.value)} placeholder="Cuéntales a tus fans de qué trata tu perfil..." className="w-full rounded-xl border p-3 text-xs" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }} />
+                                <label className="grid gap-1 text-[11px] font-semibold" style={{ color: 'var(--fg-muted)' }}>
+                                    <span>Titular <span className="font-normal">(opcional)</span></span>
+                                    <input value={headline} onChange={(e) => setHeadline(e.target.value)} placeholder="Ej: Rutinas de fuerza y nutrición real" className="w-full h-10 rounded-xl border px-3 text-xs font-normal" style={{ borderColor: 'var(--border)', background: 'var(--bg)', color: 'var(--fg)' }} />
+                                </label>
+                                <label className="grid gap-1 text-[11px] font-semibold" style={{ color: 'var(--fg-muted)' }}>
+                                    <span>Sobre ti <span className="font-normal">(opcional)</span></span>
+                                    <textarea rows={2} value={bio} onChange={(e) => setBio(e.target.value)} placeholder="Cuéntales a tus fans qué van a encontrar en tu perfil" className="w-full rounded-xl border p-3 text-xs font-normal" style={{ borderColor: 'var(--border)', background: 'var(--bg)', color: 'var(--fg)' }} />
+                                </label>
 
                                 {creatorKind !== 'human_verified' ? (
                                     <div className="rounded-2xl p-3 space-y-2 text-xs" style={{ background: 'var(--fans-ai-subtle)' }}>
@@ -1014,13 +1074,18 @@ function StudioContent() {
                                     </div>
                                 ) : null}
 
-                                <div className="grid grid-cols-2 gap-2.5">
-                                    <input required value={kycName} onChange={(e) => setKycName(e.target.value)} placeholder="Nombre completo (+18)" className="h-9 rounded-xl border px-3 text-xs" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }} />
-                                    <input value={kycBirth} onChange={(e) => setKycBirth(e.target.value)} placeholder="Nacimiento AAAA-MM-DD" className="h-9 rounded-xl border px-3 text-xs" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }} />
-                                </div>
+                                <p className="text-[11px] leading-relaxed" style={{ color: 'var(--fg-muted)' }}>
+                                    Precios en dólares (US$). Después de crear tu perfil verificas tu identidad en Mi cuenta (documento y selfie):
+                                    al aprobarse puedes publicar, empiezan tus 14 días gratis y apareces en Explorar. Mientras tanto puedes armar tu página y tus precios.
+                                </p>
 
-                                <button type="submit" className="h-10 rounded-xl px-5 text-xs font-bold" style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}>
-                                    Crear perfil y verificar identidad
+                                <button
+                                    type="submit"
+                                    disabled={creatingProfile}
+                                    className="h-10 rounded-xl px-5 text-xs font-bold disabled:opacity-60"
+                                    style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                                >
+                                    {creatingProfile ? 'Creando tu perfil…' : 'Crear mi perfil'}
                                 </button>
                             </form>
                         ) : null}

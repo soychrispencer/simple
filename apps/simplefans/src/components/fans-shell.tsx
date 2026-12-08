@@ -15,6 +15,7 @@ import {
     IconMessageCircle,
     IconMoon,
     IconPlus,
+    IconShieldCheck,
     IconSparkles,
     IconSun,
     IconUser,
@@ -36,6 +37,7 @@ import {
     OPEN_PUBLISH_EVENT,
     POST_CREATED_EVENT,
     notifyPostPublished,
+    openPublishModal,
     setCachedCreatorProfile,
 } from '@/lib/publish-bus';
 import { PublishComposerForm } from '@/components/studio-composer-vault';
@@ -110,11 +112,12 @@ export function FansShell({
         return () => { active = false; };
     }, []);
 
-    const loadCreatorOverview = useCallback(async (profileId?: string) => {
+    // Devuelve el perfil activo para que quien la llame sepa si ya existe (p. ej. recién creado en el Estudio).
+    const loadCreatorOverview = useCallback(async (profileId?: string): Promise<any | null> => {
         if (!user) {
             setCreatorOverview(null);
             setCachedCreatorProfile(null);
-            return;
+            return null;
         }
         const qs = profileId ? `?profileId=${encodeURIComponent(profileId)}` : '';
         const res = await fansFetch<any>(`/api/fans/studio/overview${qs}`);
@@ -130,7 +133,9 @@ export function FansShell({
                 avatarUrl: profile.avatarUrl,
                 studioRole: role,
             } : null);
+            return profile ?? null;
         }
+        return null;
     }, [user]);
 
     const loadNotifications = useCallback(async () => {
@@ -160,12 +165,18 @@ export function FansShell({
                 openAuth('login');
                 return;
             }
-            if (!creatorOverview?.activeProfile) {
-                router.push('/studio');
+            const current = creatorOverview?.activeProfile ?? null;
+            if (!current || (detail?.profileId && detail.profileId !== current.id)) {
+                // El perfil pudo crearse después de la última carga: recargar antes de decidir.
+                void loadCreatorOverview(detail?.profileId).then((profile) => {
+                    if (!profile) {
+                        router.push('/studio');
+                        return;
+                    }
+                    setPublishModalNotice(null);
+                    setPublishModalOpen(true);
+                });
                 return;
-            }
-            if (detail?.profileId && detail.profileId !== creatorOverview.activeProfile.id) {
-                void loadCreatorOverview(detail.profileId);
             }
             setPublishModalNotice(null);
             setPublishModalOpen(true);
@@ -260,18 +271,8 @@ export function FansShell({
         return pathname.startsWith(href);
     };
 
-    const handleTriggerPublish = () => {
-        if (!user) {
-            openAuth('login');
-            return;
-        }
-        if (!activeCreator) {
-            router.push('/studio');
-            return;
-        }
-        setPublishModalNotice(null);
-        setPublishModalOpen(true);
-    };
+    // Misma lógica que el evento global (recarga el perfil si aún no lo tenemos).
+    const handleTriggerPublish = () => openPublishModal();
 
     const badgeFor = (key?: 'messages' | 'collabs') => {
         if (key === 'messages') return unreadMessages;
@@ -704,6 +705,41 @@ export function FansShell({
                                 <button type="button" onClick={() => setPublishModalNotice(null)}>Cerrar</button>
                             </div>
                         ) : null}
+                        {activeCreator.billingState?.effectiveStatus === 'pending_verification' ? (
+                            // La API no deja publicar hasta aprobar la identidad: avisarlo antes de que escriban el post.
+                            <div className="px-5 py-6 sm:px-6 space-y-4">
+                                <div className="flex items-start gap-3">
+                                    <span className="h-10 w-10 shrink-0 rounded-2xl inline-flex items-center justify-center" style={{ background: 'var(--accent-subtle)', color: 'var(--accent)' }}>
+                                        <IconShieldCheck size={20} />
+                                    </span>
+                                    <div className="space-y-1">
+                                        <div className="text-sm font-extrabold">Verifica tu identidad para empezar a publicar</div>
+                                        <p className="text-xs leading-relaxed" style={{ color: 'var(--fg-muted)' }}>
+                                            Por seguridad de tus fans, cada creador verifica su identidad (documento y selfie) antes de su primera
+                                            publicación. Al aprobarse empiezan tus 14 días gratis y tu perfil aparece en Explorar.
+                                        </p>
+                                    </div>
+                                </div>
+                                <div className="flex flex-wrap gap-2">
+                                    <Link
+                                        href="/cuenta?tab=verification"
+                                        onClick={() => setPublishModalOpen(false)}
+                                        className="h-10 rounded-full px-5 text-xs font-bold inline-flex items-center"
+                                        style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                                    >
+                                        Verificar mi identidad
+                                    </Link>
+                                    <Link
+                                        href="/studio?tab=page"
+                                        onClick={() => setPublishModalOpen(false)}
+                                        className="h-10 rounded-full border px-5 text-xs font-semibold inline-flex items-center"
+                                        style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
+                                    >
+                                        Mientras tanto, arma tu página
+                                    </Link>
+                                </div>
+                            </div>
+                        ) : (
                         <PublishComposerForm
                             borderless
                             profile={activeCreator}
@@ -720,6 +756,7 @@ export function FansShell({
                                 notifyPostPublished();
                             }}
                         />
+                        )}
                     </div>
                 </div>
             ) : null}

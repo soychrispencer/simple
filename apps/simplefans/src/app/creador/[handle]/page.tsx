@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -485,7 +486,17 @@ function CreatorProfileContent() {
                                             themeLayout === 'minimal' ? 'justify-center' : 'justify-end'
                                         }`}
                                     >
-                                        {tiers.length > 0 && !creator.subscribedByMe ? (
+                                        {creator.isOwner ? (
+                                            // Quien ve su propio perfil no puede seguirse ni suscribirse a sí mismo.
+                                            <Link
+                                                href="/studio?tab=page"
+                                                className="h-10 rounded-full px-4 text-xs font-bold inline-flex items-center gap-1.5 shadow-sm whitespace-nowrap"
+                                                style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                                            >
+                                                Editar mi página
+                                            </Link>
+                                        ) : null}
+                                        {tiers.length > 0 && !creator.subscribedByMe && !creator.isOwner ? (
                                             <button
                                                 type="button"
                                                 onClick={handleSubscribeCta}
@@ -496,6 +507,7 @@ function CreatorProfileContent() {
                                                 {ctaPriceLabel ? <span className="font-semibold opacity-85">· {ctaPriceLabel}</span> : null}
                                             </button>
                                         ) : null}
+                                        {creator.isOwner ? null : (<>
                                         <button
                                             type="button"
                                             onClick={handleFollow}
@@ -518,6 +530,7 @@ function CreatorProfileContent() {
                                         >
                                             <IconMessageCircle size={17} />
                                         </button>
+                                        </>)}
                                         <div className="relative">
                                             <button
                                                 type="button"
@@ -830,7 +843,7 @@ function CreatorProfileContent() {
                                 {posts.length > 0 ? (
                                     <div className="flex items-center justify-between">
                                         <span className="text-xs font-semibold" style={{ color: 'var(--fg-muted)' }}>
-                                            {posts.length} publicacion{posts.length === 1 ? '' : 'es'}
+                                            {posts.length} {posts.length === 1 ? 'publicación' : 'publicaciones'}
                                         </span>
                                         <div className="inline-flex rounded-xl border p-0.5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                                             <button
