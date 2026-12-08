@@ -36,6 +36,8 @@ import {
     quoteFansPrepaid,
     resolveLocalCurrencyForCountry,
 } from '@/lib/fans-api';
+import { PAYMENT_METHOD_FEES_FOR_FAN, isPaymentMethodFeeId } from '@/lib/payment-method-fees';
+import { PaymentFeeBadge } from '@/components/payment-fee-badge';
 
 export type CheckoutTarget =
     | {
@@ -355,6 +357,8 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
             : baseAmount;
 
     const noMethodAvailable = resolvedOptions.every((o) => !o.available);
+    // En los planes la comisión del medio la absorbe SimpleFans: solo se muestra en pagos a creadores.
+    const isPlatformTarget = target?.kind === 'saas_plan' || target?.kind === 'capacity_pack' || target?.kind === 'featured_boost';
     const chosenOption = resolvedOptions.find((o) => o.id === selectedMethod);
 
     async function validatePromoCode(codeRaw: string, creatorProfileId: string) {
@@ -1169,9 +1173,9 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                                                         <div className="mt-0.5 text-[11px]" style={{ color: 'var(--fg-muted)' }}>
                                                             {opt.available ? opt.description : opt.unavailableReason || opt.description}
                                                         </div>
-                                                        {opt.available && opt.feeLabel ? (
-                                                            <div className="mt-1 text-[10px]" style={{ color: 'var(--fg-muted)' }}>
-                                                                Costo del medio: {opt.feeLabel}
+                                                        {opt.available && !isPlatformTarget && isPaymentMethodFeeId(opt.id) ? (
+                                                            <div className="mt-1.5">
+                                                                <PaymentFeeBadge fee={PAYMENT_METHOD_FEES_FOR_FAN[opt.id]} />
                                                             </div>
                                                         ) : null}
                                                     </div>
@@ -1216,9 +1220,9 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                                     <span>-{formatFansMoney(baseAmount - promoDiscounted, currency)}</span>
                                 </div>
                             )}
-                            {(target.kind === 'saas_plan' || target.kind === 'capacity_pack' || target.kind === 'featured_boost') && (
+                            {!isPlatformTarget && (
                                 <div className="mt-1 flex items-center justify-between" style={{ color: 'var(--fg-muted)' }}>
-                                    <span>Comisión de plataforma</span>
+                                    <span>Comisión SimpleFans</span>
                                     <span className="font-semibold text-emerald-600 dark:text-emerald-400">
                                         0% ($0)
                                     </span>
