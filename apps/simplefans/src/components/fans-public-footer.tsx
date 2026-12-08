@@ -1,0 +1,40 @@
+import { BrandLogo } from '@simple/ui/brand';
+import { MarketplaceFooter } from '@simple/ui/layout';
+
+/**
+ * Pie de las páginas públicas: el mismo MarketplaceFooter de SimpleAgenda.
+ * Sin la columna "Ecosistema": las otras verticales no enlazan a SimpleFans ni al revés.
+ */
+export function FansPublicFooter() {
+    return (
+        <MarketplaceFooter
+            logo={<BrandLogo appId="simplefans" size="sm" />}
+            description="Suscripciones, contenido exclusivo y sesiones 1 a 1. Tus fans te pagan directo y nosotros no cobramos comisión."
+            legalNotice="Solo para mayores de 18 años. SimpleFans no retiene tu dinero: cada pago va directo al creador. Fotos ilustrativas de Unsplash."
+            copyrightName="SimpleFans"
+            platformLinks={[]}
+            sections={[
+                {
+                    title: 'Descubre',
+                    links: [
+                        { label: 'Explorar creadores', href: '/explorar' },
+                        { label: 'En vivo', href: '/live' },
+                        { label: 'Cómo funciona', href: '/#como-funciona' },
+                        { label: 'Preguntas', href: '/#faq' },
+                    ],
+                },
+                {
+                    title: 'Normas',
+                    links: [
+                        { label: 'Política de contenido', href: '/contenido' },
+                        { label: 'Denuncias y derechos de autor', href: '/denuncias' },
+                    ],
+                },
+            ]}
+            legalLinks={[
+                { label: 'Términos', href: '/terminos' },
+                { label: 'Privacidad', href: '/privacidad' },
+            ]}
+        />
+    );
+}
