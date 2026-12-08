@@ -90,7 +90,8 @@ const EXPECTED = {
       { key: 'PROPIEDADES_APP_URL', expected: 'https://simplepropiedades.app' },
       { key: 'AGENDA_APP_URL', expected: 'https://simpleagenda.app' },
       { key: 'SERENATAS_APP_URL', expected: 'https://simpleserenatas.app' },
-      { key: 'TICKETS_APP_URL', expected: 'https://simpletickets.app' },
+      // simpletickets.app es de un tercero y la API no usa esta variable: no debe existir.
+      { key: 'TICKETS_APP_URL', expected: null, forbidden: true },
       { key: 'FANS_APP_URL', expected: 'https://simplefans.app' },
       // SimpleFans guarda el contenido de creadores en el bucket privado de R2.
       { key: 'CLOUDFLARE_R2_PRIVATE_BUCKET_NAME', expected: '__SET__' },
@@ -121,7 +122,6 @@ const EXPECTED = {
       'PROPIEDADES_APP_URL',
       'AGENDA_APP_URL',
       'SERENATAS_APP_URL',
-      'TICKETS_APP_URL',
       'FANS_APP_URL',
       'INSTAGRAM_REDIRECT_URI',
       'API_BASE_URL',
@@ -326,7 +326,8 @@ async function main() {
 
   for (const app of targets.sort((a, b) => a.name.localeCompare(b.name))) {
     const spec = EXPECTED[app.name];
-    const envRows = await listEnvs(app.uuid);
+    // Las copias de preview (is_preview) son de los despliegues de PR: no cuentan como duplicadas.
+    const envRows = (await listEnvs(app.uuid)).filter((row) => !row.is_preview);
     /** @type {Map<string, typeof envRows>} */
     const byKey = new Map();
     for (const row of envRows) {
