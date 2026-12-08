@@ -192,23 +192,23 @@ export function StudioMetricsDashboard({
             {analytics && canViewFinanzas ? (
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 fans-fade-in">
                     <div
-                        className="col-span-2 sm:col-span-1 rounded-3xl p-5 space-y-1 shadow-sm"
+                        className="col-span-2 sm:col-span-1 rounded-(--radius-card) p-5 space-y-1 shadow-sm"
                         style={{ background: 'var(--accent-surface)', color: 'var(--accent-surface-fg)' }}
                     >
                         <div className="text-xs font-semibold opacity-85">Ingresos de {monthLabel}</div>
-                        <div className="text-3xl font-extrabold tracking-tight">{fmt(analytics.monthNet ?? 0)}</div>
+                        <div className="text-3xl font-bold tracking-tight">{fmt(analytics.monthNet ?? 0)}</div>
                         <div className="text-[11px] opacity-80">100% para ti · sin comisión por venta</div>
                     </div>
-                    <div className="rounded-3xl border p-4 sm:p-5 space-y-1" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                    <div className="rounded-(--radius-card) border p-4 sm:p-5 space-y-1" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                         <div className="text-xs font-semibold" style={{ color: 'var(--fg-muted)' }}>Suscriptores nuevos</div>
-                        <div className="text-3xl font-extrabold tracking-tight">{analytics.newSubscribersThisMonth ?? 0}</div>
+                        <div className="text-3xl font-bold tracking-tight">{analytics.newSubscribersThisMonth ?? 0}</div>
                         <div className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>este mes · {activeSubscribers} activos</div>
                     </div>
                     <button
                         type="button"
                         onClick={onGoToFinanzas}
                         disabled={!onGoToFinanzas}
-                        className="rounded-3xl border p-4 sm:p-5 space-y-1 text-left transition hover:opacity-90"
+                        className="rounded-(--radius-card) border p-4 sm:p-5 space-y-1 text-left transition hover:opacity-90"
                         style={pendingPayments > 0
                             ? { borderColor: 'rgba(245,158,11,0.5)', background: 'rgba(245,158,11,0.10)' }
                             : { borderColor: 'var(--border)', background: 'var(--surface)' }}
@@ -216,7 +216,7 @@ export function StudioMetricsDashboard({
                         <div className={`text-xs font-semibold ${pendingPayments > 0 ? 'text-amber-600 dark:text-amber-300' : ''}`} style={pendingPayments > 0 ? undefined : { color: 'var(--fg-muted)' }}>
                             Pagos por confirmar
                         </div>
-                        <div className={`text-3xl font-extrabold tracking-tight ${pendingPayments > 0 ? 'text-amber-600 dark:text-amber-300' : ''}`}>{pendingPayments}</div>
+                        <div className={`text-3xl font-bold tracking-tight ${pendingPayments > 0 ? 'text-amber-600 dark:text-amber-300' : ''}`}>{pendingPayments}</div>
                         <div className="text-[11px] inline-flex items-center gap-1" style={{ color: 'var(--fg-muted)' }}>
                             {pendingPayments > 0 ? <>Revisar comprobantes <IconArrowRight size={12} /></> : 'Todo al día'}
                         </div>
@@ -224,7 +224,7 @@ export function StudioMetricsDashboard({
                 </div>
             ) : null}
             {!checklist.allDone ? (
-                <div className="rounded-3xl border p-4 space-y-2.5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                <div className="rounded-(--radius-card) border p-4 space-y-2.5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                         <div>
                             <span className="font-bold">Activa tu Estudio ({checklist.doneCount}/4 pasos)</span>
@@ -278,7 +278,7 @@ export function StudioMetricsDashboard({
             ) : null}
             {pendingOrdersCount > 0 && canViewStore ? (
                 <div
-                    className="rounded-3xl border px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs"
+                    className="rounded-(--radius-card) border px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs"
                     style={{ borderColor: 'rgba(245,158,11,0.45)', background: 'rgba(245,158,11,0.09)' }}
                 >
                     <div>
@@ -292,7 +292,7 @@ export function StudioMetricsDashboard({
                     <button
                         type="button"
                         onClick={() => onGoToStore('orders')}
-                        className="h-8 rounded-xl px-3 text-xs font-bold inline-flex items-center gap-1"
+                        className="h-8 rounded-(--radius-button) px-3 text-xs font-semibold inline-flex items-center gap-1"
                         style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
                     >
                         Ir a Pedidos <IconArrowRight size={13} />
@@ -302,29 +302,29 @@ export function StudioMetricsDashboard({
 
             {/* Primary Performance KPIs */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                <div className="rounded-3xl border p-4 space-y-1" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                <div className="rounded-(--radius-card) border p-4 space-y-1" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                     <div className="text-[11px] font-medium flex items-center gap-1" style={{ color: 'var(--fg-muted)' }}>
                         <IconUsers size={13} /> Suscriptores activos
                     </div>
-                    <div className="text-xl font-extrabold">{activeSubscribers}</div>
+                    <div className="text-xl font-bold">{activeSubscribers}</div>
                     <div className="text-[10px]" style={{ color: 'var(--fg-muted)' }}>
                         {tiers.length} plan{tiers.length === 1 ? '' : 'es'} activos
                     </div>
                 </div>
 
-                <div className="rounded-3xl border p-4 space-y-1" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                <div className="rounded-(--radius-card) border p-4 space-y-1" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                     <div className="text-[11px] font-medium flex items-center gap-1" style={{ color: 'var(--fg-muted)' }}>
                         <IconEye size={13} /> Vistas e interacción
                     </div>
-                    <div className="text-xl font-extrabold">{postMetrics.totalViews.toLocaleString('es-CL')}</div>
+                    <div className="text-xl font-bold">{postMetrics.totalViews.toLocaleString('es-CL')}</div>
                     <div className="text-[10px]" style={{ color: 'var(--fg-muted)' }}>
                         {postMetrics.totalLikes} likes · {postMetrics.totalComments} comentarios
                     </div>
                 </div>
 
-                <div className="rounded-3xl border p-4 space-y-1" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                <div className="rounded-(--radius-card) border p-4 space-y-1" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                     <div className="text-[11px] font-medium" style={{ color: 'var(--fg-muted)' }}>Conversión PPV</div>
-                    <div className="text-xl font-extrabold">
+                    <div className="text-xl font-bold">
                         {postMetrics.avgPpvConvPct !== null ? `${postMetrics.avgPpvConvPct}%` : `${postMetrics.totalUnlocks}`}
                     </div>
                     <div className="text-[10px]" style={{ color: 'var(--fg-muted)' }}>
@@ -332,9 +332,9 @@ export function StudioMetricsDashboard({
                     </div>
                 </div>
 
-                <div className="rounded-3xl border p-4 space-y-1" style={{ borderColor: 'rgba(16,185,129,0.35)', background: 'rgba(16,185,129,0.08)' }}>
+                <div className="rounded-(--radius-card) border p-4 space-y-1" style={{ borderColor: 'rgba(16,185,129,0.35)', background: 'rgba(16,185,129,0.08)' }}>
                     <div className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400">Rendimiento acumulado</div>
-                    <div className="text-xl font-extrabold text-emerald-600 dark:text-emerald-400">
+                    <div className="text-xl font-bold text-emerald-600 dark:text-emerald-400">
                         {fmt(totalGross)}
                     </div>
                     <div className="text-[10px]" style={{ color: 'var(--fg-muted)' }}>
@@ -345,7 +345,7 @@ export function StudioMetricsDashboard({
 
             {/* Direct Revenue Evolution Chart (7d / 30d) */}
             {analytics ? (
-                <div className="rounded-3xl border p-5 space-y-4" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                <div className="rounded-(--radius-card) border p-5 space-y-4" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
                             <h3 className="text-sm font-bold flex items-center gap-1.5">
@@ -434,7 +434,7 @@ export function StudioMetricsDashboard({
             {/* Top Content & Campaigns Performance */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {/* Top Publications */}
-                <div className="rounded-3xl border p-4 space-y-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                <div className="rounded-(--radius-card) border p-4 space-y-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                     <div className="flex items-center justify-between gap-2">
                         <h3 className="text-sm font-bold">Publicaciones destacadas ({posts.length})</h3>
                         {canEditContent ? (
@@ -465,7 +465,7 @@ export function StudioMetricsDashboard({
                                                 {p.visibility === 'ppv' ? ` · ${Number(p.unlocksCount ?? 0)} compras` : ''}
                                             </div>
                                         </div>
-                                        <div className="shrink-0 font-extrabold" style={{ color: rev > 0 ? '#10B981' : 'var(--fg-muted)' }}>
+                                        <div className="shrink-0 font-bold" style={{ color: rev > 0 ? '#10B981' : 'var(--fg-muted)' }}>
                                             {rev > 0 ? fmt(rev) : 'Gratis'}
                                         </div>
                                     </div>
@@ -476,7 +476,7 @@ export function StudioMetricsDashboard({
                 </div>
 
                 {/* Store & Campaigns Performance */}
-                <div className="rounded-3xl border p-4 space-y-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                <div className="rounded-(--radius-card) border p-4 space-y-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                     <div className="flex items-center justify-between gap-2">
                         <h3 className="text-sm font-bold">Rendimiento de Tienda y Campañas</h3>
                         {canViewStore ? (
@@ -496,7 +496,7 @@ export function StudioMetricsDashboard({
                             <div className="text-[10px] flex items-center gap-1" style={{ color: 'var(--fg-muted)' }}>
                                 <IconLink size={11} /> Clics campañas
                             </div>
-                            <div className="text-sm font-extrabold mt-0.5">{storeMetrics.promoClicks}</div>
+                            <div className="text-sm font-bold mt-0.5">{storeMetrics.promoClicks}</div>
                             <div className="text-[10px]" style={{ color: 'var(--fg-muted)' }}>
                                 {storeMetrics.promoUses} usos{storeMetrics.promoConvPct !== null ? ` (${storeMetrics.promoConvPct}%)` : ''}
                             </div>
@@ -505,7 +505,7 @@ export function StudioMetricsDashboard({
                             <div className="text-[10px] flex items-center gap-1" style={{ color: 'var(--fg-muted)' }}>
                                 <IconGift size={11} /> Pases canjeados
                             </div>
-                            <div className="text-sm font-extrabold mt-0.5">{storeMetrics.vipRedemptions}</div>
+                            <div className="text-sm font-bold mt-0.5">{storeMetrics.vipRedemptions}</div>
                             <div className="text-[10px]" style={{ color: 'var(--fg-muted)' }}>
                                 {vipPasses.length} pase{vipPasses.length === 1 ? '' : 's'} creados
                             </div>
@@ -514,7 +514,7 @@ export function StudioMetricsDashboard({
                             <div className="text-[10px] flex items-center gap-1" style={{ color: 'var(--fg-muted)' }}>
                                 <IconPackage size={11} /> Packs vendidos
                             </div>
-                            <div className="text-sm font-extrabold mt-0.5">{storeMetrics.packSales}</div>
+                            <div className="text-sm font-bold mt-0.5">{storeMetrics.packSales}</div>
                             <div className="text-[10px] font-semibold" style={{ color: 'var(--accent)' }}>
                                 {fmt(storeMetrics.packRevenue)}
                             </div>
