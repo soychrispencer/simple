@@ -77,7 +77,7 @@ REGLAS:
 ${input.existingText ? `TEXTO ACTUAL (referencia de tono):\n${input.existingText}\n\n` : ''}Genera las políticas ahora:`;
 
     try {
-        const text = await generateGeminiText(prompt, apiKey);
+        const text = await generateGeminiText(prompt, apiKey, { timeoutMs: 20_000 });
         if (!text) return { ok: true, text: FALLBACK_POLICIES };
         return { ok: true, text };
     } catch (error) {

@@ -11,6 +11,7 @@ import {
     IconExternalLink,
     IconLink,
     IconLoader2,
+    IconSparkles,
 } from '@tabler/icons-react';
 import type { BusinessPaymentMethodsValue } from '@simple/utils';
 import {
@@ -18,6 +19,7 @@ import {
     BANK_ACCOUNT_TYPES,
     getBusinessPaymentMethodsSaveError,
     hasCompleteBankTransferData,
+    suggestAdvancePaymentInstructions,
 } from '@simple/utils';
 import { PanelButton } from './panel-button.js';
 import { PanelCard } from './panel-card.js';
@@ -56,6 +58,8 @@ export type BusinessPaymentMethodsEditorProps = {
     copy?: BusinessPaymentMethodsEditorCopy;
     showSubscriptionNotice?: boolean;
     hideSaveButton?: boolean;
+    /** true si al reservar se paga un abono (para el texto sugerido de instrucciones). */
+    advancePaymentIsDeposit?: boolean;
 };
 
 const DEFAULT_COPY: Required<BusinessPaymentMethodsEditorCopy> = {
@@ -100,6 +104,7 @@ export function BusinessPaymentMethodsEditor({
     copy,
     showSubscriptionNotice = false,
     hideSaveButton = false,
+    advancePaymentIsDeposit = false,
 }: BusinessPaymentMethodsEditorProps) {
     const labels = {
         ...DEFAULT_COPY,
@@ -178,6 +183,22 @@ export function BusinessPaymentMethodsEditor({
                             </div>
                         ) : null}
                         {advancePaymentSlot}
+                        <div className="mb-1.5 flex items-center justify-end">
+                            <PanelButton
+                                variant="secondary"
+                                size="sm"
+                                onClick={() => {
+                                    const current = value.advancePaymentInstructions.trim();
+                                    if (current && !window.confirm('¿Reemplazar tus instrucciones actuales por el texto sugerido?')) return;
+                                    onChange(patchValue(value, {
+                                        advancePaymentInstructions: suggestAdvancePaymentInstructions(value, { isDeposit: advancePaymentIsDeposit }),
+                                    }));
+                                }}
+                            >
+                                <IconSparkles size={14} />
+                                Sugerir texto
+                            </PanelButton>
+                        </div>
                         <PanelField label="Instrucciones de pago" hint={labels.advancePaymentInstructionsHint}>
                             <textarea
                                 value={value.advancePaymentInstructions}

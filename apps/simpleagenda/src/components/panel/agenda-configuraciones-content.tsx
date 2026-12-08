@@ -91,6 +91,7 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
     const [saveError, setSaveError] = useState('');
     const [saved, setSaved] = useState(false);
     const [generatingPolicies, setGeneratingPolicies] = useState(false);
+    const [policiesError, setPoliciesError] = useState<string | null>(null);
 
     useEffect(() => {
         let active = true;
@@ -158,7 +159,7 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
     const handleGeneratePolicies = async () => {
         if (!profile || !bookingForm) return;
         setGeneratingPolicies(true);
-        setSaveError('');
+        setPoliciesError(null);
         const result = await generateBusinessBookingPolicies({
             vertical: 'agenda',
             profession: profile.profession ?? '',
@@ -171,8 +172,8 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
         setGeneratingPolicies(false);
         if (result.ok && result.text) {
             setBooking('bookingTermsText', result.text);
-        } else if (result.error) {
-            setSaveError(result.error);
+        } else {
+            setPoliciesError(result.error || 'No pudimos generar las políticas. Intenta de nuevo en un momento.');
         }
     };
 
@@ -294,6 +295,7 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
                             onChange={(next) => setBooking('bookingTermsText', next)}
                             clientLabel={vocab.client}
                             generating={generatingPolicies}
+                            generateError={policiesError}
                             onGenerate={handleGeneratePolicies}
                         />
                     </section>
@@ -398,6 +400,7 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
                     />
                     <BusinessPaymentMethodsEditor
                         value={paymentForm}
+                        advancePaymentIsDeposit={depositForm?.advancePaymentMode === 'deposit'}
                         onChange={(next) => {
                             setSaved(false);
                             setPaymentForm(next);

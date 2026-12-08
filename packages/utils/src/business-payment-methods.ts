@@ -192,3 +192,27 @@ export function serializeBusinessPaymentMethodsWrite(value: BusinessPaymentMetho
         bankTransferData: value.acceptsTransfer ? normalizeBankTransferPayload(value.bankTransferData) : null,
     };
 }
+
+/** Texto sugerido para «Instrucciones de pago», armado con los medios de pago activos. */
+export function suggestAdvancePaymentInstructions(
+    value: Pick<BusinessPaymentMethodsValue, 'acceptsTransfer' | 'acceptsMp' | 'acceptsPaymentLink'>,
+    options: { isDeposit?: boolean } = {},
+): string {
+    const what = options.isDeposit ? 'el abono indicado' : 'el valor de la sesión';
+    const lines = [`Para confirmar tu hora, paga ${what} al reservar.`];
+    if (value.acceptsMp) {
+        lines.push('Puedes pagar con tarjeta de crédito o débito a través de Mercado Pago; la hora se confirma apenas se aprueba el pago.');
+    }
+    if (value.acceptsTransfer) {
+        lines.push(value.acceptsMp
+            ? 'Si prefieres transferir, usa los datos bancarios que verás al reservar y envíame el comprobante para confirmar tu hora.'
+            : 'Transfiere a los datos bancarios que verás al reservar y envíame el comprobante para confirmar tu hora.');
+    }
+    if (value.acceptsPaymentLink) {
+        lines.push(value.acceptsMp || value.acceptsTransfer
+            ? 'También puedes pagar con el link de pago que aparece al reservar.'
+            : 'Paga con el link de pago que aparece al reservar y envíame el comprobante.');
+    }
+    lines.push('Si tienes alguna duda con el pago, escríbeme antes de tu cita.');
+    return lines.join('\n');
+}
