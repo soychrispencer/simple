@@ -40,7 +40,7 @@ type ReceiptData = {
 
 const PAYMENT_LABELS: Record<string, string> = {
     paid: 'Pagada',
-    partial: 'Seña pagada, falta el saldo',
+    partial: 'Abono pagado, falta el saldo',
     pending: 'Pendiente de pago',
     not_required: 'Sin pago registrado',
     refunded: 'Reembolsada',
@@ -236,7 +236,7 @@ export default function ComprobantePage() {
                                         <td className="py-1.5">{payment.paidAt ? inZone(payment.paidAt, tz, { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}</td>
                                         <td className="py-1.5">
                                             {METHOD_LABELS[payment.method ?? ''] ?? payment.method ?? '—'}
-                                            {payment.isDeposit ? ' (seña)' : ''}
+                                            {payment.isDeposit ? ' (abono)' : ''}
                                         </td>
                                         <td className="py-1.5 text-right">{money(payment.amount, receipt.currency)}</td>
                                     </tr>

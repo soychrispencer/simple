@@ -35,7 +35,8 @@ import {
     type AgendaClient,
     type AgendaAppointment,
 } from '@/lib/agenda-api';
-import { fmtCLP, fmtDateMedium as fmtDate } from '@/lib/format';
+import { MERCADO_PAGO_FEE_LABELS, mercadoPagoFeeEstimate } from '@simple/utils';
+import { fmtCLP, fmtCLPExact, fmtDateMedium as fmtDate } from '@/lib/format';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 import { PanelSectionTabs, usePanelUndo } from '@simple/ui/panel';
 import { ProfessionalRutNotice } from '@/components/panel/payments/professional-rut-notice';
@@ -194,6 +195,14 @@ export default function PagadosPage() {
         () => (paidInPeriod.length === 0 ? 0 : Math.round(totalInPeriod / paidInPeriod.length)),
         [paidInPeriod, totalInPeriod],
     );
+
+    // Cobros con Mercado Pago en el período: bruto, comisión estimada y neto.
+    const mercadoPagoInPeriod = useMemo(() => {
+        const gross = paidInPeriod
+            .filter((p) => p.method === 'mp')
+            .reduce((s, p) => s + Number(p.amount), 0);
+        return gross > 0 ? mercadoPagoFeeEstimate(gross) : null;
+    }, [paidInPeriod]);
 
     // Mini gráfico: últimos 6 meses (incluye el actual)
     const monthlySeries = useMemo(() => {
@@ -484,6 +493,31 @@ export default function PagadosPage() {
                     </>
                 )}
             </div>
+
+            {!loading && isPro && mercadoPagoInPeriod ? (
+                <div className="mb-6 rounded-2xl border p-4 agenda-pagos-surface">
+                    <p className="text-xs font-semibold uppercase tracking-wider agenda-pagos-muted">
+                        Mercado Pago · {PERIOD_LABELS[period].toLowerCase()}
+                    </p>
+                    <dl className="mt-2 grid grid-cols-3 gap-3">
+                        <div>
+                            <dt className="text-xs agenda-pagos-muted">Bruto</dt>
+                            <dd className="text-base font-semibold agenda-pagos-stat-fg">{fmtCLPExact(mercadoPagoInPeriod.gross)}</dd>
+                        </div>
+                        <div>
+                            <dt className="text-xs agenda-pagos-muted">Comisión aprox.</dt>
+                            <dd className="text-base font-semibold agenda-pagos-stat-warning">−{fmtCLPExact(mercadoPagoInPeriod.fee)}</dd>
+                        </div>
+                        <div>
+                            <dt className="text-xs agenda-pagos-muted">Neto</dt>
+                            <dd className="text-base font-semibold agenda-pagos-stat-accent">{fmtCLPExact(mercadoPagoInPeriod.net)}</dd>
+                        </div>
+                    </dl>
+                    <p className="mt-2 text-xs agenda-pagos-muted">
+                        Estimado con {MERCADO_PAGO_FEE_LABELS.instant}. Si elegiste recibirlo a los 10 días, la comisión es menor (2,89% + IVA). El detalle exacto está en tu cuenta de Mercado Pago.
+                    </p>
+                </div>
+            ) : null}
 
             {/* Mini chart + method breakdown */}
             {!loading && isPro && payments.some((p) => p.status === 'paid') && (

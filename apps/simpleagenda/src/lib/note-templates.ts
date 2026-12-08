@@ -140,7 +140,7 @@ export function applyNoteTemplate(current: string, templateBody: string): string
 }
 
 /** Texto sugerido para un consentimiento informado; el profesional lo adapta. */
-export function suggestedConsentText(input: { professionalName: string; serviceName: string; isHealth: boolean }): string {
+export function suggestedConsentText(input: { professionalName: string; serviceName: string; isHealth: boolean; isOnline?: boolean }): string {
     const who = input.professionalName.trim() || 'el profesional';
     const service = input.serviceName.trim() ? `la atención «${input.serviceName.trim()}»` : 'la atención';
     const lines = [
@@ -152,8 +152,22 @@ export function suggestedConsentText(input: { professionalName: string; serviceN
         input.isHealth
             ? '• La información de mi ficha es confidencial y se maneja según la Ley 20.584 de derechos y deberes de los pacientes.'
             : '• La información que entregue es confidencial y solo se usará para esta atención.',
+        ...(input.isHealth
+            ? [
+                '• Esta confidencialidad tiene excepciones legales: si existe un riesgo grave para mi vida o la de otras personas (por ejemplo, riesgo o intento suicida), el profesional puede informar a quien corresponda para protegerme; y si un tribunal lo ordena, deberá entregar mi ficha clínica.',
+            ]
+            : []),
         '• Debo informar cualquier condición, tratamiento o medicamento que pueda ser relevante.',
         '',
+        ...(input.isOnline
+            ? [
+                'Si la atención es online (teleconsulta):',
+                '• Entiendo que no hay contacto físico y que eso tiene límites; por eso el profesional puede pedirme una atención presencial u otros exámenes si lo considera necesario.',
+                '• Me comprometo a compartir toda la información que se me pida y a conectarme desde un lugar privado.',
+                '• Mis datos se guardan de forma segura y confidencial, según la legislación vigente.',
+                '',
+            ]
+            : []),
         'Con esta información, acepto recibir la atención de forma libre y voluntaria.',
     ];
     return lines.join('\n');

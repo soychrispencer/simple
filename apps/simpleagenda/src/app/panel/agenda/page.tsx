@@ -63,12 +63,12 @@ import {
     type AgendaProfile,
     type AgendaClientPack,
 } from '@/lib/agenda-api';
-import { fmtCLP, fmtDateShort as formatDate, fmtTime as formatTime, fmtDateTz } from '@/lib/format';
+import { fmtCLP, fmtCLPExact, fmtDateShort as formatDate, fmtTime as formatTime, fmtDateTz } from '@/lib/format';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 import { AgendaScrollModal } from '@/components/panel/agenda-scroll-modal';
 import { ModernDateInput, ModernTimeSelect, buildTimeSlotOptions } from '@simple/ui';
 import { usePanelUndo } from '@simple/ui/panel';
-import { resolveBookingModality, parseDateTimeInTimezone } from '@simple/utils';
+import { agendaNoShowSettlement, resolveBookingModality, parseDateTimeInTimezone } from '@simple/utils';
 import { WhatsAppClickButton } from '@/components/whatsapp-click-button';
 import { AgendaSetupTip } from '@/components/panel/agenda-setup-tip';
 import { AgendaBlockSlotModal } from '@/components/panel/agenda/agenda-block-slot-modal';
@@ -904,7 +904,7 @@ export default function AgendaPage() {
                 setStatusError(res.error ?? 'No pudimos registrar el pago.');
                 return;
             }
-            // Con seña: la API decide si quedó con seña pagada o pagada completa.
+            // Con abono: la API decide si quedó con abono pagado o pagada completa.
             const nextPaymentStatus = res.appointment?.paymentStatus ?? 'paid';
             setAppointments((prev) => prev.map((a) => (a.id === appt.id ? { ...a, paymentStatus: nextPaymentStatus } : a)));
             setSelectedAppt((prev) => (prev && prev.id === appt.id ? { ...prev, paymentStatus: nextPaymentStatus } : prev));
@@ -1645,10 +1645,10 @@ export default function AgendaPage() {
                                         <>
                                             <div className="my-1 border-t" style={{ borderColor: 'var(--border)' }} />
                                             <button type="button" role="menuitem" className={menuItemClass} disabled={!!markingPaidMethod} onClick={() => { closeMenu(); void handleMarkPaid(appt, 'cash'); }}>
-                                                <IconCash size={16} /> {appt.paymentStatus === 'pending' && appt.depositAmount ? 'Seña recibida en efectivo' : appt.paymentStatus === 'partial' ? 'Saldo pagado en efectivo' : 'Marcar pagada en efectivo'}
+                                                <IconCash size={16} /> {appt.paymentStatus === 'pending' && appt.depositAmount ? 'Abono recibido en efectivo' : appt.paymentStatus === 'partial' ? 'Saldo pagado en efectivo' : 'Marcar pagada en efectivo'}
                                             </button>
                                             <button type="button" role="menuitem" className={menuItemClass} disabled={!!markingPaidMethod} onClick={() => { closeMenu(); void handleMarkPaid(appt, 'transfer'); }}>
-                                                <IconBuildingBank size={16} /> {appt.paymentStatus === 'pending' && appt.depositAmount ? 'Seña recibida por transferencia' : appt.paymentStatus === 'partial' ? 'Saldo pagado por transferencia' : 'Marcar pagada por transferencia'}
+                                                <IconBuildingBank size={16} /> {appt.paymentStatus === 'pending' && appt.depositAmount ? 'Abono recibido por transferencia' : appt.paymentStatus === 'partial' ? 'Saldo pagado por transferencia' : 'Marcar pagada por transferencia'}
                                             </button>
                                         </>
                                     )}
@@ -1760,10 +1760,10 @@ export default function AgendaPage() {
                                             {appt.paymentStatus === 'paid' ? (
                                                 <span style={{ color: 'var(--accent-ink)' }}> · pagada</span>
                                             ) : appt.paymentStatus === 'partial' ? (
-                                                <span style={{ color: 'var(--accent-ink)' }}> · seña pagada, falta el saldo</span>
+                                                <span style={{ color: 'var(--accent-ink)' }}> · abono pagado, falta el saldo</span>
                                             ) : appt.paymentStatus === 'pending' ? (
                                                 <span style={{ color: 'var(--color-warning, #b45309)' }}>
-                                                    {appt.depositAmount ? ` · seña de ${fmtCLP(appt.depositAmount)} pendiente` : ' · pendiente'}
+                                                    {appt.depositAmount ? ` · abono de ${fmtCLP(appt.depositAmount)} pendiente` : ' · pendiente'}
                                                 </span>
                                             ) : appt.paymentStatus === 'waived' ? (
                                                 <span style={{ color: 'var(--fg-muted)' }}> · no se cobra</span>
@@ -1773,6 +1773,31 @@ export default function AgendaPage() {
                                 )}
                             </dl>
                         )}
+
+                        {appt.status === 'no_show' && (() => {
+                            const paid = appt.paymentStatus === 'paid'
+                                ? Number(appt.price ?? 0)
+                                : appt.paymentStatus === 'partial' ? Number(appt.depositAmount ?? 0) : 0;
+                            if (!(paid > 0)) return null;
+                            const settlement = agendaNoShowSettlement(profile?.depositNoShowPolicy ?? 'forfeit', paid);
+                            return (
+                                <div className="rounded-xl border p-3 text-sm leading-relaxed" style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)' }}>
+                                    <p className="font-semibold agenda-panel-fg">Según tu regla de inasistencia</p>
+                                    <p className="mt-0.5" style={{ color: 'var(--fg-secondary)' }}>
+                                        {settlement.credit > 0
+                                            ? `Pagó ${fmtCLPExact(paid)}: queda como saldo a favor para otra cita.`
+                                            : settlement.refund > 0
+                                                ? `Pagó ${fmtCLPExact(paid)}: devuélvele ${fmtCLPExact(settlement.refund)}${settlement.kept > 0 ? ` y conservas ${fmtCLPExact(settlement.kept)}` : ''}.`
+                                                : `Pagó ${fmtCLPExact(paid)}: lo conservas completo.`}
+                                    </p>
+                                    {settlement.refund > 0 ? (
+                                        <p className="mt-1 text-xs" style={{ color: 'var(--fg-muted)' }}>
+                                            La devolución la haces tú desde Mercado Pago o por transferencia. Puedes cambiar la regla en Reglas de reserva.
+                                        </p>
+                                    ) : null}
+                                </div>
+                            );
+                        })()}
 
                         {appt.internalNotes && (
                             <div className="rounded-xl p-3 text-sm" style={{ background: 'var(--bg-subtle)', color: 'var(--fg-muted)' }}>

@@ -53,6 +53,7 @@ import {
     normalizeOperatorSiteSectionOrder,
     type AgendaSiteExtras,
     type OperatorSiteLayout,
+    agendaNoShowPolicySentence,
 } from '@simple/utils';
 import { OperatorSiteThemeShell, useOperatorSiteTheme, type OperatorSiteAccentFallback } from './operator-site-theme-shell.js';
 import { OperatorSiteReveal } from './operator-site-reveal.js';
@@ -1053,24 +1054,18 @@ function LocationCard({ profile, locationLabel }: { profile: Profile; locationLa
     );
 }
 
-/** Qué se paga al reservar: el total o una seña (y qué pasa con ella si no llegan). */
+/** Qué se paga al reservar: el total o un abono (y qué pasa con él si no llegan). */
 function advancePaymentNote(pm: Profile['paymentMethods'], withPolicy = false): string | null {
     if (!pm.requiresAdvancePayment) return null;
     const deposit = pm.deposit;
-    if (!deposit || !(deposit.value > 0)) return 'Se solicita pago anticipado al reservar.';
+    const rule = pm.noShowPolicy
+        ?? (deposit ? { policy: deposit.noShowPolicy, cancellationHours: deposit.cancellationHours } : null);
+    const policyText = withPolicy && rule ? ` ${agendaNoShowPolicySentence(rule.policy, rule.cancellationHours)}` : '';
+    if (!deposit || !(deposit.value > 0)) return `Se solicita pago anticipado al reservar.${policyText}`;
     const amount = deposit.type === 'fixed'
         ? `de ${new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 }).format(deposit.value)}`
         : `del ${deposit.value}%`;
-    let note = `Para reservar se paga una seña ${amount}; el resto se paga en la cita.`;
-    if (withPolicy) {
-        const when = `Si no llegas o cancelas con menos de ${deposit.cancellationHours} h de aviso`;
-        note += deposit.noShowPolicy === 'refund'
-            ? ` ${when}, la seña se devuelve.`
-            : deposit.noShowPolicy === 'credit'
-                ? ` ${when}, la seña queda como abono para otra cita.`
-                : ` ${when}, la seña no se devuelve.`;
-    }
-    return note;
+    return `Para reservar se paga un abono ${amount}; el resto se paga en la cita.${policyText}`;
 }
 
 function PaymentsCard({ pm }: { pm: Profile['paymentMethods'] }) {

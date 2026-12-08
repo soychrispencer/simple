@@ -709,7 +709,7 @@ export const agendaProfessionalProfiles = pgTable('agenda_professional_profiles'
   encuadre: text('encuadre'), // Policy text shown to client at booking (e.g. no-show = no refund)
   requiresAdvancePayment: boolean('requires_advance_payment').notNull().default(false),
   advancePaymentInstructions: text('advance_payment_instructions'), // Bank transfer info, etc.
-  // Pago anticipado: 'full' = el total; 'deposit' = solo una seña (el resto se paga en la cita)
+  // Pago anticipado: 'full' = el total; 'deposit' = solo un abono (el resto se paga en la cita)
   advancePaymentMode: varchar('advance_payment_mode', { length: 10 }).notNull().default('full'),
   depositType: varchar('deposit_type', { length: 10 }).notNull().default('percent'), // 'percent' | 'fixed'
   depositValue: integer('deposit_value').notNull().default(30),
@@ -1014,8 +1014,8 @@ export const agendaAppointments = pgTable('agenda_appointments', {
   // Payment tracking
   mpCheckoutUrl: varchar('mp_checkout_url', { length: 2000 }),
   bookingPaymentMethod: varchar('booking_payment_method', { length: 16 }),
-  paymentStatus: varchar('payment_status', { length: 20 }).notNull().default('not_required'), // 'not_required' | 'pending' | 'partial' (seña pagada) | 'paid' | 'refunded' | 'waived' (no se cobra)
-  depositAmount: decimal('deposit_amount', { precision: 10, scale: 2 }), // seña pedida al reservar
+  paymentStatus: varchar('payment_status', { length: 20 }).notNull().default('not_required'), // 'not_required' | 'pending' | 'partial' (abono pagado) | 'paid' | 'refunded' | 'waived' (no se cobra)
+  depositAmount: decimal('deposit_amount', { precision: 10, scale: 2 }), // abono pedido al reservar
   surveySentAt: timestamp('survey_sent_at'), // cuándo salió la encuesta (null = todavía no)
   // Recurrence — groups occurrences of the same booked series
   seriesId: uuid('series_id'),

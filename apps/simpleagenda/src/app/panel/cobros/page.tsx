@@ -37,11 +37,11 @@ const SECTION_ORDER: Array<AgendaReceivable['kind']> = ['confirm', 'balance', 'm
 const SECTION_COPY: Record<AgendaReceivable['kind'], { title: string; hint: string }> = {
     confirm: {
         title: 'Por confirmar',
-        hint: 'Pagos anticipados o señas que dijeron haber hecho (transferencia, link) o que quedaron por coordinar. Revisa tu cuenta y confírmalos.',
+        hint: 'Pagos anticipados o abonos que dijeron haber hecho (transferencia, link) o que quedaron por coordinar. Revisa tu cuenta y confírmalos.',
     },
     balance: {
         title: 'Citas ya atendidas',
-        hint: 'Atenciones con precio que todavía no registras como pagadas (o a las que les falta el saldo después de la seña).',
+        hint: 'Atenciones con precio que todavía no registras como pagadas (o a las que les falta el saldo después del abono).',
     },
     manual: {
         title: 'Cobros registrados',
@@ -137,7 +137,7 @@ export default function PorCobrarPage() {
                 const result = await markAppointmentPaid(paying.appointmentId, {
                     method: payMethod,
                     amount,
-                    // Una cita por confirmar con seña: se registra la seña, no el total.
+                    // Una cita por confirmar con abono: se registra el abono, no el total.
                     scope: paying.kind === 'confirm' && paying.depositAmount ? 'deposit' : 'balance',
                 });
                 if (!result.ok) throw new Error(result.error ?? 'No se pudo registrar el pago.');
@@ -270,7 +270,7 @@ export default function PorCobrarPage() {
                                                     <div className="flex items-center gap-2 flex-wrap">
                                                         <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>{fmtCLP(item.amountDue)}</p>
                                                         {isDepositDue ? (
-                                                            <span className="px-2 py-0.5 rounded-full text-[11px] font-medium" style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}>Seña</span>
+                                                            <span className="px-2 py-0.5 rounded-full text-[11px] font-medium" style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}>Abono</span>
                                                         ) : null}
                                                         {kind === 'balance' && item.paidSoFar > 0 ? (
                                                             <span className="text-xs agenda-pagos-muted">Saldo · ya pagó {fmtCLP(item.paidSoFar)}</span>
@@ -387,7 +387,7 @@ export default function PorCobrarPage() {
                         </p>
                         {paying.kind === 'confirm' && paying.depositAmount !== null ? (
                             <p className="text-xs rounded-xl border px-3 py-2" style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}>
-                                Es la seña para reservar. El resto ({fmtCLP(paying.price - paying.depositAmount)}) se cobra en la cita y aparecerá aquí después.
+                                Es el abono para reservar. El resto ({fmtCLP(paying.price - paying.depositAmount)}) se cobra en la cita y aparecerá aquí después.
                             </p>
                         ) : null}
                         <label className="flex flex-col gap-1.5">

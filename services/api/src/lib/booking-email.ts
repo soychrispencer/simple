@@ -20,7 +20,7 @@ export type BookingEmailData = {
     modality: string;
     price: string | null;
     currency: string;
-    /** Seña pedida al reservar (si se pidió solo una parte del precio). */
+    /** Abono pedido al reservar (si se pidió solo una parte del precio). */
     depositAmount?: string | null;
     meetingUrl?: string | null;
     location?: string | null;
@@ -91,7 +91,7 @@ export function buildBookingEmailPackage(
     const depositStr = data.depositAmount && parseFloat(data.depositAmount) > 0
         ? new Intl.NumberFormat('es-CL', { style: 'currency', currency: data.currency || 'CLP', maximumFractionDigits: 0 }).format(parseFloat(data.depositAmount))
         : null;
-    // Lo que se paga ahora: la seña si la hay; si no, el total.
+    // Lo que se paga ahora: el abono si lo hay; si no, el total.
     const advanceStr = depositStr ?? priceStr;
 
     const detailRows = [
@@ -104,7 +104,7 @@ export function buildBookingEmailPackage(
             value: `${modalityStr}${data.location ? ` · ${data.location}` : ''}`,
         },
         ...(priceStr ? [{ label: 'Precio', value: priceStr }] : []),
-        ...(depositStr && priceStr ? [{ label: 'Seña', value: `${depositStr} (el resto se paga en la cita)` }] : []),
+        ...(depositStr && priceStr ? [{ label: 'Abono', value: `${depositStr} (el resto se paga en la cita)` }] : []),
     ];
 
     let extraHtml = `<div style="margin-bottom:16px;">${buildStatusPillHtml(label, isConfirmed ? 'success' : 'warning')}</div>`;
@@ -137,22 +137,22 @@ export function buildBookingEmailPackage(
     if (state === 'payment_pending' && data.paymentMethods && advanceStr) {
         if (data.paymentMethods.checkoutUrl) {
             extraHtml += buildInfoBoxHtml({
-                title: depositStr ? 'Seña para confirmar tu hora' : 'Pago anticipado requerido',
+                title: depositStr ? 'Abono para confirmar tu hora' : 'Pago anticipado requerido',
                 tone: 'amber',
-                bodyHtml: `${depositStr ? 'La seña' : 'El anticipo'} es de <strong>${escapeHtml(advanceStr)}</strong>.<br/><br/><a href="${escapeHtml(data.paymentMethods.checkoutUrl)}" style="display:inline-block;padding:10px 16px;border-radius:10px;background:${brand.accent};color:#fff;text-decoration:none;font-weight:700;">Pagar ahora</a>`,
+                bodyHtml: `${depositStr ? 'El abono' : 'El anticipo'} es de <strong>${escapeHtml(advanceStr)}</strong>.<br/><br/><a href="${escapeHtml(data.paymentMethods.checkoutUrl)}" style="display:inline-block;padding:10px 16px;border-radius:10px;background:${brand.accent};color:#fff;text-decoration:none;font-weight:700;">Pagar ahora</a>`,
             });
         } else if (data.paymentMethods.bankTransferData) {
             const bt = data.paymentMethods.bankTransferData;
             extraHtml += buildInfoBoxHtml({
                 title: 'Pago por transferencia',
                 tone: 'green',
-                bodyHtml: `${depositStr ? 'Seña' : 'Monto'}: <strong>${escapeHtml(advanceStr)}</strong><br/>Banco: ${escapeHtml(bt.bank ?? '')}<br/>Tipo: ${escapeHtml(bt.accountType ?? '')}<br/>N° cuenta: ${escapeHtml(bt.accountNumber ?? '')}<br/>Titular: ${escapeHtml(bt.holderName ?? '')}<br/>RUT: ${escapeHtml(bt.holderRut ?? '')}${bt.alias ? `<br/>Alias: ${escapeHtml(bt.alias)}` : ''}`,
+                bodyHtml: `${depositStr ? 'Abono' : 'Monto'}: <strong>${escapeHtml(advanceStr)}</strong><br/>Banco: ${escapeHtml(bt.bank ?? '')}<br/>Tipo: ${escapeHtml(bt.accountType ?? '')}<br/>N° cuenta: ${escapeHtml(bt.accountNumber ?? '')}<br/>Titular: ${escapeHtml(bt.holderName ?? '')}<br/>RUT: ${escapeHtml(bt.holderRut ?? '')}${bt.alias ? `<br/>Alias: ${escapeHtml(bt.alias)}` : ''}`,
             });
         } else if (data.paymentMethods.paymentLinkUrl) {
             extraHtml += buildInfoBoxHtml({
-                title: depositStr ? 'Seña para confirmar tu hora' : 'Pago anticipado requerido',
+                title: depositStr ? 'Abono para confirmar tu hora' : 'Pago anticipado requerido',
                 tone: 'amber',
-                bodyHtml: `${depositStr ? 'Seña' : 'Monto'}: <strong>${escapeHtml(advanceStr)}</strong><br/><br/><a href="${escapeHtml(data.paymentMethods.paymentLinkUrl)}" style="display:inline-block;padding:10px 16px;border-radius:10px;background:${brand.accent};color:#fff;text-decoration:none;font-weight:700;">Ir al link de pago</a>`,
+                bodyHtml: `${depositStr ? 'Abono' : 'Monto'}: <strong>${escapeHtml(advanceStr)}</strong><br/><br/><a href="${escapeHtml(data.paymentMethods.paymentLinkUrl)}" style="display:inline-block;padding:10px 16px;border-radius:10px;background:${brand.accent};color:#fff;text-decoration:none;font-weight:700;">Ir al link de pago</a>`,
             });
         } else if (data.paymentMethods.instructions) {
             extraHtml += buildInfoBoxHtml({

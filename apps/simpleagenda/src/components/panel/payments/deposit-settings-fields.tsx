@@ -1,7 +1,8 @@
 'use client';
 
 import type { DepositNoShowPolicy } from '@/lib/agenda-api';
-import { depositAmountFor, DEPOSIT_POLICY_LABELS } from '@/lib/deposit';
+import Link from 'next/link';
+import { depositAmountFor } from '@/lib/deposit';
 import { fmtCLP } from '@/lib/format';
 import { PanelHelpTip } from '@simple/ui/panel';
 
@@ -31,8 +32,8 @@ export function depositFormFromProfile(profile: {
 export function depositFormError(form: DepositForm): string | null {
     if (form.advancePaymentMode !== 'deposit') return null;
     const value = Number(form.depositValue);
-    if (!form.depositValue.trim() || !Number.isInteger(value) || value <= 0) return 'Indica la seña como un número entero mayor que cero.';
-    if (form.depositType === 'percent' && (value < 5 || value > 90)) return 'La seña debe estar entre 5% y 90% del precio.';
+    if (!form.depositValue.trim() || !Number.isInteger(value) || value <= 0) return 'Indica el abono como un número entero mayor que cero.';
+    if (form.depositType === 'percent' && (value < 5 || value > 90)) return 'El abono debe estar entre 5% y 90% del precio.';
     return null;
 }
 
@@ -66,7 +67,7 @@ function Choice<T extends string>({ value, options, onChange, ariaLabel }: {
     );
 }
 
-/** Cobrar el total o solo una seña, y qué pasa con la seña si no llegan. */
+/** Cobrar el total o solo un abono, y qué pasa con el abono si no llegan. */
 export function DepositSettingsFields({
     value,
     onChange,
@@ -95,7 +96,7 @@ export function DepositSettingsFields({
                     onChange={(next) => set('advancePaymentMode', next)}
                     options={[
                         { value: 'full', label: 'El total' },
-                        { value: 'deposit', label: 'Una seña' },
+                        { value: 'deposit', label: 'Un abono' },
                     ]}
                 />
             </div>
@@ -104,9 +105,9 @@ export function DepositSettingsFields({
                 <div className="space-y-3 rounded-xl border p-3" style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)' }}>
                     <div className="flex flex-wrap items-end gap-3">
                         <div className="flex flex-col gap-1.5">
-                            <span className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>Seña</span>
+                            <span className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>Abono</span>
                             <Choice
-                                ariaLabel="Tipo de seña"
+                                ariaLabel="Tipo de abono"
                                 value={value.depositType}
                                 onChange={(next) => set('depositType', next)}
                                 options={[
@@ -130,7 +131,7 @@ export function DepositSettingsFields({
                                     value={value.depositValue}
                                     onChange={(event) => set('depositValue', event.target.value)}
                                     className="field-input w-28"
-                                    aria-label={value.depositType === 'percent' ? 'Porcentaje de la seña' : 'Monto de la seña'}
+                                    aria-label={value.depositType === 'percent' ? 'Porcentaje del abono' : 'Monto del abono'}
                                 />
                                 {value.depositType === 'percent' ? <span className="text-sm" style={{ color: 'var(--fg-muted)' }}>%</span> : null}
                             </div>
@@ -142,35 +143,14 @@ export function DepositSettingsFields({
                         </p>
                     ) : (
                         <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
-                            Si la seña es igual o mayor que el precio de una atención, se pide el total.
+                            Si el abono es igual o mayor que el precio de una atención, se pide el total.
                         </p>
                     )}
 
-                    <div className="flex flex-col gap-1.5">
-                        <span className="inline-flex items-center gap-1 text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>
-                            Si no llega o cancela con menos de {cancellationHours} h de aviso
-                            <PanelHelpTip label="Qué pasa con la seña">
-                                Es la regla que tu {clientLabel} ve antes de pagar. SimpleAgenda no mueve el dinero por ti:
-                                si eliges devolverla o dejarla como abono, tú haces la transferencia o la descuentas en su próxima cita.
-                            </PanelHelpTip>
-                        </span>
-                        <div className="flex flex-col gap-1.5">
-                            {(Object.keys(DEPOSIT_POLICY_LABELS) as DepositNoShowPolicy[]).map((policy) => (
-                                <label key={policy} className="flex items-center gap-2 text-sm cursor-pointer" style={{ color: 'var(--fg)' }}>
-                                    <input
-                                        type="radio"
-                                        name="deposit-no-show-policy"
-                                        checked={value.depositNoShowPolicy === policy}
-                                        onChange={() => set('depositNoShowPolicy', policy)}
-                                    />
-                                    {DEPOSIT_POLICY_LABELS[policy]}
-                                </label>
-                            ))}
-                        </div>
-                        <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
-                            Se muestra al reservar. El plazo de aviso se cambia en Reglas de reserva.
-                        </p>
-                    </div>
+                    <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
+                        Qué pasa con lo pagado si no llega o cancela con menos de {cancellationHours} h de aviso se define en{' '}
+                        <Link href="/panel/disponibilidad/reservas" className="font-semibold underline">Reglas de reserva</Link>.
+                    </p>
                 </div>
             ) : null}
         </div>

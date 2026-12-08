@@ -11,6 +11,11 @@ export function fmtCLP(amount: string | number): string {
     return new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', minimumFractionDigits: 0 }).format(n);
 }
 
+/** Monto exacto en pesos chilenos ($30.000), para devoluciones y comisiones. */
+export function fmtCLPExact(amount: string | number): string {
+    return new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 }).format(Math.round(Number(amount) || 0));
+}
+
 /** Precio de publicación con separador chileno, respetando UF, USD o CLP. */
 export function formatListingPrice(price: string): string {
     const trimmed = price.trim();

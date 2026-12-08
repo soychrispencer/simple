@@ -145,6 +145,10 @@ function profileForPreview(
                 noShowPolicy: profile.depositNoShowPolicy ?? 'forfeit',
                 cancellationHours: profile.cancellationHours ?? 24,
             } : null,
+            noShowPolicy: profile.requiresAdvancePayment ? {
+                policy: profile.depositNoShowPolicy ?? 'forfeit',
+                cancellationHours: profile.cancellationHours ?? 24,
+            } : null,
         },
         locations: locations.filter((location) => location.isActive).map((location) => ({
             id: location.id,
@@ -166,6 +170,10 @@ function profileForPreview(
             type: profile.depositType === 'fixed' ? 'fixed' as const : 'percent' as const,
             value: profile.depositValue ?? 30,
             noShowPolicy: profile.depositNoShowPolicy ?? 'forfeit',
+            cancellationHours: profile.cancellationHours ?? 24,
+        } : null,
+        noShowPolicy: profile.requiresAdvancePayment ? {
+            policy: profile.depositNoShowPolicy ?? 'forfeit',
             cancellationHours: profile.cancellationHours ?? 24,
         } : null,
         schedule: {

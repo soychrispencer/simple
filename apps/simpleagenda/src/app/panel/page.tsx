@@ -180,7 +180,7 @@ export default function PanelHomePage() {
                 key: `transfer-${appt.id}`,
                 kind: 'transfer',
                 title: `Revisar transferencia de ${appt.clientName || vocab.client}`,
-                detail: `${appt.depositAmount ? `Seña ${fmtCLP(Number(appt.depositAmount))} · ` : appt.price ? `${fmtCLP(Number(appt.price))} · ` : ''}cita del ${dayLabel(appt.startsAt)}`,
+                detail: `${appt.depositAmount ? `Abono ${fmtCLP(Number(appt.depositAmount))} · ` : appt.price ? `${fmtCLP(Number(appt.price))} · ` : ''}cita del ${dayLabel(appt.startsAt)}`,
                 actionLabel: 'Ya la recibí',
                 action: {
                     message: `Transferencia de ${appt.clientName || vocab.client} recibida`,

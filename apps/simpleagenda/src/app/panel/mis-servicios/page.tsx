@@ -26,7 +26,9 @@ import {
     filterAgendaPreconsultFieldsForSave,
     type AgendaServiceKind,
     type AgendaPreconsultField,
+    mercadoPagoFeeEstimate,
 } from '@simple/utils';
+import { fmtCLPExact } from '@/lib/format';
 import { AgendaMisServiciosShell } from '@/components/panel/agenda-mis-servicios-shell';
 import { AgendaSetupTip } from '@/components/panel/agenda-setup-tip';
 import { ServiceConsentFields } from '@/components/panel/services/service-consent-fields';
@@ -366,6 +368,7 @@ function ServiciosConfigPageContent() {
                                     />
                                 ),
                                 extraFields: (
+                                    <>
                                     <BusinessCatalogAgendaServiceFields
                                         showKindField={false}
                                         showPreconsult={false}
@@ -382,6 +385,15 @@ function ServiciosConfigPageContent() {
                                         }}
                                         onChange={(key, value) => setForm((prev) => ({ ...prev, [key]: value }))}
                                     />
+                                    {profile?.acceptsMp && Number(form.price) > 0 ? (() => {
+                                        const fee = mercadoPagoFeeEstimate(Number(form.price));
+                                        return (
+                                            <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
+                                                Si te pagan con Mercado Pago recibes aprox. {fmtCLPExact(fee.net)}: la comisión de Mercado Pago ({fmtCLPExact(fee.fee)}, 3,19% + IVA) va incluida en el precio.
+                                            </p>
+                                        );
+                                    })() : null}
+                                    </>
                                 ),
                                 advancedExtraFields: form.kind !== 'group_event' ? (
                                     <div className="space-y-5">
@@ -395,6 +407,7 @@ function ServiciosConfigPageContent() {
                                             serviceName={form.name}
                                             professionalName={profile?.displayName ?? ''}
                                             isHealth={vocab.noun === 'paciente'}
+                                            isOnline={form.isOnline}
                                             onChange={({ enabled, text }) => setForm((prev) => ({ ...prev, consentEnabled: enabled, consentText: text }))}
                                         />
                                     </div>

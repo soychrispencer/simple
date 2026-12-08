@@ -13,6 +13,7 @@ export function ServiceConsentFields({
     serviceName,
     professionalName,
     isHealth,
+    isOnline = false,
     onChange,
 }: {
     enabled: boolean;
@@ -20,9 +21,11 @@ export function ServiceConsentFields({
     serviceName: string;
     professionalName: string;
     isHealth: boolean;
+    /** Si el servicio se atiende online, el texto sugerido suma lo propio de una teleconsulta. */
+    isOnline?: boolean;
     onChange: (next: { enabled: boolean; text: string }) => void;
 }) {
-    const suggestion = () => suggestedConsentText({ professionalName, serviceName, isHealth });
+    const suggestion = () => suggestedConsentText({ professionalName, serviceName, isHealth, isOnline });
 
     return (
         <div className="space-y-3 rounded-2xl border p-4" style={{ borderColor: 'var(--border)' }}>

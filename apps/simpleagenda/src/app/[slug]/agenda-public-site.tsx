@@ -80,6 +80,7 @@ export type AgendaPublicProfile = AgendaOperatorSiteProfile & {
     requiresAdvancePayment: boolean;
     advancePaymentInstructions: string | null;
     deposit?: { type: 'percent' | 'fixed'; value: number; noShowPolicy: string; cancellationHours: number } | null;
+    noShowPolicy?: { policy: string; cancellationHours: number } | null;
     schedule?: {
         alwaysOpen: boolean;
         scheduleNote: string | null;
@@ -199,7 +200,7 @@ export function AgendaPublicSite({ profile, previewMode = false }: { profile: Ag
         websiteUrl: profile.websiteUrl,
         servesOnline: profile.servesOnline,
         servesPresential: profile.servesPresential,
-        paymentMethods: { ...profile.paymentMethods, deposit: profile.deposit ?? null },
+        paymentMethods: { ...profile.paymentMethods, deposit: profile.deposit ?? null, noShowPolicy: profile.noShowPolicy ?? null },
         locations: profile.locations,
         siteExtras: profile.siteExtras ?? null,
         reviewSummary: profile.reviewSummary ?? null,

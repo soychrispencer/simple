@@ -70,6 +70,7 @@ import {
     formatRut,
     validateRut,
     normalizeAgendaSiteExtras,
+    validateAgendaNoShowPolicy,
     type OperatorSiteLandingBrief,
     type OperatorSiteLandingConfig,
     type OperatorSiteLandingContent,
@@ -284,7 +285,6 @@ function parseConsentSignature(raw: unknown): { ok: true; signerName: string; si
 const RECEIVABLES_WINDOW_DAYS = 60;
 const ADVANCE_PAYMENT_MODES = ['full', 'deposit'] as const;
 const DEPOSIT_TYPES = ['percent', 'fixed'] as const;
-const DEPOSIT_NO_SHOW_POLICIES = ['forfeit', 'credit', 'refund'] as const;
 
 type DepositConfig = {
     advancePaymentMode?: string | null;
@@ -293,8 +293,8 @@ type DepositConfig = {
 };
 
 /**
- * Monto que se pide al reservar: el total o solo la seña. Si la seña calculada
- * no es menor que el precio, se pide el total (no tiene sentido una «seña» igual al precio).
+ * Monto que se pide al reservar: el total o solo el abono. Si el abono calculado
+ * no es menor que el precio, se pide el total (no tiene sentido un «abono» igual al precio).
  */
 function advanceAmountFor(profile: DepositConfig, price: number): { amount: number; isDeposit: boolean } {
     if (!Number.isFinite(price) || price <= 0) return { amount: 0, isDeposit: false };
@@ -308,43 +308,42 @@ function advanceAmountFor(profile: DepositConfig, price: number): { amount: numb
     return { amount: deposit, isDeposit: true };
 }
 
-/** Valida la configuración de seña que llega del panel. */
+/** Valida la configuración de abono que llega del panel. */
 function parseDepositPatch(body: Record<string, unknown>): { ok: true; patch: Record<string, unknown> } | { ok: false; error: string } {
     const patch: Record<string, unknown> = {};
     if ('advancePaymentMode' in body) {
         if (!ADVANCE_PAYMENT_MODES.includes(body.advancePaymentMode as typeof ADVANCE_PAYMENT_MODES[number])) {
-            return { ok: false, error: 'Elige si cobras el total o una seña.' };
+            return { ok: false, error: 'Elige si cobras el total o un abono.' };
         }
         patch.advancePaymentMode = body.advancePaymentMode;
     }
     if ('depositType' in body) {
         if (!DEPOSIT_TYPES.includes(body.depositType as typeof DEPOSIT_TYPES[number])) {
-            return { ok: false, error: 'Elige si la seña es un porcentaje o un monto fijo.' };
+            return { ok: false, error: 'Elige si el abono es un porcentaje o un monto fijo.' };
         }
         patch.depositType = body.depositType;
     }
     if ('depositValue' in body) {
         const value = Number(body.depositValue);
         if (!Number.isFinite(value) || !Number.isInteger(value) || value <= 0) {
-            return { ok: false, error: 'La seña debe ser un número entero mayor que cero.' };
+            return { ok: false, error: 'El abono debe ser un número entero mayor que cero.' };
         }
         const type = (patch.depositType ?? body.depositType) as string | undefined;
         if (type === 'percent' && (value < 5 || value > 90)) {
-            return { ok: false, error: 'La seña debe estar entre 5% y 90% del precio.' };
+            return { ok: false, error: 'El abono debe estar entre 5% y 90% del precio.' };
         }
-        if (value > 100_000_000) return { ok: false, error: 'El monto de la seña es demasiado alto.' };
+        if (value > 100_000_000) return { ok: false, error: 'El monto del abono es demasiado alto.' };
         patch.depositValue = value;
     }
     if ('depositNoShowPolicy' in body) {
-        if (!DEPOSIT_NO_SHOW_POLICIES.includes(body.depositNoShowPolicy as typeof DEPOSIT_NO_SHOW_POLICIES[number])) {
-            return { ok: false, error: 'Elige qué pasa con la seña si no llegan.' };
-        }
-        patch.depositNoShowPolicy = body.depositNoShowPolicy;
+        const policy = validateAgendaNoShowPolicy(body.depositNoShowPolicy);
+        if (!policy.ok) return { ok: false, error: policy.error };
+        patch.depositNoShowPolicy = policy.value;
     }
     return { ok: true, patch };
 }
 
-/** Estado de pago de una cita según lo pagado y la seña pedida. */
+/** Estado de pago de una cita según lo pagado y el abono pedido. */
 function settledPaymentStatus(price: number, paidTotal: number, depositAmount: number | null): 'paid' | 'partial' | null {
     if (!Number.isFinite(price) || price <= 0) return null;
     if (paidTotal >= price) return 'paid';
@@ -503,6 +502,11 @@ function mapPublicAgendaProfile(
             type: profile.depositType === 'fixed' ? 'fixed' : 'percent',
             value: Number(profile.depositValue ?? 0),
             noShowPolicy: profile.depositNoShowPolicy ?? 'forfeit',
+            cancellationHours: profile.cancellationHours ?? 24,
+        } : null,
+        // Regla de inasistencia: aplica a lo pagado por adelantado (total o abono).
+        noShowPolicy: profile.requiresAdvancePayment ? {
+            policy: profile.depositNoShowPolicy ?? 'forfeit',
             cancellationHours: profile.cancellationHours ?? 24,
         } : null,
         whatsappRemindersEnabled: Boolean(profile.whatsappRemindersEnabled ?? true),
@@ -5343,7 +5347,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             method: z.enum(['cash', 'transfer', 'link', 'card', 'mercadopago', 'other']).default('cash'),
             amount: z.number().positive().optional(),
             notes: z.string().max(300).optional(),
-            // 'deposit' = solo la seña pedida al reservar; 'balance' = lo que falta (por defecto).
+            // 'deposit' = solo el abono pedido al reservar; 'balance' = lo que falta (por defecto).
             scope: z.enum(['deposit', 'balance']).optional(),
         }).safeParse(await c.req.json().catch(() => ({})));
         if (!parsed.success) return c.json({ ok: false, error: 'Datos de pago inválidos.' }, 400);
@@ -5367,7 +5371,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
                     eq(agendaPayments.status, 'paid'),
                 ));
             const paidSoFar = Number(ledger?.total ?? 0);
-            // Por defecto: la seña si la cita la espera; si no, el saldo que falta.
+            // Por defecto: el abono si la cita la espera; si no, el saldo que falta.
             const scope = parsed.data.scope ?? (appt.paymentStatus === 'pending' && depositAmount ? 'deposit' : 'balance');
             const defaultAmount = scope === 'deposit' && depositAmount
                 ? Math.max(0, depositAmount - paidSoFar)
@@ -5392,8 +5396,8 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
                     ...(parsed.data.amount ? { amount: String(parsed.data.amount) } : {}),
                     ...(parsed.data.notes
                         ? { notes: parsed.data.notes }
-                        : scope === 'deposit' && !/^Seña/.test(existingPending.notes ?? '')
-                            ? { notes: existingPending.notes ? `Seña · ${existingPending.notes}` : 'Seña' }
+                        : scope === 'deposit' && !/^(Seña|Abono)/.test(existingPending.notes ?? '')
+                            ? { notes: existingPending.notes ? `Abono · ${existingPending.notes}` : 'Abono' }
                             : {}),
                     updatedAt: now,
                 }).where(eq(agendaPayments.id, existingPending.id)).returning();
@@ -5408,7 +5412,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
                     method: parsed.data.method,
                     status: 'paid',
                     paidAt: now,
-                    notes: parsed.data.notes ?? (scope === 'deposit' ? 'Seña' : null),
+                    notes: parsed.data.notes ?? (scope === 'deposit' ? 'Abono' : null),
                 }).returning();
                 paymentRecord = insertedPay ?? null;
             }
@@ -5567,7 +5571,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
                 kind = appt.bookingPaymentMethod === 'mp' ? 'online' : 'confirm';
                 amountDue = Math.max(0, (deposit ?? price) - paidSoFar);
             } else if (started && appt.status !== 'no_show' && appt.status !== 'pending') {
-                // Ya se atendió: falta el saldo (con o sin seña pagada).
+                // Ya se atendió: falta el saldo (con o sin abono pagado).
                 kind = 'balance';
                 amountDue = Math.max(0, price - paidSoFar);
             }
@@ -5841,7 +5845,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
                     method: 'mercadopago',
                     status: 'paid',
                     paidAt: new Date(),
-                    notes: isDeposit ? `Seña · pago automático MP ref: ${paymentId}` : `Pago automático MP ref: ${paymentId}`,
+                    notes: isDeposit ? `Abono · pago automático MP ref: ${paymentId}` : `Pago automático MP ref: ${paymentId}`,
                 }).returning();
                 return { appointment: updated, payment: record };
             });
@@ -6508,7 +6512,7 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
             const prefPayload = {
                 externalReference: appointment.id,
                 title: isDeposit
-                    ? `Seña · sesión con ${profile.displayName ?? 'el profesional'}`
+                    ? `Abono · sesión con ${profile.displayName ?? 'el profesional'}`
                     : `Sesión con ${profile.displayName ?? 'el profesional'}`,
                 amount,
                 currencyId: appointment.currency,
@@ -7051,7 +7055,7 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
                     amount: item.amount,
                     method: item.method,
                     paidAt: item.paidAt ? item.paidAt.toISOString() : null,
-                    isDeposit: /^Seña/i.test(item.notes ?? ''),
+                    isDeposit: /^(Seña|Abono)/i.test(item.notes ?? ''),
                 })),
                 paidTotal,
                 depositAmount: appointment.depositAmount ?? null,
@@ -7608,12 +7612,12 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
                         professionalId: currentProfile.id,
                         appointmentId: item.id,
                         clientId: resolvedClientId,
-                        // Con seña, lo que se espera al reservar es la seña; el saldo se cobra en la cita.
+                        // Con abono, lo que se espera al reservar es el abono; el saldo se cobra en la cita.
                         amount: depositAmount ?? String(price),
                         currency: currentProfile.currency,
                         method: chosenMethod,
                         status: 'pending',
-                        notes: depositAmount ? 'Seña' : null,
+                        notes: depositAmount ? 'Abono' : null,
                         createdAt: new Date(),
                     });
                 }

@@ -51,7 +51,7 @@ export type BusinessPaymentMethodsEditorProps = {
     saveError?: string | null;
     mercadoPago?: BusinessPaymentMethodsMercadoPagoConfig;
     mercadoPagoSlot?: ReactNode;
-    /** Contenido extra dentro de «Pago anticipado» cuando está activo (por ejemplo, la seña). */
+    /** Contenido extra dentro de «Pago anticipado» cuando está activo (por ejemplo, el abono). */
     advancePaymentSlot?: ReactNode;
     copy?: BusinessPaymentMethodsEditorCopy;
     showSubscriptionNotice?: boolean;

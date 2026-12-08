@@ -158,11 +158,11 @@ export type AgendaProfile = {
     defaultMeetingUrl?: string | null;
     /** Plantillas propias de notas de sesión. */
     noteTemplates?: AgendaNoteTemplate[];
-    /** Pago anticipado: el total o solo una seña. */
+    /** Pago anticipado: el total o solo un abono. */
     advancePaymentMode?: 'full' | 'deposit';
     depositType?: 'percent' | 'fixed';
     depositValue?: number;
-    /** Qué pasa con la seña si no llegan o cancelan tarde. */
+    /** Qué pasa con el abono si no llegan o cancelan tarde. */
     depositNoShowPolicy?: DepositNoShowPolicy;
     /** RUT del profesional para certificados y comprobantes. */
     professionalRut?: string | null;
@@ -782,11 +782,11 @@ export type AgendaAppointment = {
     meetingUrl: string | null;
     location: string | null;
     status: string;
-    /** not_required | pending | partial (seña pagada) | paid | refunded | waived (no se cobra). */
+    /** not_required | pending | partial (abono pagado) | paid | refunded | waived (no se cobra). */
     paymentStatus?: string | null;
     /** Cómo eligió pagar al reservar: mp | link | transfer | manual. */
     bookingPaymentMethod?: string | null;
-    /** Seña pedida al reservar, si se pidió solo una parte. */
+    /** Abono pedido al reservar, si se pidió solo una parte. */
     depositAmount?: string | null;
     price: string | null;
     currency: string;
@@ -923,7 +923,8 @@ export async function waiveAppointmentPayment(
     });
 }
 
-export type DepositNoShowPolicy = 'forfeit' | 'credit' | 'refund';
+/** 'refund' | 'forfeit' | 'credit' | 'keep:NN' (ver @simple/utils agenda-no-show). */
+export type DepositNoShowPolicy = string;
 
 /**
  * confirm = pago anticipado por confirmar (transferencia, link, a coordinar);

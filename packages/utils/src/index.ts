@@ -3,6 +3,8 @@ export * from './chile-vat.js';
 export * from './account-business-legal.js';
 export * from './account-notifications.js';
 export * from './agenda-pricing.js';
+export * from './agenda-no-show.js';
+export * from './mercadopago-fees.js';
 export * from './agenda-account-visits.js';
 export * from './account-profile.js';
 export * from './account-team.js';

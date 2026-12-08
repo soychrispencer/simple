@@ -33,6 +33,8 @@ import {
     depositFormFromProfile,
     type DepositForm,
 } from '@/components/panel/payments/deposit-settings-fields';
+import { NoShowPolicyFields } from '@/components/panel/payments/no-show-policy-fields';
+import { MercadoPagoFeeNotice } from '@/components/panel/payments/mercadopago-fee-notice';
 
 type BookingForm = {
     confirmationMode: 'auto' | 'manual';
@@ -41,6 +43,7 @@ type BookingForm = {
     bookingWindowDays: number;
     cancellationHours: number;
     bookingTermsText: string;
+    noShowPolicy: string;
 };
 
 function applyProfileToBookingForm(profile: AgendaProfile): BookingForm {
@@ -51,6 +54,7 @@ function applyProfileToBookingForm(profile: AgendaProfile): BookingForm {
         bookingWindowDays: profile.bookingWindowDays ?? 30,
         cancellationHours: profile.cancellationHours ?? 24,
         bookingTermsText: bookingTermsFromRecord(profile),
+        noShowPolicy: profile.depositNoShowPolicy ?? 'forfeit',
     };
 }
 
@@ -60,7 +64,8 @@ function bookingFormDirty(profile: AgendaProfile, form: BookingForm): boolean {
         || form.whatsappRemindersEnabled !== (profile.whatsappRemindersEnabled ?? true)
         || form.bookingWindowDays !== (profile.bookingWindowDays ?? 30)
         || form.cancellationHours !== (profile.cancellationHours ?? 24)
-        || form.bookingTermsText !== bookingTermsFromRecord(profile);
+        || form.bookingTermsText !== bookingTermsFromRecord(profile)
+        || form.noShowPolicy !== (profile.depositNoShowPolicy ?? 'forfeit');
 }
 
 function paymentFormDirty(profile: AgendaProfile, form: BusinessPaymentMethodsValue, deposit?: DepositForm | null): boolean {
@@ -186,9 +191,11 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
         setSaved(false);
 
         if (profileDirty) {
+            const { noShowPolicy: _noShowPolicy, ...bookingFormFields } = bookingForm;
             const payload: Record<string, unknown> = {
                 ...(showRules ? {
-                    ...bookingForm,
+                    ...bookingFormFields,
+                    depositNoShowPolicy: bookingForm.noShowPolicy,
                     ...serializeBookingTermsWrite(bookingForm.bookingTermsText),
                 } : {}),
                 ...(showReminders && !showRules ? { whatsappRemindersEnabled: bookingForm.whatsappRemindersEnabled } : {}),
@@ -199,7 +206,6 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
                     ...(depositForm.advancePaymentMode === 'deposit' || depositFormError(depositForm) === null
                         ? { depositValue: Number(depositForm.depositValue) }
                         : {}),
-                    depositNoShowPolicy: depositForm.depositNoShowPolicy,
                 } : {}),
             };
             const result = await saveAgendaProfile(payload);
@@ -273,6 +279,14 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
                             onBookingWindowDaysChange={(value) => setBooking('bookingWindowDays', value)}
                             onCancellationHoursChange={(value) => setBooking('cancellationHours', value)}
                             onAllowsRecurrentBookingChange={(value) => setBooking('allowsRecurrentBooking', value)}
+                        />
+
+                        <NoShowPolicyFields
+                            value={bookingForm.noShowPolicy}
+                            onChange={(next) => setBooking('noShowPolicy', next)}
+                            cancellationHours={bookingForm.cancellationHours}
+                            clientLabel={vocab.client}
+                            requiresAdvancePayment={Boolean(profile?.requiresAdvancePayment)}
                         />
 
                         <BusinessBookingPoliciesSection
@@ -427,6 +441,7 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
                                         />
                                     )}
                                 />
+                                <MercadoPagoFeeNotice clientLabel={vocab.client} />
                             </div>
                         )}
                         copy={{

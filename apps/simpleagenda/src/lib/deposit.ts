@@ -1,14 +1,16 @@
+import { agendaNoShowPolicySentence } from '@simple/utils';
+
 /**
- * Seña al reservar: mismo cálculo que la API (advanceAmountFor). Si la seña no es
+ * Abono al reservar: mismo cálculo que la API (advanceAmountFor). Si el abono no es
  * menor que el precio, se pide el total.
  */
 
 export type DepositPolicy = 'forfeit' | 'credit' | 'refund';
 
 export const DEPOSIT_POLICY_LABELS: Record<DepositPolicy, string> = {
-    forfeit: 'La seña no se devuelve',
-    credit: 'La seña queda como abono para otra cita',
-    refund: 'La seña se devuelve',
+    forfeit: 'El abono no se devuelve',
+    credit: 'El abono queda como saldo a favor para otra cita',
+    refund: 'El abono se devuelve',
 };
 
 export function depositAmountFor(
@@ -26,8 +28,5 @@ export function depositAmountFor(
 
 /** Frase de la regla para mostrarle a quien reserva. */
 export function depositPolicySentence(policy: DepositPolicy | string | null | undefined, cancellationHours: number): string {
-    const when = `Si no llegas o cancelas con menos de ${cancellationHours} h de aviso`;
-    if (policy === 'refund') return `${when}, la seña se devuelve.`;
-    if (policy === 'credit') return `${when}, la seña queda como abono para otra cita.`;
-    return `${when}, la seña no se devuelve.`;
+    return agendaNoShowPolicySentence(policy, cancellationHours);
 }

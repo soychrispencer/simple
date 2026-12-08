@@ -36,13 +36,15 @@ export type OperatorSitePaymentMethods = {
         holderEmail: string;
         alias?: string;
     } | null;
-    /** Seña al reservar (si se cobra solo una parte); null = se paga el total. */
+    /** Abono al reservar (si se cobra solo una parte); null = se paga el total. */
     deposit?: {
         type: 'percent' | 'fixed';
         value: number;
         noShowPolicy: string;
         cancellationHours: number;
     } | null;
+    /** Regla de inasistencia sobre lo pagado por adelantado (total o abono). */
+    noShowPolicy?: { policy: string; cancellationHours: number } | null;
 };
 
 export type AgendaOperatorSiteProfile = {
