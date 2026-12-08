@@ -60,7 +60,7 @@ API_BASE_URL=https://api.simpleplataforma.app
 
 DATABASE_URL=                        # ver .env local → DATABASE_URL
 
-CORS_ORIGINS=https://simpleautos.app,https://www.simpleautos.app,https://simplepropiedades.app,https://www.simplepropiedades.app,https://simpleplataforma.app,https://www.simpleplataforma.app,https://simpleagenda.app,https://www.simpleagenda.app,https://simpleserenatas.app,https://www.simpleserenatas.app,https://simpletickets.app,https://www.simpletickets.app,https://admin.simpleplataforma.app
+CORS_ORIGINS=https://simpleautos.app,https://www.simpleautos.app,https://simplepropiedades.app,https://www.simplepropiedades.app,https://simpleplataforma.app,https://www.simpleplataforma.app,https://simpleagenda.app,https://www.simpleagenda.app,https://simpleserenatas.app,https://www.simpleserenatas.app,https://simpletickets.app,https://www.simpletickets.app,https://simplefans.app,https://www.simplefans.app,https://admin.simpleplataforma.app
 
 SESSION_SECRET=                      # ver .env local → SESSION_SECRET
 AUTH_COOKIE_SAMESITE=none
@@ -154,6 +154,19 @@ TIKTOK_REDIRECT_URI=https://api.simpleplataforma.app/api/integrations/tiktok/cal
 # 4) API_BASE_URL debe ser https://api.simpleplataforma.app (define el redirect OAuth).
 
 ENABLE_ADMIN_BOOTSTRAP=false
+
+# SimpleFans (ver sección 10)
+FANS_APP_URL=https://simplefans.app
+# Contenido de creadores en el bucket privado de R2 (usa CLOUDFLARE_R2_PRIVATE_* de arriba).
+# Sin R2, el contenido queda en el disco del contenedor y se pierde en cada redeploy.
+# FANS_MEDIA_STORAGE=r2
+# FANS_R2_BUCKET_NAME=              # opcional: bucket propio; si no, usa el privado general (carpeta fans-vault/)
+# FANS_MEDIA_SECRET=                # opcional: firma de enlaces de contenido; si falta usa SESSION_SECRET
+# FANS_PLATFORM_MP_CURRENCY=CLP     # moneda en que Mercado Pago cobra los planes de creadores
+# FANS_PLATFORM_BANK_TRANSFER=      # opcional: JSON con la cuenta de Artestudio para cobrar planes por transferencia
+# FANS_TREASURY_USDC_ADDRESS=       # opcional: billetera de la plataforma para cobrar planes en USDC
+# FANS_TREASURY_USDC_NETWORK=base
+# FANS_TURN_URL= / FANS_TURN_USERNAME= / FANS_TURN_CREDENTIAL=   # opcional: servidor TURN para transmisiones en vivo
 ```
 
 ---
@@ -373,6 +386,55 @@ Desarrollo local: `http://localhost:3007`.
 
 ---
 
+## 10. SimpleFans (`simplefans.app`)
+
+Dominio comprado el 7 de diciembre de 2026. La API de SimpleFans ya vive en `simple-api`; esta sección crea la app web.
+
+### Setup del servicio
+
+- **Build Pack**: `Dockerfile`
+- **Dockerfile Location**: `apps/simplefans/Dockerfile`
+- **Port / Exposed Port**: `3000`
+- **Domains**: `https://simplefans.app,https://www.simplefans.app`
+- **Healthcheck recomendado**: `/robots.txt`
+- **Importante**: redeploy completo si cambias `NEXT_PUBLIC_*`
+
+```env
+NEXT_PUBLIC_API_URL=
+API_INTERNAL_URL=https://api.simpleplataforma.app
+NEXT_PUBLIC_APP_URL=https://simplefans.app
+```
+
+En `simple-api`: `FANS_APP_URL=https://simplefans.app`, `simplefans.app` y `www.simplefans.app` en `CORS_ORIGINS` (ya están en la lista por defecto de `services/api/src/lib/cors.ts`) y el bucket privado de R2 configurado (ver bloque de la API).
+
+### DNS
+
+Registros en el proveedor del dominio, apuntando al servidor de Coolify (misma IP que los demás dominios `.app`):
+
+| Tipo | Nombre | Valor |
+|------|--------|-------|
+| `A` | `@` | IP del servidor Coolify |
+| `A` | `www` | IP del servidor Coolify |
+
+Coolify emite el certificado HTTPS cuando el DNS ya resuelve. Los `.app` exigen HTTPS (HSTS precargado): la app no abre por `http://`.
+
+### Google (inicio de sesión)
+
+En GCP → proyecto `simple-plataforma` → cliente OAuth web, agregar:
+
+- **Orígenes JavaScript autorizados**: `https://simplefans.app`
+- **URI de redireccionamiento autorizados**: `https://simplefans.app/auth/google/callback`
+
+### Smoke mínimo
+
+1. `https://simplefans.app/`, `/robots.txt` y `/sitemap.xml` responden 200.
+2. `/terminos`, `/privacidad`, `/contenido` y `/denuncias` cargan.
+3. Crear cuenta con correo y con Google; el correo de confirmación enlaza a `https://simplefans.app`.
+4. Subir una foto en el Estudio y verla en el perfil; en el registro de `simple-api` aparece `[SimpleFans] Contenido guardado en R2`.
+5. Al compartir `https://simplefans.app` en un chat se ve la imagen de vista previa.
+
+---
+
 ## Diferencias clave local vs producción
 
 | Variable | Local | Producción |
@@ -478,6 +540,10 @@ Acciones manuales en Coolify → **Settings → Environment Variables** de cada 
 | **simpleplataforma** | `NEXT_PUBLIC_API_URL` | Vacío (`""`) |
 | **simpleplataforma** | `NEXT_PUBLIC_APP_URL` | `https://simpleplataforma.app` |
 | **simpleplataforma** | `API_INTERNAL_URL` | `https://api.simpleplataforma.app` |
+| **simplefans** | `NEXT_PUBLIC_API_URL` | Vacío (`""`) |
+| **simplefans** | `API_INTERNAL_URL` | `https://api.simpleplataforma.app` |
+| **simplefans** | `NEXT_PUBLIC_APP_URL` | `https://simplefans.app` |
+| **simple-api** | `FANS_APP_URL` | `https://simplefans.app` |
 
 Tras cambiar `NEXT_PUBLIC_*` o `API_INTERNAL_URL` en cualquier frontend: **Redeploy** (no Restart).
 

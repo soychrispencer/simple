@@ -15,7 +15,7 @@ import {
     IconSun,
     IconUsers,
 } from '@tabler/icons-react';
-import { GoogleLoginButton, PasswordInput, useAuth } from '@simple/auth';
+import { useAuth } from '@simple/auth';
 import { BrandLogo } from '@simple/ui/brand';
 import { ThemeToggleButton } from '@simple/ui/theme';
 import {
@@ -43,29 +43,6 @@ export type GuestFeaturedCreator = FansCreatorSummary & {
     minPriceAmount?: number | null;
 };
 
-function GoogleMark() {
-    return (
-        <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-            <path
-                fill="#4285F4"
-                d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
-            />
-            <path
-                fill="#34A853"
-                d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.08.72-2.45 1.16-4.22 1.16-3.24 0-5.99-2.19-6.97-5.14H1.05v3.14C3.06 21.14 7.21 24 12 24Z"
-            />
-            <path
-                fill="#FBBC05"
-                d="M5.03 14.01c-.25-.72-.39-1.49-.39-2.29 0-.8.14-1.57.39-2.29V6.29H1.05A11.98 11.98 0 0 0 0 11.72c0 1.93.46 3.75 1.05 5.43l3.98-3.14Z"
-            />
-            <path
-                fill="#EA4335"
-                d="M12 4.75c1.79 0 3.41.62 4.68 1.82l3.51-3.51C18.07 1.19 15.3 0 12 0 7.21 0 3.06 2.86 1.05 7.01l3.98 3.14c.98-2.95 3.73-5.4 6.97-5.4Z"
-            />
-        </svg>
-    );
-}
-
 export function FansGuestLanding({
     currency,
     onCurrencyChange,
@@ -79,15 +56,26 @@ export function FansGuestLanding({
     liveRooms: FansLiveRoom[];
     children: React.ReactNode;
 }) {
-    const { login, openAuth } = useAuth();
+    const { openAuth } = useAuth();
     const [devAccounts, setDevAccounts] = useState<DevDemoAccount[]>([]);
     const [switching, setSwitching] = useState(false);
 
-    const [email, setEmail] = useState('');
-    const [password, setPassword] = useState('');
-    const [submitting, setSubmitting] = useState(false);
-    const [loginError, setLoginError] = useState('');
-    const [highlightGoogle, setHighlightGoogle] = useState(false);
+    // Galería del hero: hasta 4 creadores con foto; el resto se muestra más abajo.
+    const heroCreators = creators.filter((cr) => cr.coverUrl || cr.avatarUrl).slice(0, 4);
+    const heroIds = new Set(heroCreators.map((cr) => cr.id));
+    const moreCreators = creators.filter((cr) => !heroIds.has(cr.id)).slice(0, 4);
+    // Calculadora para creadores: comisión típica de 20% vs plan fijo de US$9.
+    // El medio de pago cambia lo que llega: un link de pago cobra su comisión (estimada en ~4%).
+    const [monthlySales, setMonthlySales] = useState(1000);
+    const [payMethod, setPayMethod] = useState<'transfer' | 'link' | 'usdc'>('transfer');
+    const PAY_METHODS = [
+        { id: 'transfer', label: 'Transferencia', feePct: 0, note: 'Sin comisión del medio de pago' },
+        { id: 'link', label: 'Link de pago', feePct: 4, note: 'Comisión aprox. del servicio de pago: 4%' },
+        { id: 'usdc', label: 'USDC', feePct: 0, note: 'Costo de red mínimo (centavos)' },
+    ] as const;
+    const selectedPay = PAY_METHODS.find((m) => m.id === payMethod) ?? PAY_METHODS[0];
+    const keptElsewhere = Math.round(monthlySales * 0.8);
+    const keptHere = Math.max(0, Math.round(monthlySales * (1 - selectedPay.feePct / 100)) - 9);
 
     useEffect(() => {
         void loadLiveFansFxRates();
@@ -109,25 +97,6 @@ export function FansGuestLanding({
             window.location.reload();
         } else {
             setSwitching(false);
-        }
-    }
-
-    async function handleInlineLogin(e: React.FormEvent) {
-        e.preventDefault();
-        if (submitting) return;
-        setLoginError('');
-        setHighlightGoogle(false);
-        setSubmitting(true);
-        const result = await login(email, password);
-        setSubmitting(false);
-        if (!result.ok || !result.user) {
-            if (result.code === 'google_only') {
-                setHighlightGoogle(true);
-                setPassword('');
-                setLoginError('Esta cuenta inicia sesión con Google. Usa el botón de arriba.');
-                return;
-            }
-            setLoginError(result.error || 'Correo o contraseña incorrectos.');
         }
     }
 
@@ -236,7 +205,7 @@ export function FansGuestLanding({
             </header>
 
             <main className="flex-1">
-                {/* Hero Split: Brand Positioning + Instant Access Card */}
+                {/* Hero: galería de creadores arriba (lo que vende) + un mensaje y una acción para el fan */}
                 <section className="relative overflow-hidden border-b border-(--border)">
                     <div
                         className="pointer-events-none absolute inset-0 opacity-65"
@@ -245,7 +214,55 @@ export function FansGuestLanding({
                                 'radial-gradient(circle at 18% 20%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 52%), radial-gradient(circle at 82% 15%, rgba(124,58,237,0.09), transparent 46%)',
                         }}
                     />
-                    <div className="relative mx-auto max-w-6xl px-4 sm:px-6 py-8 sm:py-12 lg:py-14 grid grid-cols-1 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,400px)] gap-8 lg:gap-10 items-center">
+                    <div className="relative mx-auto max-w-6xl px-4 sm:px-6 py-6 sm:py-12 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] gap-6 lg:gap-10 items-center">
+                        {heroCreators.length > 0 ? (
+                            <div className="order-first lg:order-last grid grid-cols-2 gap-2.5 sm:gap-3">
+                                {heroCreators.map((cr, idx) => {
+                                    const isLive = liveRooms.some((r) => r.hostHandle === cr.handle || r.coHostHandle === cr.handle);
+                                    return (
+                                        <Link
+                                            key={cr.id}
+                                            href={`/creador/${cr.handle}`}
+                                            className={`group relative overflow-hidden rounded-3xl border border-(--border) bg-zinc-900 fans-pop-in ${idx % 2 === 1 ? 'translate-y-4' : ''}`}
+                                            style={{ aspectRatio: '3 / 4', animationDelay: `${idx * 70}ms` }}
+                                        >
+                                            {cr.coverUrl || cr.avatarUrl ? (
+                                                <img
+                                                    src={cr.coverUrl || cr.avatarUrl || ''}
+                                                    alt=""
+                                                    className={`absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105 ${cr.contentLane === 'adult_verified' ? 'blur-[2px] scale-105' : ''}`}
+                                                />
+                                            ) : null}
+                                            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
+                                            <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-1">
+                                                {isLive ? (
+                                                    <span className="rounded-full bg-rose-600 px-2 py-0.5 text-[9px] font-extrabold text-white">EN VIVO</span>
+                                                ) : <span />}
+                                                {cr.contentLane === 'adult_verified' ? (
+                                                    <span className="rounded-md bg-black/55 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-300">+18</span>
+                                                ) : cr.isAiProfile ? (
+                                                    <span className="rounded-md bg-black/55 px-1.5 py-0.5 text-[9px] font-extrabold text-violet-300">IA</span>
+                                                ) : null}
+                                            </div>
+                                            <div className="absolute inset-x-0 bottom-0 p-3 text-white">
+                                                <div className="flex items-center gap-2">
+                                                    <CreatorAvatar src={cr.avatarUrl} name={cr.displayName} size="sm" isAi={cr.isAiProfile} className="ring-2 ring-white/70" />
+                                                    <div className="min-w-0">
+                                                        <div className="text-xs sm:text-sm font-bold truncate">{cr.displayName}</div>
+                                                        <div className="text-[10px] sm:text-[11px] text-white/75 truncate">
+                                                            {typeof cr.minPriceAmount === 'number' && cr.minPriceAmount > 0
+                                                                ? `desde ${formatApproximateCurrency(cr.minPriceAmount, cr.currency, currency)}/mes`
+                                                                : `@${cr.handle}`}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </Link>
+                                    );
+                                })}
+                            </div>
+                        ) : null}
+
                         <div className="space-y-5">
                             <div
                                 className="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11px] font-bold"
@@ -255,157 +272,80 @@ export function FansGuestLanding({
                                     color: 'var(--accent)',
                                 }}
                             >
-                                <IconSparkles size={13} />
-                                Creadores reales e IA verificados · 0% comisión siempre
+                                <IconShieldCheck size={13} />
+                                Creadores reales e IA verificados
                             </div>
-
                             <h1 className="text-3xl sm:text-5xl font-black tracking-tight leading-[1.06]">
-                                Apoya a tus creadores favoritos.{' '}
-                                <span style={{ color: 'var(--accent)' }}>Quédate con el 100%</span> si creas.
+                                Contenido exclusivo,{' '}
+                                <span style={{ color: 'var(--accent)' }}>directo de quien lo crea.</span>
                             </h1>
-
                             <p className="text-sm sm:text-base max-w-xl leading-relaxed" style={{ color: 'var(--fg-muted)' }}>
-                                Suscripciones directas, contenido exclusivo, salas en vivo y pedidos personalizados en un solo lugar.
-                                Para fans que buscan conexión real y creadores que no regalan el 20% de sus ventas.
+                                Suscríbete, desbloquea publicaciones y conversa con tus creadores favoritos. Lo que pagas llega a ellos, sin intermediarios.
                             </p>
-
-                            <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                            <div className="space-y-3 pt-1">
                                 <button
                                     type="button"
                                     onClick={() => openAuth('register')}
-                                    className="h-11 rounded-full px-6 text-sm font-bold inline-flex items-center gap-2 transition hover:opacity-90 cursor-pointer"
-                                    style={{ background: 'var(--fans-ink)', color: 'var(--fans-ink-contrast)' }}
-                                >
-                                    Empezar gratis
-                                    <IconChevronRight size={16} />
-                                </button>
-                                <Link
-                                    href="/explorar"
-                                    className="h-11 rounded-full border px-5 text-sm font-semibold inline-flex items-center gap-2 transition hover:opacity-85"
-                                    style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
-                                >
-                                    <IconCompass size={16} style={{ color: 'var(--accent)' }} />
-                                    Explorar creadores
-                                </Link>
-                                <button
-                                    type="button"
-                                    onClick={openCreatorSignup}
-                                    className="h-11 rounded-full px-4 text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 transition hover:underline cursor-pointer"
-                                    style={{ color: 'var(--accent)' }}
-                                >
-                                    Abrir mi Estudio (14 días gratis) →
-                                </button>
-                            </div>
-
-                            <div className="grid grid-cols-3 gap-2.5 pt-2 max-w-xl">
-                                <div className="rounded-2xl border p-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
-                                    <div className="text-base sm:text-lg font-black" style={{ color: 'var(--accent)' }}>0%</div>
-                                    <div className="text-[11px] font-semibold">Comisión por venta</div>
-                                    <div className="text-[10px] mt-0.5" style={{ color: 'var(--fg-muted)' }}>Suscripciones, PPV y tips</div>
-                                </div>
-                                <div className="rounded-2xl border p-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
-                                    <div className="text-base sm:text-lg font-black">14 días</div>
-                                    <div className="text-[11px] font-semibold">Prueba creador</div>
-                                    <div className="text-[10px] mt-0.5" style={{ color: 'var(--fg-muted)' }}>Planes desde US$9/mes</div>
-                                </div>
-                                <div className="rounded-2xl border p-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
-                                    <div className="text-base sm:text-lg font-black">Directo</div>
-                                    <div className="text-[11px] font-semibold">MP y USDC</div>
-                                    <div className="text-[10px] mt-0.5" style={{ color: 'var(--fg-muted)' }}>A tus propias cuentas</div>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Right Column: OnlyFans-speed Login Card */}
-                        <div
-                            className="rounded-3xl border p-5 sm:p-6 shadow-xl space-y-4"
-                            style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
-                        >
-                            <div>
-                                <h2 className="text-base font-extrabold">Entra a SimpleFans</h2>
-                                <p className="text-xs mt-0.5" style={{ color: 'var(--fg-muted)' }}>
-                                    Inicia sesión como fan o creador en segundos.
-                                </p>
-                            </div>
-
-                            <GoogleLoginButton
-                                highlighted={highlightGoogle}
-                                returnTo="/"
-                                onError={(msg) => setLoginError(msg)}
-                            >
-                                <button
-                                    type="button"
-                                    className="w-full h-10 rounded-xl border border-(--border) bg-(--bg) px-4 text-xs font-bold inline-flex items-center justify-center gap-2.5 transition hover:opacity-90 cursor-pointer"
-                                >
-                                    <GoogleMark />
-                                    <span>Continuar con Google</span>
-                                </button>
-                            </GoogleLoginButton>
-
-                            <div className="flex items-center gap-2.5 text-[11px]" style={{ color: 'var(--fg-muted)' }}>
-                                <span className="h-px flex-1 bg-(--border)" />
-                                <span>o con tu correo</span>
-                                <span className="h-px flex-1 bg-(--border)" />
-                            </div>
-
-                            <form onSubmit={handleInlineLogin} className="space-y-2.5">
-                                <input
-                                    type="email"
-                                    required
-                                    value={email}
-                                    onChange={(e) => setEmail(e.target.value)}
-                                    placeholder="tu@correo.com"
-                                    autoComplete="email"
-                                    className="w-full h-10 rounded-xl border border-(--border) bg-(--bg) px-3 text-xs outline-none focus:border-(--accent)"
-                                />
-                                <PasswordInput
-                                    id="guest-login-password"
-                                    required
-                                    plain
-                                    value={password}
-                                    onChange={setPassword}
-                                    placeholder="Tu contraseña"
-                                    autoComplete="current-password"
-                                    className="w-full h-10 rounded-xl border border-(--border) bg-(--bg) px-3 pr-10 text-xs outline-none focus:border-(--accent)"
-                                />
-                                {loginError ? (
-                                    <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-[11px] font-medium text-rose-600 dark:text-rose-400">
-                                        {loginError}
-                                    </div>
-                                ) : null}
-                                <button
-                                    type="submit"
-                                    disabled={submitting}
-                                    className="w-full h-10 rounded-xl text-xs font-bold transition hover:opacity-90 disabled:opacity-60 cursor-pointer"
-                                    style={{ background: 'var(--fans-ink)', color: 'var(--fans-ink-contrast)' }}
-                                >
-                                    {submitting ? 'Entrando…' : 'Iniciar sesión'}
-                                </button>
-                            </form>
-
-                            <div className="flex items-center justify-between gap-2 pt-1 border-t border-(--border) text-[11px]">
-                                <button
-                                    type="button"
-                                    onClick={() => openAuth('register')}
-                                    className="font-bold hover:underline cursor-pointer"
-                                    style={{ color: 'var(--accent)' }}
+                                    className="h-12 w-full sm:w-auto rounded-full px-7 text-sm font-bold inline-flex items-center justify-center gap-2 shadow-lg transition hover:opacity-90 active:scale-[0.98] cursor-pointer"
+                                    style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
                                 >
                                     Crear cuenta gratis
+                                    <IconChevronRight size={16} />
                                 </button>
-                                <Link href="/auth/reset-password" className="hover:underline" style={{ color: 'var(--fg-muted)' }}>
-                                    ¿Olvidaste tu clave?
-                                </Link>
+                                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-semibold">
+                                    <Link href="/explorar" className="inline-flex items-center gap-1 hover:underline" style={{ color: 'var(--fg)' }}>
+                                        <IconCompass size={14} style={{ color: 'var(--accent)' }} /> Explorar sin cuenta
+                                    </Link>
+                                    <button
+                                        type="button"
+                                        onClick={() => openAuth('login')}
+                                        className="hover:underline cursor-pointer"
+                                        style={{ color: 'var(--fg-muted)' }}
+                                    >
+                                        ¿Ya tienes cuenta? <span style={{ color: 'var(--accent)' }}>Inicia sesión</span>
+                                    </button>
+                                </div>
                             </div>
+
+                            {/* Prueba social con datos reales del catálogo */}
+                            {creators.length >= 3 ? (
+                                <div className="flex items-center gap-3 pt-1">
+                                    <div className="flex -space-x-2">
+                                        {creators.slice(0, 5).map((cr) => (
+                                            <CreatorAvatar
+                                                key={cr.id}
+                                                src={cr.avatarUrl}
+                                                name={cr.displayName}
+                                                size="sm"
+                                                isAi={cr.isAiProfile}
+                                                className="ring-2 ring-(--bg)"
+                                            />
+                                        ))}
+                                    </div>
+                                    <div className="text-xs leading-tight" style={{ color: 'var(--fg-muted)' }}>
+                                        <strong style={{ color: 'var(--fg)' }}>{creators.length} creadores</strong> publicando
+                                        {liveRooms.length > 0 ? (
+                                            <>
+                                                {' · '}
+                                                <span className="inline-flex items-center gap-1 font-semibold text-rose-500">
+                                                    <span className="h-1.5 w-1.5 rounded-full bg-rose-500 animate-pulse" />
+                                                    {liveRooms.length} en vivo ahora
+                                                </span>
+                                            </>
+                                        ) : null}
+                                    </div>
+                                </div>
+                            ) : null}
                         </div>
                     </div>
                 </section>
 
                 {/* Featured Creators & Live Rooms Spotlight */}
-                {(creators.length > 0 || liveRooms.length > 0) ? (
+                {(moreCreators.length > 0 || liveRooms.length > 0) ? (
                     <section id="destacados" className="mx-auto max-w-6xl px-4 sm:px-6 pt-8 pb-4 space-y-4">
                         <div className="flex flex-wrap items-end justify-between gap-2">
                             <div>
-                                <h2 className="text-lg sm:text-xl font-extrabold tracking-tight">Creadores destacados ahora</h2>
+                                <h2 className="text-lg sm:text-xl font-extrabold tracking-tight">Más creadores para descubrir</h2>
                                 <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
                                     Perfiles humanos verificados y creadores IA transparentes, ordenados por actividad.
                                 </p>
@@ -438,9 +378,9 @@ export function FansGuestLanding({
                             </div>
                         ) : null}
 
-                        {creators.length > 0 ? (
+                        {moreCreators.length > 0 ? (
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-                                {creators.slice(0, 4).map((cr) => {
+                                {moreCreators.map((cr) => {
                                     const accent = cr.linkInBioTheme?.accentColor
                                         || (cr.contentLane === 'adult_verified' ? '#E11D48' : cr.isAiProfile ? '#7C3AED' : '#18181B');
                                     const isLive = liveRooms.some((r) => r.hostHandle === cr.handle || r.coHostHandle === cr.handle);
@@ -541,71 +481,115 @@ export function FansGuestLanding({
                     {children}
                 </section>
 
-                {/* Creator Value Prop Comparison (Dark Editorial Anchor + Blue Hook) */}
+                {/* Para creadores: un mensaje simple + calculadora de cuánto se quedan */}
                 <section id="creadores" className="mx-auto max-w-6xl px-4 sm:px-6 pb-12">
                     <div
-                        className="relative overflow-hidden rounded-3xl border border-zinc-800 bg-[#111111] text-white p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-6 items-center shadow-xl"
+                        className="relative overflow-hidden rounded-3xl border border-zinc-800 bg-[#111111] text-white p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-8 items-center shadow-xl"
                     >
                         <div
                             className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full opacity-25 blur-3xl"
                             style={{ background: '#0284C7' }}
                         />
-                        <div className="relative space-y-4">
-                            <div className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/30 bg-sky-500/15 px-3 py-1 text-[11px] font-bold text-sky-300">
-                                <IconShieldCheck size={14} /> Para creadores y agencias
-                            </div>
-                            <h2 className="text-2xl sm:text-3xl font-black tracking-tight">
-                                No pagues un 20% por cada suscripción o mensaje vendido.
+                        <div className="relative space-y-5">
+                            <div className="text-xs font-bold uppercase tracking-wider text-sky-300">¿Eres creador?</div>
+                            <h2 className="text-3xl sm:text-4xl font-black tracking-tight leading-[1.08]">
+                                Lo que ganas es tuyo.
+                                <br />
+                                <span className="text-sky-300">Completo.</span>
                             </h2>
-                            <p className="text-xs sm:text-sm leading-relaxed text-zinc-300">
-                                En SimpleFans pagas una suscripción SaaS predecible después de tus 14 días de prueba (desde US$9/mes)
-                                y conservas el 100% del precio de tus suscripciones, packs PPV, propinas y pedidos personalizados.
+                            <p className="text-sm sm:text-base leading-relaxed text-zinc-300 max-w-md">
+                                Otras plataformas se quedan con 1 de cada 5 dólares que te pagan tus fans.
+                                Aquí pagas un plan fijo desde US$9 al mes y el resto es todo para ti.
                             </p>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                            <ul className="space-y-2.5 text-sm">
                                 {[
-                                    { icon: IconUsers, text: 'Creadores reales verificados +18' },
-                                    { icon: IconRobot, text: 'Perfiles IA y gemelos autorizados' },
-                                    { icon: IconLivePhoto, text: 'Salas en vivo y metas de aporte' },
-                                    { icon: IconCheck, text: 'Cobro directo vía Mercado Pago y USDC' },
-                                ].map((item) => {
-                                    const Icon = item.icon;
-                                    return (
-                                        <div key={item.text} className="flex items-center gap-2 font-medium text-zinc-100">
-                                            <span className="h-6 w-6 rounded-lg inline-flex items-center justify-center shrink-0 bg-sky-500/15 text-sky-300">
-                                                <Icon size={14} />
-                                            </span>
-                                            <span>{item.text}</span>
-                                        </div>
-                                    );
-                                })}
-                            </div>
+                                    'Tus fans te pagan directo a tu cuenta',
+                                    'Vende suscripciones, fotos y videos sueltos, y recibe propinas',
+                                    'Pruébalo gratis durante 14 días',
+                                ].map((text) => (
+                                    <li key={text} className="flex items-center gap-2.5 text-zinc-100">
+                                        <span className="h-6 w-6 rounded-full inline-flex items-center justify-center shrink-0 bg-sky-500/20 text-sky-300">
+                                            <IconCheck size={14} strokeWidth={3} />
+                                        </span>
+                                        {text}
+                                    </li>
+                                ))}
+                            </ul>
                         </div>
 
-                        <div className="relative space-y-3">
-                            <div className="rounded-2xl border border-white/10 bg-white/5 p-4 space-y-3 backdrop-blur-xs">
-                                <div className="flex items-center justify-between text-xs">
-                                    <span className="text-zinc-300">Plataformas tradicionales</span>
-                                    <span className="font-bold text-rose-400">20% comisión por venta</span>
+                        <div className="relative space-y-4">
+                            <div className="rounded-2xl border border-white/10 bg-white/5 p-5 space-y-5 backdrop-blur-xs">
+                                <div className="space-y-2">
+                                    <label htmlFor="creator-earnings" className="flex items-baseline justify-between gap-2 text-sm text-zinc-300">
+                                        <span>Si tus fans te pagan al mes</span>
+                                        <span className="text-2xl font-black text-white tabular-nums">US${monthlySales.toLocaleString('es-CL')}</span>
+                                    </label>
+                                    <input
+                                        id="creator-earnings"
+                                        type="range"
+                                        min={100}
+                                        max={10000}
+                                        step={100}
+                                        value={monthlySales}
+                                        onChange={(e) => setMonthlySales(Number(e.target.value))}
+                                        className="w-full accent-sky-400 cursor-pointer"
+                                    />
                                 </div>
-                                <div className="h-2 rounded-full bg-rose-500/20 overflow-hidden">
-                                    <div className="h-full w-4/5 bg-rose-500/80 rounded-full" />
+
+                                <div className="space-y-2">
+                                    <div className="text-sm text-zinc-300">¿Cómo te pagan tus fans?</div>
+                                    <div className="grid grid-cols-3 gap-1 rounded-xl bg-white/5 p-1" role="radiogroup" aria-label="Medio de pago">
+                                        {PAY_METHODS.map((m) => (
+                                            <button
+                                                key={m.id}
+                                                type="button"
+                                                role="radio"
+                                                aria-checked={payMethod === m.id}
+                                                onClick={() => setPayMethod(m.id)}
+                                                className={`h-9 rounded-lg text-xs font-bold transition ${payMethod === m.id ? 'bg-sky-400 text-[#06131E]' : 'text-zinc-300 hover:bg-white/10'}`}
+                                            >
+                                                {m.label}
+                                            </button>
+                                        ))}
+                                    </div>
+                                    <div className="text-[11px] text-zinc-400">{selectedPay.note}</div>
                                 </div>
-                                <div className="flex items-center justify-between text-xs pt-1">
-                                    <span className="font-bold text-white">SimpleFans</span>
-                                    <span className="font-extrabold text-sky-300">0% comisión · 100% para ti</span>
+
+                                <div className="space-y-1.5">
+                                    <div className="flex items-baseline justify-between gap-2 text-sm">
+                                        <span className="text-zinc-400">Con 20% de comisión recibes</span>
+                                        <span className="font-bold text-rose-400 tabular-nums">US${keptElsewhere.toLocaleString('es-CL')}</span>
+                                    </div>
+                                    <div className="h-2.5 rounded-full bg-white/10 overflow-hidden">
+                                        <div className="h-full rounded-full bg-rose-500/80 transition-all" style={{ width: `${(keptElsewhere / monthlySales) * 100}%` }} />
+                                    </div>
                                 </div>
-                                <div className="h-2 rounded-full bg-sky-500/20 overflow-hidden">
-                                    <div className="h-full w-full bg-sky-400 rounded-full" />
+
+                                <div className="space-y-1.5">
+                                    <div className="flex items-baseline justify-between gap-2 text-sm">
+                                        <span className="font-bold text-white">En SimpleFans recibes</span>
+                                        <span className="text-xl font-black text-sky-300 tabular-nums">US${keptHere.toLocaleString('es-CL')}</span>
+                                    </div>
+                                    <div className="h-2.5 rounded-full bg-white/10 overflow-hidden">
+                                        <div className="h-full rounded-full bg-sky-400 transition-all" style={{ width: `${(keptHere / monthlySales) * 100}%` }} />
+                                    </div>
+                                </div>
+
+                                <div className="rounded-xl bg-sky-400/15 px-4 py-3 text-center text-sm text-sky-100">
+                                    Son <strong className="text-white">US${(keptHere - keptElsewhere).toLocaleString('es-CL')} más</strong> para ti cada mes.
                                 </div>
                             </div>
 
                             <button
                                 type="button"
                                 onClick={openCreatorSignup}
-                                className="w-full h-11 rounded-2xl text-sm font-bold transition hover:opacity-90 cursor-pointer bg-[#0284C7] text-white"
+                                className="w-full h-12 rounded-2xl text-sm font-bold transition hover:opacity-90 active:scale-[0.99] cursor-pointer bg-[#0284C7] text-white"
                             >
-                                Abrir mi Estudio (14 días gratis) →
+                                Probar gratis 14 días →
                             </button>
+                            <p className="text-center text-[11px] text-zinc-400">
+                                Cálculo con el plan de US$9 al mes{selectedPay.feePct > 0 ? ` y la comisión aprox. del link de pago (${selectedPay.feePct}%); la tarifa real depende del servicio que uses` : ``}. USDC es un dólar digital.
+                            </p>
                         </div>
                     </div>
                 </section>
@@ -627,6 +611,13 @@ export function FansGuestLanding({
                             Crear cuenta
                         </button>
                     </div>
+                </div>
+                <div className="mx-auto max-w-6xl px-4 sm:px-6 mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5">
+                    <span>Solo para mayores de 18 años.</span>
+                    <Link href="/terminos" className="hover:underline">Términos</Link>
+                    <Link href="/privacidad" className="hover:underline">Privacidad</Link>
+                    <Link href="/contenido" className="hover:underline">Política de contenido</Link>
+                    <Link href="/denuncias" className="hover:underline">Denuncias y derechos de autor</Link>
                 </div>
             </footer>
         </div>

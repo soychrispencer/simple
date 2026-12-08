@@ -47,7 +47,9 @@ export function AgeGate18Modal({
                     {creatorHandle ? `@${creatorHandle} publica contenido +18` : 'Confirma que eres mayor de edad'}
                 </h2>
                 <p className="text-xs leading-relaxed" style={{ color: 'var(--fg-muted)' }}>
-                    Este espacio es solo para mayores de 18 años. Al entrar, confirmas cumplir con la edad mínima.
+                    Este espacio es solo para mayores de 18 años. Al entrar, confirmas cumplir con la edad mínima de tu país y aceptas los{' '}
+                    <a href="/terminos" target="_blank" className="underline">Términos</a> y la{' '}
+                    <a href="/contenido" target="_blank" className="underline">Política de contenido</a>.
                 </p>
                 <div className="rounded-2xl bg-(--bg-subtle) p-3 text-[11px] flex items-center gap-2">
                     <IconShieldCheck size={18} style={{ color: 'var(--accent)' }} className="shrink-0" />

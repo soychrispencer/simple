@@ -682,6 +682,45 @@ export async function resolveAdminFansReport(
     });
 }
 
+export type AdminFansPlatformPayment = {
+    id: string;
+    orderKind: string;
+    status: 'pending' | 'approved' | 'declined' | string;
+    amount: number;
+    currency: string;
+    reference: string;
+    local: { localAmount: number; localCurrency: string } | null;
+    payerName: string;
+    payerEmail: string;
+    creatorHandle: string | null;
+    title: string;
+    hasProof: boolean;
+    proofSubmittedAt: string | null;
+    rejectionReason: string | null;
+    reviewedAt: string | null;
+    createdAt: string;
+};
+
+/** Pagos de planes SimpleFans por transferencia a la cuenta de la plataforma. */
+export async function fetchAdminFansPlatformPayments(): Promise<AdminFansPlatformPayment[]> {
+    const res = await expectOk<{ orders: AdminFansPlatformPayment[] }>('/api/admin/fans/platform-payments');
+    return res.orders ?? [];
+}
+
+export function adminFansPlatformPaymentProofUrl(orderId: string): string {
+    return `${API_BASE}/api/admin/fans/platform-payments/${encodeURIComponent(orderId)}/proof`;
+}
+
+export async function reviewAdminFansPlatformPayment(
+    orderId: string,
+    input: { decision: 'approve' | 'reject'; reason?: string },
+): Promise<void> {
+    await expectOk(`/api/admin/fans/platform-payments/${encodeURIComponent(orderId)}/review`, {
+        method: 'POST',
+        body: JSON.stringify(input),
+    });
+}
+
 export async function setAdminFansProfileStatus(
     profileId: string,
     input: { isPublished: boolean; verificationStatus?: 'verified' | 'suspended' | 'pending' },

@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { buildCreatorPaymentOptions } from './adapters/direct-payments.js';
 import {
     buildManualPaymentReference,
+    computeProvisionalUntil,
+    computeRevertedSubscription,
     isManualPaymentProvider,
+    PROVISIONAL_ACCESS_DAYS,
+    readProvisionalAccess,
     normalizeBankTransferData,
     normalizePaymentLinkUrl,
     quoteManualLocalAmount,
@@ -95,6 +99,59 @@ describe('SimpleFans cobros manuales', () => {
         expect(readManualLocalAmount({ localAmount: 46550, localCurrency: 'CLP', localFxRate: 950, localFxUpdatedAt: 't' }))
             .toEqual({ localAmount: 46550, localCurrency: 'CLP', fxRate: 950, fxUpdatedAt: 't' });
         expect(readManualLocalAmount({})).toBeNull();
+    });
+
+    it('el acceso provisional dura 7 días desde hoy o desde el vencimiento vigente', () => {
+        const now = new Date('2026-12-05T00:00:00Z');
+        expect(computeProvisionalUntil(null, now).toISOString()).toBe('2026-12-12T00:00:00.000Z');
+        // Suscripción vigente hasta el 20: el provisional se suma después, no se pierde lo pagado.
+        expect(computeProvisionalUntil(new Date('2026-12-20T00:00:00Z'), now).toISOString()).toBe('2026-12-27T00:00:00.000Z');
+        // Suscripción ya vencida: cuenta desde hoy.
+        expect(computeProvisionalUntil(new Date('2026-11-01T00:00:00Z'), now).toISOString()).toBe('2026-12-12T00:00:00.000Z');
+        expect(PROVISIONAL_ACCESS_DAYS).toBe(7);
+    });
+
+    it('al deshacer el acceso provisional no se pierden días pagados', () => {
+        const now = new Date('2026-12-06T00:00:00Z');
+        const base = {
+            subscriptionId: 's',
+            prevStatus: 'active',
+            grantedUntil: '2026-12-27T00:00:00.000Z',
+        };
+        // Sin cambios desde el provisional: vuelve al vencimiento anterior.
+        expect(computeRevertedSubscription({
+            snapshot: { ...base, created: false, prevExpiresAt: '2026-12-20T00:00:00.000Z' },
+            currentExpiresAt: new Date('2026-12-27T00:00:00Z'),
+            currentStatus: 'active',
+            now,
+        })).toEqual({ expiresAt: new Date('2026-12-20T00:00:00Z'), status: 'active' });
+        // El fan pagó 30 días por otro medio entretanto: solo se descuentan los 7 provisionales.
+        expect(computeRevertedSubscription({
+            snapshot: { ...base, created: false, prevExpiresAt: '2026-12-20T00:00:00.000Z' },
+            currentExpiresAt: new Date('2027-01-26T00:00:00Z'),
+            currentStatus: 'active',
+            now,
+        })).toEqual({ expiresAt: new Date('2027-01-19T00:00:00Z'), status: 'active' });
+        // Suscripción creada por el provisional: queda vencida.
+        expect(computeRevertedSubscription({
+            snapshot: { ...base, created: true, prevExpiresAt: null, prevStatus: null, grantedUntil: '2026-12-12T00:00:00.000Z' },
+            currentExpiresAt: new Date('2026-12-12T00:00:00Z'),
+            currentStatus: 'active',
+            now,
+        })).toEqual({ expiresAt: now, status: 'expired' });
+    });
+
+    it('lee el registro de acceso provisional guardado en la orden', () => {
+        const snap = {
+            subscriptionId: 'sub-1',
+            created: true,
+            prevExpiresAt: null,
+            prevStatus: null,
+            grantedUntil: '2026-12-12T00:00:00.000Z',
+        };
+        expect(readProvisionalAccess({ provisionalAccess: snap })).toEqual(snap);
+        expect(readProvisionalAccess({ provisionalAccess: { created: true } })).toBeNull();
+        expect(readProvisionalAccess(null)).toBeNull();
     });
 
     it('guarda la moneda de la cuenta y usa USD si no es válida', () => {

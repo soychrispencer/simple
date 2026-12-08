@@ -82,6 +82,7 @@ export function ManualPaymentMethodsCard({
     const [acceptsLink, setAcceptsLink] = useState<boolean>(Boolean(profile?.acceptsPaymentLink));
     const [linkUrl, setLinkUrl] = useState<string>(profile?.paymentLinkUrl ?? '');
     const [prepaidEnabled, setPrepaidEnabled] = useState<boolean>(profile?.prepaidPlansEnabled !== false);
+    const [instantAccess, setInstantAccess] = useState<boolean>(Boolean(profile?.manualInstantAccess));
     const [saving, setSaving] = useState(false);
 
     useEffect(() => {
@@ -90,7 +91,8 @@ export function ManualPaymentMethodsCard({
         setAcceptsLink(Boolean(profile?.acceptsPaymentLink));
         setLinkUrl(profile?.paymentLinkUrl ?? '');
         setPrepaidEnabled(profile?.prepaidPlansEnabled !== false);
-    }, [profile?.id, profile?.acceptsTransfer, profile?.bankTransferData, profile?.acceptsPaymentLink, profile?.paymentLinkUrl, profile?.prepaidPlansEnabled]);
+        setInstantAccess(Boolean(profile?.manualInstantAccess));
+    }, [profile?.id, profile?.acceptsTransfer, profile?.bankTransferData, profile?.acceptsPaymentLink, profile?.paymentLinkUrl, profile?.prepaidPlansEnabled, profile?.manualInstantAccess]);
 
     const setBankField = (key: keyof FansBankTransferData, value: string) => setBank((prev) => ({ ...prev, [key]: value }));
 
@@ -104,6 +106,7 @@ export function ManualPaymentMethodsCard({
                 acceptsPaymentLink: acceptsLink,
                 paymentLinkUrl: acceptsLink || linkUrl.trim() ? linkUrl.trim() : undefined,
                 prepaidPlansEnabled: prepaidEnabled,
+                manualInstantAccess: instantAccess,
             }),
         });
         setSaving(false);
@@ -200,6 +203,18 @@ export function ManualPaymentMethodsCard({
                 <Toggle checked={prepaidEnabled} onChange={setPrepaidEnabled} label="Ofrecer planes prepagados" />
             </div>
 
+            {/* Acceso provisional */}
+            <div className="flex items-center justify-between gap-3 border-t pt-4" style={{ borderColor: 'var(--border)' }}>
+                <div>
+                    <div className="text-xs font-bold">Acceso inmediato al subir comprobante</div>
+                    <div className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
+                        El fan entra a tu contenido apenas sube su comprobante de suscripción. Si después rechazas el pago,
+                        el acceso se le retira solo. Sin confirmar, el acceso provisional dura 7 días.
+                    </div>
+                </div>
+                <Toggle checked={instantAccess} onChange={setInstantAccess} label="Dar acceso inmediato al subir comprobante" />
+            </div>
+
             <button
                 type="button"
                 disabled={saving}
@@ -230,6 +245,36 @@ export function PendingManualPaymentsCard({
     const [proofOpenId, setProofOpenId] = useState<string | null>(null);
     const [rejectingId, setRejectingId] = useState<string | null>(null);
     const [rejectReason, setRejectReason] = useState('');
+    const [selected, setSelected] = useState<Set<string>>(new Set());
+    const [bulkBusy, setBulkBusy] = useState(false);
+
+    const toggleSelected = (orderId: string) => setSelected((prev) => {
+        const next = new Set(prev);
+        if (next.has(orderId)) next.delete(orderId);
+        else next.add(orderId);
+        return next;
+    });
+
+    async function approveSelected() {
+        if (selected.size === 0) return;
+        setBulkBusy(true);
+        const res = await fansFetch<{ approved: number; failed: Array<{ orderId: string; error: string }> }>(
+            `/api/fans/studio/profiles/${profileId}/payments/manual-orders/approve-bulk`,
+            { method: 'POST', body: JSON.stringify({ orderIds: [...selected] }) },
+        );
+        setBulkBusy(false);
+        if (res.ok) {
+            const failedCount = res.failed?.length ?? 0;
+            onNotice(failedCount > 0
+                ? `Confirmamos ${res.approved} pago(s). ${failedCount} no se pudieron confirmar.`
+                : `Confirmamos ${res.approved} pago(s). Tus fans ya tienen acceso.`);
+            setSelected(new Set());
+            await load();
+            onRefresh();
+        } else {
+            onNotice(res.error || 'No pudimos confirmar los pagos.');
+        }
+    }
 
     const load = useCallback(async () => {
         const res = await fansFetch<{ orders: FansManualPaymentReviewItem[] }>(`/api/fans/studio/profiles/${profileId}/payments/manual-orders`);
@@ -278,6 +323,29 @@ export function PendingManualPaymentsCard({
                 ) : null}
             </div>
 
+            {pending.length > 1 ? (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl px-3 py-2" style={{ background: 'var(--bg)' }}>
+                    <label className="inline-flex items-center gap-2 text-[11px] font-semibold cursor-pointer">
+                        <input
+                            type="checkbox"
+                            checked={selected.size === pending.length}
+                            onChange={(e) => setSelected(e.target.checked ? new Set(pending.map((o) => o.id)) : new Set())}
+                        />
+                        Seleccionar todos
+                    </label>
+                    <button
+                        type="button"
+                        disabled={selected.size === 0 || bulkBusy}
+                        onClick={approveSelected}
+                        className="h-8 rounded-xl px-3 text-[11px] font-bold inline-flex items-center gap-1.5 disabled:opacity-40"
+                        style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                    >
+                        <IconCheck size={14} />
+                        {bulkBusy ? 'Confirmando...' : `Confirmar seleccionados (${selected.size})`}
+                    </button>
+                </div>
+            ) : null}
+
             {pending.length === 0 ? (
                 <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>No tienes pagos pendientes.</p>
             ) : (
@@ -285,12 +353,28 @@ export function PendingManualPaymentsCard({
                     {pending.map((o) => (
                         <li key={o.id} className="rounded-2xl border p-3.5 space-y-3" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
                             <div className="flex flex-wrap items-start justify-between gap-2">
-                                <div className="min-w-0">
+                                <div className="min-w-0 flex items-start gap-2.5">
+                                    {pending.length > 1 ? (
+                                        <input
+                                            type="checkbox"
+                                            className="mt-0.5"
+                                            aria-label={`Seleccionar pago de ${o.payerName}`}
+                                            checked={selected.has(o.id)}
+                                            onChange={() => toggleSelected(o.id)}
+                                        />
+                                    ) : null}
+                                    <div className="min-w-0">
                                     <div className="text-xs font-bold truncate">{o.payerName}</div>
                                     <div className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
                                         {o.title}{o.prepaidMonths > 1 ? ` · ${o.prepaidMonths} meses` : ''} · {o.providerLabel}
                                     </div>
                                     <div className="text-[11px] font-mono mt-0.5" style={{ color: 'var(--fg-muted)' }}>Ref. {o.reference}</div>
+                                    {o.provisionalUntil ? (
+                                        <div className="mt-1 inline-flex rounded-full bg-sky-500/15 px-2 py-0.5 text-[10px] font-bold text-sky-600 dark:text-sky-400">
+                                            Acceso provisional hasta {new Date(o.provisionalUntil).toLocaleDateString('es-CL', { day: 'numeric', month: 'short' })}
+                                        </div>
+                                    ) : null}
+                                    </div>
                                 </div>
                                 <div className="text-right">
                                     <div className="text-sm font-extrabold">{money(o)}</div>

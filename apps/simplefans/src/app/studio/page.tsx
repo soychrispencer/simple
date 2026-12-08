@@ -39,11 +39,12 @@ import { FansShell } from '@/components/fans-shell';
 import { CreatorAvatar, StudioSkeleton } from '@/components/fans-ui';
 import { StudioPostsManager } from '@/components/studio-composer-vault';
 import { StudioMetricsDashboard } from '@/components/studio-metrics';
+import { StudioAgencyAccess } from '@/components/studio-agency-access';
 import { StudioPageEditor } from '@/components/studio-page-editor';
 import { StudioWalletPricing } from '@/components/studio-wallet-pricing';
 import { POST_CREATED_EVENT, openPublishModal } from '@/lib/publish-bus';
 
-type StudioTab = 'metrics' | 'posts' | 'growth' | 'payouts' | 'page' | 'agency';
+type StudioTab = 'metrics' | 'posts' | 'growth' | 'payouts' | 'page';
 type GrowthSubTab = 'catalog' | 'campaigns' | 'orders';
 type StudioCreateModalKind = 'tier' | 'tip' | 'collection' | 'promo' | 'vip_pass';
 
@@ -51,8 +52,7 @@ function resolveStudioTab(raw: string | null): StudioTab {
     if (raw === 'posts' || raw === 'publicaciones') return 'posts';
     if (raw === 'payouts' || raw === 'wallet' || raw === 'finanzas') return 'payouts';
     if (raw === 'growth' || raw === 'store' || raw === 'tienda' || raw === 'orders' || raw === 'campaigns' || raw === 'catalog') return 'growth';
-    if (raw === 'page') return 'page';
-    if (raw === 'agency' || raw === 'profiles') return 'agency';
+    if (raw === 'page' || raw === 'agencia') return 'page';
     return 'metrics';
 }
 
@@ -108,12 +108,13 @@ function StudioContent() {
     );
     const [loading, setLoading] = useState(true);
     const [overview, setOverview] = useState<any>(null);
-    const [selectedProfileId, setSelectedProfileId] = useState<string>('');
+    const [selectedProfileId, setSelectedProfileId] = useState<string>(() => searchParams.get('profileId') ?? '');
+    const [inviteAgencyId, setInviteAgencyId] = useState<string | null>(() => searchParams.get('agencia'));
     const [notice, setNotice] = useState<string | null>(null);
     const [checkoutTarget, setCheckoutTarget] = useState<CheckoutTarget | null>(null);
 
     // Onboarding form state
-    const [showCreateForm, setShowCreateForm] = useState(false);
+    const [showCreateForm, setShowCreateForm] = useState(() => searchParams.get('nuevo') === '1');
     const [handle, setHandle] = useState('');
     const [displayName, setDisplayName] = useState('');
     const [headline, setHeadline] = useState('');
@@ -154,11 +155,6 @@ function StudioContent() {
     const [vipPassMaxUses, setVipPassMaxUses] = useState('25');
 
     const [agendaSlugDraft, setAgendaSlugDraft] = useState('');
-    const [memberEmail, setMemberEmail] = useState('');
-    const [memberRole, setMemberRole] = useState<'manager' | 'chatter' | 'editor' | 'accounting'>('chatter');
-    const [memberSplit, setMemberSplit] = useState('10');
-    const [operatorEmailDraft, setOperatorEmailDraft] = useState('');
-    const [savingOperator, setSavingOperator] = useState(false);
     const [crDeliveryMap, setCrDeliveryMap] = useState<Record<string, { vaultItemId: string; note: string }>>({});
     const [ordersFilter, setOrdersFilter] = useState<'all' | 'open' | 'delivered' | 'rejected'>('all');
     const [activeOrderModal, setActiveOrderModal] = useState<{ mode: 'deliver' | 'reject'; request: any } | null>(null);
@@ -207,6 +203,10 @@ function StudioContent() {
     }, [user, authLoading, loadOverview]);
 
     useEffect(() => {
+        if (rawTabParam === 'agency' || rawTabParam === 'profiles') {
+            router.replace('/agencia');
+            return;
+        }
         if (rawTabParam === 'plan' || rawTabParam === 'pricing') {
             const qs = searchParams.toString();
             router.replace(`/cuenta?tab=plan${qs ? `&${qs}` : ''}`);
@@ -300,12 +300,15 @@ function StudioContent() {
 
     useEffect(() => {
         if (!activeProfile) return;
-        if (tab === 'agency' && !canManageAgency) {
-            setTab(canViewFinancials ? 'metrics' : canEditContent ? 'posts' : 'growth');
-        } else if (!canEditContent && !canViewGrowth && canViewFinancials && tab === 'metrics') {
+        if (!canEditContent && !canViewGrowth && canViewFinancials && tab === 'metrics') {
             setTab('payouts');
         }
-    }, [activeProfile, canManageAgency, canEditContent, canViewGrowth, canViewFinancials, tab]);
+    }, [activeProfile, canEditContent, canViewGrowth, canViewFinancials, tab]);
+
+    const clearAgencyInvite = useCallback(() => {
+        setInviteAgencyId(null);
+        if (searchParams.get('agencia')) router.replace('/studio?tab=page');
+    }, [router, searchParams]);
 
     const roleEs = (role: string) =>
         role === 'owner'
@@ -721,44 +724,6 @@ function StudioContent() {
         }
     }
 
-    async function handleInviteMember(e: React.FormEvent) {
-        e.preventDefault();
-        if (!activeProfile || !memberEmail) return;
-        const res = await fansFetch(`/api/fans/studio/profiles/${activeProfile.id}/agency/members`, {
-            method: 'POST',
-            body: JSON.stringify({ email: memberEmail, role: memberRole, splitPct: Number(memberSplit) || 0 }),
-        });
-        setNotice(res.ok ? 'Operador añadido al equipo.' : (res.error || 'No se pudo agregar al miembro.'));
-        if (res.ok) {
-            setMemberEmail('');
-            void loadOverview();
-        }
-    }
-
-    async function handleRemoveMember(memberId: string) {
-        if (!activeProfile) return;
-        const res = await fansFetch(`/api/fans/studio/profiles/${activeProfile.id}/agency/members/${memberId}`, {
-            method: 'DELETE',
-        });
-        setNotice(res.ok ? 'Acceso de equipo revocado.' : (res.error || 'No se pudo quitar al miembro.'));
-        if (res.ok) void loadOverview();
-    }
-
-    async function handleUpdateOperator(clear = false) {
-        if (!activeProfile) return;
-        setSavingOperator(true);
-        const res = await fansFetch<{ message?: string }>(`/api/fans/studio/profiles/${activeProfile.id}/operator`, {
-            method: 'PATCH',
-            body: JSON.stringify({ operatorEmail: clear ? '' : operatorEmailDraft.trim() }),
-        });
-        setSavingOperator(false);
-        setNotice(res.ok ? (res.message || 'Delegación de agencia actualizada.') : (res.error || 'No se pudo actualizar la delegación.'));
-        if (res.ok) {
-            if (clear) setOperatorEmailDraft('');
-            void loadOverview();
-        }
-    }
-
     return (
         <FansShell currency={currency} onCurrencyChange={setCurrency}>
             <div className="mx-auto max-w-4xl px-3 sm:px-0 py-4 space-y-5">
@@ -801,6 +766,15 @@ function StudioContent() {
                         {activeProfile ? (
                             <div className="rounded-3xl border p-4 flex flex-wrap items-center justify-between gap-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                                 <div className="flex items-center gap-3 flex-wrap">
+                                    {canManageAgency ? (
+                                        <Link
+                                            href="/agencia"
+                                            className="h-10 rounded-full border px-3.5 text-xs font-bold inline-flex items-center gap-1 transition hover:bg-(--bg-subtle)"
+                                            style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
+                                        >
+                                            ← Agencia
+                                        </Link>
+                                    ) : null}
                                     {isAgencyPlan && ownedProfilesList.length > 0 ? (
                                         <select
                                             value={selectedProfileId}
@@ -1078,7 +1052,7 @@ function StudioContent() {
                         {activeProfile ? (
                             <>
                                 {/* Studio Tabs — 5 pilares de 1 palabra; KYC y Plan SaaS viven en /cuenta */}
-                                <div className="flex items-center gap-1 overflow-x-auto rounded-2xl border p-1" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                                <div className="no-scrollbar flex items-center gap-1 overflow-x-auto rounded-2xl border p-1" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                                     {([
                                         { id: 'metrics', label: 'Métricas', allowed: canEditContent || canViewGrowth || canViewFinancials },
                                         { id: 'posts', label: `Publicaciones (${overview?.posts?.length ?? 0})`, allowed: canEditContent },
@@ -1091,7 +1065,6 @@ function StudioContent() {
                                         },
                                         { id: 'payouts', label: 'Finanzas', allowed: canViewFinancials },
                                         { id: 'page', label: 'Mi página', allowed: canEditContent || activeStudioRole === 'owner' || activeStudioRole === 'manager' },
-                                        { id: 'agency', label: `Agencia (${ownedProfilesList.length}/${maxProfileSlots})`, allowed: canManageAgency },
                                     ] as const).filter((t) => t.allowed).map((t) => (
                                         <button
                                             key={t.id}
@@ -1154,12 +1127,22 @@ function StudioContent() {
                                 ) : null}
 
                                 {tab === 'page' ? (
-                                    <StudioPageEditor
-                                        activeProfile={activeProfile}
-                                        canUseCustomDomain={canUseCustomDomain}
-                                        onRefresh={() => void loadOverview()}
-                                        onNotice={setNotice}
-                                    />
+                                    <div className="space-y-4">
+                                        <StudioPageEditor
+                                            activeProfile={activeProfile}
+                                            canUseCustomDomain={canUseCustomDomain}
+                                            onRefresh={() => void loadOverview()}
+                                            onNotice={setNotice}
+                                        />
+                                        <StudioAgencyAccess
+                                            activeProfile={activeProfile}
+                                            auditLogs={overview?.auditLogs ?? []}
+                                            inviteAgencyId={inviteAgencyId}
+                                            onInviteHandled={clearAgencyInvite}
+                                            onRefresh={() => void loadOverview()}
+                                            onNotice={setNotice}
+                                        />
+                                    </div>
                                 ) : null}
 
                                 {tab === 'posts' ? (
@@ -2297,205 +2280,6 @@ function StudioContent() {
                                     </div>
                                 ) : null}
 
-                                {tab === 'agency' && canManageAgency ? (
-                                    <div className="space-y-4">
-                                        {/* Agency Consolidated Profiles & Slots Manager */}
-                                        <div className="rounded-3xl border p-4 space-y-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
-                                            <div className="flex flex-wrap items-center justify-between gap-2">
-                                                <div>
-                                                    <h3 className="text-sm font-bold flex items-center gap-1.5">
-                                                        <IconUsers size={16} style={{ color: 'var(--accent)' }} /> Perfiles de tu estudio ({ownedProfilesList.length} / {maxProfileSlots})
-                                                    </h3>
-                                                    <p className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
-                                                        {overview?.consolidatedSummary
-                                                            ? `Espacio compartido ${formatBytes(overview.consolidatedSummary.sharedStorageUsedBytes)} / ${formatBytes(overview.consolidatedSummary.sharedStorageQuotaBytes)} · ${overview.consolidatedSummary.totalSubscribers} suscriptores · ${overview.consolidatedSummary.totalUnreadMessages} mensajes sin leer`
-                                                            : `Plan ${PLAN_LABEL_ES[activeProfile.saasPlan] ?? activeProfile.saasPlan}: opera hasta ${maxProfileSlots} perfiles desde un mismo estudio.`}
-                                                    </p>
-                                                </div>
-                                                <div className="flex items-center gap-2">
-                                                    {ownedProfilesList.length < maxProfileSlots ? (
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => setShowCreateForm(true)}
-                                                            className="h-9 rounded-xl px-3.5 text-xs font-bold inline-flex items-center gap-1"
-                                                            style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
-                                                        >
-                                                            <IconPlus size={14} /> Crear nuevo perfil
-                                                        </button>
-                                                    ) : (
-                                                        <Link
-                                                            href="/cuenta?tab=plan"
-                                                            className="h-9 rounded-xl px-3.5 text-xs font-bold inline-flex items-center"
-                                                            style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}
-                                                        >
-                                                            Ampliar cupos en Mi plan →
-                                                        </Link>
-                                                    )}
-                                                </div>
-                                            </div>
-                                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                                                {ownedProfilesList.map((pr: any) => {
-                                                    const summaryItem = overview?.consolidatedSummary?.perProfile?.find((c: any) => c.id === pr.id);
-                                                    const isCurrent = pr.id === activeProfile.id;
-                                                    return (
-                                                        <div
-                                                            key={pr.id}
-                                                            className="rounded-2xl border p-3 flex items-center justify-between gap-2"
-                                                            style={{
-                                                                borderColor: isCurrent ? 'var(--accent)' : 'var(--border)',
-                                                                background: isCurrent ? 'var(--accent-soft)' : 'var(--bg)',
-                                                            }}
-                                                        >
-                                                            <div className="flex items-center gap-2.5 min-w-0">
-                                                                <div className="h-10 w-10 rounded-full overflow-hidden bg-slate-900 shrink-0 flex items-center justify-center text-white text-xs font-bold">
-                                                                    {pr.avatarUrl ? <img src={pr.avatarUrl} alt={pr.displayName} className="h-full w-full object-cover" /> : pr.displayName?.slice(0, 2).toUpperCase()}
-                                                                </div>
-                                                                <div className="min-w-0">
-                                                                    <div className="text-xs font-bold truncate">{pr.displayName}</div>
-                                                                    <div className="text-[11px] truncate" style={{ color: 'var(--fg-muted)' }}>
-                                                                        @{pr.handle} · {summaryItem ? `${summaryItem.subscribersCount} subs` : roleEs(pr.studioRole)}
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-                                                            {isCurrent ? (
-                                                                <span className="rounded-full px-2.5 py-1 text-[10px] font-bold shrink-0" style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}>
-                                                                    Activo
-                                                                </span>
-                                                            ) : (
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => void loadOverview(pr.id)}
-                                                                    className="h-8 rounded-xl border px-2.5 text-[11px] font-bold shrink-0"
-                                                                    style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
-                                                                >
-                                                                    Seleccionar
-                                                                </button>
-                                                            )}
-                                                        </div>
-                                                    );
-                                                })}
-                                            </div>
-                                        </div>
-
-                                        {/* Team, Manager, Chatter Sales Attribution & Operator Delegation */}
-                                        <div className="rounded-3xl border p-4 space-y-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
-                                            <form onSubmit={handleInviteMember} className="space-y-2">
-                                                <h3 className="text-sm font-bold">Equipo y roles ({overview?.agencyMembers?.length ?? 0})</h3>
-                                                <div className="flex gap-2 flex-wrap">
-                                                    <input type="email" value={memberEmail} onChange={(e) => setMemberEmail(e.target.value)} placeholder="correo@usuario.cl" className="flex-1 min-w-[140px] h-9 rounded-xl border px-2.5 text-xs" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }} />
-                                                    <select value={memberRole} onChange={(e) => setMemberRole(e.target.value as any)} className="h-9 rounded-xl border px-2 text-xs" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
-                                                        <option value="chatter">Mensajes (Chatter)</option>
-                                                        <option value="editor">Editor contenido</option>
-                                                        <option value="manager">Manager (Coordinador)</option>
-                                                        <option value="accounting">Finanzas</option>
-                                                    </select>
-                                                    <div className="relative w-20">
-                                                        <input type="number" value={memberSplit} onChange={(e) => setMemberSplit(e.target.value)} className="w-full h-9 rounded-xl border pl-2 pr-6 text-xs text-center" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }} title="% participación / comisión" />
-                                                        <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-bold" style={{ color: 'var(--fg-muted)' }}>%</span>
-                                                    </div>
-                                                    <button type="submit" className="h-9 rounded-xl px-3 text-xs font-bold" style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}><IconCheck size={14} /></button>
-                                                </div>
-                                                {(overview?.agencyMembers ?? []).length > 0 ? (
-                                                    <div className="space-y-1.5 pt-1">
-                                                        {overview.agencyMembers.map((m: any) => (
-                                                            <div key={m.id} className="rounded-xl p-2 text-xs flex items-center justify-between gap-2" style={{ background: 'var(--bg)' }}>
-                                                                <div className="min-w-0">
-                                                                    <div className="font-bold truncate">{m.memberName || m.memberEmail}</div>
-                                                                    <div className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
-                                                                        {roleEs(m.role)} · {m.splitPct}% reparto/comisión
-                                                                    </div>
-                                                                </div>
-                                                                <button type="button" onClick={() => void handleRemoveMember(m.id)} className="text-rose-500 p-1" title="Revocar acceso">
-                                                                    <IconTrash size={13} />
-                                                                </button>
-                                                            </div>
-                                                        ))}
-                                                    </div>
-                                                ) : null}
-                                            </form>
-
-                                            {(overview?.chatterSalesReport ?? []).length > 0 ? (
-                                                <div className="pt-2 border-t space-y-2" style={{ borderColor: 'var(--border)' }}>
-                                                    <h4 className="text-xs font-bold">Ventas por mensajes (atribución por chatter)</h4>
-                                                    <div className="space-y-1.5 max-h-44 overflow-y-auto">
-                                                        {overview.chatterSalesReport.map((cs: any) => (
-                                                            <div key={cs.userId} className="rounded-xl p-2 text-xs flex items-center justify-between gap-2" style={{ background: 'var(--bg)' }}>
-                                                                <div className="min-w-0">
-                                                                    <div className="font-bold truncate">{cs.name} <span className="font-normal text-[11px]" style={{ color: 'var(--fg-muted)' }}>({roleEs(cs.role)})</span></div>
-                                                                    <div className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
-                                                                        {cs.messagesSentCount} mensajes · {cs.ppvSentCount} PPVs · {cs.attributedSalesCount} vendidos
-                                                                    </div>
-                                                                </div>
-                                                                <div className="text-right shrink-0">
-                                                                    <div className="font-extrabold">{formatApproximateCurrency(cs.attributedGrossAmount, activeProfile.currency || 'USD', currency)}</div>
-                                                                    {cs.estimatedCommissionAmount > 0 ? (
-                                                                        <div className="text-[10px] text-emerald-600 dark:text-emerald-400">
-                                                                            Comisión ({cs.splitPct}%): {formatApproximateCurrency(cs.estimatedCommissionAmount, activeProfile.currency || 'USD', currency)}
-                                                                        </div>
-                                                                    ) : null}
-                                                                </div>
-                                                            </div>
-                                                        ))}
-                                                    </div>
-                                                </div>
-                                            ) : null}
-
-                                            {activeProfile.isLegalOwner ? (
-                                                <div className="pt-2 border-t space-y-2" style={{ borderColor: 'var(--border)' }}>
-                                                    <h4 className="text-xs font-bold">Delegación de operación a Agencia</h4>
-                                                    <p className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
-                                                        {activeProfile.operatorEmail
-                                                            ? `Actualmente operado por ${activeProfile.operatorEmail}. Conservas tu titularidad y auditoría completa.`
-                                                            : 'Opcional: autoriza a una agencia verificada a operar este perfil manteniendo tus ingresos auditables.'}
-                                                    </p>
-                                                    <div className="flex gap-2">
-                                                        <input
-                                                            type="email"
-                                                            value={operatorEmailDraft}
-                                                            onChange={(e) => setOperatorEmailDraft(e.target.value)}
-                                                            placeholder={activeProfile.operatorEmail || 'agencia@correo.cl'}
-                                                            className="flex-1 min-w-0 h-8 rounded-xl border px-2.5 text-xs"
-                                                            style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
-                                                        />
-                                                        <button
-                                                            type="button"
-                                                            disabled={savingOperator || !operatorEmailDraft.trim()}
-                                                            onClick={() => void handleUpdateOperator(false)}
-                                                            className="h-8 rounded-xl px-3 text-[11px] font-bold disabled:opacity-50"
-                                                            style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
-                                                        >
-                                                            Autorizar
-                                                        </button>
-                                                        {activeProfile.operatorEmail ? (
-                                                            <button
-                                                                type="button"
-                                                                disabled={savingOperator}
-                                                                onClick={() => void handleUpdateOperator(true)}
-                                                                className="h-8 rounded-xl border px-2.5 text-[11px] font-bold text-rose-500"
-                                                                style={{ borderColor: 'var(--border)' }}
-                                                            >
-                                                                Revocar
-                                                            </button>
-                                                        ) : null}
-                                                    </div>
-                                                </div>
-                                            ) : null}
-
-                                            {(overview?.auditLogs ?? []).length > 0 ? (
-                                                <div className="pt-2 border-t space-y-1.5" style={{ borderColor: 'var(--border)' }}>
-                                                    <h4 className="text-xs font-bold">Bitácora de actividad del equipo</h4>
-                                                    <div className="space-y-1 max-h-28 overflow-y-auto text-[11px]" style={{ color: 'var(--fg-muted)' }}>
-                                                        {overview.auditLogs.slice(0, 6).map((log: any) => (
-                                                            <div key={log.id} className="truncate">
-                                                                <strong style={{ color: 'var(--fg)' }}>{log.actorName}</strong> ({roleEs(log.actorRole)}): {log.summary}
-                                                            </div>
-                                                        ))}
-                                                    </div>
-                                                </div>
-                                            ) : null}
-                                        </div>
-                                    </div>
-                                ) : null}
                             </>
                         ) : null}
                     </>

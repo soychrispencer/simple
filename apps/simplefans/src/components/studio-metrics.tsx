@@ -183,8 +183,46 @@ export function StudioMetricsDashboard({
         ? analytics.dailySeries30d
         : (analytics?.dailySeries ?? []);
 
+    const monthLabel = new Date().toLocaleDateString('es-CL', { month: 'long' });
+    const pendingPayments = analytics?.pendingManualPayments ?? 0;
+
     return (
         <div className="space-y-4">
+            {/* Resumen del mes: lo primero que el creador necesita ver al entrar. */}
+            {analytics && canViewFinanzas ? (
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 fans-fade-in">
+                    <div
+                        className="col-span-2 sm:col-span-1 rounded-3xl p-5 space-y-1 shadow-sm"
+                        style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                    >
+                        <div className="text-xs font-semibold opacity-85">Ingresos de {monthLabel}</div>
+                        <div className="text-3xl font-extrabold tracking-tight">{fmt(analytics.monthNet ?? 0)}</div>
+                        <div className="text-[11px] opacity-80">100% para ti · sin comisión por venta</div>
+                    </div>
+                    <div className="rounded-3xl border p-4 sm:p-5 space-y-1" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                        <div className="text-xs font-semibold" style={{ color: 'var(--fg-muted)' }}>Suscriptores nuevos</div>
+                        <div className="text-3xl font-extrabold tracking-tight">{analytics.newSubscribersThisMonth ?? 0}</div>
+                        <div className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>este mes · {activeSubscribers} activos</div>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={onGoToFinanzas}
+                        disabled={!onGoToFinanzas}
+                        className="rounded-3xl border p-4 sm:p-5 space-y-1 text-left transition hover:opacity-90"
+                        style={pendingPayments > 0
+                            ? { borderColor: 'rgba(245,158,11,0.5)', background: 'rgba(245,158,11,0.10)' }
+                            : { borderColor: 'var(--border)', background: 'var(--surface)' }}
+                    >
+                        <div className={`text-xs font-semibold ${pendingPayments > 0 ? 'text-amber-600 dark:text-amber-300' : ''}`} style={pendingPayments > 0 ? undefined : { color: 'var(--fg-muted)' }}>
+                            Pagos por confirmar
+                        </div>
+                        <div className={`text-3xl font-extrabold tracking-tight ${pendingPayments > 0 ? 'text-amber-600 dark:text-amber-300' : ''}`}>{pendingPayments}</div>
+                        <div className="text-[11px] inline-flex items-center gap-1" style={{ color: 'var(--fg-muted)' }}>
+                            {pendingPayments > 0 ? <>Revisar comprobantes <IconArrowRight size={12} /></> : 'Todo al día'}
+                        </div>
+                    </button>
+                </div>
+            ) : null}
             {!checklist.allDone ? (
                 <div className="rounded-3xl border p-4 space-y-2.5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">

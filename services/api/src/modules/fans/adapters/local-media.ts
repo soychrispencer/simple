@@ -1,17 +1,15 @@
 import { execFile } from 'node:child_process';
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
-import { createReadStream } from 'node:fs';
 import fs from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { Readable } from 'node:stream';
 import { promisify } from 'node:util';
 import sharp from 'sharp';
 import { resolveFfmpegPath } from '../../../lib/ffmpeg-path.js';
 import type { FansMediaStoragePort } from '../ports.js';
+import { resolveFansBlobStore, type FansBlobStore } from './fans-blob-store.js';
 
 const execFileAsync = promisify(execFile);
-const VAULT_ROOT = path.resolve(process.cwd(), 'uploads', 'fans-vault');
 
 export function parseFfmpegDurationSeconds(stderr: string): number | null {
     const match = stderr.match(/Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/);
@@ -161,7 +159,18 @@ function safeSegment(raw: string): string {
     return raw.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 80) || 'file';
 }
 
+/**
+ * Procesa el contenido de SimpleFans (compresión, vistas previas, marca de agua) y lo
+ * guarda en el almacenamiento elegido: R2 en producción, disco local en desarrollo.
+ * (El nombre se mantiene por compatibilidad; ya no implica disco local.)
+ */
 export class LocalFansMediaAdapter implements FansMediaStoragePort {
+    constructor(private readonly store: FansBlobStore = resolveFansBlobStore()) {}
+
+    get storageKind(): 'local' | 'r2' {
+        return this.store.kind;
+    }
+
     async savePrivateAsset(input: {
         creatorProfileId: string;
         fileName: string;
@@ -172,8 +181,6 @@ export class LocalFansMediaAdapter implements FansMediaStoragePort {
         posterBuffer?: Buffer | null;
     }) {
         const safeCreator = safeSegment(input.creatorProfileId);
-        const dir = path.join(VAULT_ROOT, safeCreator);
-        await fs.mkdir(dir, { recursive: true });
 
         let ext = path.extname(input.fileName).toLowerCase() || (
             input.mediaType === 'image' ? '.jpg' : input.mediaType === 'video' ? '.mp4' : '.mp3'
@@ -185,7 +192,7 @@ export class LocalFansMediaAdapter implements FansMediaStoragePort {
         let width: number | null = null;
         let height: number | null = null;
         let durationSeconds: number | null = input.mediaType === 'video' ? 18 : input.mediaType === 'audio' ? 24 : null;
-        let previewKey: string | null = null;
+        let previewKey: string | null;
         let posterForPreview = input.posterBuffer ?? null;
 
         if (input.mediaType === 'image') {
@@ -209,7 +216,6 @@ export class LocalFansMediaAdapter implements FansMediaStoragePort {
         }
 
         const storageKey = `${safeCreator}/${id}${ext}`;
-        const destPath = path.join(VAULT_ROOT, storageKey);
 
         const sourceForPreview = input.mediaType === 'image' ? finalBuffer : posterForPreview;
         if (sourceForPreview) {
@@ -226,7 +232,7 @@ export class LocalFansMediaAdapter implements FansMediaStoragePort {
                     .toBuffer();
 
                 previewKey = `${safeCreator}/${id}.preview.webp`;
-                await fs.writeFile(path.join(VAULT_ROOT, previewKey), blurredBuffer);
+                await this.store.put(previewKey, blurredBuffer, 'image/webp');
             } catch {
                 previewKey = null;
             }
@@ -249,13 +255,13 @@ export class LocalFansMediaAdapter implements FansMediaStoragePort {
                     .webp({ quality: 65 })
                     .toBuffer();
                 previewKey = `${safeCreator}/${id}.preview.webp`;
-                await fs.writeFile(path.join(VAULT_ROOT, previewKey), blurredFallback);
+                await this.store.put(previewKey, blurredFallback, 'image/webp');
             } catch {
                 previewKey = null;
             }
         }
 
-        await fs.writeFile(destPath, finalBuffer);
+        await this.store.put(storageKey, finalBuffer, finalMimeType);
 
         return {
             storageKey,
@@ -270,24 +276,13 @@ export class LocalFansMediaAdapter implements FansMediaStoragePort {
 
     async deleteStoredFiles(keys: Array<string | null | undefined>): Promise<void> {
         for (const key of keys) {
-            if (!key) continue;
-            const normalized = path.normalize(key).replace(/^(\.\.(\/|\\|$))+/, '');
-            const fullPath = path.join(VAULT_ROOT, normalized);
-            if (!fullPath.startsWith(VAULT_ROOT)) continue;
-            await fs.unlink(fullPath).catch(() => {});
+            if (key) await this.store.delete(key);
         }
     }
 
     async readAssetStream(key: string): Promise<{ buffer: Buffer; sizeBytes: number } | null> {
-        const normalized = path.normalize(key).replace(/^(\.\.(\/|\\|$))+/, '');
-        const fullPath = path.join(VAULT_ROOT, normalized);
-        if (!fullPath.startsWith(VAULT_ROOT)) return null;
-        try {
-            const buffer = await fs.readFile(fullPath);
-            return { buffer, sizeBytes: buffer.byteLength };
-        } catch {
-            return null;
-        }
+        const buffer = await this.store.get(key);
+        return buffer ? { buffer, sizeBytes: buffer.byteLength } : null;
     }
 
     async readAssetRange(
@@ -300,41 +295,7 @@ export class LocalFansMediaAdapter implements FansMediaStoragePort {
         end: number;
         chunkLength: number;
     } | null> {
-        const normalized = path.normalize(key).replace(/^(\.\.(\/|\\|$))+/, '');
-        const fullPath = path.join(VAULT_ROOT, normalized);
-        if (!fullPath.startsWith(VAULT_ROOT)) return null;
-        try {
-            const stat = await fs.stat(fullPath);
-            const sizeBytes = stat.size;
-            if (sizeBytes <= 0) {
-                return {
-                    stream: new ReadableStream({
-                        start(controller) {
-                            controller.close();
-                        },
-                    }),
-                    sizeBytes: 0,
-                    start: 0,
-                    end: 0,
-                    chunkLength: 0,
-                };
-            }
-            const start = Math.max(0, Math.min(sizeBytes - 1, range?.start ?? 0));
-            const end = range?.end !== undefined
-                ? Math.max(start, Math.min(sizeBytes - 1, range.end))
-                : sizeBytes - 1;
-            const nodeStream = createReadStream(fullPath, { start, end });
-            const webStream = Readable.toWeb(nodeStream) as unknown as ReadableStream<Uint8Array>;
-            return {
-                stream: webStream,
-                sizeBytes,
-                start,
-                end,
-                chunkLength: end - start + 1,
-            };
-        } catch {
-            return null;
-        }
+        return this.store.getRange(key, range);
     }
 
     async applyDynamicWatermark(buffer: Buffer, label: string): Promise<Buffer> {

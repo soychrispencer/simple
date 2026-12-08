@@ -5,6 +5,7 @@ import {
     fansCreatorProfiles,
     fansSubscriptions,
     fansTiers,
+    type FansBankTransferData,
 } from '../../db/schema/fans.js';
 import { refreshMercadoPagoOperatorOAuthToken } from '../mercadopago/operator-oauth.js';
 import {
@@ -26,6 +27,7 @@ import {
     fetchMercadoPagoSiteCurrency,
     getLiveUsdFxRates,
 } from './fx-rates.js';
+import { getAllowedOrigins } from '../../lib/cors.js';
 import { FANS_CURRENCY_META, resolveCreatorBillingState, type FansCurrencyCode } from './pricing.js';
 import { fulfillFansCheckoutOrder } from './service.js';
 import {
@@ -33,6 +35,7 @@ import {
     buildManualPaymentReference,
     quoteManualLocalAmount,
     isManualPaymentProvider,
+    normalizeBankTransferData,
     type FansManualPaymentProvider,
 } from './manual-payments.js';
 
@@ -54,14 +57,19 @@ export function isFansPaymentProviderId(value: unknown): value is FansPaymentPro
     return value === 'mercadopago' || value === 'usdc_direct' || isManualPaymentProvider(value);
 }
 
-function resolveSafeReturnOrigin(originHeader?: string | null): string {
+/**
+ * Origen al que vuelve el fan tras pagar. El de la petición solo se acepta si es un
+ * origen propio (lista CORS) o el dominio propio verificado del creador; si no, FANS_APP_URL.
+ * Así nadie puede usar el pago para redirigir a un sitio ajeno.
+ */
+export function resolveSafeReturnOrigin(originHeader?: string | null, extraAllowedHosts: string[] = []): string {
     const fallback = (process.env.FANS_APP_URL ?? 'http://localhost:3008').trim().replace(/\/+$/, '');
     if (!originHeader) return fallback;
     try {
         const parsed = new URL(originHeader);
-        if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
-            return parsed.origin;
-        }
+        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return fallback;
+        if (getAllowedOrigins().has(parsed.origin)) return parsed.origin;
+        if (parsed.protocol === 'https:' && extraAllowedHosts.includes(parsed.hostname.toLowerCase())) return parsed.origin;
     } catch {
         return fallback;
     }
@@ -86,6 +94,22 @@ function resolveFansWebhookUrl(): string | undefined {
         return url.toString();
     } catch {
         return getMercadoPagoPaymentsWebhookUrl();
+    }
+}
+
+/**
+ * Cuenta bancaria de la plataforma (Artestudio SpA) para cobrar planes por transferencia.
+ * Se configura con FANS_PLATFORM_BANK_TRANSFER (JSON con los mismos campos que el creador).
+ * Plan B si Mercado Pago objeta los cobros de planes.
+ */
+export function getFansPlatformBankTransferData(): FansBankTransferData | null {
+    const raw = process.env.FANS_PLATFORM_BANK_TRANSFER?.trim();
+    if (!raw) return null;
+    try {
+        const parsed = normalizeBankTransferData(JSON.parse(raw));
+        return parsed.ok ? parsed.data : null;
+    } catch {
+        return null;
     }
 }
 
@@ -127,6 +151,18 @@ export function getFansPlatformBillingConfig() {
             walletAddress: treasuryUsdcAddress ?? undefined,
         },
     ];
+
+    const platformBank = getFansPlatformBankTransferData();
+    if (platformBank) {
+        platformPaymentOptions.push({
+            id: 'bank_transfer',
+            label: 'Transferencia bancaria',
+            description: 'Transfiere a la cuenta de SimpleFans y sube tu comprobante. Activamos tu plan al confirmarlo.',
+            available: true,
+            feeLabel: 'Sin comisión',
+            confirmation: 'manual',
+        });
+    }
 
     return {
         mercadoPagoConfigured,
@@ -239,16 +275,30 @@ export async function initiateFansCheckoutOrder(input: {
     let targetWalletAddress: string | null = null;
     let targetUsdcNetwork: UsdcNetworkId = 'base';
 
-    if (isPlatformOrder && isManualPaymentProvider(input.provider)) {
+    const platformBank = isPlatformOrder ? getFansPlatformBankTransferData() : null;
+    if (isPlatformOrder && input.provider === 'payment_link') {
         return {
             ok: false as const,
             status: 400,
             code: 'PROVIDER_NOT_ALLOWED',
-            error: 'Los planes de SimpleFans se pagan con Mercado Pago o USDC.',
+            error: 'Los planes de SimpleFans se pagan con Mercado Pago, USDC o transferencia.',
+        };
+    }
+    if (isPlatformOrder && input.provider === 'bank_transfer' && !platformBank) {
+        return {
+            ok: false as const,
+            status: 503,
+            code: 'PLATFORM_TRANSFER_UNAVAILABLE',
+            error: 'La transferencia para planes aún no está habilitada.',
         };
     }
 
-    if (isManualPaymentProvider(input.provider)) {
+    // Cuenta de destino de la transferencia: la del creador o, en planes, la de la plataforma.
+    const transferTarget: FansBankTransferData | null = isPlatformOrder ? platformBank : creator.bankTransferData;
+
+    if (isPlatformOrder && isManualPaymentProvider(input.provider)) {
+        // Plan pagado por transferencia a la plataforma: mismo monto en USD, lo confirma un admin.
+    } else if (isManualPaymentProvider(input.provider)) {
         // Cobro directo al creador: mismo monto y moneda que fijó el creador.
         if (input.provider === 'bank_transfer' && !(creator.acceptsTransfer && creator.bankTransferData)) {
             return {
@@ -334,7 +384,8 @@ export async function initiateFansCheckoutOrder(input: {
         }
     }
 
-    const origin = resolveSafeReturnOrigin(input.originHeader);
+    const creatorDomain = creator.customDomainVerified && creator.customDomain ? [creator.customDomain.trim().toLowerCase()] : [];
+    const origin = resolveSafeReturnOrigin(input.originHeader, creatorDomain);
     const safePath = resolveSafeReturnPath(input.returnPath, isPlatformOrder ? '/studio?tab=wallet' : '/');
     const backUrlObj = new URL(safePath, origin);
 
@@ -345,7 +396,7 @@ export async function initiateFansCheckoutOrder(input: {
         ? quoteManualLocalAmount({
             amount: chargeAmount,
             currency: chargeCurrency,
-            bankCurrency: creator.bankTransferData?.currency,
+            bankCurrency: transferTarget?.currency,
             rates: fxRates,
             fxUpdatedAt,
         })
@@ -396,7 +447,7 @@ export async function initiateFansCheckoutOrder(input: {
             amount: chargeAmount,
             currency: chargeCurrency,
             local: manualLocal,
-            bankTransferData: input.provider === 'bank_transfer' ? creator.bankTransferData : null,
+            bankTransferData: input.provider === 'bank_transfer' ? transferTarget : null,
             paymentLinkUrl: input.provider === 'payment_link' ? creator.paymentLinkUrl : null,
         };
     }

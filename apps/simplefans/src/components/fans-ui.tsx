@@ -1,6 +1,6 @@
 'use client';
 
-import { Children, isValidElement, type ReactNode, type SelectHTMLAttributes } from 'react';
+import { Children, isValidElement, useState, type ReactNode, type SelectHTMLAttributes } from 'react';
 import { IconChevronDown, IconSparkles } from '@tabler/icons-react';
 
 function getInitials(name?: string | null): string {
@@ -37,6 +37,9 @@ export function CreatorAvatar({
     className?: string;
 }) {
     const initials = getInitials(name);
+    // Si la foto no carga, mostramos las iniciales en vez del texto alternativo del navegador.
+    const [failedSrc, setFailedSrc] = useState<string | null>(null);
+    const showImage = Boolean(src) && failedSrc !== src;
     const ringClass = isLive
         ? 'ring-2 ring-rose-500'
         : isAi
@@ -52,10 +55,16 @@ export function CreatorAvatar({
                     : 'linear-gradient(135deg, #18181B, #3F3F46)',
             }}
         >
-            {src ? (
-                <img src={src} alt={name || 'Avatar'} className="h-full w-full object-cover" />
+            {showImage ? (
+                <img
+                    src={src!}
+                    alt=""
+                    aria-label={name || 'Avatar'}
+                    className="h-full w-full object-cover"
+                    onError={() => setFailedSrc(src ?? null)}
+                />
             ) : (
-                <span>{initials}</span>
+                <span aria-label={name || 'Avatar'}>{initials}</span>
             )}
         </div>
     );
@@ -256,6 +265,39 @@ export function GuestAccessCard({
                 >
                     {ctaLabel}
                 </button>
+            </div>
+        </div>
+    );
+}
+
+export function CreatorProfileSkeleton() {
+    return (
+        <div className="space-y-4 animate-pulse" aria-label="Cargando perfil">
+            <div className="rounded-3xl border border-(--border) bg-(--surface) overflow-hidden">
+                <div className="h-32 sm:h-44 bg-(--bg-subtle)" />
+                <div className="px-4 pb-4 -mt-10 space-y-3">
+                    <div className="flex items-end justify-between gap-3">
+                        <div className="h-20 w-20 rounded-full border-4 border-(--surface) bg-(--bg-muted)" />
+                        <div className="flex gap-1.5">
+                            <div className="h-10 w-20 rounded-full bg-(--bg-subtle)" />
+                            <div className="h-10 w-10 rounded-full bg-(--bg-subtle)" />
+                            <div className="h-10 w-10 rounded-full bg-(--bg-subtle)" />
+                        </div>
+                    </div>
+                    <div className="space-y-2">
+                        <div className="h-5 w-44 rounded-full bg-(--bg-subtle)" />
+                        <div className="h-3 w-56 rounded-full bg-(--bg-subtle)" />
+                        <div className="h-3 w-full rounded-full bg-(--bg-subtle)" />
+                        <div className="h-3 w-4/5 rounded-full bg-(--bg-subtle)" />
+                    </div>
+                    <div className="h-11 w-full rounded-full bg-(--bg-subtle)" />
+                </div>
+            </div>
+            <div className="h-11 rounded-2xl border border-(--border) bg-(--surface)" />
+            <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
+                {Array.from({ length: 6 }).map((_, idx) => (
+                    <div key={idx} className="aspect-square rounded-xl bg-(--bg-subtle)" />
+                ))}
             </div>
         </div>
     );

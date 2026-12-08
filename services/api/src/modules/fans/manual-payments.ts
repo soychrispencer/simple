@@ -243,21 +243,212 @@ export async function submitManualPaymentProof(input: {
     }
 
     const [creator] = await db
-        .select({ userId: fansCreatorProfiles.userId, handle: fansCreatorProfiles.handle })
+        .select({
+            userId: fansCreatorProfiles.userId,
+            handle: fansCreatorProfiles.handle,
+            manualInstantAccess: fansCreatorProfiles.manualInstantAccess,
+        })
         .from(fansCreatorProfiles)
         .where(eq(fansCreatorProfiles.id, order.creatorProfileId))
         .limit(1);
+
+    // Pagos de planes a la plataforma: los revisa un admin desde SimpleAdmin, no el creador.
+    if (isPlatformManualOrder(updated)) {
+        return { ok: true as const, order: serializeManualOrderForFan(updated) };
+    }
+
+    let finalOrder = updated;
+    if (creator?.manualInstantAccess && updated.orderKind === 'subscription') {
+        finalOrder = (await grantProvisionalAccess(db, updated, now)) ?? updated;
+    }
+    const provisional = readProvisionalAccess(finalOrder.metadataJson);
+
     if (creator) {
         await db.insert(fansNotifications).values({
             userId: creator.userId,
             kind: 'payment_review',
             title: 'Pago por confirmar',
-            body: `Un fan subió su comprobante (${MANUAL_PAYMENT_LABELS[order.provider]}). Revísalo para darle acceso.`,
+            body: provisional
+                ? `Un fan subió su comprobante (${MANUAL_PAYMENT_LABELS[order.provider]}) y ya tiene acceso provisional. Confírmalo o recházalo.`
+                : `Un fan subió su comprobante (${MANUAL_PAYMENT_LABELS[order.provider]}). Revísalo para darle acceso.`,
             href: '/studio?tab=wallet',
         });
     }
 
-    return { ok: true as const, order: serializeManualOrderForFan(updated) };
+    return { ok: true as const, order: serializeManualOrderForFan(finalOrder) };
+}
+
+// ─── Acceso provisional ──────────────────────────────────────────────────────
+
+/** Días de acceso provisional mientras el creador revisa el comprobante. */
+export const PROVISIONAL_ACCESS_DAYS = 7;
+
+type ProvisionalAccessSnapshot = {
+    subscriptionId: string;
+    created: boolean;
+    prevExpiresAt: string | null;
+    prevStatus: string | null;
+    grantedUntil: string;
+};
+
+export function readProvisionalAccess(metadata: unknown): ProvisionalAccessSnapshot | null {
+    const value = ((metadata ?? {}) as Record<string, unknown>).provisionalAccess;
+    if (!value || typeof value !== 'object') return null;
+    const snap = value as Record<string, unknown>;
+    if (typeof snap.subscriptionId !== 'string' || typeof snap.grantedUntil !== 'string') return null;
+    return {
+        subscriptionId: snap.subscriptionId,
+        created: snap.created === true,
+        prevExpiresAt: typeof snap.prevExpiresAt === 'string' ? snap.prevExpiresAt : null,
+        prevStatus: typeof snap.prevStatus === 'string' ? snap.prevStatus : null,
+        grantedUntil: snap.grantedUntil,
+    };
+}
+
+/** Fecha hasta la que se da acceso provisional (desde hoy o desde el vencimiento vigente). */
+export function computeProvisionalUntil(prevExpiresAt: Date | null, now: Date): Date {
+    const base = prevExpiresAt && prevExpiresAt > now ? prevExpiresAt : now;
+    return new Date(base.getTime() + PROVISIONAL_ACCESS_DAYS * 86_400_000);
+}
+
+/**
+ * Cómo queda la suscripción al deshacer el acceso provisional.
+ * - Si nadie la tocó desde entonces: vuelve exactamente a como estaba.
+ * - Si cambió (p. ej. el fan pagó por otro medio): solo se descuentan los días provisionales.
+ */
+export function computeRevertedSubscription(input: {
+    snapshot: ProvisionalAccessSnapshot;
+    currentExpiresAt: Date;
+    currentStatus: string;
+    now: Date;
+}): { expiresAt: Date; status: string } {
+    const { snapshot, currentExpiresAt, now } = input;
+    const untouched = currentExpiresAt.getTime() === new Date(snapshot.grantedUntil).getTime();
+    let expiresAt: Date;
+    if (untouched) {
+        expiresAt = snapshot.created || !snapshot.prevExpiresAt ? now : new Date(snapshot.prevExpiresAt);
+    } else {
+        expiresAt = new Date(currentExpiresAt.getTime() - PROVISIONAL_ACCESS_DAYS * 86_400_000);
+    }
+    if (expiresAt <= now) return { expiresAt: expiresAt < now ? expiresAt : now, status: 'expired' };
+    const status = untouched && !snapshot.created && snapshot.prevStatus && snapshot.prevStatus !== 'active'
+        ? snapshot.prevStatus
+        : 'active';
+    return { expiresAt, status };
+}
+
+async function recountActiveSubscribers(db: DrizzleDb, creatorProfileId: string, now: Date) {
+    await db.update(fansCreatorProfiles).set({
+        subscribersCount: sql`(
+            SELECT count(*)::int FROM ${fansSubscriptions}
+            WHERE ${fansSubscriptions.creatorProfileId} = ${creatorProfileId}
+              AND ${fansSubscriptions.status} = 'active'
+              AND ${fansSubscriptions.expiresAt} > ${now.toISOString()}::timestamptz
+        )`,
+        updatedAt: now,
+    }).where(eq(fansCreatorProfiles.id, creatorProfileId));
+}
+
+async function grantProvisionalAccess(
+    db: DrizzleDb,
+    order: typeof fansCheckoutOrders.$inferSelect,
+    now: Date,
+): Promise<typeof fansCheckoutOrders.$inferSelect | null> {
+    if (!order.creatorProfileId || readProvisionalAccess(order.metadataJson)) return null;
+    const meta = (order.metadataJson ?? {}) as Record<string, unknown>;
+
+    // Un solo acceso provisional a la vez por fan y creador (evita que se pisen al deshacerlos).
+    const [otherProvisional] = await db.select({ id: fansCheckoutOrders.id }).from(fansCheckoutOrders).where(and(
+        eq(fansCheckoutOrders.payerUserId, order.payerUserId),
+        eq(fansCheckoutOrders.creatorProfileId, order.creatorProfileId),
+        eq(fansCheckoutOrders.status, 'pending'),
+        sql`${fansCheckoutOrders.id} <> ${order.id}`,
+        sql`${fansCheckoutOrders.metadataJson} ? 'provisionalAccess'`,
+    )).limit(1);
+    if (otherProvisional) return null;
+    const tierId = typeof meta.tierId === 'string' ? meta.tierId : null;
+    const monthlyPrice = typeof meta.monthlyPrice === 'number' && meta.monthlyPrice > 0 ? Math.round(meta.monthlyPrice) : order.amount;
+
+    const [existing] = await db.select().from(fansSubscriptions).where(and(
+        eq(fansSubscriptions.fanUserId, order.payerUserId),
+        eq(fansSubscriptions.creatorProfileId, order.creatorProfileId),
+    )).limit(1);
+
+    const grantedUntil = computeProvisionalUntil(existing?.expiresAt ?? null, now);
+    let subscriptionId: string;
+    if (existing) {
+        subscriptionId = existing.id;
+        await db.update(fansSubscriptions).set({
+            status: 'active',
+            tierId: tierId ?? existing.tierId,
+            expiresAt: grantedUntil,
+            updatedAt: now,
+        }).where(eq(fansSubscriptions.id, existing.id));
+    } else {
+        const [created] = await db.insert(fansSubscriptions).values({
+            fanUserId: order.payerUserId,
+            creatorProfileId: order.creatorProfileId,
+            tierId,
+            status: 'active',
+            priceAmount: monthlyPrice,
+            currency: order.currency,
+            paymentLane: order.provider,
+            autoRenew: true,
+            expiresAt: grantedUntil,
+        }).returning({ id: fansSubscriptions.id });
+        subscriptionId = created.id;
+    }
+
+    const snapshot: ProvisionalAccessSnapshot = {
+        subscriptionId,
+        created: !existing,
+        prevExpiresAt: existing ? existing.expiresAt.toISOString() : null,
+        prevStatus: existing ? existing.status : null,
+        grantedUntil: grantedUntil.toISOString(),
+    };
+    const [withSnapshot] = await db.update(fansCheckoutOrders).set({
+        metadataJson: { ...meta, provisionalAccess: snapshot },
+        updatedAt: now,
+    }).where(eq(fansCheckoutOrders.id, order.id)).returning();
+
+    await recountActiveSubscribers(db, order.creatorProfileId, now);
+    return withSnapshot ?? null;
+}
+
+/**
+ * Deshace el acceso provisional: deja la suscripción como estaba antes del comprobante.
+ * Se usa al rechazar (el fan pierde el acceso) y antes de confirmar (para no regalar
+ * los días provisionales encima del período pagado).
+ */
+async function revertProvisionalAccess(
+    db: DrizzleDb,
+    order: typeof fansCheckoutOrders.$inferSelect,
+    now: Date,
+): Promise<boolean> {
+    const snap = readProvisionalAccess(order.metadataJson);
+    if (!snap || !order.creatorProfileId) return false;
+    const [current] = await db.select().from(fansSubscriptions)
+        .where(eq(fansSubscriptions.id, snap.subscriptionId)).limit(1);
+    if (current) {
+        const restored = computeRevertedSubscription({
+            snapshot: snap,
+            currentExpiresAt: current.expiresAt,
+            currentStatus: current.status,
+            now,
+        });
+        await db.update(fansSubscriptions).set({
+            status: restored.status,
+            expiresAt: restored.expiresAt,
+            updatedAt: now,
+        }).where(eq(fansSubscriptions.id, snap.subscriptionId));
+    }
+    const meta = { ...((order.metadataJson ?? {}) as Record<string, unknown>) };
+    delete meta.provisionalAccess;
+    meta.provisionalAccessReverted = now.toISOString();
+    await db.update(fansCheckoutOrders).set({ metadataJson: meta, updatedAt: now })
+        .where(eq(fansCheckoutOrders.id, order.id));
+    await recountActiveSubscribers(db, order.creatorProfileId, now);
+    return true;
 }
 
 export function serializeManualOrderForFan(order: typeof fansCheckoutOrders.$inferSelect) {
@@ -269,6 +460,7 @@ export function serializeManualOrderForFan(order: typeof fansCheckoutOrders.$inf
         currency: order.currency,
         reference: buildManualPaymentReference(order.id),
         local: readManualLocalAmount(order.metadataJson),
+        provisionalUntil: readProvisionalAccess(order.metadataJson)?.grantedUntil ?? null,
         proofSubmittedAt: order.proofSubmittedAt,
         rejectionReason: order.rejectionReason,
         paidAt: order.paidAt,
@@ -279,18 +471,45 @@ export function serializeManualOrderForFan(order: typeof fansCheckoutOrders.$inf
 
 const PENDING_REVIEW_WINDOW_DAYS = 14;
 
-export async function listManualPaymentsForCreator(db: DrizzleDb, creatorProfileId: string, now = new Date()) {
+const IS_PLATFORM_ORDER_SQL = sql`coalesce((${fansCheckoutOrders.metadataJson}->>'isPlatformOrder')::boolean, false)`;
+
+/** Pagos de fans al creador (nunca incluye el pago de su propio plan). */
+export function listManualPaymentsForCreator(db: DrizzleDb, creatorProfileId: string, now = new Date()) {
+    return listManualPayments(db, { creatorProfileId }, now);
+}
+
+/** Pagos de planes por transferencia a la plataforma, para revisar en SimpleAdmin. */
+export function listPlatformManualPayments(db: DrizzleDb, now = new Date()) {
+    return listManualPayments(db, { platform: true }, now);
+}
+
+function describeManualOrder(orderKind: string, meta: Record<string, unknown>): string {
+    if (typeof meta.tierName === 'string') return `Suscripción ${meta.tierName}`;
+    if (orderKind === 'saas_plan' && typeof meta.planName === 'string') return `Plan SimpleFans ${meta.planName}`;
+    if (orderKind === 'featured_boost') return 'Destacado en Explorar';
+    return orderKind;
+}
+
+async function listManualPayments(
+    db: DrizzleDb,
+    scope: { creatorProfileId: string } | { platform: true },
+    now: Date,
+) {
     const since = new Date(now.getTime() - PENDING_REVIEW_WINDOW_DAYS * 86_400_000);
     const rows = await db
         .select({
             order: fansCheckoutOrders,
             payerName: users.name,
             payerEmail: users.email,
+            creatorHandle: fansCreatorProfiles.handle,
         })
         .from(fansCheckoutOrders)
         .innerJoin(users, eq(users.id, fansCheckoutOrders.payerUserId))
+        .leftJoin(fansCreatorProfiles, eq(fansCreatorProfiles.id, fansCheckoutOrders.creatorProfileId))
         .where(and(
-            eq(fansCheckoutOrders.creatorProfileId, creatorProfileId),
+            'platform' in scope
+                ? sql`${IS_PLATFORM_ORDER_SQL} = true`
+                : and(eq(fansCheckoutOrders.creatorProfileId, scope.creatorProfileId), sql`${IS_PLATFORM_ORDER_SQL} = false`),
             inArray(fansCheckoutOrders.provider, [...MANUAL_PAYMENT_PROVIDERS]),
             or(
                 and(eq(fansCheckoutOrders.status, 'pending'), gte(fansCheckoutOrders.createdAt, since)),
@@ -303,7 +522,7 @@ export async function listManualPaymentsForCreator(db: DrizzleDb, creatorProfile
         .orderBy(desc(fansCheckoutOrders.proofSubmittedAt), desc(fansCheckoutOrders.createdAt))
         .limit(100);
 
-    return rows.map(({ order, payerName, payerEmail }) => {
+    return rows.map(({ order, payerName, payerEmail, creatorHandle }) => {
         const meta = (order.metadataJson ?? {}) as Record<string, unknown>;
         return {
             id: order.id,
@@ -315,9 +534,11 @@ export async function listManualPaymentsForCreator(db: DrizzleDb, creatorProfile
             currency: order.currency,
             reference: buildManualPaymentReference(order.id),
             local: readManualLocalAmount(meta),
+            provisionalUntil: order.status === 'pending' ? (readProvisionalAccess(meta)?.grantedUntil ?? null) : null,
             payerName,
             payerEmail,
-            title: typeof meta.tierName === 'string' ? `Suscripción ${meta.tierName}` : order.orderKind,
+            creatorHandle: creatorHandle ?? null,
+            title: describeManualOrder(order.orderKind, meta),
             prepaidMonths: typeof meta.prepaidMonths === 'number' ? meta.prepaidMonths : 1,
             hasProof: Boolean(order.proofStorageKey),
             proofSubmittedAt: order.proofSubmittedAt,
@@ -328,37 +549,56 @@ export async function listManualPaymentsForCreator(db: DrizzleDb, creatorProfile
     });
 }
 
+/** Pago a la plataforma (plan, destacado, perfil extra): lo confirma un admin de SimpleFans. */
+export function isPlatformManualOrder(order: { metadataJson: unknown }): boolean {
+    return ((order.metadataJson ?? {}) as Record<string, unknown>).isPlatformOrder === true;
+}
+
 export async function reviewManualPayment(input: {
     db: DrizzleDb;
-    creatorProfileId: string;
+    /** Perfil del creador que revisa. Omitir solo cuando revisa un admin de la plataforma. */
+    creatorProfileId?: string;
+    /** true = revisa un admin de SimpleFans (pagos de planes por transferencia). */
+    asPlatformAdmin?: boolean;
     orderId: string;
     reviewerUserId: string;
     decision: 'approve' | 'reject';
     reason?: string | null;
 }) {
     const { db } = input;
+    if (!input.asPlatformAdmin && !input.creatorProfileId) {
+        return { ok: false as const, status: 400, error: 'Falta el perfil del creador.' };
+    }
     const [order] = await db.select().from(fansCheckoutOrders).where(and(
         eq(fansCheckoutOrders.id, input.orderId),
-        eq(fansCheckoutOrders.creatorProfileId, input.creatorProfileId),
+        input.creatorProfileId ? eq(fansCheckoutOrders.creatorProfileId, input.creatorProfileId) : undefined,
     )).limit(1);
     if (!order) return { ok: false as const, status: 404, error: 'Pago no encontrado.' };
     if (!isManualPaymentProvider(order.provider)) {
         return { ok: false as const, status: 400, error: 'Este pago se confirma automáticamente.' };
     }
+    const platformOrder = isPlatformManualOrder(order);
+    if (platformOrder !== Boolean(input.asPlatformAdmin)) {
+        // Un creador nunca confirma el pago de su propio plan, y un admin no confirma pagos a creadores.
+        return { ok: false as const, status: 404, error: 'Pago no encontrado.' };
+    }
     if (order.status !== 'pending') {
         return { ok: false as const, status: 409, error: 'Este pago ya fue revisado.' };
     }
 
-    const [creator] = await db
-        .select({ handle: fansCreatorProfiles.handle })
-        .from(fansCreatorProfiles)
-        .where(eq(fansCreatorProfiles.id, input.creatorProfileId))
-        .limit(1);
+    const [creator] = order.creatorProfileId
+        ? await db
+            .select({ handle: fansCreatorProfiles.handle })
+            .from(fansCreatorProfiles)
+            .where(eq(fansCreatorProfiles.id, order.creatorProfileId))
+            .limit(1)
+        : [];
     const handle = creator?.handle ?? '';
     const now = new Date();
 
     if (input.decision === 'reject') {
-        const reason = (input.reason ?? '').trim().slice(0, 300) || 'El creador no encontró el pago.';
+        const reason = (input.reason ?? '').trim().slice(0, 300)
+            || (platformOrder ? 'No encontramos el pago.' : 'El creador no encontró el pago.');
         const [declined] = await db.update(fansCheckoutOrders).set({
             status: 'declined',
             rejectionReason: reason,
@@ -371,16 +611,29 @@ export async function reviewManualPayment(input: {
         )).returning();
         if (!declined) return { ok: false as const, status: 409, error: 'Este pago ya fue revisado.' };
 
-        await db.insert(fansNotifications).values({
+        const hadProvisional = await revertProvisionalAccess(db, declined, now);
+
+        await db.insert(fansNotifications).values(platformOrder ? {
+            userId: order.payerUserId,
+            kind: 'payment_rejected',
+            title: 'Pago de tu plan no confirmado',
+            body: `SimpleFans no pudo confirmar tu transferencia: ${reason}`,
+            href: '/studio?tab=wallet',
+        } : {
             userId: order.payerUserId,
             actorHandle: handle || null,
             kind: 'payment_rejected',
             title: 'Pago no confirmado',
-            body: `@${handle} no pudo confirmar tu pago: ${reason}`,
+            body: hadProvisional
+                ? `@${handle} no pudo confirmar tu pago y se retiró tu acceso provisional: ${reason}`
+                : `@${handle} no pudo confirmar tu pago: ${reason}`,
             href: handle ? `/creador/${handle}` : '/',
         });
         return { ok: true as const, status: 'declined' as const };
     }
+
+    // Los días provisionales no se suman al período pagado.
+    await revertProvisionalAccess(db, order, now);
 
     const fulfilled = await fulfillFansCheckoutOrder(db, order.id, {
         providerReference: buildManualPaymentReference(order.id),
@@ -394,7 +647,13 @@ export async function reviewManualPayment(input: {
         updatedAt: now,
     }).where(eq(fansCheckoutOrders.id, order.id));
 
-    await db.insert(fansNotifications).values({
+    await db.insert(fansNotifications).values(platformOrder ? {
+        userId: order.payerUserId,
+        kind: 'payment_approved',
+        title: 'Pago de tu plan confirmado',
+        body: 'Confirmamos tu transferencia. Tu plan SimpleFans ya está activo.',
+        href: '/studio?tab=wallet',
+    } : {
         userId: order.payerUserId,
         actorHandle: handle || null,
         kind: 'payment_approved',

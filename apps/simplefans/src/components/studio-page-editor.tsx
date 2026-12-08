@@ -18,6 +18,7 @@ import {
     IconChevronDown,
     IconCopy,
     IconEdit,
+    IconDeviceMobile,
     IconExternalLink,
     IconLoader2,
     IconPalette,
@@ -37,7 +38,7 @@ const MULTI_PART_TLDS = new Set([
     'co.uk', 'org.uk', 'org.cl', 'gob.cl', 'net.cl',
 ]);
 
-function parseFansDnsSetup(domain: string, targetHost = 'simplefans.cl'): {
+function parseFansDnsSetup(domain: string, targetHost = 'simplefans.app'): {
     recordType: 'CNAME';
     hostLabel: string;
     value: string;
@@ -120,6 +121,9 @@ export function StudioPageEditor({
     const [editCategory, setEditCategory] = useState(activeProfile.category ?? 'lifestyle');
     const [editAiAssistant, setEditAiAssistant] = useState(Boolean(activeProfile.aiAssistantEnabled));
     const [savingProfile, setSavingProfile] = useState(false);
+    // Vista "como te ven tus fans": la página pública en un marco de celular, sin salir del editor.
+    const [fanPreviewOpen, setFanPreviewOpen] = useState(false);
+    const [fanPreviewKey, setFanPreviewKey] = useState(0);
     const [uploadingMediaKind, setUploadingMediaKind] = useState<'avatar' | 'cover' | null>(null);
     const [dragOverKind, setDragOverKind] = useState<'avatar' | 'cover' | null>(null);
     const [savingAll, setSavingAll] = useState(false);
@@ -474,13 +478,17 @@ export function StudioPageEditor({
                             </p>
                         </div>
                     </div>
-                    <Link
-                        href={`/creador/${activeProfile.handle}`}
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setFanPreviewKey((k) => k + 1);
+                            setFanPreviewOpen(true);
+                        }}
                         className="text-[11px] font-bold inline-flex items-center gap-1"
                         style={{ color: 'var(--accent)' }}
                     >
-                        Ver como fan <IconExternalLink size={12} />
-                    </Link>
+                        <IconDeviceMobile size={12} /> Ver como fan
+                    </button>
                 </div>
 
                 {/* Realistic Cover + Overlapping Circular Avatar (SimpleAgenda Pattern + Cropper + Drag & Drop) */}
@@ -831,8 +839,57 @@ export function StudioPageEditor({
                         >
                             Abrir <IconExternalLink size={12} />
                         </Link>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setFanPreviewKey((k) => k + 1);
+                                setFanPreviewOpen(true);
+                            }}
+                            className="h-8 rounded-xl px-2.5 text-[11px] font-bold inline-flex items-center gap-1"
+                            style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                        >
+                            <IconDeviceMobile size={12} /> Ver como fan
+                        </button>
                     </div>
                 </div>
+
+                {fanPreviewOpen ? (
+                    <div
+                        className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+                        onClick={() => setFanPreviewOpen(false)}
+                    >
+                        <div className="flex flex-col items-center gap-3 fans-pop-in" onClick={(e) => e.stopPropagation()}>
+                            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-white" style={{ width: 'min(360px, 92vw)' }}>
+                                <span className="min-w-0">Vista de visitante</span>
+                                <div className="flex items-center gap-1.5">
+                                <button
+                                    type="button"
+                                    onClick={() => setFanPreviewKey((k) => k + 1)}
+                                    className="h-7 rounded-full bg-white/15 px-3 hover:bg-white/25"
+                                >
+                                    Recargar
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setFanPreviewOpen(false)}
+                                    className="h-7 rounded-full bg-white px-3 text-black"
+                                >
+                                    Cerrar
+                                </button>
+                                </div>
+                            </div>
+                            <div className="rounded-[2.2rem] border-[6px] border-zinc-800 bg-black shadow-2xl overflow-hidden" style={{ width: 'min(360px, 92vw)', height: 'min(740px, 80vh)' }}>
+                                <iframe
+                                    key={fanPreviewKey}
+                                    src={`/creador/${activeProfile.handle}?asFan=1`}
+                                    title="Vista previa de tu página como fan"
+                                    className="h-full w-full border-0"
+                                />
+                            </div>
+                            <p className="text-[11px] text-white/70">Guarda tus cambios y pulsa Recargar para verlos aquí.</p>
+                        </div>
+                    </div>
+                ) : null}
 
                 {/* Social Platform Rows (SimpleAgenda Pattern with 1-Column Prefixes & Brand Icons) */}
                 <div className="space-y-3 pt-2 border-t" style={{ borderColor: 'var(--border)' }}>

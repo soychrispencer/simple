@@ -241,7 +241,7 @@ const SIMPLE_APP_BRANDS: Record<SimpleAppId, SimpleAppBrand> = {
         title: 'SimpleFans | Tus fans, tu contenido',
         description: 'Comunidad exclusiva para conectar con creadores reales e IA verificados, contenido privado y sesiones en vivo.',
         category: 'social',
-        siteUrl: 'http://localhost:3008',
+        siteUrl: 'https://simplefans.app',
         keywords: ['SimpleFans', 'creadores', 'suscripciones', 'colaboraciones', 'LATAM', 'perfiles IA'],
         accentLight: '#0284C7',
         accentDark: '#38BDF8',

@@ -245,6 +245,8 @@ export type FansManualPaymentReviewItem = {
     currency: FansCurrencyCode;
     reference: string;
     local: FansManualLocalAmount | null;
+    /** Fecha hasta la que el fan tiene acceso provisional (pago aún sin confirmar). */
+    provisionalUntil: string | null;
     payerName: string;
     payerEmail: string;
     title: string;
@@ -351,6 +353,7 @@ export type FansCreatorSummary = {
     };
     followersCount: number;
     subscribersCount: number;
+    activity?: { newSubscribersLast7d: number; postsLast30d: number };
     followingByMe?: boolean;
     subscribedByMe?: boolean;
     isOwner?: boolean;
@@ -452,6 +455,8 @@ export type FansFeedPost = {
     visibility: 'public_sfw' | 'followers_free' | 'subscribers_only' | 'ppv';
     minTierId?: string | null;
     minTierName?: string | null;
+    entryTierPriceAmount?: number | null;
+    entryTierCurrency?: string | null;
     ppvPriceAmount: number;
     freePreviewCount?: number;
     currency: FansCurrencyCode;
@@ -589,6 +594,9 @@ export type FansAnalyticsSummary = {
     dailySeries: Array<{ dateIso: string; dayLabel: string; gross: number; net: number }>;
     dailySeries30d?: Array<{ dateIso: string; dayLabel: string; gross: number; net: number }>;
     activeSubscribers: number;
+    monthNet?: number;
+    newSubscribersThisMonth?: number;
+    pendingManualPayments?: number;
     renewalRatePct: number;
     topPosts: Array<{
         id: string;

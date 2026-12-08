@@ -6,6 +6,7 @@ import {
     IconArrowRight,
     IconCheck,
     IconCircleCheck,
+    IconClockHour4,
     IconCopy,
     IconExternalLink,
     IconPhotoUp,
@@ -218,6 +219,18 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
     const [manualOrder, setManualOrder] = useState<ManualOrderState | null>(null);
     const [proofFile, setProofFile] = useState<File | null>(null);
     const [prepaidMonths, setPrepaidMonths] = useState<number>(1);
+    // Pantalla final dentro del panel: celebra el pago (o explica que quedó pendiente) antes de cerrar.
+    const [success, setSuccess] = useState<{
+        tone: 'done' | 'pending';
+        title: string;
+        body: string;
+        message: string;
+        upsell?: FansUpsellTier | null;
+    } | null>(null);
+    const finishSuccess = () => {
+        if (!success) return;
+        onSuccess(success.message, success.upsell ?? null);
+    };
 
     const creator: FansCreatorSummary | null = useMemo(() => {
         if (!target) return null;
@@ -511,7 +524,12 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
             }
 
             if (res.alreadyUnlocked || res.mode === 'immediate') {
-                onSuccess('Actualización aplicada.');
+                setSuccess({
+                    tone: 'done',
+                    title: '¡Listo!',
+                    body: 'Tu acceso ya está activo.',
+                    message: 'Actualización aplicada.',
+                });
                 return;
             }
 
@@ -572,7 +590,7 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
         try {
             const form = new FormData();
             form.append('file', proofFile);
-            const res = await fansFetch(`/api/fans/checkout/orders/${manualOrder.orderId}/proof`, {
+            const res = await fansFetch<{ order?: { provisionalUntil?: string | null } }>(`/api/fans/checkout/orders/${manualOrder.orderId}/proof`, {
                 method: 'POST',
                 body: form,
             });
@@ -581,7 +599,17 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                 return;
             }
             const handle = creator?.handle ? `@${creator.handle}` : 'El creador';
-            onSuccess(`Comprobante enviado. ${handle} confirmará tu pago y te avisaremos cuando tengas acceso.`);
+            const provisional = Boolean(res.order?.provisionalUntil);
+            setSuccess({
+                tone: provisional ? 'done' : 'pending',
+                title: provisional ? '¡Ya tienes acceso!' : 'Comprobante recibido',
+                body: provisional
+                    ? `Puedes ver el contenido ahora mientras ${handle} confirma tu pago.`
+                    : `${handle} revisará tu transferencia y te avisaremos apenas se confirme. Suele tardar pocas horas.`,
+                message: provisional
+                    ? `Comprobante enviado. Ya tienes acceso mientras ${handle} confirma tu pago.`
+                    : `Comprobante enviado. ${handle} confirmará tu pago y te avisaremos cuando tengas acceso.`,
+            });
         } finally {
             setSubmitting(false);
         }
@@ -609,10 +637,13 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                 setError(res.error || 'No pudimos verificar esa transacción en la blockchain.');
                 return;
             }
-            onSuccess(
-                `Transferencia USDC confirmada en ${usdcOrder.networkLabel}.`,
-                res.upsellTier ?? null,
-            );
+            setSuccess({
+                tone: 'done',
+                title: '¡Pago confirmado!',
+                body: `Recibimos tu transferencia USDC en ${usdcOrder.networkLabel}. Tu acceso ya está activo.`,
+                message: `Transferencia USDC confirmada en ${usdcOrder.networkLabel}.`,
+                upsell: res.upsellTier ?? null,
+            });
         } finally {
             setSubmitting(false);
         }
@@ -640,7 +671,7 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                     </div>
                     <button
                         type="button"
-                        onClick={onClose}
+                        onClick={success ? finishSuccess : onClose}
                         aria-label="Cerrar"
                         className="rounded-full p-1.5 transition hover:opacity-80"
                         style={{ color: 'var(--fg-muted)' }}
@@ -649,7 +680,33 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                     </button>
                 </div>
 
-                {redirectUrl ? (
+                {success ? (
+                    <div className="mt-5 text-center space-y-3 py-4 fans-pop-in">
+                        <div
+                            className={`mx-auto h-16 w-16 rounded-full flex items-center justify-center shadow-lg ${success.tone === 'done' ? 'fans-celebrate' : ''}`}
+                            style={success.tone === 'done'
+                                ? { background: 'var(--accent)', color: 'var(--accent-contrast)' }
+                                : { background: 'rgba(245,158,11,0.15)', color: '#F59E0B' }}
+                        >
+                            {success.tone === 'done' ? <IconCheck className="h-8 w-8" strokeWidth={3} /> : <IconClockHour4 className="h-8 w-8" />}
+                        </div>
+                        <h4 className="text-xl font-extrabold tracking-tight">{success.title}</h4>
+                        <p className="text-sm max-w-sm mx-auto" style={{ color: 'var(--fg-muted)' }}>{success.body}</p>
+                        <button
+                            type="button"
+                            onClick={finishSuccess}
+                            className="mt-2 inline-flex h-11 items-center gap-2 rounded-full px-6 text-sm font-bold shadow-lg transition hover:opacity-90 active:scale-95"
+                            style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                        >
+                            {target.kind === 'saas_plan' || target.kind === 'capacity_pack' || target.kind === 'featured_boost'
+                                ? 'Volver al Studio'
+                                : success.tone === 'done'
+                                    ? 'Ver el contenido ahora'
+                                    : 'Entendido'}
+                            <IconArrowRight className="h-4 w-4" />
+                        </button>
+                    </div>
+                ) : redirectUrl ? (
                     <div className="mt-5 rounded-2xl border p-5 text-center" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
                         <IconCircleCheck className="mx-auto h-9 w-9" style={{ color: 'var(--accent)' }} />
                         <p className="mt-2 text-sm font-semibold">Redirigiendo a Mercado Pago...</p>

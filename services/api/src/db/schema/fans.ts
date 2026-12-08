@@ -87,6 +87,8 @@ export const fansCreatorProfiles = pgTable('fans_creator_profiles', {
   acceptsPaymentLink: boolean('accepts_payment_link').notNull().default(false),
   paymentLinkUrl: varchar('payment_link_url', { length: 500 }),
   prepaidPlansEnabled: boolean('prepaid_plans_enabled').notNull().default(true),
+  /** Da acceso provisional al subir el comprobante; se retira si el creador rechaza. */
+  manualInstantAccess: boolean('manual_instant_access').notNull().default(false),
   escrowHoldDays: integer('escrow_hold_days').notNull().default(7),
   followersCount: integer('followers_count').notNull().default(0),
   subscribersCount: integer('subscribers_count').notNull().default(0),
@@ -378,6 +380,32 @@ export const fansMessages = pgTable('fans_messages', {
   convCreatedIdx: index('fans_messages_conv_created_idx').on(table.conversationId, table.createdAt),
 }));
 
+/** Agencia como entidad propia: gestiona los perfiles cuyo operador es owner_user_id. */
+export const fansAgencies = pgTable('fans_agencies', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  ownerUserId: uuid('owner_user_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
+  name: varchar('name', { length: 120 }).notNull(),
+  logoUrl: varchar('logo_url', { length: 500 }),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+  updatedAt: timestamp('updated_at').notNull().defaultNow(),
+}, (table) => ({
+  ownerIdx: uniqueIndex('fans_agencies_owner_idx').on(table.ownerUserId),
+}));
+
+/** Persona del equipo de una agencia (una vez); sus accesos por creador viven en fans_agency_memberships. */
+export const fansAgencyTeam = pgTable('fans_agency_team', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  agencyId: uuid('agency_id').references(() => fansAgencies.id, { onDelete: 'cascade' }).notNull(),
+  memberUserId: uuid('member_user_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
+  role: varchar('role', { length: 25 }).notNull().default('chatter'),
+  splitPct: integer('split_pct').notNull().default(0),
+  status: varchar('status', { length: 20 }).notNull().default('active'),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+  updatedAt: timestamp('updated_at').notNull().defaultNow(),
+}, (table) => ({
+  memberIdx: uniqueIndex('fans_agency_team_member_idx').on(table.agencyId, table.memberUserId),
+}));
+
 export const fansAgencyMemberships = pgTable('fans_agency_memberships', {
   id: uuid('id').primaryKey().defaultRandom(),
   creatorProfileId: uuid('creator_profile_id').references(() => fansCreatorProfiles.id, { onDelete: 'cascade' }).notNull(),
@@ -385,6 +413,8 @@ export const fansAgencyMemberships = pgTable('fans_agency_memberships', {
   role: varchar('role', { length: 25 }).notNull().default('chatter'),
   splitPct: integer('split_pct').notNull().default(0),
   status: varchar('status', { length: 20 }).notNull().default('active'),
+  /** Persona del equipo de la agencia a la que pertenece este acceso (null en accesos sueltos). */
+  agencyTeamId: uuid('agency_team_id').references(() => fansAgencyTeam.id, { onDelete: 'cascade' }),
   createdAt: timestamp('created_at').notNull().defaultNow(),
 }, (table) => ({
   uniqueMember: uniqueIndex('fans_agency_memberships_unique_idx').on(table.creatorProfileId, table.memberUserId),
