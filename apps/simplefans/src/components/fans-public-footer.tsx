@@ -3,7 +3,7 @@ import { MarketplaceFooter } from '@simple/ui/layout';
 
 /**
  * Pie de las páginas públicas: el mismo MarketplaceFooter de SimpleAgenda.
- * Sin la columna "Ecosistema": las otras verticales no enlazan a SimpleFans ni al revés.
+ * Sin "Ecosistema", sin contacto del ecosistema y sin la firma de Artestudio: SimpleFans se presenta por sí sola.
  */
 export function FansPublicFooter() {
     return (
@@ -13,6 +13,8 @@ export function FansPublicFooter() {
             legalNotice="Solo para mayores de 18 años. SimpleFans no retiene tu dinero: cada pago va directo al creador. Fotos ilustrativas de Unsplash."
             copyrightName="SimpleFans"
             platformLinks={[]}
+            showContact={false}
+            showEcosystemAttribution={false}
             sections={[
                 {
                     title: 'Descubre',

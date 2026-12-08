@@ -22,6 +22,10 @@ export type MarketplaceFooterProps = {
     socialLinks?: MarketplaceFooterLink[];
     /** Aviso legal opcional (financiero, marketplace, etc.). */
     legalNotice?: string;
+    /** Muestra la columna de contacto del ecosistema (correo y WhatsApp). Por defecto, sí. */
+    showContact?: boolean;
+    /** Muestra "Parte del ecosistema Simple. Desarrollado por Artestudio" tras el copyright. Por defecto, sí. */
+    showEcosystemAttribution?: boolean;
 };
 
 const DEFAULT_LEGAL_NOTICE =
@@ -97,6 +101,8 @@ export function MarketplaceFooter({
     legalLinks = defaultLegal,
     socialLinks = [],
     legalNotice = DEFAULT_LEGAL_NOTICE,
+    showContact = true,
+    showEcosystemAttribution = true,
 }: MarketplaceFooterProps) {
     const hasSections = sections.length > 0;
     const hasPlatform = platformLinks && platformLinks.length > 0;
@@ -152,42 +158,49 @@ export function MarketplaceFooter({
 
                     </div>
 
-                    <div className="lg:text-right">
-                        <h4 className="footer-section-title lg:text-right">Contacto</h4>
-                        <div className="flex gap-2 lg:justify-end">
-                            {CONTACT_LINKS.map((link) => (
-                                <FooterIconLink key={link.href} link={link}>
-                                    {link.href.startsWith('mailto:')
-                                        ? <IconMail size={18} stroke={1.8} />
-                                        : <IconBrandWhatsapp size={18} stroke={1.8} />}
-                                </FooterIconLink>
-                            ))}
-                            {hasSocial
-                                ? socialLinks.map((link) => (
-                                      <FooterIconLink key={link.href} link={link}>
-                                          <IconBrandInstagram size={18} stroke={1.8} />
-                                      </FooterIconLink>
-                                  ))
-                                : null}
+                    {showContact ? (
+                        <div className="lg:text-right">
+                            <h4 className="footer-section-title lg:text-right">Contacto</h4>
+                            <div className="flex gap-2 lg:justify-end">
+                                {CONTACT_LINKS.map((link) => (
+                                    <FooterIconLink key={link.href} link={link}>
+                                        {link.href.startsWith('mailto:')
+                                            ? <IconMail size={18} stroke={1.8} />
+                                            : <IconBrandWhatsapp size={18} stroke={1.8} />}
+                                    </FooterIconLink>
+                                ))}
+                                {hasSocial
+                                    ? socialLinks.map((link) => (
+                                          <FooterIconLink key={link.href} link={link}>
+                                              <IconBrandInstagram size={18} stroke={1.8} />
+                                          </FooterIconLink>
+                                      ))
+                                    : null}
+                            </div>
+                            <p className="mt-3 text-xs leading-relaxed text-(--fg-muted)">
+                                Atención comercial del ecosistema Simple.
+                            </p>
                         </div>
-                        <p className="mt-3 text-xs leading-relaxed text-(--fg-muted)">
-                            Atención comercial del ecosistema Simple.
-                        </p>
-                    </div>
+                    ) : null}
                 </div>
 
                 <div className="flex flex-col items-center justify-between gap-4 border-t border-(--border) pt-8 sm:flex-row">
                     <p className="text-center text-sm text-(--fg-muted) sm:text-left">
-                        © {new Date().getFullYear()} {copyrightName}. Parte del ecosistema Simple. Desarrollado por{' '}
-                        <a
-                            href="https://www.artestudio.cl"
-                            target="_blank"
-                            rel="noreferrer"
-                            className="font-medium text-(--fg-secondary) transition-colors hover:text-(--fg)"
-                        >
-                            Artestudio
-                        </a>
-                        .
+                        © {new Date().getFullYear()} {copyrightName}.
+                        {showEcosystemAttribution ? (
+                            <>
+                                {' '}Parte del ecosistema Simple. Desarrollado por{' '}
+                                <a
+                                    href="https://www.artestudio.cl"
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="font-medium text-(--fg-secondary) transition-colors hover:text-(--fg)"
+                                >
+                                    Artestudio
+                                </a>
+                                .
+                            </>
+                        ) : null}
                     </p>
                     <nav className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm">
                         {legalLinks.map((link) => (
