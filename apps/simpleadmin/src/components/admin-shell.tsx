@@ -12,6 +12,7 @@ import {
     IconLayoutDashboard,
     IconMessageCircle,
     IconSparkles,
+    IconTicket,
     IconUsers,
 } from '@tabler/icons-react';
 import { MarketplaceHeader } from '@simple/marketplace-header';
@@ -24,6 +25,7 @@ const ADMIN_NAV_BASE = [
     { href: '/publicaciones', label: 'Publicaciones', icon: IconBuildingStore },
     { href: '/conversaciones', label: 'Conversaciones', icon: IconMessageCircle },
     { href: '/fans', label: 'SimpleFans', icon: IconSparkles },
+    { href: '/tickets', label: 'SimpleTickets', icon: IconTicket },
 ];
 
 function adminRoleLabel(role: AdminSessionUser['role']) {

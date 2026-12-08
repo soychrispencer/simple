@@ -249,6 +249,7 @@ import { makeInstagramStatePayload, parseInstagramStatePayload } from './modules
 import { createSubscriptionAccess } from './modules/subscriptions/access.js';
 import { createAdminRouter, listAdminUsersSnapshot, listAdminListingsSnapshot } from './modules/admin/index.js';
 import { createAdminFansRouter, createFansRouter } from './modules/fans/index.js';
+import { createAdminTicketsRouter, createPublicTicketsRouter, createTicketsPublicApiV1Router, createTicketsRouter, ensureDefaultTicketOrganizer } from './modules/tickets/index.js';
 import { createPermanentlyDeleteUser } from './modules/admin/permanently-delete-user.js';
 import {
     adCampaignToResponse,
@@ -2967,6 +2968,9 @@ async function userCanConnectMercadoPagoOperator(
     if (vertical === 'autos' || vertical === 'propiedades') {
         return userCanUsePublicProfile(user, vertical, accountId);
     }
+    if (vertical === 'tickets') {
+        return true;
+    }
     if (vertical === 'fans') {
         const profile = await db.query.fansCreatorProfiles.findFirst({
             where: accountId
@@ -3000,6 +3004,9 @@ async function getMercadoPagoOperatorPlanId(
     if (vertical === 'autos' || vertical === 'propiedades') {
         return getEffectivePlanId(user, vertical, accountId);
     }
+    if (vertical === 'tickets') {
+        return 'free';
+    }
     if (vertical === 'fans') {
         const profile = await db.query.fansCreatorProfiles.findFirst({
             where: accountId
@@ -3031,6 +3038,9 @@ app.route('/api/integrations/mercadopago', createMercadoPagoIntegrationRouter({
         if (vertical === 'autos' || vertical === 'propiedades') {
             const user = usersById.get(userId);
             if (user) await ensureMarketplaceDraftProfileForUser(user, vertical, accountId);
+        }
+        if (vertical === 'tickets' && accountId) {
+            await ensureDefaultTicketOrganizer(accountId, userId);
         }
     },
     onMercadoPagoOperatorConnected: async (userId, vertical, accountId) => {
@@ -3318,6 +3328,21 @@ app.route('/api/admin/fans', createAdminFansRouter({
     db,
     authUser,
     isAdminRole,
+}));
+
+app.route('/api/admin/tickets', createAdminTicketsRouter({
+    db,
+    authUser,
+    isAdminRole,
+}));
+app.route('/api/v1/tickets', createTicketsPublicApiV1Router());
+app.route('/api/public/tickets', createPublicTicketsRouter({
+    authUser,
+}));
+app.route('/api/tickets', createTicketsRouter({
+    authUser,
+    requireVerifiedSession,
+    getAccountMembershipFromDb,
 }));
 
 // ─────────────────────────────────────────────────────────────────────────────

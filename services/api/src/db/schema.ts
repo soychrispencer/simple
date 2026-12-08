@@ -2145,5 +2145,6 @@ export const accountListingAssignments = pgTable('account_listing_assignments', 
 }));
 
 export * from './schema/fans.js';
+export * from './schema/tickets.js';
 
 // ═══════════════════════════════════════════════════════════════════════════════

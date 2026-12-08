@@ -142,9 +142,10 @@ export async function createCheckoutPreference(input: {
         pending: string;
     };
     metadata?: Record<string, unknown>;
-    accessToken?: string; // professional's own MP token
+    accessToken?: string; // professional's / organizer's own MP token
     /** URL que Mercado Pago notifica cuando cambia el estado del pago (IPN). Debe ser HTTPS en producción. */
     notificationUrl?: string;
+    expiresAt?: Date;
     signal?: AbortSignal;
 }): Promise<{ id: string; initPoint: string | null; sandboxInitPoint: string | null }> {
     const idempotencyKey = input.externalReference;
@@ -175,6 +176,7 @@ export async function createCheckoutPreference(input: {
             external_reference: input.externalReference,
             metadata: input.metadata ?? {},
             ...(input.notificationUrl ? { notification_url: input.notificationUrl } : {}),
+            ...(input.expiresAt ? { expires: true, expiration_date_to: input.expiresAt.toISOString() } : {}),
         }),
     });
 
@@ -274,6 +276,7 @@ export async function refundPayment(input: {
     paymentId: string;
     amount?: number;
     idempotencyKey?: string;
+    accessToken?: string;
 }): Promise<Record<string, unknown>> {
     const body: Record<string, unknown> | undefined =
         typeof input.amount === 'number' ? { amount: input.amount } : undefined;
@@ -283,6 +286,7 @@ export async function refundPayment(input: {
             method: 'POST',
             idempotencyKey: input.idempotencyKey ?? `refund:${input.paymentId}`,
             body: body as unknown,
+            accessToken: input.accessToken,
         }
     );
 }

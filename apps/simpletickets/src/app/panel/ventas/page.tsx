@@ -1,0 +1,321 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { IconDownload, IconMail, IconRefresh, IconSearch, IconX } from '@tabler/icons-react';
+import type { TicketSaleOrderDetail, TicketSalesResponse, TicketSalesStatusFilter } from '@simple/types';
+import { PanelButton, PanelCard, PanelPageHeader, PanelSectionTabs, PanelSelect, usePanelConfirm, useToast } from '@simple/ui/panel';
+import { salesTabs } from '@/components/panel/panel-section-tabs';
+import {
+    fetchOrganizerSaleDetail,
+    fetchOrganizerSales,
+    getSalesExportCsvUrl,
+    refundOrganizerOrder,
+    resendOrganizerOrder,
+} from '@/lib/tickets-api';
+import { formatClp, formatShortDate, orderStatusLabel } from '@/lib/format';
+
+export default function OrganizerSalesPage() {
+    const { toast } = useToast();
+    const { confirm } = usePanelConfirm();
+    const [data, setData] = useState<TicketSalesResponse | null>(null);
+    const [q, setQ] = useState('');
+    const [status, setStatus] = useState<TicketSalesStatusFilter>('all');
+    const [loading, setLoading] = useState(true);
+    const [selectedOrder, setSelectedOrder] = useState<TicketSaleOrderDetail | null>(null);
+    const [detailLoading, setDetailLoading] = useState(false);
+
+    const load = useCallback(async () => {
+        setLoading(true);
+        try {
+            const res = await fetchOrganizerSales({ q, status, limit: 40 });
+            setData(res);
+        } catch (err) {
+            toast(err instanceof Error ? err.message : 'Error cargando ventas', 'error');
+        } finally {
+            setLoading(false);
+        }
+    }, [q, status, toast]);
+
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            void load();
+        }, 200);
+        return () => clearTimeout(timer);
+    }, [load]);
+
+    async function openDetail(publicId: string) {
+        setDetailLoading(true);
+        try {
+            setSelectedOrder(await fetchOrganizerSaleDetail(publicId));
+        } catch (err) {
+            toast(err instanceof Error ? err.message : 'Error cargando orden', 'error');
+        } finally {
+            setDetailLoading(false);
+        }
+    }
+
+    async function handleResend(publicId: string) {
+        try {
+            const res = await resendOrganizerOrder(publicId);
+            toast(res.deliveryStatus === 'sent' ? 'Entradas reenviadas' : 'Intento de envío registrado', 'success');
+            if (selectedOrder?.publicId === publicId) {
+                setSelectedOrder(await fetchOrganizerSaleDetail(publicId));
+            }
+        } catch (err) {
+            toast(err instanceof Error ? err.message : 'Error al reenviar', 'error');
+        }
+    }
+
+    async function handleRefund(order: TicketSaleOrderDetail) {
+        const ok = await confirm({
+            title: `Reembolsar orden ${order.publicId}`,
+            message: `Se devolverán ${formatClp(order.total)} desde tu cuenta Mercado Pago y se anularán todas las entradas emitidas. Esta acción no se puede deshacer.`,
+            confirmLabel: 'Confirmar reembolso',
+            tone: 'danger',
+        });
+        if (!ok) return;
+
+        try {
+            const updated = await refundOrganizerOrder(order.publicId, 'Devolución solicitada por el organizador');
+            setSelectedOrder(updated);
+            toast('Reembolso procesado', 'success');
+            await load();
+        } catch (err) {
+            toast(err instanceof Error ? err.message : 'No pudimos procesar el reembolso', 'error');
+        }
+    }
+
+    return (
+        <div className="space-y-6">
+            <PanelPageHeader
+                title="Órdenes y ventas"
+                description="Transparencia financiera total: recaudación bruta, comisión pasarela, devoluciones y neto recibido."
+                actions={
+                    <div className="flex flex-wrap gap-2">
+                        <a href={getSalesExportCsvUrl({ q, status })} download>
+                            <PanelButton variant="secondary" size="sm">
+                                <IconDownload size={15} />
+                                Exportar CSV
+                            </PanelButton>
+                        </a>
+                        <PanelButton variant="secondary" size="sm" onClick={() => void load()}>
+                            <IconRefresh size={15} />
+                            Actualizar
+                        </PanelButton>
+                    </div>
+                }
+            />
+
+            <PanelSectionTabs items={salesTabs} activeKey="ordenes" />
+
+            {data ? (
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <PanelCard className="p-4">
+                        <p className="text-xs text-(--fg-muted)">Ventas brutas</p>
+                        <p className="mt-1 text-xl font-semibold text-(--fg)">{formatClp(data.summary.paidGross)}</p>
+                        <p className="text-[11px] text-(--fg-muted)">{data.summary.paidOrders} órdenes · {data.summary.paidTickets} entradas</p>
+                    </PanelCard>
+                    <PanelCard className="p-4">
+                        <p className="text-xs text-(--fg-muted)">Comisión SimpleTickets</p>
+                        <p className="mt-1 text-xl font-semibold text-(--accent)">$0</p>
+                        <p className="text-[11px] text-(--fg-muted)">0% por venta</p>
+                    </PanelCard>
+                    <PanelCard className="p-4">
+                        <p className="text-xs text-(--fg-muted)">Comisión pasarela (MP)</p>
+                        <p className="mt-1 text-xl font-semibold text-(--fg)">{formatClp(data.summary.providerFees)}</p>
+                        <p className="text-[11px] text-(--fg-muted)">
+                            {data.summary.unknownProviderFeeOrders > 0
+                                ? `${data.summary.unknownProviderFeeOrders} orden(es) aún sin fee informado`
+                                : 'Informada por Mercado Pago'}
+                        </p>
+                    </PanelCard>
+                    <PanelCard className="p-4">
+                        <p className="text-xs text-(--fg-muted)">Neto organizador</p>
+                        <p className="mt-1 text-xl font-semibold text-(--fg)">{formatClp(data.summary.netCollected)}</p>
+                        <p className="text-[11px] text-(--fg-muted)">Reembolsado: {formatClp(data.summary.refundedTotal)}</p>
+                    </PanelCard>
+                </div>
+            ) : null}
+
+            {/* Filters */}
+            <div className="flex flex-col gap-3 sm:flex-row">
+                <div className="relative flex-1">
+                    <IconSearch size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-(--fg-muted)" />
+                    <input
+                        type="search"
+                        value={q}
+                        onChange={(e) => setQ(e.target.value)}
+                        placeholder="Buscar por orden (ORD-...), comprador o correo..."
+                        className="form-input h-10 w-full rounded-[10px] border border-(--border) bg-(--surface) pl-9 pr-3 text-sm"
+                    />
+                </div>
+                <div className="w-full sm:w-56">
+                    <PanelSelect
+                        value={status}
+                        onChange={(e) => setStatus(e.target.value as TicketSalesStatusFilter)}
+                    >
+                        <option value="all">Todos los estados</option>
+                        <option value="paid">Pagadas</option>
+                        <option value="pending">Pendientes</option>
+                        <option value="review">En revisión</option>
+                        <option value="refunded">Reembolsadas</option>
+                        <option value="failed">Expiradas / Fallidas</option>
+                    </PanelSelect>
+                </div>
+            </div>
+
+            <PanelCard className="overflow-hidden">
+                {loading ? (
+                    <div className="p-8 text-center text-sm text-(--fg-muted)">Cargando órdenes…</div>
+                ) : !data?.orders.length ? (
+                    <div className="p-8 text-center text-sm text-(--fg-muted)">No hay órdenes para este filtro.</div>
+                ) : (
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-left text-sm">
+                            <thead className="border-b border-(--border) bg-(--bg-subtle) text-xs font-semibold text-(--fg-muted)">
+                                <tr>
+                                    <th className="px-4 py-3">Orden</th>
+                                    <th className="px-4 py-3">Evento</th>
+                                    <th className="px-4 py-3">Comprador</th>
+                                    <th className="px-4 py-3">Entradas</th>
+                                    <th className="px-4 py-3">Total</th>
+                                    <th className="px-4 py-3">Estado</th>
+                                    <th className="px-4 py-3 text-right">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-(--border)">
+                                {data.orders.map((order) => (
+                                    <tr key={order.publicId} className="hover:bg-(--bg-subtle)/50">
+                                        <td className="px-4 py-3 font-mono text-xs font-semibold text-(--fg)">
+                                            {order.publicId}
+                                            <div className="font-sans font-normal text-[11px] text-(--fg-muted)">
+                                                {formatShortDate(order.createdAt)}
+                                            </div>
+                                        </td>
+                                        <td className="px-4 py-3 text-xs text-(--fg)">{order.event.title}</td>
+                                        <td className="px-4 py-3">
+                                            <div className="text-xs font-medium text-(--fg)">{order.buyerName}</div>
+                                            <div className="text-[11px] text-(--fg-muted)">{order.buyerEmail}</div>
+                                        </td>
+                                        <td className="px-4 py-3 text-xs text-(--fg)">{order.ticketCount}</td>
+                                        <td className="px-4 py-3 text-xs font-semibold text-(--fg)">
+                                            {order.total === 0 ? 'Gratis' : formatClp(order.total)}
+                                        </td>
+                                        <td className="px-4 py-3">
+                                            <span className="rounded-full border border-(--border) px-2 py-0.5 text-[11px] font-medium text-(--fg-secondary)">
+                                                {orderStatusLabel(order.status)}
+                                            </span>
+                                        </td>
+                                        <td className="px-4 py-3 text-right">
+                                            <PanelButton variant="secondary" size="sm" onClick={() => void openDetail(order.publicId)}>
+                                                Detalle
+                                            </PanelButton>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                )}
+            </PanelCard>
+
+            {/* Order detail modal */}
+            {(selectedOrder || detailLoading) ? (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]">
+                    <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-(--border) bg-(--surface) p-6">
+                        {detailLoading && !selectedOrder ? (
+                            <p className="text-sm text-(--fg-muted)">Cargando detalle…</p>
+                        ) : selectedOrder ? (
+                            <div className="space-y-4">
+                                <div className="flex items-start justify-between gap-3 border-b border-(--border) pb-3">
+                                    <div>
+                                        <p className="font-mono text-xs text-(--fg-muted)">{selectedOrder.publicId}</p>
+                                        <h3 className="text-lg font-semibold text-(--fg)">{selectedOrder.event.title}</h3>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => setSelectedOrder(null)}
+                                        className="rounded-lg p-1.5 text-(--fg-muted) hover:bg-(--bg-subtle)"
+                                    >
+                                        <IconX size={18} />
+                                    </button>
+                                </div>
+
+                                <div className="grid gap-2 rounded-xl bg-(--bg-subtle) p-3.5 text-xs">
+                                    <div className="flex justify-between">
+                                        <span className="text-(--fg-muted)">Comprador</span>
+                                        <span className="font-medium text-(--fg)">{selectedOrder.buyerName} ({selectedOrder.buyerEmail})</span>
+                                    </div>
+                                    <div className="flex justify-between">
+                                        <span className="text-(--fg-muted)">Estado</span>
+                                        <span className="font-semibold text-(--fg)">{orderStatusLabel(selectedOrder.status)}</span>
+                                    </div>
+                                    <div className="flex justify-between">
+                                        <span className="text-(--fg-muted)">Total pagado</span>
+                                        <span className="font-semibold text-(--fg)">{formatClp(selectedOrder.total)}</span>
+                                    </div>
+                                    <div className="flex justify-between">
+                                        <span className="text-(--fg-muted)">Comisión SimpleTickets</span>
+                                        <span className="font-semibold text-(--accent)">{formatClp(selectedOrder.platformFee)}</span>
+                                    </div>
+                                    {selectedOrder.providerFee != null ? (
+                                        <div className="flex justify-between">
+                                            <span className="text-(--fg-muted)">Comisión Mercado Pago</span>
+                                            <span>{formatClp(selectedOrder.providerFee)}</span>
+                                        </div>
+                                    ) : null}
+                                    {selectedOrder.providerPaymentId ? (
+                                        <div className="flex justify-between">
+                                            <span className="text-(--fg-muted)">ID Pago Mercado Pago</span>
+                                            <span className="font-mono">{selectedOrder.providerPaymentId}</span>
+                                        </div>
+                                    ) : null}
+                                </div>
+
+                                <div>
+                                    <p className="mb-2 text-xs font-semibold text-(--fg-muted)">Ítems</p>
+                                    <div className="space-y-1.5 text-xs">
+                                        {selectedOrder.items.map((item) => (
+                                            <div key={item.id} className="flex justify-between rounded-lg border border-(--border) px-3 py-2">
+                                                <span>{item.quantity}x {item.name}</span>
+                                                <span className="font-semibold">{formatClp(item.subtotal)}</span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                {selectedOrder.deliveries.length > 0 ? (
+                                    <div>
+                                        <p className="mb-2 text-xs font-semibold text-(--fg-muted)">Historial de correos</p>
+                                        <div className="space-y-1 text-[11px] text-(--fg-secondary)">
+                                            {selectedOrder.deliveries.map((del) => (
+                                                <div key={del.id} className="flex justify-between rounded-lg bg-(--bg-subtle) px-3 py-1.5">
+                                                    <span>{del.reason} → {del.recipient}</span>
+                                                    <span className="font-semibold uppercase">{del.status}</span>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                ) : null}
+
+                                <div className="flex flex-wrap justify-end gap-2 border-t border-(--border) pt-4">
+                                    {selectedOrder.status === 'paid' ? (
+                                        <PanelButton variant="secondary" size="sm" onClick={() => void handleResend(selectedOrder.publicId)}>
+                                            <IconMail size={14} />
+                                            Reenviar entradas
+                                        </PanelButton>
+                                    ) : null}
+                                    {selectedOrder.refundEligibility.allowed ? (
+                                        <PanelButton variant="danger" size="sm" onClick={() => void handleRefund(selectedOrder)}>
+                                            Reembolsar total
+                                        </PanelButton>
+                                    ) : null}
+                                </div>
+                            </div>
+                        ) : null}
+                    </div>
+                </div>
+            ) : null}
+        </div>
+    );
+}

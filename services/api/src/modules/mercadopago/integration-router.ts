@@ -69,7 +69,7 @@ export function createMercadoPagoIntegrationRouter(deps: MercadoPagoIntegrationR
         vertical: MercadoPagoOperatorVertical,
         accountId: string | null,
     ): Promise<boolean> {
-        if (vertical !== 'autos' && vertical !== 'propiedades') return true;
+        if (vertical !== 'autos' && vertical !== 'propiedades' && vertical !== 'tickets') return true;
         if (!accountId) return false;
         const membership = deps.getAccountMembershipFromDb
             ? await deps.getAccountMembershipFromDb(user.id, accountId)
@@ -90,7 +90,11 @@ export function createMercadoPagoIntegrationRouter(deps: MercadoPagoIntegrationR
             : await getCurrentAccountId(user.id);
         const origin = deps.resolveBrowserOrigin(c);
         const fallbackReturn = origin
-            ? (vertical === 'fans' ? `${origin}/studio?tab=wallet` : `${origin}/panel/mi-cuenta/integraciones`)
+            ? (vertical === 'fans'
+                ? `${origin}/studio?tab=wallet`
+                : vertical === 'tickets'
+                    ? `${origin}/panel/configuracion`
+                    : `${origin}/panel/mi-cuenta/integraciones`)
             : null;
         const status = await getMercadoPagoOperatorStatus(user.id, vertical, accountId);
         const eligible = await deps.userCanConnectMercadoPago(user, vertical, accountId);
@@ -151,7 +155,11 @@ export function createMercadoPagoIntegrationRouter(deps: MercadoPagoIntegrationR
         const origin = deps.resolveBrowserOrigin(c);
         if (!origin) return c.json({ ok: false, error: 'Origin no autorizado' }, 403);
 
-        const fallbackReturn = vertical === 'fans' ? `${origin}/studio?tab=wallet` : `${origin}/panel/mi-cuenta/integraciones`;
+        const fallbackReturn = vertical === 'fans'
+            ? `${origin}/studio?tab=wallet`
+            : vertical === 'tickets'
+                ? `${origin}/panel/configuracion`
+                : `${origin}/panel/mi-cuenta/integraciones`;
         const returnTo = deps.sanitizeBrowserReturnUrl(
             deps.asString(c.req.query('returnTo')) || fallbackReturn,
             fallbackReturn,
@@ -197,7 +205,14 @@ export function createMercadoPagoIntegrationRouter(deps: MercadoPagoIntegrationR
 
         const vertical = attempt?.vertical ?? state?.vertical ?? 'agenda';
         const fallbackOrigin = state?.origin ?? getMercadoPagoOperatorAppOrigin(vertical);
-        const fallbackReturn = new URL(vertical === 'fans' ? '/studio?tab=wallet' : '/panel/mi-cuenta/integraciones', fallbackOrigin).toString();
+        const fallbackReturn = new URL(
+            vertical === 'fans'
+                ? '/studio?tab=wallet'
+                : vertical === 'tickets'
+                    ? '/panel/configuracion'
+                    : '/panel/mi-cuenta/integraciones',
+            fallbackOrigin,
+        ).toString();
         const returnTo = attempt?.returnTo ?? fallbackReturn;
 
         const redirectWithStatus = (status: 'connected' | 'error' | 'upgrade', message?: string) => {

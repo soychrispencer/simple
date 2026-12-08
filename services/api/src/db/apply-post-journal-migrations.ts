@@ -170,6 +170,8 @@ export const POST_JOURNAL_TAGS = [
     '0205_agenda_deposit_receipts',
     '0206_agenda_auto_notices',
     '0207_agenda_boleta_honorarios',
+    '0208_simpletickets_foundation',
+    '0209_simpletickets_fase4',
     '0210_agenda_monthly_goal_weekly_summary',
     '0211_serenatas_optional_trial',
     '0213_agenda_directory_listing',

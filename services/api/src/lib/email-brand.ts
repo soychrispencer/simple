@@ -98,6 +98,17 @@ export function getEmailBrandProfile(origin: string): EmailBrandProfile {
         if (host.includes('simpleagenda') || port === '3004') {
             return getAgendaEmailBrand(base);
         }
+        if (host.includes('simpletickets') || port === '3006') {
+            return enrichBrand('simpletickets', base, {
+                accent: '#0E7490',
+                accentSoft: '#ecfeff',
+                surface: '#111111',
+                onSurface: 'rgba(255,255,255,0.92)',
+                tagline: 'Tus eventos, tus entradas, tu dinero. Sin comisiones por venta.',
+                supportLabel: 'equipo SimpleTickets',
+                supportEmail: 'soporte@simpleplataforma.app',
+            });
+        }
         if (host.includes('simplefans') || port === '3008') {
             return enrichBrand('simplefans', base, {
                 accent: '#0284C7',
@@ -149,13 +160,14 @@ export function getAgendaEmailBrand(origin = 'https://simpleagenda.app'): EmailB
     });
 }
 
-export type EmailBrandVertical = 'agenda' | 'autos' | 'propiedades' | 'serenatas' | 'fans' | 'platform';
+export type EmailBrandVertical = 'agenda' | 'autos' | 'propiedades' | 'serenatas' | 'tickets' | 'fans' | 'platform';
 
 export function getEmailBrandProfileForVertical(vertical: EmailBrandVertical | null | undefined): EmailBrandProfile {
     if (vertical === 'agenda') return getAgendaEmailBrand('https://simpleagenda.app');
     if (vertical === 'autos') return getEmailBrandProfile('https://simpleautos.app');
     if (vertical === 'propiedades') return getEmailBrandProfile('https://simplepropiedades.app');
     if (vertical === 'serenatas') return getEmailBrandProfile('https://simpleserenatas.app');
+    if (vertical === 'tickets') return getEmailBrandProfile('https://simpletickets.app');
     if (vertical === 'fans') return getEmailBrandProfile('https://simplefans.app');
     return getEmailBrandProfile('https://simpleplataforma.app');
 }

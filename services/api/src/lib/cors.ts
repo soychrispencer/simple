@@ -10,9 +10,11 @@ const DEFAULT_CORS_ORIGINS = [
     'http://localhost:3003',
     'http://localhost:3004',
     'http://localhost:3005',
+    'http://localhost:3006',
     'http://localhost:3008',
     'https://simpleautos.app',
     'https://simpleserenatas.app',
+    'https://simpletickets.app',
     'https://simplepropiedades.app',
     'https://simpleagenda.app',
     'https://simplefans.app',
@@ -26,6 +28,7 @@ const DEFAULT_CORS_ORIGINS = [
     'https://www.simpleadmin.app',
     'https://www.simpleplataforma.app',
     'https://www.simpleserenatas.app',
+    'https://www.simpletickets.app',
 ] as const;
 
 export function getAllowedOrigins(): Set<string> {
