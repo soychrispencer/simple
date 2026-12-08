@@ -28,6 +28,7 @@ import {
 import { useAuth } from '@simple/auth';
 import { BrandLogo } from '@simple/ui/brand';
 import { ThemeToggleButton } from '@simple/ui/theme';
+import { PanelButton } from '@simple/ui/panel';
 import {
     FANS_CURRENCY_RATES,
     fansFetch,
@@ -39,6 +40,7 @@ import {
 import { ExploreCreatorCard, type ExploreCreator } from './explore-creator-card';
 import { ExploreSkeleton, HeaderSelect } from './fans-ui';
 import { PaymentFeeBadge } from './payment-fee-badge';
+import { FansPublicFooter } from './fans-public-footer';
 import { PAYMENT_METHOD_FEES } from '@/lib/payment-method-fees';
 
 type DevDemoAccount = {
@@ -119,6 +121,7 @@ export function FansGuestLanding({
 
     // Calculadora para creadores: comisión típica de 20% vs plan fijo de US$9.
     const [monthlySales, setMonthlySales] = useState(1000);
+    const [headerScrolled, setHeaderScrolled] = useState(false);
     const keptElsewhere = Math.round(monthlySales * 0.8);
     const keptHere = Math.max(0, monthlySales - 9);
 
@@ -137,7 +140,10 @@ export function FansGuestLanding({
     }, []);
 
     useEffect(() => {
-        const onScroll = () => setShowStickyCta(window.scrollY > 560);
+        const onScroll = () => {
+            setShowStickyCta(window.scrollY > 560);
+            setHeaderScrolled(window.scrollY > 8);
+        };
         onScroll();
         window.addEventListener('scroll', onScroll, { passive: true });
         return () => window.removeEventListener('scroll', onScroll);
@@ -171,22 +177,34 @@ export function FansGuestLanding({
 
     return (
         <div className="min-h-screen flex flex-col" style={{ background: 'var(--bg)', color: 'var(--fg)' }}>
+            {/* Mismo encabezado que SimpleAgenda (clases de MarketplaceHeader); propio para conservar alta de creador, moneda y demo. */}
             <header
-                className="sticky top-0 z-40 h-14 border-b backdrop-blur-md"
-                style={{ borderColor: 'var(--border)', background: 'color-mix(in srgb, var(--surface) 88%, transparent)' }}
+                className={`marketplace-header relative z-40 transition-all duration-300${headerScrolled ? ' marketplace-header--scrolled' : ''}`}
+                style={{
+                    borderBottom: '1px solid var(--border)',
+                    background: headerScrolled ? 'color-mix(in srgb, var(--bg) 92%, transparent)' : 'var(--bg)',
+                    backdropFilter: headerScrolled ? 'blur(12px)' : undefined,
+                    WebkitBackdropFilter: headerScrolled ? 'blur(12px)' : undefined,
+                }}
             >
-                <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-3 px-3 sm:px-6">
-                    <div className="flex items-center gap-6 min-w-0">
-                        <Link href="/" className="flex items-center gap-2 shrink-0">
-                            <BrandLogo appId="simplefans" variant="default" size="sm" />
-                        </Link>
-                        <nav aria-label="Navegación pública" className="hidden lg:flex items-center gap-5 text-xs font-semibold whitespace-nowrap">
-                            <a href="#explorar" className="transition hover:opacity-75" style={{ color: 'var(--fg-muted)' }}>Explorar</a>
-                            <a href="#como-funciona" className="transition hover:opacity-75" style={{ color: 'var(--fg-muted)' }}>Cómo funciona</a>
-                            <a href="#creadores" className="transition hover:opacity-75" style={{ color: 'var(--fg-muted)' }}>Cuánto ganas</a>
-                            <a href="#faq" className="transition hover:opacity-75" style={{ color: 'var(--fg-muted)' }}>Preguntas</a>
-                        </nav>
-                    </div>
+                <div className="container-app flex min-h-[4.25rem] items-center justify-between gap-3 py-2 md:min-h-[4.5rem]">
+                    <Link href="/" className="flex items-center gap-2 shrink-0">
+                        {/* En celular el logo compacto deja espacio a Entrar y Empieza gratis. */}
+                        <span className="sm:hidden"><BrandLogo appId="simplefans" size="sm" /></span>
+                        <span className="hidden sm:inline-flex"><BrandLogo appId="simplefans" /></span>
+                    </Link>
+                    <nav aria-label="Navegación pública" className="hidden xl:flex flex-1 items-center justify-center gap-2 px-4 whitespace-nowrap">
+                        {[
+                            { href: '#explorar', label: 'Explorar' },
+                            { href: '#como-funciona', label: 'Cómo funciona' },
+                            { href: '#creadores', label: 'Cuánto ganas' },
+                            { href: '#faq', label: 'Preguntas' },
+                        ].map((l) => (
+                            <a key={l.href} href={l.href} className="header-nav-link inline-flex items-center px-4 py-2.5 text-sm font-medium transition-colors duration-200" data-active="false">
+                                {l.label}
+                            </a>
+                        ))}
+                    </nav>
 
                     <div className="flex items-center gap-1.5 sm:gap-2">
                         {devAccounts.length > 0 ? (
@@ -227,17 +245,13 @@ export function FansGuestLanding({
                                 variant="plain"
                                 SunIcon={IconSun}
                                 MoonIcon={IconMoon}
-                                className="h-8 w-8 rounded-full border border-(--border) bg-(--surface) transition hover:opacity-80"
+                                className="h-9 w-9 rounded-(--radius-button) border border-(--border) bg-(--surface) transition hover:opacity-80"
                             />
                         </span>
 
-                        <button
-                            type="button"
-                            onClick={() => openAuth('login')}
-                            className="inline-flex h-8 shrink-0 items-center rounded-full border border-(--border) bg-(--surface) px-3 sm:px-3.5 text-xs font-semibold transition hover:opacity-85 cursor-pointer"
-                        >
+                        <PanelButton onClick={() => openAuth('login')} variant="secondary" size="sm" className="h-9 px-3 sm:px-4 text-sm header-login-button shrink-0">
                             Entrar
-                        </button>
+                        </PanelButton>
                         {devAccounts.length > 0 ? (
                             <button
                                 type="button"
@@ -248,14 +262,9 @@ export function FansGuestLanding({
                                 ⚡ Demo
                             </button>
                         ) : null}
-                        <button
-                            type="button"
-                            onClick={openCreatorSignup}
-                            className="inline-flex h-8 shrink-0 items-center rounded-full px-3.5 text-xs font-bold transition hover:opacity-90 cursor-pointer"
-                            style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
-                        >
+                        <PanelButton onClick={openCreatorSignup} variant="primary" size="sm" className="h-9 px-3 sm:px-4 text-sm shrink-0 whitespace-nowrap">
                             Empieza gratis
-                        </button>
+                        </PanelButton>
                     </div>
                 </div>
             </header>
@@ -276,7 +285,7 @@ export function FansGuestLanding({
                                 <IconSparkles size={13} style={{ color: 'var(--accent)' }} />
                                 La plataforma de creadores hecha para Latinoamérica
                             </div>
-                            <h1 className="text-[2.5rem] sm:text-6xl font-black tracking-tight leading-[1.02]">
+                            <h1 className="text-[2.5rem] sm:text-6xl font-extrabold tracking-tight leading-[1.02]">
                                 Tu contenido.
                                 <br />
                                 Tus fans.
@@ -290,7 +299,7 @@ export function FansGuestLanding({
                                 <button
                                     type="button"
                                     onClick={openCreatorSignup}
-                                    className="h-13 rounded-full px-7 py-3.5 text-sm sm:text-base font-extrabold inline-flex items-center justify-center gap-2 whitespace-nowrap shadow-[0_10px_40px_-10px_var(--accent)] transition hover:opacity-90 active:scale-[0.98] cursor-pointer"
+                                    className="h-13 rounded-(--radius-button) px-7 py-3.5 text-sm sm:text-base font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap transition hover:opacity-90 active:scale-[0.98] cursor-pointer"
                                     style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
                                 >
                                     Empieza a ganar gratis
@@ -298,7 +307,7 @@ export function FansGuestLanding({
                                 </button>
                                 <a
                                     href="#explorar"
-                                    className="h-13 rounded-full px-7 py-3.5 text-sm sm:text-base font-bold inline-flex items-center justify-center gap-2 whitespace-nowrap border border-white/20 bg-white/5 transition hover:bg-white/10"
+                                    className="h-13 rounded-(--radius-button) px-7 py-3.5 text-sm sm:text-base font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap border border-white/20 bg-white/5 transition hover:bg-white/10"
                                 >
                                     Soy fan: descubrir creadores
                                 </a>
@@ -347,7 +356,7 @@ export function FansGuestLanding({
                 <section className="mx-auto max-w-6xl px-4 sm:px-6 pt-12 sm:pt-16">
                     <div className="flex flex-wrap items-end justify-between gap-3 mb-5">
                         <div>
-                            <h2 className="text-2xl sm:text-3xl font-black tracking-tight">Para todo tipo de creadores</h2>
+                            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">Para todo tipo de creadores</h2>
                             <p className="text-sm mt-1" style={{ color: 'var(--fg-muted)' }}>
                                 Si tienes una comunidad que quiere más de ti, aquí puedes cobrarle.
                             </p>
@@ -378,14 +387,14 @@ export function FansGuestLanding({
                     <div className="flex flex-wrap items-end justify-between gap-3 mb-5">
                         <div>
                             <div className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--accent)' }}>Para fans</div>
-                            <h2 className="text-2xl sm:text-3xl font-black tracking-tight">Descubre creadores</h2>
+                            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">Descubre creadores</h2>
                             <p className="text-sm mt-1" style={{ color: 'var(--fg-muted)' }}>
                                 Perfiles verificados y creadores IA identificados. Mira sus vistas previas sin crear cuenta.
                             </p>
                         </div>
                         <Link
                             href="/explorar"
-                            className="inline-flex h-10 items-center gap-1.5 rounded-full border border-(--border) px-4 text-sm font-bold transition hover:opacity-80"
+                            className="inline-flex h-10 items-center gap-1.5 rounded-(--radius-button) border border-(--border) px-4 text-sm font-semibold transition hover:opacity-80"
                             style={{ background: 'var(--surface)' }}
                         >
                             Ver todos <IconArrowRight size={15} />
@@ -434,7 +443,7 @@ export function FansGuestLanding({
                             <button
                                 type="button"
                                 onClick={openCreatorSignup}
-                                className="h-11 rounded-full px-6 text-sm font-bold inline-flex items-center gap-2 cursor-pointer"
+                                className="h-11 rounded-(--radius-button) px-6 text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
                                 style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
                             >
                                 Crear mi página <IconArrowRight size={16} />
@@ -454,7 +463,7 @@ export function FansGuestLanding({
                 <section id="como-funciona" className="mx-auto max-w-6xl px-4 sm:px-6 pt-16 sm:pt-24 scroll-mt-16">
                     <div className="text-center max-w-2xl mx-auto mb-8">
                         <div className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--accent)' }}>Para creadores</div>
-                        <h2 className="text-2xl sm:text-4xl font-black tracking-tight mt-1">Empieza a vender en 3 pasos</h2>
+                        <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight mt-1">Empieza a vender en 3 pasos</h2>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                         {[
@@ -471,7 +480,7 @@ export function FansGuestLanding({
                                     <span className="h-11 w-11 rounded-2xl inline-flex items-center justify-center" style={{ background: 'var(--accent-subtle)', color: 'var(--accent)' }}>
                                         <step.icon size={22} />
                                     </span>
-                                    <span className="text-4xl font-black opacity-10">0{idx + 1}</span>
+                                    <span className="text-4xl font-extrabold opacity-10">0{idx + 1}</span>
                                 </div>
                                 <div className="text-lg font-extrabold">{step.title}</div>
                                 <p className="text-sm leading-relaxed" style={{ color: 'var(--fg-muted)' }}>{step.text}</p>
@@ -506,7 +515,7 @@ export function FansGuestLanding({
                                 className="pointer-events-none absolute -top-24 -left-24 h-72 w-72 rounded-full opacity-30 blur-3xl"
                                 style={{ background: 'var(--accent)' }}
                             />
-                            <h2 className="relative text-3xl sm:text-4xl font-black tracking-tight leading-[1.08]">
+                            <h2 className="relative text-3xl sm:text-4xl font-extrabold tracking-tight leading-[1.08]">
                                 Otras plataformas se quedan con el 20%.
                                 <br />
                                 <span style={{ color: 'var(--accent)' }}>Aquí, 0%.</span>
@@ -515,7 +524,7 @@ export function FansGuestLanding({
                             <div className="relative rounded-2xl border border-white/10 bg-white/5 p-4 sm:p-5 space-y-4">
                                 <label htmlFor="creator-earnings" className="flex items-baseline justify-between gap-2 text-sm text-white/70">
                                     <span>Si vendes al mes</span>
-                                    <span className="text-2xl font-black text-white tabular-nums">US${monthlySales.toLocaleString('es-CL')}</span>
+                                    <span className="text-2xl font-extrabold text-white tabular-nums">US${monthlySales.toLocaleString('es-CL')}</span>
                                 </label>
                                 <input
                                     id="creator-earnings"
@@ -546,7 +555,7 @@ export function FansGuestLanding({
                             <button
                                 type="button"
                                 onClick={openCreatorSignup}
-                                className="relative h-12 w-full sm:w-auto sm:self-start rounded-full px-7 text-sm font-extrabold inline-flex items-center justify-center gap-2 transition hover:opacity-90 cursor-pointer"
+                                className="relative h-12 w-full sm:w-auto sm:self-start rounded-(--radius-button) px-7 text-sm font-semibold inline-flex items-center justify-center gap-2 transition hover:opacity-90 cursor-pointer"
                                 style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
                             >
                                 Probar gratis 14 días <IconArrowRight size={16} />
@@ -572,7 +581,7 @@ export function FansGuestLanding({
 
                 {/* Preguntas frecuentes */}
                 <section id="faq" className="mx-auto max-w-3xl px-4 sm:px-6 pt-16 sm:pt-24 scroll-mt-16">
-                    <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-center mb-6">Preguntas frecuentes</h2>
+                    <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-center mb-6">Preguntas frecuentes</h2>
                     <div className="space-y-2.5">
                         {FAQS.map((item) => (
                             <details
@@ -601,7 +610,7 @@ export function FansGuestLanding({
                         />
                         <div className="absolute inset-0 bg-black/70" />
                         <div className="relative px-6 py-12 sm:py-16 text-center space-y-5">
-                            <h2 className="text-3xl sm:text-5xl font-black tracking-tight leading-[1.05]">
+                            <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.05]">
                                 Tu comunidad ya existe.
                                 <br />
                                 <span style={{ color: 'var(--accent)' }}>Empieza a cobrarle hoy.</span>
@@ -613,7 +622,7 @@ export function FansGuestLanding({
                                 <button
                                     type="button"
                                     onClick={openCreatorSignup}
-                                    className="h-13 w-full sm:w-auto rounded-full px-8 py-3.5 text-base font-extrabold inline-flex items-center justify-center gap-2 transition hover:opacity-90 cursor-pointer"
+                                    className="h-13 w-full sm:w-auto rounded-(--radius-button) px-8 py-3.5 text-base font-semibold inline-flex items-center justify-center gap-2 transition hover:opacity-90 cursor-pointer"
                                     style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
                                 >
                                     Crear mi página gratis <IconArrowRight size={18} />
@@ -621,7 +630,7 @@ export function FansGuestLanding({
                                 <button
                                     type="button"
                                     onClick={openFanSignup}
-                                    className="h-13 w-full sm:w-auto rounded-full px-8 py-3.5 text-base font-bold border border-white/25 bg-white/10 transition hover:bg-white/15 cursor-pointer"
+                                    className="h-13 w-full sm:w-auto rounded-(--radius-button) px-8 py-3.5 text-base font-semibold border border-white/25 bg-white/10 transition hover:bg-white/15 cursor-pointer"
                                 >
                                     Entrar como fan
                                 </button>
@@ -631,32 +640,9 @@ export function FansGuestLanding({
                 </section>
             </main>
 
-            <footer className="border-t border-(--border) py-6 pb-24 sm:pb-6 text-xs" style={{ color: 'var(--fg-muted)' }}>
-                <div className="mx-auto max-w-6xl px-4 sm:px-6 flex flex-wrap items-center justify-between gap-4">
-                    <div className="flex items-center gap-3">
-                        <BrandLogo appId="simplefans" variant="default" size="sm" />
-                        <span>· Suscripciones directas sin comisiones</span>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-4 font-semibold">
-                        <Link href="/explorar" className="hover:underline">Explorar</Link>
-                        <Link href="/live" className="hover:underline">En vivo</Link>
-                        <button type="button" onClick={() => openAuth('login')} className="hover:underline cursor-pointer">
-                            Iniciar sesión
-                        </button>
-                        <button type="button" onClick={openFanSignup} className="hover:underline cursor-pointer">
-                            Crear cuenta
-                        </button>
-                    </div>
-                </div>
-                <div className="mx-auto max-w-6xl px-4 sm:px-6 mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5">
-                    <span>Solo para mayores de 18 años.</span>
-                    <Link href="/terminos" className="hover:underline">Términos</Link>
-                    <Link href="/privacidad" className="hover:underline">Privacidad</Link>
-                    <Link href="/contenido" className="hover:underline">Política de contenido</Link>
-                    <Link href="/denuncias" className="hover:underline">Denuncias y derechos de autor</Link>
-                    <span>Fotos ilustrativas de Unsplash.</span>
-                </div>
-            </footer>
+            <div className="pb-20 sm:pb-0">
+                <FansPublicFooter />
+            </div>
 
             {/* CTA fijo en móvil al hacer scroll */}
             <div
@@ -667,14 +653,14 @@ export function FansGuestLanding({
                     <button
                         type="button"
                         onClick={openFanSignup}
-                        className="h-11 flex-1 rounded-full border border-(--border) text-sm font-bold cursor-pointer"
+                        className="h-11 flex-1 rounded-(--radius-button) border border-(--border) text-sm font-semibold cursor-pointer"
                     >
                         Soy fan
                     </button>
                     <button
                         type="button"
                         onClick={openCreatorSignup}
-                        className="h-11 flex-[1.4] rounded-full text-sm font-extrabold cursor-pointer"
+                        className="h-11 flex-[1.4] rounded-(--radius-button) text-sm font-semibold cursor-pointer"
                         style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
                     >
                         Empieza a ganar gratis
