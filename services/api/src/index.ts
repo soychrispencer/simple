@@ -247,6 +247,12 @@ import { createMessageRuntimeBindings } from './modules/messages/runtime-binding
 import { createMessageServiceDeps } from './modules/messages/message-service-factory.js';
 import { makeInstagramStatePayload, parseInstagramStatePayload } from './modules/instagram/oauth-state.js';
 import { createSubscriptionAccess } from './modules/subscriptions/access.js';
+import {
+    AGENDA_BUSINESS_PLAN_REQUIRED_ERROR,
+    findActiveAgendaBusinessSubscription,
+    loadCurrentSubscriptionFromDb as loadAgendaSubscriptionForAccount,
+    moveAgendaSubscriptionToAccount,
+} from './modules/agenda/business-plan.js';
 import { createAdminRouter, listAdminUsersSnapshot, listAdminListingsSnapshot } from './modules/admin/index.js';
 import { createAdminFansRouter, createFansRouter } from './modules/fans/index.js';
 import { createPermanentlyDeleteUser } from './modules/admin/permanently-delete-user.js';
@@ -2387,6 +2393,35 @@ app.route('/api/admin', createAdminRouter({
 app.route('/api/accounts', createAccountsRouter({
     accountsById,
     authUser,
+    agendaBusinessPlan: {
+        findActive: findActiveAgendaBusinessSubscription,
+        requiredError: AGENDA_BUSINESS_PLAN_REQUIRED_ERROR,
+        transfer: async (userId, subscriptionId, fromAccountId, toAccountId) => {
+            await moveAgendaSubscriptionToAccount(subscriptionId, toAccountId);
+            cancelActiveSubscriptionForUser(userId, 'agenda', fromAccountId);
+            const moved = await loadAgendaSubscriptionForAccount(userId, 'agenda', toAccountId);
+            const plan = moved ? getPaidSubscriptionPlan('agenda', moved.planSlug as 'enterprise') : null;
+            if (!moved || !plan) return;
+            upsertActiveSubscription({
+                id: moved.id,
+                accountId: toAccountId,
+                userId,
+                vertical: 'agenda',
+                planId: plan.id,
+                billingCycle: moved.billingCycle,
+                planName: moved.planName || plan.name,
+                priceMonthly: moved.priceMonthly,
+                currency: 'CLP',
+                features: moved.features,
+                status: 'active',
+                providerPreapprovalId: moved.providerSubscriptionId ?? `db-${moved.id}`,
+                providerStatus: moved.providerStatus,
+                expiresAt: moved.expiresAt?.getTime() ?? null,
+                startedAt: moved.startedAt.getTime(),
+                updatedAt: moved.updatedAt.getTime(),
+            });
+        },
+    },
     db,
     ensurePrimaryAccountForUser,
     eq,
