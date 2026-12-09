@@ -4,6 +4,8 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import type { DrizzleDb } from '../../db/index.js';
 import { users } from '../../db/schema.js';
+import { sendFansKycReviewRequestEmail } from '../../lib/fans-kyc-admin-email.js';
+import { enqueueKycAutoChecks } from './kyc-auto-checks-runner.js';
 import { agendaProfessionalProfiles, agendaServices } from '../../db/schema/agenda.js';
 import { fansAgencies, fansAgencyTeam, fansCheckoutOrders } from '../../db/schema/fans.js';
 import type { AppUser } from '../../lib/domain-types.js';
@@ -2244,6 +2246,8 @@ export function createFansRouter(deps: FansRouterDeps) {
                 evidenceNotes: parsed.data.evidenceNotes ?? existingPending.evidenceNotes,
             }).where(eq(fansCreatorVerifications.id, existingPending.id)).returning();
 
+            void enqueueKycAutoChecks(db, existingPending.id)
+                .catch((err) => console.error('[kyc-auto] no se pudo analizar la verificación', err));
             return c.json({ ok: true, verification: updated, updated: true }, 200);
         }
 
@@ -2262,6 +2266,18 @@ export function createFansRouter(deps: FansRouterDeps) {
             evidenceNotes: parsed.data.evidenceNotes ?? null,
             status: 'pending',
         }).returning();
+
+        // Ayudas automáticas para el revisor (en segundo plano, no bloquea la respuesta).
+        void enqueueKycAutoChecks(db, submission.id)
+            .catch((err) => console.error('[kyc-auto] no se pudo analizar la verificación', err));
+
+        // Aviso al equipo revisor; si el correo falla, la solicitud igual queda registrada.
+        void sendFansKycReviewRequestEmail(db, {
+            handle: access.profile.handle,
+            displayName: access.profile.displayName,
+            kind: parsed.data.kind,
+            documentCountry: parsed.data.documentCountry.toUpperCase(),
+        }).catch((err) => console.error('[fans-kyc-email] no se pudo enviar el aviso', err));
 
         return c.json({ ok: true, verification: submission }, 201);
     });
