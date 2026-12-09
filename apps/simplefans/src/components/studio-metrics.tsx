@@ -193,7 +193,7 @@ export function StudioMetricsDashboard({
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 fans-fade-in">
                     <div
                         className="col-span-2 sm:col-span-1 rounded-(--radius-card) p-5 space-y-1 shadow-sm"
-                        style={{ background: 'var(--accent-surface)', color: 'var(--accent-surface-fg)' }}
+                        style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
                     >
                         <div className="text-xs font-semibold opacity-85">Ingresos de {monthLabel}</div>
                         <div className="text-3xl font-bold tracking-tight">{fmt(analytics.monthNet ?? 0)}</div>
