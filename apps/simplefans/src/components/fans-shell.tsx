@@ -304,6 +304,8 @@ export function FansShell({
     const activeHref = navItems.find((item) => isNavActive(item.href))?.href ?? null;
     // Estudio, cuenta y agencia son trabajo: panel completo como SimpleAgenda. El resto es el lado social: menú liviano.
     const isWorkspace = ['/studio', '/cuenta', '/agencia'].some((href) => pathname.startsWith(href));
+    // Lado social: encabezado, menú, feed y columna derecha en un mismo bloque centrado (como una red social).
+    const frameClass = isWorkspace ? 'container-app' : 'mx-auto w-full max-w-7xl px-4 sm:px-6';
 
     const bottomNavItems = [
         { href: '/', label: 'Inicio', icon: IconHome, active: isNavActive('/') },
@@ -340,7 +342,7 @@ export function FansShell({
                     WebkitBackdropFilter: 'blur(12px)',
                 }}
             >
-                <div className="container-app flex min-h-[4.25rem] items-center justify-between gap-3 py-2 md:min-h-[4.5rem]">
+                <div className={`${frameClass} flex min-h-[4.25rem] items-center justify-between gap-3 py-2 md:min-h-[4.5rem]`}>
                     <Link href="/" className="flex shrink-0 items-center gap-2">
                         <span className="sm:hidden"><BrandLogo appId="simplefans" size="sm" /></span>
                         <span className="hidden sm:inline-flex"><BrandLogo appId="simplefans" /></span>
@@ -602,6 +604,7 @@ export function FansShell({
                 </div>
             </header>
 
+            <div className={isWorkspace ? 'w-full' : frameClass}>
             <PanelShell
                 navItems={navItems}
                 user={{ name: userName, role: roleLabel, avatar: user?.avatar }}
@@ -626,6 +629,7 @@ export function FansShell({
             >
                 <main className="min-w-0 px-0 pb-8 sm:px-3 lg:px-4">{children}</main>
             </PanelShell>
+            </div>
 
             {/* Global + Publicar Modal */}
             {publishModalOpen && activeCreator ? (

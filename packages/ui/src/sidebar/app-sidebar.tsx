@@ -99,7 +99,7 @@ export function Sidebar({
 }: SidebarProps) {
     if (variant === 'plain' && !fixed) {
         return (
-            <aside className="hidden lg:block w-64 shrink-0 px-2 pt-3 pb-2">
+            <aside className="hidden lg:block w-60 shrink-0 pr-6 pt-4 pb-2">
                 <div className="sticky top-24 flex flex-col">
                     <PlainSidebarList navItems={navItems} activeHref={activeHref} />
                 </div>
