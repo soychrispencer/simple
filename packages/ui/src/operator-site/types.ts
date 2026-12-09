@@ -22,6 +22,8 @@ export type OperatorSiteLocation = {
 
 export type OperatorSitePaymentMethods = {
     requiresAdvancePayment: boolean;
+    /** Efectivo en la consulta. */
+    acceptsCash?: boolean;
     acceptsMp?: boolean;
     acceptsTransfer?: boolean;
     acceptsPaymentLink?: boolean;

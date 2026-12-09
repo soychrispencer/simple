@@ -32,7 +32,7 @@ const FALLBACK_PROFESSIONALS: FeaturedProfessional[] = [
         profession: 'Barbero Profesional & Estilista',
         headline: 'Cortes clásicos, perfilado de barba y asesoría de imagen en Viña del Mar.',
         avatarUrl: '/hero/barber-profile.jpg',
-        coverUrl: '/hero/barber-profile.jpg',
+        coverUrl: '/hero/barber-session.webp',
         city: 'Viña del Mar',
         region: 'Valparaíso',
         countryCode: 'CL',
@@ -46,7 +46,7 @@ const FALLBACK_PROFESSIONALS: FeaturedProfessional[] = [
         profession: 'Nutricionista Deportiva',
         headline: 'Planes nutricionales personalizados, composición corporal y rendimiento.',
         avatarUrl: '/hero/nutrition-profile.jpg',
-        coverUrl: '/hero/nutrition-profile.jpg',
+        coverUrl: '/hero/nutrition-consultation.webp',
         city: 'Las Condes',
         region: 'RM',
         countryCode: 'CL',
@@ -65,8 +65,9 @@ function mapBoostToProfessional(item: FeaturedBoostItem): FeaturedProfessional {
     const profession = subtitleParts[0] ?? null;
     const cityFromSubtitle = subtitleParts[1] ?? null;
     const imageUrls = item.imageUrls ?? [];
-    const coverUrl = imageUrls[0] ?? item.imageUrl ?? null;
     const avatarUrl = imageUrls[1] ?? item.imageUrl ?? null;
+    // Si la «portada» es la misma foto de perfil, no la repetimos: la tarjeta pone un fondo de marca.
+    const coverUrl = imageUrls[0] && imageUrls[0] !== avatarUrl ? imageUrls[0] : null;
 
     return {
         slug: slugFromHref(item.href),

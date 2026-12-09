@@ -1,4 +1,5 @@
 import { and, asc, eq, gt, gte, lt, inArray } from 'drizzle-orm';
+import { bookingEmailPolicies } from '../../lib/booking-email.js';
 import { pgTable, primaryKey, uuid } from 'drizzle-orm/pg-core';
 import { Hono } from 'hono';
 import type { Context, MiddlewareHandler } from 'hono';
@@ -517,6 +518,7 @@ export function createAgendaTeamRouter({
             void sendBookingConfirmationEmail(appointment.clientEmail, {
                 ...appointment, clientName: appointment.clientName ?? 'Cliente', professionalName: profile.displayName ?? 'el profesional',
                 timezone: profile.timezone, slug: profile.slug, rescheduled, appUrl,
+                policies: bookingEmailPolicies(profile, appUrl, appointment),
                 cancelUrl: `${appUrl}/mi-cita?appt=${appointment.id}&slug=${encodeURIComponent(profile.slug)}`,
             }).catch((error) => console.error('[agenda] reception scheduling email:', error));
         }

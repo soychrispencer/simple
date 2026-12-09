@@ -21,6 +21,9 @@ import {
     bookingEmailActionUrl,
     getBookingEmailState,
     type BookingEmailData,
+    type BookingEmailPolicies,
+    bookingPolicyLines,
+    bookingPolicyExtra,
 } from './booking-email.js';
 import {
     getUserNotificationPrefs,
@@ -442,6 +445,7 @@ async function sendBookingConfirmationEmail(clientEmail: string, data: BookingEm
         `Modalidad: ${['presential', 'presencial'].includes(data.modality) ? 'Presencial' : 'Online'}`,
         ...seriesLines,
         bookingState === 'payment_pending' ? `Estado y opciones de pago: ${bookingEmailActionUrl(data)}` : '',
+        ...(data.policies ? ['', 'Antes de tu cita:', ...bookingPolicyLines(data.policies, bookingPolicyExtra(data)).map((line) => `- ${line}`), ...(data.policies.policiesUrl ? [`Políticas completas: ${data.policies.policiesUrl}`] : [])] : []),
         '',
         `Para cambiar la hora o cancelar: ${data.cancelUrl}`,
         '',
@@ -470,6 +474,7 @@ async function sendAppointmentReminderEmail(clientEmail: string, data: {
     cancelUrl: string;
     appUrl?: string;
     kind?: '24h' | '30min';
+    policies?: BookingEmailPolicies | null;
 }): Promise<boolean> {
     if (await skipAgendaEmail(clientEmail, 'appointment-reminder')) return false;
     const transporter = getAuthMailerTransporter();
@@ -495,6 +500,7 @@ async function sendAppointmentReminderEmail(clientEmail: string, data: {
         `Hola ${data.clientName},`,
         whenLine,
         locationLine,
+        ...(data.policies && kind === '24h' ? ['', ...bookingPolicyLines(data.policies).map((line) => `- ${line}`), ...(data.policies.policiesUrl ? [`Políticas completas: ${data.policies.policiesUrl}`] : [])] : []),
         '',
         data.cancelUrl ? `Para cambiar la hora o cancelar: ${data.cancelUrl}` : '',
         '',

@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { IconChevronDown } from '@tabler/icons-react';
 import {
     AGENDA_ACQUISITION_SOURCE_LABELS,
+    AGENDA_CLIENT_ADVANCE_PAYMENT_LABELS,
+    type AgendaClientAdvancePayment,
     AGENDA_HEALTH_INSURANCE_LABELS,
     type AgendaAcquisitionSource,
     type AgendaClient,
@@ -28,6 +30,7 @@ export type ClientFormValues = {
     /** Texto libre: detalle de «Otro» o quién recomendó si no está en la lista. */
     referredBy: string;
     healthInsurance: AgendaHealthInsurance | '';
+    advancePayment: AgendaClientAdvancePayment | '';
     internalNotes: string;
 };
 
@@ -46,6 +49,7 @@ export const emptyClientForm = (): ClientFormValues => ({
     referredByClientId: '',
     referredBy: '',
     healthInsurance: '',
+    advancePayment: '',
     internalNotes: '',
 });
 
@@ -67,6 +71,7 @@ export function clientToFormValues(client: AgendaClient): ClientFormValues {
         referredByClientId: client.referredByClientId ?? '',
         referredBy: client.referredBy ?? '',
         healthInsurance: client.healthInsurance ?? '',
+        advancePayment: client.advancePayment ?? '',
         internalNotes: client.internalNotes ?? '',
     };
 }
@@ -89,6 +94,7 @@ export function formValuesToClientBody(values: ClientFormValues): Partial<Agenda
         referredByClientId: values.acquisitionSource === 'referral' ? values.referredByClientId || null : null,
         referredBy: values.acquisitionSource === 'referral' || values.acquisitionSource === 'other' ? values.referredBy.trim() || null : null,
         healthInsurance: values.healthInsurance || null,
+        advancePayment: values.advancePayment || null,
         internalNotes: values.internalNotes.trim() || null,
     };
 }
@@ -131,6 +137,7 @@ export function ClientFormFields({
     const filledExtras = [
         values.acquisitionSource ? AGENDA_ACQUISITION_SOURCE_LABELS[values.acquisitionSource] : '',
         isHealth && values.healthInsurance ? AGENDA_HEALTH_INSURANCE_LABELS[values.healthInsurance] : '',
+        values.advancePayment === 'required' ? 'Paga por adelantado' : values.advancePayment === 'exempt' ? 'Sin pago anticipado' : '',
         values.rut ? 'RUT' : '',
         values.dateOfBirth ? 'Nacimiento' : '',
         values.internalNotes ? 'Notas' : '',
@@ -239,6 +246,22 @@ export function ClientFormFields({
                                 </div>
                             </Field>
                         )}
+                        <Field label="Pago anticipado al reservar" htmlFor={`${idPrefix}-advance-payment`}>
+                            <select
+                                id={`${idPrefix}-advance-payment`}
+                                value={values.advancePayment}
+                                onChange={(e) => set('advancePayment', e.target.value as AgendaClientAdvancePayment | '')}
+                                className="field-input"
+                            >
+                                <option value="">Según tu regla general (Cobros)</option>
+                                {(Object.keys(AGENDA_CLIENT_ADVANCE_PAYMENT_LABELS) as AgendaClientAdvancePayment[]).map((option) => (
+                                    <option key={option} value={option}>{AGENDA_CLIENT_ADVANCE_PAYMENT_LABELS[option]}</option>
+                                ))}
+                            </select>
+                            <p className="text-xs agenda-panel-muted">
+                                Aplica cuando reserva desde tu página con el mismo correo y teléfono de esta ficha.
+                            </p>
+                        </Field>
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                             <Field label="WhatsApp (si es otro número)" htmlFor={`${idPrefix}-whatsapp`}>
                                 <input id={`${idPrefix}-whatsapp`} type="tel" value={values.whatsapp} onChange={(e) => set('whatsapp', e.target.value)} placeholder="+56 9 1234 5678" className="field-input" />

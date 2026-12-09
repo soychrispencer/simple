@@ -136,6 +136,7 @@ function profileForPreview(
             acceptsMp: profile.acceptsMp,
             acceptsTransfer: profile.acceptsTransfer,
             acceptsPaymentLink: profile.acceptsPaymentLink,
+            acceptsCash: Boolean(profile.acceptsCash),
             mpConnected: Boolean(profile.acceptsMp && profile.mpConnected),
             paymentLinkUrl: profile.acceptsPaymentLink ? profile.paymentLinkUrl : null,
             bankTransferData: null,

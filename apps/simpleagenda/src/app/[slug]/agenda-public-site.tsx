@@ -81,6 +81,8 @@ export type AgendaPublicProfile = AgendaOperatorSiteProfile & {
     advancePaymentInstructions: string | null;
     deposit?: { type: 'percent' | 'fixed'; value: number; noShowPolicy: string; cancellationHours: number } | null;
     noShowPolicy?: { policy: string; cancellationHours: number } | null;
+    /** Horas mínimas de aviso para cambiar o cancelar. */
+    cancellationHours?: number | null;
     schedule?: {
         alwaysOpen: boolean;
         scheduleNote: string | null;

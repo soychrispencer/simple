@@ -180,6 +180,7 @@ export const POST_JOURNAL_TAGS = [
     '0215_agenda_memberships',
     '0216_fans_kyc_auto_checks',
     '0217_fans_neutral_default_perk',
+    '0218_agenda_advance_payment_and_cash',
 ] as const;
 
 export type PostJournalTag = (typeof POST_JOURNAL_TAGS)[number];

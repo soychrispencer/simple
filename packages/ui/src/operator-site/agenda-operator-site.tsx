@@ -16,6 +16,7 @@ import Image from 'next/image';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
     IconArrowRight,
+    IconCash,
     IconArrowUpRight,
     IconBrandWhatsapp,
     IconBuildingBank,
@@ -1073,6 +1074,7 @@ function PaymentsCard({ pm }: { pm: Profile['paymentMethods'] }) {
         (pm.mpConnected || pm.acceptsMp) ? { icon: <IconCreditCard size={16} aria-hidden />, label: 'Tarjeta con Mercado Pago' } : null,
         (pm.acceptsTransfer || pm.bankTransferData) ? { icon: <IconBuildingBank size={16} aria-hidden />, label: 'Transferencia' } : null,
         pm.paymentLinkUrl ? { icon: <IconLink size={16} aria-hidden />, label: 'Link de pago' } : null,
+        pm.acceptsCash ? { icon: <IconCash size={16} aria-hidden />, label: 'Efectivo en la consulta' } : null,
     ].filter(Boolean) as Array<{ icon: ReactNode; label: string }>;
     if (methods.length === 0) return null;
     const advanceNote = advancePaymentNote(pm);
@@ -1460,7 +1462,7 @@ export function AgendaOperatorSite({
         : (landing?.highlights ?? []).filter((item) => item.title && item.description);
     const hasSchedule = Boolean(schedule && (schedule.alwaysOpen || schedule.days.some((day) => day.isActive)));
     const pm = profile.paymentMethods;
-    const hasPayments = Boolean(pm.mpConnected || pm.acceptsMp || pm.acceptsTransfer || pm.bankTransferData || pm.paymentLinkUrl);
+    const hasPayments = Boolean(pm.mpConnected || pm.acceptsMp || pm.acceptsTransfer || pm.bankTransferData || pm.paymentLinkUrl || pm.acceptsCash);
     const hasContact = sections?.contact !== false && Boolean(
         profile.publicEmail || profile.publicPhone || whatsappHref || profile.websiteUrl || visibleSocialLinks.length > 0,
     );
@@ -1508,6 +1510,7 @@ export function AgendaOperatorSite({
                 (pm.mpConnected || pm.acceptsMp) ? 'tarjeta con Mercado Pago' : null,
                 (pm.acceptsTransfer || pm.bankTransferData) ? 'transferencia' : null,
                 pm.paymentLinkUrl ? 'link de pago' : null,
+                pm.acceptsCash ? 'efectivo en la consulta' : null,
             ].filter(Boolean).join(', ');
             const advanceNote = advancePaymentNote(pm, true);
             items.push({

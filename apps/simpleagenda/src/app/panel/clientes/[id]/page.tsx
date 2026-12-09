@@ -48,6 +48,7 @@ import {
     deleteClientPack,
     AGENDA_ACQUISITION_SOURCE_LABELS,
     AGENDA_HEALTH_INSURANCE_LABELS,
+    AGENDA_CLIENT_ADVANCE_PAYMENT_LABELS,
     type AgendaClient,
     type AgendaAppointment,
     type ClientAttachment,
@@ -1062,7 +1063,7 @@ export default function ClienteFichaPage() {
             {/* Tab: Datos */}
             {activeTab === 'data' && (
                 <>
-                    {[client.rut, client.dateOfBirth, client.gender, client.occupation, client.phone, client.email, client.whatsapp, client.referredBy, client.acquisitionSource, client.healthInsurance, client.city].some(Boolean) ? (
+                    {[client.rut, client.dateOfBirth, client.gender, client.occupation, client.phone, client.email, client.whatsapp, client.referredBy, client.acquisitionSource, client.healthInsurance, client.advancePayment, client.city].some(Boolean) ? (
                         <div className="rounded-2xl border p-5 grid sm:grid-cols-2 gap-4" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                             {[
                                 { label: 'Teléfono', value: client.phone },
@@ -1076,6 +1077,7 @@ export default function ClienteFichaPage() {
                                 { label: '¿Cómo llegó?', value: client.acquisitionSource ? AGENDA_ACQUISITION_SOURCE_LABELS[client.acquisitionSource] : null },
                                 { label: client.acquisitionSource === 'other' ? 'Detalle' : 'Recomendado por', value: referrerName ?? client.referredBy },
                                 { label: 'Previsión', value: client.healthInsurance ? AGENDA_HEALTH_INSURANCE_LABELS[client.healthInsurance] : null },
+                                { label: 'Pago anticipado', value: client.advancePayment ? AGENDA_CLIENT_ADVANCE_PAYMENT_LABELS[client.advancePayment] : null },
                             ].filter((f) => f.value).map((f) => (
                                 <div key={f.label} className="flex flex-col gap-0.5">
                                     <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>{f.label}</p>

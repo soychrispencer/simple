@@ -21,7 +21,7 @@ import {
     IconBolt,
     IconChevronDown,
 } from '@tabler/icons-react';
-import { fetchPublicSlots, fetchPublicAvailableDays, bookAppointment, retryPublicBookingCheckout, fetchPublicBookingPaymentStatus, validatePublicPromo, type PublicAvailableDay, type TimeSlot, type PaymentMethods, type RecurrenceFrequency } from '@/lib/agenda-api';
+import { fetchPublicPaymentRequirement, fetchPublicSlots, fetchPublicAvailableDays, bookAppointment, retryPublicBookingCheckout, fetchPublicBookingPaymentStatus, validatePublicPromo, type PublicAvailableDay, type TimeSlot, type PaymentMethods, type RecurrenceFrequency } from '@/lib/agenda-api';
 import { track } from '@/lib/analytics';
 import { PanelScrollModal } from '@simple/ui/panel';
 import { ReservationTicket } from '@/components/agenda/reservation-ticket';
@@ -273,6 +273,9 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
     const [clientLastName, setClientLastName] = useState('');
     const [clientEmail, setClientEmail] = useState('');
     const [clientPhone, setClientPhone] = useState('');
+    /** Pago anticipado según la ficha del paciente (null = regla general del perfil). */
+    const [clientRequiresAdvance, setClientRequiresAdvance] = useState<boolean | null>(null);
+    const [checkingContact, setCheckingContact] = useState(false);
     const [whatsappReminderOptIn, setWhatsappReminderOptIn] = useState(false);
     const [clientNotes, setClientNotes] = useState('');
     const [usingSavedPatient, setUsingSavedPatient] = useState(false);
@@ -572,7 +575,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
     const effectiveSessionPrice = appliedPromo
         ? appliedPromo.finalPrice
         : Number(selectedService?.price ?? 0);
-    const needsAdvancePaymentStep = profile.requiresAdvancePayment && effectiveSessionPrice > 0;
+    const needsAdvancePaymentStep = (clientRequiresAdvance ?? profile.requiresAdvancePayment) && effectiveSessionPrice > 0;
     const advance = advanceForProfile(profile, effectiveSessionPrice);
     const noShowRule = profile.noShowPolicy
         ?? (profile.deposit ? { policy: profile.deposit.noShowPolicy, cancellationHours: profile.deposit.cancellationHours } : null);
@@ -608,14 +611,15 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
     // Pasos del flujo según el servicio, para mostrar "Paso n de N".
     const hasPreconsultStep = (selectedService?.preconsultFields?.length ?? 0) > 0;
     const serviceConsentText = selectedService?.consentText?.trim() || '';
-    const flowSteps: Step[] = [
+    const buildFlowSteps = (withPayment: boolean): Step[] => [
         'date',
         'info',
         ...(hasPreconsultStep ? ['preconsult' as const] : []),
         ...(serviceConsentText ? ['consent' as const] : []),
         ...(bookingTermsText ? ['encuadre' as const] : []),
-        ...(needsAdvancePaymentStep ? ['payment' as const] : []),
+        ...(withPayment ? ['payment' as const] : []),
     ];
+    const flowSteps = buildFlowSteps(needsAdvancePaymentStep);
     const flowStepIndex = flowSteps.indexOf(step);
 
     /** Pasa al paso siguiente del flujo o, si no quedan, confirma la reserva. */
@@ -656,7 +660,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
         requestAnimationFrame(() => document.getElementById(nameInputId)?.focus());
     };
 
-    const handleInfoNext = () => {
+    const handleInfoNext = async () => {
         setInfoError('');
         if (!clientName.trim()) {
             setInfoError('El nombre es requerido.');
@@ -691,7 +695,19 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
         if (serviceConsentText && !consentSignerName.trim()) {
             setConsentSignerName(`${clientName.trim()} ${clientLastName.trim()}`.trim());
         }
-        advanceFrom('info');
+        // El profesional puede pedir (o no) pago anticipado a pacientes puntuales desde su ficha.
+        let requires = clientRequiresAdvance;
+        if (!isDemo && effectiveSessionPrice > 0) {
+            setCheckingContact(true);
+            const checked = await fetchPublicPaymentRequirement(profile.slug, { email: clientEmail.trim(), phone: clientPhone.trim() });
+            setCheckingContact(false);
+            requires = checked;
+            setClientRequiresAdvance(checked);
+        }
+        const steps = buildFlowSteps((requires ?? profile.requiresAdvancePayment) && effectiveSessionPrice > 0);
+        const next = steps[steps.indexOf('info') + 1];
+        if (next) setStep(next);
+        else void handleSubmit();
     };
 
     const handlePreconsultNext = () => {
@@ -905,11 +921,11 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                         )}
                         <button
                             type="button"
-                            onClick={handleInfoNext}
-                            disabled={submitting}
+                            onClick={() => void handleInfoNext()}
+                            disabled={submitting || checkingContact}
                             className="w-full disabled:opacity-50 booking-btn-primary inline-flex items-center justify-center min-h-11 rounded-button text-sm font-semibold"
                         >
-                            {submitting ? 'Registrando…' : needsAdvancePaymentStep || bookingTermsText || serviceConsentText || selectedService?.preconsultFields?.length ? 'Continuar' : 'Confirmar cita'}
+                            {submitting ? 'Registrando…' : checkingContact ? 'Un momento…' : needsAdvancePaymentStep || bookingTermsText || serviceConsentText || selectedService?.preconsultFields?.length ? 'Continuar' : 'Confirmar cita'}
                         </button>
                     </div>
                 ) : undefined}
@@ -1729,6 +1745,9 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                             </span>
                                         ) : null}
                                     </p>
+                                ) : null}
+                                {profile.paymentMethods.acceptsCash && !needsAdvancePaymentStep && effectiveSessionPrice > 0 ? (
+                                    <p className="booking-secondary mb-4 text-sm">Puedes pagar en efectivo en la consulta.</p>
                                 ) : null}
                                 {confirmedSeries && confirmedSeries.length > 1 && (
                                     <div className="rounded-xl border p-3 mb-4 text-left booking-confirmed-box">

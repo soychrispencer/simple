@@ -1,4 +1,6 @@
 import { Hono } from 'hono';
+import { bookingEmailPolicies } from '../../lib/booking-email.js';
+import { clientRequiresAdvancePayment, parseClientAdvancePayment } from './client-advance-payment.js';
 import type { Context } from 'hono';
 import { canManageAccountRole } from '../accounts/permissions.js';
 import { runAccountManagerWrite, runAccountMemberWrite } from '../accounts/write-access.js';
@@ -194,7 +196,7 @@ const AGENDA_PROFILE_FIELDS = [
     'countryCode', 'regionId', 'localityId', 'serviceLocalities', 'servesOnline', 'servesPresential',
     'currency', 'timezone', 'bookingWindowDays', 'cancellationHours', 'confirmationMode', 'allowsRecurrentBooking',
     'alwaysOpen', 'scheduleNote', 'encuadre', 'requiresAdvancePayment', 'advancePaymentInstructions',
-    'acceptsTransfer', 'acceptsMp', 'acceptsPaymentLink', 'paymentLinkUrl', 'bankTransferData',
+    'acceptsTransfer', 'acceptsMp', 'acceptsPaymentLink', 'acceptsCash', 'paymentLinkUrl', 'bankTransferData',
     'websiteUrl', 'instagramUrl', 'facebookUrl', 'linkedinUrl', 'tiktokUrl', 'youtubeUrl', 'twitterUrl',
     'operatorSiteLayout', 'operatorSiteColorMode', 'operatorSiteAccentColor',
     'customDomain', 'customDomainStatus', 'customDomainVerifiedAt',
@@ -496,6 +498,7 @@ function mapPublicAgendaProfile(
         allowsRecurrentBooking: profile.allowsRecurrentBooking,
         encuadre: profile.encuadre,
         bookingTermsText: bookingTermsFromRecord(profile),
+        cancellationHours: profile.cancellationHours ?? 24,
         requiresAdvancePayment: profile.requiresAdvancePayment,
         advancePaymentInstructions: profile.advancePaymentInstructions,
         deposit: profile.advancePaymentMode === 'deposit' ? {
@@ -514,6 +517,7 @@ function mapPublicAgendaProfile(
             requiresAdvancePayment: profile.requiresAdvancePayment,
             acceptsMp: !!profile.acceptsMp,
             acceptsTransfer: Boolean(profile.acceptsTransfer && profile.bankTransferData),
+            acceptsCash: Boolean(profile.acceptsCash),
             acceptsPaymentLink: !!profile.acceptsPaymentLink,
             mpConnected: !!(profile.acceptsMp && profile.mpAccessToken),
             paymentLinkUrl: profile.acceptsPaymentLink ? (profile.paymentLinkUrl ?? null) : null,
@@ -2160,11 +2164,12 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
                 typeof body.bookingTermsText === 'string' ? body.bookingTermsText : null,
             ).bookingTermsText;
         }
-        const allowed = ['displayName','headline','bio','avatarUrl','address','city','region','countryCode','regionId','localityId','serviceLocalities','servesOnline','servesPresential','publicEmail','publicPhone','publicWhatsapp','isPublished','slug','currency','bookingWindowDays','cancellationHours','confirmationMode','encuadre','requiresAdvancePayment','advancePaymentInstructions','whatsappRemindersEnabled','acceptsTransfer','acceptsMp','acceptsPaymentLink','paymentLinkUrl','bankTransferData','coverUrl','websiteUrl','instagramUrl','facebookUrl','linkedinUrl','tiktokUrl','youtubeUrl','twitterUrl','allowsRecurrentBooking','operatorSiteLayout','operatorSiteColorMode','operatorSiteAccentColor'] as const;
+        const allowed = ['displayName','headline','bio','avatarUrl','address','city','region','countryCode','regionId','localityId','serviceLocalities','servesOnline','servesPresential','publicEmail','publicPhone','publicWhatsapp','isPublished','slug','currency','bookingWindowDays','cancellationHours','confirmationMode','encuadre','requiresAdvancePayment','advancePaymentInstructions','whatsappRemindersEnabled','acceptsTransfer','acceptsMp','acceptsPaymentLink','acceptsCash','paymentLinkUrl','bankTransferData','coverUrl','websiteUrl','instagramUrl','facebookUrl','linkedinUrl','tiktokUrl','youtubeUrl','twitterUrl','allowsRecurrentBooking','operatorSiteLayout','operatorSiteColorMode','operatorSiteAccentColor'] as const;
         for (const key of allowed) {
             if (key === 'avatarUrl' || key === 'coverUrl') continue;
             if (key in body) patch[key] = body[key];
         }
+        if ('acceptsCash' in body) patch.acceptsCash = body.acceptsCash === true;
         if ('operatorSiteLayout' in body) {
             const layout = typeof body.operatorSiteLayout === 'string' ? body.operatorSiteLayout : '';
             if (!OPERATOR_SITE_LAYOUTS.includes(layout as typeof OPERATOR_SITE_LAYOUTS[number])) {
@@ -3106,6 +3111,11 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             if (value === null || value === '') fields.healthInsurance = null;
             else if (typeof value === 'string' && (AGENDA_HEALTH_INSURANCES as readonly string[]).includes(value)) fields.healthInsurance = value;
             else return { ok: false, error: 'Previsión no válida.' };
+        }
+        if ('advancePayment' in body) {
+            const value = parseClientAdvancePayment(body.advancePayment);
+            if (value === undefined) return { ok: false, error: 'Opción de pago anticipado no válida.' };
+            fields.advancePayment = value;
         }
         if ('referredByClientId' in body) {
             const value = body.referredByClientId;
@@ -4063,7 +4073,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             const agendaAppUrl = asString(process.env.AGENDA_APP_URL) || 'https://simpleagenda.app';
             let svcName: string|null = null;
             if (firstAppt.serviceId) { const svc = await db.query.agendaServices.findFirst({ where: eq(agendaServices.id, firstAppt.serviceId) }); svcName = svc?.name ?? null; }
-            void sendBookingConfirmationEmail(firstAppt.clientEmail, { appointmentId: firstAppt.id, clientName: firstAppt.clientName ?? 'Paciente', professionalName: profile.displayName ?? 'el profesional', slug: profile.slug, serviceName: svcName, startsAt: firstAppt.startsAt, endsAt: firstAppt.endsAt, durationMinutes: firstAppt.durationMinutes, modality: firstAppt.modality, price: firstAppt.price, currency: firstAppt.currency, timezone: tz, status: 'confirmed', seriesDates: seriesId ? appointmentsList.map((a: any) => a.startsAt) : null, seriesFrequency: seriesId ? effectiveFrequency : null, paymentMethods: null, cancelUrl: `${agendaAppUrl}/mi-cita?appt=${firstAppt.id}&slug=${profile.slug}`, appUrl: agendaAppUrl }).catch((err: any) => console.error('[agenda] Failed to send confirmation email:', err));
+            void sendBookingConfirmationEmail(firstAppt.clientEmail, { appointmentId: firstAppt.id, clientName: firstAppt.clientName ?? 'Paciente', professionalName: profile.displayName ?? 'el profesional', slug: profile.slug, serviceName: svcName, startsAt: firstAppt.startsAt, endsAt: firstAppt.endsAt, durationMinutes: firstAppt.durationMinutes, modality: firstAppt.modality, price: firstAppt.price, currency: firstAppt.currency, timezone: tz, status: 'confirmed', seriesDates: seriesId ? appointmentsList.map((a: any) => a.startsAt) : null, seriesFrequency: seriesId ? effectiveFrequency : null, paymentMethods: null, policies: bookingEmailPolicies(profile, agendaAppUrl, firstAppt), cancelUrl: `${agendaAppUrl}/mi-cita?appt=${firstAppt.id}&slug=${profile.slug}`, appUrl: agendaAppUrl }).catch((err: any) => console.error('[agenda] Failed to send confirmation email:', err));
         }
         const { insertPlatformNotifications } = await import('../platform/notifications-service.js');
         void insertPlatformNotifications({
@@ -5145,6 +5155,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             professionalName: profile.displayName ?? 'el profesional',
             timezone: profile.timezone ?? 'America/Santiago',
             serviceName,
+            policies: bookingEmailPolicies(profile, baseUrl, appointment),
             cancelUrl: `${baseUrl}/mi-cita?appt=${appointment.id}&slug=${profile.slug}`,
             appUrl: baseUrl,
         }).catch((error: unknown) => console.error('[agenda] Payment confirmation email error:', error));
@@ -6088,7 +6099,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             const dateLabel = `${fmtD(appt.startsAt)} a las ${fmtT(appt.startsAt)}`;
             const cancelUrl = `${agendaAppUrl}/mi-cita?appt=${appt.id}&slug=${profile.slug}`;
             try {
-                if (appt.clientEmail) await sendAppointmentReminderEmail(appt.clientEmail, { clientName: appt.clientName ?? 'Paciente', professionalName: profile.displayName ?? 'el profesional', dateLabel, modality: appt.modality, meetingUrl: appt.meetingUrl, location: appt.location, cancelUrl });
+                if (appt.clientEmail) await sendAppointmentReminderEmail(appt.clientEmail, { clientName: appt.clientName ?? 'Paciente', professionalName: profile.displayName ?? 'el profesional', dateLabel, modality: appt.modality, meetingUrl: appt.meetingUrl, location: appt.location, cancelUrl, policies: bookingEmailPolicies(profile, agendaAppUrl, appt) });
                 sent++;
             } catch (error) {
                 failed++;
@@ -7206,6 +7217,7 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
                             ? profile.bankTransferData : null,
                         instructions: profile.advancePaymentInstructions ?? null,
                     } : null,
+                    policies: bookingEmailPolicies(profile, baseUrl, updated),
                     cancelUrl: `${baseUrl}/mi-cita?appt=${updated.id}&slug=${profile.slug}`,
                     appUrl: baseUrl,
                 }).catch((error: unknown) => console.error('[agenda] Reschedule confirmation email error:', error));
@@ -7293,6 +7305,18 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
             console.error('[agenda] MP checkout retry error:', error);
             return c.json({ ok: false, error: 'No se pudo abrir Mercado Pago. Vuelve a intentarlo.' }, 502);
         }
+    });
+
+    /** Si a quien reserva se le pide pago anticipado (regla general o la de su ficha). */
+    app.post('/:slug/payment-requirement', publicReadLimit, async (c) => {
+        const slug = c.req.param('slug') ?? '';
+        const access = await requirePublicBookingProfile(slug);
+        if (!access.ok) return c.json(access.body, access.status);
+        const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
+        const email = typeof body.email === 'string' && body.email.trim() ? body.email.trim().slice(0, 255) : null;
+        const phone = typeof body.phone === 'string' && body.phone.trim() ? body.phone.trim().slice(0, 30) : null;
+        const requiresAdvancePayment = await clientRequiresAdvancePayment(db, access.profile, { email, phone });
+        return c.json({ ok: true, requiresAdvancePayment });
     });
 
     app.post('/:slug/book', publicBookLimit, async (c) => {
@@ -7406,7 +7430,9 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
                 price = String(result.finalPrice);
             }
 
-            const hasAdvance = currentProfile.requiresAdvancePayment && Number(price) > 0;
+            // Regla general del profesional, salvo que la ficha del paciente diga otra cosa.
+            const hasAdvance = Number(price) > 0
+                && await clientRequiresAdvancePayment(tx, currentProfile, { email: bookingEmail, phone: bookingPhone });
             const hasMp = Boolean(currentProfile.acceptsMp && currentProfile.mpAccessToken);
             const hasLink = Boolean(currentProfile.acceptsPaymentLink && currentProfile.paymentLinkUrl);
             const hasTransfer = Boolean(currentProfile.acceptsTransfer && currentProfile.bankTransferData);
@@ -7737,7 +7763,7 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
                 bankTransferData: (!appointment.bookingPaymentMethod || appointment.bookingPaymentMethod === 'transfer') && profile.acceptsTransfer ? ((profile.bankTransferData ?? null) as Record<string,string>|null) : null,
                 instructions: profile.advancePaymentInstructions ?? null,
                 checkoutUrl,
-            }, cancelUrl: `${baseUrl}/mi-cita?appt=${appointment.id}&slug=${profile.slug}`, appUrl: baseUrl }).catch((err: any) => console.error('[agenda] Failed to send booking confirmation email:', err));
+            }, policies: bookingEmailPolicies(profile, baseUrl, appointment), cancelUrl: `${baseUrl}/mi-cita?appt=${appointment.id}&slug=${profile.slug}`, appUrl: baseUrl }).catch((err: any) => console.error('[agenda] Failed to send booking confirmation email:', err));
         }
         await logAudit({ professionalId: profile.id, entityType: 'appointment', entityId: appointment.id, action: 'create', metadata: { source: 'public_booking', seriesId: publicSeriesId, occurrences: insertedAppointments.length, serviceId, serviceName, clientName: typeof body.clientName === 'string' ? body.clientName.slice(0,100) : null }, ctx: c });
         void (async () => {
