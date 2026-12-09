@@ -28,7 +28,7 @@ function ExploreDirectoryContent() {
     const [searchInput, setSearchInput] = useState('');
     const [debouncedQ, setDebouncedQ] = useState('');
     const [filtersOpen, setFiltersOpen] = useState(false);
-    const [category, setCategory] = useState<'all' | 'fitness' | 'ai_virtual' | 'photography' | 'glamour'>('all');
+    const [category, setCategory] = useState<'all' | 'fitness' | 'beauty' | 'music' | 'cooking' | 'education' | 'ai_virtual' | 'photography' | 'glamour'>('all');
     const [kindFilter, setKindFilter] = useState<'all' | 'human' | 'ai'>('all');
     const [laneFilter, setLaneFilter] = useState<'all' | 'sfw' | 'adult_verified'>('all');
     const [onlyVipPass, setOnlyVipPass] = useState(false);
@@ -149,6 +149,10 @@ function ExploreDirectoryContent() {
                                 {([
                                     { id: 'all', label: 'Todos' },
                                     { id: 'fitness', label: 'Fitness & Salud' },
+                                    { id: 'beauty', label: 'Maquillaje' },
+                                    { id: 'music', label: 'Música' },
+                                    { id: 'cooking', label: 'Cocina' },
+                                    { id: 'education', label: 'Educación' },
                                     { id: 'ai_virtual', label: 'Modelos & Estudio IA' },
                                     { id: 'photography', label: 'Fotografía' },
                                     { id: 'glamour', label: 'Editorial +18' },

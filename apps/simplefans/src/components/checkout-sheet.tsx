@@ -703,7 +703,7 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                             style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
                         >
                             {target.kind === 'saas_plan' || target.kind === 'capacity_pack' || target.kind === 'featured_boost'
-                                ? 'Volver al Studio'
+                                ? 'Volver al Estudio'
                                 : success.tone === 'done'
                                     ? 'Ver el contenido ahora'
                                     : 'Entendido'}

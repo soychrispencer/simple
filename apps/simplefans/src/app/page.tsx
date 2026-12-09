@@ -67,7 +67,7 @@ function SimpleFansFeedContent() {
     const [tab, setTab] = useState<'for_you' | 'following'>(initialTab);
     const [viewMode, setViewMode] = useState<'cards' | 'videos'>(initialView);
     const [onlyVideoPosts, setOnlyVideoPosts] = useState(false);
-    const [exploreCategory, setExploreCategory] = useState<'all' | 'fitness' | 'ai_virtual' | 'photography' | 'glamour'>('all');
+    const [exploreCategory, setExploreCategory] = useState<'all' | 'fitness' | 'beauty' | 'music' | 'cooking' | 'education' | 'ai_virtual' | 'photography' | 'glamour'>('all');
     const [filtersOpen, setFiltersOpen] = useState(false);
     const [searchOpen, setSearchOpen] = useState(false);
     const [kindFilter, setKindFilter] = useState<'all' | 'human' | 'ai'>('all');
@@ -662,6 +662,10 @@ function SimpleFansFeedContent() {
                                     {([
                                         { id: 'all', label: 'Todos' },
                                         { id: 'fitness', label: 'Fitness & Salud' },
+                                        { id: 'beauty', label: 'Maquillaje' },
+                                        { id: 'music', label: 'Música' },
+                                        { id: 'cooking', label: 'Cocina' },
+                                        { id: 'education', label: 'Educación' },
                                         { id: 'ai_virtual', label: 'Modelos & Estudio IA' },
                                         { id: 'photography', label: 'Fotografía' },
                                         { id: 'glamour', label: 'Editorial +18' },
@@ -734,14 +738,24 @@ function SimpleFansFeedContent() {
                         }}
                     />
                 ) : posts.length === 0 ? (
-                    tab === 'following' && !activeTag && !debouncedQuery ? (
+                    !activeTag && !debouncedQuery ? (
                         <div className="space-y-4">
                             <div className="rounded-3xl border p-6 text-center space-y-1.5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                                 <IconUsers size={24} className="mx-auto" style={{ color: 'var(--accent)' }} />
-                                <div className="font-bold text-base">Tu feed personal está vacío</div>
+                                <div className="font-bold text-base">
+                                    {tab === 'following' ? 'Tu feed personal está vacío' : 'Aún no hay publicaciones aquí'}
+                                </div>
                                 <p className="text-xs max-w-sm mx-auto" style={{ color: 'var(--fg-muted)' }}>
-                                    Sigue a algunos creadores y aquí verás solo lo que publican ellos.
+                                    Sigue a algunos creadores y aquí verás lo que publican. ¿Creas contenido? Abre tu perfil en un minuto.
                                 </p>
+                                <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
+                                    <Link href="/explorar" className="h-9 rounded-full px-4 text-xs font-semibold inline-flex items-center" style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}>
+                                        Explorar creadores
+                                    </Link>
+                                    <Link href="/studio" className="h-9 rounded-full border border-(--border) px-4 text-xs font-semibold inline-flex items-center">
+                                        Crear mi perfil de creador
+                                    </Link>
+                                </div>
                             </div>
                             <SuggestedCreatorsRail creators={recommendedCreators} currency={currency} onFollow={(id) => void handleFollowRecommended(id)} />
                         </div>
@@ -754,9 +768,7 @@ function SimpleFansFeedContent() {
                         <p className="text-xs max-w-sm mx-auto" style={{ color: 'var(--fg-muted)' }}>
                             {activeTag || debouncedQuery
                                 ? 'Prueba limpiar el filtro de búsqueda o etiqueta.'
-                                : tab === 'following'
-                                    ? 'Sigue creadores reales o perfiles IA en Explorar para construir tu feed personal.'
-                                    : 'Prueba cambiar entre Todos, Reales o Perfiles IA.'}
+                                : 'Prueba con otro filtro o explora creadores.'}
                         </p>
                     </div>
                     )

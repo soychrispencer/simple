@@ -317,6 +317,13 @@ function CuentaContent() {
             setNotice('Debes aceptar la declaración de transparencia IA y autorización de imagen.');
             return;
         }
+        const pendingVerif = ((overview?.verifications ?? []) as any[]).find((v) => v.status === 'pending');
+        const hasDoc = Boolean(verifDocVaultId || pendingVerif?.hasDocumentFront);
+        const hasSelfie = Boolean(verifSelfieVaultId || pendingVerif?.hasSelfie);
+        if (!hasDoc || !hasSelfie) {
+            setNotice('Adjunta la foto de tu documento y una selfie sosteniéndolo. Sin ellas no podemos comprobar tu edad.');
+            return;
+        }
         setVerifSubmitting(true);
         const kind = activeProfile.creatorKind === 'ai_virtual'
             ? 'ai_operator_kyc'
@@ -893,7 +900,7 @@ function CuentaContent() {
                                         <div className="rounded-2xl border p-3 text-[11px] space-y-1" style={{ borderColor: 'var(--border)', background: 'var(--bg)', color: 'var(--fg-muted)' }}>
                                             <div className="font-bold" style={{ color: 'var(--fg)' }}>Cómo funciona</div>
                                             <div>1. Completa tus datos legales (+18).</div>
-                                            <div>2. Adjunta opcionalmente foto del documento y selfie en resguardo privado.</div>
+                                            <div>2. Adjunta una foto de tu documento y una selfie sosteniéndolo. Se guardan en resguardo privado.</div>
                                             <div>3. Nuestro equipo aprueba tu solicitud para iniciar los 14 días de prueba.</div>
                                         </div>
                                     )}
@@ -1025,7 +1032,7 @@ function CuentaContent() {
                                                     <span className="truncate">
                                                         {uploadingKycField === 'doc'
                                                             ? 'Subiendo documento…'
-                                                            : verifDocName || 'Foto documento (opcional)'}
+                                                            : verifDocName || 'Foto del documento *'}
                                                     </span>
                                                     <IconUpload size={13} className="shrink-0" />
                                                     <input
@@ -1051,7 +1058,7 @@ function CuentaContent() {
                                                     <span className="truncate">
                                                         {uploadingKycField === 'selfie'
                                                             ? 'Subiendo selfie…'
-                                                            : verifSelfieName || 'Selfie con ID (opcional)'}
+                                                            : verifSelfieName || 'Selfie con tu documento *'}
                                                     </span>
                                                     <IconUpload size={13} className="shrink-0" />
                                                     <input

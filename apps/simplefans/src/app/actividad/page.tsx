@@ -248,7 +248,7 @@ function ActividadContent() {
                                                                 </div>
                                                             ) : (
                                                                 <div className="text-[10px] font-semibold mt-0.5 text-emerald-600 dark:text-emerald-400">
-                                                                    Activa · Vence {new Date(sub.expiresAt).toLocaleDateString('es-CL')} · {sub.autoRenew ? 'Auto' : 'Manual'}
+                                                                    Activa · Vence {new Date(sub.expiresAt).toLocaleDateString('es-CL')} · {sub.autoRenew ? 'Te avisamos para renovar' : 'Sin aviso de renovación'}
                                                                 </div>
                                                             )}
                                                         </div>
@@ -269,7 +269,7 @@ function ActividadContent() {
                                                             className="h-8 shrink-0 rounded-full border border-(--border) px-2.5 text-[11px] font-semibold inline-flex items-center gap-1 hover:opacity-80"
                                                             style={{ color: sub.autoRenew ? 'var(--fg-muted)' : 'var(--accent)' }}
                                                         >
-                                                            <IconRefresh size={12} /> {sub.autoRenew ? 'Pausar' : 'Reactivar'}
+                                                            <IconRefresh size={12} /> {sub.autoRenew ? 'Quitar aviso' : 'Activar aviso'}
                                                         </button>
                                                     )}
                                                 </div>
