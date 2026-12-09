@@ -201,6 +201,12 @@ export async function getPaymentById(
     });
 }
 
+/** Solo en local: Mercado Pago de prueba exige que pague la cuenta compradora de prueba. */
+function testPayerEmailOverride(): string | null {
+    if (process.env.NODE_ENV === 'production') return null;
+    return asString(process.env.MERCADO_PAGO_TEST_PAYER_EMAIL) || null;
+}
+
 export async function createPreapproval(input: {
     externalReference: string;
     reason: string;
@@ -218,7 +224,7 @@ export async function createPreapproval(input: {
         body: {
             reason: input.reason,
             external_reference: input.externalReference,
-            payer_email: input.payerEmail,
+            payer_email: testPayerEmailOverride() ?? input.payerEmail,
             back_url: input.backUrl,
             status: 'pending',
             auto_recurring: {
