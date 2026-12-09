@@ -31,7 +31,7 @@ import { PanelCard } from './panel-card';
 import { PanelBlockHeader, PanelNotice, PanelStatusBadge } from './panel-primitives';
 import { MarketplaceSubscriptionLaunchNotice } from './marketplace-subscription-launch-notice.js';
 
-const AGENDA_BUSINESS_QUOTE_MESSAGE = 'Hola, quiero cotizar el plan Empresa de SimpleAgenda. Somos ___ profesionales y tenemos ___ sucursales.';
+const AGENDA_BUSINESS_QUOTE_MESSAGE = 'Hola, quiero el plan Negocios de SimpleAgenda. Somos ___ profesionales.';
 const BUSINESS_QUOTE_PHONE = '56978623828';
 function businessQuoteHref(appLabel: string): string {
     return `https://wa.me/${BUSINESS_QUOTE_PHONE}?text=${encodeURIComponent(`Hola, quiero cotizar el plan Negocios de ${appLabel}. Somos ___ personas en el equipo y manejamos unos ___ avisos.`)}`;

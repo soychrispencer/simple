@@ -7,6 +7,10 @@ import { API_BASE } from '@simple/config';
 import { PanelButton, PanelCard, PanelNotice } from '@simple/ui/panel';
 import { usePanelFormatters } from '@simple/auth';
 import { AgendaSettingsShell } from '@/components/panel/agenda-settings-shell';
+import { useAgendaTeamAccess } from '@/components/panel/use-agenda-team-access';
+import { AGENDA_PLAN_CATALOG } from '@simple/utils';
+
+const BUSINESS_QUOTE_HREF = `https://wa.me/56978623828?text=${encodeURIComponent('Hola, quiero el plan Negocios de SimpleAgenda. Somos ___ profesionales.')}`;
 
 type Team = {
     workspace: { name: string; canManage: boolean } | null;
@@ -201,6 +205,7 @@ function ReceptionSchedule({ agenda, appointment, onSave, onClose }: {
 }
 
 export default function EquipoAgendaPage() {
+    const teamAccess = useAgendaTeamAccess();
     const [team, setTeam] = useState<Team | null>(null);
     const [overview, setOverview] = useState<TeamOverview | null>(null);
     const [member, setMember] = useState('');
@@ -334,12 +339,42 @@ export default function EquipoAgendaPage() {
                     Cargando recepción…
                 </p>
             )}
-            {team && !team.workspace && (
+            {team && !team.workspace && teamAccess && !teamAccess.hasBusinessPlan && (
+                <PanelCard size="lg" className="space-y-4">
+                    <div className="space-y-2">
+                        <h2 className="font-semibold">Trabaja en equipo con el plan Negocios</h2>
+                        <p className="text-sm text-fg-muted">
+                            Tu plan actual es para un profesional. Si quieres atender junto a otros profesionales o tener recepción,
+                            necesitas el plan Negocios: cada profesional tiene su propia agenda y enlace, y recepción puede agendar por todos.
+                        </p>
+                    </div>
+                    <ul className="list-disc space-y-1 pl-5 text-sm text-fg-muted">
+                        {AGENDA_PLAN_CATALOG.business.features.map((feature) => <li key={feature}>{feature}</li>)}
+                    </ul>
+                    <div className="flex flex-col gap-2 sm:flex-row">
+                        <a
+                            href={BUSINESS_QUOTE_HREF}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex min-h-11 items-center justify-center rounded-button bg-(--accent) px-4 text-sm font-semibold text-(--accent-contrast,#fff)"
+                        >
+                            Contratar Negocios por WhatsApp
+                        </a>
+                        <Link
+                            href="/panel/configuracion/plan"
+                            className="inline-flex min-h-11 items-center justify-center rounded-button border border-(--border) px-4 text-sm font-semibold text-fg"
+                        >
+                            Ver planes
+                        </Link>
+                    </div>
+                </PanelCard>
+            )}
+            {team && !team.workspace && teamAccess?.hasBusinessPlan && (
                 <PanelCard size="lg" className="space-y-3">
-                    <h2 className="font-semibold">Trabaja en equipo</h2>
+                    <h2 className="font-semibold">Crea el espacio de tu centro</h2>
                     <p className="text-sm text-fg-muted">
-                        Si atiendes con más profesionales o tienes recepción, crea el espacio de tu centro: cada profesional
-                        tiene su propia agenda y enlace, y recepción puede agendar por todos. Es parte del plan Negocios.
+                        Tu plan Negocios está activo. Crea el espacio de tu centro para invitar a tu equipo: cada profesional
+                        tiene su propia agenda y enlace, y recepción puede agendar por todos.
                     </p>
                     <ol className="list-decimal space-y-1 pl-5 text-sm text-fg-muted">
                         <li>En <Link href="/panel/configuracion" className="font-medium text-fg underline-offset-2 hover:underline">General</Link>, elige «Centro o empresa» como tipo de cuenta y ponle nombre.</li>
