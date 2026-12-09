@@ -5,7 +5,7 @@ import { isProduction, env } from '../env.js';
 import { db } from '../db/index.js';
 import { emailVerificationTokens } from '../db/schema.js';
 import { asString } from '../modules/shared/index.js';
-import { formatEmailFromAddress } from './smtp-from.js';
+import { formatAgendaFromAddress, formatEmailFromAddress } from './smtp-from.js';
 import { getEmailBrandProfile, type EmailBrandProfile } from './email-brand.js';
 import { ensureEmailLogoCache } from './email-brand-logo.js';
 import {
@@ -118,6 +118,7 @@ export function getAuthMailerTransporter() {
 
 
 export function formatAuthFromAddress(brand: EmailBrandProfile): string {
+    if (brand.appName === 'SimpleAgenda') return formatAgendaFromAddress(brand.appName);
     return formatEmailFromAddress(brand.appName);
 }
 
@@ -455,7 +456,7 @@ async function sendBookingConfirmationEmail(clientEmail: string, data: BookingEm
     await ensureEmailLogoCache();
     const mail = buildBookingEmailPackage(data);
     await transporter.sendMail({
-        from: formatEmailFromAddress('SimpleAgenda'),
+        from: formatAgendaFromAddress('SimpleAgenda'),
         to: clientEmail,
         subject,
         text: textBody,
@@ -509,7 +510,7 @@ async function sendAppointmentReminderEmail(clientEmail: string, data: {
     await ensureEmailLogoCache();
     const mail = buildAppointmentReminderEmailPackage({ ...data, appUrl, kind });
     const delivery = await transporter.sendMail({
-        from: formatEmailFromAddress('SimpleAgenda'),
+        from: formatAgendaFromAddress('SimpleAgenda'),
         to: clientEmail,
         subject,
         text,
@@ -563,7 +564,7 @@ async function sendAppointmentReviewEmail(clientEmail: string, data: {
         </div>
     `;
     const delivery = await transporter.sendMail({
-        from: formatEmailFromAddress('SimpleAgenda'),
+        from: formatAgendaFromAddress('SimpleAgenda'),
         to: clientEmail,
         subject,
         text,

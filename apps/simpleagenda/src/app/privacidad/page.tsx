@@ -50,7 +50,7 @@ export default function PrivacidadPage() {
                 <p className="mb-4"><CookiePreferencesButton /></p>
 
                 <h2 className="text-lg font-semibold mt-6 mb-3">7. Contacto</h2>
-                <p className="mb-4">Para consultas sobre privacidad, contáctanos en: hola@simpleplataforma.app</p>
+                <p className="mb-4">Para consultas sobre privacidad, contáctanos en: agenda@simpleplataforma.app</p>
             </div>
         </div>
     );

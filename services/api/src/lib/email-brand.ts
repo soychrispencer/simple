@@ -145,7 +145,7 @@ export function getAgendaEmailBrand(origin = 'https://simpleagenda.app'): EmailB
         onSurface: 'rgba(255,255,255,0.9)',
         tagline: 'Agenda profesional sin fricción',
         supportLabel: 'SimpleAgenda',
-        supportEmail: 'hola@simpleplataforma.app',
+        supportEmail: 'agenda@simpleplataforma.app',
     });
 }
 

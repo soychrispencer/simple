@@ -24,6 +24,8 @@ export type MarketplaceFooterProps = {
     legalNotice?: string;
     /** Muestra la columna de contacto del ecosistema (correo y WhatsApp). Por defecto, sí. */
     showContact?: boolean;
+    /** Correo de contacto de la columna de contacto. Por defecto, el general de Simple. */
+    contactEmail?: string;
     /** Muestra "Parte del ecosistema Simple. Desarrollado por Artestudio" tras el copyright. Por defecto, sí. */
     showEcosystemAttribution?: boolean;
 };
@@ -102,6 +104,7 @@ export function MarketplaceFooter({
     socialLinks = [],
     legalNotice = DEFAULT_LEGAL_NOTICE,
     showContact = true,
+    contactEmail,
     showEcosystemAttribution = true,
 }: MarketplaceFooterProps) {
     const hasSections = sections.length > 0;
@@ -162,7 +165,7 @@ export function MarketplaceFooter({
                         <div className="lg:text-right">
                             <h4 className="footer-section-title lg:text-right">Contacto</h4>
                             <div className="flex gap-2 lg:justify-end">
-                                {CONTACT_LINKS.map((link) => (
+                                {(contactEmail ? [{ label: 'Correo', href: `mailto:${contactEmail}` }, ...CONTACT_LINKS.slice(1)] : CONTACT_LINKS).map((link) => (
                                     <FooterIconLink key={link.href} link={link}>
                                         {link.href.startsWith('mailto:')
                                             ? <IconMail size={18} stroke={1.8} />
