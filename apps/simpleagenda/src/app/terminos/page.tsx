@@ -28,6 +28,7 @@ export default function TerminosPage() {
 
                 <h2 className="text-lg font-semibold mt-6 mb-3">4. Planes y pagos</h2>
                 <p className="mb-4">Simple Agenda ofrece planes gratuitos y de pago. Los pagos se procesan de forma segura y las suscripciones pueden cancelarse en cualquier momento.</p>
+                <p className="mb-4">Al cambiar a un plan superior (por ejemplo, de Pro a Negocios), los días no usados del plan anterior se descuentan del primer cobro del nuevo plan. No se hacen devoluciones en dinero.</p>
 
                 <h2 className="text-lg font-semibold mt-6 mb-3">5. Disponibilidad del servicio</h2>
                 <p className="mb-4">Nos esforzamos por mantener el servicio disponible, pero no garantizamos disponibilidad continua. Podemos realizar mantenimiento programado.</p>
