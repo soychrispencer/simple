@@ -251,7 +251,7 @@ import {
     AGENDA_BUSINESS_PLAN_REQUIRED_ERROR,
     findActiveAgendaBusinessSubscription,
     loadCurrentSubscriptionFromDb as loadAgendaSubscriptionForAccount,
-    moveAgendaSubscriptionToAccount,
+    moveAgendaToBusinessAccount,
 } from './modules/agenda/business-plan.js';
 import { createAdminRouter, listAdminUsersSnapshot, listAdminListingsSnapshot } from './modules/admin/index.js';
 import { createAdminFansRouter, createFansRouter } from './modules/fans/index.js';
@@ -2397,7 +2397,7 @@ app.route('/api/accounts', createAccountsRouter({
         findActive: findActiveAgendaBusinessSubscription,
         requiredError: AGENDA_BUSINESS_PLAN_REQUIRED_ERROR,
         transfer: async (userId, subscriptionId, fromAccountId, toAccountId) => {
-            await moveAgendaSubscriptionToAccount(subscriptionId, toAccountId);
+            await moveAgendaToBusinessAccount({ userId, subscriptionId, fromAccountId, toAccountId });
             cancelActiveSubscriptionForUser(userId, 'agenda', fromAccountId);
             const moved = await loadAgendaSubscriptionForAccount(userId, 'agenda', toAccountId);
             const plan = moved ? getPaidSubscriptionPlan('agenda', moved.planSlug as 'enterprise') : null;

@@ -8,9 +8,8 @@ import { PanelButton, PanelCard, PanelNotice } from '@simple/ui/panel';
 import { usePanelFormatters } from '@simple/auth';
 import { AgendaSettingsShell } from '@/components/panel/agenda-settings-shell';
 import { useAgendaTeamAccess } from '@/components/panel/use-agenda-team-access';
-import { AGENDA_PLAN_CATALOG } from '@simple/utils';
+import { AGENDA_PLAN_CATALOG, getOperatorSubtypes, saveAccountWorkspace } from '@simple/utils';
 
-const BUSINESS_QUOTE_HREF = `https://wa.me/56978623828?text=${encodeURIComponent('Hola, quiero el plan Negocios de SimpleAgenda. Somos ___ profesionales.')}`;
 
 type Team = {
     workspace: { name: string; canManage: boolean } | null;
@@ -24,8 +23,73 @@ type Team = {
         extraSeats?: number;
         extraSeatUnitNetClp?: number;
         totalMonthlyNetClp?: number;
+        nextAgendaMonthlyClp?: number;
+        currentMonthlyClp?: number;
+        hasBusinessPlan?: boolean;
     };
 };
+
+/** Con Negocios activo: crea la cuenta del centro aquí mismo; tu agenda y tus pacientes pasan con ella. */
+function CreateBusinessWorkspace() {
+    const subtypes = getOperatorSubtypes('agenda', 'company');
+    const [name, setName] = useState('');
+    const [subtype, setSubtype] = useState(subtypes[0]?.id ?? '');
+    const [saving, setSaving] = useState(false);
+    const [error, setError] = useState('');
+
+    async function create() {
+        if (!name.trim()) {
+            setError('Escribe el nombre de tu centro.');
+            return;
+        }
+        setSaving(true);
+        setError('');
+        try {
+            const result = await saveAccountWorkspace('agenda', {
+                accountKind: 'company',
+                operatorSubtype: subtype,
+                operatorSubtypeCustom: '',
+            }, name.trim());
+            if (!result.ok) {
+                setError(result.error ?? 'No pudimos crear el centro.');
+                return;
+            }
+            window.location.reload();
+        } catch {
+            setError('No pudimos crear el centro. Revisa tu conexión e inténtalo de nuevo.');
+        } finally {
+            setSaving(false);
+        }
+    }
+
+    return (
+        <PanelCard size="lg" className="space-y-4">
+            <div className="space-y-1">
+                <h2 className="font-semibold">Crea tu centro</h2>
+                <p className="text-sm text-fg-muted">
+                    Tu plan Negocios está activo. Ponle nombre a tu centro: tu agenda, tus pacientes y tu página pasan con él,
+                    y después invitas a tu equipo.
+                </p>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+                <label className="space-y-1 text-sm">
+                    <span className="font-medium">Nombre del centro</span>
+                    <input className="form-input" value={name} maxLength={160} placeholder="Ej. Centro Norte" onChange={(event) => setName(event.target.value)} disabled={saving} />
+                </label>
+                <label className="space-y-1 text-sm">
+                    <span className="font-medium">Tipo de centro</span>
+                    <select className="form-input" value={subtype} onChange={(event) => setSubtype(event.target.value)} disabled={saving}>
+                        {subtypes.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+                    </select>
+                </label>
+            </div>
+            {error ? <PanelNotice tone="error">{error}</PanelNotice> : null}
+            <PanelButton type="button" disabled={saving} loading={saving} onClick={() => void create()}>
+                Crear centro
+            </PanelButton>
+        </PanelCard>
+    );
+}
 type TeamOverview = {
     summaryByProfessional: Array<{
         professionalId: string;
@@ -213,6 +277,7 @@ export default function EquipoAgendaPage() {
     const [appointments, setAppointments] = useState<Appointment[]>([]);
     const [error, setError] = useState('');
     const [busy, setBusy] = useState(false);
+    const [pendingActivation, setPendingActivation] = useState<string | null>(null);
     const [confirming, setConfirming] = useState<string | null>(null);
     const [confirmation, setConfirmation] = useState('');
     const [schedule, setSchedule] = useState<Appointment | 'new' | null>(null);
@@ -297,6 +362,13 @@ export default function EquipoAgendaPage() {
     }
 
     async function activateTeamAgenda(membershipId: string) {
+        // Sobre los profesionales incluidos, el cobro mensual sube: se confirma antes de activar.
+        const seats = team?.seatSummary;
+        if (seats && seats.activeAgendas >= seats.includedSeats && pendingActivation !== membershipId) {
+            setPendingActivation(membershipId);
+            return;
+        }
+        setPendingActivation(null);
         setBusy(true);
         setError('');
         setConfirmation('');
@@ -352,36 +424,16 @@ export default function EquipoAgendaPage() {
                         {AGENDA_PLAN_CATALOG.business.features.map((feature) => <li key={feature}>{feature}</li>)}
                     </ul>
                     <div className="flex flex-col gap-2 sm:flex-row">
-                        <a
-                            href={BUSINESS_QUOTE_HREF}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex min-h-11 items-center justify-center rounded-button bg-(--accent) px-4 text-sm font-semibold text-(--accent-contrast,#fff)"
-                        >
-                            Contratar Negocios por WhatsApp
-                        </a>
                         <Link
                             href="/panel/configuracion/plan"
-                            className="inline-flex min-h-11 items-center justify-center rounded-button border border-(--border) px-4 text-sm font-semibold text-fg"
+                            className="inline-flex min-h-11 items-center justify-center rounded-button bg-(--accent) px-4 text-sm font-semibold text-(--accent-contrast,#fff)"
                         >
-                            Ver planes
+                            Contratar Negocios
                         </Link>
                     </div>
                 </PanelCard>
             )}
-            {team && !team.workspace && teamAccess?.hasBusinessPlan && (
-                <PanelCard size="lg" className="space-y-3">
-                    <h2 className="font-semibold">Crea el espacio de tu centro</h2>
-                    <p className="text-sm text-fg-muted">
-                        Tu plan Negocios está activo. Crea el espacio de tu centro para invitar a tu equipo: cada profesional
-                        tiene su propia agenda y enlace, y recepción puede agendar por todos.
-                    </p>
-                    <ol className="list-decimal space-y-1 pl-5 text-sm text-fg-muted">
-                        <li>En <Link href="/panel/configuracion" className="font-medium text-fg underline-offset-2 hover:underline">General</Link>, elige «Centro o empresa» como tipo de cuenta y ponle nombre.</li>
-                        <li>Vuelve aquí para invitar a tu equipo y activar sus agendas.</li>
-                    </ol>
-                </PanelCard>
-            )}
+            {team && !team.workspace && teamAccess?.hasBusinessPlan && team.workspace === null ? <CreateBusinessWorkspace /> : null}
             {team?.workspace && (
                 <div className="space-y-4">
                     {team.workspace.canManage && team.seatSummary ? (
@@ -400,7 +452,7 @@ export default function EquipoAgendaPage() {
                             </div>
                             {team.seatSummary.totalMonthlyNetClp ? (
                                 <p className="text-xs text-fg-muted">
-                                    Valor plan Equipos estimado: <strong>${team.seatSummary.totalMonthlyNetClp.toLocaleString('es-CL')} + IVA / mes</strong>
+                                    Valor plan Negocios: <strong>${team.seatSummary.totalMonthlyNetClp.toLocaleString('es-CL')} + IVA / mes</strong>
                                     {team.seatSummary.extraSeats
                                         ? ` (incluye ${team.seatSummary.extraSeats} adicional${team.seatSummary.extraSeats === 1 ? '' : 'es'} a +$${(team.seatSummary.extraSeatUnitNetClp ?? 4990).toLocaleString('es-CL')} + IVA c/u)`
                                         : ' (hasta 3 profesionales incluidos)'}
@@ -446,6 +498,23 @@ export default function EquipoAgendaPage() {
                                             </li>
                                         ))}
                                     </ul>
+                                    {pendingActivation && team.seatSummary ? (
+                                        <PanelNotice tone="warning">
+                                            <span className="block">
+                                                Ya usas los {team.seatSummary.includedSeats} profesionales incluidos. Al activar esta agenda tu plan Negocios pasa de
+                                                {' '}<strong>${(team.seatSummary.currentMonthlyClp ?? 0).toLocaleString('es-CL')}</strong> a
+                                                {' '}<strong>${(team.seatSummary.nextAgendaMonthlyClp ?? 0).toLocaleString('es-CL')}</strong> al mes (IVA incluido), desde tu próximo cobro.
+                                            </span>
+                                            <span className="mt-2 flex flex-wrap gap-2">
+                                                <PanelButton type="button" size="sm" disabled={busy} onClick={() => void activateTeamAgenda(pendingActivation)}>
+                                                    Sí, activar
+                                                </PanelButton>
+                                                <PanelButton type="button" size="sm" variant="secondary" disabled={busy} onClick={() => setPendingActivation(null)}>
+                                                    Cancelar
+                                                </PanelButton>
+                                            </span>
+                                        </PanelNotice>
+                                    ) : null}
                                 </div>
                             ) : null}
                             <form onSubmit={(e) => void sendTeamInvite(e)} className="border-t border-(--border) pt-3 flex flex-wrap items-end gap-2">

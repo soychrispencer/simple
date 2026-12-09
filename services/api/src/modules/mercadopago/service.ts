@@ -209,6 +209,8 @@ export async function createPreapproval(input: {
     payerEmail: string;
     backUrl: string;
     billingCycle?: 'monthly' | 'annual';
+    /** Primer cobro diferido (p. ej. al terminar lo ya pagado de otro plan). */
+    startDate?: Date | null;
 }): Promise<{ id: string; initPoint: string | null; status: string | null }> {
     const payload = await requestMercadoPago<MercadoPagoPreapprovalResponse>('/preapproval', {
         method: 'POST',
@@ -224,6 +226,7 @@ export async function createPreapproval(input: {
                 frequency_type: 'months',
                 transaction_amount: input.amount,
                 currency_id: input.currencyId,
+                ...(input.startDate ? { start_date: input.startDate.toISOString() } : {}),
             },
         },
     });

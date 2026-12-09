@@ -37,7 +37,7 @@ function formatChileDate(date: Date): string {
 }
 
 /** Fin del período ya pagado: lo informa Mercado Pago; si no responde, lo calculamos desde el inicio. */
-async function resolvePaidPeriodEnd(sub: DbSubscriptionRow, preapprovalId: string): Promise<Date> {
+export async function resolvePaidPeriodEnd(sub: DbSubscriptionRow, preapprovalId: string): Promise<Date> {
     try {
         const preapproval = await getPreapprovalById(preapprovalId);
         const next = preapproval.next_payment_date;

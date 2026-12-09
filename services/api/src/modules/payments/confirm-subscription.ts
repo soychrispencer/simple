@@ -1,6 +1,7 @@
 import type { PaidSubscriptionPlanRecord, SerenataBillingProfileType, VerticalType } from '../../lib/domain-types.js';
 import { persistPaymentOrderToDb } from './persist.js';
-import { loadCurrentSubscriptionFromDb, persistUserSubscription } from '../subscriptions/persist-db.js';
+import { findSubscriptionAccountIdByProviderId, loadCurrentSubscriptionFromDb, persistUserSubscription } from '../subscriptions/persist-db.js';
+import { cancelPreapproval } from '../mercadopago/service.js';
 
 export type ConfirmSubscriptionDeps = {
     getPaidSubscriptionPlan: (vertical: VerticalType, planId: 'pro' | 'pro_plus' | 'enterprise') => PaidSubscriptionPlanRecord | null;
@@ -21,6 +22,10 @@ export type ConfirmSubscriptionDeps = {
     getPersonalAccountIdForUser?: (userId: string) => Promise<string | null>;
     parseMercadoPagoPreapprovalStatus: (status: string) => string;
     cancelActiveSubscriptionForUser: (userId: string, vertical: VerticalType, accountId?: string | null, billingProfileType?: SerenataBillingProfileType) => void;
+    /** Corta un cobro en Mercado Pago (por defecto, el servicio real). */
+    cancelPreapproval?: (preapprovalId: string) => Promise<void>;
+    /** Cuenta que hoy tiene la suscripción de ese cobro (por defecto, la base de datos). */
+    findSubscriptionAccountIdByProviderId?: (vertical: VerticalType, providerSubscriptionId: string) => Promise<string | null>;
 };
 
 export type ConfirmSubscriptionInput = {
@@ -48,6 +53,7 @@ export async function confirmSubscriptionFromPreapproval(
         planId?: string;
         billingCycle?: 'monthly' | 'annual';
         billingProfileType?: SerenataBillingProfileType;
+        replacesProviderSubscriptionId?: string;
     } | undefined;
     if (metadata?.kind !== 'subscription' || !metadata.planId) {
         return { ok: false, error: 'La orden no tiene metadata de suscripción válida.', status: 409 };
@@ -57,9 +63,14 @@ export async function confirmSubscriptionFromPreapproval(
     const capturedOrderAccountId = typeof input.order.accountId === 'string' && input.order.accountId.trim()
         ? input.order.accountId
         : null;
+    // SimpleAgenda: si el plan pasó a la cuenta del centro, los avisos de ese cobro van a esa cuenta.
+    const movedAccountId = (vertical as string) === 'agenda'
+        ? await (deps.findSubscriptionAccountIdByProviderId ?? findSubscriptionAccountIdByProviderId)(vertical, input.providerPreapprovalId)
+            .catch(() => null)
+        : null;
     const orderAccountId = (vertical as string) === 'serenatas'
         ? await deps.getPersonalAccountIdForUser?.(input.userId) ?? null
-        : capturedOrderAccountId
+        : movedAccountId ?? capturedOrderAccountId
             ?? (deps.getPersonalAccountIdForUser
                 ? await deps.getPersonalAccountIdForUser(input.userId)
                 : await deps.getPrimaryAccountIdForUser(input.userId));
@@ -194,6 +205,21 @@ export async function confirmSubscriptionFromPreapproval(
         startedAt: Date.now(),
         updatedAt: Date.now(),
     });
+
+    // Pro → Negocios: Negocios ya quedó activo, así que se corta el cobro de Pro para no cobrar doble.
+    const replacedPreapprovalId = metadata.replacesProviderSubscriptionId;
+    if (replacedPreapprovalId && replacedPreapprovalId !== input.providerPreapprovalId) {
+        try {
+            await (deps.cancelPreapproval ?? cancelPreapproval)(replacedPreapprovalId);
+        } catch (error) {
+            console.error('[payments] ALERTA: Negocios quedó activo pero no se pudo cortar el cobro de Pro en Mercado Pago. Córtalo a mano.', {
+                userId: input.userId,
+                proPreapprovalId: replacedPreapprovalId,
+                businessPreapprovalId: input.providerPreapprovalId,
+                error: error instanceof Error ? error.message : String(error),
+            });
+        }
+    }
 
     nextOrder = await deps.updatePaymentOrder(String(input.order.userId), String(input.order.id), (current) => ({
         ...current,

@@ -126,6 +126,8 @@ export type SubscriptionManagerProps = SubscriptionManagerPayments & {
     optionalTrialDays?: number;
     /** Qué incluye Gratis, en una frase corta («hasta 10 serenatas nuevas al mes»). */
     freePlanSummary?: string;
+    /** SimpleAgenda: dónde se arma el equipo una vez activo el plan Negocios. */
+    businessTeamHref?: string;
 };
 
 export function SubscriptionManager({
@@ -136,6 +138,7 @@ export function SubscriptionManager({
     fetchAgendaTrialStatus,
     activateAgendaTrial,
     subscriptionsPath = '/panel/mi-cuenta/suscripcion',
+    businessTeamHref,
     marketplaceMode = false,
     marketplaceVertical,
     launchVertical,
@@ -349,14 +352,14 @@ export function SubscriptionManager({
         }
     };
 
-    const startCheckout = async (planId: Exclude<SubscriptionPlanId, 'free'>) => {
+    const startCheckout = async (planId: Exclude<SubscriptionPlanId, 'free'>, cycleOverride?: 'monthly' | 'annual') => {
         setBusyPlanId(planId);
         setError('');
         setMessage('');
 
         const result = await startSubscriptionCheckout({
             planId,
-            billingCycle: selectedBillingCycle,
+            billingCycle: cycleOverride ?? selectedBillingCycle,
             returnUrl: `${window.location.origin}${subscriptionsPath}`,
         });
 
@@ -946,12 +949,46 @@ export function SubscriptionManager({
                                 </li>
                             ))}
                         </ul>
-                        <div className="flex flex-col gap-2 sm:flex-row md:flex-col">
-                            <a href={AGENDA_BUSINESS_WHATSAPP_HREF} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center justify-center rounded-button bg-(--accent) px-4 text-sm font-semibold text-(--accent-contrast,#fff)">
-                                Cotizar por WhatsApp
-                            </a>
+                        <div className="flex flex-col gap-2 sm:flex-row md:flex-col md:min-w-56">
+                            {currentPlanId === 'enterprise' ? (
+                                <>
+                                    <PanelButton className="w-full" variant="secondary" disabled>
+                                        <IconCreditCard size={14} />
+                                        Plan Negocios activo
+                                    </PanelButton>
+                                    {businessTeamHref ? (
+                                        <a href={businessTeamHref} className="inline-flex min-h-11 items-center justify-center rounded-button bg-(--accent) px-4 text-sm font-semibold text-(--accent-contrast,#fff)">
+                                            Armar mi equipo
+                                        </a>
+                                    ) : null}
+                                </>
+                            ) : (
+                                <>
+                                    <p className="text-sm font-semibold text-(--fg)">
+                                        ${formatMoney(AGENDA_PRICING.teamsMonthlyNetClp)} + IVA / mes
+                                    </p>
+                                    <PanelButton
+                                        className="w-full"
+                                        disabled={busyPlanId !== null || !canManageBilling}
+                                        loading={busyPlanId === 'enterprise'}
+                                        onClick={() => void startCheckout('enterprise', 'monthly')}
+                                    >
+                                        <IconCreditCard size={14} />
+                                        Contratar Negocios
+                                    </PanelButton>
+                                    <a href={AGENDA_BUSINESS_WHATSAPP_HREF} target="_blank" rel="noopener noreferrer" className="text-center text-xs font-medium text-(--fg-muted) underline-offset-2 hover:underline">
+                                        ¿Pago anual o dudas? Escríbenos
+                                    </a>
+                                </>
+                            )}
                         </div>
                     </div>
+                    {currentPlanId === 'pro' || currentPlanId === 'pro_plus' ? (
+                        <p className="mt-4 text-xs leading-relaxed text-(--fg-muted)">
+                            Si ya tienes Pro, no pagas doble: Negocios se activa hoy, tu cobro de Pro se corta y el primer cobro de Negocios llega
+                            cuando termina el período de Pro que ya pagaste.
+                        </p>
+                    ) : null}
                 </PanelCard>
             ) : null}
 

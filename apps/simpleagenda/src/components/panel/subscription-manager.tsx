@@ -44,6 +44,7 @@ export default function AppSubscriptionManager() {
             subscriptionsPath="/panel/configuracion/plan"
             fetchCompanyBillingContext={fetchCompanyBillingContext}
             launchVertical="agenda"
+            businessTeamHref="/panel/configuracion/equipo"
         />
     );
 }

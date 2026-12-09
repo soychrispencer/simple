@@ -4,7 +4,8 @@ import { pgTable, primaryKey, uuid } from 'drizzle-orm/pg-core';
 import { Hono } from 'hono';
 import type { Context, MiddlewareHandler } from 'hono';
 import { z } from 'zod';
-import { resolveBookingModality, AGENDA_PRICING, calculateAgendaTeamsMonthlyNetClp } from '@simple/utils';
+import { resolveBookingModality, AGENDA_PRICING, addChileVat, calculateAgendaTeamsMonthlyNetClp } from '@simple/utils';
+import { findAccountBusinessSubscription, syncAgendaBusinessCharge } from './business-upgrade.js';
 import type { db as database } from '../../db/index.js';
 import {
     accounts,
@@ -169,6 +170,10 @@ export function createAgendaTeamRouter({
                 extraSeats,
                 extraSeatUnitNetClp: AGENDA_PRICING.teamsAdditionalProfessionalNetClp,
                 totalMonthlyNetClp: calculateAgendaTeamsMonthlyNetClp(itineraries.length),
+                // Lo que se pagará al mes (con IVA) si se activa una agenda más.
+                nextAgendaMonthlyClp: addChileVat(calculateAgendaTeamsMonthlyNetClp(itineraries.length + 1)),
+                currentMonthlyClp: addChileVat(calculateAgendaTeamsMonthlyNetClp(Math.max(1, itineraries.length))),
+                hasBusinessPlan: canManage ? Boolean(await findAccountBusinessSubscription(workspace.id)) : undefined,
             },
         });
     });
@@ -283,6 +288,14 @@ export function createAgendaTeamRouter({
         const body = await c.req.json().catch(() => ({})) as { membershipId?: string; displayName?: string; profession?: string };
         const membershipId = typeof body.membershipId === 'string' ? body.membershipId : '';
         if (!membershipId) return c.json({ ok: false, error: 'Selecciona un integrante del equipo.' }, 400);
+        // Agregar profesionales es del plan Negocios.
+        if (!await findAccountBusinessSubscription(workspace.id)) {
+            return c.json({
+                ok: false,
+                errorCode: 'business_plan_required',
+                error: 'Para activar agendas de tu equipo necesitas el plan Negocios. Contrátalo en Configuración > Plan y facturación.',
+            }, 402);
+        }
 
         const result = await runAccountManagerWrite(db, { userId: user.id, accountId: workspace.id }, async (tx: AgendaTransaction) => {
             const current = await activeAgendaTeam(tx, user.id);
@@ -290,7 +303,7 @@ export function createAgendaTeamRouter({
 
             const agendas = await scopedAgendas(tx, current.id);
             if (agendas.length >= AGENDA_PRICING.teamsMaxProfessionals) {
-                return { ok: false as const, error: `Alcanzaste el máximo de ${AGENDA_PRICING.teamsMaxProfessionals} profesionales en el plan Equipos.` };
+                return { ok: false as const, error: `Alcanzaste el máximo de ${AGENDA_PRICING.teamsMaxProfessionals} profesionales en el plan Negocios.` };
             }
 
             const [member] = await tx.select({
@@ -331,7 +344,15 @@ export function createAgendaTeamRouter({
 
         if (!result.ok) return c.json({ ok: false, error: 'No se pudo activar la agenda.' }, 403);
         if (!result.value.ok) return c.json({ ok: false, error: result.value.error }, 400);
-        return c.json({ ok: true, agenda: result.value.agenda });
+        // El cobro mensual de Negocios sube con cada profesional sobre los incluidos.
+        const billing = await syncAgendaBusinessCharge(workspace.id).catch((error) => {
+            console.error('[agenda/team] ALERTA: se activó una agenda pero no se pudo ajustar el cobro de Negocios en Mercado Pago.', {
+                accountId: workspace.id,
+                error: error instanceof Error ? error.message : String(error),
+            });
+            return { updated: false as const, reason: 'error' };
+        });
+        return c.json({ ok: true, agenda: result.value.agenda, billing });
     });
 
     app.put('/assignment', async (c) => {
