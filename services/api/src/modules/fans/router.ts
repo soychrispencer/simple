@@ -1927,14 +1927,14 @@ export function createFansRouter(deps: FansRouterDeps) {
                 : effectivePlans.starter.storageQuotaBytes,
         }).returning();
 
-        // Create default VIP subscription tier for instant local testing
+        // Plan inicial neutro: sirve igual a un entrenador, una fotógrafa o un perfil +18.
         await db.insert(fansTiers).values({
             creatorProfileId: created.id,
             name: 'Suscripción Exclusiva',
-            description: 'Acceso completo a feed privado, historias exclusivas y prioridad en DM.',
+            description: 'Acceso a todo mi contenido exclusivo y prioridad en mensajes.',
             priceAmount: currencyMeta.defaultSubPrice,
             currency,
-            perksJson: ['Feed exclusivo sin censura del carril', 'Mensajes directos prioritarios', 'Votaciones exclusivas'],
+            perksJson: ['Contenido exclusivo para suscriptores', 'Mensajes directos prioritarios', 'Votaciones exclusivas'],
         });
 
         // Create initial KYC record if provided
@@ -2216,6 +2216,14 @@ export function createFansRouter(deps: FansRouterDeps) {
             ))
             .orderBy(desc(fansCreatorVerifications.createdAt))
             .limit(1);
+
+        // Sin foto del documento y selfie no se puede comprobar la edad: ambas son obligatorias.
+        const prevPendingRefs = existingPending ? parseKycDocumentRefs(existingPending.documentHash) : null;
+        const effectiveDocId = parsed.data.documentFrontVaultId ?? prevPendingRefs?.documentFrontVaultId ?? null;
+        const effectiveSelfieId = parsed.data.selfieVaultId ?? prevPendingRefs?.selfieVaultId ?? null;
+        if (!effectiveDocId || !effectiveSelfieId) {
+            return c.json({ ok: false, error: 'Adjunta la foto de tu documento y una selfie sosteniéndolo.' }, 400);
+        }
 
         if (existingPending) {
             const prevRefs = parseKycDocumentRefs(existingPending.documentHash);

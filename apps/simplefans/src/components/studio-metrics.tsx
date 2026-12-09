@@ -144,8 +144,13 @@ export function StudioMetricsDashboard({
             },
             {
                 id: 'payout',
-                label: 'Conecta Mercado Pago o USDC',
-                done: Boolean(profile?.mpConnected || profile?.usdcConnected),
+                label: 'Activa cómo cobrar',
+                done: Boolean(
+                    profile?.mpConnected
+                    || profile?.usdcConnected
+                    || (profile?.acceptsTransfer && profile?.bankTransferData)
+                    || (profile?.acceptsPaymentLink && profile?.paymentLinkUrl),
+                ),
                 onClick: canViewFinanzas ? onGoToFinanzas : undefined,
             },
             {
@@ -167,6 +172,10 @@ export function StudioMetricsDashboard({
         profile?.verificationStatus,
         profile?.mpConnected,
         profile?.usdcConnected,
+        profile?.acceptsTransfer,
+        profile?.bankTransferData,
+        profile?.acceptsPaymentLink,
+        profile?.paymentLinkUrl,
         tiers.length,
         collections.length,
         posts.length,
@@ -202,7 +211,7 @@ export function StudioMetricsDashboard({
                     <div className="rounded-(--radius-card) border p-4 sm:p-5 space-y-1" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                         <div className="text-xs font-semibold" style={{ color: 'var(--fg-muted)' }}>Suscriptores nuevos</div>
                         <div className="text-3xl font-bold tracking-tight">{analytics.newSubscribersThisMonth ?? 0}</div>
-                        <div className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>este mes · {activeSubscribers} activos</div>
+                        <div className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>este mes · {activeSubscribers} {activeSubscribers === 1 ? 'activo' : 'activos'}</div>
                     </div>
                     <button
                         type="button"
@@ -308,7 +317,7 @@ export function StudioMetricsDashboard({
                     </div>
                     <div className="text-xl font-bold">{activeSubscribers}</div>
                     <div className="text-[10px]" style={{ color: 'var(--fg-muted)' }}>
-                        {tiers.length} plan{tiers.length === 1 ? '' : 'es'} activos
+                        {tiers.length === 1 ? '1 plan activo' : `${tiers.length} planes activos`}
                     </div>
                 </div>
 

@@ -625,6 +625,10 @@ export function StudioPageEditor({
                         <option value="ai_virtual">Modelos & Estudio IA</option>
                         <option value="photography">Fotografía & Cosplay</option>
                         <option value="glamour">Glamour +18</option>
+                        <option value="beauty">Maquillaje & Belleza</option>
+                        <option value="music">Música</option>
+                        <option value="cooking">Cocina</option>
+                        <option value="education">Educación & Cursos</option>
                         <option value="lifestyle">Lifestyle</option>
                     </select>
                 </div>

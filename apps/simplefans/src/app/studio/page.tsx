@@ -787,7 +787,7 @@ function StudioContent() {
                         {activeProfile ? (
                             <>
                             <PanelPageHeader
-                                title="Studio"
+                                title="Estudio"
                                 description="Tu contenido, tus ventas y tu página en un solo lugar."
                                 className="mb-0! lg:mb-0!"
                                 actions={(
@@ -1113,7 +1113,7 @@ function StudioContent() {
                             <>
                                 {/* Pestañas del Studio: las mismas del panel de SimpleAgenda. KYC y plan viven en /cuenta. */}
                                 <PanelSectionTabs
-                                    ariaLabel="Secciones del Studio"
+                                    ariaLabel="Secciones del Estudio"
                                     activeKey={tab}
                                     onChange={(key) => setTab(key as StudioTab)}
                                     items={([
@@ -3012,7 +3012,7 @@ function StudioContent() {
 
 export default function StudioPage() {
     return (
-        <Suspense fallback={<div className="p-8 text-center text-sm">Cargando Creator Studio…</div>}>
+        <Suspense fallback={<div className="p-8 text-center text-sm">Cargando tu Estudio…</div>}>
             <StudioContent />
         </Suspense>
     );
