@@ -100,7 +100,7 @@ export function HeaderSelect({
     const label = resolveSelectedLabel(children, value);
     return (
         <div
-            className={`relative h-8 items-center gap-1.5 shrink-0 rounded-full border border-(--border) bg-(--surface) px-3 text-xs font-medium transition hover:opacity-90 ${wrapperClassName || 'inline-flex'} ${className}`}
+            className={`relative h-9 items-center gap-1.5 shrink-0 rounded-[10px] border border-(--border) bg-transparent px-3 text-sm font-medium transition-colors hover:bg-(--bg-subtle) ${wrapperClassName || 'inline-flex'} ${className}`}
             style={{ color: 'var(--fg)', ...props.style }}
         >
             <span className="truncate pointer-events-none select-none leading-none">{label}</span>

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useMemo, useState, type ComponentType } from 'react';
+import { useEffect, useMemo, useState, type ComponentType, type ReactNode } from 'react';
 import { IconChevronLeft, IconChevronRight, IconSearch, IconSettings, IconUser } from '@tabler/icons-react';
 import { resolveAccountAvatarUrl } from '@simple/utils';
 import { resolveActiveNavHref } from '../panel/resolve-active-nav';
@@ -45,6 +45,8 @@ export interface SidebarProps {
     accountLabel?: string;
     /** Si se entrega, muestra el botón «Buscar» (Ctrl+K). */
     onSearchClick?: () => void;
+    /** Reemplaza la tarjeta de la cuenta (p. ej. botones de ingreso para visitas). */
+    accountSlot?: ReactNode;
 }
 
 function SidebarAvatar({ user, className = 'w-8 h-8 rounded-[10px]' }: { user: UserInfo; className?: string }) {
@@ -90,6 +92,7 @@ export function Sidebar({
     accountHref = null,
     accountLabel = 'Mi cuenta',
     onSearchClick,
+    accountSlot,
 }: SidebarProps) {
     const pathname = usePathname() ?? '';
     const [hovered, setHovered] = useState(false);
@@ -159,7 +162,9 @@ export function Sidebar({
                     ) : null}
                 </div>
 
-                {accountHref ? (
+                {accountSlot ? (
+                    !collapsed ? <div className="mb-3">{accountSlot}</div> : null
+                ) : accountHref ? (
                     <Link
                         href={accountHref}
                         className={`group mb-3 rounded-xl border transition-colors hover:bg-[var(--bg-subtle)] hover:border-[var(--border-strong)] ${collapsed ? 'p-1.5 flex justify-center' : 'p-2.5 flex items-center gap-2.5'}`}
