@@ -436,6 +436,13 @@ export default function EquipoAgendaPage() {
             {team && !team.workspace && teamAccess?.hasBusinessPlan && team.workspace === null ? <CreateBusinessWorkspace /> : null}
             {team?.workspace && (
                 <div className="space-y-4">
+                    {team.workspace.canManage && team.seatSummary && team.seatSummary.hasBusinessPlan === false ? (
+                        <PanelNotice tone="warning">
+                            Tu centro no tiene el plan Negocios activo. Las agendas de los demás profesionales están en pausa: no reciben
+                            reservas nuevas, pero sus pacientes, citas y datos siguen guardados. Al contratar Negocios vuelven a funcionar.
+                            {' '}<Link href="/panel/configuracion/plan" className="font-semibold underline underline-offset-2">Contratar Negocios</Link>
+                        </PanelNotice>
+                    ) : null}
                     {team.workspace.canManage && team.seatSummary ? (
                         <PanelCard size="lg" className="space-y-4">
                             <div className="flex flex-wrap items-center justify-between gap-2">

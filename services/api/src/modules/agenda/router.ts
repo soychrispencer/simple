@@ -36,6 +36,7 @@ import {
 import { buildAgendaOAuthState, verifyAgendaOAuthState } from './oauth-state.js';
 import { resolveAgendaProfessionalTimezone } from '../../lib/sync-user-timezone.js';
 import { agendaAuditEvents, agendaConsentSignatures, agendaWaitlistEntries } from '../../db/schema.js';
+import { isTeamAgendaPaused } from './business-upgrade.js';
 import { generateAgendaLandingPageContent } from './generate-landing-page.js';
 import { recurringBookingStart } from './recurrence.js';
 import {
@@ -6296,12 +6297,16 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         if (!account) {
             return c.json({ ok: false, error: 'No pudimos identificar el espacio activo.' }, 404);
         }
-        const { cancelAgendaProSubscription } = await import('./cancel-subscription.js');
-        const result = await cancelAgendaProSubscription(user.id, accountId, account.isPersonal, undefined, user.id);
-        if (!result.ok) return c.json({ ok: false, error: result.error }, result.status as 400 | 403 | 404 | 502);
-        deps.cancelActiveSubscriptionForUser(user.id, 'agenda', accountId);
-        console.info(`[agenda] User self-cancelled plan: userId=${user.id}`);
-        return c.json({ ok: true, message: result.message });
+        // Corta la renovación y deja el plan hasta el fin de lo pagado (sin devoluciones); un regalo pasa a Gratis.
+        const { endAgendaPlanFromAdmin } = await import('./admin-plan-rules.js');
+        const result = await endAgendaPlanFromAdmin(user.id, accountId, account.isPersonal, user.id);
+        if (!result.ok) return c.json({ ok: false, error: result.error }, result.status as 400 | 403 | 404 | 409 | 502);
+        if (!result.keepsUntil) deps.cancelActiveSubscriptionForUser(user.id, 'agenda', accountId);
+        console.info(`[agenda] User self-cancelled plan: userId=${user.id} keepsUntil=${result.keepsUntil?.toISOString() ?? 'now'}`);
+        const message = result.keepsUntil
+            ? `Listo: no se renovará el cobro. Mantienes tu plan hasta el ${new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Santiago' }).format(result.keepsUntil)} y después tu cuenta pasa a Gratis. Tus datos se conservan.`
+            : 'Listo: tu cuenta pasó a Gratis. Tus datos se conservan.';
+        return c.json({ ok: true, message, keepsUntil: result.keepsUntil?.toISOString() ?? null });
     });
 
     return app;
@@ -6850,7 +6855,9 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
                 averageStars: Number((reviews.reduce((sum: number, r) => sum + r.stars, 0) / reviews.length).toFixed(1)),
             }
             : null;
+        const bookingPaused = await isTeamAgendaPaused(profile).catch(() => false);
         const publicProfile = {
+            bookingPaused,
             ...mapPublicAgendaProfile(profile, {
                 services,
                 locations,
@@ -7324,6 +7331,10 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
         const access = await requirePublicBookingProfile(slug);
         if (!access.ok) return c.json(access.body, access.status);
         let profile = access.profile;
+        // Agenda de un profesional del centro sin plan Negocios: en pausa, no recibe reservas nuevas.
+        if (await isTeamAgendaPaused(profile)) {
+            return c.json({ ok: false, reason: 'paused', error: 'Esta agenda no está recibiendo reservas por ahora.' }, 403);
+        }
         const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
         const clientName = typeof body.clientName === 'string' ? body.clientName.trim() : '';
         if (!body.startsAt || !clientName) return c.json({ ok: false, error: 'Datos requeridos: startsAt, clientName' }, 400);

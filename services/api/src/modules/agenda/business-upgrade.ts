@@ -1,7 +1,7 @@
 import { and, eq, sql } from 'drizzle-orm';
 import { addChileVat, AGENDA_PRICING, calculateAgendaTeamsMonthlyNetClp } from '@simple/utils';
 import { db } from '../../db/index.js';
-import { agendaProfessionalProfiles, subscriptionPlans, subscriptions } from '../../db/schema.js';
+import { accounts, agendaProfessionalProfiles, subscriptionPlans, subscriptions } from '../../db/schema.js';
 import { updatePreapprovalRecurringAmount } from '../mercadopago/service.js';
 import type { DbSubscriptionRow } from '../subscriptions/persist-db.js';
 import {
@@ -69,6 +69,7 @@ export async function findAccountBusinessSubscription(accountId: string): Promis
 } | null> {
     const [row] = await db.select({
         id: subscriptions.id,
+        expiresAt: subscriptions.expiresAt,
         providerSubscriptionId: subscriptions.providerSubscriptionId,
         providerStatus: subscriptions.providerStatus,
         billingCycle: subscriptions.billingCycle,
@@ -82,7 +83,9 @@ export async function findAccountBusinessSubscription(accountId: string): Promis
             eq(subscriptionPlans.planId, 'enterprise'),
         ))
         .limit(1);
-    return row ?? null;
+    if (!row) return null;
+    if (row.expiresAt && row.expiresAt.getTime() <= Date.now()) return null;
+    return row;
 }
 
 /**
@@ -110,4 +113,29 @@ export async function syncAgendaBusinessCharge(accountId: string): Promise<
     const amount = agendaBusinessMonthlyChargeClp(seats);
     await updatePreapprovalRecurringAmount({ preapprovalId, amount, currencyId: 'CLP' });
     return { updated: true, amount, seats };
+}
+
+/**
+ * Una agenda queda en pausa cuando pertenece a un centro (cuenta de empresa) que ya no tiene
+ * el plan Negocios (lo tuvo y se le terminó) y no es la del dueño. No recibe reservas nuevas; sus datos se conservan
+ * y vuelve a funcionar al contratar Negocios otra vez.
+ */
+export async function isTeamAgendaPaused(profile: { accountId: string | null; userId: string }): Promise<boolean> {
+    if (!profile.accountId) return false;
+    const [account] = await db.select({ isPersonal: accounts.isPersonal, ownerUserId: accounts.ownerUserId })
+        .from(accounts)
+        .where(eq(accounts.id, profile.accountId))
+        .limit(1);
+    if (!account || account.isPersonal || account.ownerUserId === profile.userId) return false;
+    if (await findAccountBusinessSubscription(profile.accountId)) return false;
+    // Solo se pausa si el centro ya pasó por un plan (p. ej. Negocios que terminó o un Pro después).
+    // Los centros antiguos, que nunca tuvieron suscripción, siguen funcionando igual.
+    const [previous] = await db.select({ id: subscriptions.id })
+        .from(subscriptions)
+        .where(and(
+            eq(subscriptions.accountId, profile.accountId),
+            eq(subscriptions.vertical, 'agenda'),
+        ))
+        .limit(1);
+    return Boolean(previous);
 }

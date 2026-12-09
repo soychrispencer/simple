@@ -65,6 +65,8 @@ type BookingFlowProps = {
 };
 
 type PublicProfile = {
+    /** Centro sin plan Negocios: no se puede reservar. */
+    bookingPaused?: boolean;
     slug: string;
     displayName: string;
     whatsappRemindersAvailable?: boolean;
@@ -837,6 +839,15 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
             setSubmitting(false);
         }
     };
+
+    // Agenda en pausa (centro sin plan Negocios): se ve el perfil, pero no se puede reservar.
+    if (profile.bookingPaused) {
+        return (
+            <p role="status" className="rounded-2xl border p-4 text-sm text-center booking-surface booking-muted">
+                Esta agenda no está recibiendo reservas por ahora. Escríbele directamente al profesional para coordinar una hora.
+            </p>
+        );
+    }
 
     if (step === 'idle') {
         if (embedded) {

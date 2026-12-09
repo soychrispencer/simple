@@ -63,20 +63,32 @@ export async function endAgendaPlanFromAdmin(
     userId: string,
     accountId: string,
     isPersonalAccount: boolean,
+    actingUserId?: string,
 ): Promise<
     | { ok: true; message: string; keepsUntil: Date | null }
     | { ok: false; error: string; status: number }
 > {
     const sub = await loadCurrentSubscriptionFromDb(userId, 'agenda', accountId);
+    if (
+        sub?.providerStatus === AGENDA_RENEWAL_CANCELLED_STATUS
+        && sub.expiresAt
+        && sub.expiresAt.getTime() > Date.now()
+    ) {
+        return {
+            ok: true,
+            keepsUntil: sub.expiresAt,
+            message: `La renovación ya estaba cortada. Mantienes tu plan hasta el ${formatChileDate(sub.expiresAt)}.`,
+        };
+    }
     if (!isLiveMercadoPagoSubscription(sub)) {
-        const result = await cancelAgendaProSubscription(userId, accountId, isPersonalAccount);
+        const result = await cancelAgendaProSubscription(userId, accountId, isPersonalAccount, undefined, actingUserId);
         return result.ok ? { ok: true, message: 'Plan quitado. La cuenta pasó a Gratis.', keepsUntil: null } : result;
     }
 
     const preapprovalId = sub.providerSubscriptionId as string;
     const periodEnd = await resolvePaidPeriodEnd(sub, preapprovalId);
     if (periodEnd.getTime() <= Date.now()) {
-        const result = await cancelAgendaProSubscription(userId, accountId, isPersonalAccount);
+        const result = await cancelAgendaProSubscription(userId, accountId, isPersonalAccount, undefined, actingUserId);
         return result.ok ? { ok: true, message: 'Renovación cortada. Su período ya había terminado, así que pasó a Gratis.', keepsUntil: null } : result;
     }
 

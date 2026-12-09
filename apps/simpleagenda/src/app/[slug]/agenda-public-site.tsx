@@ -77,6 +77,8 @@ export type AgendaPublicProfile = AgendaOperatorSiteProfile & {
     allowsRecurrentBooking: boolean;
     encuadre?: string | null;
     bookingTermsText?: string | null;
+    /** Centro sin plan Negocios: la agenda de este profesional no recibe reservas nuevas. */
+    bookingPaused?: boolean;
     requiresAdvancePayment: boolean;
     advancePaymentInstructions: string | null;
     deposit?: { type: 'percent' | 'fixed'; value: number; noShowPolicy: string; cancellationHours: number } | null;

@@ -309,6 +309,15 @@ export function SubscriptionManager({
     const currentPaidPlan = paidPlans.find((plan) => plan.id === currentPlanId) ?? proPlan;
     const isPaidCurrent = currentPlanId === 'pro' || currentPlanId === 'enterprise';
     const manualPlan = catalog?.currentSubscription?.providerStatus === 'manual';
+    // Ya canceló: el plan sigue hasta el fin de lo pagado y no se renueva.
+    const renewalCancelled = catalog?.currentSubscription?.providerStatus === 'renewal_cancelled';
+    const paidUntilLabel = catalog?.currentSubscription?.planExpiresAt
+        ? new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Santiago' })
+            .format(new Date(catalog.currentSubscription.planExpiresAt))
+        : null;
+    const renewalCancelledNotice = renewalCancelled
+        ? `No se renueva. Tu plan sigue activo${paidUntilLabel ? ` hasta el ${paidUntilLabel}` : ''} y después tu cuenta pasa a Gratis.`
+        : null;
     const enterprisePlan = paidPlans.find((plan) => plan.id === 'enterprise') ?? null;
     const planCardCount = [proPlan, enterprisePlan].filter(Boolean).length;
     const selectedBillingCycle = agendaBilling ? billingCycle : 'monthly';
@@ -400,12 +409,12 @@ export function SubscriptionManager({
         if (
             !cancelSubscription
             || currentPlanId === 'free'
-            || !plans.some((plan) => plan.id === currentPlanId && plan.id !== 'free')
+            || (currentPlanId !== 'enterprise' && !plans.some((plan) => plan.id === currentPlanId && plan.id !== 'free'))
             || cancelling
         ) return;
         const confirmed = window.confirm(
             agendaBilling
-                ? `¿Cancelar tu plan ${currentPlanName}? Dejarás de renovar el cobro y tu cuenta pasará a Gratis. Mantendrás tus datos, tu perfil público y hasta ${AGENDA_PRICING.free.monthlyBookings} citas nuevas al mes; las canceladas también cuentan.`
+                ? `¿Cancelar tu plan ${currentPlanName}? No se renovará el cobro y mantienes el plan hasta el fin del período que ya pagaste (no hay devoluciones). Después tu cuenta pasa a Gratis: conservas tus datos, tu perfil público y hasta ${AGENDA_PRICING.free.monthlyBookings} citas nuevas al mes.${currentPlanId === 'enterprise' ? ' Las agendas de los demás profesionales de tu centro quedarán en pausa (sin borrar nada) hasta que vuelvas a contratar Negocios.' : ''}`
                 : `¿Cancelar tu plan ${currentPlanName}? Dejarás de renovar el cobro en Mercado Pago y el acceso a funciones pagadas terminará. Tu configuración se mantiene guardada.`,
         );
         if (!confirmed) return;
@@ -736,7 +745,10 @@ export function SubscriptionManager({
                                                 ? 'Incluido en Negocios'
                                             : `Contratar Pro ${selectedCycleLabel} con ${paymentProviderLabel()}`}
                                 </PanelButton>
-                                {currentPlanId === 'pro' && cancelSubscription ? (
+                                {currentPlanId === 'pro' && renewalCancelledNotice ? (
+                                    <p className="text-xs leading-relaxed text-(--fg-muted)">{renewalCancelledNotice}</p>
+                                ) : null}
+                                {currentPlanId === 'pro' && cancelSubscription && !renewalCancelled ? (
                                     <PanelButton
                                         className="w-full"
                                         variant="danger"
@@ -956,6 +968,19 @@ export function SubscriptionManager({
                                         <IconCreditCard size={14} />
                                         Plan Negocios activo
                                     </PanelButton>
+                                    {renewalCancelledNotice ? (
+                                        <p className="text-xs leading-relaxed text-(--fg-muted)">{renewalCancelledNotice}</p>
+                                    ) : cancelSubscription ? (
+                                        <PanelButton
+                                            className="w-full"
+                                            variant="danger"
+                                            disabled={cancelling || busyPlanId !== null || !canManageBilling}
+                                            loading={cancelling}
+                                            onClick={() => void handleCancelSubscription()}
+                                        >
+                                            Cancelar Negocios
+                                        </PanelButton>
+                                    ) : null}
                                     {businessTeamHref ? (
                                         <a href={businessTeamHref} className="inline-flex min-h-11 items-center justify-center rounded-button bg-(--accent) px-4 text-sm font-semibold text-(--accent-contrast,#fff)">
                                             Armar mi equipo

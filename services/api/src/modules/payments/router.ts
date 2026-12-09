@@ -1212,6 +1212,13 @@ export function createPaymentsRouter(deps: PaymentsRouterDeps) {
                     } else if (isAgendaBusinessCheckout && (dbSub.planSlug === 'pro' || dbSub.planSlug === 'pro_plus')) {
                         // Pro → Negocios: sin cancelar antes; Pro se corta al confirmar y lo pagado no se pierde.
                         agendaUpgrade = await planAgendaProToBusinessUpgrade(dbSub);
+                    } else if (vertical === 'agenda' && dbSub.providerStatus === 'renewal_cancelled' && dbSub.expiresAt) {
+                        // Ya canceló: mantiene lo pagado hasta su fecha y después puede elegir otro plan.
+                        const until = new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Santiago' }).format(dbSub.expiresAt);
+                        return c.json({
+                            ok: false,
+                            error: `Tu plan ${dbSub.planName} ya no se renueva y sigue activo hasta el ${until}. Desde esa fecha podrás contratar ${plan.name}.`,
+                        }, 409);
                     } else {
                         return c.json({
                             ok: false,
