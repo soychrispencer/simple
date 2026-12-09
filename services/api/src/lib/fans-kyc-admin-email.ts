@@ -14,7 +14,7 @@ const KIND_LABELS: Record<string, string> = {
 };
 
 function adminAppUrl(): string {
-    return (process.env.ADMIN_APP_URL ?? (isProduction ? 'https://simpleadmin.app' : 'http://localhost:3000')).replace(/\/$/, '');
+    return (process.env.ADMIN_APP_URL ?? (isProduction ? 'https://admin.simpleplataforma.app' : 'http://localhost:3000')).replace(/\/$/, '');
 }
 
 /**

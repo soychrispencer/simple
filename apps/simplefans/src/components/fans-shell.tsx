@@ -303,9 +303,9 @@ export function FansShell({
     ];
     const activeHref = navItems.find((item) => isNavActive(item.href))?.href ?? null;
     // Estudio, cuenta y agencia son trabajo: panel completo como SimpleAgenda. El resto es el lado social: menú liviano.
-    const isWorkspace = ['/studio', '/cuenta', '/agencia'].some((href) => pathname.startsWith(href));
-    // Lado social: encabezado, menú, feed y columna derecha en un mismo bloque centrado (como una red social).
-    const frameClass = isWorkspace ? 'container-app' : 'mx-auto w-full max-w-7xl px-4 sm:px-6';
+    // Un solo marco para toda la app: encabezado, menú y contenido en el mismo bloque centrado.
+    // El menú y el logo no se mueven al pasar del feed al Estudio, Mi cuenta o Agencia.
+    const frameClass = 'mx-auto w-full max-w-7xl px-4 sm:px-6';
 
     const bottomNavItems = [
         { href: '/', label: 'Inicio', icon: IconHome, active: isNavActive('/') },
@@ -606,7 +606,7 @@ export function FansShell({
                 </div>
             </header>
 
-            <div className={isWorkspace ? 'w-full' : frameClass}>
+            <div className={frameClass}>
             <PanelShell
                 navItems={navItems}
                 user={{ name: userName, role: roleLabel, avatar: user?.avatar }}
@@ -618,7 +618,7 @@ export function FansShell({
                 mobileDrawerTitle="Menú"
                 showVerificationBanner={false}
                 activeHref={activeHref}
-                sidebarVariant={isWorkspace ? 'card' : 'plain'}
+                sidebarVariant="plain"
                 bottomNav={(
                     <SharedPanelBottomNav
                         items={bottomNavItems}
