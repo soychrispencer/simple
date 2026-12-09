@@ -302,6 +302,8 @@ export function FansShell({
         },
     ];
     const activeHref = navItems.find((item) => isNavActive(item.href))?.href ?? null;
+    // Estudio, cuenta y agencia son trabajo: panel completo como SimpleAgenda. El resto es el lado social: menú liviano.
+    const isWorkspace = ['/studio', '/cuenta', '/agencia'].some((href) => pathname.startsWith(href));
 
     const bottomNavItems = [
         { href: '/', label: 'Inicio', icon: IconHome, active: isNavActive('/') },
@@ -611,6 +613,7 @@ export function FansShell({
                 mobileDrawerTitle="Menú"
                 showVerificationBanner={false}
                 activeHref={activeHref}
+                sidebarVariant={isWorkspace ? 'card' : 'plain'}
                 bottomNav={(
                     <SharedPanelBottomNav
                         items={bottomNavItems}

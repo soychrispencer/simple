@@ -47,6 +47,8 @@ export type PanelShellProps = {
     commandPalette?: PanelCommandPaletteProps | null;
     /** Reemplaza la tarjeta de la cuenta en el menú lateral y el del celular (p. ej. ingreso para visitas). */
     accountSlot?: ReactNode;
+    /** Estilo del menú lateral de escritorio: `card` (por defecto) o `plain` (solo la lista). */
+    sidebarVariant?: 'card' | 'plain';
 };
 
 function PanelNavList({
@@ -116,6 +118,7 @@ export function PanelShell({
     accountLabel = 'Mi cuenta',
     commandPalette = null,
     accountSlot,
+    sidebarVariant = 'card',
 }: PanelShellProps) {
     const [collapsed, setCollapsed] = useState(false);
     const [mobileOpen, setMobileOpen] = useState(false);
@@ -176,6 +179,7 @@ export function PanelShell({
                     accountLabel={accountLabel}
                     onSearchClick={commandPalette ? openPanelCommandPalette : undefined}
                     accountSlot={accountSlot}
+                    variant={sidebarVariant}
                 />
             ) : null}
 
