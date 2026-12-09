@@ -295,7 +295,7 @@ export function FansShell({
         ...(isAgencyUser ? [{ href: '/agencia', label: 'Agencia', icon: IconBuildingStore, section: 'Creador' }] : []),
         {
             href: '/studio',
-            label: showBecomeCreator ? 'Conviértete en creador' : 'Estudio',
+            label: showBecomeCreator ? 'Hazte creador' : 'Estudio',
             icon: showBecomeCreator ? IconSparkles : IconLayoutDashboard,
             badge: countBadge(pendingCollabs),
             section: 'Creador',
@@ -312,10 +312,12 @@ export function FansShell({
         { href: '/explorar', label: 'Explorar', icon: IconCompass, active: isNavActive('/explorar') },
         canQuickPublish
             ? { href: PUBLISH_HREF, label: 'Publicar', icon: IconPlus, active: publishModalOpen, highlight: true }
-            : { href: '/actividad?section=subs', label: 'Suscripciones', icon: IconUserHeart, active: isNavActive('/actividad') },
+            : user
+              ? { href: '/actividad?section=subs', label: 'Suscritos', icon: IconUserHeart, active: isNavActive('/actividad') }
+              : { href: '/live', label: 'En vivo', icon: IconLivePhoto, active: isNavActive('/live') },
         { href: '/mensajes', label: 'Mensajes', icon: IconMessageCircle, active: isNavActive('/mensajes') },
     ];
-    const bottomNavHrefs = ['/', '/explorar', '/mensajes', ...(canQuickPublish ? [] : ['/actividad'])];
+    const bottomNavHrefs = ['/', '/explorar', '/mensajes', ...(canQuickPublish ? [] : [user ? '/actividad' : '/live'])];
     const moreActive = !bottomNavHrefs.some((href) => isNavActive(href));
 
     const guestAccountSlot = (
@@ -455,7 +457,7 @@ export function FansShell({
                             </div>
                         ) : null}
 
-                        <span className={user ? 'hidden sm:inline-flex' : 'inline-flex'}>
+                        <span className="hidden sm:inline-flex">
                             <ThemeToggleButton variant="plain" SunIcon={IconSun} MoonIcon={IconMoon} className="header-icon-chip" />
                         </span>
 
@@ -587,7 +589,7 @@ export function FansShell({
                                     </PanelButton>
                                 </span>
                                 <PanelButton variant="primary" size="sm" className="h-9 whitespace-nowrap px-4 text-sm" onClick={() => openAuth('register')}>
-                                    <span className="sm:hidden">Entrar</span>
+                                    <span className="sm:hidden">Únete</span>
                                     <span className="hidden sm:inline">Crear cuenta</span>
                                 </PanelButton>
                             </div>
