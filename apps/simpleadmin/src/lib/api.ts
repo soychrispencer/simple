@@ -572,6 +572,7 @@ export type AdminFansOverviewResponse = {
         applicantEmail: string | null;
         documentFrontUrl?: string | null;
         selfieUrl?: string | null;
+        autoChecksJson?: AdminFansKycAutoChecks | null;
     }>;
     postsInReview: Array<{
         id: string;
@@ -651,6 +652,24 @@ export async function updateAdminFansPlan(
 
 export async function fetchAdminFansOverview(): Promise<AdminFansOverviewResponse> {
     return expectOk<AdminFansOverviewResponse>('/api/admin/fans/overview');
+}
+
+/** Ayudas automáticas de verificación (señales para el revisor; no deciden). */
+export type AdminFansKycAutoChecks = {
+    ranAt: string;
+    overall: 'ok' | 'review' | 'alert';
+    date: { status: 'match' | 'not_found' | 'no_text' | 'error'; declared: string; foundDates: string[]; declaredIsMinor: boolean };
+    face: {
+        status: 'same_person' | 'unsure' | 'different' | 'no_face_document' | 'no_face_selfie' | 'error';
+        similarity: number | null;
+        selfieRealScore: number | null;
+        selfieFaces: number;
+    };
+    duplicates: { sameImageForBoth: boolean; reusedInOtherProfiles: number };
+};
+
+export async function runAdminFansVerificationAutoChecks(verificationId: string): Promise<void> {
+    await expectOk(`/api/admin/fans/verifications/${encodeURIComponent(verificationId)}/auto-checks`, { method: 'POST' });
 }
 
 export async function decideAdminFansVerification(

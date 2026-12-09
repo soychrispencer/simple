@@ -119,6 +119,7 @@ export const fansCreatorVerifications = pgTable('fans_creator_verifications', {
   reviewedByUserId: uuid('reviewed_by_user_id').references(() => users.id, { onDelete: 'set null' }),
   reviewedAt: timestamp('reviewed_at'),
   rejectionReason: text('rejection_reason'),
+  autoChecksJson: jsonb('auto_checks_json'),
   createdAt: timestamp('created_at').notNull().defaultNow(),
 }, (table) => ({
   profileIdx: index('fans_creator_verifications_profile_idx').on(table.profileId, table.status),

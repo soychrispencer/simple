@@ -13,6 +13,7 @@ import {
     fansSaasPlanConfigs,
 } from '../../db/schema/fans.js';
 import { LocalFansMediaAdapter } from './adapters/local-media.js';
+import { enqueueKycAutoChecks } from './kyc-auto-checks-runner.js';
 import { isPlatformManualOrder, listPlatformManualPayments, reviewManualPayment } from './manual-payments.js';
 import { normalizeFansSaasPlanId, resolveCreatorBillingState } from './pricing.js';
 import { loadEffectiveFansSaasPlans, parseKycDocumentRefs, resolveAccountStudioCoverage } from './service.js';
@@ -54,6 +55,7 @@ export function createAdminFansRouter(deps: AdminFansRouterDeps) {
                 evidenceNotes: fansCreatorVerifications.evidenceNotes,
                 status: fansCreatorVerifications.status,
                 rejectionReason: fansCreatorVerifications.rejectionReason,
+                autoChecksJson: fansCreatorVerifications.autoChecksJson,
                 reviewedAt: fansCreatorVerifications.reviewedAt,
                 createdAt: fansCreatorVerifications.createdAt,
                 handle: fansCreatorProfiles.handle,
@@ -183,6 +185,21 @@ export function createAdminFansRouter(deps: AdminFansRouterDeps) {
             profiles: enrichedProfiles,
             plans: Object.values(effectivePlans),
         });
+    });
+
+    // Vuelve a correr las ayudas automáticas (lectura del documento, caras, fotos reutilizadas).
+    router.post('/verifications/:id/auto-checks', async (c) => {
+        const id = c.req.param('id');
+        try {
+            const result = await enqueueKycAutoChecks(db, id);
+            if (!result) {
+                return c.json({ ok: false, error: 'La solicitud no tiene foto del documento y selfie para analizar.' }, 422);
+            }
+            return c.json({ ok: true, autoChecks: result });
+        } catch (err) {
+            console.error('[kyc-auto] análisis manual falló', err);
+            return c.json({ ok: false, error: 'No pudimos analizar las imágenes.' }, 500);
+        }
     });
 
     router.post('/verifications/:id/decision', async (c) => {

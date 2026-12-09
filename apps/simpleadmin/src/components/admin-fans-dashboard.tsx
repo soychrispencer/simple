@@ -15,6 +15,7 @@ import {
     type AdminFansPlatformPayment,
 } from '@/lib/api';
 import { PanelButton, PanelNotice } from '@simple/ui/panel';
+import { KycAutoChecksPanel } from './kyc-auto-checks-panel';
 
 const REPORT_REASON_LABELS: Record<string, string> = {
     minor_safety: '⚠️ POSIBLE MENOR DE EDAD',
@@ -329,6 +330,19 @@ export function AdminFansDashboard() {
                                                         </a>
                                                     ) : null}
                                                 </div>
+                                            ) : null}
+                                            {v.status === 'pending' && (v.documentFrontUrl || v.selfieUrl) ? (
+                                                <KycAutoChecksPanel
+                                                    verificationId={v.id}
+                                                    checks={v.autoChecksJson}
+                                                    onDone={(message, isError) => {
+                                                        if (isError) setError(message);
+                                                        else {
+                                                            setNotice(message);
+                                                            void load();
+                                                        }
+                                                    }}
+                                                />
                                             ) : null}
                                         </div>
                                         {v.status === 'pending' ? (
