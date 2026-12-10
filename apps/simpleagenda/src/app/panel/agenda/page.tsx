@@ -437,12 +437,17 @@ export default function AgendaPage() {
     }, [clientDropOpen]);
 
     // Open create modal if ?nueva=1 is in the URL (once services/profile context is ready)
+    // ?cliente=<id> la abre con ese cliente ya elegido (p. ej. «Agendar cita» desde Clientes).
     useEffect(() => {
-        if (searchParams.get('nueva') === '1' && !loading) {
-            handleCreateOpen();
-            router.replace('/panel/agenda');
+        if (searchParams.get('nueva') !== '1' || loading) return;
+        const preselectedClientId = searchParams.get('cliente');
+        if (preselectedClientId && clients.length === 0) return; // espera la lista de clientes
+        handleCreateOpen();
+        if (preselectedClientId && clients.some((item) => item.id === preselectedClientId)) {
+            handleClientChange(preselectedClientId);
         }
-    }, [loading, searchParams]);
+        router.replace('/panel/agenda');
+    }, [loading, searchParams, clients]);
 
     // Open appointment detail if ?appt=<id> is in the URL
     useEffect(() => {

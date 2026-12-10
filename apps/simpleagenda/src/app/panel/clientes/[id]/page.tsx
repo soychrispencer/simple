@@ -415,7 +415,7 @@ export default function ClienteFichaPage() {
     const totalPaid = completedAppts.reduce((sum, a) => sum + (a.price ? parseFloat(a.price) : 0), 0);
 
     return (
-        <div className="container-app panel-page py-4 lg:py-8 max-w-3xl">
+        <div className="container-app panel-page py-4 lg:py-8">
             {/* Back */}
             <button
                 onClick={() => router.push('/panel/clientes')}

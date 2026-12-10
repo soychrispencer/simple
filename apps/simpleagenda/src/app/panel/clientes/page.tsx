@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { IconPlus, IconSearch, IconLoader2, IconUsers, IconDownload, IconEdit, IconTrash, IconAlertCircle, IconCheck, IconPhone, IconMail, IconBrandWhatsapp, IconChevronDown, IconTag, IconSparkles, IconUpload } from '@tabler/icons-react';
+import { IconPlus, IconSearch, IconLoader2, IconUsers, IconDownload, IconEdit, IconTrash, IconAlertCircle, IconCheck, IconPhone, IconMail, IconBrandWhatsapp, IconChevronDown, IconTag, IconSparkles, IconUpload, IconDots, IconChevronRight, IconCalendarPlus, IconId } from '@tabler/icons-react';
 import Link from 'next/link';
 import { isPlatformLaunchActive } from '@simple/utils';
 import {
@@ -497,16 +497,20 @@ export default function ClientesPage() {
                         return (
                             <div
                                 key={client.id}
-                                className="flex items-center gap-4 p-4 rounded-2xl border transition-colors hover:border-[--accent-border]"
+                                className="group relative flex items-center gap-4 p-4 rounded-2xl border transition-colors hover:border-[--accent-border] hover:bg-(--bg-subtle)"
                                 style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
                             >
-                                {/* Avatar — click goes to detail */}
-                                <Link href={`/panel/clientes/${client.id}`} className="w-10 h-10 rounded-full flex items-center justify-center text-sm font-semibold shrink-0" style={{ background: 'var(--accent-subtle)', color: 'var(--accent-ink)' }}>
+                                {/* Avatar */}
+                                <span aria-hidden className="w-10 h-10 rounded-full flex items-center justify-center text-sm font-semibold shrink-0" style={{ background: 'var(--accent-subtle)', color: 'var(--accent-ink)' }}>
                                     {initials(client)}
-                                </Link>
+                                </span>
 
-                                {/* Info — click goes to detail */}
-                                <Link href={`/panel/clientes/${client.id}`} className="flex-1 min-w-0">
+                                {/* Toda la fila abre la ficha (el enlace se estira sobre la tarjeta). */}
+                                <Link
+                                    href={`/panel/clientes/${client.id}`}
+                                    aria-label={`Abrir ficha de ${fullName(client)}`}
+                                    className="flex-1 min-w-0 after:absolute after:inset-0 after:rounded-2xl after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-(--accent)"
+                                >
                                     <div className="flex items-center gap-2 flex-wrap">
                                         <p className="text-sm font-semibold agenda-panel-fg">{fullName(client)}</p>
                                         {(client.tagIds ?? []).slice(0, 2).map((tid) => {
@@ -536,8 +540,8 @@ export default function ClientesPage() {
                                     </p>
                                 </Link>
 
-                                {/* Action buttons — contactMenu + edit always; delete only on desktop (accessible from detail in mobile) */}
-                                <div className="flex items-center gap-1.5 shrink-0">
+                                {/* Acciones: quedan por encima del enlace de la fila. */}
+                                <div className="relative z-10 flex items-center gap-1.5 shrink-0">
                                     {reactivationPhone ? (
                                         <a
                                             href={buildWhatsAppClickUrl(reactivationPhone, makeReactivationMessage(client, bookingUrl))}
@@ -552,25 +556,14 @@ export default function ClientesPage() {
                                     ) : (
                                         <ContactMenu client={client} />
                                     )}
-                                    <button
-                                        onClick={(e) => openEdit(client, e)}
-                                        title="Editar"
-                                        aria-label="Editar"
-                                        className="w-9 h-9 sm:w-8 sm:h-8 rounded-button flex items-center justify-center border transition-colors hover:bg-(--bg-subtle)"
-                                        style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
-                                    >
-                                        <IconEdit size={14} />
-                                    </button>
-                                    <button
-                                        onClick={(e) => { e.preventDefault(); setDeleteClient(client); }}
-                                        title="Eliminar"
-                                        aria-label="Eliminar"
-                                        className="hidden sm:flex w-8 h-8 rounded-button items-center justify-center border transition-colors hover:bg-red-500/10"
-                                        style={{ borderColor: 'var(--border)', color: 'var(--color-error)' }}
-                                    >
-                                        <IconTrash size={14} />
-                                    </button>
+                                    <ClientRowMenu
+                                        client={client}
+                                        clientLabel={vocab.client}
+                                        onEdit={(e) => openEdit(client, e)}
+                                        onDelete={() => setDeleteClient(client)}
+                                    />
                                 </div>
+                                <IconChevronRight size={16} aria-hidden className="pointer-events-none hidden sm:block shrink-0 text-(--fg-muted) transition-transform group-hover:translate-x-0.5" />
                             </div>
                         );
                     })}
@@ -692,6 +685,74 @@ function ContactMenu({ client }: { client: AgendaClient }) {
                             WhatsApp
                         </a>
                     )}
+                </div>
+            )}
+        </div>
+    );
+}
+
+/** Menú «⋯» de cada fila: ver ficha, agendar, editar y (al final) eliminar. */
+function ClientRowMenu({ client, clientLabel, onEdit, onDelete }: {
+    client: AgendaClient;
+    clientLabel: string;
+    onEdit: (e: React.MouseEvent) => void;
+    onDelete: () => void;
+}) {
+    const [open, setOpen] = useState(false);
+    const ref = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        if (!open) return;
+        const onPointer = (e: MouseEvent) => {
+            if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+        };
+        const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+        document.addEventListener('mousedown', onPointer);
+        document.addEventListener('keydown', onKey);
+        return () => {
+            document.removeEventListener('mousedown', onPointer);
+            document.removeEventListener('keydown', onKey);
+        };
+    }, [open]);
+
+    const itemClass = 'flex w-full items-center gap-2.5 px-3 py-2 text-left text-xs transition-colors hover:bg-(--bg-subtle)';
+
+    return (
+        <div ref={ref} className="relative">
+            <button
+                type="button"
+                onClick={(e) => { e.preventDefault(); setOpen((v) => !v); }}
+                aria-label={`Más opciones de ${client.firstName}`}
+                aria-haspopup="menu"
+                aria-expanded={open}
+                className="w-9 h-9 sm:w-8 sm:h-8 rounded-button flex items-center justify-center border transition-colors hover:bg-(--bg-subtle)"
+                style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)', background: 'var(--surface)' }}
+            >
+                <IconDots size={15} />
+            </button>
+            {open && (
+                <div
+                    role="menu"
+                    className="absolute right-0 top-full mt-1 z-50 min-w-[180px] rounded-xl border py-1 shadow-lg"
+                    style={{ background: 'var(--surface)', borderColor: 'var(--border)' }}
+                >
+                    <Link role="menuitem" href={`/panel/clientes/${client.id}`} className={itemClass} style={{ color: 'var(--fg-secondary)' }}>
+                        <IconId size={13} style={{ color: 'var(--fg-muted)' }} />
+                        Ver ficha
+                    </Link>
+                    <Link role="menuitem" href={`/panel/agenda?nueva=1&cliente=${client.id}`} className={itemClass} style={{ color: 'var(--fg-secondary)' }}>
+                        <IconCalendarPlus size={13} style={{ color: 'var(--fg-muted)' }} />
+                        Agendar cita
+                    </Link>
+                    <button role="menuitem" type="button" onClick={(e) => { setOpen(false); onEdit(e); }} className={itemClass} style={{ color: 'var(--fg-secondary)' }}>
+                        <IconEdit size={13} style={{ color: 'var(--fg-muted)' }} />
+                        Editar datos
+                    </button>
+                    <div className="my-1 border-t" style={{ borderColor: 'var(--border)' }} />
+                    <button role="menuitem" type="button" onClick={(e) => { e.preventDefault(); setOpen(false); onDelete(); }} className={itemClass} style={{ color: 'var(--color-error)' }}>
+                        <IconTrash size={13} />
+                        Eliminar {clientLabel}
+                    </button>
                 </div>
             )}
         </div>
