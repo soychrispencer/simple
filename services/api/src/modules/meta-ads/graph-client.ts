@@ -69,6 +69,24 @@ export type MetaCampaignSpec = {
 /** Dónde y a qué edades se muestra el anuncio. */
 export type MetaAudience = { mode?: 'local' | 'country'; city?: string | null; radiusKm?: number | null; ageMin?: number | null; ageMax?: number | null };
 
+/** Descarga la imagen y la convierte a JPG (máx. 1080 px). Si algo falla, Meta la intenta leer por URL. */
+async function imageAsJpegBase64(url: string, fetchImpl: FetchLike): Promise<string | null> {
+    try {
+        const response = await fetchImpl(url, { signal: AbortSignal.timeout(20_000) });
+        if (!response.ok) return null;
+        const input = Buffer.from(await response.arrayBuffer());
+        const sharp = (await import('sharp')).default;
+        const output = await sharp(input, { failOn: 'none' }).rotate()
+            .resize(1080, 1080, { fit: 'inside', withoutEnlargement: true })
+            .flatten({ background: '#ffffff' })
+            .jpeg({ quality: 88 })
+            .toBuffer();
+        return output.toString('base64');
+    } catch {
+        return null;
+    }
+}
+
 export type MetaLaunchResult = { campaignId: string; adSetId: string; creativeId: string; adId: string };
 
 /** Busca la comuna o ciudad en Meta (Chile). Devuelve null si Meta no la reconoce. */
@@ -131,7 +149,9 @@ export async function launchMetaCampaign(config: MetaAdsConfig, spec: MetaCampai
 
     let imageHash: string | null = null;
     if (spec.imageUrl) {
-        const image = await graph<{ images?: Record<string, { hash: string }> }>(config, 'POST', `${account}/adimages`, { url: spec.imageUrl }, fetchImpl);
+        // Se envía como JPG: las imágenes de Simple se guardan en WebP y Meta prefiere JPG/PNG.
+        const bytes = await imageAsJpegBase64(spec.imageUrl, fetchImpl);
+        const image = await graph<{ images?: Record<string, { hash: string }> }>(config, 'POST', `${account}/adimages`, bytes ? { bytes } : { url: spec.imageUrl }, fetchImpl);
         imageHash = Object.values(image.images ?? {})[0]?.hash ?? null;
     }
 
@@ -189,5 +209,54 @@ export async function readMetaCampaignSnapshot(config: MetaAdsConfig, ids: { cam
         spendClp: Math.round(Number(row?.spend ?? 0)),
         impressions: Number(row?.impressions ?? 0),
         clicks: Number(row?.inline_link_clicks ?? 0),
+    };
+}
+
+export type MetaDeliveryEstimate = {
+    audienceMin: number | null;
+    audienceMax: number | null;
+    dailyReach: number | null;
+    dailyClicks: number | null;
+};
+
+type CurvePoint = { spend?: number; reach?: number; actions?: number };
+
+/** Interpola un punto de la curva de Meta para el presupuesto diario elegido. */
+export function interpolateDeliveryCurve(curve: CurvePoint[], dailyBudget: number): { reach: number | null; actions: number | null } {
+    const points = curve
+        .filter((point) => Number.isFinite(point.spend))
+        .sort((a, b) => Number(a.spend) - Number(b.spend));
+    if (points.length === 0) return { reach: null, actions: null };
+    let lower = points[0]!;
+    let upper = points[points.length - 1]!;
+    for (const point of points) {
+        if (Number(point.spend) <= dailyBudget) lower = point;
+        if (Number(point.spend) >= dailyBudget) { upper = point; break; }
+    }
+    const span = Number(upper.spend) - Number(lower.spend);
+    const t = span > 0 ? Math.min(Math.max((dailyBudget - Number(lower.spend)) / span, 0), 1) : 0;
+    const mix = (a?: number, b?: number) => (Number.isFinite(a) && Number.isFinite(b) ? Math.round(Number(a) + (Number(b) - Number(a)) * t) : null);
+    return { reach: mix(lower.reach, upper.reach), actions: mix(lower.actions, upper.actions) };
+}
+
+/** Tamaño del público y alcance diario estimado según Meta (antes de pagar). */
+export async function estimateMetaDelivery(config: MetaAdsConfig, geo: MetaAudience, dailyBudgetClp: number, fetchImpl: FetchLike = fetch): Promise<MetaDeliveryEstimate> {
+    const cityKey = geo.mode === 'local' && geo.city
+        ? await resolveMetaCityKey(config, geo.city, fetchImpl).catch(() => null)
+        : null;
+    const result = await graph<{ data?: Array<{ estimate_mau_lower_bound?: number; estimate_mau_upper_bound?: number; daily_outcomes_curve?: CurvePoint[] }> }>(
+        config,
+        'GET',
+        `act_${config.adAccountId}/delivery_estimate`,
+        { optimization_goal: 'LINK_CLICKS', targeting_spec: targetingFor(geo, cityKey) },
+        fetchImpl,
+    );
+    const row = result.data?.[0];
+    const point = interpolateDeliveryCurve(row?.daily_outcomes_curve ?? [], dailyBudgetClp);
+    return {
+        audienceMin: row?.estimate_mau_lower_bound ?? null,
+        audienceMax: row?.estimate_mau_upper_bound ?? null,
+        dailyReach: point.reach,
+        dailyClicks: point.actions,
     };
 }

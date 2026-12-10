@@ -1921,12 +1921,16 @@ export type MetaAdCampaignView = {
     headline: string;
     primaryText: string;
     imageUrl: string | null;
-    geo: { mode?: 'local' | 'country'; city?: string | null };
+    geo: MetaAdAudience;
     dailyBudgetClp: number;
     durationDays: number;
     budgetClp: number;
     feeClp: number;
     chargeClp: number;
+    feePercent: number | null;
+    creditAppliedClp: number;
+    serviceId: string | null;
+    offerPercent: number | null;
     startAt: string | null;
     endAt: string | null;
     spendClp: number;
@@ -1938,13 +1942,17 @@ export type MetaAdCampaignView = {
     createdAt: string | null;
 };
 
+export type MetaAdAudience = { mode?: 'local' | 'country'; city?: string | null; radiusKm?: number | null; ageMin?: number | null; ageMax?: number | null };
+
 export type MetaAdsOverview = {
     ok: boolean;
     error?: string;
     configured: boolean;
     canPromote: boolean;
     profile: { displayName: string | null; slug: string; city: string | null; servesPresential: boolean; servesOnline: boolean; imageUrl: string | null };
-    pricing: { minDailyClp: number; maxDailyClp: number; minDays: number; maxDays: number; feePercent: number };
+    pricing: { minDailyClp: number; maxDailyClp: number; minDays: number; maxDays: number; feePercent: number; freePlanFeePercent: number; paidPlanFeePercent: number; paidPlan: boolean; offerOptions: number[] };
+    creditBalanceClp: number;
+    services: Array<{ id: string; name: string; price: number | null }>;
     campaigns: MetaAdCampaignView[];
 };
 
@@ -1956,7 +1964,7 @@ export function suggestMetaAdCopy(serviceId?: string | null): Promise<{ ok: bool
     return agendaMutation('/api/agenda/meta-ads/suggest-copy', { method: 'POST', body: JSON.stringify({ serviceId: serviceId ?? null }) });
 }
 
-export function createMetaAdCampaign(body: { headline: string; primaryText: string; dailyBudgetClp: number; durationDays: number; imageUrl?: string | null; audience: { mode: 'local' | 'country'; city: string | null; radiusKm: number; ageMin: number; ageMax: number } }): Promise<{ ok: boolean; error?: string; campaign?: MetaAdCampaignView }> {
+export function createMetaAdCampaign(body: { headline: string; primaryText: string; dailyBudgetClp: number; durationDays: number; imageUrl?: string | null; serviceId?: string | null; offerPercent?: number | null; audience: { mode: 'local' | 'country'; city: string | null; radiusKm: number; ageMin: number; ageMax: number } }): Promise<{ ok: boolean; error?: string; campaign?: MetaAdCampaignView }> {
     return agendaMutation('/api/agenda/meta-ads/campaigns', { method: 'POST', body: JSON.stringify(body) });
 }
 
@@ -1964,7 +1972,13 @@ export function setMetaAdCampaignRunning(id: string, action: 'pause' | 'resume')
     return agendaMutation(`/api/agenda/meta-ads/campaigns/${encodeURIComponent(id)}/${action}`, { method: 'POST' });
 }
 
-export function startMetaAdsCheckout(campaignId: string, returnUrl: string): Promise<{ ok: boolean; error?: string; orderId?: string; checkoutUrl?: string | null }> {
+export type MetaAdsEstimate = { audienceMin: number | null; audienceMax: number | null; dailyReach: number | null; dailyClicks: number | null };
+
+export function estimateMetaAds(body: { dailyBudgetClp: number; audience: MetaAdAudience }): Promise<{ ok: boolean; error?: string; estimate?: MetaAdsEstimate | null }> {
+    return agendaMutation('/api/agenda/meta-ads/estimate', { method: 'POST', body: JSON.stringify(body) });
+}
+
+export function startMetaAdsCheckout(campaignId: string, returnUrl: string): Promise<{ ok: boolean; error?: string; orderId?: string | null; checkoutUrl?: string | null; paidWithCredit?: boolean }> {
     return agendaMutation('/api/payments/checkout', {
         method: 'POST',
         body: JSON.stringify({ kind: 'meta_ads', vertical: 'agenda', returnUrl, metaAds: { campaignId } }),

@@ -410,7 +410,7 @@ import { publicResidenceFromUser } from './lib/sync-user-timezone.js';
 import { createAgendaRouter, createPublicAgendaRouter } from './modules/agenda/router.js';
 import { createAgendaTeamRouter } from './modules/agenda/team-router.js';
 import { registerAgendaCronJobs } from './modules/agenda/cron.js';
-import { applyMetaAdPayment, attachMetaAdPaymentOrder, getMetaAdPaymentTarget } from './modules/meta-ads/service.js';
+import { applyMetaAdPayment, attachMetaAdPaymentOrder, getMetaAdPaymentTarget, payMetaAdWithCredit, prepareMetaAdCheckout } from './modules/meta-ads/service.js';
 import { registerSerenatasCronJobs } from './modules/serenatas/cron.js';
 import { createAccountRouter } from './modules/public-profile/index.js';
 import { createAdvertisingRouter } from './modules/advertising/index.js';
@@ -2281,6 +2281,8 @@ app.route('/api', createPaymentsRouter({
     },
     metaAdsPayments: {
         getTarget: getMetaAdPaymentTarget,
+        prepare: prepareMetaAdCheckout,
+        payWithCredit: payMetaAdWithCredit,
         attachOrder: attachMetaAdPaymentOrder,
         applyPaid: applyMetaAdPayment,
     },

@@ -3241,6 +3241,22 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         };
     }
 
+    /** Pro, Pro+ o Negocios pagado: tarifa de servicio reducida. */
+    async function agendaAdsPaidPlan(profile: any): Promise<boolean> {
+        const { isAgendaProActive } = await import('./plan-limits.js');
+        if (isAgendaProActive(profile)) return true;
+        if (typeof profile.accountId !== 'string') return false;
+        const { findAccountBusinessSubscription } = await import('./business-upgrade.js');
+        return Boolean(await findAccountBusinessSubscription(profile.accountId).catch(() => null));
+    }
+
+    async function agendaAdsServices(profileId: string) {
+        return db.select({ id: agendaServices.id, name: agendaServices.name, description: agendaServices.description, price: agendaServices.price })
+            .from(agendaServices)
+            .where(and(eq(agendaServices.professionalId, profileId), eq(agendaServices.isActive, true), eq(agendaServices.kind, 'appointment')))
+            .orderBy(asc(agendaServices.position));
+    }
+
     function serializeMetaAdCampaign(row: any, results?: { bookings: number; amountClp: number }) {
         return {
             id: row.id,
@@ -3255,6 +3271,10 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             budgetClp: row.budgetClp,
             feeClp: row.feeClp,
             chargeClp: row.chargeClp,
+            feePercent: row.feePercent ?? null,
+            creditAppliedClp: row.creditAppliedClp ?? 0,
+            serviceId: row.serviceId ?? null,
+            offerPercent: row.offerPercent ?? null,
             startAt: row.startAt?.toISOString?.() ?? null,
             endAt: row.endAt?.toISOString?.() ?? null,
             spendClp: row.spendClp,
@@ -3276,6 +3296,8 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         const pricing = await import('../meta-ads/pricing.js');
         const rows = await ads.listMetaAdCampaigns({ vertical: 'agenda', targetId: profile.id });
         const results = await ads.countAgendaBookingsByCampaign(rows.map((row) => row.id));
+        const paidPlan = await agendaAdsPaidPlan(profile);
+        const services = await agendaAdsServices(profile.id);
         return c.json({
             ok: true,
             configured: ads.isMetaAdsConfigured(),
@@ -3293,8 +3315,14 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
                 maxDailyClp: pricing.META_ADS_MAX_DAILY_CLP,
                 minDays: pricing.META_ADS_MIN_DAYS,
                 maxDays: pricing.META_ADS_MAX_DAYS,
-                feePercent: pricing.metaAdsFeePercent(),
+                feePercent: pricing.metaAdsFeePercent(process.env, paidPlan),
+                freePlanFeePercent: pricing.metaAdsFeePercent(process.env, false),
+                paidPlanFeePercent: pricing.metaAdsFeePercent(process.env, true),
+                paidPlan,
+                offerOptions: [...ads.META_AD_OFFER_OPTIONS],
             },
+            creditBalanceClp: await ads.getMetaAdCreditBalance(user.id),
+            services: services.map((item: any) => ({ id: item.id, name: item.name, price: item.price ? Number(item.price) : null })),
             campaigns: rows.filter((row) => row.status !== 'draft').map((row) => serializeMetaAdCampaign(row, results.get(row.id))),
         });
     });
@@ -3305,10 +3333,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         const profile = await getCurrentAgendaProfile(user.id);
         if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
         const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
-        const services = await db.select({ id: agendaServices.id, name: agendaServices.name, description: agendaServices.description, price: agendaServices.price })
-            .from(agendaServices)
-            .where(and(eq(agendaServices.professionalId, profile.id), eq(agendaServices.isActive, true), eq(agendaServices.kind, 'appointment')))
-            .orderBy(asc(agendaServices.position));
+        const services = await agendaAdsServices(profile.id);
         const service = services.find((item: any) => item.id === body.serviceId) ?? services[0] ?? null;
         const price = service?.price && Number(service.price) > 0
             ? new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 }).format(Number(service.price))
@@ -3334,8 +3359,15 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
         if (!profile.isPublished) return c.json({ ok: false, error: 'Publica tu página antes de promocionarla.' }, 409);
         const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
-        const { createMetaAdDraft } = await import('../meta-ads/service.js');
+        const { createMetaAdDraft, isMetaAdsConfigured } = await import('../meta-ads/service.js');
+        if (!isMetaAdsConfigured()) return c.json({ ok: false, error: 'La publicidad en Instagram y Facebook estará disponible muy pronto.' }, 503);
+        const { metaAdsFeePercent } = await import('../meta-ads/pricing.js');
+        const services = await agendaAdsServices(profile.id);
+        const service = typeof body.serviceId === 'string' ? services.find((item: any) => item.id === body.serviceId) ?? null : null;
         const result = await createMetaAdDraft({
+            feePercent: metaAdsFeePercent(process.env, await agendaAdsPaidPlan(profile)),
+            service: service ? { id: service.id, name: service.name } : null,
+            offerPercent: body.offerPercent,
             userId: user.id,
             accountId: typeof profile.accountId === 'string' ? profile.accountId : null,
             target: await agendaAdsTarget(profile),
@@ -3348,6 +3380,28 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         });
         if (!result.ok) return c.json({ ok: false, error: result.error }, 400);
         return c.json({ ok: true, campaign: serializeMetaAdCampaign(result.campaign) });
+    });
+
+    app.post('/meta-ads/estimate', requireVerifiedSession, async (c) => {
+        const user = await authUser(c);
+        if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        const profile = await getCurrentAgendaProfile(user.id);
+        if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
+        const { readMetaAdsConfig, estimateMetaDelivery } = await import('../meta-ads/graph-client.js');
+        const config = readMetaAdsConfig();
+        if (!config) return c.json({ ok: true, estimate: null });
+        const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
+        const { normalizeMetaAudience } = await import('../meta-ads/service.js');
+        const { validateMetaAdsBudget } = await import('../meta-ads/pricing.js');
+        const budget = validateMetaAdsBudget(body.dailyBudgetClp, 7);
+        if (!budget.ok) return c.json({ ok: false, error: budget.error }, 400);
+        try {
+            const estimate = await estimateMetaDelivery(config, normalizeMetaAudience(body.audience, profile.city ?? null), budget.daily);
+            return c.json({ ok: true, estimate });
+        } catch (error) {
+            console.warn('[meta-ads] estimate error', error instanceof Error ? error.message : error);
+            return c.json({ ok: true, estimate: null });
+        }
     });
 
     app.post('/meta-ads/campaigns/:id/:action', requireVerifiedSession, async (c) => {
@@ -7956,10 +8010,10 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
         void sendPushToUser(profile.userId, { title: '📅 Nueva cita agendada', body: `${String(body.clientName)} — ${fmtD3(startsAt)} a las ${fmtT3(startsAt)}`, url: '/panel/agenda' });
         void import('../../lib/agenda-email.js').then(({ sendAgendaProfessionalNewBookingEmailForUser }) =>
             sendAgendaProfessionalNewBookingEmailForUser(profile.userId, {
-                title: appointment.paymentStatus === 'pending'
+                title: (appointment.paymentStatus === 'pending'
                     ? 'Nueva cita pendiente de pago'
-                    : status === 'pending' ? 'Nueva cita pendiente de aprobación' : 'Nueva cita online confirmada',
-                message: `${String(body.clientName)} reservó para ${fmtD3(startsAt)} a las ${fmtT3(startsAt)}${serviceName ? ` (${serviceName})` : ''}.`,
+                    : status === 'pending' ? 'Nueva cita pendiente de aprobación' : 'Nueva cita online confirmada') + (metaAdCampaignId ? ' desde tu anuncio' : ''),
+                message: `${String(body.clientName)} reservó para ${fmtD3(startsAt)} a las ${fmtT3(startsAt)}${serviceName ? ` (${serviceName})` : ''}.${metaAdCampaignId ? ' Llegó desde tu anuncio en Instagram o Facebook.' : ''}`,
             }).catch((err: unknown) => console.error('[agenda] Failed to send professional new booking email:', err)),
         );
         let checkoutUrl: string|null = null;

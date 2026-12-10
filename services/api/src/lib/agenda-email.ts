@@ -150,3 +150,22 @@ export async function sendAgendaProfessionalCancellationEmailForUser(
 export function isAgendaEmailConfigured(): boolean {
     return isAuthEmailConfigured();
 }
+
+/** Avisos de la publicidad en Instagram y Facebook (siempre por correo: es sobre algo que pagó). */
+export async function sendAgendaAdsEmailForUser(
+    userId: string,
+    input: { subject: string; headline: string; body: string; buttonLabel: string; panelPath: string },
+): Promise<void> {
+    const prefs = await getUserNotificationPrefs(userId);
+    if (!prefs?.email) return;
+    await sendAgendaActionEmail(prefs.email, input.subject, {
+        preheader: input.body.slice(0, 140),
+        eyebrow: 'Publicidad',
+        headline: input.headline,
+        body: input.body,
+        buttonLabel: input.buttonLabel,
+        actionUrl: panelUrl(input.panelPath),
+        footnote: 'Recibes este correo porque pagaste una campaña de publicidad en SimpleAgenda.',
+    });
+    await logUserNotificationDelivery(userId, 'email', 'agenda_meta_ads', input.subject);
+}

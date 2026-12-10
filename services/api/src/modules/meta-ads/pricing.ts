@@ -5,10 +5,20 @@ export const META_ADS_MAX_DAILY_CLP = 50_000;
 export const META_ADS_MIN_DAYS = 3;
 export const META_ADS_MAX_DAYS = 30;
 export const META_ADS_DEFAULT_FEE_PERCENT = 20;
+/** Pro, Pro+ y Negocios pagan menos por la tarifa de servicio. */
+export const META_ADS_DEFAULT_PAID_PLAN_FEE_PERCENT = 10;
 
-export function metaAdsFeePercent(env: NodeJS.ProcessEnv = process.env): number {
-    const raw = Number(env.META_ADS_FEE_PERCENT);
-    return Number.isFinite(raw) && raw >= 0 && raw <= 100 ? raw : META_ADS_DEFAULT_FEE_PERCENT;
+function readPercent(value: string | undefined, fallback: number): number {
+    if (value === undefined || value.trim() === '') return fallback;
+    const raw = Number(value);
+    return Number.isFinite(raw) && raw >= 0 && raw <= 100 ? raw : fallback;
+}
+
+/** Tarifa de servicio: plan Gratis (o sin plan) vs. Pro, Pro+ y Negocios. */
+export function metaAdsFeePercent(env: NodeJS.ProcessEnv = process.env, paidPlan = false): number {
+    return paidPlan
+        ? readPercent(env.META_ADS_FEE_PERCENT_PAID, META_ADS_DEFAULT_PAID_PLAN_FEE_PERCENT)
+        : readPercent(env.META_ADS_FEE_PERCENT, META_ADS_DEFAULT_FEE_PERCENT);
 }
 
 export type MetaAdsQuote = {

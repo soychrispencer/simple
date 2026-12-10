@@ -125,6 +125,9 @@ export type PaymentsRouterDeps = {
     /** Publicidad en Instagram/Facebook que publica Simple (módulo meta-ads). */
     metaAdsPayments?: {
         getTarget: (userId: string, campaignId: string) => Promise<any | null>;
+        /** Aplica el saldo a favor y devuelve lo que queda por pagar. */
+        prepare: (userId: string, campaignId: string) => Promise<{ ok: true; campaign: any; creditApplied: number; amountDue: number } | { ok: false; error: string; status: 404 | 409 | 503 }>;
+        payWithCredit: (userId: string, campaignId: string) => Promise<any | null>;
         attachOrder: (campaignId: string, orderId: string) => Promise<void>;
         applyPaid: (userId: string, campaignId: string, orderId: string) => Promise<any | null>;
     };
@@ -918,13 +921,19 @@ export function createPaymentsRouter(deps: PaymentsRouterDeps) {
                 if (!deps.metaAdsPayments) {
                     return c.json({ ok: false, error: 'La publicidad en redes no está disponible.' }, 503);
                 }
-                const campaign = await deps.metaAdsPayments.getTarget(user.id, checkoutData.metaAds.campaignId);
-                if (!campaign || campaign.vertical !== checkoutData.vertical) {
+                const prepared = await deps.metaAdsPayments.prepare(user.id, checkoutData.metaAds.campaignId);
+                if (!prepared.ok) return c.json({ ok: false, error: prepared.error }, prepared.status);
+                const campaign = prepared.campaign;
+                if (campaign.vertical !== checkoutData.vertical) {
                     return c.json({ ok: false, error: 'La campaña no existe o no es tuya.' }, 404);
                 }
-                if (campaign.paymentStatus === 'paid') {
-                    return c.json({ ok: false, error: 'Esta campaña ya está pagada.' }, 409);
+                if (prepared.amountDue <= 0) {
+                    // El saldo a favor cubre todo: no pasa por Mercado Pago.
+                    const paid = await deps.metaAdsPayments.payWithCredit(user.id, campaign.id);
+                    if (!paid) return c.json({ ok: false, error: 'No pudimos usar tu saldo. Intenta de nuevo.' }, 409);
+                    return c.json({ ok: true, paidWithCredit: true, checkoutUrl: null, orderId: null });
                 }
+                const amountDue = prepared.amountDue;
                 const vertical = checkoutData.vertical;
                 const title = `Anuncio en Instagram y Facebook · ${campaign.targetLabel}`.slice(0, 120);
                 const returnUrl = deps.resolveMercadoPagoReturnUrl(vertical, checkoutData.returnUrl);
@@ -937,8 +946,8 @@ export function createPaymentsRouter(deps: PaymentsRouterDeps) {
                     checkout = await createHostedCheckout({
                         orderId,
                         title,
-                        description: `${campaign.durationDays} días · presupuesto ${Number(campaign.budgetClp).toLocaleString('es-CL')} + servicio Simple`,
-                        amount: Number(campaign.chargeClp),
+                        description: `${campaign.durationDays} días · presupuesto $${Number(campaign.budgetClp).toLocaleString('es-CL')} + tarifa de servicio${prepared.creditApplied ? ` − saldo $${prepared.creditApplied.toLocaleString('es-CL')}` : ''}`,
+                        amount: amountDue,
                         currency: 'CLP',
                         user,
                         successUrl: backUrls.success,
@@ -963,7 +972,7 @@ export function createPaymentsRouter(deps: PaymentsRouterDeps) {
                     vertical,
                     kind: 'meta_ads',
                     title,
-                    amount: Number(campaign.chargeClp),
+                    amount: amountDue,
                     currency: 'CLP',
                     status: 'pending',
                     providerStatus: checkout?.providerStatus ?? 'dev_fallback',

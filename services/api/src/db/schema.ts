@@ -688,12 +688,32 @@ export const metaAdCampaigns = pgTable('meta_ad_campaigns', {
   spendClp: integer('spend_clp').notNull().default(0),
   impressions: integer('impressions').notNull().default(0),
   clicks: integer('clicks').notNull().default(0),
+  feePercent: integer('fee_percent'),
+  creditAppliedClp: integer('credit_applied_clp').notNull().default(0),
+  serviceId: uuid('service_id'),
+  offerPercent: integer('offer_percent'),
+  promotionId: uuid('promotion_id'),
+  approvedEmailAt: timestamp('approved_email_at'),
+  settledAt: timestamp('settled_at'),
   lastSyncedAt: timestamp('last_synced_at'),
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 }, (table) => ({
   accountIdx: index('meta_ad_campaigns_account_idx').on(table.accountId, table.vertical),
   statusIdx: index('meta_ad_campaigns_status_idx').on(table.status),
+}));
+
+// Saldo a favor en publicidad: presupuesto no gastado o anuncio rechazado (+) y saldo usado (−).
+export const metaAdCredits = pgTable('meta_ad_credits', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  userId: uuid('user_id').references(() => users.id).notNull(),
+  campaignId: uuid('campaign_id').references(() => metaAdCampaigns.id, { onDelete: 'set null' }),
+  amountClp: integer('amount_clp').notNull(),
+  reason: varchar('reason', { length: 20 }).notNull(), // 'unspent' | 'rejected' | 'failed' | 'used' | 'adjustment'
+  note: varchar('note', { length: 200 }),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+}, (table) => ({
+  userIdx: index('meta_ad_credits_user_idx').on(table.userId),
 }));
 
 // ─────────────────────────────────────────────────────────────────────────────

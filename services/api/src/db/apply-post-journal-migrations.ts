@@ -182,6 +182,7 @@ export const POST_JOURNAL_TAGS = [
     '0217_fans_neutral_default_perk',
     '0218_agenda_advance_payment_and_cash',
     '0220_meta_ad_campaigns',
+    '0221_meta_ads_credits',
 ] as const;
 
 export type PostJournalTag = (typeof POST_JOURNAL_TAGS)[number];

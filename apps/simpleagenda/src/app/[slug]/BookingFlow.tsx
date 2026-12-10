@@ -337,6 +337,20 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
     // Si llega desde un anuncio de Simple (?ref=sa-…), se recuerda para atribuirle la reserva.
     useEffect(() => { rememberAdRefFromUrl(profile.slug); }, [profile.slug]);
 
+    // Enlaces de anuncios: ?servicio=<id> abre ese servicio y ?codigo=<cupón> lo deja aplicado.
+    const adPromoRef = useRef<string>('');
+    const adServiceHandledRef = useRef(false);
+    useEffect(() => {
+        if (adServiceHandledRef.current || isDemo) return;
+        adServiceHandledRef.current = true;
+        const code = searchParams.get('codigo');
+        if (code && /^[A-Za-z0-9_-]{3,40}$/.test(code)) adPromoRef.current = code.toUpperCase();
+        const serviceId = searchParams.get('servicio');
+        const service = serviceId ? profile.services.find((item) => item.id === serviceId) : null;
+        if (service) openBooking(service);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
     useEffect(() => {
         if (!selectedDate || !selectedService || step !== 'date') return;
         let active = true;
@@ -497,7 +511,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
         setPreconsultValues({});
         setPreconsultError('');
         setInfoError('');
-        setPromoCode('');
+        setPromoCode(adPromoRef.current);
         setPromoError(null);
         setAppliedPromo(null);
         if (!isDemo) track('public_booking_start');
@@ -570,6 +584,16 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
             originalPrice: result.originalPrice,
         });
     };
+
+    // Cupón que venía en el enlace del anuncio: se aplica solo al elegir el servicio.
+    const adPromoTriedRef = useRef<string | null>(null);
+    useEffect(() => {
+        if (!adPromoRef.current || !selectedService || appliedPromo || promoChecking) return;
+        if (promoCode !== adPromoRef.current || adPromoTriedRef.current === selectedService.id) return;
+        adPromoTriedRef.current = selectedService.id;
+        void handleApplyPromo();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [selectedService, promoCode, appliedPromo, promoChecking]);
 
     const clearPromo = () => {
         setAppliedPromo(null);

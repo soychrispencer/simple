@@ -114,3 +114,45 @@ describe('Marketing API', () => {
         expect(calls.at(-1)).toMatchObject({ path: 'c1', body: { status: 'ACTIVE' } });
     });
 });
+
+describe('tarifa, saldo y oferta', () => {
+    it('cobra 20 % en Gratis y 10 % en planes pagados', async () => {
+        const { metaAdsFeePercent } = await import('./pricing.js');
+        expect(metaAdsFeePercent({}, false)).toBe(20);
+        expect(metaAdsFeePercent({}, true)).toBe(10);
+        expect(metaAdsFeePercent({ META_ADS_FEE_PERCENT_PAID: '12' }, true)).toBe(12);
+    });
+
+    it('devuelve como saldo lo no gastado con su tarifa proporcional', async () => {
+        const { unspentMetaAdCredit } = await import('./service.js');
+        expect(unspentMetaAdCredit({ budgetClp: 35000, feeClp: 7000, spendClp: 30000 })).toBe(6000);
+        expect(unspentMetaAdCredit({ budgetClp: 35000, feeClp: 7000, spendClp: 34800 })).toBe(0);
+        expect(unspentMetaAdCredit({ budgetClp: 35000, feeClp: 3500, spendClp: 0 })).toBe(38500);
+    });
+
+    it('solo acepta ofertas de 10, 15 o 20 %', async () => {
+        const { normalizeMetaAdOffer, metaAdOfferLine } = await import('./service.js');
+        expect(normalizeMetaAdOffer('15')).toBe(15);
+        expect(normalizeMetaAdOffer(50)).toBeNull();
+        expect(metaAdOfferLine(10)).toContain('10% de descuento');
+    });
+});
+
+describe('estimación y correos', () => {
+    it('interpola el alcance diario para el presupuesto elegido', async () => {
+        const { interpolateDeliveryCurve } = await import('./graph-client.js');
+        const curve = [{ spend: 0, reach: 0, actions: 0 }, { spend: 4000, reach: 2000, actions: 20 }, { spend: 8000, reach: 3000, actions: 30 }];
+        expect(interpolateDeliveryCurve(curve, 6000)).toEqual({ reach: 2500, actions: 25 });
+        expect(interpolateDeliveryCurve([], 5000)).toEqual({ reach: null, actions: null });
+    });
+
+    it('el resumen final dice cuánto costó cada reserva y el saldo', async () => {
+        const { buildMetaAdsEmail } = await import('./emails.js');
+        const campaign = { id: 'c1', headline: 'Reserva', spendClp: 30000, clicks: 120, impressions: 9000, vertical: 'agenda' } as never;
+        const mail = buildMetaAdsEmail('results', { campaign, creditClp: 6000, bookings: 6, bookedAmountClp: 210000 });
+        expect(mail.body).toContain('6 reservas');
+        expect(mail.body).toContain('$5.000');
+        expect(mail.body).toContain('$6.000 de saldo');
+        expect(mail.panelPath).toBe('/panel/publicidad?repetir=c1');
+    });
+});

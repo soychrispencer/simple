@@ -1826,6 +1826,53 @@ export function createAdminRouter(deps: AdminRouterDeps) {
 
     // ── SimpleAgenda (superadmin) ─────────────────────────────────────────────
 
+    // Publicidad en Instagram y Facebook: campañas, cobros, gasto real y saldo a favor.
+    app.get('/meta-ads/campaigns', async (c) => {
+        const admin = await deps.authUser(c);
+        if (!admin) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        if (admin.role !== 'superadmin') return c.json({ ok: false, error: 'Solo superadmin puede acceder' }, 403);
+        const { listMetaAdCampaignsForAdmin, isMetaAdsConfigured } = await import('../meta-ads/service.js');
+        const data = await listMetaAdCampaignsForAdmin();
+        const allUsers = await deps.listAdminUsersSnapshot(null);
+        const userMap = new Map(allUsers.map((u: any) => [u.id, u]));
+        return c.json({
+            ok: true,
+            configured: isMetaAdsConfigured(),
+            totals: data.totals,
+            campaigns: data.campaigns.map((row) => {
+                const owner = userMap.get(row.userId) as any;
+                return {
+                    id: row.id,
+                    vertical: row.vertical,
+                    targetLabel: row.targetLabel,
+                    ownerName: owner?.name ?? null,
+                    ownerEmail: owner?.email ?? null,
+                    status: row.status,
+                    paymentStatus: row.paymentStatus,
+                    headline: row.headline,
+                    dailyBudgetClp: row.dailyBudgetClp,
+                    durationDays: row.durationDays,
+                    budgetClp: row.budgetClp,
+                    feeClp: row.feeClp,
+                    feePercent: row.feePercent,
+                    chargeClp: row.chargeClp,
+                    creditAppliedClp: row.creditAppliedClp,
+                    spendClp: row.spendClp,
+                    impressions: row.impressions,
+                    clicks: row.clicks,
+                    bookings: row.bookings,
+                    lastError: row.lastError,
+                    metaCampaignId: row.metaCampaignId,
+                    paidAt: row.paidAt?.toISOString() ?? null,
+                    startAt: row.startAt?.toISOString() ?? null,
+                    endAt: row.endAt?.toISOString() ?? null,
+                    settledAt: row.settledAt?.toISOString() ?? null,
+                    createdAt: row.createdAt.toISOString(),
+                };
+            }),
+        });
+    });
+
     app.get('/agenda/subscriptions', async (c) => {
         const admin = await deps.authUser(c);
         if (!admin) return c.json({ ok: false, error: 'No autenticado' }, 401);

@@ -94,3 +94,13 @@ portafolios es riesgoso y no aporta a la publicidad.
 - Portafolio «Simple», cuenta publicitaria, página, Pixel, app y token (sección anterior).
 - Definir con el contador cómo se documenta el presupuesto recibido y pagado a Meta, y el saldo no gastado.
 - Confirmar el porcentaje de comisión.
+
+## Actualización (etapa 1.1)
+
+- **Tarifa de servicio visible con su porcentaje:** 20 % en plan Gratis (`META_ADS_FEE_PERCENT`) y 10 % en Pro, Pro+ y Negocios pagados (`META_ADS_FEE_PERCENT_PAID`).
+- **Sin Meta configurado no se cobra:** el panel muestra «Muy pronto» y la API rechaza crear o pagar campañas.
+- **Saldo a favor (`meta_ad_credits`, migración 0221):** un día después de terminar, lo que Meta no gastó vuelve como saldo (con su tarifa proporcional). Si Meta rechaza el anuncio o falla la publicación, vuelve el total. El saldo se descuenta solo en la siguiente campaña; si cubre todo, no pasa por Mercado Pago. Reembolsos en dinero: manuales, a pedido.
+- **Correos (solo email):** anuncio aprobado, rechazado, no publicado y resultados finales con «Repetir campaña». El aviso de nueva reserva indica cuando vino de un anuncio.
+- **Creación:** servicio puntual (`?servicio=`), oferta opcional 10/15/20 % con cupón automático (`?codigo=`), imagen recortada en cuadrado, vista de publicación e historia, presupuesto recomendado y estimación de alcance de Meta (`delivery_estimate`).
+- **SimpleAdmin → Publicidad Meta:** campañas, cobrado vs. gastado, saldo pendiente y alertas.
+- **Pendiente con el contador:** si la tarifa (o el total) lleva IVA y qué documento se emite.
