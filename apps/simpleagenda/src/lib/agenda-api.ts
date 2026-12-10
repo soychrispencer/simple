@@ -1411,7 +1411,7 @@ export async function bookAppointment(slug: string, body: {
     return publicFetchJson(`${API_BASE}/api/public/agenda/${encodeURIComponent(slug)}/book`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
+        body: JSON.stringify({ ...body, adRef: rememberedAdRef(slug) }),
     });
 }
 
@@ -1906,4 +1906,86 @@ export type ClientImportResult = {
 /** Importa pacientes desde otra agenda. Con dryRun solo cuenta lo que se crearía. */
 export async function importClients(body: { source: string; rows: unknown[]; dryRun?: boolean }): Promise<ClientImportResult> {
     return apiFetch('/api/agenda/clients/import', { method: 'POST', body: JSON.stringify(body) });
+}
+
+// ── Publicidad en Instagram y Facebook (Simple publica por el profesional) ───────
+
+export type MetaAdCampaignStatus =
+    | 'draft' | 'pending_payment' | 'paid' | 'launching' | 'in_review' | 'active' | 'paused'
+    | 'completed' | 'rejected' | 'failed' | 'cancelled';
+
+export type MetaAdCampaignView = {
+    id: string;
+    status: MetaAdCampaignStatus;
+    paymentStatus: string;
+    headline: string;
+    primaryText: string;
+    imageUrl: string | null;
+    geo: { mode?: 'local' | 'country'; city?: string | null };
+    dailyBudgetClp: number;
+    durationDays: number;
+    budgetClp: number;
+    feeClp: number;
+    chargeClp: number;
+    startAt: string | null;
+    endAt: string | null;
+    spendClp: number;
+    impressions: number;
+    clicks: number;
+    bookings: number;
+    bookedAmountClp: number;
+    lastError: string | null;
+    createdAt: string | null;
+};
+
+export type MetaAdsOverview = {
+    ok: boolean;
+    error?: string;
+    configured: boolean;
+    canPromote: boolean;
+    profile: { displayName: string | null; slug: string; city: string | null; servesPresential: boolean; servesOnline: boolean; imageUrl: string | null };
+    pricing: { minDailyClp: number; maxDailyClp: number; minDays: number; maxDays: number; feePercent: number };
+    campaigns: MetaAdCampaignView[];
+};
+
+export function fetchMetaAdsOverview(): Promise<MetaAdsOverview> {
+    return apiFetch('/api/agenda/meta-ads');
+}
+
+export function suggestMetaAdCopy(serviceId?: string | null): Promise<{ ok: boolean; error?: string; copy?: { headline: string; primaryText: string; source: 'ai' | 'fallback' }; services?: Array<{ id: string; name: string }> }> {
+    return agendaMutation('/api/agenda/meta-ads/suggest-copy', { method: 'POST', body: JSON.stringify({ serviceId: serviceId ?? null }) });
+}
+
+export function createMetaAdCampaign(body: { headline: string; primaryText: string; dailyBudgetClp: number; durationDays: number; localOnly: boolean }): Promise<{ ok: boolean; error?: string; campaign?: MetaAdCampaignView }> {
+    return agendaMutation('/api/agenda/meta-ads/campaigns', { method: 'POST', body: JSON.stringify(body) });
+}
+
+export function setMetaAdCampaignRunning(id: string, action: 'pause' | 'resume'): Promise<{ ok: boolean; error?: string }> {
+    return agendaMutation(`/api/agenda/meta-ads/campaigns/${encodeURIComponent(id)}/${action}`, { method: 'POST' });
+}
+
+export function startMetaAdsCheckout(campaignId: string, returnUrl: string): Promise<{ ok: boolean; error?: string; orderId?: string; checkoutUrl?: string | null }> {
+    return agendaMutation('/api/payments/checkout', {
+        method: 'POST',
+        body: JSON.stringify({ kind: 'meta_ads', vertical: 'agenda', returnUrl, metaAds: { campaignId } }),
+    });
+}
+
+/** Guarda la referencia del anuncio (?ref=sa-…) para atribuir la reserva aunque la persona navegue por la página. */
+const AD_REF_KEY = 'simple:adRef';
+export function rememberAdRefFromUrl(slug: string): void {
+    if (typeof window === 'undefined') return;
+    const ref = new URLSearchParams(window.location.search).get('ref');
+    if (ref && /^sa-[0-9a-f-]{36}$/i.test(ref)) {
+        try { window.sessionStorage.setItem(AD_REF_KEY, JSON.stringify({ slug, ref })); } catch { /* sin almacenamiento */ }
+    }
+}
+function rememberedAdRef(slug: string): string | undefined {
+    if (typeof window === 'undefined') return undefined;
+    try {
+        const saved = JSON.parse(window.sessionStorage.getItem(AD_REF_KEY) ?? 'null') as { slug?: string; ref?: string } | null;
+        return saved?.slug === slug ? saved.ref : undefined;
+    } catch {
+        return undefined;
+    }
 }

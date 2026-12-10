@@ -410,6 +410,14 @@ export const createCheckoutSchema = z.discriminatedUnion('kind', [
         message: 'planId is required',
     }),
     z.object({
+        kind: z.literal('meta_ads'),
+        vertical: z.literal('agenda'),
+        returnUrl: z.string().url(),
+        metaAds: z.object({
+            campaignId: z.string().uuid(),
+        }),
+    }),
+    z.object({
         kind: z.literal('serenata_booking'),
         vertical: z.literal('serenatas'),
         returnUrl: z.string().url(),

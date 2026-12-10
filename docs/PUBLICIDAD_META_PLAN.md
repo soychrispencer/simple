@@ -1,0 +1,96 @@
+# Publicidad en Instagram y Facebook gestionada por Simple
+
+Estado: etapa 1 en construcción (piloto SimpleAgenda). Última revisión: 2026-12-10.
+
+## La idea
+
+Los profesionales y vendedores necesitan clientes, pero no saben usar Meta ni tienen tiempo.
+Simple publica los anuncios por ellos desde **una cuenta publicitaria propia de Simple**:
+
+1. Eligen qué promocionar, dónde y cuánto invertir.
+2. La IA arma el anuncio con sus datos reales (foto, texto, precio).
+3. Pagan con Mercado Pago (presupuesto + comisión de Simple) y listo.
+4. Ven en su panel: inversión → visitas → reservas o contactos → plata agendada.
+
+Nunca salen de la plataforma, no necesitan cuenta de Meta ni tarjeta en Meta.
+
+## Un motor, varias verticales
+
+| Vertical | Qué se promociona | Destino | Resultado que medimos |
+|---|---|---|---|
+| SimpleAgenda (piloto) | Perfil / servicio | Página de reservas | Reserva y pago |
+| SimpleAutos | Aviso | Ficha del aviso | Contacto / WhatsApp |
+| SimplePropiedades | Propiedad | Ficha del aviso | Contacto / visita |
+| SimpleSerenatas | Grupo | Página del grupo | Solicitud de cotización |
+
+Lo común (módulo `services/api/src/modules/meta-ads`): cuenta publicitaria de Simple,
+creación de campañas por la Marketing API, cobro, medición y sincronización.
+Lo propio de cada vertical: el *resolver* del objetivo (qué se promociona, URL, foto, texto base).
+
+## Cómo se arma cada campaña en Meta
+
+- 1 campaña → 1 conjunto de anuncios → 1 anuncio, por pedido.
+- Objetivo `OUTCOME_TRAFFIC`, optimización `LINK_CLICKS`, presupuesto diario, fecha de término.
+  (Optimizar por reservas exige el Pixel en la página de reserva; hoy **no** se envían reservas a
+  terceros. Se evalúa en la etapa 3 con eventos sin datos personales.)
+- Segmentación simple: Chile, radio alrededor de la comuna (presencial) o todo Chile (online),
+  18–65 años, audiencia Advantage+. **Sin** segmentar por intereses de salud.
+- Ubicaciones automáticas (Instagram + Facebook).
+- Enlace con `?ref=sa-<id>` para atribuir reservas internamente.
+- Se crea en pausa, se activa y queda «En revisión» hasta que Meta aprueba (unas horas).
+
+## Precios y cobro
+
+- Presupuesto: entre $3.000 y $50.000 diarios, de 3 a 30 días.
+- Comisión de Simple: `META_ADS_FEE_PERCENT` (por defecto 20 %) sobre el presupuesto.
+- Se cobra una vez por Mercado Pago (pedido `kind = 'meta_ads'`) a la cuenta de Artestudio.
+- Si Meta rechaza el anuncio o no se puede publicar: devolución completa (manual en la etapa 1).
+- Presupuesto no gastado al terminar: **por definir con el contador** (saldo a favor o devolución).
+
+## Reglas de contenido
+
+- Salud y bienestar: nada de atributos personales («¿Tienes ansiedad?»), ni promesas de resultados.
+- Solo datos que el profesional entregó: no inventar títulos, años, testimonios ni precios.
+- Vehículos/propiedades: precio y datos reales del aviso.
+- Cada anuncio pasa por la revisión de Meta.
+
+## Etapas
+
+1. **Motor + piloto SimpleAgenda** — asistente de 3 pasos, cobro, creación en Meta, panel de
+   resultados, atribución de reservas, sincronización cada hora. Modo «sin configurar»: si faltan
+   las claves de Meta, la campaña queda pagada y en espera y se publica al configurarlas.
+2. **SimpleAutos y SimplePropiedades** — resolvers de avisos y contactos.
+3. **Optimización** — ajuste diario automático, avisos para extender, conversiones sin datos
+   personales, SimpleSerenatas, opción de usar la cuenta de Meta propia.
+
+## Portafolio de Meta: separar Simple de Artestudio
+
+Hoy todo (app de WhatsApp, número, negocio verificado) vive en el portafolio **Artestudio**.
+Para la publicidad conviene un portafolio comercial propio **Simple**. Pasos (los hace el dueño):
+
+1. business.facebook.com → selector de portafolio → **Crear un portafolio comercial** → nombre
+   «Simple». Datos legales: Artestudio SpA (Simple es su marca).
+2. Configuración → **Información del negocio** → iniciar la verificación del negocio con los
+   documentos de Artestudio SpA.
+3. **Páginas**: crear o agregar la página de Facebook de Simple y conectar su Instagram.
+4. **Cuentas publicitarias** → Crear: nombre «Simple Ads», **moneda CLP** y **zona horaria
+   America/Santiago** (no se pueden cambiar después). Agregar medio de pago.
+5. **Orígenes de datos → Conjuntos de datos (Pixel)**: crear «Simple».
+6. developers.facebook.com → **Crear app** tipo Negocio «Simple Ads», portafolio «Simple»,
+   agregar el producto **Marketing API**.
+7. Configuración → **Usuarios del sistema** → crear uno administrador, asignarle la cuenta
+   publicitaria (control total), la página y el Pixel, y generar un token **sin vencimiento**
+   para la app «Simple Ads» con `ads_management`, `ads_read`, `business_management`,
+   `pages_show_list`, `pages_read_engagement` e `instagram_basic`.
+8. Pegar en Coolify (simple-api) — nunca en el chat ni en el repositorio:
+   `META_ADS_ACCESS_TOKEN`, `META_ADS_ACCOUNT_ID` (sin `act_`), `META_ADS_PAGE_ID`,
+   `META_ADS_INSTAGRAM_USER_ID`, y opcional `META_ADS_FEE_PERCENT`.
+
+**No mover** la app ni el número de WhatsApp de Artestudio: migrar una cuenta de WhatsApp entre
+portafolios es riesgoso y no aporta a la publicidad.
+
+## Pendientes del dueño
+
+- Portafolio «Simple», cuenta publicitaria, página, Pixel, app y token (sección anterior).
+- Definir con el contador cómo se documenta el presupuesto recibido y pagado a Meta, y el saldo no gastado.
+- Confirmar el porcentaje de comisión.

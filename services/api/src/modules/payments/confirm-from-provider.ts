@@ -88,6 +88,33 @@ export async function confirmPaymentFromProvider(
     })) ?? order;
 
     if ((nextOrder.status === 'approved' || nextOrder.status === 'authorized') && !nextOrder.appliedAt) {
+        if (nextOrder.kind === 'meta_ads') {
+            const metaAdsMeta = nextOrder.metadata.kind === 'meta_ads' ? nextOrder.metadata : null;
+            if (!metaAdsMeta || !deps.metaAdsPayments) {
+                return { ok: false, error: 'La orden no tiene datos de campaña válidos.', status: 409 };
+            }
+            // El monto pagado debe cubrir lo cobrado (presupuesto + servicio).
+            const paidAmount = Number((providerPayload as Record<string, unknown> | null)?.transaction_amount ?? nextOrder.amount);
+            if (!isDevApprovedPayment && Number.isFinite(paidAmount) && paidAmount + 1 < Number(nextOrder.amount)) {
+                console.error(`[payments] ALERTA: pago de publicidad ${nextOrder.id} menor al cobrado (${paidAmount} < ${nextOrder.amount})`);
+                return { ok: false, error: 'El monto pagado no coincide con la campaña.', status: 409 };
+            }
+            const applied = await deps.metaAdsPayments.applyPaid(input.userId, metaAdsMeta.campaignId, nextOrder.id);
+            if (!applied) {
+                return { ok: false, error: 'Pago aprobado, pero no encontramos la campaña.', status: 409 };
+            }
+            nextOrder = await deps.updatePaymentOrder(input.userId, order.id, (current) => ({
+                ...current,
+                status: 'approved',
+                providerStatus,
+                providerReferenceId: paymentReferenceId,
+                updatedAt: Date.now(),
+                appliedAt: Date.now(),
+                appliedResourceId: applied.id,
+            })) ?? nextOrder;
+            return { ok: true, status: nextOrder.status, order: deps.paymentOrderToResponse(nextOrder), extra: { metaAdCampaignId: applied.id } };
+        }
+
         if (nextOrder.kind === 'serenata_booking') {
             const serenataMeta = nextOrder.metadata.kind === 'serenata_booking' ? nextOrder.metadata : null;
             if (!serenataMeta || !deps.serenataPayments) {

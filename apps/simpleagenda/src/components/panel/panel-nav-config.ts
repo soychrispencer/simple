@@ -8,6 +8,7 @@ import {
     IconListDetails,
     IconClock,
     IconSettings,
+    IconSpeakerphone,
     type Icon,
 } from '@tabler/icons-react';
 
@@ -40,6 +41,7 @@ function buildBaseItems(clientsLabel: string): PanelNavItem[] {
         { href: '/panel/mis-servicios', label: 'Servicios', icon: IconListDetails, section: BUSINESS },
         { href: '/panel/disponibilidad', label: 'Disponibilidad', icon: IconClock, section: BUSINESS },
         { href: '/panel/mi-pagina', label: 'Mi página', icon: IconWorld, section: BUSINESS },
+        { href: '/panel/publicidad', label: 'Consigue clientes', icon: IconSpeakerphone, section: BUSINESS },
         { href: '/panel/configuracion', label: 'Configuración', icon: IconSettings, section: SETTINGS, sectionHidden: true },
     ];
 }

@@ -652,6 +652,50 @@ export const adCampaigns = pgTable('ad_campaigns', {
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 });
 
+// Publicidad en Instagram y Facebook que Simple publica por sus clientes (migración 0220).
+export const metaAdCampaigns = pgTable('meta_ad_campaigns', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'set null' }),
+  userId: uuid('user_id').references(() => users.id).notNull(),
+  vertical: varchar('vertical', { length: 20 }).notNull(),
+  targetType: varchar('target_type', { length: 30 }).notNull(), // 'agenda_profile' | 'listing' | …
+  targetId: varchar('target_id', { length: 64 }).notNull(),
+  targetLabel: varchar('target_label', { length: 160 }).notNull(),
+  destinationUrl: text('destination_url').notNull(),
+  headline: varchar('headline', { length: 80 }).notNull(),
+  primaryText: varchar('primary_text', { length: 600 }).notNull(),
+  imageUrl: text('image_url'),
+  callToAction: varchar('call_to_action', { length: 30 }).notNull().default('BOOK_NOW'),
+  geo: jsonb('geo').$type<{ mode?: 'local' | 'country'; city?: string | null; latitude?: number | null; longitude?: number | null; radiusKm?: number | null }>().notNull().default({}),
+  dailyBudgetClp: integer('daily_budget_clp').notNull(),
+  durationDays: integer('duration_days').notNull(),
+  budgetClp: integer('budget_clp').notNull(),
+  feeClp: integer('fee_clp').notNull(),
+  chargeClp: integer('charge_clp').notNull(),
+  // draft → pending_payment → paid (esperando publicar) → in_review → active → completed | rejected | failed | cancelled
+  status: varchar('status', { length: 20 }).notNull().default('draft'),
+  paymentStatus: varchar('payment_status', { length: 20 }).notNull().default('unpaid'),
+  paymentOrderId: varchar('payment_order_id', { length: 80 }),
+  paidAt: timestamp('paid_at'),
+  startAt: timestamp('start_at'),
+  endAt: timestamp('end_at'),
+  metaCampaignId: varchar('meta_campaign_id', { length: 40 }),
+  metaAdSetId: varchar('meta_ad_set_id', { length: 40 }),
+  metaCreativeId: varchar('meta_creative_id', { length: 40 }),
+  metaAdId: varchar('meta_ad_id', { length: 40 }),
+  metaReviewStatus: varchar('meta_review_status', { length: 40 }),
+  lastError: text('last_error'),
+  spendClp: integer('spend_clp').notNull().default(0),
+  impressions: integer('impressions').notNull().default(0),
+  clicks: integer('clicks').notNull().default(0),
+  lastSyncedAt: timestamp('last_synced_at'),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+  updatedAt: timestamp('updated_at').notNull().defaultNow(),
+}, (table) => ({
+  accountIdx: index('meta_ad_campaigns_account_idx').on(table.accountId, table.vertical),
+  statusIdx: index('meta_ad_campaigns_status_idx').on(table.status),
+}));
+
 // ─────────────────────────────────────────────────────────────────────────────
 // SimpleAgenda tables
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1032,6 +1076,8 @@ export const agendaAppointments = pgTable('agenda_appointments', {
   discountAmount: decimal('discount_amount', { precision: 10, scale: 2 }),
   // Pack/bono consumido
   clientPackId: uuid('client_pack_id'),
+  // Reserva que llegó desde un anuncio de Simple en Instagram/Facebook (atribución interna).
+  metaAdCampaignId: uuid('meta_ad_campaign_id'),
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 }, (table) => ({

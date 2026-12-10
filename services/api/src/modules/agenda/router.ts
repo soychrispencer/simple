@@ -3225,6 +3225,145 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         return c.json({ ok: true, client });
     });
 
+    // ── Publicidad en Instagram y Facebook (Simple publica por el profesional) ─────────
+    async function agendaAdsTarget(profile: any) {
+        const appUrl = asString(process.env.AGENDA_APP_URL) || 'https://simpleagenda.app';
+        return {
+            vertical: 'agenda' as const,
+            targetType: 'agenda_profile' as const,
+            targetId: profile.id as string,
+            label: String(profile.displayName || profile.slug).slice(0, 160),
+            destinationUrl: `${appUrl.replace(/\/$/, '')}/${profile.slug}`,
+            imageUrl: (profile.coverUrl || profile.avatarUrl || null) as string | null,
+            callToAction: 'BOOK_NOW' as const,
+            city: (profile.city ?? null) as string | null,
+            servesPresential: Boolean(profile.servesPresential),
+        };
+    }
+
+    function serializeMetaAdCampaign(row: any, results?: { bookings: number; amountClp: number }) {
+        return {
+            id: row.id,
+            status: row.status,
+            paymentStatus: row.paymentStatus,
+            headline: row.headline,
+            primaryText: row.primaryText,
+            imageUrl: row.imageUrl,
+            geo: row.geo,
+            dailyBudgetClp: row.dailyBudgetClp,
+            durationDays: row.durationDays,
+            budgetClp: row.budgetClp,
+            feeClp: row.feeClp,
+            chargeClp: row.chargeClp,
+            startAt: row.startAt?.toISOString?.() ?? null,
+            endAt: row.endAt?.toISOString?.() ?? null,
+            spendClp: row.spendClp,
+            impressions: row.impressions,
+            clicks: row.clicks,
+            bookings: results?.bookings ?? 0,
+            bookedAmountClp: results?.amountClp ?? 0,
+            lastError: row.status === 'failed' || row.status === 'rejected' ? row.lastError : null,
+            createdAt: row.createdAt?.toISOString?.() ?? null,
+        };
+    }
+
+    app.get('/meta-ads', requireVerifiedSession, async (c) => {
+        const user = await authUser(c);
+        if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        const profile = await getCurrentAgendaProfile(user.id);
+        if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
+        const ads = await import('../meta-ads/service.js');
+        const pricing = await import('../meta-ads/pricing.js');
+        const rows = await ads.listMetaAdCampaigns({ vertical: 'agenda', targetId: profile.id });
+        const results = await ads.countAgendaBookingsByCampaign(rows.map((row) => row.id));
+        return c.json({
+            ok: true,
+            configured: ads.isMetaAdsConfigured(),
+            canPromote: Boolean(profile.isPublished),
+            profile: {
+                displayName: profile.displayName,
+                slug: profile.slug,
+                city: profile.city,
+                servesPresential: profile.servesPresential,
+                servesOnline: profile.servesOnline,
+                imageUrl: profile.coverUrl || profile.avatarUrl || null,
+            },
+            pricing: {
+                minDailyClp: pricing.META_ADS_MIN_DAILY_CLP,
+                maxDailyClp: pricing.META_ADS_MAX_DAILY_CLP,
+                minDays: pricing.META_ADS_MIN_DAYS,
+                maxDays: pricing.META_ADS_MAX_DAYS,
+                feePercent: pricing.metaAdsFeePercent(),
+            },
+            campaigns: rows.filter((row) => row.status !== 'draft').map((row) => serializeMetaAdCampaign(row, results.get(row.id))),
+        });
+    });
+
+    app.post('/meta-ads/suggest-copy', requireVerifiedSession, async (c) => {
+        const user = await authUser(c);
+        if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        const profile = await getCurrentAgendaProfile(user.id);
+        if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
+        const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
+        const services = await db.select({ id: agendaServices.id, name: agendaServices.name, description: agendaServices.description, price: agendaServices.price })
+            .from(agendaServices)
+            .where(and(eq(agendaServices.professionalId, profile.id), eq(agendaServices.isActive, true), eq(agendaServices.kind, 'appointment')))
+            .orderBy(asc(agendaServices.position));
+        const service = services.find((item: any) => item.id === body.serviceId) ?? services[0] ?? null;
+        const price = service?.price && Number(service.price) > 0
+            ? new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 }).format(Number(service.price))
+            : null;
+        const { generateMetaAdCopy } = await import('../meta-ads/copy.js');
+        const copy = await generateMetaAdCopy({
+            vertical: 'agenda',
+            name: String(profile.displayName || profile.slug),
+            activity: profile.profession ?? null,
+            city: profile.city ?? null,
+            modality: [profile.servesOnline ? 'online' : null, profile.servesPresential ? 'presencial' : null].filter(Boolean) as string[],
+            offer: service?.name ?? null,
+            price,
+            description: (service?.description || profile.headline || null) as string | null,
+        });
+        return c.json({ ok: true, copy, services: services.map((item: any) => ({ id: item.id, name: item.name })) });
+    });
+
+    app.post('/meta-ads/campaigns', requireVerifiedSession, async (c) => {
+        const user = await authUser(c);
+        if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        const profile = await getCurrentAgendaProfile(user.id);
+        if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
+        if (!profile.isPublished) return c.json({ ok: false, error: 'Publica tu página antes de promocionarla.' }, 409);
+        const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
+        const { createMetaAdDraft } = await import('../meta-ads/service.js');
+        const result = await createMetaAdDraft({
+            userId: user.id,
+            accountId: typeof profile.accountId === 'string' ? profile.accountId : null,
+            target: await agendaAdsTarget(profile),
+            headline: typeof body.headline === 'string' ? body.headline : '',
+            primaryText: typeof body.primaryText === 'string' ? body.primaryText : '',
+            dailyBudgetClp: body.dailyBudgetClp,
+            durationDays: body.durationDays,
+            localOnly: body.localOnly === true,
+        });
+        if (!result.ok) return c.json({ ok: false, error: result.error }, 400);
+        return c.json({ ok: true, campaign: serializeMetaAdCampaign(result.campaign) });
+    });
+
+    app.post('/meta-ads/campaigns/:id/:action', requireVerifiedSession, async (c) => {
+        const user = await authUser(c);
+        if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        const profile = await getCurrentAgendaProfile(user.id);
+        if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
+        const action = c.req.param('action');
+        if (action !== 'pause' && action !== 'resume') return c.json({ ok: false, error: 'Acción no válida' }, 400);
+        const ads = await import('../meta-ads/service.js');
+        const campaign = await ads.getMetaAdCampaign(c.req.param('id') ?? '', { vertical: 'agenda', targetId: profile.id });
+        if (!campaign) return c.json({ ok: false, error: 'Campaña no encontrada' }, 404);
+        const result = await ads.pauseOrResumeMetaAdCampaign(campaign, action);
+        if (!result.ok) return c.json({ ok: false, error: result.error }, 409);
+        return c.json({ ok: true });
+    });
+
     // Importar pacientes desde otra agenda (p. ej. el Excel de Encuadrado). No duplica a quien ya está.
     app.post('/clients/import', requireVerifiedSession, async (c) => {
         const user = await authUser(c);
@@ -7391,6 +7530,16 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
             return c.json({ ok: false, reason: 'paused', error: 'Esta agenda no está recibiendo reservas por ahora.' }, 403);
         }
         const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
+        // Reserva que viene de un anuncio de Simple: se atribuye a esa campaña (solo si es de este profesional).
+        let metaAdCampaignId: string | null = null;
+        {
+            const { getMetaAdCampaign, parseMetaAdRef } = await import('../meta-ads/service.js');
+            const adCampaignId = parseMetaAdRef(body.adRef);
+            if (adCampaignId) {
+                const adCampaign = await getMetaAdCampaign(adCampaignId, { vertical: 'agenda', targetId: profile.id }).catch(() => null);
+                metaAdCampaignId = adCampaign?.id ?? null;
+            }
+        }
         const clientName = typeof body.clientName === 'string' ? body.clientName.trim() : '';
         if (!body.startsAt || !clientName) return c.json({ ok: false, error: 'Datos requeridos: startsAt, clientName' }, 400);
         const profileTz = profile.timezone ?? 'America/Santiago';
@@ -7626,6 +7775,7 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
                     whatsappReminderOptIn,
                     whatsappReminderOptInAt,
                     clientNotes: typeof body.clientNotes === 'string' ? body.clientNotes || null : null,
+                    metaAdCampaignId,
                     startsAt: occurrence.startsAt,
                     endsAt: occurrence.endsAt,
                     durationMinutes,

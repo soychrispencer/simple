@@ -1,0 +1,100 @@
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('../../db/index.js', () => ({ db: {} }));
+vi.mock('../../lib/gemini.js', () => ({ generateGeminiText: vi.fn() }));
+
+import { fallbackMetaAdCopy, isSafeMetaAdCopy } from './copy.js';
+import { launchMetaCampaign, readMetaAdsConfig, targetingFor } from './graph-client.js';
+import { quoteMetaAds, validateMetaAdsBudget } from './pricing.js';
+import { mapMetaEffectiveStatus, parseMetaAdRef } from './service.js';
+
+describe('precios de publicidad en Meta', () => {
+    it('cobra presupuesto + comisión redondeada', () => {
+        expect(quoteMetaAds(5000, 7, 20)).toEqual({ dailyBudgetClp: 5000, durationDays: 7, budgetClp: 35000, feeClp: 7000, chargeClp: 42000, feePercent: 20 });
+        expect(quoteMetaAds(3333, 3, 15).feeClp).toBe(1500);
+    });
+
+    it('rechaza presupuestos y plazos fuera de rango', () => {
+        expect(validateMetaAdsBudget(2000, 7).ok).toBe(false);
+        expect(validateMetaAdsBudget(5000, 2).ok).toBe(false);
+        expect(validateMetaAdsBudget(5000, 31).ok).toBe(false);
+        expect(validateMetaAdsBudget('5000', '7')).toEqual({ ok: true, daily: 5000, days: 7 });
+    });
+});
+
+describe('textos del anuncio', () => {
+    it('el texto de respaldo usa solo datos reales e invita a reservar', () => {
+        const copy = fallbackMetaAdCopy({ vertical: 'agenda', name: 'Ana Pérez', activity: 'Psicóloga', city: 'Ñuñoa', modality: ['online'], offer: 'Sesión de psicoterapia', price: '$35.000', description: null });
+        expect(copy.headline).toBe('Reserva con Ana Pérez');
+        expect(copy.primaryText).toContain('Sesión de psicoterapia online');
+        expect(copy.primaryText).toContain('Desde $35.000');
+        expect(copy.primaryText).toContain('Reserva tu hora');
+    });
+
+    it('bloquea frases sobre la condición de quien lee y promesas', () => {
+        expect(isSafeMetaAdCopy({ headline: '¿Tienes ansiedad?', primaryText: 'Agenda hoy' })).toBe(false);
+        expect(isSafeMetaAdCopy({ headline: 'Terapia', primaryText: 'Resultados garantizados' })).toBe(false);
+        expect(isSafeMetaAdCopy({ headline: 'Terapia online', primaryText: 'Reserva tu hora.' })).toBe(true);
+    });
+});
+
+describe('estado y atribución', () => {
+    it('traduce el estado de Meta', () => {
+        expect(mapMetaEffectiveStatus('PENDING_REVIEW', null)).toBe('in_review');
+        expect(mapMetaEffectiveStatus('ACTIVE', null)).toBe('active');
+        expect(mapMetaEffectiveStatus('DISAPPROVED', null)).toBe('rejected');
+        expect(mapMetaEffectiveStatus('ACTIVE', new Date('2020-01-01'))).toBe('completed');
+    });
+
+    it('reconoce solo referencias válidas', () => {
+        expect(parseMetaAdRef('sa-0F8FAD5B-D9CB-469F-A165-70867728950E')).toBe('0f8fad5b-d9cb-469f-a165-70867728950e');
+        expect(parseMetaAdRef('sa-123')).toBeNull();
+        expect(parseMetaAdRef(undefined)).toBeNull();
+    });
+});
+
+describe('Marketing API', () => {
+    it('sin claves no hay configuración', () => {
+        expect(readMetaAdsConfig({})).toBeNull();
+        expect(readMetaAdsConfig({ META_ADS_ACCESS_TOKEN: 't', META_ADS_ACCOUNT_ID: 'act_123', META_ADS_PAGE_ID: 'p' })).toMatchObject({ adAccountId: '123' });
+    });
+
+    it('segmenta por comuna o todo Chile', () => {
+        expect(targetingFor({ mode: 'local', city: 'Ñuñoa', radiusKm: 20 }, 'k1').geo_locations).toEqual({ cities: [{ key: 'k1', radius: 20, distance_unit: 'kilometer' }] });
+        expect(targetingFor({ mode: 'country' }, null).geo_locations).toEqual({ countries: ['CL'] });
+    });
+
+    it('crea campaña, conjunto, creatividad y anuncio, y los activa', async () => {
+        const calls: Array<{ path: string; body: Record<string, string> }> = [];
+        const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+            const path = new URL(url).pathname.replace(/^\/v[\d.]+\//, '');
+            const body = init?.body ? Object.fromEntries(new URLSearchParams(String(init.body))) : Object.fromEntries(new URL(url).searchParams);
+            calls.push({ path, body });
+            const reply = path === 'search' ? { data: [{ key: 'city-1', type: 'city', country_code: 'CL' }] }
+                : path.endsWith('/adimages') ? { images: { x: { hash: 'h1' } } }
+                : path.endsWith('/campaigns') ? { id: 'c1' }
+                : path.endsWith('/adsets') ? { id: 's1' }
+                : path.endsWith('/adcreatives') ? { id: 'cr1' }
+                : path.endsWith('/ads') ? { id: 'a1' }
+                : { success: true };
+            return new Response(JSON.stringify(reply), { status: 200 });
+        });
+        const result = await launchMetaCampaign(
+            { accessToken: 't', adAccountId: '123', pageId: 'p1', instagramUserId: 'ig1' },
+            {
+                name: 'Prueba', dailyBudgetClp: 5000, startAt: new Date('2027-01-01'), endAt: new Date('2027-01-08'),
+                destinationUrl: 'https://simpleagenda.app/ana?ref=sa-x', headline: 'Reserva', primaryText: 'Texto',
+                imageUrl: 'https://img/x.jpg', callToAction: 'BOOK_NOW', geo: { mode: 'local', city: 'Ñuñoa', radiusKm: 20 },
+            },
+            fetchMock as unknown as typeof fetch,
+        );
+        expect(result).toEqual({ campaignId: 'c1', adSetId: 's1', creativeId: 'cr1', adId: 'a1' });
+        const adset = calls.find((call) => call.path === 'act_123/adsets')!.body;
+        expect(adset.daily_budget).toBe('5000');
+        expect(adset.status).toBe('PAUSED');
+        expect(JSON.parse(adset.targeting).geo_locations.cities[0].key).toBe('city-1');
+        const creative = JSON.parse(calls.find((call) => call.path === 'act_123/adcreatives')!.body.object_story_spec);
+        expect(creative).toMatchObject({ page_id: 'p1', instagram_user_id: 'ig1', link_data: { image_hash: 'h1', call_to_action: { type: 'BOOK_NOW' } } });
+        expect(calls.at(-1)).toMatchObject({ path: 'c1', body: { status: 'ACTIVE' } });
+    });
+});

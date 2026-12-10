@@ -89,7 +89,8 @@ export function mercadoPagoDevCheckoutFallbackAllowedForKind(kind: string): bool
     return kind === 'serenata_booking'
         || kind === 'subscription'
         || kind === 'boost'
-        || kind === 'advertising';
+        || kind === 'advertising'
+        || kind === 'meta_ads';
 }
 
 export function mercadoPagoSubscriptionOriginEnvName(vertical: MercadoPagoCheckoutVertical): string {

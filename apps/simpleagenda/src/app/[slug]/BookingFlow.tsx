@@ -21,7 +21,7 @@ import {
     IconBolt,
     IconChevronDown,
 } from '@tabler/icons-react';
-import { fetchPublicPaymentRequirement, fetchPublicSlots, fetchPublicAvailableDays, bookAppointment, retryPublicBookingCheckout, fetchPublicBookingPaymentStatus, validatePublicPromo, type PublicAvailableDay, type TimeSlot, type PaymentMethods, type RecurrenceFrequency } from '@/lib/agenda-api';
+import { fetchPublicPaymentRequirement, fetchPublicSlots, fetchPublicAvailableDays, bookAppointment, rememberAdRefFromUrl, retryPublicBookingCheckout, fetchPublicBookingPaymentStatus, validatePublicPromo, type PublicAvailableDay, type TimeSlot, type PaymentMethods, type RecurrenceFrequency } from '@/lib/agenda-api';
 import { track } from '@/lib/analytics';
 import { PanelScrollModal } from '@simple/ui/panel';
 import { ReservationTicket } from '@/components/agenda/reservation-ticket';
@@ -333,6 +333,9 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
             : isConfirmed ? 'Cita confirmada'
             : cancelled ? 'Cita cancelada'
                 : paymentPending ? 'Pago pendiente' : 'Solicitud enviada';
+
+    // Si llega desde un anuncio de Simple (?ref=sa-…), se recuerda para atribuirle la reserva.
+    useEffect(() => { rememberAdRefFromUrl(profile.slug); }, [profile.slug]);
 
     useEffect(() => {
         if (!selectedDate || !selectedService || step !== 'date') return;

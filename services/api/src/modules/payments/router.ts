@@ -122,6 +122,12 @@ export type PaymentsRouterDeps = {
         createCheckoutSchema: any;
         confirmCheckoutSchema: any;
     };
+    /** Publicidad en Instagram/Facebook que publica Simple (módulo meta-ads). */
+    metaAdsPayments?: {
+        getTarget: (userId: string, campaignId: string) => Promise<any | null>;
+        attachOrder: (campaignId: string, orderId: string) => Promise<void>;
+        applyPaid: (userId: string, campaignId: string, orderId: string) => Promise<any | null>;
+    };
     serenataPayments?: {
         getTarget: (userId: string, serenataId: string) => Promise<any | null>;
         attachOrder: (userId: string, serenataId: string, orderId: string) => Promise<any | null>;
@@ -908,6 +914,71 @@ export function createPaymentsRouter(deps: PaymentsRouterDeps) {
         }
 
         try {
+            if (checkoutData.kind === 'meta_ads') {
+                if (!deps.metaAdsPayments) {
+                    return c.json({ ok: false, error: 'La publicidad en redes no está disponible.' }, 503);
+                }
+                const campaign = await deps.metaAdsPayments.getTarget(user.id, checkoutData.metaAds.campaignId);
+                if (!campaign || campaign.vertical !== checkoutData.vertical) {
+                    return c.json({ ok: false, error: 'La campaña no existe o no es tuya.' }, 404);
+                }
+                if (campaign.paymentStatus === 'paid') {
+                    return c.json({ ok: false, error: 'Esta campaña ya está pagada.' }, 409);
+                }
+                const vertical = checkoutData.vertical;
+                const title = `Anuncio en Instagram y Facebook · ${campaign.targetLabel}`.slice(0, 120);
+                const returnUrl = deps.resolveMercadoPagoReturnUrl(vertical, checkoutData.returnUrl);
+                const orderId = deps.makePaymentOrderId('meta_ads');
+                const backUrls = buildMercadoPagoCheckoutBackUrls(deps.appendCheckoutParams, returnUrl, orderId, 'meta_ads');
+                let checkout: Awaited<ReturnType<typeof createHostedCheckout>> | null = null;
+                let checkoutUrl: string | null = null;
+                try {
+                    if (!mercadoPagoConfigured) throw new Error('Mercado Pago no está configurado en el backend.');
+                    checkout = await createHostedCheckout({
+                        orderId,
+                        title,
+                        description: `${campaign.durationDays} días · presupuesto ${Number(campaign.budgetClp).toLocaleString('es-CL')} + servicio Simple`,
+                        amount: Number(campaign.chargeClp),
+                        currency: 'CLP',
+                        user,
+                        successUrl: backUrls.success,
+                        failureUrl: backUrls.failure,
+                        pendingUrl: backUrls.pending,
+                        metadata: { kind: 'meta_ads', vertical, campaignId: campaign.id },
+                    });
+                    checkoutUrl = checkout.checkoutUrl;
+                } catch (error) {
+                    if (process.env.NODE_ENV === 'production' || process.env.MERCADO_PAGO_DEV_CHECKOUT_FALLBACK === 'false') {
+                        throw error;
+                    }
+                    const fallback = new URL(backUrls.success);
+                    fallback.searchParams.set('payment_id', 'dev-approved');
+                    checkoutUrl = fallback.toString();
+                }
+                await deps.metaAdsPayments.attachOrder(campaign.id, orderId);
+                const order = deps.upsertPaymentOrder({
+                    id: orderId,
+                    accountId: campaign.accountId ?? null,
+                    userId: user.id,
+                    vertical,
+                    kind: 'meta_ads',
+                    title,
+                    amount: Number(campaign.chargeClp),
+                    currency: 'CLP',
+                    status: 'pending',
+                    providerStatus: checkout?.providerStatus ?? 'dev_fallback',
+                    providerReferenceId: checkout?.providerReferenceId ?? null,
+                    preferenceId: checkout?.providerOrderId ?? null,
+                    checkoutUrl,
+                    createdAt: Date.now(),
+                    updatedAt: Date.now(),
+                    appliedAt: null,
+                    appliedResourceId: null,
+                    metadata: { kind: 'meta_ads', campaignId: campaign.id, targetLabel: campaign.targetLabel, budgetClp: Number(campaign.budgetClp), feeClp: Number(campaign.feeClp), provider: 'mercadopago' },
+                });
+                return c.json({ ok: true, orderId: order.id, checkoutUrl: order.checkoutUrl, order: deps.paymentOrderToResponse(order) });
+            }
+
             if (checkoutData.kind === 'serenata_booking') {
                 if (!deps.serenataPayments) {
                     return c.json({ ok: false, error: 'Pagos de serenatas no disponibles.' }, 503);
