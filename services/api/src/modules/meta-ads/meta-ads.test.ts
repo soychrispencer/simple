@@ -6,7 +6,7 @@ vi.mock('../../lib/gemini.js', () => ({ generateGeminiText: vi.fn() }));
 import { fallbackMetaAdCopy, isSafeMetaAdCopy } from './copy.js';
 import { launchMetaCampaign, readMetaAdsConfig, targetingFor } from './graph-client.js';
 import { quoteMetaAds, validateMetaAdsBudget } from './pricing.js';
-import { mapMetaEffectiveStatus, parseMetaAdRef } from './service.js';
+import { isAllowedMetaAdImageUrl, mapMetaEffectiveStatus, normalizeMetaAudience, parseMetaAdRef } from './service.js';
 
 describe('precios de publicidad en Meta', () => {
     it('cobra presupuesto + comisión redondeada', () => {
@@ -62,6 +62,22 @@ describe('Marketing API', () => {
     it('segmenta por comuna o todo Chile', () => {
         expect(targetingFor({ mode: 'local', city: 'Ñuñoa', radiusKm: 20 }, 'k1').geo_locations).toEqual({ cities: [{ key: 'k1', radius: 20, distance_unit: 'kilometer' }] });
         expect(targetingFor({ mode: 'country' }, null).geo_locations).toEqual({ countries: ['CL'] });
+        expect(targetingFor({ mode: 'country' }, null)).toMatchObject({ age_min: 18, age_max: 65, targeting_automation: { advantage_audience: 1 } });
+        expect(targetingFor({ mode: 'country', ageMin: 25, ageMax: 45 }, null)).toMatchObject({ age_min: 25, age_max: 45, targeting_automation: { advantage_audience: 0 } });
+    });
+
+    it('valida el público elegido', () => {
+        expect(normalizeMetaAudience({ mode: 'local', radiusKm: 25, ageMin: 30, ageMax: 20 }, 'Ñuñoa')).toEqual({ mode: 'local', city: 'Ñuñoa', radiusKm: 25, ageMin: 30, ageMax: 30 });
+        expect(normalizeMetaAudience({ mode: 'local', radiusKm: 5 }, 'Ñuñoa').radiusKm).toBe(17);
+        expect(normalizeMetaAudience({ mode: 'local' }, null)).toEqual({ mode: 'country', city: null, ageMin: 18, ageMax: 65 });
+        expect(normalizeMetaAudience({ ageMin: 10 }, null).ageMin).toBe(18);
+    });
+
+    it('solo acepta imágenes del almacenamiento de Simple', () => {
+        expect(isAllowedMetaAdImageUrl('https://media.simpleplataforma.app/a.jpg')).toBe(true);
+        expect(isAllowedMetaAdImageUrl('https://pub-1.r2.dev/a.jpg')).toBe(true);
+        expect(isAllowedMetaAdImageUrl('https://evil.com/a.jpg')).toBe(false);
+        expect(isAllowedMetaAdImageUrl('http://media.simpleplataforma.app/a.jpg')).toBe(false);
     });
 
     it('crea campaña, conjunto, creatividad y anuncio, y los activa', async () => {

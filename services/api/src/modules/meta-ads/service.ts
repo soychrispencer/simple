@@ -8,6 +8,7 @@ import {
     readMetaCampaignSnapshot,
     setMetaCampaignStatus,
     type MetaAdsConfig,
+    type MetaAudience,
 } from './graph-client.js';
 import { quoteMetaAds, validateMetaAdsBudget } from './pricing.js';
 
@@ -41,6 +42,39 @@ function withRef(url: string, campaignId: string): string {
     return parsed.toString();
 }
 
+export const META_AD_RADIUS_OPTIONS_KM = [17, 25, 40, 80] as const;
+
+/** Valida el público que eligió el profesional. Sin comuna conocida, se muestra en todo Chile. */
+export function normalizeMetaAudience(value: unknown, fallbackCity: string | null): MetaAudience {
+    const raw = (value && typeof value === 'object' ? value : {}) as Record<string, unknown>;
+    const city = typeof raw.city === 'string' && raw.city.trim() ? raw.city.trim().slice(0, 80) : fallbackCity;
+    const radius = Number(raw.radiusKm);
+    const ageMin = Math.min(Math.max(Math.round(Number(raw.ageMin) || 18), 18), 65);
+    const ageMax = Math.min(Math.max(Math.round(Number(raw.ageMax) || 65), ageMin), 65);
+    if (raw.mode === 'local' && city) {
+        return {
+            mode: 'local',
+            city,
+            radiusKm: (META_AD_RADIUS_OPTIONS_KM as readonly number[]).includes(radius) ? radius : 17,
+            ageMin,
+            ageMax,
+        };
+    }
+    return { mode: 'country', city: null, ageMin, ageMax };
+}
+
+/** Solo imágenes guardadas en el almacenamiento de Simple (Meta las descarga desde ahí). */
+export function isAllowedMetaAdImageUrl(url: string): boolean {
+    try {
+        const parsed = new URL(url);
+        if (parsed.protocol !== 'https:') return false;
+        const host = parsed.hostname.toLowerCase();
+        return host === 'media.simpleplataforma.app' || host.endsWith('.r2.dev') || host.endsWith('.simpleplataforma.app');
+    } catch {
+        return false;
+    }
+}
+
 /** Lee el id de campaña del parámetro `ref=sa-<uuid>` que traen las visitas desde el anuncio. */
 export function parseMetaAdRef(value: unknown): string | null {
     if (typeof value !== 'string') return null;
@@ -56,7 +90,9 @@ export async function createMetaAdDraft(input: {
     primaryText: string;
     dailyBudgetClp: unknown;
     durationDays: unknown;
-    localOnly: boolean;
+    audience: unknown;
+    /** Imagen propia subida por el profesional; si no viene, se usa su portada. */
+    imageUrl?: string | null;
 }): Promise<{ ok: true; campaign: MetaAdCampaignRow } | { ok: false; error: string }> {
     const budget = validateMetaAdsBudget(input.dailyBudgetClp, input.durationDays);
     if (!budget.ok) return budget;
@@ -64,7 +100,9 @@ export async function createMetaAdDraft(input: {
     const primaryText = input.primaryText.trim().slice(0, 600);
     if (!headline || !primaryText) return { ok: false, error: 'El anuncio necesita un título y un texto.' };
     const quote = quoteMetaAds(budget.daily, budget.days);
-    const local = input.localOnly && input.target.servesPresential && Boolean(input.target.city);
+    const geo = normalizeMetaAudience(input.audience, input.target.city);
+    const imageUrl = input.imageUrl === undefined || input.imageUrl === null ? input.target.imageUrl : input.imageUrl;
+    if (input.imageUrl && !isAllowedMetaAdImageUrl(input.imageUrl)) return { ok: false, error: 'La imagen debe subirse desde Simple.' };
 
     const [created] = await db.insert(metaAdCampaigns).values({
         accountId: input.accountId,
@@ -76,9 +114,9 @@ export async function createMetaAdDraft(input: {
         destinationUrl: input.target.destinationUrl,
         headline,
         primaryText,
-        imageUrl: input.target.imageUrl,
+        imageUrl,
         callToAction: input.target.callToAction,
-        geo: local ? { mode: 'local', city: input.target.city, radiusKm: 20 } : { mode: 'country', city: null },
+        geo,
         dailyBudgetClp: quote.dailyBudgetClp,
         durationDays: quote.durationDays,
         budgetClp: quote.budgetClp,

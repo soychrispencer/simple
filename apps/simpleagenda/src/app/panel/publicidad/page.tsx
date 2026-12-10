@@ -1,12 +1,13 @@
 'use client';
 
-import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
     IconBrandInstagram,
     IconBrandFacebook,
     IconLoader2,
+    IconPhoto,
     IconPlayerPause,
     IconPlayerPlay,
     IconSparkles,
@@ -20,9 +21,9 @@ import {
     PanelPageHeader,
     PanelSelect,
     PanelStatCard,
-    PanelSwitch,
 } from '@simple/ui/panel';
 import { confirmCheckout } from '@/lib/payments';
+import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 import { fmtCLP, fmtDateShort } from '@/lib/format';
 import {
     createMetaAdCampaign,
@@ -30,6 +31,7 @@ import {
     setMetaAdCampaignRunning,
     startMetaAdsCheckout,
     suggestMetaAdCopy,
+    uploadAvatar,
     type MetaAdCampaignStatus,
     type MetaAdCampaignView,
     type MetaAdsOverview,
@@ -37,6 +39,8 @@ import {
 
 const DAILY_OPTIONS = [3000, 5000, 8000, 12000, 20000];
 const DAY_OPTIONS = [7, 14, 30];
+const RADIUS_OPTIONS = [17, 25, 40, 80];
+const AGE_OPTIONS = [18, 21, 25, 30, 35, 40, 45, 50, 55, 60, 65];
 
 const STATUS_LABEL: Record<MetaAdCampaignStatus, string> = {
     draft: 'Borrador',
@@ -150,7 +154,16 @@ function PublicidadPage() {
     const [suggesting, setSuggesting] = useState(false);
     const [daily, setDaily] = useState(5000);
     const [days, setDays] = useState(7);
-    const [localOnly, setLocalOnly] = useState(true);
+    const vocab = useAgendaVocab();
+    const [audienceMode, setAudienceMode] = useState<'local' | 'country'>('country');
+    const [city, setCity] = useState('');
+    const [radiusKm, setRadiusKm] = useState(17);
+    const [ageMin, setAgeMin] = useState(18);
+    const [ageMax, setAgeMax] = useState(65);
+    const [customImageUrl, setCustomImageUrl] = useState<string | null>(null);
+    const [uploadingImage, setUploadingImage] = useState(false);
+    const imageInputRef = useRef<HTMLInputElement>(null);
+    const audienceInitialized = useRef(false);
     const [paying, setPaying] = useState(false);
     const [error, setError] = useState('');
     const [message, setMessage] = useState('');
@@ -165,6 +178,24 @@ function PublicidadPage() {
     }, []);
 
     useEffect(() => { void load(); }, [load]);
+
+    // Por defecto: cerca de su comuna si atiende presencial; si no, todo Chile.
+    useEffect(() => {
+        if (!overview || audienceInitialized.current) return;
+        audienceInitialized.current = true;
+        setCity(overview.profile.city ?? '');
+        setAudienceMode(overview.profile.servesPresential && overview.profile.city ? 'local' : 'country');
+    }, [overview]);
+
+    const pickImage = async (file: File | undefined) => {
+        if (!file) return;
+        setUploadingImage(true);
+        setError('');
+        const result = await uploadAvatar(file, 'cover');
+        setUploadingImage(false);
+        if (!result.ok || !result.url) setError(result.error ?? 'No pudimos subir la imagen.');
+        else setCustomImageUrl(result.url);
+    };
 
     // Vuelta desde Mercado Pago.
     useEffect(() => {
@@ -222,7 +253,9 @@ function PublicidadPage() {
     const pay = async () => {
         setPaying(true);
         setError('');
-        const created = await createMetaAdCampaign({ headline, primaryText, dailyBudgetClp: daily, durationDays: days, localOnly });
+        const created = await createMetaAdCampaign({ headline, primaryText, dailyBudgetClp: daily, durationDays: days, imageUrl: customImageUrl,
+            audience: { mode: audienceMode, city: city.trim() || null, radiusKm, ageMin, ageMax },
+        });
         if (!created.ok || !created.campaign) {
             setPaying(false);
             setError(created.error ?? 'No pudimos crear la campaña.');
@@ -238,9 +271,9 @@ function PublicidadPage() {
         window.location.href = checkout.checkoutUrl;
     };
 
-    if (loadError) return <PanelNotice tone="error">{loadError}</PanelNotice>;
+    if (loadError) return <div className="container-app panel-page py-4 lg:py-8"><PanelNotice tone="error">{loadError}</PanelNotice></div>;
     if (!overview) {
-        return <div className="flex items-center gap-2 text-sm" style={{ color: 'var(--fg-muted)' }}><IconLoader2 size={16} className="animate-spin" /> Cargando…</div>;
+        return <div className="container-app panel-page flex items-center gap-2 py-8 text-sm" style={{ color: 'var(--fg-muted)' }}><IconLoader2 size={16} className="animate-spin" /> Cargando…</div>;
     }
 
     const campaigns = overview.campaigns;
@@ -250,14 +283,14 @@ function PublicidadPage() {
         spend: acc.spend + item.spendClp,
     }), { clicks: 0, bookings: 0, spend: 0 });
     const name = overview.profile.displayName ?? overview.profile.slug;
-    const canLocal = overview.profile.servesPresential && Boolean(overview.profile.city);
-    const ready = headline.trim().length > 0 && primaryText.trim().length > 0;
+    const imageUrl = customImageUrl ?? overview.profile.imageUrl;
+    const ready = headline.trim().length > 0 && primaryText.trim().length > 0 && (audienceMode === 'country' || city.trim().length > 1);
 
     return (
-        <div className="flex flex-col gap-5">
+        <div className="container-app panel-page flex flex-col gap-4 py-4 lg:py-8">
             <PanelPageHeader
-                title="Consigue clientes"
-                description="Promocionamos tu página en Instagram y Facebook. Tú eliges cuánto invertir; nosotros creamos y gestionamos el anuncio."
+                title="Publicidad"
+                description={`Consigue más ${vocab.clients} con anuncios en Instagram y Facebook. Tú eliges cuánto invertir; nosotros creamos y gestionamos el anuncio.`}
                 actions={!creating && overview.canPromote ? <PanelButton variant="primary" onClick={startCreating}><IconSpeakerphone size={16} /> Crear campaña</PanelButton> : null}
             />
 
@@ -280,6 +313,15 @@ function PublicidadPage() {
                                         </PanelSelect>
                                     </PanelField>
                                 ) : null}
+                                <PanelField label="Imagen" hint={customImageUrl ? 'Imagen propia' : 'Usamos la portada de tu página'}>
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <input ref={imageInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(event) => { void pickImage(event.target.files?.[0]); event.target.value = ''; }} />
+                                        <PanelButton size="sm" variant="secondary" disabled={uploadingImage} onClick={() => imageInputRef.current?.click()}>
+                                            {uploadingImage ? <IconLoader2 size={14} className="animate-spin" /> : <IconPhoto size={14} />} {customImageUrl ? 'Cambiar imagen' : 'Subir otra imagen'}
+                                        </PanelButton>
+                                        {customImageUrl ? <PanelButton size="sm" variant="ghost" onClick={() => setCustomImageUrl(null)}>Usar mi portada</PanelButton> : null}
+                                    </div>
+                                </PanelField>
                                 <PanelField label="Título" hint={`${headline.length}/40`}>
                                     <input className="form-input" value={headline} maxLength={40} onChange={(event) => setHeadline(event.target.value)} />
                                 </PanelField>
@@ -296,17 +338,40 @@ function PublicidadPage() {
 
                             <section className="flex flex-col gap-3">
                                 <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>2. A quién se muestra</p>
-                                {canLocal ? (
-                                    <div className="flex items-center justify-between gap-3 rounded-xl px-3 py-2.5" style={{ background: 'var(--bg-subtle)' }}>
-                                        <div>
-                                            <p className="text-sm" style={{ color: 'var(--fg)' }}>Solo cerca de {overview.profile.city}</p>
-                                            <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>{localOnly ? 'Unos 20 km a la redonda.' : 'Se mostrará en todo Chile (útil si atiendes online).'}</p>
+                                <div className="grid gap-3 sm:grid-cols-2">
+                                    <PanelField label="Dónde">
+                                        <PanelSelect value={audienceMode} aria-label="Dónde se muestra" onChange={(event) => setAudienceMode(event.target.value as 'local' | 'country')}>
+                                            <option value="local">Cerca de una comuna</option>
+                                            <option value="country">Todo Chile</option>
+                                        </PanelSelect>
+                                    </PanelField>
+                                    {audienceMode === 'local' ? (
+                                        <PanelField label="Comuna o ciudad">
+                                            <input className="form-input" value={city} maxLength={80} placeholder="Ej. Providencia" onChange={(event) => setCity(event.target.value)} />
+                                        </PanelField>
+                                    ) : null}
+                                    {audienceMode === 'local' ? (
+                                        <PanelField label="Distancia">
+                                            <PanelSelect value={String(radiusKm)} aria-label="Distancia" onChange={(event) => setRadiusKm(Number(event.target.value))}>
+                                                {RADIUS_OPTIONS.map((value) => <option key={value} value={value}>Hasta {value} km a la redonda</option>)}
+                                            </PanelSelect>
+                                        </PanelField>
+                                    ) : null}
+                                    <PanelField label="Edades">
+                                        <div className="flex items-center gap-2">
+                                            <PanelSelect value={String(ageMin)} aria-label="Edad mínima" onChange={(event) => { const next = Number(event.target.value); setAgeMin(next); if (ageMax < next) setAgeMax(next); }}>
+                                                {AGE_OPTIONS.map((value) => <option key={value} value={value}>{value}</option>)}
+                                            </PanelSelect>
+                                            <span className="text-sm" style={{ color: 'var(--fg-muted)' }}>a</span>
+                                            <PanelSelect value={String(ageMax)} aria-label="Edad máxima" onChange={(event) => setAgeMax(Number(event.target.value))}>
+                                                {AGE_OPTIONS.filter((value) => value >= ageMin).map((value) => <option key={value} value={value}>{value === 65 ? '65 o más' : value}</option>)}
+                                            </PanelSelect>
                                         </div>
-                                        <PanelSwitch checked={localOnly} onChange={setLocalOnly} ariaLabel="Solo cerca de mi comuna" />
-                                    </div>
-                                ) : (
-                                    <p className="text-sm" style={{ color: 'var(--fg-muted)' }}>Se mostrará a personas adultas en todo Chile.</p>
-                                )}
+                                    </PanelField>
+                                </div>
+                                <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
+                                    {audienceMode === 'local' ? 'Ideal si atiendes presencial.' : 'Ideal si atiendes online.'} Meta muestra el anuncio a quienes tienen más probabilidad de visitar tu página.
+                                </p>
                             </section>
 
                             <section className="flex flex-col gap-3">
@@ -325,7 +390,7 @@ function PublicidadPage() {
                                 </div>
                                 <div className="flex flex-col gap-1 rounded-xl px-3 py-2.5 text-sm" style={{ background: 'var(--bg-subtle)', color: 'var(--fg)' }}>
                                     <div className="flex justify-between"><span>Publicidad en Meta</span><span>{fmtCLP(quote.budget)}</span></div>
-                                    <div className="flex justify-between" style={{ color: 'var(--fg-muted)' }}><span>Gestión Simple ({pricing?.feePercent ?? 20} %)</span><span>{fmtCLP(quote.fee)}</span></div>
+                                    <div className="flex justify-between" style={{ color: 'var(--fg-muted)' }}><span>Gastos operacionales</span><span>{fmtCLP(quote.fee)}</span></div>
                                     <div className="mt-1 flex justify-between border-t pt-1.5 font-semibold" style={{ borderColor: 'var(--border)' }}><span>Total</span><span>{fmtCLP(quote.total)}</span></div>
                                 </div>
                                 <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Pagas una sola vez, sin suscripción. Puedes pausar cuando quieras. Si Meta rechaza el anuncio, te devolvemos el dinero.</p>
@@ -341,7 +406,7 @@ function PublicidadPage() {
                         <p className="flex items-center gap-1.5 text-xs" style={{ color: 'var(--fg-muted)' }}>
                             <IconBrandInstagram size={14} /><IconBrandFacebook size={14} /> Así se verá
                         </p>
-                        <AdPreview name={name} imageUrl={overview.profile.imageUrl} headline={headline} primaryText={primaryText} />
+                        <AdPreview name={name} imageUrl={imageUrl} headline={headline} primaryText={primaryText} />
                     </div>
                 </div>
             ) : null}
@@ -360,7 +425,7 @@ function PublicidadPage() {
             ) : !creating ? (
                 <PanelCard>
                     <div className="flex flex-col gap-2 text-sm" style={{ color: 'var(--fg-muted)' }}>
-                        <p className="text-base font-semibold" style={{ color: 'var(--fg)' }}>Llega a más personas sin saber de Meta</p>
+                        <p className="text-base font-semibold" style={{ color: 'var(--fg)' }}>Consigue más {vocab.clients}, sin saber de Meta</p>
                         <p>1. Revisa el anuncio que preparamos con tus servicios.</p>
                         <p>2. Elige cuánto invertir, desde {fmtCLP(pricing?.minDailyClp ?? 3000)} al día.</p>
                         <p>3. Paga con Mercado Pago. Las reservas llegan directo a tu agenda y aquí ves cuántas vinieron del anuncio.</p>

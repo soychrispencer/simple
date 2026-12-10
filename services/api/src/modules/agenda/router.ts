@@ -3343,7 +3343,8 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             primaryText: typeof body.primaryText === 'string' ? body.primaryText : '',
             dailyBudgetClp: body.dailyBudgetClp,
             durationDays: body.durationDays,
-            localOnly: body.localOnly === true,
+            audience: body.audience,
+            imageUrl: typeof body.imageUrl === 'string' && body.imageUrl.trim() ? body.imageUrl.trim() : null,
         });
         if (!result.ok) return c.json({ ok: false, error: result.error }, 400);
         return c.json({ ok: true, campaign: serializeMetaAdCampaign(result.campaign) });

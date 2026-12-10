@@ -1956,7 +1956,7 @@ export function suggestMetaAdCopy(serviceId?: string | null): Promise<{ ok: bool
     return agendaMutation('/api/agenda/meta-ads/suggest-copy', { method: 'POST', body: JSON.stringify({ serviceId: serviceId ?? null }) });
 }
 
-export function createMetaAdCampaign(body: { headline: string; primaryText: string; dailyBudgetClp: number; durationDays: number; localOnly: boolean }): Promise<{ ok: boolean; error?: string; campaign?: MetaAdCampaignView }> {
+export function createMetaAdCampaign(body: { headline: string; primaryText: string; dailyBudgetClp: number; durationDays: number; imageUrl?: string | null; audience: { mode: 'local' | 'country'; city: string | null; radiusKm: number; ageMin: number; ageMax: number } }): Promise<{ ok: boolean; error?: string; campaign?: MetaAdCampaignView }> {
     return agendaMutation('/api/agenda/meta-ads/campaigns', { method: 'POST', body: JSON.stringify(body) });
 }
 

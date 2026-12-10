@@ -666,7 +666,7 @@ export const metaAdCampaigns = pgTable('meta_ad_campaigns', {
   primaryText: varchar('primary_text', { length: 600 }).notNull(),
   imageUrl: text('image_url'),
   callToAction: varchar('call_to_action', { length: 30 }).notNull().default('BOOK_NOW'),
-  geo: jsonb('geo').$type<{ mode?: 'local' | 'country'; city?: string | null; latitude?: number | null; longitude?: number | null; radiusKm?: number | null }>().notNull().default({}),
+  geo: jsonb('geo').$type<{ mode?: 'local' | 'country'; city?: string | null; radiusKm?: number | null; ageMin?: number | null; ageMax?: number | null }>().notNull().default({}),
   dailyBudgetClp: integer('daily_budget_clp').notNull(),
   durationDays: integer('duration_days').notNull(),
   budgetClp: integer('budget_clp').notNull(),

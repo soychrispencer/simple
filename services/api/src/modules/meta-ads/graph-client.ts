@@ -63,8 +63,11 @@ export type MetaCampaignSpec = {
     primaryText: string;
     imageUrl: string | null;
     callToAction: string;
-    geo: { mode?: 'local' | 'country'; city?: string | null; radiusKm?: number | null };
+    geo: MetaAudience;
 };
+
+/** Dónde y a qué edades se muestra el anuncio. */
+export type MetaAudience = { mode?: 'local' | 'country'; city?: string | null; radiusKm?: number | null; ageMin?: number | null; ageMax?: number | null };
 
 export type MetaLaunchResult = { campaignId: string; adSetId: string; creativeId: string; adId: string };
 
@@ -81,13 +84,17 @@ export async function resolveMetaCityKey(config: MetaAdsConfig, city: string, fe
 }
 
 export function targetingFor(geo: MetaCampaignSpec['geo'], cityKey: string | null) {
+    const ageMin = Math.min(Math.max(Math.round(geo.ageMin ?? 18), 18), 65);
+    const ageMax = Math.min(Math.max(Math.round(geo.ageMax ?? 65), ageMin), 65);
+    const customAges = ageMin !== 18 || ageMax !== 65;
     return {
         geo_locations: cityKey
             ? { cities: [{ key: cityKey, radius: Math.min(Math.max(geo.radiusKm ?? 10, 17), 80), distance_unit: 'kilometer' }] }
             : { countries: ['CL'] },
-        age_min: 18,
-        age_max: 65,
-        targeting_automation: { advantage_audience: 1 },
+        age_min: ageMin,
+        age_max: ageMax,
+        // Con edades a medida, Meta respeta el rango; si no, amplía el público cuando ve buenos resultados.
+        targeting_automation: { advantage_audience: customAges ? 0 : 1 },
     };
 }
 
