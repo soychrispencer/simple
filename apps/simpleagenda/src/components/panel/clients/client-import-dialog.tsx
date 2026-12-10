@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { IconCheck, IconDownload, IconFileSpreadsheet, IconLoader2 } from '@tabler/icons-react';
+import { PanelField, PanelSelect } from '@simple/ui/panel';
 import { AgendaScrollModal } from '@/components/panel/agenda-scroll-modal';
 import { importClients, type ClientImportResult } from '@/lib/agenda-api';
 import {
@@ -21,47 +22,39 @@ const IMPORT_SOURCES = [
     {
         id: 'spreadsheet',
         label: 'Excel u otra plataforma',
-        steps: (clients: string) => [
-            `Exporta tus ${clients} a Excel o CSV desde la plataforma que usas, o completa nuestra plantilla.`,
-            'Necesitamos al menos la columna «Nombre». También reconocemos Apellido, RUT, Correo, Celular, Fecha de nacimiento, Dirección, Comuna y Deuda.',
+        steps: [
+            'Exporta tu listado a Excel o CSV, o completa nuestra plantilla.',
+            'Basta con la columna «Nombre»; el resto (RUT, correo, celular…) es opcional.',
         ],
         template: true,
     },
     {
         id: 'encuadrado',
         label: 'Encuadrado',
-        steps: (clients: string) => [
-            `En Encuadrado entra a Pacientes y descarga el listado en Excel.`,
-            `Súbelo aquí tal cual: traemos nombre, RUT, correo, celular, fecha de nacimiento, comuna y deuda pendiente de tus ${clients}.`,
-        ],
+        steps: ['En Encuadrado, ve a Pacientes y descarga el listado en Excel.', 'Súbelo aquí tal cual.'],
         template: false,
     },
     {
         id: 'agendapro',
         label: 'AgendaPro',
-        steps: (clients: string) => [
-            'En AgendaPro entra a Clientes → Base de clientes. Si aplicaste filtros, toca «Reestablecer» para bajar la base completa.',
-            'Toca Acciones → «Descargar este listado de clientes». Solo un administrador puede hacerlo.',
-            `Sube aquí el archivo que se descarga, sin modificarlo, y revisa cuántos ${clients} se agregarán.`,
-        ],
+        steps: ['En AgendaPro, ve a Clientes → Base de clientes → Acciones → «Descargar este listado».', 'Súbelo aquí tal cual.'],
         template: false,
     },
     {
         id: 'doctoralia',
         label: 'Doctoralia',
-        steps: (clients: string) => [
-            'En la agenda de Doctoralia entra a Configuración → Descargar datos y marca «Lista de pacientes».',
-            'Doctoralia te envía un .zip por correo (puede tardar horas) y la contraseña por SMS. Descomprímelo con esa contraseña.',
-            `Sube aquí el archivo de ${clients} que viene dentro del .zip.`,
+        steps: [
+            'En Doctoralia, ve a Configuración → Descargar datos → «Lista de pacientes».',
+            'Llega un .zip por correo; ábrelo con la clave que te envían por SMS y sube el archivo de adentro.',
         ],
         template: false,
     },
     {
         id: 'reservo',
         label: 'Reservo',
-        steps: (clients: string) => [
-            'En Reservo busca en Reportes el listado de pacientes y expórtalo a Excel. Si no ves la opción, pídeselo al soporte de Reservo.',
-            `Sube aquí ese Excel. Reconocemos las columnas por su título; si alguna no calza, usa nuestra plantilla para tus ${clients}.`,
+        steps: [
+            'En Reservo, exporta el listado de pacientes desde Reportes (o pídeselo a su soporte).',
+            'Súbelo aquí. Si las columnas no calzan, usa la plantilla.',
         ],
         template: true,
     },
@@ -180,51 +173,39 @@ export function ClientImportDialog({ vocab, onClose, onImported }: { vocab: Voca
             <div className="flex flex-col gap-4 text-sm">
                 {picking ? (
                     <>
-                        <div className="flex flex-col gap-2">
-                            <p className="text-xs font-medium text-(--fg-muted)">¿Desde dónde traes tus {vocab.clients}?</p>
-                            <div role="radiogroup" aria-label="Origen de los datos" className="flex flex-wrap gap-2">
-                                {IMPORT_SOURCES.map((item) => {
-                                    const active = item.id === sourceId;
-                                    return (
-                                        <button
-                                            key={item.id}
-                                            type="button"
-                                            role="radio"
-                                            aria-checked={active}
-                                            disabled={busy}
-                                            onClick={() => { setSourceId(item.id); setError(''); }}
-                                            className={`h-9 px-3.5 rounded-full border text-sm font-medium transition-colors ${active
-                                                ? 'border-(--accent) bg-(--accent-subtle) text-(--accent-ink)'
-                                                : 'hover:bg-(--bg-subtle) text-(--fg-secondary)'}`}
-                                        >
-                                            {item.label}
-                                        </button>
-                                    );
-                                })}
-                            </div>
+                        <PanelField label={`¿Desde dónde traes tus ${vocab.clients}?`}>
+                            <PanelSelect
+                                value={sourceId}
+                                disabled={busy}
+                                aria-label="Origen de los datos"
+                                onChange={(event) => { setSourceId(event.target.value as SourceId); setError(''); }}
+                            >
+                                {IMPORT_SOURCES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+                            </PanelSelect>
+                        </PanelField>
+
+                        <div className="flex flex-col gap-1 text-xs leading-relaxed text-(--fg-muted)">
+                            {source.steps.map((step) => <p key={step}>{step}</p>)}
+                            {source.template ? (
+                                <button
+                                    type="button"
+                                    onClick={downloadPatientImportTemplate}
+                                    className="self-start inline-flex items-center gap-1 font-semibold text-(--accent-ink) hover:underline"
+                                >
+                                    <IconDownload size={12} />
+                                    Descargar plantilla
+                                </button>
+                            ) : null}
                         </div>
 
-                        <ol className="flex flex-col gap-1.5 list-decimal pl-5 text-(--fg-secondary) leading-relaxed">
-                            {source.steps(vocab.clients).map((step) => <li key={step}>{step}</li>)}
-                        </ol>
-
-                        {source.template ? (
-                            <button
-                                type="button"
-                                onClick={downloadPatientImportTemplate}
-                                className="self-start inline-flex items-center gap-1.5 text-xs font-semibold text-(--accent-ink) hover:underline"
-                            >
-                                <IconDownload size={13} />
-                                Descargar plantilla
-                            </button>
-                        ) : null}
-
-                        <label className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed p-6 text-center cursor-pointer hover:bg-(--bg-subtle)">
+                        <label className="flex items-center gap-3 rounded-xl border border-dashed px-4 py-3.5 cursor-pointer hover:bg-(--bg-subtle)">
                             {stage.kind === 'reading'
-                                ? <IconLoader2 size={22} className="animate-spin text-(--fg-muted)" />
-                                : <IconFileSpreadsheet size={22} className="text-(--fg-muted)" />}
-                            <span className="font-medium text-(--fg)">{stage.kind === 'reading' ? 'Revisando el archivo…' : 'Elegir archivo Excel o CSV'}</span>
-                            <span className="text-xs text-(--fg-muted)">Antes de guardar te mostramos cuántos se agregarán.</span>
+                                ? <IconLoader2 size={18} className="shrink-0 animate-spin text-(--fg-muted)" />
+                                : <IconFileSpreadsheet size={18} className="shrink-0 text-(--fg-muted)" />}
+                            <span className="flex flex-col">
+                                <span className="font-medium text-(--fg)">{stage.kind === 'reading' ? 'Revisando el archivo…' : 'Elegir archivo'}</span>
+                                <span className="text-xs text-(--fg-muted)">Excel o CSV · te mostramos el resumen antes de guardar</span>
+                            </span>
                             <input
                                 ref={inputRef}
                                 type="file"
