@@ -23,7 +23,7 @@ const IMPORT_SOURCES = [
         label: 'Excel u otra plataforma',
         steps: (clients: string) => [
             `Exporta tus ${clients} a Excel o CSV desde la plataforma que usas, o completa nuestra plantilla.`,
-            'Necesitamos al menos la columna «Nombre». También reconocemos Apellido, RUT, Correo, Celular, Fecha de nacimiento, Dirección y Deuda.',
+            'Necesitamos al menos la columna «Nombre». También reconocemos Apellido, RUT, Correo, Celular, Fecha de nacimiento, Dirección, Comuna y Deuda.',
         ],
         template: true,
     },
@@ -35,6 +35,35 @@ const IMPORT_SOURCES = [
             `Súbelo aquí tal cual: traemos nombre, RUT, correo, celular, fecha de nacimiento, comuna y deuda pendiente de tus ${clients}.`,
         ],
         template: false,
+    },
+    {
+        id: 'agendapro',
+        label: 'AgendaPro',
+        steps: (clients: string) => [
+            'En AgendaPro entra a Clientes → Base de clientes. Si aplicaste filtros, toca «Reestablecer» para bajar la base completa.',
+            'Toca Acciones → «Descargar este listado de clientes». Solo un administrador puede hacerlo.',
+            `Sube aquí el archivo que se descarga, sin modificarlo, y revisa cuántos ${clients} se agregarán.`,
+        ],
+        template: false,
+    },
+    {
+        id: 'doctoralia',
+        label: 'Doctoralia',
+        steps: (clients: string) => [
+            'En la agenda de Doctoralia entra a Configuración → Descargar datos y marca «Lista de pacientes».',
+            'Doctoralia te envía un .zip por correo (puede tardar horas) y la contraseña por SMS. Descomprímelo con esa contraseña.',
+            `Sube aquí el archivo de ${clients} que viene dentro del .zip.`,
+        ],
+        template: false,
+    },
+    {
+        id: 'reservo',
+        label: 'Reservo',
+        steps: (clients: string) => [
+            'En Reservo busca en Reportes el listado de pacientes y expórtalo a Excel. Si no ves la opción, pídeselo al soporte de Reservo.',
+            `Sube aquí ese Excel. Reconocemos las columnas por su título; si alguna no calza, usa nuestra plantilla para tus ${clients}.`,
+        ],
+        template: true,
     },
 ] as const;
 
@@ -65,9 +94,9 @@ export function ClientImportDialog({ vocab, onClose, onImported }: { vocab: Voca
             const table = await readSpreadsheetFile(file);
             const { rows, missingName } = mapPatientRows(table);
             if (missingName) {
-                setError(sourceId === 'encuadrado'
-                    ? 'No encontramos la columna «Nombre». Sube el Excel tal como lo descarga Encuadrado.'
-                    : 'No encontramos la columna «Nombre». Revisa que la primera fila tenga los títulos de las columnas, o usa la plantilla.');
+                setError(sourceId === 'spreadsheet'
+                    ? 'No encontramos la columna «Nombre». Revisa que la primera fila tenga los títulos de las columnas, o usa la plantilla.'
+                    : `No encontramos la columna «Nombre». Sube el archivo tal como lo descarga ${source.label}; si no calza, copia los datos en nuestra plantilla.`);
                 setStage({ kind: 'pick' });
                 return;
             }

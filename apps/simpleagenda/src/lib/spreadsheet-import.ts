@@ -121,38 +121,45 @@ export type PatientImportRow = {
     phone: SheetCell;
     birthDate: SheetCell;
     address: SheetCell;
+    city: SheetCell;
     debt: SheetCell;
 };
 
-const HEADER_MATCHERS: Record<keyof PatientImportRow, RegExp> = {
-    name: /^(nombres?|nombre completo|primer nombre|paciente|cliente)$/,
-    lastName: /^(apellidos?|apellido paterno)$/,
-    rut: /^(rut|run|documento|dni)$/,
-    email: /^(correo|email|e-mail|mail|correo electronico)$/,
-    phone: /^(celular|telefono|telefono movil|movil|whatsapp|fono)$/,
-    birthDate: /^(f\.? ?nacimiento|fecha de nacimiento|nacimiento)/,
-    address: /^(direccion|comuna|domicilio)$/,
-    debt: /^(deuda|saldo|saldo pendiente)$/,
+/**
+ * Títulos de columna que reconocemos (sin tildes, en minúsculas). Cubre Encuadrado, AgendaPro,
+ * Doctoralia, Reservo y planillas propias, en español o inglés. Para otra plataforma, suma aquí sus títulos.
+ */
+const HEADER_MATCHERS: Record<keyof PatientImportRow | 'secondLastName', RegExp> = {
+    name: /^(nombres?|nombre del (paciente|cliente)|nombre completo|primer nombre|paciente|cliente|first ?name|given name|full ?name|name)$/,
+    lastName: /^(apellidos?|apellido paterno|primer apellido|last ?name|surname|family name)$/,
+    secondLastName: /^(apellido materno|segundo apellido|second last ?name)$/,
+    rut: /^(rut|run|rut paciente|rut cliente|documento|n(ro|umero|o)? ?(de )?documento|dni|cedula|identificacion|document( number)?|id number|national id)$/,
+    email: /^(correo|email|e ?mail|mail|correo electronico|email address)$/,
+    phone: /^(celular|telefono|telefono (movil|celular)|movil|whatsapp|fono|phone|mobile|mobile phone|cell ?phone|phone number)$/,
+    birthDate: /^(f ?nacimiento|fecha (de )?nacimiento|fecha nac|nacimiento|birth ?date|date of birth|dob|birthday)/,
+    address: /^(direccion|domicilio|address|street|direccion particular)$/,
+    city: /^(comuna|ciudad|city|localidad|municipio)$/,
+    debt: /^(deuda|saldo|saldo pendiente|monto adeudado|balance|debt)$/,
 };
 
 function normalizeHeader(value: SheetCell): string {
     return String(value ?? '')
         .normalize('NFD').replace(/[̀-ͯ]/g, '')
-        .toLowerCase().replace(/\(.*?\)/g, '').replace(/\s+/g, ' ').trim();
+        .toLowerCase().replace(/\(.*?\)/g, '').replace(/[._:°º#/\\-]+/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
 /** Reconoce las columnas por su nombre (Nombre, Apellido, Rut, Correo, Celular, F. Nacimiento, Dirección, Deuda). */
 export function mapPatientRows(table: SheetCell[][]): { rows: PatientImportRow[]; missingName: boolean } {
     const [header = [], ...body] = table;
-    const columns: Partial<Record<keyof PatientImportRow, number>> = {};
+    const columns: Partial<Record<keyof PatientImportRow | 'secondLastName', number>> = {};
     header.forEach((cell, index) => {
         const key = normalizeHeader(cell);
-        for (const [field, matcher] of Object.entries(HEADER_MATCHERS) as Array<[keyof PatientImportRow, RegExp]>) {
+        for (const [field, matcher] of Object.entries(HEADER_MATCHERS) as Array<[keyof PatientImportRow | 'secondLastName', RegExp]>) {
             if (columns[field] === undefined && matcher.test(key)) columns[field] = index;
         }
     });
     if (columns.name === undefined) return { rows: [], missingName: true };
-    const pick = (row: SheetCell[], field: keyof PatientImportRow) => {
+    const pick = (row: SheetCell[], field: keyof PatientImportRow | 'secondLastName') => {
         const index = columns[field];
         return index === undefined ? null : row[index] ?? null;
     };
@@ -160,12 +167,14 @@ export function mapPatientRows(table: SheetCell[][]): { rows: PatientImportRow[]
         .filter((row) => row.some((cell) => cell !== null && String(cell).trim() !== ''))
         .map((row) => ({
             name: pick(row, 'name'),
-            lastName: pick(row, 'lastName'),
+            lastName: [pick(row, 'lastName'), pick(row, 'secondLastName')]
+                .map((part) => String(part ?? '').trim()).filter(Boolean).join(' ') || null,
             rut: pick(row, 'rut'),
             email: pick(row, 'email'),
             phone: pick(row, 'phone'),
             birthDate: pick(row, 'birthDate'),
             address: pick(row, 'address'),
+            city: pick(row, 'city'),
             debt: pick(row, 'debt'),
         }));
     return { rows, missingName: false };

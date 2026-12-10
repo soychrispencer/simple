@@ -3238,7 +3238,8 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         if (rows.length > CLIENT_IMPORT_MAX_ROWS) {
             return c.json({ ok: false, error: `Puedes importar hasta ${CLIENT_IMPORT_MAX_ROWS} pacientes por archivo.` }, 400);
         }
-        const sourceLabel = body.source === 'encuadrado' ? 'Encuadrado' : 'otra plataforma';
+        const sourceLabels: Record<string, string> = { encuadrado: 'Encuadrado', agendapro: 'AgendaPro', doctoralia: 'Doctoralia', reservo: 'Reservo' };
+        const sourceLabel = typeof body.source === 'string' && sourceLabels[body.source] ? sourceLabels[body.source]! : 'otra plataforma';
         const dryRun = body.dryRun === true;
 
         const result = await withCurrentAgendaProfileWrite(user.id, profile, async (tx, current) => {

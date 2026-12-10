@@ -10,6 +10,7 @@ export type ClientImportRow = {
     phone?: unknown;
     birthDate?: unknown;
     address?: unknown;
+    city?: unknown;
     debt?: unknown;
 };
 
@@ -113,7 +114,9 @@ export function mapClientImportRow(
     const lastName = lastNameColumn || split.lastName;
     if (!firstName) return { ok: false, reason: 'Sin nombre' };
     const debt = normalizeDebt(row.debt);
-    const { address, city } = splitAddress(text(row.address, 255));
+    const place = splitAddress(text(row.address, 255));
+    const address = place.address;
+    const city = text(row.city, 100) || place.city;
     return {
         ok: true,
         values: {
