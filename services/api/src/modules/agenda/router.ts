@@ -3225,6 +3225,60 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         return c.json({ ok: true, client });
     });
 
+    // Importar pacientes desde otra agenda (p. ej. el Excel de Encuadrado). No duplica a quien ya está.
+    app.post('/clients/import', requireVerifiedSession, async (c) => {
+        const user = await authUser(c);
+        if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        const profile = await getCurrentAgendaProfile(user.id);
+        if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
+        const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
+        const { CLIENT_IMPORT_MAX_ROWS, planClientImport } = await import('./client-import.js');
+        const rows = Array.isArray(body.rows) ? body.rows.filter((row) => row && typeof row === 'object') : [];
+        if (rows.length === 0) return c.json({ ok: false, error: 'El archivo no tiene pacientes.' }, 400);
+        if (rows.length > CLIENT_IMPORT_MAX_ROWS) {
+            return c.json({ ok: false, error: `Puedes importar hasta ${CLIENT_IMPORT_MAX_ROWS} pacientes por archivo.` }, 400);
+        }
+        const sourceLabel = body.source === 'encuadrado' ? 'Encuadrado' : 'otra agenda';
+        const dryRun = body.dryRun === true;
+
+        const result = await withCurrentAgendaProfileWrite(user.id, profile, async (tx, current) => {
+            const existing = await tx.select({ firstName: agendaClients.firstName, lastName: agendaClients.lastName, rut: agendaClients.rut, email: agendaClients.email, phone: agendaClients.phone })
+                .from(agendaClients)
+                .where(eq(agendaClients.professionalId, current.id));
+            const plan = planClientImport(rows as never[], existing, sourceLabel);
+            const created: Array<{ id: string }> = [];
+            if (!dryRun) {
+                for (let i = 0; i < plan.toCreate.length; i += 200) {
+                    const chunk = plan.toCreate.slice(i, i + 200).map((values) => ({ ...values, professionalId: current.id }));
+                    created.push(...await tx.insert(agendaClients).values(chunk).returning({ id: agendaClients.id }));
+                }
+            }
+            return { plan, created };
+        });
+        if (!result) return c.json({ ok: false, error: 'El espacio activo cambió. Actualiza la página e inténtalo nuevamente.' }, 409);
+
+        for (const client of result.created) {
+            emitTimelineEvent(db, timelineEvents, {
+                type: 'relationship.created',
+                business: agendaBusiness(profile.id),
+                person: agendaClientPerson(client.id),
+                subject: { kind: 'agenda_client', id: client.id },
+                actor: 'professional',
+                payload: { source: 'import' },
+            });
+        }
+        if (!dryRun) console.info(`[agenda] Clients imported: profileId=${profile.id} source=${sourceLabel} created=${result.created.length} duplicates=${result.plan.duplicates} invalid=${result.plan.invalid.length}`);
+        return c.json({
+            ok: true,
+            dryRun,
+            toCreate: result.plan.toCreate.length,
+            created: result.created.length,
+            duplicates: result.plan.duplicates,
+            invalid: result.plan.invalid.slice(0, 50),
+            invalidCount: result.plan.invalid.length,
+        });
+    });
+
     app.get('/clients/:id', requireVerifiedSession, async (c) => {
         const user = await authUser(c);
         if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);

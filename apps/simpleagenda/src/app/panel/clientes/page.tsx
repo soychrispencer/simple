@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { IconPlus, IconSearch, IconLoader2, IconUsers, IconDownload, IconEdit, IconTrash, IconAlertCircle, IconCheck, IconPhone, IconMail, IconBrandWhatsapp, IconChevronDown, IconTag, IconSparkles } from '@tabler/icons-react';
+import { IconPlus, IconSearch, IconLoader2, IconUsers, IconDownload, IconEdit, IconTrash, IconAlertCircle, IconCheck, IconPhone, IconMail, IconBrandWhatsapp, IconChevronDown, IconTag, IconSparkles, IconUpload } from '@tabler/icons-react';
 import Link from 'next/link';
 import { isPlatformLaunchActive } from '@simple/utils';
 import {
@@ -21,6 +21,7 @@ import {
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 import { ClientEraseDialog } from '@/components/panel/client-erase-dialog';
 import { AgendaScrollModal } from '@/components/panel/agenda-scroll-modal';
+import { ClientImportDialog } from '@/components/panel/clients/client-import-dialog';
 import {
     ClientFormFields,
     clientToFormValues,
@@ -100,6 +101,7 @@ export default function ClientesPage() {
 
     // Create
     const [showForm, setShowForm] = useState(false);
+    const [showImport, setShowImport] = useState(false);
     const [form, setForm] = useState<ClientFormValues>(emptyClientForm());
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
@@ -316,6 +318,14 @@ export default function ClientesPage() {
                     </Link>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
+                    <button
+                        onClick={() => setShowImport(true)}
+                        aria-label={`Importar ${vocab.clients}`}
+                        className="inline-flex items-center gap-2 px-3 border transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline justify-center h-10 rounded-button text-sm font-medium"
+                    >
+                        <IconUpload size={14} />
+                        <span className="hidden sm:inline">Importar</span>
+                    </button>
                     {clients.length > 0 && (
                         <button
                             onClick={exportCSV}
@@ -445,6 +455,10 @@ export default function ClientesPage() {
                         {error && <p className="text-sm" style={{ color: 'var(--color-error)' }}>{error}</p>}
                     </div>
                 </AgendaScrollModal>
+            )}
+
+            {showImport && (
+                <ClientImportDialog vocab={vocab} onClose={() => setShowImport(false)} onImported={() => void load()} />
             )}
 
             {/* List */}

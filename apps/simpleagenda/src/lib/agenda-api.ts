@@ -1891,3 +1891,19 @@ export async function deleteGroupAttendee(id: string): Promise<{ ok: boolean; er
         return { ok: false, error: err instanceof Error ? err.message : 'Error desconocido' };
     }
 }
+
+export type ClientImportResult = {
+    ok: boolean;
+    error?: string;
+    dryRun?: boolean;
+    toCreate?: number;
+    created?: number;
+    duplicates?: number;
+    invalidCount?: number;
+    invalid?: Array<{ row: number; reason: string }>;
+};
+
+/** Importa pacientes desde otra agenda. Con dryRun solo cuenta lo que se crearía. */
+export async function importClients(body: { source: 'encuadrado' | 'spreadsheet'; rows: unknown[]; dryRun?: boolean }): Promise<ClientImportResult> {
+    return apiFetch('/api/agenda/clients/import', { method: 'POST', body: JSON.stringify(body) });
+}
