@@ -23,6 +23,8 @@ export function mapOrganizerToView(row: typeof ticketOrganizers.$inferSelect): T
         isDefault: row.isDefault,
         mpConnected: Boolean(row.mpAccessToken),
         mpUserId: row.mpUserId ?? null,
+        acceptsBankTransfer: Boolean(row.acceptsBankTransfer),
+        bankTransferInstructions: row.bankTransferInstructions ?? null,
     };
 }
 
@@ -184,6 +186,10 @@ export async function updateAccountOrganizerBrand(
         ...(input.legalName !== undefined ? { legalName: input.legalName?.trim() || null } : {}),
         ...(input.taxId !== undefined ? { taxId: input.taxId?.trim() || null } : {}),
         ...(input.timezone !== undefined && input.timezone ? { timezone: input.timezone.trim() } : {}),
+        ...(input.acceptsBankTransfer !== undefined ? { acceptsBankTransfer: Boolean(input.acceptsBankTransfer) } : {}),
+        ...(input.bankTransferInstructions !== undefined
+            ? { bankTransferInstructions: input.bankTransferInstructions?.trim() || null }
+            : {}),
         updatedAt: new Date(),
     }).where(eq(ticketOrganizers.id, current.id)).returning();
 

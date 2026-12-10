@@ -1,11 +1,12 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { IconDownload, IconMail, IconRefresh, IconSearch, IconX } from '@tabler/icons-react';
+import { IconCheck, IconDownload, IconMail, IconRefresh, IconSearch, IconX } from '@tabler/icons-react';
 import type { TicketSaleOrderDetail, TicketSalesResponse, TicketSalesStatusFilter } from '@simple/types';
 import { PanelButton, PanelCard, PanelPageHeader, PanelSectionTabs, PanelSelect, usePanelConfirm, useToast } from '@simple/ui/panel';
 import { salesTabs } from '@/components/panel/panel-section-tabs';
 import {
+    confirmOrganizerBankTransfer,
     fetchOrganizerSaleDetail,
     fetchOrganizerSales,
     getSalesExportCsvUrl,
@@ -51,6 +52,25 @@ export default function OrganizerSalesPage() {
             toast(err instanceof Error ? err.message : 'Error cargando orden', 'error');
         } finally {
             setDetailLoading(false);
+        }
+    }
+
+    async function handleConfirmTransfer(publicId: string, buyerName: string) {
+        const ok = await confirm({
+            title: `Confirmar transferencia de ${buyerName}`,
+            message: `Se marcará la orden ${publicId} como pagada, se emitirán los códigos QR y se enviarán al correo del comprador.`,
+            confirmLabel: 'Confirmar pago y emitir QR',
+        });
+        if (!ok) return;
+        try {
+            await confirmOrganizerBankTransfer(publicId);
+            toast('Transferencia confirmada y entradas QR emitidas', 'success');
+            await load();
+            if (selectedOrder?.publicId === publicId) {
+                setSelectedOrder(await fetchOrganizerSaleDetail(publicId));
+            }
+        } catch (err) {
+            toast(err instanceof Error ? err.message : 'No pudimos confirmar la transferencia', 'error');
         }
     }
 
@@ -202,14 +222,33 @@ export default function OrganizerSalesPage() {
                                             {order.total === 0 ? 'Gratis' : formatClp(order.total)}
                                         </td>
                                         <td className="px-4 py-3">
-                                            <span className="rounded-full border border-(--border) px-2 py-0.5 text-[11px] font-medium text-(--fg-secondary)">
-                                                {orderStatusLabel(order.status)}
-                                            </span>
+                                            <div className="flex flex-wrap items-center gap-1.5">
+                                                <span className="rounded-full border border-(--border) px-2 py-0.5 text-[11px] font-medium text-(--fg-secondary)">
+                                                    {orderStatusLabel(order.status)}
+                                                </span>
+                                                {order.paymentMethod === 'bank_transfer' ? (
+                                                    <span className="rounded-full bg-(--accent-soft) px-2 py-0.5 text-[10px] font-semibold text-(--accent-ink)">
+                                                        Transferencia
+                                                    </span>
+                                                ) : null}
+                                            </div>
                                         </td>
                                         <td className="px-4 py-3 text-right">
-                                            <PanelButton variant="secondary" size="sm" onClick={() => void openDetail(order.publicId)}>
-                                                Detalle
-                                            </PanelButton>
+                                            <div className="flex items-center justify-end gap-1.5">
+                                                {order.paymentMethod === 'bank_transfer' && (order.status === 'awaiting_payment' || order.status === 'pending') ? (
+                                                    <PanelButton
+                                                        variant="accent"
+                                                        size="sm"
+                                                        onClick={() => void handleConfirmTransfer(order.publicId, order.buyerName)}
+                                                    >
+                                                        <IconCheck size={14} />
+                                                        Confirmar
+                                                    </PanelButton>
+                                                ) : null}
+                                                <PanelButton variant="secondary" size="sm" onClick={() => void openDetail(order.publicId)}>
+                                                    Detalle
+                                                </PanelButton>
+                                            </div>
                                         </td>
                                     </tr>
                                 ))}

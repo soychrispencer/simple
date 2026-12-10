@@ -25,6 +25,8 @@ export type TicketMinAge = number | null;
 
 export type TicketEventCategory = string;
 
+export type TicketPaymentMethod = 'mercadopago' | 'bank_transfer' | 'free';
+
 export type TicketOrderStatus =
     | 'pending'
     | 'awaiting_payment'
@@ -85,6 +87,8 @@ export type TicketOrganizerView = {
     isDefault?: boolean;
     mpConnected?: boolean;
     mpUserId?: string | null;
+    acceptsBankTransfer?: boolean;
+    bankTransferInstructions?: string | null;
 };
 
 export type CreateOrganizerBrandInput = {
@@ -271,7 +275,11 @@ export type UpdateTicketOrganizerInput = Partial<{
     supportEmail: string | null;
     contactPhone: string | null;
     whatsapp: string | null;
+    legalName: string | null;
+    taxId: string | null;
     timezone: string | null;
+    acceptsBankTransfer: boolean;
+    bankTransferInstructions: string | null;
 }>;
 
 export type CreateTicketCheckoutInput = {
@@ -287,6 +295,8 @@ export type CreateTicketCheckoutInput = {
     idempotencyKey: string;
     items: Array<{ ticketTypeId: string; quantity: number }>;
     seatIds?: string[];
+    paymentMethod?: 'mercadopago' | 'bank_transfer';
+    transferReference?: string | null;
 };
 
 export type TicketCheckoutResponse = {
@@ -305,6 +315,9 @@ export type TicketOrderPublicView = {
     platformFee?: number;
     total: number;
     currency: string;
+    paymentMethod?: TicketPaymentMethod;
+    transferReference?: string | null;
+    bankTransferInstructions?: string | null;
     expiresAt?: string | null;
     paidAt?: string | null;
     event: {
@@ -410,6 +423,8 @@ export type TicketSaleOrderView = {
     ticketCount: number;
     total: number;
     currency: string;
+    paymentMethod?: TicketPaymentMethod;
+    transferReference?: string | null;
     providerFee?: number | null;
     netAmount?: number | null;
     providerPaymentId?: string | null;

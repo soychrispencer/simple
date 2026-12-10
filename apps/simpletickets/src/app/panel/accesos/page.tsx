@@ -5,19 +5,25 @@ import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import jsQR from 'jsqr';
 import {
     IconAlertTriangle,
+    IconBolt,
     IconCamera,
     IconCameraOff,
+    IconCameraRotate,
     IconCheck,
     IconPlus,
     IconQrcode,
+    IconSearch,
+    IconVolume,
+    IconVolumeOff,
     IconWifiOff,
     IconX,
 } from '@tabler/icons-react';
-import type { TicketAccessOverviewResponse, TicketCheckinView, TicketEventView } from '@simple/types';
+import type { TicketAccessOverviewResponse, TicketAttendeeView, TicketCheckinView, TicketEventView } from '@simple/types';
 import { PanelButton, PanelCard, PanelPageHeader, PanelSelect, useToast } from '@simple/ui/panel';
 import {
     createAccessPoint,
     fetchAccessOverview,
+    fetchEventAttendees,
     fetchOrganizerEvents,
     submitTicketCheckin,
 } from '@/lib/tickets-api';
@@ -27,6 +33,32 @@ type ScanBannerState =
     | { kind: 'result'; view: TicketCheckinView }
     | { kind: 'offline'; message: string }
     | null;
+
+function playScanTone(kind: 'admitted' | 'rejected') {
+    if (typeof window === 'undefined') return;
+    try {
+        const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+        const freqs = kind === 'admitted' ? [880, 1175] : [310, 220];
+        freqs.forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = kind === 'admitted' ? 'sine' : 'triangle';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+            gain.gain.setValueAtTime(0.14, now + idx * 0.09);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.12);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + idx * 0.09);
+            osc.stop(now + idx * 0.09 + 0.13);
+        });
+        window.setTimeout(() => { void ctx.close().catch(() => {}); }, 400);
+    } catch {
+        // Audio feedback is best-effort
+    }
+}
 
 export default function AccessControlScannerPage() {
     return (
@@ -49,7 +81,14 @@ function AccessControlScannerInner() {
 
     const [cameraActive, setCameraActive] = useState(false);
     const [cameraError, setCameraError] = useState<string | null>(null);
+    const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment');
+    const [torchSupported, setTorchSupported] = useState(false);
+    const [torchOn, setTorchOn] = useState(false);
+    const [soundEnabled, setSoundEnabled] = useState(true);
     const [manualCode, setManualCode] = useState('');
+    const [lookupQuery, setLookupQuery] = useState('');
+    const [lookupResults, setLookupResults] = useState<TicketAttendeeView[]>([]);
+    const [lookupBusy, setLookupBusy] = useState(false);
     const [validating, setValidating] = useState(false);
     const [banner, setBanner] = useState<ScanBannerState>(null);
     const [isOnline, setIsOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine));
@@ -101,12 +140,29 @@ function AccessControlScannerInner() {
             }
             streamRef.current = null;
         }
+        setTorchOn(false);
+        setTorchSupported(false);
         setCameraActive(false);
     }, []);
 
     useEffect(() => () => stopCamera(), [stopCamera]);
 
-    const validatePayload = useCallback(async (qrPayload: string, source: 'camera' | 'manual') => {
+    useEffect(() => {
+        if (!eventId || lookupQuery.trim().length < 2) {
+            setLookupResults([]);
+            return;
+        }
+        const timer = setTimeout(() => {
+            setLookupBusy(true);
+            void fetchEventAttendees(eventId, { q: lookupQuery.trim(), status: 'pending' })
+                .then((res) => setLookupResults(res.attendees.slice(0, 8)))
+                .catch(() => setLookupResults([]))
+                .finally(() => setLookupBusy(false));
+        }, 220);
+        return () => clearTimeout(timer);
+    }, [eventId, lookupQuery]);
+
+    const validatePayload = useCallback(async (qrPayload: string, source: 'camera' | 'manual' | 'attendee_list') => {
         const trimmed = qrPayload.trim();
         if (!trimmed || !eventId || validating) return;
 
@@ -130,10 +186,16 @@ function AccessControlScannerInner() {
                 source,
             });
             setBanner({ kind: 'result', view });
+            if (soundEnabled) {
+                playScanTone(view.result === 'admitted' ? 'admitted' : 'rejected');
+            }
             if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
                 navigator.vibrate(view.result === 'admitted' ? [80] : [120, 60, 120]);
             }
             await loadOverview();
+            if (source === 'attendee_list') {
+                setLookupResults((prev) => prev.filter((item) => item.code !== trimmed));
+            }
         } catch {
             setBanner({
                 kind: 'offline',
@@ -142,16 +204,21 @@ function AccessControlScannerInner() {
         } finally {
             setValidating(false);
         }
-    }, [eventId, accessPointId, validating, loadOverview]);
+    }, [eventId, accessPointId, validating, soundEnabled, loadOverview]);
 
-    async function startCamera() {
+    async function startCamera(nextFacing: 'environment' | 'user' = facingMode) {
         setCameraError(null);
+        stopCamera();
         try {
             const stream = await navigator.mediaDevices.getUserMedia({
-                video: { facingMode: { ideal: 'environment' } },
+                video: { facingMode: { ideal: nextFacing } },
                 audio: false,
             });
             streamRef.current = stream;
+            const [videoTrack] = stream.getVideoTracks();
+            const caps = videoTrack?.getCapabilities?.() as { torch?: boolean } | undefined;
+            setTorchSupported(Boolean(caps?.torch));
+            setTorchOn(false);
             setCameraActive(true);
             requestAnimationFrame(() => {
                 if (videoRef.current) {
@@ -162,6 +229,28 @@ function AccessControlScannerInner() {
         } catch {
             setCameraError('No pudimos acceder a la cámara. Verifica los permisos del navegador o usa el ingreso manual.');
             stopCamera();
+        }
+    }
+
+    async function toggleTorch() {
+        const track = streamRef.current?.getVideoTracks()[0];
+        if (!track || !torchSupported) return;
+        const next = !torchOn;
+        try {
+            await track.applyConstraints({
+                advanced: [{ torch: next } as MediaTrackConstraintSet],
+            });
+            setTorchOn(next);
+        } catch {
+            setTorchSupported(false);
+        }
+    }
+
+    function handleFlipCamera() {
+        const next = facingMode === 'environment' ? 'user' : 'environment';
+        setFacingMode(next);
+        if (cameraActive) {
+            void startCamera(next);
         }
     }
 
@@ -364,19 +453,44 @@ function AccessControlScannerInner() {
             {/* Camera + Manual Scanner */}
             <div className="grid gap-6 lg:grid-cols-2">
                 <PanelCard className="p-5 space-y-4">
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                         <h2 className="text-base font-semibold text-(--fg)">Escáner de cámara</h2>
-                        {cameraActive ? (
-                            <PanelButton variant="secondary" size="sm" onClick={stopCamera}>
-                                <IconCameraOff size={15} />
-                                Detener cámara
+                        <div className="flex flex-wrap items-center gap-1.5">
+                            <PanelButton
+                                variant="secondary"
+                                size="sm"
+                                onClick={() => setSoundEnabled((v) => !v)}
+                                aria-label={soundEnabled ? 'Silenciar sonidos' : 'Activar sonidos'}
+                            >
+                                {soundEnabled ? <IconVolume size={15} /> : <IconVolumeOff size={15} />}
                             </PanelButton>
-                        ) : (
-                            <PanelButton variant="accent" size="sm" disabled={!eventId} onClick={() => void startCamera()}>
-                                <IconCamera size={15} />
-                                Activar cámara
-                            </PanelButton>
-                        )}
+                            {cameraActive ? (
+                                <>
+                                    <PanelButton variant="secondary" size="sm" onClick={handleFlipCamera} aria-label="Cambiar cámara">
+                                        <IconCameraRotate size={15} />
+                                    </PanelButton>
+                                    {torchSupported ? (
+                                        <PanelButton
+                                            variant={torchOn ? 'accent' : 'secondary'}
+                                            size="sm"
+                                            onClick={() => void toggleTorch()}
+                                            aria-label="Linterna"
+                                        >
+                                            <IconBolt size={15} />
+                                        </PanelButton>
+                                    ) : null}
+                                    <PanelButton variant="secondary" size="sm" onClick={stopCamera}>
+                                        <IconCameraOff size={15} />
+                                        Detener
+                                    </PanelButton>
+                                </>
+                            ) : (
+                                <PanelButton variant="accent" size="sm" disabled={!eventId} onClick={() => void startCamera()}>
+                                    <IconCamera size={15} />
+                                    Activar cámara
+                                </PanelButton>
+                            )}
+                        </div>
                     </div>
 
                     {cameraError ? (
@@ -414,6 +528,50 @@ function AccessControlScannerInner() {
                             Validar
                         </PanelButton>
                     </form>
+
+                    {/* Quick attendee search fallback in door */}
+                    <div className="border-t border-(--border) pt-4 space-y-2.5">
+                        <p className="text-xs font-semibold text-(--fg)">
+                            Plan B en puerta · Buscar asistente por nombre o correo
+                        </p>
+                        <div className="relative">
+                            <IconSearch size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-(--fg-muted)" />
+                            <input
+                                type="search"
+                                value={lookupQuery}
+                                onChange={(e) => setLookupQuery(e.target.value)}
+                                placeholder="Escribe al menos 2 letras del nombre o correo…"
+                                className="form-input form-input-has-leading-icon h-10 w-full rounded-[10px]"
+                            />
+                        </div>
+                        {lookupBusy ? (
+                            <p className="text-xs text-(--fg-muted)">Buscando asistentes pendientes…</p>
+                        ) : lookupResults.length > 0 ? (
+                            <div className="divide-y divide-(--border) rounded-xl border border-(--border) bg-(--bg-subtle)">
+                                {lookupResults.map((att) => (
+                                    <div key={att.id} className="flex items-center justify-between gap-2 px-3 py-2 text-xs">
+                                        <div className="min-w-0">
+                                            <p className="truncate font-semibold text-(--fg)">{att.attendeeName ?? 'Asistente'}</p>
+                                            <p className="truncate text-[11px] text-(--fg-muted)">
+                                                {att.ticketTypeName} · <span className="font-mono">{att.code}</span>
+                                            </p>
+                                        </div>
+                                        <PanelButton
+                                            variant="accent"
+                                            size="sm"
+                                            disabled={validating}
+                                            onClick={() => void validatePayload(att.code, 'attendee_list')}
+                                        >
+                                            <IconCheck size={14} />
+                                            Admitir
+                                        </PanelButton>
+                                    </div>
+                                ))}
+                            </div>
+                        ) : lookupQuery.trim().length >= 2 ? (
+                            <p className="text-xs text-(--fg-muted)">No hay entradas pendientes con ese criterio.</p>
+                        ) : null}
+                    </div>
                 </PanelCard>
 
                 {/* Recent scans */}

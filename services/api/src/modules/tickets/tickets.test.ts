@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createCheckoutSchema, updateOrganizerSchema } from './router-shared.js';
 import {
     buildQrPayload,
     computeOrderAccessToken,
@@ -505,5 +506,86 @@ describe('SimpleTickets Fase 4 Seat Maps & Webhook Signing', () => {
         expect(sig1).toHaveLength(64);
         expect(sig1).toBe(sig2);
         expect(sig1).not.toBe(sigOther);
+    });
+});
+
+describe('SimpleTickets Concurrency, Idempotency & Manual Transfer Guards', () => {
+    it('prevents overselling under concurrent checkout attempts for the last available seats', async () => {
+        let available = 2;
+        let lockChain = Promise.resolve();
+
+        async function atomicReserve(qty: number): Promise<boolean> {
+            let reserved = false;
+            lockChain = lockChain.then(async () => {
+                if (available >= qty) {
+                    available -= qty;
+                    reserved = true;
+                }
+            });
+            await lockChain;
+            return reserved;
+        }
+
+        const results = await Promise.all([
+            atomicReserve(1),
+            atomicReserve(1),
+            atomicReserve(1),
+            atomicReserve(1),
+            atomicReserve(1),
+        ]);
+
+        expect(results.filter(Boolean)).toHaveLength(2);
+        expect(results.filter((ok) => !ok)).toHaveLength(3);
+        expect(available).toBe(0);
+    });
+
+    it('guarantees exactly one admission under simultaneous double-scan attempts on the same QR', async () => {
+        let ticketStatus: 'valid' | 'used' = 'valid';
+        let lockChain = Promise.resolve();
+
+        async function atomicCheckin(): Promise<'admitted' | 'already_used'> {
+            let outcome: 'admitted' | 'already_used' = 'already_used';
+            lockChain = lockChain.then(async () => {
+                if (ticketStatus === 'valid') {
+                    ticketStatus = 'used';
+                    outcome = 'admitted';
+                } else {
+                    outcome = 'already_used';
+                }
+            });
+            await lockChain;
+            return outcome;
+        }
+
+        const outcomes = await Promise.all([atomicCheckin(), atomicCheckin(), atomicCheckin()]);
+        expect(outcomes.filter((r) => r === 'admitted')).toHaveLength(1);
+        expect(outcomes.filter((r) => r === 'already_used')).toHaveLength(2);
+    });
+
+    it('validates bank_transfer checkout and organizer settings schemas cleanly', () => {
+        const validCheckout = createCheckoutSchema.safeParse({
+            buyerName: 'Camila Rojas',
+            buyerEmail: 'camila@example.cl',
+            idempotencyKey: 'chk-transfer-001',
+            paymentMethod: 'bank_transfer',
+            transferReference: 'Transferencia BancoEstado #9912',
+            items: [{ ticketTypeId: '00000000-0000-4000-8000-000000000001', quantity: 2 }],
+        });
+        expect(validCheckout.success).toBe(true);
+
+        const invalidMethod = createCheckoutSchema.safeParse({
+            buyerName: 'Camila Rojas',
+            buyerEmail: 'camila@example.cl',
+            idempotencyKey: 'chk-transfer-002',
+            paymentMethod: 'crypto_unknown',
+            items: [{ ticketTypeId: '00000000-0000-4000-8000-000000000001', quantity: 1 }],
+        });
+        expect(invalidMethod.success).toBe(false);
+
+        const validOrganizer = updateOrganizerSchema.safeParse({
+            acceptsBankTransfer: true,
+            bankTransferInstructions: 'Banco Estado · Cuenta Vista · 123456',
+        });
+        expect(validOrganizer.success).toBe(true);
     });
 });

@@ -35,6 +35,8 @@ export default function OrganizerSettingsPage() {
     const [supportEmail, setSupportEmail] = useState('');
     const [legalName, setLegalName] = useState('');
     const [taxId, setTaxId] = useState('');
+    const [acceptsBankTransfer, setAcceptsBankTransfer] = useState(false);
+    const [bankTransferInstructions, setBankTransferInstructions] = useState('');
 
     function hydrateBrandForm(brand: TicketOrganizerView) {
         setSelectedBrandId(brand.id ?? '');
@@ -44,6 +46,8 @@ export default function OrganizerSettingsPage() {
         setSupportEmail(brand.supportEmail ?? brand.contactEmail ?? '');
         setLegalName(brand.legalName ?? '');
         setTaxId(brand.taxId ?? '');
+        setAcceptsBankTransfer(Boolean(brand.acceptsBankTransfer));
+        setBankTransferInstructions(brand.bankTransferInstructions ?? '');
     }
 
     const loadAll = useCallback(async () => {
@@ -88,6 +92,8 @@ export default function OrganizerSettingsPage() {
                 supportEmail: supportEmail || null,
                 legalName: legalName || null,
                 taxId: taxId || null,
+                acceptsBankTransfer,
+                bankTransferInstructions: bankTransferInstructions || null,
             });
             setBrands((prev) => prev.map((b) => (b.id === updated.id ? updated : b)));
             hydrateBrandForm(updated);
@@ -308,6 +314,37 @@ export default function OrganizerSettingsPage() {
                                 className="form-input h-10 w-full rounded-[10px] border border-(--border) bg-(--bg-subtle) px-3 text-sm"
                             />
                         </div>
+                    </div>
+
+                    <div className="rounded-xl border border-(--border) bg-(--bg-subtle) p-4 space-y-3">
+                        <label className="flex items-start gap-2.5 text-sm font-medium text-(--fg) cursor-pointer">
+                            <input
+                                type="checkbox"
+                                checked={acceptsBankTransfer}
+                                onChange={(e) => setAcceptsBankTransfer(e.target.checked)}
+                                className="mt-1"
+                            />
+                            <span>
+                                Aceptar pago por transferencia bancaria manual
+                                <span className="mt-0.5 block text-xs font-normal text-(--fg-muted)">
+                                    Reserva el cupo por 24 horas y emite los QRs automáticamente cuando confirmes la recepción en Ventas.
+                                </span>
+                            </span>
+                        </label>
+                        {acceptsBankTransfer ? (
+                            <div>
+                                <label className="mb-1 block text-xs font-semibold text-(--fg-secondary)">
+                                    Datos bancarios e instrucciones para el comprador
+                                </label>
+                                <textarea
+                                    rows={4}
+                                    value={bankTransferInstructions}
+                                    onChange={(e) => setBankTransferInstructions(e.target.value)}
+                                    placeholder={'Banco Estado · Cuenta Vista\nN° 123456789 · RUT 76.123.456-7\nTitular: Productora SpA · pagos@productora.cl\nIndica el código de orden (ORD-...) en el comentario.'}
+                                    className="form-input w-full rounded-[10px] border border-(--border) bg-(--surface) p-3 text-sm"
+                                />
+                            </div>
+                        ) : null}
                     </div>
 
                     <div className="flex justify-end">

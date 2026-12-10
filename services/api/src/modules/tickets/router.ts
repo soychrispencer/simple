@@ -9,6 +9,7 @@ import { assertTicketPlanAllows, verifyAndActivateTicketBillingOrder } from './b
 import { verifyMercadoPagoWebhookSignature } from '../mercadopago/service.js';
 import {
     cancelTicketEventWithRefunds,
+    confirmManualBankTransferOrder,
     handleMercadoPagoTicketsWebhook,
     refundPaidTicketOrder,
 } from './checkout-and-payments.js';
@@ -435,6 +436,21 @@ export function createTicketsRouter(deps: TicketsRouterDeps) {
             const { user, accountId } = await resolveWorkspaceContext(c);
             const outcome = await resendOrderTicketsByOrganizer(accountId, user.id, c.req.param('publicId'));
             return c.json({ ok: true, deliveryStatus: outcome.status });
+        } catch (error) {
+            return handleTicketsError(c, error);
+        }
+    });
+
+    app.post('/sales/:publicId/confirm-transfer', async (c) => {
+        try {
+            const ctx = await resolveWorkspaceContext(c);
+            await assertAnyCapability(ctx, ['manage_finance', 'manage_events']);
+            const result = await confirmManualBankTransferOrder({
+                accountId: ctx.accountId,
+                actorUserId: ctx.user.id,
+                publicId: c.req.param('publicId'),
+            });
+            return c.json(result);
         } catch (error) {
             return handleTicketsError(c, error);
         }

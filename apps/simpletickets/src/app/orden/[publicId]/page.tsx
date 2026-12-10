@@ -207,9 +207,29 @@ function PublicOrderPageInner() {
 
                             {/* Waiting payment notice */}
                             {(order.status === 'awaiting_payment' || order.status === 'payment_pending' || order.status === 'pending') ? (
-                                <div className="rounded-2xl border border-(--color-warning-border) bg-(--color-warning-bg) p-5 text-sm text-(--color-warning-text)">
-                                    Estamos esperando la confirmación oficial de la pasarela de pago. Esta página se actualizará automáticamente en cuanto se apruebe la transacción.
-                                </div>
+                                order.paymentMethod === 'bank_transfer' ? (
+                                    <div className="rounded-2xl border border-(--accent-border) bg-(--accent-soft) p-5 space-y-3 text-sm text-(--fg)">
+                                        <p className="font-semibold">
+                                            Reserva por transferencia bancaria pendiente de confirmación
+                                        </p>
+                                        <p className="text-xs leading-relaxed text-(--fg-secondary)">
+                                            Transfiere <strong className="text-(--fg)">{formatClp(order.total)}</strong> indicando el código{' '}
+                                            <code className="rounded bg-(--surface) px-1.5 py-0.5 font-mono font-semibold text-(--fg)">
+                                                {order.publicId}
+                                            </code>{' '}
+                                            en el asunto. En cuanto el organizador confirme la transferencia, tus códigos QR aparecerán aquí y llegarán a tu correo.
+                                        </p>
+                                        {order.bankTransferInstructions ? (
+                                            <pre className="whitespace-pre-wrap rounded-xl border border-(--border) bg-(--surface) p-3.5 font-sans text-xs leading-relaxed text-(--fg-secondary)">
+                                                {order.bankTransferInstructions}
+                                            </pre>
+                                        ) : null}
+                                    </div>
+                                ) : (
+                                    <div className="rounded-2xl border border-(--color-warning-border) bg-(--color-warning-bg) p-5 text-sm text-(--color-warning-text)">
+                                        Estamos esperando la confirmación oficial de la pasarela de pago. Esta página se actualizará automáticamente en cuanto se apruebe la transacción.
+                                    </div>
+                                )
                             ) : null}
 
                             {/* Issued QR tickets */}

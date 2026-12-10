@@ -65,6 +65,8 @@ export const ticketOrganizers = pgTable('ticket_organizers', {
   mpRefreshToken: text('mp_refresh_token'),
   mpTokenExpiresAt: timestamp('mp_token_expires_at', { withTimezone: true }),
   mpConnectedAt: timestamp('mp_connected_at', { withTimezone: true }),
+  acceptsBankTransfer: boolean('accepts_bank_transfer').notNull().default(false),
+  bankTransferInstructions: text('bank_transfer_instructions'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => ({
@@ -260,6 +262,8 @@ export const ticketOrders = pgTable('ticket_orders', {
   platformFeeAmount: integer('platform_fee_amount').notNull().default(0),
   totalAmount: integer('total_amount').notNull(),
   currency: varchar('currency', { length: 10 }).notNull().default('CLP'),
+  paymentMethod: varchar('payment_method', { length: 30 }).notNull().default('mercadopago'),
+  transferReference: varchar('transfer_reference', { length: 160 }),
   status: varchar('status', { length: 30 }).notNull().default('pending'),
   idempotencyKey: varchar('idempotency_key', { length: 120 }).notNull(),
   expiresAt: timestamp('expires_at', { withTimezone: true }),

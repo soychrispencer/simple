@@ -15,6 +15,7 @@ import { getTicketOrganizerBySlug, mapOrganizerToView } from './organizers.js';
 import { previewPublicEventCoupon } from './promotions.js';
 import { joinPublicEventWaitlist } from './seatmaps-and-waitlist.js';
 import { transferPublicTicket } from './transfers-and-webhooks.js';
+import { listBuyerOrdersForUser, recoverBuyerOrdersByEmail } from './my-tickets.js';
 import { verifyOrderAccessToken } from './utils.js';
 import {
     createCheckoutSchema,
@@ -262,6 +263,46 @@ export function createPublicTicketsRouter(deps: Pick<TicketsRouterDeps, 'authUse
                     authenticatedUserId: user?.id ?? null,
                     toName: parsed.data.toName,
                     toEmail: parsed.data.toEmail,
+                });
+                return c.json(res);
+            } catch (error) {
+                return handleTicketsError(c, error);
+            }
+        },
+    );
+
+    app.get('/my-orders', async (c) => {
+        try {
+            const user = await deps.authUser(c);
+            if (!user) {
+                return c.json({ ok: true, authenticated: false, orders: [] });
+            }
+            const orders = await listBuyerOrdersForUser({
+                userId: user.id,
+                email: user.email ?? null,
+            });
+            c.header('Cache-Control', 'no-store');
+            return c.json({ ok: true, authenticated: true, orders });
+        } catch (error) {
+            return handleTicketsError(c, error);
+        }
+    });
+
+    app.post(
+        '/my-orders/recover',
+        rateLimit({ name: 'tickets-recover-orders', limit: 5, windowMs: 10 * 60_000 }),
+        async (c) => {
+            try {
+                const schema = z.object({
+                    email: z.string().trim().email('Ingresa un correo electrónico válido.'),
+                });
+                const parsed = schema.safeParse(await c.req.json().catch(() => null));
+                if (!parsed.success) {
+                    return c.json({ ok: false, error: parsed.error.issues[0]?.message ?? 'Correo inválido.' }, 400);
+                }
+                const res = await recoverBuyerOrdersByEmail({
+                    email: parsed.data.email,
+                    originHeader: c.req.header('origin') ?? null,
                 });
                 return c.json(res);
             } catch (error) {

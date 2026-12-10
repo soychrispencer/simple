@@ -24,6 +24,7 @@ import type {
     TicketEventCancelResponse,
     TicketEventView,
     TicketOrderPublicView,
+    TicketOrderStatus,
     TicketOrganizerView,
     TicketPromoterView,
     TicketPublicEventsResponse,
@@ -541,4 +542,39 @@ export async function deleteDeveloperWebhook(endpointId: string): Promise<void> 
 
 export async function testDeveloperWebhook(endpointId: string): Promise<{ ok: true; dispatched: number; delivered: number }> {
     return apiFetch(`/api/tickets/developers/webhooks/${encodeURIComponent(endpointId)}/test`, { method: 'POST' });
+}
+
+export type BuyerOrderSummary = {
+    publicId: string;
+    status: TicketOrderStatus;
+    totalAmount: number;
+    currency: string;
+    createdAt: string;
+    ticketCount: number;
+    orderUrl: string;
+    event: {
+        title: string;
+        slug: string;
+        startsAt: string;
+        timezone: string;
+        venueName: string;
+        coverImageUrl: string | null;
+    };
+};
+
+export async function fetchMyTicketOrders(): Promise<{ ok: true; authenticated: boolean; orders: BuyerOrderSummary[] }> {
+    return apiFetch('/api/public/tickets/my-orders');
+}
+
+export async function recoverTicketOrdersByEmail(email: string): Promise<{ ok: true; message: string }> {
+    return apiFetch('/api/public/tickets/my-orders/recover', {
+        method: 'POST',
+        body: JSON.stringify({ email }),
+    });
+}
+
+export async function confirmOrganizerBankTransfer(publicId: string): Promise<{ ok: true; alreadyPaid: boolean; publicId: string }> {
+    return apiFetch(`/api/tickets/sales/${encodeURIComponent(publicId)}/confirm-transfer`, {
+        method: 'POST',
+    });
 }

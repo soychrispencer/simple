@@ -84,6 +84,8 @@ export const updateOrganizerSchema = z.object({
     legalName: z.string().trim().max(200).nullable().optional(),
     taxId: z.string().trim().max(20).nullable().optional(),
     timezone: z.string().trim().min(2).max(50).optional(),
+    acceptsBankTransfer: z.boolean().optional(),
+    bankTransferInstructions: z.string().trim().max(2000).nullable().optional(),
 });
 
 export const createCheckoutSchema = z.object({
@@ -107,6 +109,8 @@ export const createCheckoutSchema = z.object({
         .min(1)
         .max(20),
     seatIds: z.array(z.string().uuid()).max(50).optional(),
+    paymentMethod: z.enum(['mercadopago', 'bank_transfer']).optional(),
+    transferReference: z.string().trim().max(160).nullable().optional(),
 });
 
 export const checkinSchema = z.object({
