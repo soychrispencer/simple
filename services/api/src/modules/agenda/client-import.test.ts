@@ -33,6 +33,11 @@ describe('importar pacientes desde Encuadrado', () => {
         expect(mapped.ok && mapped.values).toMatchObject({ firstName: 'José', lastName: 'McDonald', rut: null, internalNotes: null, address: 'Av. Grecia 123, Ñuñoa', city: null });
     });
 
+    it('usa la columna Apellido cuando el archivo la trae aparte', () => {
+        const mapped = mapClientImportRow({ name: 'maría josé', lastName: 'pérez soto' }, 'otra plataforma');
+        expect(mapped.ok && mapped.values).toMatchObject({ firstName: 'María José', lastName: 'Pérez Soto' });
+    });
+
     it('lee fechas D-M-A, A-M-D y de Excel, y rechaza las imposibles', () => {
         expect(normalizeBirthDate('31-12-1985')).toBe('1985-12-31');
         expect(normalizeBirthDate('1985-12-31')).toBe('1985-12-31');

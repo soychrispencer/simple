@@ -1904,6 +1904,6 @@ export type ClientImportResult = {
 };
 
 /** Importa pacientes desde otra agenda. Con dryRun solo cuenta lo que se crearía. */
-export async function importClients(body: { source: 'encuadrado' | 'spreadsheet'; rows: unknown[]; dryRun?: boolean }): Promise<ClientImportResult> {
+export async function importClients(body: { source: string; rows: unknown[]; dryRun?: boolean }): Promise<ClientImportResult> {
     return apiFetch('/api/agenda/clients/import', { method: 'POST', body: JSON.stringify(body) });
 }

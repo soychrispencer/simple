@@ -115,6 +115,7 @@ export async function readSpreadsheetFile(file: File): Promise<SheetCell[][]> {
 
 export type PatientImportRow = {
     name: SheetCell;
+    lastName: SheetCell;
     rut: SheetCell;
     email: SheetCell;
     phone: SheetCell;
@@ -124,10 +125,11 @@ export type PatientImportRow = {
 };
 
 const HEADER_MATCHERS: Record<keyof PatientImportRow, RegExp> = {
-    name: /^(nombre|nombre completo|paciente|cliente)$/,
+    name: /^(nombres?|nombre completo|primer nombre|paciente|cliente)$/,
+    lastName: /^(apellidos?|apellido paterno)$/,
     rut: /^(rut|run|documento|dni)$/,
-    email: /^(correo|email|e-mail|correo electronico)$/,
-    phone: /^(celular|telefono|movil|whatsapp|fono)$/,
+    email: /^(correo|email|e-mail|mail|correo electronico)$/,
+    phone: /^(celular|telefono|telefono movil|movil|whatsapp|fono)$/,
     birthDate: /^(f\.? ?nacimiento|fecha de nacimiento|nacimiento)/,
     address: /^(direccion|comuna|domicilio)$/,
     debt: /^(deuda|saldo|saldo pendiente)$/,
@@ -139,7 +141,7 @@ function normalizeHeader(value: SheetCell): string {
         .toLowerCase().replace(/\(.*?\)/g, '').replace(/\s+/g, ' ').trim();
 }
 
-/** Reconoce las columnas por su nombre (Nombre, Rut, Correo, Celular, F. Nacimiento, Dirección, Deuda). */
+/** Reconoce las columnas por su nombre (Nombre, Apellido, Rut, Correo, Celular, F. Nacimiento, Dirección, Deuda). */
 export function mapPatientRows(table: SheetCell[][]): { rows: PatientImportRow[]; missingName: boolean } {
     const [header = [], ...body] = table;
     const columns: Partial<Record<keyof PatientImportRow, number>> = {};
@@ -158,6 +160,7 @@ export function mapPatientRows(table: SheetCell[][]): { rows: PatientImportRow[]
         .filter((row) => row.some((cell) => cell !== null && String(cell).trim() !== ''))
         .map((row) => ({
             name: pick(row, 'name'),
+            lastName: pick(row, 'lastName'),
             rut: pick(row, 'rut'),
             email: pick(row, 'email'),
             phone: pick(row, 'phone'),
@@ -166,4 +169,16 @@ export function mapPatientRows(table: SheetCell[][]): { rows: PatientImportRow[]
             debt: pick(row, 'debt'),
         }));
     return { rows, missingName: false };
+}
+
+/** Plantilla para quien arma su propia planilla: los mismos títulos que reconocemos. */
+export function downloadPatientImportTemplate(): void {
+    const header = ['Nombre', 'Apellido', 'RUT', 'Correo', 'Celular', 'Fecha de nacimiento (D-M-A)', 'Dirección', 'Deuda'];
+    const blob = new Blob(['\uFEFF' + header.join(';') + '\r\n'], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'plantilla-pacientes-simpleagenda.csv';
+    link.click();
+    URL.revokeObjectURL(url);
 }

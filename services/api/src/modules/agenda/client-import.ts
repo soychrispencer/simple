@@ -4,6 +4,7 @@ import { phoneKey } from './client-advance-payment.js';
 /** Una fila tal como viene del archivo (Encuadrado u otra planilla con las mismas columnas). */
 export type ClientImportRow = {
     name?: unknown;
+    lastName?: unknown;
     rut?: unknown;
     email?: unknown;
     phone?: unknown;
@@ -104,8 +105,12 @@ export function mapClientImportRow(
     row: ClientImportRow,
     sourceLabel: string,
 ): { ok: true; values: ClientImportValues } | { ok: false; reason: string } {
+    // Si el archivo trae el apellido en su propia columna, se usa tal cual; si no, se separa del nombre completo.
+    const lastNameColumn = tidyName(text(row.lastName, 100));
     const name = text(row.name, 200);
-    const { firstName, lastName } = splitName(name);
+    const split = lastNameColumn ? { firstName: tidyName(name).slice(0, 100), lastName: null } : splitName(name);
+    const firstName = split.firstName;
+    const lastName = lastNameColumn || split.lastName;
     if (!firstName) return { ok: false, reason: 'Sin nombre' };
     const debt = normalizeDebt(row.debt);
     const { address, city } = splitAddress(text(row.address, 255));
