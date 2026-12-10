@@ -9,6 +9,7 @@ import { warmEmailLogoCache } from './lib/email-brand-logo.js';
 import { registerAgendaCronJobs } from './modules/agenda/cron.js';
 import { registerRelationshipTaskReminderCron } from './modules/platform/relationship-task-reminders.js';
 import { registerSerenatasCronJobs } from './modules/serenatas/cron.js';
+import { registerFansCronJobs } from './modules/fans/cron.js';
 import { registerTicketsCronJobs } from './modules/tickets/cron.js';
 import { loadDataFromDB } from './index.js';
 import { refreshValuationFeeds } from './modules/valuation/index.js';
@@ -62,6 +63,7 @@ void refreshVehicleValuationFeeds();
     registerAgendaCronJobs();
     registerRelationshipTaskReminderCron();
     registerSerenatasCronJobs();
+    registerFansCronJobs();
     registerTicketsCronJobs();
 
     try {

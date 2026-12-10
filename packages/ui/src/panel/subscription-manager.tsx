@@ -31,7 +31,7 @@ import { PanelCard } from './panel-card';
 import { PanelBlockHeader, PanelNotice, PanelStatusBadge } from './panel-primitives';
 import { MarketplaceSubscriptionLaunchNotice } from './marketplace-subscription-launch-notice.js';
 
-const AGENDA_BUSINESS_QUOTE_MESSAGE = 'Hola, quiero cotizar el plan Empresa de SimpleAgenda. Somos ___ profesionales y tenemos ___ sucursales.';
+const AGENDA_BUSINESS_QUOTE_MESSAGE = 'Hola, quiero el plan Negocios de SimpleAgenda. Somos ___ profesionales.';
 const BUSINESS_QUOTE_PHONE = '56978623828';
 function businessQuoteHref(appLabel: string): string {
     return `https://wa.me/${BUSINESS_QUOTE_PHONE}?text=${encodeURIComponent(`Hola, quiero cotizar el plan Negocios de ${appLabel}. Somos ___ personas en el equipo y manejamos unos ___ avisos.`)}`;
@@ -126,6 +126,8 @@ export type SubscriptionManagerProps = SubscriptionManagerPayments & {
     optionalTrialDays?: number;
     /** Qué incluye Gratis, en una frase corta («hasta 10 serenatas nuevas al mes»). */
     freePlanSummary?: string;
+    /** SimpleAgenda: dónde se arma el equipo una vez activo el plan Negocios. */
+    businessTeamHref?: string;
 };
 
 export function SubscriptionManager({
@@ -136,6 +138,7 @@ export function SubscriptionManager({
     fetchAgendaTrialStatus,
     activateAgendaTrial,
     subscriptionsPath = '/panel/mi-cuenta/suscripcion',
+    businessTeamHref,
     marketplaceMode = false,
     marketplaceVertical,
     launchVertical,
@@ -306,6 +309,15 @@ export function SubscriptionManager({
     const currentPaidPlan = paidPlans.find((plan) => plan.id === currentPlanId) ?? proPlan;
     const isPaidCurrent = currentPlanId === 'pro' || currentPlanId === 'enterprise';
     const manualPlan = catalog?.currentSubscription?.providerStatus === 'manual';
+    // Ya canceló: el plan sigue hasta el fin de lo pagado y no se renueva.
+    const renewalCancelled = catalog?.currentSubscription?.providerStatus === 'renewal_cancelled';
+    const paidUntilLabel = catalog?.currentSubscription?.planExpiresAt
+        ? new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Santiago' })
+            .format(new Date(catalog.currentSubscription.planExpiresAt))
+        : null;
+    const renewalCancelledNotice = renewalCancelled
+        ? `No se renueva. Tu plan sigue activo${paidUntilLabel ? ` hasta el ${paidUntilLabel}` : ''} y después tu cuenta pasa a Gratis.`
+        : null;
     const enterprisePlan = paidPlans.find((plan) => plan.id === 'enterprise') ?? null;
     const planCardCount = [proPlan, enterprisePlan].filter(Boolean).length;
     const selectedBillingCycle = agendaBilling ? billingCycle : 'monthly';
@@ -349,14 +361,14 @@ export function SubscriptionManager({
         }
     };
 
-    const startCheckout = async (planId: Exclude<SubscriptionPlanId, 'free'>) => {
+    const startCheckout = async (planId: Exclude<SubscriptionPlanId, 'free'>, cycleOverride?: 'monthly' | 'annual') => {
         setBusyPlanId(planId);
         setError('');
         setMessage('');
 
         const result = await startSubscriptionCheckout({
             planId,
-            billingCycle: selectedBillingCycle,
+            billingCycle: cycleOverride ?? selectedBillingCycle,
             returnUrl: `${window.location.origin}${subscriptionsPath}`,
         });
 
@@ -397,12 +409,12 @@ export function SubscriptionManager({
         if (
             !cancelSubscription
             || currentPlanId === 'free'
-            || !plans.some((plan) => plan.id === currentPlanId && plan.id !== 'free')
+            || (currentPlanId !== 'enterprise' && !plans.some((plan) => plan.id === currentPlanId && plan.id !== 'free'))
             || cancelling
         ) return;
         const confirmed = window.confirm(
             agendaBilling
-                ? `¿Cancelar tu plan ${currentPlanName}? Dejarás de renovar el cobro y tu cuenta pasará a Gratis. Mantendrás tus datos, tu perfil público y hasta ${AGENDA_PRICING.free.monthlyBookings} citas nuevas al mes; las canceladas también cuentan.`
+                ? `¿Cancelar tu plan ${currentPlanName}? No se renovará el cobro y mantienes el plan hasta el fin del período que ya pagaste (no hay devoluciones). Después tu cuenta pasa a Gratis: conservas tus datos, tu perfil público y hasta ${AGENDA_PRICING.free.monthlyBookings} citas nuevas al mes.${currentPlanId === 'enterprise' ? ' Las agendas de los demás profesionales de tu centro quedarán en pausa (sin borrar nada) hasta que vuelvas a contratar Negocios.' : ''}`
                 : `¿Cancelar tu plan ${currentPlanName}? Dejarás de renovar el cobro en Mercado Pago y el acceso a funciones pagadas terminará. Tu configuración se mantiene guardada.`,
         );
         if (!confirmed) return;
@@ -733,7 +745,10 @@ export function SubscriptionManager({
                                                 ? 'Incluido en Negocios'
                                             : `Contratar Pro ${selectedCycleLabel} con ${paymentProviderLabel()}`}
                                 </PanelButton>
-                                {currentPlanId === 'pro' && cancelSubscription ? (
+                                {currentPlanId === 'pro' && renewalCancelledNotice ? (
+                                    <p className="text-xs leading-relaxed text-(--fg-muted)">{renewalCancelledNotice}</p>
+                                ) : null}
+                                {currentPlanId === 'pro' && cancelSubscription && !renewalCancelled ? (
                                     <PanelButton
                                         className="w-full"
                                         variant="danger"
@@ -946,12 +961,59 @@ export function SubscriptionManager({
                                 </li>
                             ))}
                         </ul>
-                        <div className="flex flex-col gap-2 sm:flex-row md:flex-col">
-                            <a href={AGENDA_BUSINESS_WHATSAPP_HREF} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center justify-center rounded-button bg-(--accent) px-4 text-sm font-semibold text-(--accent-contrast,#fff)">
-                                Cotizar por WhatsApp
-                            </a>
+                        <div className="flex flex-col gap-2 sm:flex-row md:flex-col md:min-w-56">
+                            {currentPlanId === 'enterprise' ? (
+                                <>
+                                    <PanelButton className="w-full" variant="secondary" disabled>
+                                        <IconCreditCard size={14} />
+                                        Plan Negocios activo
+                                    </PanelButton>
+                                    {renewalCancelledNotice ? (
+                                        <p className="text-xs leading-relaxed text-(--fg-muted)">{renewalCancelledNotice}</p>
+                                    ) : cancelSubscription ? (
+                                        <PanelButton
+                                            className="w-full"
+                                            variant="danger"
+                                            disabled={cancelling || busyPlanId !== null || !canManageBilling}
+                                            loading={cancelling}
+                                            onClick={() => void handleCancelSubscription()}
+                                        >
+                                            Cancelar Negocios
+                                        </PanelButton>
+                                    ) : null}
+                                    {businessTeamHref ? (
+                                        <a href={businessTeamHref} className="inline-flex min-h-11 items-center justify-center rounded-button bg-(--accent) px-4 text-sm font-semibold text-(--accent-contrast,#fff)">
+                                            Armar mi equipo
+                                        </a>
+                                    ) : null}
+                                </>
+                            ) : (
+                                <>
+                                    <p className="text-sm font-semibold text-(--fg)">
+                                        ${formatMoney(AGENDA_PRICING.teamsMonthlyNetClp)} + IVA / mes
+                                    </p>
+                                    <PanelButton
+                                        className="w-full"
+                                        disabled={busyPlanId !== null || !canManageBilling}
+                                        loading={busyPlanId === 'enterprise'}
+                                        onClick={() => void startCheckout('enterprise', 'monthly')}
+                                    >
+                                        <IconCreditCard size={14} />
+                                        Contratar Negocios
+                                    </PanelButton>
+                                    <a href={AGENDA_BUSINESS_WHATSAPP_HREF} target="_blank" rel="noopener noreferrer" className="text-center text-xs font-medium text-(--fg-muted) underline-offset-2 hover:underline">
+                                        ¿Pago anual o dudas? Escríbenos
+                                    </a>
+                                </>
+                            )}
                         </div>
                     </div>
+                    {currentPlanId === 'pro' || currentPlanId === 'pro_plus' ? (
+                        <p className="mt-4 text-xs leading-relaxed text-(--fg-muted)">
+                            Si ya tienes Pro, no pagas doble: Negocios se activa hoy, tu cobro de Pro se corta y el primer cobro de Negocios llega
+                            cuando termina el período de Pro que ya pagaste.
+                        </p>
+                    ) : null}
                 </PanelCard>
             ) : null}
 

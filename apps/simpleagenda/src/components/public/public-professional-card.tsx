@@ -35,7 +35,8 @@ export function PublicProfessionalCard({
     onOpen?: (slug: string) => void;
 }) {
     const name = professional.displayName?.trim() || 'Profesional';
-    const cover = resolveProfessionalMediaUrl(professional.coverUrl ?? professional.avatarUrl);
+    // Sin portada no repetimos la foto de perfil: va un fondo de marca y la foto queda solo en el círculo.
+    const cover = professional.coverUrl ? resolveProfessionalMediaUrl(professional.coverUrl) : null;
     const logo = resolveProfessionalMediaUrl(professional.avatarUrl);
     const targetHref = href ?? `/${professional.slug}`;
     const location = locationLabel(professional);
@@ -48,6 +49,13 @@ export function PublicProfessionalCard({
             ariaLabel={`Ver perfil de ${name}`}
             name={name}
             coverUrl={cover}
+            coverFallback={(
+                <div
+                    className="h-full w-full"
+                    style={{ background: 'radial-gradient(120% 90% at 85% 10%, color-mix(in srgb, var(--accent) 38%, transparent), transparent 60%), linear-gradient(135deg, var(--accent-ink, #0f3d3a), color-mix(in srgb, var(--accent-ink, #0f3d3a) 70%, black))' }}
+                    aria-hidden
+                />
+            )}
             logoUrl={logo}
             location={location}
             ctaLabel="Ver perfil"

@@ -3,12 +3,9 @@
  * Unifica funciones que estaban duplicadas entre apps y el API.
  */
 
-/** Formatea un monto en CLP: $1.5M / $120K / $45.000 */
+/** Formatea un monto en CLP con el número completo: $60.000 / $1.250.000 (sin abreviar en K o M). */
 export function fmtCLP(amount: string | number): string {
-    const n = Number(amount);
-    if (n >= 1_000_000) return `$${(n / 1_000_000).toFixed(1)}M`;
-    if (n >= 1_000) return `$${Math.round(n / 1_000)}K`;
-    return new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', minimumFractionDigits: 0 }).format(n);
+    return new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 }).format(Math.round(Number(amount) || 0));
 }
 
 /** Monto exacto en pesos chilenos ($30.000), para devoluciones y comisiones. */

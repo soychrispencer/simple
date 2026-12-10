@@ -28,6 +28,7 @@ export function Footer() {
             legalLinks={legalLinks}
             sections={[rubroSection]}
             socialLinks={socialLinks}
+            contactEmail="agenda@simpleplataforma.app"
         />
     );
 }

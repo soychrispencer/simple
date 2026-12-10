@@ -24,7 +24,9 @@ import {
     PanelNotice,
     PanelSectionSaveFooter,
 } from '@simple/ui/panel';
+import Link from 'next/link';
 import { fetchAgendaProfile } from '@/lib/agenda-api';
+import { useAgendaTeamAccess } from '@/components/panel/use-agenda-team-access';
 
 /** Rubro, tipo de cuenta y nombre del equipo: definen cómo se adapta el panel. */
 export function AgendaBusinessGeneralCard() {
@@ -87,6 +89,12 @@ export function AgendaBusinessGeneralCard() {
         activeAccountIsPersonal === null && workspace?.accountKind === 'company'
     );
     const tierOptions = useMemo(() => getOperatorTierOptions('agenda'), []);
+    // Centro o empresa es del plan Negocios: primero se contrata y después se cambia el tipo de cuenta.
+    const teamAccess = useAgendaTeamAccess();
+    const companyNeedsPlan = activeAccountIsPersonal === true
+        && workspace?.accountKind !== 'company'
+        && teamAccess !== null
+        && !teamAccess.hasBusinessPlan;
     const subtypes = useMemo(
         () => getOperatorSubtypes('agenda', operator.accountKind),
         [operator.accountKind],
@@ -221,10 +229,20 @@ export function AgendaBusinessGeneralCard() {
                                     }}
                                 >
                                     {tierOptions.map((opt) => (
-                                        <option key={opt.tier} value={opt.tier}>{opt.label}</option>
+                                        <option key={opt.tier} value={opt.tier} disabled={opt.tier === 'company' && companyNeedsPlan}>
+                                            {opt.tier === 'company' && companyNeedsPlan ? `${opt.label} · requiere plan Negocios` : opt.label}
+                                        </option>
                                     ))}
                                 </select>
                             </PanelField>
+                        ) : null}
+
+                        {!tierLocked && canManage && companyNeedsPlan ? (
+                            <p className="text-xs leading-relaxed text-fg-muted sm:col-span-2">
+                                ¿Vas a atender con más profesionales? Primero contrata el plan Negocios en{' '}
+                                <Link href="/panel/configuracion/plan" className="font-semibold text-fg underline underline-offset-2">Plan y facturación</Link>
+                                {' '}y luego cambia aquí el tipo de cuenta a centro o empresa. Tu plan pasa a la cuenta del centro.
+                            </p>
                         ) : null}
 
                         {operator.accountKind === 'company' && canManage ? (

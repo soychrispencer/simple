@@ -116,3 +116,31 @@ describe('reglas de planes desde SimpleAdmin', () => {
         expect(cancelPreapproval).not.toHaveBeenCalled();
     });
 });
+
+describe('baja pedida por la persona', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        vi.mocked(persistUserSubscription).mockResolvedValue({ subscriptionDbId: 'sub-1', planSlug: 'enterprise', applied: true });
+    });
+
+    it('Negocios pagado: corta la renovación y mantiene el plan hasta el fin de lo pagado', async () => {
+        const periodEnd = new Date(Date.now() + 20 * DAY);
+        vi.mocked(loadCurrentSubscriptionFromDb).mockResolvedValue(sub({ planSlug: 'enterprise', planName: 'Negocios' }));
+        vi.mocked(getPreapprovalById).mockResolvedValue({ next_payment_date: periodEnd.toISOString() } as never);
+        const result = await endAgendaPlanFromAdmin('user-1', 'acc-1', false, 'user-1');
+        expect(result).toMatchObject({ ok: true, keepsUntil: periodEnd });
+        expect(cancelPreapproval).toHaveBeenCalledWith('mp-pre-123');
+        expect(vi.mocked(persistUserSubscription).mock.calls[0]?.[0]).toMatchObject({
+            planSlug: 'enterprise', status: 'active', providerStatus: 'renewal_cancelled', expiresAt: periodEnd,
+        });
+    });
+
+    it('si ya había cancelado, no vuelve a cortar nada y avisa la fecha', async () => {
+        const until = new Date(Date.now() + 10 * DAY);
+        vi.mocked(loadCurrentSubscriptionFromDb).mockResolvedValue(sub({ providerStatus: 'renewal_cancelled', providerSubscriptionId: 'cancelled-renewal-mp-pre-123', expiresAt: until }));
+        const result = await endAgendaPlanFromAdmin('user-1', 'acc-1', true, 'user-1');
+        expect(result).toMatchObject({ ok: true, keepsUntil: until });
+        expect(cancelPreapproval).not.toHaveBeenCalled();
+        expect(persistUserSubscription).not.toHaveBeenCalled();
+    });
+});

@@ -88,6 +88,12 @@ export interface AccountsRouterDeps {
     getClientIdentifier: (c: Context) => string;
     consumeRateLimit: (key: string, limit: number, windowMs: number) => { ok: boolean; retryAfterSeconds: number };
     AUTH_RATE_LIMIT_WINDOW_MS: number;
+    /** SimpleAgenda: pasar a centro o empresa exige el plan Negocios, que se traslada a la cuenta del centro. */
+    agendaBusinessPlan?: {
+      findActive: (userId: string, accountId: string) => Promise<{ id: string } | null>;
+      transfer: (userId: string, subscriptionId: string, fromAccountId: string, toAccountId: string) => Promise<void>;
+      requiredError: string;
+    };
     getMarketplaceEntitlements: (
       user: any,
       vertical: 'autos' | 'propiedades',
@@ -551,6 +557,15 @@ export function createAccountsRouter(deps: AccountsRouterDeps) {
         if (!switched) return c.json({ ok: false, error: 'El espacio activo cambió. Actualiza la página y vuelve a intentarlo.' }, 409);
         deps.setDefaultAccountForUser(user.id, activityAccount.id);
       } else {
+        // SimpleAgenda: primero se contrata Negocios y recién ahí se crea el centro.
+        let agendaBusinessSubscriptionId: string | null = null;
+        if (vertical === 'agenda' && deps.agendaBusinessPlan) {
+          const businessSubscription = await deps.agendaBusinessPlan.findActive(user.id, account.id);
+          if (!businessSubscription) {
+            return c.json({ ok: false, errorCode: 'business_plan_required', error: deps.agendaBusinessPlan.requiredError }, 402);
+          }
+          agendaBusinessSubscriptionId = businessSubscription.id;
+        }
         const now = new Date();
         const created = await deps.db.transaction(async (tx: any) => {
           await lockUserAccountContext(tx, user.id);
@@ -577,6 +592,9 @@ export function createAccountsRouter(deps: AccountsRouterDeps) {
           return { account: newAccount, membership: newMembership };
         });
         if (!created) return c.json({ ok: false, error: 'El espacio activo cambió. Actualiza la página y vuelve a intentarlo.' }, 409);
+        if (agendaBusinessSubscriptionId && deps.agendaBusinessPlan) {
+          await deps.agendaBusinessPlan.transfer(user.id, agendaBusinessSubscriptionId, account.id, created.account.id);
+        }
         activityAccount = deps.upsertAccountCache(deps.mapAccountRow(created.account));
         deps.upsertAccountUserCache(deps.mapAccountUserRow(created.membership));
         deps.setDefaultAccountForUser(user.id, activityAccount.id);

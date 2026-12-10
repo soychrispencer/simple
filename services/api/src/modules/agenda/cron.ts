@@ -1,4 +1,5 @@
 import cron from 'node-cron';
+import { bookingEmailPolicies } from '../../lib/booking-email.js';
 import { eq, and, gte, lte, lt, isNull, inArray, sql, type SQL } from 'drizzle-orm';
 import { isPlatformLaunchActive } from '@simple/utils';
 import { db, pgClient } from '../../db/index.js';
@@ -290,6 +291,7 @@ async function sendUpcomingAppointmentReminders(kind: '24h' | '30min', entitleme
                     cancelUrl: buildCancelUrl(current.id, professional.slug),
                     appUrl: agendaAppBaseUrl(),
                     kind,
+                    policies: bookingEmailPolicies(professional, agendaAppBaseUrl(), current),
                 }) : false;
 
                 await tx.update(agendaAppointments)

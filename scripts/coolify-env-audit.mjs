@@ -90,7 +90,11 @@ const EXPECTED = {
       { key: 'PROPIEDADES_APP_URL', expected: 'https://simplepropiedades.app' },
       { key: 'AGENDA_APP_URL', expected: 'https://simpleagenda.app' },
       { key: 'SERENATAS_APP_URL', expected: 'https://simpleserenatas.app' },
-      { key: 'TICKETS_APP_URL', expected: 'https://simpletickets.app' },
+      // simpletickets.app es de un tercero y la API no usa esta variable: no debe existir.
+      { key: 'TICKETS_APP_URL', expected: null, forbidden: true },
+      { key: 'FANS_APP_URL', expected: 'https://simplefans.app' },
+      // SimpleFans guarda el contenido de creadores en el bucket privado de R2.
+      { key: 'CLOUDFLARE_R2_PRIVATE_BUCKET_NAME', expected: '__SET__' },
       // SimpleResto is not active: the owner deferred its unregistered domain.
       // Keep the API from redirecting users to a domain Simple does not own.
       { key: 'RESTO_APP_URL', expected: null, forbidden: true },
@@ -118,7 +122,7 @@ const EXPECTED = {
       'PROPIEDADES_APP_URL',
       'AGENDA_APP_URL',
       'SERENATAS_APP_URL',
-      'TICKETS_APP_URL',
+      'FANS_APP_URL',
       'INSTAGRAM_REDIRECT_URI',
       'API_BASE_URL',
     ],
@@ -157,6 +161,13 @@ const EXPECTED = {
       { key: 'NEXT_PUBLIC_API_URL', expected: '' },
       { key: 'API_INTERNAL_URL', expected: API_INTERNAL },
       { key: 'NEXT_PUBLIC_APP_URL', expected: 'https://simpletickets.app' },
+    ],
+  },
+  simplefans: {
+    checks: [
+      { key: 'NEXT_PUBLIC_API_URL', expected: '' },
+      { key: 'API_INTERNAL_URL', expected: API_INTERNAL },
+      { key: 'NEXT_PUBLIC_APP_URL', expected: 'https://simplefans.app' },
     ],
   },
   simpleadmin: {
@@ -315,7 +326,8 @@ async function main() {
 
   for (const app of targets.sort((a, b) => a.name.localeCompare(b.name))) {
     const spec = EXPECTED[app.name];
-    const envRows = await listEnvs(app.uuid);
+    // Las copias de preview (is_preview) son de los despliegues de PR: no cuentan como duplicadas.
+    const envRows = (await listEnvs(app.uuid)).filter((row) => !row.is_preview);
     /** @type {Map<string, typeof envRows>} */
     const byKey = new Map();
     for (const row of envRows) {

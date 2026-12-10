@@ -114,6 +114,8 @@ export type AgendaProfile = {
     acceptsTransfer: boolean;
     acceptsMp: boolean;
     acceptsPaymentLink: boolean;
+    /** Efectivo en la consulta. */
+    acceptsCash?: boolean;
     profession: string | null;
     accountKind?: 'individual' | 'independent' | 'company' | null;
     operatorSubtype?: string | null;
@@ -613,6 +615,8 @@ export type AgendaClient = {
     acquisitionSource?: AgendaAcquisitionSource | null;
     /** Previsión de salud: fonasa | isapre | particular */
     healthInsurance?: AgendaHealthInsurance | null;
+    /** Pago anticipado al reservar: required | exempt | null (regla general). */
+    advancePayment?: AgendaClientAdvancePayment | null;
     internalNotes: string | null;
     status: string;
     createdAt: string;
@@ -924,6 +928,13 @@ export async function waiveAppointmentPayment(
 }
 
 /** 'refund' | 'forfeit' | 'credit' | 'keep:NN' (ver @simple/utils agenda-no-show). */
+export type AgendaClientAdvancePayment = 'required' | 'exempt';
+
+export const AGENDA_CLIENT_ADVANCE_PAYMENT_LABELS: Record<AgendaClientAdvancePayment, string> = {
+    required: 'Siempre pedir pago anticipado',
+    exempt: 'No pedirle pago anticipado',
+};
+
 export type DepositNoShowPolicy = string;
 
 /**
@@ -1142,6 +1153,8 @@ export async function fetchNotificationHistory(limit = 20): Promise<Notification
 export type PaymentMethods = {
     requiresAdvancePayment: boolean;
     acceptsTransfer?: boolean;
+    /** Efectivo en la consulta. */
+    acceptsCash?: boolean;
     mpConnected: boolean;
     paymentLinkUrl: string | null;
     bankTransferData: BankTransferData | null;
@@ -1176,6 +1189,23 @@ export async function fetchPublicSlots(slug: string, date: string, serviceId?: s
         throw new Error('No pudimos consultar los horarios.');
     }
     return data.slots ?? [];
+}
+
+/** Si a quien reserva se le pide pago anticipado (regla general o la de su ficha). null si no se pudo consultar. */
+export async function fetchPublicPaymentRequirement(slug: string, contact: { email: string; phone: string }): Promise<boolean | null> {
+    try {
+        const res = await fetch(`${API_BASE}/api/public/agenda/${encodeURIComponent(slug)}/payment-requirement`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(contact),
+            cache: 'no-store',
+        });
+        if (!res.ok) return null;
+        const data = await res.json() as { ok?: boolean; requiresAdvancePayment?: boolean };
+        return data.ok && typeof data.requiresAdvancePayment === 'boolean' ? data.requiresAdvancePayment : null;
+    } catch {
+        return null;
+    }
 }
 
 export type PublicAvailableDay = { date: string; count: number; firstSlot: TimeSlot };

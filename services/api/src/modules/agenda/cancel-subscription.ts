@@ -47,7 +47,7 @@ export async function cancelAgendaProSubscription(
     );
 
     const sub = await loadCurrentSubscriptionFromDb(userId, 'agenda', accountId);
-    const hasDbPro = Boolean(sub && (sub.planSlug === 'pro' || sub.planSlug === 'pro_plus'));
+    const hasDbPro = Boolean(sub && (sub.planSlug === 'pro' || sub.planSlug === 'pro_plus' || sub.planSlug === 'enterprise'));
     const hasProfilePro = Boolean(profileMatchesAccount && profile && isAgendaProActive(profile));
 
     if (!hasDbPro && !hasProfilePro) {
@@ -79,7 +79,7 @@ export async function cancelAgendaProSubscription(
             userId,
             accountId: sub.accountId,
             vertical: 'agenda',
-            planSlug: sub.planSlug as 'pro' | 'pro_plus',
+            planSlug: sub.planSlug as 'pro' | 'pro_plus' | 'enterprise',
             billingCycle: sub.billingCycle,
             providerSubscriptionId: preapprovalId ?? `cancelled-${sub.id}`,
             providerStatus: 'cancelled',

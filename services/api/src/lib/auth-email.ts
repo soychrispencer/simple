@@ -5,7 +5,7 @@ import { isProduction, env } from '../env.js';
 import { db } from '../db/index.js';
 import { emailVerificationTokens } from '../db/schema.js';
 import { asString } from '../modules/shared/index.js';
-import { formatEmailFromAddress } from './smtp-from.js';
+import { formatAgendaFromAddress, formatEmailFromAddress } from './smtp-from.js';
 import { getEmailBrandProfile, type EmailBrandProfile } from './email-brand.js';
 import { ensureEmailLogoCache } from './email-brand-logo.js';
 import {
@@ -21,6 +21,9 @@ import {
     bookingEmailActionUrl,
     getBookingEmailState,
     type BookingEmailData,
+    type BookingEmailPolicies,
+    bookingPolicyLines,
+    bookingPolicyExtra,
 } from './booking-email.js';
 import {
     getUserNotificationPrefs,
@@ -115,6 +118,7 @@ export function getAuthMailerTransporter() {
 
 
 export function formatAuthFromAddress(brand: EmailBrandProfile): string {
+    if (brand.appName === 'SimpleAgenda') return formatAgendaFromAddress(brand.appName);
     return formatEmailFromAddress(brand.appName);
 }
 
@@ -442,6 +446,7 @@ async function sendBookingConfirmationEmail(clientEmail: string, data: BookingEm
         `Modalidad: ${['presential', 'presencial'].includes(data.modality) ? 'Presencial' : 'Online'}`,
         ...seriesLines,
         bookingState === 'payment_pending' ? `Estado y opciones de pago: ${bookingEmailActionUrl(data)}` : '',
+        ...(data.policies ? ['', 'Antes de tu cita:', ...bookingPolicyLines(data.policies, bookingPolicyExtra(data)).map((line) => `- ${line}`), ...(data.policies.policiesUrl ? [`Políticas completas: ${data.policies.policiesUrl}`] : [])] : []),
         '',
         `Para cambiar la hora o cancelar: ${data.cancelUrl}`,
         '',
@@ -451,7 +456,7 @@ async function sendBookingConfirmationEmail(clientEmail: string, data: BookingEm
     await ensureEmailLogoCache();
     const mail = buildBookingEmailPackage(data);
     await transporter.sendMail({
-        from: formatEmailFromAddress('SimpleAgenda'),
+        from: formatAgendaFromAddress('SimpleAgenda'),
         to: clientEmail,
         subject,
         text: textBody,
@@ -470,6 +475,7 @@ async function sendAppointmentReminderEmail(clientEmail: string, data: {
     cancelUrl: string;
     appUrl?: string;
     kind?: '24h' | '30min';
+    policies?: BookingEmailPolicies | null;
 }): Promise<boolean> {
     if (await skipAgendaEmail(clientEmail, 'appointment-reminder')) return false;
     const transporter = getAuthMailerTransporter();
@@ -495,6 +501,7 @@ async function sendAppointmentReminderEmail(clientEmail: string, data: {
         `Hola ${data.clientName},`,
         whenLine,
         locationLine,
+        ...(data.policies && kind === '24h' ? ['', ...bookingPolicyLines(data.policies).map((line) => `- ${line}`), ...(data.policies.policiesUrl ? [`Políticas completas: ${data.policies.policiesUrl}`] : [])] : []),
         '',
         data.cancelUrl ? `Para cambiar la hora o cancelar: ${data.cancelUrl}` : '',
         '',
@@ -503,7 +510,7 @@ async function sendAppointmentReminderEmail(clientEmail: string, data: {
     await ensureEmailLogoCache();
     const mail = buildAppointmentReminderEmailPackage({ ...data, appUrl, kind });
     const delivery = await transporter.sendMail({
-        from: formatEmailFromAddress('SimpleAgenda'),
+        from: formatAgendaFromAddress('SimpleAgenda'),
         to: clientEmail,
         subject,
         text,
@@ -557,7 +564,7 @@ async function sendAppointmentReviewEmail(clientEmail: string, data: {
         </div>
     `;
     const delivery = await transporter.sendMail({
-        from: formatEmailFromAddress('SimpleAgenda'),
+        from: formatAgendaFromAddress('SimpleAgenda'),
         to: clientEmail,
         subject,
         text,

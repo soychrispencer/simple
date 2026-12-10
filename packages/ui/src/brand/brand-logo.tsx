@@ -28,6 +28,16 @@ function brandLogoIconWrapStyle(variant: BrandLogoVariant, appId: SimpleAppId): 
         };
     }
 
+    if (appId === 'simplefans' && variant === 'default') {
+        return {
+            // Cuadro azul con la estrella blanca, en ambos modos (mismo que el ícono de la app).
+            background: 'var(--fans-logo-bg, #0284C7)',
+            borderColor: 'var(--fans-logo-bg, #0284C7)',
+            color: 'var(--fans-logo-fg, #FFFFFF)',
+            boxShadow: 'none',
+        };
+    }
+
     switch (variant) {
         case 'ghost':
             return {

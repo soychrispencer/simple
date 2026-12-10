@@ -632,3 +632,19 @@ async function syncSerenataCommissionForPlan(
         .set({ commissionRateBps, updatedAt: new Date() })
         .where(eq(serenataMusicians.userId, userId));
 }
+
+/** Cuenta que hoy tiene la suscripción de ese cobro (puede haberse movido, p. ej. al crear un centro). */
+export async function findSubscriptionAccountIdByProviderId(
+    vertical: PaymentVerticalType,
+    providerSubscriptionId: string,
+): Promise<string | null> {
+    const [row] = await db.select({ accountId: subscriptions.accountId })
+        .from(subscriptions)
+        .where(and(
+            eq(subscriptions.vertical, vertical),
+            eq(subscriptions.providerSubscriptionId, providerSubscriptionId),
+        ))
+        .orderBy(desc(subscriptions.updatedAt))
+        .limit(1);
+    return row?.accountId ?? null;
+}

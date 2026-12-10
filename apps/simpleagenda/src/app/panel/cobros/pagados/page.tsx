@@ -196,6 +196,24 @@ export default function PagadosPage() {
         [paidInPeriod, totalInPeriod],
     );
 
+    // Caja: lo cobrado en efectivo hoy y en el período.
+    const cashBox = useMemo(() => {
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        let todayTotal = 0;
+        let todayCount = 0;
+        payments.forEach((p) => {
+            if (p.status !== 'paid' || p.method !== 'cash' || !p.paidAt) return;
+            if (new Date(p.paidAt).getTime() < today.getTime()) return;
+            todayTotal += Number(p.amount);
+            todayCount += 1;
+        });
+        const inPeriod = paidInPeriod.filter((p) => p.method === 'cash');
+        const periodTotal = inPeriod.reduce((s, p) => s + Number(p.amount), 0);
+        if (periodTotal === 0 && todayTotal === 0) return null;
+        return { todayTotal, todayCount, periodTotal, periodCount: inPeriod.length };
+    }, [payments, paidInPeriod]);
+
     // Cobros con Mercado Pago en el período: bruto, comisión estimada y neto.
     const mercadoPagoInPeriod = useMemo(() => {
         const gross = paidInPeriod
@@ -493,6 +511,25 @@ export default function PagadosPage() {
                     </>
                 )}
             </div>
+
+            {!loading && isPro && cashBox ? (
+                <div className="mb-6 rounded-2xl border p-4 agenda-pagos-surface">
+                    <p className="text-xs font-semibold uppercase tracking-wider agenda-pagos-muted">Caja · efectivo</p>
+                    <dl className="mt-2 grid grid-cols-2 gap-3">
+                        <div>
+                            <dt className="text-xs agenda-pagos-muted">Hoy</dt>
+                            <dd className="text-base font-semibold agenda-pagos-stat-accent">{fmtCLPExact(cashBox.todayTotal)}</dd>
+                            <dd className="text-xs agenda-pagos-muted">{cashBox.todayCount} {cashBox.todayCount === 1 ? 'cobro' : 'cobros'}</dd>
+                        </div>
+                        <div>
+                            <dt className="text-xs agenda-pagos-muted">{PERIOD_LABELS[period]}</dt>
+                            <dd className="text-base font-semibold agenda-pagos-stat-fg">{fmtCLPExact(cashBox.periodTotal)}</dd>
+                            <dd className="text-xs agenda-pagos-muted">{cashBox.periodCount} {cashBox.periodCount === 1 ? 'cobro' : 'cobros'}</dd>
+                        </div>
+                    </dl>
+                    <p className="mt-2 text-xs agenda-pagos-muted">Suma lo que marcas como pagado en efectivo. Úsalo para cuadrar la caja al final del día.</p>
+                </div>
+            ) : null}
 
             {!loading && isPro && mercadoPagoInPeriod ? (
                 <div className="mb-6 rounded-2xl border p-4 agenda-pagos-surface">

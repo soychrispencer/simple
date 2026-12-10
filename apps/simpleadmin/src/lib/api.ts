@@ -572,6 +572,7 @@ export type AdminFansOverviewResponse = {
         applicantEmail: string | null;
         documentFrontUrl?: string | null;
         selfieUrl?: string | null;
+        autoChecksJson?: AdminFansKycAutoChecks | null;
     }>;
     postsInReview: Array<{
         id: string;
@@ -653,6 +654,24 @@ export async function fetchAdminFansOverview(): Promise<AdminFansOverviewRespons
     return expectOk<AdminFansOverviewResponse>('/api/admin/fans/overview');
 }
 
+/** Ayudas automáticas de verificación (señales para el revisor; no deciden). */
+export type AdminFansKycAutoChecks = {
+    ranAt: string;
+    overall: 'ok' | 'review' | 'alert';
+    date: { status: 'match' | 'not_found' | 'no_text' | 'error'; declared: string; foundDates: string[]; declaredIsMinor: boolean };
+    face: {
+        status: 'same_person' | 'unsure' | 'different' | 'no_face_document' | 'no_face_selfie' | 'error';
+        similarity: number | null;
+        selfieRealScore: number | null;
+        selfieFaces: number;
+    };
+    duplicates: { sameImageForBoth: boolean; reusedInOtherProfiles: number };
+};
+
+export async function runAdminFansVerificationAutoChecks(verificationId: string): Promise<void> {
+    await expectOk(`/api/admin/fans/verifications/${encodeURIComponent(verificationId)}/auto-checks`, { method: 'POST' });
+}
+
 export async function decideAdminFansVerification(
     verificationId: string,
     input: { decision: 'approve' | 'reject'; reason?: string; unlockAdultLane?: boolean },
@@ -678,6 +697,45 @@ export async function resolveAdminFansReport(
     input: { action: 'dismiss' | 'warn_hide_post' | 'suspend_and_refund'; resolutionNote?: string },
 ): Promise<void> {
     await expectOk(`/api/admin/fans/reports/${encodeURIComponent(reportId)}/resolve`, {
+        method: 'POST',
+        body: JSON.stringify(input),
+    });
+}
+
+export type AdminFansPlatformPayment = {
+    id: string;
+    orderKind: string;
+    status: 'pending' | 'approved' | 'declined' | string;
+    amount: number;
+    currency: string;
+    reference: string;
+    local: { localAmount: number; localCurrency: string } | null;
+    payerName: string;
+    payerEmail: string;
+    creatorHandle: string | null;
+    title: string;
+    hasProof: boolean;
+    proofSubmittedAt: string | null;
+    rejectionReason: string | null;
+    reviewedAt: string | null;
+    createdAt: string;
+};
+
+/** Pagos de planes SimpleFans por transferencia a la cuenta de la plataforma. */
+export async function fetchAdminFansPlatformPayments(): Promise<AdminFansPlatformPayment[]> {
+    const res = await expectOk<{ orders: AdminFansPlatformPayment[] }>('/api/admin/fans/platform-payments');
+    return res.orders ?? [];
+}
+
+export function adminFansPlatformPaymentProofUrl(orderId: string): string {
+    return `${API_BASE}/api/admin/fans/platform-payments/${encodeURIComponent(orderId)}/proof`;
+}
+
+export async function reviewAdminFansPlatformPayment(
+    orderId: string,
+    input: { decision: 'approve' | 'reject'; reason?: string },
+): Promise<void> {
+    await expectOk(`/api/admin/fans/platform-payments/${encodeURIComponent(orderId)}/review`, {
         method: 'POST',
         body: JSON.stringify(input),
     });

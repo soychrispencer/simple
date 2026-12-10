@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { API_BASE } from '@simple/config';
-import { IconLoader2 } from '@tabler/icons-react';
+import { IconCash, IconLoader2 } from '@tabler/icons-react';
 import { MercadoPagoIntegrationCard } from '@simple/ui/integrations';
 import {
     BusinessBookingResponseModeCard,
@@ -12,6 +12,7 @@ import {
     BusinessPaymentMethodsEditor,
     BUSINESS_PAYMENT_METHODS_PAGE,
     PanelBlockHeader,
+    PanelCard,
     PanelNotice,
     PanelSwitch,
 } from '@simple/ui/panel';
@@ -68,9 +69,10 @@ function bookingFormDirty(profile: AgendaProfile, form: BookingForm): boolean {
         || form.noShowPolicy !== (profile.depositNoShowPolicy ?? 'forfeit');
 }
 
-function paymentFormDirty(profile: AgendaProfile, form: BusinessPaymentMethodsValue, deposit?: DepositForm | null): boolean {
+function paymentFormDirty(profile: AgendaProfile, form: BusinessPaymentMethodsValue, deposit?: DepositForm | null, acceptsCash?: boolean): boolean {
     const baseline = businessPaymentMethodsFromRecord(profile);
     if (JSON.stringify(form) !== JSON.stringify(baseline)) return true;
+    if (acceptsCash !== undefined && acceptsCash !== Boolean(profile.acceptsCash)) return true;
     return deposit ? JSON.stringify(deposit) !== JSON.stringify(depositFormFromProfile(profile)) : false;
 }
 
@@ -83,6 +85,7 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
     const [bookingForm, setBookingForm] = useState<BookingForm | null>(null);
     const [paymentForm, setPaymentForm] = useState<BusinessPaymentMethodsValue>(emptyBusinessPaymentMethodsValue());
     const [depositForm, setDepositForm] = useState<DepositForm | null>(null);
+    const [acceptsCash, setAcceptsCash] = useState(false);
     const [mpConnected, setMpConnected] = useState(false);
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState(false);
@@ -109,6 +112,7 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
                 setBookingForm(applyProfileToBookingForm(loaded));
                 setPaymentForm(businessPaymentMethodsFromRecord(loaded));
                 setDepositForm(depositFormFromProfile(loaded));
+                setAcceptsCash(Boolean(loaded.acceptsCash));
                 setMpConnected(Boolean(loaded.mpConnected));
             } catch {
                 if (active) setLoadError(true);
@@ -132,8 +136,8 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
 
     const paymentsDirty = useMemo(() => {
         if (!profile) return false;
-        return paymentFormDirty(profile, paymentForm, depositForm);
-    }, [profile, paymentForm, depositForm]);
+        return paymentFormDirty(profile, paymentForm, depositForm, acceptsCash);
+    }, [profile, paymentForm, depositForm, acceptsCash]);
 
     const remindersDirty = useMemo(() => {
         if (!profile || !bookingForm) return false;
@@ -144,9 +148,9 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
         if (!profile || !bookingForm) return false;
         if (section === 'reminders') return applyProfileToBookingForm(profile).whatsappRemindersEnabled !== bookingForm.whatsappRemindersEnabled;
         if (section === 'rules') return bookingFormDirty(profile, bookingForm);
-        if (section === 'payments') return paymentFormDirty(profile, paymentForm, depositForm);
-        return bookingFormDirty(profile, bookingForm) || paymentFormDirty(profile, paymentForm, depositForm);
-    }, [profile, bookingForm, paymentForm, depositForm, section]);
+        if (section === 'payments') return paymentFormDirty(profile, paymentForm, depositForm, acceptsCash);
+        return bookingFormDirty(profile, bookingForm) || paymentFormDirty(profile, paymentForm, depositForm, acceptsCash);
+    }, [profile, bookingForm, paymentForm, depositForm, acceptsCash, section]);
 
     const hasChanges = section === 'rules'
         ? rulesDirty
@@ -200,7 +204,7 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
                     ...serializeBookingTermsWrite(bookingForm.bookingTermsText),
                 } : {}),
                 ...(showReminders && !showRules ? { whatsappRemindersEnabled: bookingForm.whatsappRemindersEnabled } : {}),
-                ...(showPayments ? serializeBusinessPaymentMethodsWrite(paymentForm) : {}),
+                ...(showPayments ? { ...serializeBusinessPaymentMethodsWrite(paymentForm), acceptsCash } : {}),
                 ...(showPayments && depositForm ? {
                     advancePaymentMode: depositForm.advancePaymentMode,
                     depositType: depositForm.depositType,
@@ -222,6 +226,7 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
                 if (showPayments) {
                     setPaymentForm(businessPaymentMethodsFromRecord(nextProfile));
                     setDepositForm(depositFormFromProfile(nextProfile));
+                    setAcceptsCash(Boolean(nextProfile.acceptsCash));
                 }
             }
         }
@@ -453,6 +458,27 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
                             transferDescription: `El ${vocab.client} recibirá tus datos para transferirte.`,
                         }}
                     />
+                    <PanelCard size="md">
+                        <div className="flex items-start justify-between gap-4">
+                            <div className="flex min-w-0 flex-1 items-start gap-3">
+                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}>
+                                    <IconCash size={18} />
+                                </div>
+                                <div className="min-w-0">
+                                    <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>Efectivo en la consulta</p>
+                                    <p className="mt-0.5 text-xs" style={{ color: 'var(--fg-muted)' }}>
+                                        Tu {vocab.client} verá que puede pagarte en efectivo al llegar. Aplica cuando no le pides pago anticipado.
+                                        Lo que marques como pagado en efectivo aparece en la caja de Pagados.
+                                    </p>
+                                </div>
+                            </div>
+                            <PanelSwitch
+                                checked={acceptsCash}
+                                onChange={(next: boolean) => { setSaved(false); setAcceptsCash(next); }}
+                                ariaLabel={acceptsCash ? 'Dejar de aceptar efectivo' : 'Aceptar efectivo en la consulta'}
+                            />
+                        </div>
+                    </PanelCard>
                 </section>
             ) : null}
 

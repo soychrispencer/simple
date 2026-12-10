@@ -746,6 +746,7 @@ export const agendaProfessionalProfiles = pgTable('agenda_professional_profiles'
   acceptsTransfer: boolean('accepts_transfer').notNull().default(false),
   acceptsMp: boolean('accepts_mp').notNull().default(false),
   acceptsPaymentLink: boolean('accepts_payment_link').notNull().default(false),
+  acceptsCash: boolean('accepts_cash').notNull().default(false), // efectivo en la consulta
   // Payment link (any URL)
   paymentLinkUrl: varchar('payment_link_url', { length: 500 }),
   // Bank transfer (structured jsonb)
@@ -899,6 +900,8 @@ export const agendaClients = pgTable('agenda_clients', {
   tags: jsonb('tags').$type<string[]>().default([]),
   status: varchar('status', { length: 20 }).notNull().default('active'), // 'active' | 'inactive' | 'archived'
   autoMessagesOptOutAt: timestamp('auto_messages_opt_out_at'), // pidió no recibir mensajes automáticos
+  // Pago anticipado al reservar: 'required' | 'exempt' | null (regla general del profesional)
+  advancePayment: varchar('advance_payment', { length: 12 }),
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 }, (table) => ({
