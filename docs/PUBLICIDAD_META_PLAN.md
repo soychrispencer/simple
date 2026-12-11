@@ -69,12 +69,17 @@ Hoy todo (app de WhatsApp, número, negocio verificado) vive en el portafolio **
 Para la publicidad conviene un portafolio comercial propio **Simple**. Pasos (los hace el dueño):
 
 1. business.facebook.com → selector de portafolio → **Crear un portafolio comercial** → nombre
-   «Simple». Datos legales: Artestudio SpA (Simple es su marca).
+   «Simple». Datos legales: **Artestudio SpA, RUT 77.780.123-6** (Simple es su marca).
 2. Configuración → **Información del negocio** → iniciar la verificación del negocio con los
    documentos de Artestudio SpA.
 3. **Páginas**: crear o agregar la página de Facebook de Simple y conectar su Instagram.
 4. **Cuentas publicitarias** → Crear: nombre «Simple Ads», **moneda CLP** y **zona horaria
-   America/Santiago** (no se pueden cambiar después). Agregar medio de pago.
+   America/Santiago** (no se pueden cambiar después). Agregar medio de pago a nombre de Artestudio.
+   Luego, en **Facturación y pagos → Configuración de pagos → Información del negocio**:
+   - Nombre legal: **Artestudio SpA**; país: **Chile**; dirección: la de Artestudio ante el SII.
+   - **RUT: 77.780.123-6** y marcar la casilla que confirma que es **contribuyente de IVA en Chile**.
+   - Con eso Meta **no suma el 19 %** a cada anuncio. Si queda sin RUT, Meta cobra IVA encima del
+     presupuesto y Simple pagaría más de lo que cobra.
 5. **Orígenes de datos → Conjuntos de datos (Pixel)**: crear «Simple».
 6. developers.facebook.com → **Crear app** tipo Negocio «Simple Ads», portafolio «Simple»,
    agregar el producto **Marketing API**.
@@ -84,7 +89,8 @@ Para la publicidad conviene un portafolio comercial propio **Simple**. Pasos (lo
    `pages_show_list`, `pages_read_engagement` e `instagram_basic`.
 8. Pegar en Coolify (simple-api) — nunca en el chat ni en el repositorio:
    `META_ADS_ACCESS_TOKEN`, `META_ADS_ACCOUNT_ID` (sin `act_`), `META_ADS_PAGE_ID`,
-   `META_ADS_INSTAGRAM_USER_ID`, y opcional `META_ADS_FEE_PERCENT`.
+   `META_ADS_INSTAGRAM_USER_ID`. Opcionales: `META_ADS_FEE_PERCENT` (20), `META_ADS_FEE_PERCENT_PAID` (10) y
+   `META_ADS_VAT_PERCENT` (19).
 
 **No mover** la app ni el número de WhatsApp de Artestudio: migrar una cuenta de WhatsApp entre
 portafolios es riesgoso y no aporta a la publicidad.
@@ -92,7 +98,11 @@ portafolios es riesgoso y no aporta a la publicidad.
 ## Pendientes del dueño
 
 - Portafolio «Simple», cuenta publicitaria, página, Pixel, app y token (sección anterior).
-- Definir con el contador cómo se documenta el presupuesto recibido y pagado a Meta, y el saldo no gastado.
+- Con el contador (Artestudio SpA):
+  - Cómo declarar en el F29 el IVA de las facturas de Meta (servicio digital del extranjero) para usarlo como crédito fiscal.
+  - Qué documento se emite al profesional por cada campaña (boleta o factura afecta: presupuesto + tarifa + 19 % IVA, que es como cobra hoy Simple).
+  - Cómo tratar el saldo a favor no gastado (hoy queda como saldo para la próxima campaña, no se reembolsa automáticamente).
+- Completar los datos fiscales de Artestudio SpA en Mercado Pago (e-RUT), que es quien recibe los cobros.
 - Confirmar el porcentaje de comisión.
 
 ## Actualización (etapa 1.1)

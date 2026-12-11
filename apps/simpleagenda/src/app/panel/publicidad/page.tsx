@@ -569,6 +569,7 @@ function PublicidadPage() {
                                     {!overview.pricing.paidPlan ? <> Con <Link href="/panel/mi-cuenta/suscripcion" className="underline">plan Pro o Negocios</Link> baja a {overview.pricing.paidPlanFeePercent} %.</> : null}
                                     {' '}Pagas una sola vez y puedes pausar cuando quieras. Lo que Meta no alcance a gastar, o si rechaza el anuncio, vuelve como saldo a favor.
                                 </p>
+                                <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Precios con IVA. Cobra y emite el documento tributario Artestudio SpA (RUT 77.780.123-6), la empresa detrás de Simple.</p>
                             </section>
 
                             <div className="flex flex-wrap justify-end gap-2">
