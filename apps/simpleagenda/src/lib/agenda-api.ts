@@ -1928,6 +1928,8 @@ export type MetaAdCampaignView = {
     feeClp: number;
     chargeClp: number;
     feePercent: number | null;
+    vatClp: number;
+    vatPercent: number | null;
     creditAppliedClp: number;
     serviceId: string | null;
     offerPercent: number | null;
@@ -1950,7 +1952,7 @@ export type MetaAdsOverview = {
     configured: boolean;
     canPromote: boolean;
     profile: { displayName: string | null; slug: string; city: string | null; servesPresential: boolean; servesOnline: boolean; imageUrl: string | null };
-    pricing: { minDailyClp: number; maxDailyClp: number; minDays: number; maxDays: number; feePercent: number; freePlanFeePercent: number; paidPlanFeePercent: number; paidPlan: boolean; offerOptions: number[] };
+    pricing: { minDailyClp: number; maxDailyClp: number; minDays: number; maxDays: number; feePercent: number; freePlanFeePercent: number; paidPlanFeePercent: number; vatPercent: number; paidPlan: boolean; offerOptions: number[] };
     creditBalanceClp: number;
     services: Array<{ id: string; name: string; price: number | null }>;
     campaigns: MetaAdCampaignView[];

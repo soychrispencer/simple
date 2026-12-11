@@ -5,6 +5,9 @@ export const META_ADS_MAX_DAILY_CLP = 50_000;
 export const META_ADS_MIN_DAYS = 3;
 export const META_ADS_MAX_DAYS = 30;
 export const META_ADS_DEFAULT_FEE_PERCENT = 20;
+/** IVA chileno sobre lo que se cobra (presupuesto + tarifa). */
+export const META_ADS_DEFAULT_VAT_PERCENT = 19;
+
 /** Pro, Pro+ y Negocios pagan menos por la tarifa de servicio. */
 export const META_ADS_DEFAULT_PAID_PLAN_FEE_PERCENT = 10;
 
@@ -21,13 +24,19 @@ export function metaAdsFeePercent(env: NodeJS.ProcessEnv = process.env, paidPlan
         : readPercent(env.META_ADS_FEE_PERCENT, META_ADS_DEFAULT_FEE_PERCENT);
 }
 
+export function metaAdsVatPercent(env: NodeJS.ProcessEnv = process.env): number {
+    return readPercent(env.META_ADS_VAT_PERCENT, META_ADS_DEFAULT_VAT_PERCENT);
+}
+
 export type MetaAdsQuote = {
     dailyBudgetClp: number;
     durationDays: number;
     budgetClp: number;
     feeClp: number;
+    vatClp: number;
     chargeClp: number;
     feePercent: number;
+    vatPercent: number;
 };
 
 export function validateMetaAdsBudget(dailyBudgetClp: unknown, durationDays: unknown): { ok: true; daily: number; days: number } | { ok: false; error: string } {
@@ -42,9 +51,10 @@ export function validateMetaAdsBudget(dailyBudgetClp: unknown, durationDays: unk
     return { ok: true, daily, days };
 }
 
-/** Lo que paga la persona: presupuesto que va a Meta + comisión de Simple (redondeada a $10). */
-export function quoteMetaAds(dailyBudgetClp: number, durationDays: number, feePercent = metaAdsFeePercent()): MetaAdsQuote {
+/** Lo que paga la persona: presupuesto que va a Meta + tarifa de Simple (redondeada a $10) + IVA. */
+export function quoteMetaAds(dailyBudgetClp: number, durationDays: number, feePercent = metaAdsFeePercent(), vatPercent = metaAdsVatPercent()): MetaAdsQuote {
     const budgetClp = dailyBudgetClp * durationDays;
     const feeClp = Math.round((budgetClp * feePercent) / 100 / 10) * 10;
-    return { dailyBudgetClp, durationDays, budgetClp, feeClp, chargeClp: budgetClp + feeClp, feePercent };
+    const vatClp = Math.round(((budgetClp + feeClp) * vatPercent) / 100);
+    return { dailyBudgetClp, durationDays, budgetClp, feeClp, vatClp, chargeClp: budgetClp + feeClp + vatClp, feePercent, vatPercent };
 }

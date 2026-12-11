@@ -146,6 +146,8 @@ export async function createMetaAdDraft(input: {
         feeClp: quote.feeClp,
         chargeClp: quote.chargeClp,
         feePercent: quote.feePercent,
+        vatPercent: quote.vatPercent,
+        vatClp: quote.vatClp,
         serviceId: input.service?.id ?? null,
         offerPercent,
         status: 'draft',
@@ -222,11 +224,12 @@ async function addMetaAdCredit(input: { userId: string; campaignId: string; amou
     return inserted.length > 0;
 }
 
-/** Saldo que se devuelve al terminar: la parte del presupuesto que Meta no gastó, con su tarifa proporcional. */
-export function unspentMetaAdCredit(campaign: Pick<MetaAdCampaignRow, 'budgetClp' | 'feeClp' | 'spendClp'>): number {
+/** Saldo que se devuelve al terminar: la parte del presupuesto que Meta no gastó, con su tarifa e IVA proporcionales. */
+export function unspentMetaAdCredit(campaign: Pick<MetaAdCampaignRow, 'budgetClp' | 'feeClp' | 'spendClp'> & { vatClp?: number | null }): number {
     const unspent = Math.max(0, campaign.budgetClp - Math.max(0, campaign.spendClp));
     if (campaign.budgetClp <= 0 || unspent < 500) return 0;
-    return Math.round((unspent * (campaign.budgetClp + campaign.feeClp)) / campaign.budgetClp / 10) * 10;
+    const charged = campaign.budgetClp + campaign.feeClp + (campaign.vatClp ?? 0);
+    return Math.min(charged, Math.round((unspent * charged) / campaign.budgetClp / 10) * 10);
 }
 
 // ── Cobro (lo usa el módulo de pagos) ───────────────────────────────────────
@@ -484,7 +487,7 @@ export async function settleMetaAdCampaign(campaign: MetaAdCampaignRow, outcome:
 
 export async function listMetaAdCampaignsForAdmin(): Promise<{
     campaigns: Array<MetaAdCampaignRow & { bookings: number; bookedAmountClp: number }>;
-    totals: { chargedClp: number; budgetClp: number; feeClp: number; spendClp: number; creditOutstandingClp: number };
+    totals: { chargedClp: number; budgetClp: number; feeClp: number; vatClp: number; spendClp: number; creditOutstandingClp: number };
 }> {
     const rows = await db.select().from(metaAdCampaigns)
         .where(sql`${metaAdCampaigns.status} <> 'draft'`)
@@ -499,6 +502,7 @@ export async function listMetaAdCampaignsForAdmin(): Promise<{
             chargedClp: paid.reduce((sum, row) => sum + row.chargeClp - row.creditAppliedClp, 0),
             budgetClp: paid.reduce((sum, row) => sum + row.budgetClp, 0),
             feeClp: paid.reduce((sum, row) => sum + row.feeClp, 0),
+            vatClp: paid.reduce((sum, row) => sum + row.vatClp, 0),
             spendClp: paid.reduce((sum, row) => sum + row.spendClp, 0),
             creditOutstandingClp: Number(credit?.total ?? 0),
         },

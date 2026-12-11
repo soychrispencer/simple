@@ -689,6 +689,8 @@ export const metaAdCampaigns = pgTable('meta_ad_campaigns', {
   impressions: integer('impressions').notNull().default(0),
   clicks: integer('clicks').notNull().default(0),
   feePercent: integer('fee_percent'),
+  vatPercent: integer('vat_percent'),
+  vatClp: integer('vat_clp').notNull().default(0),
   creditAppliedClp: integer('credit_applied_clp').notNull().default(0),
   serviceId: uuid('service_id'),
   offerPercent: integer('offer_percent'),

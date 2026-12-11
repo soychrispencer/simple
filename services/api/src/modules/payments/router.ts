@@ -946,7 +946,7 @@ export function createPaymentsRouter(deps: PaymentsRouterDeps) {
                     checkout = await createHostedCheckout({
                         orderId,
                         title,
-                        description: `${campaign.durationDays} días · presupuesto $${Number(campaign.budgetClp).toLocaleString('es-CL')} + tarifa de servicio${prepared.creditApplied ? ` − saldo $${prepared.creditApplied.toLocaleString('es-CL')}` : ''}`,
+                        description: `${campaign.durationDays} días · presupuesto $${Number(campaign.budgetClp).toLocaleString('es-CL')} + tarifa de servicio + IVA${prepared.creditApplied ? ` − saldo $${prepared.creditApplied.toLocaleString('es-CL')}` : ''}`,
                         amount: amountDue,
                         currency: 'CLP',
                         user,

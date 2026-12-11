@@ -359,13 +359,16 @@ function PublicidadPage() {
 
     const pricing = overview?.pricing;
     const feePercent = pricing?.feePercent ?? 20;
+    const vatPercent = pricing?.vatPercent ?? 19;
+    // Mismo cálculo que la API (pricing.ts): tarifa redondeada a $10 e IVA sobre presupuesto + tarifa.
     const quote = useMemo(() => {
         const budget = daily * days;
         const fee = Math.round((budget * feePercent) / 100 / 10) * 10;
-        const total = budget + fee;
+        const vat = Math.round(((budget + fee) * vatPercent) / 100);
+        const total = budget + fee + vat;
         const credit = Math.min(overview?.creditBalanceClp ?? 0, total);
-        return { budget, fee, total, credit, due: total - credit };
-    }, [daily, days, feePercent, overview?.creditBalanceClp]);
+        return { budget, fee, vat, total, credit, due: total - credit };
+    }, [daily, days, feePercent, vatPercent, overview?.creditBalanceClp]);
 
     const pay = async () => {
         setPaying(true);
@@ -557,6 +560,7 @@ function PublicidadPage() {
                                 <div className="flex flex-col gap-1 rounded-xl px-3 py-2.5 text-sm" style={{ background: 'var(--bg-subtle)', color: 'var(--fg)' }}>
                                     <div className="flex justify-between"><span>Inversión en anuncios (va a Meta)</span><span>{fmtCLP(quote.budget)}</span></div>
                                     <div className="flex justify-between" style={{ color: 'var(--fg-muted)' }}><span>Tarifa de servicio Simple ({feePercent} %)</span><span>{fmtCLP(quote.fee)}</span></div>
+                                    {quote.vat > 0 ? <div className="flex justify-between" style={{ color: 'var(--fg-muted)' }}><span>IVA ({vatPercent} %)</span><span>{fmtCLP(quote.vat)}</span></div> : null}
                                     {quote.credit > 0 ? <div className="flex justify-between" style={{ color: 'var(--color-success-text)' }}><span>Saldo a favor</span><span>−{fmtCLP(quote.credit)}</span></div> : null}
                                     <div className="mt-1 flex justify-between border-t pt-1.5 font-semibold" style={{ borderColor: 'var(--border)' }}><span>Total a pagar</span><span>{fmtCLP(quote.due)}</span></div>
                                 </div>

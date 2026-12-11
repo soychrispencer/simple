@@ -103,4 +103,4 @@ portafolios es riesgoso y no aporta a la publicidad.
 - **Correos (solo email):** anuncio aprobado, rechazado, no publicado y resultados finales con «Repetir campaña». El aviso de nueva reserva indica cuando vino de un anuncio.
 - **Creación:** servicio puntual (`?servicio=`), oferta opcional 10/15/20 % con cupón automático (`?codigo=`), imagen recortada en cuadrado, vista de publicación e historia, presupuesto recomendado y estimación de alcance de Meta (`delivery_estimate`).
 - **SimpleAdmin → Publicidad Meta:** campañas, cobrado vs. gastado, saldo pendiente y alertas.
-- **Pendiente con el contador:** si la tarifa (o el total) lleva IVA y qué documento se emite.
+- **IVA (migración 0222):** el cobro suma 19 % de IVA sobre presupuesto + tarifa (`META_ADS_VAT_PERCENT`). Meta agrega IVA a los anuncios en Chile salvo que la cuenta publicitaria tenga el RUT de una empresa y se confirme que está inscrita en IVA (Configuración de pagos). Recomendado: agregar el RUT de la empresa que factura. Pendiente con el contador: qué documento se emite al profesional.

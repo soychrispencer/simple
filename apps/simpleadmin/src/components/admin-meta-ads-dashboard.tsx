@@ -29,6 +29,7 @@ type AdminMetaAdCampaign = {
     budgetClp: number;
     feeClp: number;
     feePercent: number | null;
+    vatClp: number;
     chargeClp: number;
     creditAppliedClp: number;
     spendClp: number;
@@ -48,7 +49,7 @@ type AdminMetaAdsResponse = {
     ok: boolean;
     error?: string;
     configured: boolean;
-    totals: { chargedClp: number; budgetClp: number; feeClp: number; spendClp: number; creditOutstandingClp: number };
+    totals: { chargedClp: number; budgetClp: number; feeClp: number; vatClp: number; spendClp: number; creditOutstandingClp: number };
     campaigns: AdminMetaAdCampaign[];
 };
 
@@ -110,7 +111,7 @@ export function AdminMetaAdsDashboard() {
 
             {data ? (
                 <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                    <PanelStatCard label="Cobrado" value={clp(data.totals.chargedClp)} meta={`Presupuesto ${clp(data.totals.budgetClp)} + tarifas ${clp(data.totals.feeClp)}`} icon={<IconSpeakerphone size={17} />} />
+                    <PanelStatCard label="Cobrado" value={clp(data.totals.chargedClp)} meta={`Presupuesto ${clp(data.totals.budgetClp)} + tarifas ${clp(data.totals.feeClp)} + IVA ${clp(data.totals.vatClp)}`} icon={<IconSpeakerphone size={17} />} />
                     <PanelStatCard label="Gastado en Meta" value={clp(data.totals.spendClp)} meta="Según la última sincronización" />
                     <PanelStatCard label="Diferencia" value={clp(margin)} meta="Cobrado menos gastado (incluye presupuesto aún por gastar)" />
                     <PanelStatCard label="Saldo a favor pendiente" value={clp(data.totals.creditOutstandingClp)} meta="Lo que los profesionales pueden usar en próximas campañas" />

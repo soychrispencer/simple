@@ -1855,6 +1855,7 @@ export function createAdminRouter(deps: AdminRouterDeps) {
                     budgetClp: row.budgetClp,
                     feeClp: row.feeClp,
                     feePercent: row.feePercent,
+                    vatClp: row.vatClp,
                     chargeClp: row.chargeClp,
                     creditAppliedClp: row.creditAppliedClp,
                     spendClp: row.spendClp,

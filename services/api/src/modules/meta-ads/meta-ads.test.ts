@@ -10,8 +10,13 @@ import { isAllowedMetaAdImageUrl, mapMetaEffectiveStatus, normalizeMetaAudience,
 
 describe('precios de publicidad en Meta', () => {
     it('cobra presupuesto + comisión redondeada', () => {
-        expect(quoteMetaAds(5000, 7, 20)).toEqual({ dailyBudgetClp: 5000, durationDays: 7, budgetClp: 35000, feeClp: 7000, chargeClp: 42000, feePercent: 20 });
+        expect(quoteMetaAds(5000, 7, 20, 0)).toEqual({ dailyBudgetClp: 5000, durationDays: 7, budgetClp: 35000, feeClp: 7000, vatClp: 0, chargeClp: 42000, feePercent: 20, vatPercent: 0 });
         expect(quoteMetaAds(3333, 3, 15).feeClp).toBe(1500);
+    });
+
+    it('suma IVA (19 %) sobre presupuesto y tarifa', () => {
+        const quote = quoteMetaAds(5000, 7, 10);
+        expect(quote).toMatchObject({ budgetClp: 35000, feeClp: 3500, vatClp: 7315, chargeClp: 45815, vatPercent: 19 });
     });
 
     it('rechaza presupuestos y plazos fuera de rango', () => {
@@ -128,6 +133,7 @@ describe('tarifa, saldo y oferta', () => {
         expect(unspentMetaAdCredit({ budgetClp: 35000, feeClp: 7000, spendClp: 30000 })).toBe(6000);
         expect(unspentMetaAdCredit({ budgetClp: 35000, feeClp: 7000, spendClp: 34800 })).toBe(0);
         expect(unspentMetaAdCredit({ budgetClp: 35000, feeClp: 3500, spendClp: 0 })).toBe(38500);
+        expect(unspentMetaAdCredit({ budgetClp: 35000, feeClp: 3500, vatClp: 7315, spendClp: 0 })).toBe(45815);
     });
 
     it('solo acepta ofertas de 10, 15 o 20 %', async () => {
