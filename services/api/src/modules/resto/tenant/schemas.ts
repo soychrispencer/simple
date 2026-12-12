@@ -25,6 +25,19 @@ function isValidTimezone(value: string): boolean {
     }
 }
 
+/** Rutas propias de la app que un slug no puede ocupar (`/panel`, `/auth`…). */
+export const RESERVED_RESTO_SLUGS = new Set([
+    'panel', 'auth', 'api', 'uploads', 'admin', 'login', 'registro', 'ayuda', 'precios', 'terminos', 'privacidad',
+    'manifest', 'icon', 'apple-icon', 'favicon', 'robots', 'sitemap', 'menu', 'mesa', 'pedido', 'simpleresto', 'www',
+]);
+
+/** Minúsculas, números y guiones simples; 3 a 60 caracteres. */
+export const restoSlugSchema = z.string().trim().toLowerCase()
+    .min(3, 'La dirección debe tener al menos 3 caracteres.')
+    .max(60, 'La dirección puede tener hasta 60 caracteres.')
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Usa solo minúsculas, números y guiones.')
+    .refine((value) => !RESERVED_RESTO_SLUGS.has(value), 'Esa dirección está reservada. Elige otra.');
+
 const nameSchema = z.string().trim().min(2, 'El nombre debe tener al menos 2 caracteres.').max(120);
 
 export const createLocationSchema = z.object({
@@ -48,6 +61,8 @@ export const updateLocationSettingsSchema = z.object({
     phone: z.string().trim().max(40).nullable().optional(),
     pricesIncludeTax: z.boolean().optional(),
     taxRateBasisPoints: z.number().int().min(0).max(5000).optional(),
+    slug: restoSlugSchema.optional(),
+    publicMenu: z.boolean().optional(),
 }).refine(
     (value) => Object.keys(value).some((key) => key !== 'expectedVersion'),
     'No hay cambios para guardar.',

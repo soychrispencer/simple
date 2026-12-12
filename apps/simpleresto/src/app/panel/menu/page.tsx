@@ -1,17 +1,28 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { IconPlus, IconToolsKitchen2 } from '@tabler/icons-react';
-import { formatMoney, type CurrencyCode } from '@simple/utils';
+import Link from 'next/link';
+import {
+    IconArchive,
+    IconCircleCheck,
+    IconEye,
+    IconEyeOff,
+    IconExternalLink,
+    IconPencil,
+    IconPhoto,
+    IconPlus,
+    IconSearch,
+    IconCircleOff,
+    IconToolsKitchen2,
+    IconTrash,
+} from '@tabler/icons-react';
+import { formatMoney, type CurrencyCode, resolveAppMediaUrl } from '@simple/utils';
 import {
     FormError,
     PanelButton,
-    PanelCard,
     PanelEmptyState,
     PanelNotice,
     PanelPageFrame,
-    PanelPageHeader,
-    PanelStatusBadge,
     PanelSwitch,
     SkeletonList,
     usePanelConfirm,
@@ -19,6 +30,9 @@ import {
 } from '@simple/ui/panel';
 import { ProductFormModal } from '@/components/product-form-modal';
 import { useResto } from '@/components/resto-context';
+import { RestoPageHeader } from '@/components/ui/resto-page-header';
+import { RowMenu } from '@/components/ui/row-menu';
+import { StatTile } from '@/components/ui/stat-tile';
 import {
     createIdempotencyKey,
     restoCatalogApi,
@@ -32,6 +46,18 @@ import { useIdempotentKey } from '@/lib/use-idempotent-key';
 type LoadState = { status: 'loading' } | { status: 'error'; error: RestoApiError } | { status: 'ready'; catalog: RestoCatalog };
 
 type Section = { category: RestoCategory | null; products: RestoProduct[] };
+type Filter = 'all' | 'sellable' | 'soldout' | 'draft';
+
+const FILTERS: Record<Filter, (product: RestoProduct) => boolean> = {
+    all: () => true,
+    sellable: (product) => product.sellable,
+    soldout: (product) => product.status === 'published' && !product.available,
+    draft: (product) => product.status === 'draft',
+};
+
+function normalize(value: string): string {
+    return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
 
 export default function MenuPage() {
     const { activeLocation, can } = useResto();
@@ -45,6 +71,8 @@ export default function MenuPage() {
     const [newCategory, setNewCategory] = useState('');
     const [categoryError, setCategoryError] = useState<string | null>(null);
     const [creatingCategory, setCreatingCategory] = useState(false);
+    const [filter, setFilter] = useState<Filter>('all');
+    const [query, setQuery] = useState('');
 
     const locationId = activeLocation?.id ?? null;
     const canEdit = can('catalog:write');
@@ -70,6 +98,16 @@ export default function MenuPage() {
         if (loose.length > 0) grouped.push({ category: null, products: loose });
         return grouped;
     }, [state]);
+
+    const visibleSections = useMemo<Section[]>(() => {
+        const term = normalize(query.trim());
+        const keep = (product: RestoProduct) => FILTERS[filter](product)
+            && (!term || normalize(`${product.name} ${product.description ?? ''}`).includes(term));
+        const filtering = filter !== 'all' || term.length > 0;
+        return sections
+            .map((section) => ({ ...section, products: section.products.filter(keep) }))
+            .filter((section) => !filtering || section.products.length > 0);
+    }, [sections, filter, query]);
 
     function replaceProduct(product: RestoProduct) {
         setState((prev) => {
@@ -150,11 +188,13 @@ export default function MenuPage() {
 
     if (!activeLocation || !locationId) return null;
 
+    const eyebrow = <>Carta · {activeLocation.name}</>;
+
     if (state.status === 'loading') {
         return (
             <PanelPageFrame>
-                <PanelPageHeader title="Menú" />
-                <div className="mt-6" role="status" aria-live="polite">
+                <RestoPageHeader eyebrow={eyebrow} title="Menú" />
+                <div className="mt-8" role="status" aria-live="polite">
                     <span className="sr-only">Cargando tu carta…</span>
                     <SkeletonList />
                 </div>
@@ -165,8 +205,8 @@ export default function MenuPage() {
     if (state.status === 'error') {
         return (
             <PanelPageFrame>
-                <PanelPageHeader title="Menú" />
-                <PanelNotice tone="error" className="mt-6">{state.error.message}</PanelNotice>
+                <RestoPageHeader eyebrow={eyebrow} title="Menú" />
+                <PanelNotice tone="error" className="mt-8">{state.error.message}</PanelNotice>
                 {state.error.code !== 'feature_disabled' ? (
                     <PanelButton className="mt-4" variant="secondary" onClick={() => { setState({ status: 'loading' }); void load(); }}>Reintentar</PanelButton>
                 ) : null}
@@ -177,107 +217,193 @@ export default function MenuPage() {
     const { catalog } = state;
     const currency = catalog.currency as CurrencyCode;
     const isEmpty = catalog.products.length === 0;
-    const sellableCount = catalog.products.filter((product) => product.sellable).length;
+    const counts = {
+        all: catalog.products.length,
+        sellable: catalog.products.filter(FILTERS.sellable).length,
+        soldout: catalog.products.filter(FILTERS.soldout).length,
+        draft: catalog.products.filter(FILTERS.draft).length,
+    };
+    const publicMenuOn = Boolean(activeLocation.flags.public_menu && activeLocation.settings.publicMenu);
+    const toggleFilter = (next: Filter) => setFilter((current) => (current === next ? 'all' : next));
+
+    const categoryForm = canEdit ? (
+        <form onSubmit={handleCreateCategory} noValidate className="grid gap-2">
+            <label htmlFor="new-category" className="sr-only">Nueva categoría</label>
+            <div className="flex gap-2">
+                <input
+                    id="new-category"
+                    className="form-input h-10 min-w-0 flex-1 text-sm"
+                    value={newCategory}
+                    onChange={(event) => setNewCategory(event.target.value)}
+                    maxLength={80}
+                    placeholder="Nueva categoría"
+                    aria-invalid={Boolean(categoryError)}
+                />
+                <PanelButton type="submit" variant="secondary" loading={creatingCategory} className="h-10 w-10 shrink-0 px-0" aria-label="Crear categoría">
+                    <IconPlus size={18} />
+                </PanelButton>
+            </div>
+            {categoryError ? <FormError>{categoryError}</FormError> : null}
+        </form>
+    ) : null;
 
     return (
         <PanelPageFrame>
-            <PanelPageHeader
+            <RestoPageHeader
+                eyebrow={eyebrow}
                 title="Menú"
                 description={isEmpty
-                    ? `Lo que vendes en ${activeLocation.name}.`
-                    : `${catalog.products.length} ${catalog.products.length === 1 ? 'producto' : 'productos'} · ${sellableCount} a la venta en ${activeLocation.name}.`}
-                actions={canEdit && !isEmpty ? (
-                    <PanelButton variant="primary" className="h-11 px-4" onClick={() => setEditor({ product: null, categoryId: null })}>
-                        <IconPlus size={18} /> Nuevo producto
-                    </PanelButton>
-                ) : null}
+                    ? 'Arma tu carta: productos con precio, foto y opciones. Lo que publiques aparece en tu menú público.'
+                    : 'Precios y disponibilidad de este local. Los cambios se ven al instante en tu menú público.'}
+                actions={(
+                    <>
+                        {publicMenuOn ? (
+                            <Link href={`/${activeLocation.slug}`} target="_blank" rel="noopener noreferrer" className="rp-ghost-link">
+                                <IconExternalLink size={16} stroke={1.8} /> Ver menú público
+                            </Link>
+                        ) : null}
+                        {canEdit && !isEmpty ? (
+                            <PanelButton variant="primary" className="h-11 px-4" onClick={() => setEditor({ product: null, categoryId: null })}>
+                                <IconPlus size={18} /> Nuevo producto
+                            </PanelButton>
+                        ) : null}
+                    </>
+                )}
             />
 
-            {!canEdit ? <PanelNotice tone="info" className="mt-4">Solo el dueño o un administrador puede editar la carta.</PanelNotice> : null}
+            {!canEdit ? <PanelNotice tone="info" className="mt-6">Solo el dueño o un administrador puede editar la carta.</PanelNotice> : null}
 
             {isEmpty ? (
-                <PanelCard className="mt-6">
-                    <PanelEmptyState
-                        illustration={<IconToolsKitchen2 size={36} stroke={1.5} style={{ color: 'var(--accent-ink)' }} />}
-                        title="Tu carta está vacía"
-                        description="Agrega tu primer producto con su precio. Después podrás ordenarlos en categorías."
-                        action={canEdit ? (
-                            <PanelButton variant="primary" className="h-11 px-5" onClick={() => setEditor({ product: null, categoryId: null })}>
-                                <IconPlus size={18} /> Agregar producto
-                            </PanelButton>
-                        ) : undefined}
-                    />
-                </PanelCard>
+                <div className="rp-surface mt-8 overflow-hidden">
+                    <div className="rp-empty-hero">
+                        <PanelEmptyState
+                            illustration={(
+                                <span className="rp-empty-icon"><IconToolsKitchen2 size={28} stroke={1.6} /></span>
+                            )}
+                            title="Tu carta está vacía"
+                            description="Agrega tu primer producto con su precio. Puedes sumar foto, categoría y opciones como tamaños o tipos de leche."
+                            action={canEdit ? (
+                                <PanelButton variant="primary" className="h-11 px-5" onClick={() => setEditor({ product: null, categoryId: null })}>
+                                    <IconPlus size={18} /> Agregar producto
+                                </PanelButton>
+                            ) : undefined}
+                        />
+                    </div>
+                    {canEdit ? (
+                        <div className="border-t px-6 py-5" style={{ borderColor: 'var(--border)' }}>
+                            <p className="mb-2 text-sm font-medium">¿Prefieres partir por las categorías?</p>
+                            <div className="max-w-sm">{categoryForm}</div>
+                        </div>
+                    ) : null}
+                </div>
             ) : (
-                <div className="mt-6 grid gap-6">
-                    {sections.map(({ category, products }) => (
-                        <section key={category?.id ?? 'sin-categoria'} aria-label={category?.name ?? 'Sin categoría'}>
-                            <div className="mb-2 flex items-center justify-between gap-3 px-1">
-                                <h2 className="text-sm font-semibold uppercase tracking-wide" style={{ color: 'var(--fg-muted)' }}>
-                                    {category?.name ?? 'Sin categoría'} <span className="font-normal">· {products.length}</span>
-                                </h2>
-                                {canEdit && category ? (
-                                    <div className="flex items-center gap-1">
-                                        <button type="button" className="rounded-lg px-2 py-1 text-sm font-medium" style={{ color: 'var(--accent-ink)' }} onClick={() => setEditor({ product: null, categoryId: category.id })}>
-                                            Agregar
-                                        </button>
-                                        <button type="button" className="rounded-lg px-2 py-1 text-sm" style={{ color: 'var(--fg-muted)' }} onClick={() => void handleArchiveCategory(category, products.length)}>
-                                            Eliminar
-                                        </button>
-                                    </div>
-                                ) : null}
-                            </div>
-                            <PanelCard size="sm">
-                                {products.length === 0 ? (
-                                    <p className="py-2 text-sm" style={{ color: 'var(--fg-muted)' }}>Sin productos todavía.</p>
-                                ) : (
-                                    <ul className="divide-y" style={{ borderColor: 'var(--border)' }}>
-                                        {products.map((product) => (
-                                            <ProductRow
-                                                key={product.id}
-                                                product={product}
-                                                currency={currency}
-                                                canEdit={canEdit}
-                                                busy={pendingId === product.id}
-                                                onEdit={() => setEditor({ product, categoryId: product.categoryId })}
-                                                onToggleAvailable={(available) => void runProductAction(product, () => restoCatalogApi.setAvailability(locationId, product.id, available, createIdempotencyKey('set-availability')))}
-                                                onTogglePublished={() => void runProductAction(
-                                                    product,
-                                                    () => restoCatalogApi.setStatus(locationId, product.id, product.status === 'published' ? 'unpublish' : 'publish', product.version, createIdempotencyKey('product-status')),
-                                                )}
-                                                onArchive={() => void handleArchiveProduct(product)}
-                                            />
+                <>
+                    <div className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
+                        <StatTile label="Productos" value={counts.all} hint={`${catalog.categories.length} ${catalog.categories.length === 1 ? 'categoría' : 'categorías'}`} onClick={() => setFilter('all')} />
+                        <StatTile label="A la venta" value={counts.sellable} hint="Publicados, con precio y stock" icon={<IconCircleCheck size={16} stroke={2} />} tone="accent" active={filter === 'sellable'} onClick={() => toggleFilter('sellable')} />
+                        <StatTile label="Agotados hoy" value={counts.soldout} hint="Visibles, sin poder venderse" icon={<IconCircleOff size={16} stroke={2} />} tone="warning" active={filter === 'soldout'} onClick={() => toggleFilter('soldout')} />
+                        <StatTile label="Borradores" value={counts.draft} hint="No aparecen en el menú" icon={<IconEyeOff size={16} stroke={2} />} active={filter === 'draft'} onClick={() => toggleFilter('draft')} />
+                    </div>
+
+                    <div className="mt-8 grid gap-8 lg:grid-cols-[220px_minmax(0,1fr)]">
+                        <aside className="hidden lg:block">
+                            <div className="sticky top-6 grid gap-5">
+                                <nav aria-label="Categorías">
+                                    <p className="rp-eyebrow mb-2 px-3">Categorías</p>
+                                    <ul className="grid gap-0.5">
+                                        {sections.map(({ category, products }) => (
+                                            <li key={category?.id ?? 'sin-categoria'}>
+                                                <a href={`#cat-${category?.id ?? 'sin-categoria'}`} className="rp-rail-link">
+                                                    <span className="truncate">{category?.name ?? 'Sin categoría'}</span>
+                                                    <span className="tabular-nums" style={{ color: 'var(--fg-muted)' }}>{products.length}</span>
+                                                </a>
+                                            </li>
                                         ))}
                                     </ul>
-                                )}
-                            </PanelCard>
-                        </section>
-                    ))}
-                </div>
-            )}
+                                </nav>
+                                {categoryForm}
+                            </div>
+                        </aside>
 
-            {canEdit ? (
-                <PanelCard className="mt-6" tone="subtle">
-                    <form onSubmit={handleCreateCategory} noValidate className="flex flex-col gap-2 sm:flex-row sm:items-start">
-                        <div className="min-w-0 flex-1">
-                            <label htmlFor="new-category" className="sr-only">Nueva categoría</label>
-                            <input
-                                id="new-category"
-                                className="form-input"
-                                value={newCategory}
-                                onChange={(event) => setNewCategory(event.target.value)}
-                                maxLength={80}
-                                placeholder="Nueva categoría, p. ej. Cafés o Postres"
-                                aria-invalid={Boolean(categoryError)}
-                            />
-                            {categoryError ? <FormError className="mt-1.5">{categoryError}</FormError> : null}
+                        <div className="min-w-0">
+                            <label className="rp-search mb-6 flex h-11 items-center gap-2 px-3.5">
+                                <IconSearch size={18} stroke={1.8} style={{ color: 'var(--fg-muted)' }} aria-hidden />
+                                <input
+                                    type="search"
+                                    value={query}
+                                    onChange={(event) => setQuery(event.target.value)}
+                                    placeholder="Buscar producto"
+                                    className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none"
+                                    aria-label="Buscar producto"
+                                />
+                                {filter !== 'all' ? (
+                                    <button type="button" className="rp-filter-pill" onClick={() => setFilter('all')}>
+                                        {{ sellable: 'A la venta', soldout: 'Agotados', draft: 'Borradores', all: '' }[filter]} ✕
+                                    </button>
+                                ) : null}
+                            </label>
+
+                            {visibleSections.length === 0 ? (
+                                <div className="rp-surface px-6 py-12 text-center">
+                                    <p className="font-semibold">Nada por aquí</p>
+                                    <p className="mt-1 text-sm" style={{ color: 'var(--fg-muted)' }}>Ningún producto coincide con la búsqueda o el filtro.</p>
+                                </div>
+                            ) : (
+                                <div className="grid gap-8">
+                                    {visibleSections.map(({ category, products }) => (
+                                        <section key={category?.id ?? 'sin-categoria'} id={`cat-${category?.id ?? 'sin-categoria'}`} className="scroll-mt-6" aria-label={category?.name ?? 'Sin categoría'}>
+                                            <div className="mb-3 flex items-center justify-between gap-3">
+                                                <h2 className="flex items-baseline gap-2 text-lg font-semibold tracking-tight" style={{ fontFamily: 'var(--font-display)' }}>
+                                                    {category?.name ?? 'Sin categoría'}
+                                                    <span className="text-sm font-normal tabular-nums" style={{ color: 'var(--fg-muted)' }}>{products.length}</span>
+                                                </h2>
+                                                {canEdit && category ? (
+                                                    <div className="flex items-center gap-1">
+                                                        <button type="button" className="rp-text-button" onClick={() => setEditor({ product: null, categoryId: category.id })}>
+                                                            <IconPlus size={16} stroke={2} /> Agregar
+                                                        </button>
+                                                        <RowMenu
+                                                            label={`Más acciones para ${category.name}`}
+                                                            items={[{ label: 'Eliminar categoría', icon: <IconTrash size={16} stroke={1.8} />, tone: 'danger', onSelect: () => void handleArchiveCategory(category, products.length) }]}
+                                                        />
+                                                    </div>
+                                                ) : null}
+                                            </div>
+                                            {products.length === 0 ? (
+                                                <div className="rp-surface rp-dashed px-5 py-6 text-sm" style={{ color: 'var(--fg-muted)' }}>
+                                                    Sin productos todavía.
+                                                </div>
+                                            ) : (
+                                                <ul className="rp-surface rp-list">
+                                                    {products.map((product) => (
+                                                        <ProductRow
+                                                            key={product.id}
+                                                            product={product}
+                                                            currency={currency}
+                                                            canEdit={canEdit}
+                                                            busy={pendingId === product.id}
+                                                            onEdit={() => setEditor({ product, categoryId: product.categoryId })}
+                                                            onToggleAvailable={(available) => void runProductAction(product, () => restoCatalogApi.setAvailability(locationId, product.id, available, createIdempotencyKey('set-availability')))}
+                                                            onTogglePublished={() => void runProductAction(
+                                                                product,
+                                                                () => restoCatalogApi.setStatus(locationId, product.id, product.status === 'published' ? 'unpublish' : 'publish', product.version, createIdempotencyKey('product-status')),
+                                                                product.status === 'published' ? 'Producto oculto del menú.' : 'Producto publicado.',
+                                                            )}
+                                                            onArchive={() => void handleArchiveProduct(product)}
+                                                        />
+                                                    ))}
+                                                </ul>
+                                            )}
+                                        </section>
+                                    ))}
+                                </div>
+                            )}
+
+                            {canEdit ? <div className="mt-8 lg:hidden">{categoryForm}</div> : null}
                         </div>
-                        <PanelButton type="submit" variant="secondary" loading={creatingCategory} className="h-11 w-full px-4 sm:w-auto">
-                            Crear categoría
-                        </PanelButton>
-                    </form>
-                </PanelCard>
-            ) : null}
+                    </div>
+                </>
+            )}
 
             <ProductFormModal
                 open={editor !== null}
@@ -301,6 +427,10 @@ export default function MenuPage() {
     );
 }
 
+function initials(name: string): string {
+    return name.split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word[0]?.toUpperCase() ?? '').join('');
+}
+
 function ProductRow({
     product,
     currency,
@@ -321,37 +451,57 @@ function ProductRow({
     onArchive: () => void;
 }) {
     const isPublished = product.status === 'published';
+    const imageUrl = product.imageUrl ? resolveAppMediaUrl(product.imageUrl) ?? product.imageUrl : null;
+    const status = !isPublished
+        ? { label: 'Borrador', tone: 'muted' }
+        : !product.price
+            ? { label: 'Sin precio', tone: 'warning' }
+            : !product.available
+                ? { label: 'Agotado', tone: 'warning' }
+                : { label: 'A la venta', tone: 'success' };
+    const meta = [
+        product.modifierGroups.length > 0 ? `${product.modifierGroups.length} ${product.modifierGroups.length === 1 ? 'grupo' : 'grupos'} de opciones` : null,
+        product.description,
+    ].filter(Boolean).join(' · ');
+
     return (
-        <li className="flex flex-col gap-3 py-3 first:pt-1 last:pb-1 sm:flex-row sm:items-center">
-            <button type="button" className="min-w-0 flex-1 text-left" onClick={canEdit ? onEdit : undefined} disabled={!canEdit}>
-                <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-medium">{product.name}</span>
-                    {!isPublished ? <PanelStatusBadge label="Borrador" tone="neutral" size="xs" /> : null}
-                    {isPublished && !product.available ? <PanelStatusBadge label="Agotado" tone="warning" size="xs" /> : null}
-                    {isPublished && !product.price ? <PanelStatusBadge label="Sin precio" tone="warning" size="xs" /> : null}
-                </div>
-                {product.description ? (
-                    <p className="mt-0.5 line-clamp-1 text-sm" style={{ color: 'var(--fg-muted)' }}>{product.description}</p>
-                ) : null}
+        <li className="rp-row" data-busy={busy}>
+            <button type="button" className="flex min-w-0 flex-1 items-center gap-4 text-left" onClick={canEdit ? onEdit : undefined} disabled={!canEdit}>
+                {imageUrl ? (
+                    <img src={imageUrl} alt="" className="rp-thumb" />
+                ) : (
+                    <span className="rp-thumb rp-thumb-empty" aria-hidden>{initials(product.name) || <IconPhoto size={18} />}</span>
+                )}
+                <span className="min-w-0 flex-1">
+                    <span className="flex flex-wrap items-center gap-2">
+                        <span className="truncate text-[15px] font-medium">{product.name}</span>
+                        <span className="rp-status" data-tone={status.tone}>{status.label}</span>
+                    </span>
+                    {meta ? <span className="mt-0.5 line-clamp-1 block text-[13px]" style={{ color: 'var(--fg-muted)' }}>{meta}</span> : null}
+                </span>
             </button>
-            <div className="flex items-center justify-between gap-4 sm:justify-end">
-                <span className="text-base font-semibold tabular-nums">
+            <div className="flex items-center justify-between gap-4 pl-16 sm:justify-end sm:pl-0">
+                <span className="text-[15px] sm:min-w-20 sm:text-right font-semibold tabular-nums">
                     {product.price ? formatMoney({ amountMinor: product.price.amountMinor, currency: product.price.currency as CurrencyCode }) : formatMoney({ amountMinor: 0, currency }).replace(/\d/g, '–')}
                 </span>
                 {canEdit ? (
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2">
                         {isPublished ? (
-                            <label className="flex items-center gap-2 text-sm" style={{ color: 'var(--fg-muted)' }}>
-                                <span className="hidden sm:inline">Hay stock</span>
-                                <PanelSwitch checked={product.available} onChange={onToggleAvailable} disabled={busy} ariaLabel={`${product.name}: hay stock`} size="sm" />
-                            </label>
-                        ) : null}
-                        <PanelButton size="sm" variant="secondary" onClick={onTogglePublished} disabled={busy}>
-                            {isPublished ? 'Ocultar' : 'Publicar'}
-                        </PanelButton>
-                        <button type="button" className="text-sm" style={{ color: 'var(--fg-muted)' }} onClick={onArchive} disabled={busy}>
-                            Archivar
-                        </button>
+                            <PanelSwitch checked={product.available} onChange={onToggleAvailable} disabled={busy} ariaLabel={`${product.name}: hay stock hoy`} size="sm" />
+                        ) : (
+                            <PanelButton size="sm" variant="secondary" onClick={onTogglePublished} disabled={busy}>Publicar</PanelButton>
+                        )}
+                        <RowMenu
+                            label={`Más acciones para ${product.name}`}
+                            disabled={busy}
+                            items={[
+                                { label: 'Editar', icon: <IconPencil size={16} stroke={1.8} />, onSelect: onEdit },
+                                isPublished
+                                    ? { label: 'Ocultar del menú', icon: <IconEyeOff size={16} stroke={1.8} />, onSelect: onTogglePublished }
+                                    : { label: 'Publicar', icon: <IconEye size={16} stroke={1.8} />, onSelect: onTogglePublished },
+                                { label: 'Archivar', icon: <IconArchive size={16} stroke={1.8} />, tone: 'danger', onSelect: onArchive },
+                            ]}
+                        />
                     </div>
                 ) : null}
             </div>

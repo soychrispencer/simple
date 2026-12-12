@@ -3,7 +3,13 @@
 Fuente de verdad del avance real de SimpleResto. Si otro documento contradice este, manda
 este archivo y el código enlazado. Cada estado "Hecho" debe apuntar a código existente.
 
-**Última auditoría:** 2026-12-05 · rama `feat/simpleresto-fundacion` (desde `main` 16e35e1).
+**Última auditoría:** 2026-12-11 · rama `feat/simpleresto-fundacion` (con `main` 8d885f3 fusionado).
+
+> **Cambio de roadmap (2026-12-11):** el dueño definió `SimpleResto_Proyecto_Maestro.md` como roadmap. Sus fases
+> reemplazan a T4–T12 (ver §6). Decisiones tomadas al adoptarlo: la marca sigue en ámbar `#FAB42F` (no el
+> "azul-violeta" del documento); la carta sigue en tablas `resto_*` y no en `listings` (justificación en
+> `SIMPLERESTO_DOMAIN.md` §5); el puerto sigue en 3007 (3006 es de SimpleTickets). Al cerrar cada fase se pide
+> confirmación al dueño antes de seguir.
 
 Documentos relacionados: [`SIMPLERESTO_PRINCIPLES.md`](./SIMPLERESTO_PRINCIPLES.md) (constitución),
 [`SIMPLERESTO_ARCHITECTURE.md`](./SIMPLERESTO_ARCHITECTURE.md) (ADRs),
@@ -50,9 +56,9 @@ archivo pasa a registrar el estado real. La arquitectura aprobada no cambia.
 | Timeline | `timeline_events` | Desde T5 para hechos visibles (venta, cierre de caja) |
 | Mercado Pago operador | `modules/mercadopago` | Fase posterior (cobro online) |
 | Suscripciones | `modules/billing`, `modules/subscriptions` | T12 (plan de lanzamiento) |
-| Media | `modules/media` | T3 (fotos de productos) |
+| Media | `modules/media` (`/api/media/upload`) y `BusinessCatalogImageField` de `@simple/ui` | Fotos de productos (Fase 2) |
 | UI | `@simple/ui` (`PanelShell`, `PanelButton`, tema) | Toda la app |
-| Migraciones post-journal | `db/apply-post-journal-migrations.ts` | `0230_simpleresto_foundation` |
+| Migraciones post-journal | `db/apply-post-journal-migrations.ts` | `0230`–`0232` (renumeradas desde 0202/0203 al fusionar `main`) |
 
 ## 4. Qué se construyó en esta rama
 
@@ -71,32 +77,46 @@ Ver la sección 6 para el detalle por fase. Resumen:
 | Tema | Acción |
 |---|---|
 | `SIMPLETICKETS_PLAN.md` dice "implementada" sin código | Auditar y corregir con el mismo criterio |
-| Migración `0202` | Si la rama SimpleFans agrega más migraciones antes del merge, renumerar al mergear |
+| Migraciones `0230`–`0232` | Antes del merge, confirmar que nadie más usó 0230+ (hoy hay trabajo local de SimpleTickets en 0208/0209/0219 y SimpleTiendas en 0220–0223) |
 | `RESTO_APP_URL` prohibido en `coolify-env-audit.mjs` | Cambiar a esperado solo cuando se compre el dominio (T12) |
 
 ## 6. Estado por fase
 
 Leyenda: **Hecho** (código + pruebas + demo) · **En curso** · **Pendiente** · **Bloqueado**.
 
+**Fundación (roadmap anterior, ya hecho):**
+
 | Fase | Alcance | Estado | Evidencia / falta |
 |---|---|---|---|
 | T0 | Shell, marca, auth, `X-Simple-App`, Location inicial | **Hecho** | App `apps/simpleresto` (:3007), verificada en claro/oscuro, escritorio/móvil |
 | T1 | Outbox, idempotencia, Money, errores, eventos versionados | **Hecho** | `modules/platform/domain`, reutilizable por otras verticales |
 | T2 | Location, settings, capabilities, Owner/Staff, aislamiento | **Hecho (1 local)** | Falta: selector multi-local e invitar Staff desde Resto (usa el equipo Core) |
-| T3 | Catalog mínimo | **Hecho** | Categorías, productos, precio y agotado por local; pantalla Menú tras el flag `catalog`. Falta: variantes, modificadores, fotos y reordenar arrastrando |
-| T4 | Ordering | Pendiente | Depende de T3 |
-| T5 | Settlement | Pendiente | Depende de T4 |
-| T6 | POS | Pendiente | Depende de T5 |
-| T7 | Hoy | Pendiente | Depende de T5 |
-| T8 | Cocina | Pendiente | Depende de T4 |
-| T9 | Clientes | Pendiente | Decidir adaptador vs relaciones de cuenta existentes |
-| T10 | IA v0 | Pendiente | Depende de T3; requiere presupuesto de IA |
-| T11 | Pickup y menú público | Pendiente | Depende de T5 |
-| T12 | Hardening y producción | **Bloqueado** en parte | Falta comprar `simpleresto.app` y crear el servicio en Coolify |
+| T3 | Catalog mínimo | **Hecho** | Categorías, productos, precio y agotado por local |
+
+**Roadmap vigente (documento maestro):**
+
+| Fase | Alcance | Estado | Evidencia / falta |
+|---|---|---|---|
+| 0 | Setup de la app | **Hecho** (T0) | |
+| 1 | Dominio y vertical config | **Hecho** (T1–T2) | |
+| 2 | Menú público y carta completa | **Hecho** (falta verificar el panel en navegador con sesión) | Slug por local, `/[slug]` con categorías, fotos, opciones y agotados; foto y modificadores en el panel; tarjeta "Menú público" en Ajustes. Falta: reordenar arrastrando; QR (va con las mesas en la Fase 3) |
+| 3 | Mesas y pedido desde QR | Pendiente | Requiere Ordering (antes T4): pedido con precios fijados por el servidor |
+| 4 | Cocina (KDS) y ciclo del pedido | Pendiente | Depende de la Fase 3 |
+| 5 | Cobro (Mercado Pago) y caja | Pendiente | Reutilizar `modules/mercadopago` (OAuth por operador) y `payments` |
+| 6 | Delivery (Uber Direct) | Pendiente | Requiere credenciales sandbox de Uber Direct |
+| 7 | Configuración, reportes y suscripción | Pendiente | `billing` / `subscriptions` |
+| 8 | Pulido visual y QA | Pendiente | Incluye dominio `simpleresto.app` y servicio Coolify |
 
 ## 7. Detalle de la entrega actual
 
-_Se completa al cerrar la fase con los resultados de pruebas y la verificación en navegador._
+**Fase 2 (2026-12-11).**
+
+- **API:** migración `0232_simpleresto_public_menu`; slug del local (generado, editable, reservado, único); `publicMenu` en settings; `imageUrl` solo de nuestro storage; command **SetModifiers** con evento `product.modifiers_changed`; `GET /public/menus/:slug` sin sesión (`modules/resto/public`).
+- **App:** `/[slug]` renderizado en el servidor (categorías con navegación fija, fotos, opciones con precio extra, agotados, 404 propio); foto (`BusinessCatalogImageField`) y editor de extras en el modal del producto; miniatura y cantidad de grupos en la carta; tarjeta "Menú público" en Ajustes (publicar, editar la dirección, ver y copiar el enlace).
+- **Pruebas:** 55 pasan (8 nuevas de menú público contra Postgres). Lint y typecheck de la app y del módulo sin errores.
+- **Navegador:** `/cafe-prueba-menu-41698c` en móvil, claro y oscuro, con el Latte marcado "Agotado hoy"; un local no publicado da 404. Con sesión (local de prueba `cafe-fase-dos`): producto creado con grupo de opciones desde el modal, foto subida y recortada desde el modal, menú publicado desde Ajustes, dirección guardada.
+- **Rediseño "producto premium" (2026-12-11, a pedido del dueño):** menú público con portada, búsqueda, categorías que siguen el scroll, tarjetas con foto y ficha del producto (hoja inferior en móvil). Panel: cabecera de página propia, métricas que filtran, carta con buscador, índice de categorías y menú ⋯ por fila; modal en dos columnas con vista previa "Así se verá"; Inicio con saludo, anillo de avance, siguiente paso y accesos rápidos; Ajustes en secciones de dos columnas con barra de guardado; bienvenida con tipos de negocio con ícono. Todo vive en `apps/simpleresto` (clases `rm-*` y `rp-*` en `globals.css`, piezas en `components/ui/`); el shell compartido de `@simple/ui` no se tocó. Revisado en claro y oscuro, escritorio y móvil, salvo la bienvenida (`/panel/empezar`), que solo compila: el usuario de prueba ya tiene local.
+- **Flag:** `public_menu` (además de `catalog`); en local, `RESTO_FLAGS_ENABLED=catalog,public_menu`.
 
 ## 8. Dependencias externas
 
@@ -135,4 +155,4 @@ _Se completa al cerrar la fase con los resultados de pruebas y la verificación 
 - Navegador (API :4010 con `RESTO_FLAGS_ENABLED=catalog`, app :3007): carta vacía → crear categoría → crear "Latte" a $3.500 en Cafés → marcar agotado (pasa a "0 a la venta") → editar precio a $3.900 y descripción. Verificado en claro (ancho tablet) y oscuro (1280 px). La DB coincide y los eventos quedaron publicados.
 - Corregido durante la verificación: el modal decía "Producto actualizado" sin cambios; crear categoría con la carta vacía no daba confirmación; Inicio decía "Agrega tus productos" aunque ya existieran.
 - La carta sigue **apagada por defecto** (`RESTO_RELEASED_FLAGS` vacío). Para verla: `RESTO_FLAGS_ENABLED=catalog` en la API, o `settings.flags.catalog = true` en el local.
-- Siguiente: T4 (Ordering: abrir pedido, agregar/quitar ítems con snapshot de precio, cancelar, versión).
+- Siguiente: Fase 3 del documento maestro (mesas, QR por mesa y pedido desde la mesa, con precios fijados por el servidor).

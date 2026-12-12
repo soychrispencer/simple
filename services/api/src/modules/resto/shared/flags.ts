@@ -38,6 +38,8 @@ export const restoLocationSettingsSchema = z.object({
     /** Precios con impuesto incluido (Chile: IVA incluido en el precio al público). */
     pricesIncludeTax: z.boolean().default(true),
     taxRateBasisPoints: z.number().int().min(0).max(5000).default(1900),
+    /** El dueño decide cuándo su menú queda visible en `/[slug]` (requiere el flag `public_menu`). */
+    publicMenu: z.boolean().default(false),
 });
 
 export type RestoLocationSettings = z.infer<typeof restoLocationSettingsSchema>;

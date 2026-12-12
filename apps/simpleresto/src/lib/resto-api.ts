@@ -63,6 +63,8 @@ export type RestoLocation = {
     id: string;
     businessId: string;
     name: string;
+    /** Dirección pública del menú: `/{slug}`. */
+    slug: string;
     businessType: RestoBusinessType;
     countryCode: RestoCountryCode;
     currency: string;
@@ -75,6 +77,7 @@ export type RestoLocation = {
         capabilities: Record<RestoCapability, boolean>;
         pricesIncludeTax: boolean;
         taxRateBasisPoints: number;
+        publicMenu: boolean;
     };
     flags: Record<string, boolean>;
     createdAt: string;
@@ -132,7 +135,7 @@ async function request<T>(method: string, path: string, options: { body?: unknow
         return { ok: false, error: { code: 'network', status: 0, message: 'No pudimos conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.' } };
     }
 
-    let payload: any = null;
+    let payload: any;
     try {
         payload = await response.json();
     } catch {
@@ -172,6 +175,8 @@ export type UpdateLocationSettingsInput = {
     phone?: string | null;
     pricesIncludeTax?: boolean;
     taxRateBasisPoints?: number;
+    slug?: string;
+    publicMenu?: boolean;
 };
 
 export const restoApi = {
@@ -190,11 +195,16 @@ export type RestoMoney = { amountMinor: number; currency: string };
 
 export type RestoCategory = { id: string; name: string; position: number; version: number };
 
+export type RestoModifierOption = { id: string; name: string; priceDeltaMinor: number };
+export type RestoModifierGroup = { id: string; name: string; minSelect: number; maxSelect: number; options: RestoModifierOption[] };
+
 export type RestoProduct = {
     id: string;
     categoryId: string | null;
     name: string;
     description: string | null;
+    imageUrl: string | null;
+    modifierGroups: RestoModifierGroup[];
     status: 'draft' | 'published' | 'archived';
     position: number;
     version: number;
@@ -210,6 +220,7 @@ export type CreateProductInput = {
     description?: string | null;
     categoryId?: string | null;
     amountMinor: number;
+    imageUrl?: string | null;
     publish?: boolean;
 };
 
@@ -218,6 +229,18 @@ export type UpdateProductInput = {
     name?: string;
     description?: string | null;
     categoryId?: string | null;
+    imageUrl?: string | null;
+};
+
+export type SetModifiersInput = {
+    expectedVersion: number;
+    groups: Array<{
+        id?: string;
+        name: string;
+        minSelect: number;
+        maxSelect: number;
+        options: Array<{ id?: string; name: string; priceDeltaMinor: number }>;
+    }>;
 };
 
 function loc(locationId: string) {
@@ -240,4 +263,6 @@ export const restoCatalogApi = {
         request<RestoProduct>('PUT', `${loc(locationId)}/products/${encodeURIComponent(productId)}/offer`, { body: { amountMinor }, idempotencyKey: key }),
     setAvailability: (locationId: string, productId: string, available: boolean, key: string) =>
         request<RestoProduct>('PUT', `${loc(locationId)}/products/${encodeURIComponent(productId)}/availability`, { body: { available }, idempotencyKey: key }),
+    setModifiers: (locationId: string, productId: string, input: SetModifiersInput, key: string) =>
+        request<RestoProduct>('PUT', `${loc(locationId)}/products/${encodeURIComponent(productId)}/modifiers`, { body: input, idempotencyKey: key }),
 };

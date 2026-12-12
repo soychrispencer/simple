@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import { accountUsers, accounts } from '../../../db/schema.js';
 import { restoLocations } from '../../../db/schema/resto.js';
@@ -18,7 +19,7 @@ import {
     type RestoRole,
 } from '../shared/permissions.js';
 import { locationCapabilityChangedV1, locationCreatedV1, locationSettingsUpdatedV1 } from './events.js';
-import type { CreateLocationInput, SetCapabilityInput, UpdateLocationSettingsInput } from './schemas.js';
+import { RESERVED_RESTO_SLUGS, type CreateLocationInput, type SetCapabilityInput, type UpdateLocationSettingsInput } from './schemas.js';
 
 export const RESTO_VERTICAL = 'resto';
 
@@ -79,6 +80,7 @@ export type RestoLocationDto = {
     id: string;
     businessId: string;
     name: string;
+    slug: string;
     businessType: string;
     countryCode: string;
     currency: string;
@@ -87,7 +89,7 @@ export type RestoLocationDto = {
     phone: string | null;
     status: string;
     version: number;
-    settings: Pick<RestoLocationSettings, 'capabilities' | 'pricesIncludeTax' | 'taxRateBasisPoints'>;
+    settings: Pick<RestoLocationSettings, 'capabilities' | 'pricesIncludeTax' | 'taxRateBasisPoints' | 'publicMenu'>;
     flags: Record<RestoFlag, boolean>;
     createdAt: string;
     updatedAt: string;
@@ -99,6 +101,7 @@ export function toLocationDto(row: RestoLocationRow): RestoLocationDto {
         id: row.id,
         businessId: row.accountId,
         name: row.name,
+        slug: row.slug,
         businessType: row.businessType,
         countryCode: row.countryCode,
         currency: row.currency,
@@ -111,6 +114,7 @@ export function toLocationDto(row: RestoLocationRow): RestoLocationDto {
             capabilities: settings.capabilities,
             pricesIncludeTax: settings.pricesIncludeTax,
             taxRateBasisPoints: settings.taxRateBasisPoints,
+            publicMenu: settings.publicMenu,
         },
         flags: resolveEnabledFlags(settings),
         createdAt: row.createdAt.toISOString(),
@@ -151,6 +155,43 @@ function assertVersion(row: RestoLocationRow, expectedVersion: number): void {
     }
 }
 
+/** "Café Ñuñoa Centro" → "cafe-nunoa-centro" (máx. 50, deja espacio a un sufijo). */
+export function slugifyLocationName(name: string): string {
+    const base = name
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 50)
+        .replace(/-+$/g, '');
+    return base.length >= 3 ? base : `local-${base || 'resto'}`.replace(/-+$/g, '');
+}
+
+async function isSlugTaken(tx: any, slug: string, exceptId?: string): Promise<boolean> {
+    const [row] = await tx.select({ id: restoLocations.id }).from(restoLocations)
+        .where(exceptId
+            ? and(sql`lower(${restoLocations.slug}) = lower(${slug})`, sql`${restoLocations.id} <> ${exceptId}`)
+            : sql`lower(${restoLocations.slug}) = lower(${slug})`)
+        .limit(1);
+    return Boolean(row);
+}
+
+/** Slug libre a partir del nombre; si está tomado agrega un sufijo corto aleatorio. */
+async function allocateSlug(tx: any, name: string): Promise<string> {
+    const base = slugifyLocationName(name);
+    if (!RESERVED_RESTO_SLUGS.has(base) && !(await isSlugTaken(tx, base))) return base;
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+        const candidate = `${base}-${randomBytes(3).toString('hex')}`;
+        if (!(await isSlugTaken(tx, candidate))) return candidate;
+    }
+    throw new DomainError('conflict', 'No pudimos generar la dirección del menú. Intenta con otro nombre.');
+}
+
+function slugTakenError(): DomainError {
+    return new DomainError('conflict', 'Esa dirección ya la usa otro local.', { fieldErrors: { slug: 'Esa dirección ya está en uso.' } });
+}
+
 type CommandOutput<T> = { value: T; events: DomainEventEnvelope[] };
 
 export async function createLocationCommand(
@@ -171,9 +212,11 @@ export async function createLocationCommand(
     if (duplicate) throw new DomainError('conflict', 'Ya tienes un local con ese nombre.');
 
     const settings = parseLocationSettings({});
+    const slug = await allocateSlug(tx, input.name);
     const [row] = await tx.insert(restoLocations).values({
         accountId: actor.businessId,
         name: input.name,
+        slug,
         businessType: input.businessType,
         countryCode: input.countryCode,
         currency: input.currency,
@@ -222,6 +265,7 @@ export async function updateLocationSettingsCommand(
     track('timezone', input.timezone);
     track('addressLine', input.addressLine === undefined ? undefined : input.addressLine || null);
     track('phone', input.phone === undefined ? undefined : input.phone || null);
+    track('slug', input.slug);
 
     const nextSettings = { ...settings };
     if (input.pricesIncludeTax !== undefined && input.pricesIncludeTax !== settings.pricesIncludeTax) {
@@ -231,6 +275,10 @@ export async function updateLocationSettingsCommand(
     if (input.taxRateBasisPoints !== undefined && input.taxRateBasisPoints !== settings.taxRateBasisPoints) {
         changes.taxRateBasisPoints = { from: settings.taxRateBasisPoints, to: input.taxRateBasisPoints };
         nextSettings.taxRateBasisPoints = input.taxRateBasisPoints;
+    }
+    if (input.publicMenu !== undefined && input.publicMenu !== settings.publicMenu) {
+        changes.publicMenu = { from: settings.publicMenu, to: input.publicMenu };
+        nextSettings.publicMenu = input.publicMenu;
     }
 
     if (Object.keys(changes).length === 0) return { value: toLocationDto(row), events: [] };
@@ -246,6 +294,8 @@ export async function updateLocationSettingsCommand(
             .limit(1);
         if (duplicate) throw new DomainError('conflict', 'Ya tienes un local con ese nombre.');
     }
+
+    if (columnPatch.slug && await isSlugTaken(tx, columnPatch.slug, row.id)) throw slugTakenError();
 
     const nextVersion = row.version + 1;
     const [updated] = await tx.update(restoLocations)

@@ -3,19 +3,18 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import {
     FormError,
-    PanelBlockHeader,
     PanelButton,
-    PanelCard,
     PanelField,
     PanelNotice,
     PanelPageFrame,
-    PanelPageHeader,
     PanelSelect,
-    PanelStatusBadge,
     PanelSwitch,
     useToast,
 } from '@simple/ui/panel';
+import { PublicMenuCard } from '@/components/public-menu-card';
 import { useResto } from '@/components/resto-context';
+import { RestoPageHeader } from '@/components/ui/resto-page-header';
+import { SettingsRow, SettingsSection } from '@/components/ui/settings-section';
 import {
     RESTO_BUSINESS_TYPES,
     RESTO_CAPABILITY_COPY,
@@ -168,93 +167,137 @@ export default function AjustesPage() {
         setBaseVersion(result.data.version);
     }
 
+    const pendingChanges = buildChanges(form);
+    const dirty = 'error' in pendingChanges || Object.keys(pendingChanges).length > 0;
+
     return (
         <PanelPageFrame>
-            <PanelPageHeader title="Ajustes" description={`Datos y forma de operar de ${location.name}.`} />
+            <RestoPageHeader
+                eyebrow={<>Ajustes · {location.name}</>}
+                title="Ajustes"
+                description="Datos del local, impuestos, tu menú público y lo que usas para operar."
+            />
 
             {!canManage ? (
-                <PanelNotice tone="info" className="mt-4">Solo el dueño o un administrador puede cambiar estos ajustes.</PanelNotice>
+                <PanelNotice tone="info" className="mt-6">Solo el dueño o un administrador puede cambiar estos ajustes.</PanelNotice>
             ) : null}
 
-            <form onSubmit={handleSave} noValidate className="mt-6 grid gap-6">
-                <PanelCard>
-                    <PanelBlockHeader title="Local" description="Así se identifica tu local en SimpleResto." />
-                    <fieldset disabled={!canManage || saving} className="mt-4 grid gap-5 sm:grid-cols-2">
-                        <PanelField label="Nombre" required>
-                            <input className="form-input" value={form.name} onChange={(event) => update('name', event.target.value)} maxLength={120} aria-invalid={Boolean(fieldErrors.name)} />
-                            {fieldErrors.name ? <FormError className="mt-1.5">{fieldErrors.name}</FormError> : null}
-                        </PanelField>
-                        <PanelField label="Tipo de negocio">
-                            <PanelSelect value={form.businessType} onChange={(event) => update('businessType', event.target.value as RestoBusinessType)} aria-label="Tipo de negocio" disabled={!canManage || saving}>
-                                {RESTO_BUSINESS_TYPES.map((type) => (
-                                    <option key={type.id} value={type.id}>{type.label}</option>
-                                ))}
-                            </PanelSelect>
-                        </PanelField>
-                        <PanelField label="Dirección">
-                            <input className="form-input" value={form.addressLine} onChange={(event) => update('addressLine', event.target.value)} maxLength={200} placeholder="Calle y número" />
-                        </PanelField>
-                        <PanelField label="Teléfono">
-                            <input className="form-input" type="tel" value={form.phone} onChange={(event) => update('phone', event.target.value)} maxLength={40} placeholder="+56 9 1234 5678" />
-                        </PanelField>
-                    </fieldset>
-                    <p className="mt-4 text-xs" style={{ color: 'var(--fg-muted)' }}>
-                        País {location.countryCode} · Moneda {location.currency} · Zona horaria {location.timezone.replace(/_/g, ' ')}. La moneda no se puede cambiar una vez creado el local.
-                    </p>
-                </PanelCard>
+            <div className="rp-settings mt-4">
+                <form onSubmit={handleSave} noValidate>
+                    <SettingsSection
+                        title="Local"
+                        description={<>Así se identifica tu local. El nombre y los datos de contacto aparecen en tu menú público.</>}
+                    >
+                        <fieldset disabled={!canManage || saving} className="grid gap-5 sm:grid-cols-2">
+                            <PanelField label="Nombre" required>
+                                <input className="form-input" value={form.name} onChange={(event) => update('name', event.target.value)} maxLength={120} aria-invalid={Boolean(fieldErrors.name)} />
+                                {fieldErrors.name ? <FormError className="mt-1.5">{fieldErrors.name}</FormError> : null}
+                            </PanelField>
+                            <PanelField label="Tipo de negocio">
+                                <PanelSelect value={form.businessType} onChange={(event) => update('businessType', event.target.value as RestoBusinessType)} aria-label="Tipo de negocio" disabled={!canManage || saving}>
+                                    {RESTO_BUSINESS_TYPES.map((type) => (
+                                        <option key={type.id} value={type.id}>{type.label}</option>
+                                    ))}
+                                </PanelSelect>
+                            </PanelField>
+                            <PanelField label="Dirección">
+                                <input className="form-input" value={form.addressLine} onChange={(event) => update('addressLine', event.target.value)} maxLength={200} placeholder="Calle y número" />
+                            </PanelField>
+                            <PanelField label="Teléfono">
+                                <input className="form-input" type="tel" value={form.phone} onChange={(event) => update('phone', event.target.value)} maxLength={40} placeholder="+56 9 1234 5678" />
+                            </PanelField>
+                        </fieldset>
+                        <dl className="rp-facts mt-6 grid grid-cols-3 gap-3 border-t pt-5" style={{ borderColor: 'var(--border)' }}>
+                            <div><dt>País</dt><dd>{location.countryCode}</dd></div>
+                            <div><dt>Moneda</dt><dd>{location.currency}</dd></div>
+                            <div><dt>Zona horaria</dt><dd className="truncate">{location.timezone.replace(/_/g, ' ')}</dd></div>
+                        </dl>
+                        <p className="mt-3 text-xs" style={{ color: 'var(--fg-muted)' }}>La moneda no se puede cambiar una vez creado el local.</p>
+                    </SettingsSection>
 
-                <PanelCard>
-                    <PanelBlockHeader title="Impuestos" description="Define cómo se interpretan los precios de tu carta. SimpleResto aún no emite boletas ni facturas electrónicas." />
-                    <fieldset disabled={!canManage || saving} className="mt-4 grid gap-5 sm:grid-cols-2">
-                        <div className="flex items-center justify-between gap-4 rounded-xl border px-4 py-3" style={{ borderColor: 'var(--border)' }}>
-                            <div>
-                                <p className="text-sm font-medium">Mis precios incluyen impuesto</p>
-                                <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Lo habitual en Chile (IVA incluido).</p>
+                    <SettingsSection
+                        title="Impuestos"
+                        description="Define cómo se interpretan los precios de tu carta. SimpleResto aún no emite boletas ni facturas electrónicas."
+                    >
+                        <fieldset disabled={!canManage || saving} className="grid gap-5">
+                            <SettingsRow
+                                title="Mis precios incluyen impuesto"
+                                description="Lo habitual en Chile (IVA incluido)."
+                                control={<PanelSwitch checked={form.pricesIncludeTax} onChange={(next) => update('pricesIncludeTax', next)} ariaLabel="Mis precios incluyen impuesto" disabled={!canManage || saving} />}
+                            />
+                            <div className="max-w-48">
+                                <PanelField label="Tasa de impuesto (%)">
+                                    <input className="form-input tabular-nums" inputMode="decimal" value={form.taxPercent} onChange={(event) => update('taxPercent', event.target.value)} aria-invalid={Boolean(fieldErrors.taxRateBasisPoints)} />
+                                    {fieldErrors.taxRateBasisPoints ? <FormError className="mt-1.5">{fieldErrors.taxRateBasisPoints}</FormError> : null}
+                                </PanelField>
                             </div>
-                            <PanelSwitch checked={form.pricesIncludeTax} onChange={(next) => update('pricesIncludeTax', next)} ariaLabel="Mis precios incluyen impuesto" disabled={!canManage || saving} />
+                        </fieldset>
+                    </SettingsSection>
+
+                    {error ? <PanelNotice tone="error" className="mb-6">{error}</PanelNotice> : null}
+
+                    {canManage && (dirty || saving) ? (
+                        <div className="rp-savebar sticky bottom-4 z-20 mb-2 flex items-center justify-between gap-3 px-4 py-3" role="region" aria-label="Cambios sin guardar">
+                            <p className="text-sm font-medium">Tienes cambios sin guardar</p>
+                            <div className="flex items-center gap-2">
+                                <PanelButton
+                                    variant="secondary"
+                                    className="h-10 px-4"
+                                    disabled={saving}
+                                    onClick={() => {
+                                        setForm(formFromLocation(location));
+                                        setFieldErrors({});
+                                        setError(null);
+                                    }}
+                                >
+                                    Descartar
+                                </PanelButton>
+                                <PanelButton type="submit" variant="primary" loading={saving} className="h-10 px-5">Guardar</PanelButton>
+                            </div>
                         </div>
-                        <PanelField label="Tasa de impuesto (%)">
-                            <input className="form-input" inputMode="decimal" value={form.taxPercent} onChange={(event) => update('taxPercent', event.target.value)} aria-invalid={Boolean(fieldErrors.taxRateBasisPoints)} />
-                            {fieldErrors.taxRateBasisPoints ? <FormError className="mt-1.5">{fieldErrors.taxRateBasisPoints}</FormError> : null}
-                        </PanelField>
-                    </fieldset>
-                </PanelCard>
+                    ) : null}
+                </form>
 
-                {error ? <PanelNotice tone="error">{error}</PanelNotice> : null}
-
-                {canManage ? (
-                    <div className="flex justify-end">
-                        <PanelButton type="submit" variant="primary" loading={saving} className="h-12 w-full px-6 sm:h-11 sm:w-auto">Guardar cambios</PanelButton>
-                    </div>
+                {location.flags.public_menu && location.flags.catalog ? (
+                    <PublicMenuCard
+                        location={location}
+                        canManage={canManage}
+                        onUpdated={(fresh) => {
+                            upsertLocation(fresh);
+                            setBaseVersion(fresh.version);
+                        }}
+                    />
                 ) : null}
-            </form>
 
-            <PanelCard className="mt-6">
-                <PanelBlockHeader title="Cómo opera tu local" description="Activa solo lo que usas; SimpleResto se adapta y muestra únicamente lo necesario." />
-                <ul className="mt-4 grid gap-3">
-                    {(Object.keys(RESTO_CAPABILITY_COPY) as RestoCapability[]).map((capability) => {
-                        const copy = RESTO_CAPABILITY_COPY[capability];
-                        const enabled = location.settings.capabilities[capability];
-                        return (
-                            <li key={capability} className="flex items-center justify-between gap-4 rounded-xl border px-4 py-3" style={{ borderColor: 'var(--border)' }}>
-                                <div className="min-w-0">
-                                    <div className="flex flex-wrap items-center gap-2">
-                                        <p className="text-sm font-medium">{copy.label}</p>
-                                        {!copy.available ? <PanelStatusBadge label="Próximamente" tone="neutral" size="xs" /> : null}
-                                    </div>
-                                    <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>{copy.description}</p>
-                                </div>
-                                <PanelSwitch
-                                    checked={enabled}
-                                    onChange={(next) => void toggleCapability(capability, next)}
-                                    disabled={!canManage || !copy.available || pendingCapability !== null}
-                                    ariaLabel={copy.label}
-                                />
-                            </li>
-                        );
-                    })}
-                </ul>
-            </PanelCard>
+                <SettingsSection
+                    title="Cómo opera tu local"
+                    description="Activa solo lo que usas; SimpleResto se adapta y muestra únicamente lo necesario."
+                >
+                    <ul className="rp-settings-list grid">
+                        {(Object.keys(RESTO_CAPABILITY_COPY) as RestoCapability[]).map((capability) => {
+                            const copy = RESTO_CAPABILITY_COPY[capability];
+                            const enabled = location.settings.capabilities[capability];
+                            return (
+                                <li key={capability}>
+                                    <SettingsRow
+                                        title={copy.label}
+                                        description={copy.description}
+                                        badge={!copy.available ? <span className="rp-status">Próximamente</span> : null}
+                                        control={(
+                                            <PanelSwitch
+                                                checked={enabled}
+                                                onChange={(next) => void toggleCapability(capability, next)}
+                                                disabled={!canManage || !copy.available || pendingCapability !== null}
+                                                ariaLabel={copy.label}
+                                            />
+                                        )}
+                                    />
+                                </li>
+                            );
+                        })}
+                    </ul>
+                </SettingsSection>
+            </div>
         </PanelPageFrame>
     );
 }

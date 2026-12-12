@@ -1,0 +1,117 @@
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { accounts } from '../../../db/schema.js';
+import {
+    restoCategories,
+    restoLocations,
+    restoOffers,
+    restoProductAvailability,
+    restoProducts,
+} from '../../../db/schema/resto.js';
+import { DomainError } from '../../platform/domain/errors.js';
+import { loadModifierGroups, type ModifierGroupDto } from '../catalog/service.js';
+import { isRestoFeatureEnabled, parseLocationSettings } from '../shared/flags.js';
+
+export type PublicMenuProductDto = {
+    id: string;
+    name: string;
+    description: string | null;
+    imageUrl: string | null;
+    price: { amountMinor: number; currency: string };
+    /** false = agotado hoy: se muestra, pero no se puede pedir. */
+    available: boolean;
+    modifierGroups: ModifierGroupDto[];
+};
+
+export type PublicMenuDto = {
+    location: {
+        slug: string;
+        name: string;
+        businessName: string;
+        businessType: string;
+        addressLine: string | null;
+        phone: string | null;
+        currency: string;
+        timezone: string;
+        pricesIncludeTax: boolean;
+    };
+    categories: Array<{ id: string | null; name: string; products: PublicMenuProductDto[] }>;
+};
+
+/**
+ * Menú público de un local (sin sesión). Solo existe si el flag `public_menu`
+ * está activo Y el dueño lo publicó en Ajustes; si no, responde 404 igual que
+ * un slug inexistente, para no revelar locales privados.
+ * Muestra productos publicados con precio en ese local; los agotados van marcados.
+ */
+export async function getPublicMenu(db: any, slug: string): Promise<PublicMenuDto> {
+    const notFound = () => new DomainError('not_found', 'No encontramos este menú.');
+    const [location] = await db.select().from(restoLocations)
+        .where(and(sql`lower(${restoLocations.slug}) = lower(${slug})`, eq(restoLocations.status, 'active')))
+        .limit(1);
+    if (!location) throw notFound();
+    const settings = parseLocationSettings(location.settings);
+    if (!settings.publicMenu || !isRestoFeatureEnabled(settings, 'public_menu') || !isRestoFeatureEnabled(settings, 'catalog')) {
+        throw notFound();
+    }
+
+    const [business] = await db.select({ name: accounts.name }).from(accounts).where(eq(accounts.id, location.accountId)).limit(1);
+
+    const rows = await db.select({
+        product: restoProducts,
+        amountMinor: restoOffers.amountMinor,
+        currency: restoOffers.currency,
+        available: restoProductAvailability.available,
+    })
+        .from(restoProducts)
+        .innerJoin(restoOffers, and(eq(restoOffers.productId, restoProducts.id), eq(restoOffers.locationId, location.id)))
+        .leftJoin(restoProductAvailability, and(
+            eq(restoProductAvailability.productId, restoProducts.id),
+            eq(restoProductAvailability.locationId, location.id),
+        ))
+        .where(and(eq(restoProducts.accountId, location.accountId), eq(restoProducts.status, 'published')))
+        .orderBy(asc(restoProducts.position), asc(restoProducts.createdAt));
+
+    const categoryIds = [...new Set(rows.map((row: any) => row.product.categoryId).filter(Boolean))] as string[];
+    const categories = categoryIds.length === 0 ? [] : await db.select().from(restoCategories)
+        .where(and(inArray(restoCategories.id, categoryIds), eq(restoCategories.status, 'active')))
+        .orderBy(asc(restoCategories.position), asc(restoCategories.createdAt));
+    const modifiers = await loadModifierGroups(db, rows.map((row: any) => row.product.id));
+
+    const byCategory = new Map<string | null, PublicMenuProductDto[]>();
+    const activeCategoryIds = new Set(categories.map((category: any) => category.id));
+    for (const row of rows) {
+        const key = row.product.categoryId && activeCategoryIds.has(row.product.categoryId) ? row.product.categoryId : null;
+        const list = byCategory.get(key) ?? [];
+        list.push({
+            id: row.product.id,
+            name: row.product.name,
+            description: row.product.description,
+            imageUrl: row.product.imageUrl,
+            price: { amountMinor: row.amountMinor, currency: row.currency },
+            available: row.available ?? true,
+            modifierGroups: modifiers.get(row.product.id) ?? [],
+        });
+        byCategory.set(key, list);
+    }
+
+    const sections: PublicMenuDto['categories'] = categories
+        .filter((category: any) => byCategory.has(category.id))
+        .map((category: any) => ({ id: category.id, name: category.name, products: byCategory.get(category.id)! }));
+    const uncategorized = byCategory.get(null);
+    if (uncategorized?.length) sections.push({ id: null, name: 'Otros', products: uncategorized });
+
+    return {
+        location: {
+            slug: location.slug,
+            name: location.name,
+            businessName: business?.name ?? location.name,
+            businessType: location.businessType,
+            addressLine: location.addressLine,
+            phone: location.phone,
+            currency: location.currency,
+            timezone: location.timezone,
+            pricesIncludeTax: settings.pricesIncludeTax,
+        },
+        categories: sections,
+    };
+}

@@ -4,6 +4,8 @@ const categoryName = z.string().trim().min(1, 'Escribe el nombre de la categorí
 const productName = z.string().trim().min(2, 'El nombre debe tener al menos 2 caracteres.').max(120);
 const description = z.string().trim().max(500, 'La descripción admite hasta 500 caracteres.');
 const version = z.number().int().positive();
+/** URL devuelta por `POST /api/media/upload`; el servicio rechaza URLs ajenas a nuestro storage. */
+const imageUrl = z.string().trim().min(1).max(1000);
 
 /** Monto en unidad mínima de la moneda del local (CLP: pesos; USD: centavos). */
 export const amountMinorSchema = z.number({ error: 'Indica un precio válido.' })
@@ -29,6 +31,7 @@ export const createProductSchema = z.object({
     description: description.optional().nullable(),
     categoryId: z.string().uuid().optional().nullable(),
     amountMinor: amountMinorSchema,
+    imageUrl: imageUrl.optional().nullable(),
     publish: z.boolean().optional().default(false),
 });
 export type CreateProductInput = z.infer<typeof createProductSchema>;
@@ -38,8 +41,9 @@ export const updateProductSchema = z.object({
     name: productName.optional(),
     description: description.nullable().optional(),
     categoryId: z.string().uuid().nullable().optional(),
+    imageUrl: imageUrl.nullable().optional(),
 }).refine(
-    (value) => value.name !== undefined || value.description !== undefined || value.categoryId !== undefined,
+    (value) => value.name !== undefined || value.description !== undefined || value.categoryId !== undefined || value.imageUrl !== undefined,
     'No hay cambios para guardar.',
 );
 export type UpdateProductInput = z.infer<typeof updateProductSchema>;
@@ -49,3 +53,26 @@ export type SetOfferInput = z.infer<typeof setOfferSchema>;
 
 export const setAvailabilitySchema = z.object({ available: z.boolean() });
 export type SetAvailabilityInput = z.infer<typeof setAvailabilitySchema>;
+
+const modifierOptionSchema = z.object({
+    id: z.string().uuid().optional(),
+    name: z.string().trim().min(1, 'Escribe el nombre de la opción.').max(80),
+    /** Lo que suma la opción al precio, en la unidad mínima de la moneda del local. */
+    priceDeltaMinor: amountMinorSchema.default(0),
+});
+
+const modifierGroupSchema = z.object({
+    id: z.string().uuid().optional(),
+    name: z.string().trim().min(1, 'Escribe el nombre del grupo.').max(80),
+    minSelect: z.number().int().min(0).max(20).default(0),
+    maxSelect: z.number().int().min(1).max(20).default(1),
+    options: z.array(modifierOptionSchema).min(1, 'Cada grupo necesita al menos una opción.').max(30),
+}).refine((group) => group.minSelect <= group.maxSelect, { message: 'El mínimo no puede superar al máximo.', path: ['minSelect'] })
+    .refine((group) => group.minSelect <= group.options.length, { message: 'El mínimo no puede superar la cantidad de opciones.', path: ['minSelect'] });
+
+/** Reemplaza todos los grupos del producto. Los ids enviados se conservan; los omitidos se eliminan. */
+export const setModifiersSchema = z.object({
+    expectedVersion: version,
+    groups: z.array(modifierGroupSchema).max(10, 'Un producto admite hasta 10 grupos de opciones.'),
+});
+export type SetModifiersInput = z.infer<typeof setModifiersSchema>;

@@ -1,10 +1,13 @@
 import { and, asc, eq, inArray, ne, sql } from 'drizzle-orm';
 import {
     restoCategories,
+    restoModifierGroups,
+    restoModifierOptions,
     restoOffers,
     restoProductAvailability,
     restoProducts,
 } from '../../../db/schema/resto.js';
+import { isOwnedStorageUrl } from '../../listings/media-delivery.js';
 import { DomainError } from '../../platform/domain/errors.js';
 import { buildEvent, type CommandContext, type DomainEventEnvelope } from '../../platform/domain/events.js';
 import { writeOutbox } from '../../platform/domain/outbox.js';
@@ -23,6 +26,7 @@ import {
     offerChangedV1,
     productArchivedV1,
     productCreatedV1,
+    productModifiersChangedV1,
     productPublishedV1,
     productUnpublishedV1,
     productUpdatedV1,
@@ -31,6 +35,7 @@ import type {
     CreateCategoryInput,
     CreateProductInput,
     SetAvailabilityInput,
+    SetModifiersInput,
     SetOfferInput,
     UpdateCategoryInput,
     UpdateProductInput,
@@ -43,11 +48,17 @@ type CommandOutput<T> = { value: T; events: DomainEventEnvelope[] };
 
 export type CategoryDto = { id: string; name: string; position: number; version: number };
 
+export type ModifierOptionDto = { id: string; name: string; priceDeltaMinor: number };
+export type ModifierGroupDto = { id: string; name: string; minSelect: number; maxSelect: number; options: ModifierOptionDto[] };
+
 export type ProductDto = {
     id: string;
     categoryId: string | null;
     name: string;
     description: string | null;
+    imageUrl: string | null;
+    /** Extras y opciones; el delta de precio usa la moneda del local. */
+    modifierGroups: ModifierGroupDto[];
     status: 'draft' | 'published' | 'archived';
     position: number;
     version: number;
@@ -81,10 +92,11 @@ function toCategoryDto(row: CategoryRow): CategoryDto {
     return { id: row.id, name: row.name, position: row.position, version: row.version };
 }
 
-function toProductDto(
+export function toProductDto(
     row: ProductRow,
     offer: { amountMinor: number; currency: string } | null,
     available: boolean,
+    modifierGroups: ModifierGroupDto[] = [],
 ): ProductDto {
     const status = row.status as ProductDto['status'];
     return {
@@ -92,6 +104,8 @@ function toProductDto(
         categoryId: row.categoryId,
         name: row.name,
         description: row.description,
+        imageUrl: row.imageUrl,
+        modifierGroups,
         status,
         position: row.position,
         version: row.version,
@@ -99,6 +113,45 @@ function toProductDto(
         available,
         sellable: status === 'published' && offer !== null && available,
     };
+}
+
+/** Grupos de modificadores de varios productos, ordenados por posición. */
+export async function loadModifierGroups(dbOrTx: any, productIds: string[]): Promise<Map<string, ModifierGroupDto[]>> {
+    const result = new Map<string, ModifierGroupDto[]>();
+    if (productIds.length === 0) return result;
+    const groups = await dbOrTx.select().from(restoModifierGroups)
+        .where(inArray(restoModifierGroups.productId, productIds))
+        .orderBy(asc(restoModifierGroups.position));
+    if (groups.length === 0) return result;
+    const options = await dbOrTx.select().from(restoModifierOptions)
+        .where(inArray(restoModifierOptions.groupId, groups.map((group: any) => group.id)))
+        .orderBy(asc(restoModifierOptions.position));
+    const optionsByGroup = new Map<string, ModifierOptionDto[]>();
+    for (const option of options) {
+        const list = optionsByGroup.get(option.groupId) ?? [];
+        list.push({ id: option.id, name: option.name, priceDeltaMinor: option.priceDeltaMinor });
+        optionsByGroup.set(option.groupId, list);
+    }
+    for (const group of groups) {
+        const list = result.get(group.productId) ?? [];
+        list.push({
+            id: group.id,
+            name: group.name,
+            minSelect: group.minSelect,
+            maxSelect: group.maxSelect,
+            options: optionsByGroup.get(group.id) ?? [],
+        });
+        result.set(group.productId, list);
+    }
+    return result;
+}
+
+/** Solo aceptamos fotos subidas a nuestro storage (`/api/media/upload`). */
+function assertOwnedImage(url: string | null | undefined): void {
+    if (!url) return;
+    if (!isOwnedStorageUrl(url)) {
+        throw new DomainError('validation', 'Sube la foto desde SimpleResto.', { fieldErrors: { imageUrl: 'La foto debe subirse desde SimpleResto.' } });
+    }
 }
 
 async function loadProductForUpdate(tx: any, actor: RestoActor, productId: string): Promise<ProductRow> {
@@ -140,7 +193,8 @@ async function productView(dbOrTx: any, row: ProductRow, location: RestoLocation
         .from(restoProductAvailability)
         .where(and(eq(restoProductAvailability.productId, row.id), eq(restoProductAvailability.locationId, location.id)))
         .limit(1);
-    return toProductDto(row, offer ?? null, availability?.available ?? true);
+    const modifiers = await loadModifierGroups(dbOrTx, [row.id]);
+    return toProductDto(row, offer ?? null, availability?.available ?? true, modifiers.get(row.id) ?? []);
 }
 
 function assertProductVersion(row: ProductRow, expectedVersion: number, current: () => Promise<ProductDto>) {
@@ -177,6 +231,7 @@ export async function getLocationCatalog(db: any, actor: RestoActor, location: R
         offers.map((offer: any) => [offer.productId, { amountMinor: offer.amountMinor, currency: offer.currency }]),
     );
     const availableByProduct = new Map<string, boolean>(availability.map((row: any) => [row.productId, row.available]));
+    const modifiersByProduct = await loadModifierGroups(db, ids);
 
     return {
         locationId: location.id,
@@ -186,6 +241,7 @@ export async function getLocationCatalog(db: any, actor: RestoActor, location: R
             product,
             offerByProduct.get(product.id) ?? null,
             availableByProduct.get(product.id) ?? true,
+            modifiersByProduct.get(product.id) ?? [],
         )),
     };
 }
@@ -303,6 +359,7 @@ export async function createProductCommand(
 ): Promise<CommandOutput<ProductDto>> {
     requirePermission(actor, 'catalog:write');
     await assertCategoryUsable(tx, actor, input.categoryId);
+    assertOwnedImage(input.imageUrl);
 
     const [{ next }] = await tx.select({ next: sql<number>`coalesce(max(${restoProducts.position}) + 1, 0)::int` })
         .from(restoProducts)
@@ -316,6 +373,7 @@ export async function createProductCommand(
             categoryId: input.categoryId ?? null,
             name: input.name,
             description: input.description || null,
+            imageUrl: input.imageUrl || null,
             status,
             position: next,
             createdByUserId: actor.userId,
@@ -381,6 +439,14 @@ export async function updateProductCommand(
         await assertCategoryUsable(tx, actor, input.categoryId);
         changes.categoryId = { from: row.categoryId, to: input.categoryId };
         patch.categoryId = input.categoryId;
+    }
+    if (input.imageUrl !== undefined) {
+        const next = input.imageUrl || null;
+        if (next !== row.imageUrl) {
+            assertOwnedImage(next);
+            changes.imageUrl = { from: row.imageUrl, to: next };
+            patch.imageUrl = next;
+        }
     }
     if (Object.keys(changes).length === 0) return { value: await productView(tx, row, location), events: [] };
 
@@ -505,4 +571,85 @@ export async function setAvailabilityCommand(
     });
     await writeOutbox(tx, [event]);
     return { value: await productView(tx, row, location), events: [event] };
+}
+
+/**
+ * Reemplaza los grupos de modificadores del producto. Conserva los ids enviados
+ * (para que un pedido en curso pueda seguir refiriéndolos) y elimina los omitidos.
+ * Sube la versión del producto: la carta es un solo agregado para la concurrencia.
+ */
+export async function setModifiersCommand(
+    tx: any,
+    actor: RestoActor,
+    context: CommandContext,
+    location: RestoLocationRow,
+    productId: string,
+    input: SetModifiersInput,
+): Promise<CommandOutput<ProductDto>> {
+    requirePermission(actor, 'catalog:write');
+    const row = await loadProductForUpdate(tx, actor, productId);
+    await assertProductVersion(row, input.expectedVersion, () => productView(tx, row, location));
+
+    const existingGroups: Array<{ id: string }> = await tx.select({ id: restoModifierGroups.id }).from(restoModifierGroups)
+        .where(eq(restoModifierGroups.productId, row.id));
+    const existingGroupIds = new Set(existingGroups.map((group) => group.id));
+    const existingOptions: Array<{ id: string; groupId: string }> = existingGroups.length === 0 ? [] : await tx
+        .select({ id: restoModifierOptions.id, groupId: restoModifierOptions.groupId })
+        .from(restoModifierOptions)
+        .where(inArray(restoModifierOptions.groupId, [...existingGroupIds]));
+    const optionGroup = new Map(existingOptions.map((option) => [option.id, option.groupId]));
+
+    const keptGroupIds = new Set<string>();
+    const keptOptionIds = new Set<string>();
+    let optionCount = 0;
+
+    for (const [groupIndex, group] of input.groups.entries()) {
+        if (group.id && !existingGroupIds.has(group.id)) {
+            throw new DomainError('validation', 'Uno de los grupos ya no existe. Recarga la carta.', { fieldErrors: { [`groups.${groupIndex}`]: 'Grupo desconocido.' } });
+        }
+        let groupId = group.id;
+        const values = { name: group.name, minSelect: group.minSelect, maxSelect: group.maxSelect, position: groupIndex };
+        if (groupId) {
+            await tx.update(restoModifierGroups).set(values).where(eq(restoModifierGroups.id, groupId));
+        } else {
+            [{ id: groupId }] = await tx.insert(restoModifierGroups)
+                .values({ ...values, accountId: actor.businessId, productId: row.id })
+                .returning({ id: restoModifierGroups.id });
+        }
+        keptGroupIds.add(groupId!);
+
+        for (const [optionIndex, option] of group.options.entries()) {
+            optionCount += 1;
+            const optionValues = { name: option.name, priceDeltaMinor: option.priceDeltaMinor, position: optionIndex, groupId: groupId! };
+            if (option.id) {
+                if (optionGroup.get(option.id) === undefined) {
+                    throw new DomainError('validation', 'Una de las opciones ya no existe. Recarga la carta.', {
+                        fieldErrors: { [`groups.${groupIndex}.options.${optionIndex}`]: 'Opción desconocida.' },
+                    });
+                }
+                await tx.update(restoModifierOptions).set(optionValues).where(eq(restoModifierOptions.id, option.id));
+                keptOptionIds.add(option.id);
+            } else {
+                const [created] = await tx.insert(restoModifierOptions).values(optionValues).returning({ id: restoModifierOptions.id });
+                keptOptionIds.add(created.id);
+            }
+        }
+    }
+
+    const removedOptions = existingOptions.filter((option) => !keptOptionIds.has(option.id)).map((option) => option.id);
+    if (removedOptions.length > 0) await tx.delete(restoModifierOptions).where(inArray(restoModifierOptions.id, removedOptions));
+    const removedGroups = [...existingGroupIds].filter((id) => !keptGroupIds.has(id));
+    if (removedGroups.length > 0) await tx.delete(restoModifierGroups).where(inArray(restoModifierGroups.id, removedGroups));
+
+    const nextVersion = row.version + 1;
+    const [updated] = await tx.update(restoProducts)
+        .set({ version: nextVersion, updatedAt: new Date() })
+        .where(eq(restoProducts.id, row.id))
+        .returning();
+    const event = buildEvent(productModifiersChangedV1, { ...context, locationId: location.id }, {
+        aggregateId: row.id,
+        payload: { groups: input.groups.length, options: optionCount, version: nextVersion },
+    });
+    await writeOutbox(tx, [event]);
+    return { value: await productView(tx, updated, location), events: [event] };
 }

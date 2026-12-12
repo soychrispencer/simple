@@ -8,6 +8,7 @@ import {
     createCategorySchema,
     createProductSchema,
     setAvailabilitySchema,
+    setModifiersSchema,
     setOfferSchema,
     updateCategorySchema,
     updateProductSchema,
@@ -21,10 +22,12 @@ import {
     getLocationCatalog,
     loadCatalogLocation,
     setAvailabilityCommand,
+    setModifiersCommand,
     setOfferCommand,
     updateCategoryCommand,
     updateProductCommand,
 } from './catalog/service.js';
+import { getPublicMenu } from './public/service.js';
 import { RESTO_FLAGS } from './shared/flags.js';
 import { RESTO_PERMISSIONS } from './shared/permissions.js';
 import { createLocationSchema, setCapabilitySchema, updateLocationSettingsSchema } from './tenant/schemas.js';
@@ -132,6 +135,18 @@ export function createRestoRouter(deps: RestoRouterDeps) {
         if (outcome.replayed) c.header('Idempotent-Replayed', 'true');
         return c.json(outcome.body, outcome.status as 200);
     }
+
+    // ── Público (sin sesión) ──────────────────────────────────────────────────
+
+    const slugParam = z.string().trim().toLowerCase().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(60);
+
+    app.get('/public/menus/:slug', async (c) => {
+        const slug = slugParam.safeParse(c.req.param('slug'));
+        if (!slug.success) throw new DomainError('not_found', 'No encontramos este menú.');
+        const menu = await getPublicMenu(deps.db, slug.data);
+        c.header('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
+        return c.json({ ok: true, data: menu });
+    });
 
     // ── Lecturas ──────────────────────────────────────────────────────────────
 
@@ -282,6 +297,16 @@ export function createRestoRouter(deps: RestoRouterDeps) {
         return runCommand(c, { scope: `SetAvailability:${productId}:${locationId}`, request: input }, async (tx, actor) => {
             const location = await loadCatalogLocation(tx, actor, locationId);
             return setAvailabilityCommand(tx, actor, commandContext(c, actor, locationId), location, productId, input);
+        });
+    });
+
+    app.put('/locations/:locationId/products/:productId/modifiers', async (c) => {
+        const locationId = parseUuid(c.req.param('locationId'), 'Local');
+        const productId = parseUuid(c.req.param('productId'), 'Producto');
+        const input = parseBody(setModifiersSchema, await readJson(c));
+        return runCommand(c, { scope: `SetModifiers:${productId}`, request: input }, async (tx, actor) => {
+            const location = await loadCatalogLocation(tx, actor, locationId);
+            return setModifiersCommand(tx, actor, commandContext(c, actor, locationId), location, productId, input);
         });
     });
 

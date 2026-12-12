@@ -183,6 +183,7 @@ export const POST_JOURNAL_TAGS = [
     '0218_agenda_advance_payment_and_cash',
     '0230_simpleresto_foundation',
     '0231_simpleresto_catalog',
+    '0232_simpleresto_public_menu',
 ] as const;
 
 export type PostJournalTag = (typeof POST_JOURNAL_TAGS)[number];

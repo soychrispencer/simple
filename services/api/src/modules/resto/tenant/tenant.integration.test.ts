@@ -33,7 +33,7 @@ describe.skipIf(!databaseUrl)('SimpleResto Tenant + Core de dominio (Postgres)',
     };
 
     beforeAll(async () => {
-        harness = await createRestoHarness(databaseUrl as string, ['0230_simpleresto_foundation']);
+        harness = await createRestoHarness(databaseUrl as string, ['0230_simpleresto_foundation', '0231_simpleresto_catalog', '0232_simpleresto_public_menu']);
         ({ client, db } = harness);
         owner = await harness.createUser('owner');
         staff = await harness.createUser('agent', owner.accountId);

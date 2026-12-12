@@ -23,6 +23,8 @@ export const restoLocations = pgTable('resto_locations', {
   id: uuid('id').primaryKey().defaultRandom(),
   accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'cascade' }).notNull(),
   name: varchar('name', { length: 120 }).notNull(),
+  /** Dirección pública del menú (`/[slug]`). Única en toda la plataforma. */
+  slug: varchar('slug', { length: 60 }).notNull(),
   businessType: varchar('business_type', { length: 40 }).notNull(),
   countryCode: varchar('country_code', { length: 2 }).notNull(),
   currency: varchar('currency', { length: 3 }).notNull(),
@@ -42,6 +44,7 @@ export const restoLocations = pgTable('resto_locations', {
   accountNameIdx: uniqueIndex('resto_locations_account_name_idx')
     .on(table.accountId, sql`lower(${table.name})`)
     .where(sql`${table.status} = 'active'`),
+  slugIdx: uniqueIndex('resto_locations_slug_idx').on(sql`lower(${table.slug})`),
   statusCheck: check('resto_locations_status_check', sql`${table.status} IN ('active', 'archived')`),
   currencyCheck: check('resto_locations_currency_check', sql`${table.currency} ~ '^[A-Z]{3}$'`),
 }));
@@ -74,6 +77,8 @@ export const restoProducts = pgTable('resto_products', {
   categoryId: uuid('category_id').references(() => restoCategories.id, { onDelete: 'set null' }),
   name: varchar('name', { length: 120 }).notNull(),
   description: varchar('description', { length: 500 }),
+  /** URL del storage propio (`/api/media/upload`); nunca una URL externa. */
+  imageUrl: varchar('image_url', { length: 1000 }),
   status: varchar('status', { length: 20 }).notNull().default('draft'),
   position: integer('position').notNull().default(0),
   version: integer('version').notNull().default(1),
@@ -110,4 +115,34 @@ export const restoProductAvailability = pgTable('resto_product_availability', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => ({
   pk: primaryKey({ columns: [table.productId, table.locationId], name: 'resto_product_availability_pk' }),
+}));
+
+/**
+ * Modificadores (extras/opciones) por producto. Un grupo define cuántas opciones
+ * se eligen (min/max); cada opción suma un delta de precio entero, en la moneda
+ * del local donde se venda. Ninguna vertical del Core tiene algo equivalente
+ * (tiendas usa variantes con stock propio, que es otro concepto).
+ */
+export const restoModifierGroups = pgTable('resto_modifier_groups', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'cascade' }).notNull(),
+  productId: uuid('product_id').references(() => restoProducts.id, { onDelete: 'cascade' }).notNull(),
+  name: varchar('name', { length: 80 }).notNull(),
+  minSelect: integer('min_select').notNull().default(0),
+  maxSelect: integer('max_select').notNull().default(1),
+  position: integer('position').notNull().default(0),
+}, (table) => ({
+  productIdx: index('resto_modifier_groups_product_idx').on(table.productId, table.position),
+  selectCheck: check('resto_modifier_groups_select_check', sql`${table.minSelect} >= 0 AND ${table.maxSelect} >= 1 AND ${table.minSelect} <= ${table.maxSelect}`),
+}));
+
+export const restoModifierOptions = pgTable('resto_modifier_options', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  groupId: uuid('group_id').references(() => restoModifierGroups.id, { onDelete: 'cascade' }).notNull(),
+  name: varchar('name', { length: 80 }).notNull(),
+  priceDeltaMinor: integer('price_delta_minor').notNull().default(0),
+  position: integer('position').notNull().default(0),
+}, (table) => ({
+  groupIdx: index('resto_modifier_options_group_idx').on(table.groupId, table.position),
+  priceCheck: check('resto_modifier_options_price_check', sql`${table.priceDeltaMinor} >= 0`),
 }));
