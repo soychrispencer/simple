@@ -21,16 +21,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: 'pnpm'
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 10
           
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -47,16 +45,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: 'pnpm'
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 10
           
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -73,16 +69,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: 'pnpm'
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 10
           
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -102,16 +96,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: 'pnpm'
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 10
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -120,16 +112,30 @@ jobs:
         working-directory: apps/simpleserenatas
         run: pnpm run test:e2e:ci
 
+  # GitHub no permite leer `secrets` en el `if` de un job (el workflow queda inválido
+  # y GitHub muestra "No jobs were run"). Este job revisa si existe el secret y lo
+  # pasa como salida para que el job real decida si corre.
+  e2e-gate:
+    name: E2E gate (¿hay credenciales?)
+    runs-on: ubuntu-latest
+    outputs:
+      enabled: ${{ steps.check.outputs.enabled }}
+    steps:
+      - id: check
+        env:
+          HAS_E2E_EMAIL: ${{ secrets.E2E_TEST_EMAIL != '' }}
+        run: echo "enabled=$HAS_E2E_EMAIL" >> "$GITHUB_OUTPUT"
+
   # E2E real (opt-in): no corre en push/PR salvo que exista secret E2E_TEST_EMAIL.
   # Manual: Actions → CI → Run workflow → marcar "Ejecutar E2E Serenatas real".
   # Secrets: E2E_TEST_EMAIL, E2E_TEST_PASSWORD; opcional E2E_API_URL (staging) o stack local con Postgres.
   e2e-serenatas-real:
     name: E2E Serenatas (real, opt-in)
     runs-on: ubuntu-latest
-    needs: lint
+    needs: [lint, e2e-gate]
     if: >
       (github.event_name == 'workflow_dispatch' && inputs.e2e_serenatas_real == true) ||
-      (github.event_name != 'workflow_dispatch' && secrets.E2E_TEST_EMAIL != '')
+      (github.event_name != 'workflow_dispatch' && needs.e2e-gate.outputs.enabled == 'true')
     services:
       postgres:
         image: postgres:16
@@ -157,16 +163,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: 'pnpm'
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 10
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -225,16 +229,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: 'pnpm'
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 10
           
       - name: Audit dependencies
         run: pnpm audit --audit-level=moderate
