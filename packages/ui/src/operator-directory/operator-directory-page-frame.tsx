@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { IconAdjustmentsHorizontal, IconChevronUp } from '@tabler/icons-react';
 import type { OperatorDirectoryFilterChip } from './types.js';
 
 export type OperatorDirectoryPageFrameProps = {
@@ -67,6 +68,29 @@ export function OperatorDirectoryPageFrame({
     children,
     beforeResults,
 }: OperatorDirectoryPageFrameProps) {
+    const searchRef = useRef<HTMLDivElement>(null);
+    const [searchOutOfView, setSearchOutOfView] = useState(false);
+
+    // En móvil el buscador completo ocupa casi toda la pantalla: en vez de dejarlo fijo,
+    // mostramos una barra compacta cuando sale de la vista, que vuelve a él al tocarla.
+    useEffect(() => {
+        const node = searchRef.current;
+        if (!stickySearch || !node || typeof IntersectionObserver === 'undefined') return;
+        const observer = new IntersectionObserver(
+            ([entry]) => setSearchOutOfView(!entry.isIntersecting && entry.boundingClientRect.top < 0),
+            { rootMargin: '-64px 0px 0px 0px' },
+        );
+        observer.observe(node);
+        return () => observer.disconnect();
+    }, [stickySearch]);
+
+    const scrollToSearch = () => {
+        const node = searchRef.current;
+        if (!node) return;
+        const top = node.getBoundingClientRect().top + window.scrollY - 80;
+        window.scrollTo({ top, behavior: 'smooth' });
+    };
+
     return (
         <div className="container-app py-6 sm:py-10">
             {breadcrumb ? <div className="mb-6">{breadcrumb}</div> : null}
@@ -78,15 +102,37 @@ export function OperatorDirectoryPageFrame({
                 ) : null}
             </div>
 
-            <div
-                className={
-                    stickySearch
-                        ? 'sticky top-[calc(4rem+env(safe-area-inset-top,0px))] z-30 -mx-3 mb-6 border-b border-border bg-(--bg)/95 px-3 py-3 backdrop-blur-md sm:static sm:mx-0 sm:border-b-0 sm:bg-transparent sm:px-0 sm:py-0 sm:backdrop-blur-none'
-                        : 'mb-6'
-                }
-            >
+            <div ref={searchRef} className="mb-6">
                 {search}
             </div>
+
+            {stickySearch ? (
+                <div
+                    aria-hidden={!searchOutOfView}
+                    className={`fixed inset-x-0 top-[calc(4rem+env(safe-area-inset-top,0px))] z-30 border-b border-border bg-(--bg)/95 px-3 py-2 backdrop-blur-md transition-all duration-200 sm:hidden ${
+                        searchOutOfView ? 'translate-y-0 opacity-100' : 'pointer-events-none -translate-y-2 opacity-0'
+                    }`}
+                >
+                    <button
+                        type="button"
+                        tabIndex={searchOutOfView ? 0 : -1}
+                        onClick={scrollToSearch}
+                        className="flex h-11 w-full items-center gap-2.5 rounded-card border border-border bg-surface px-3.5 text-left text-sm font-semibold text-fg"
+                    >
+                        <IconAdjustmentsHorizontal size={18} className="shrink-0 text-fg-muted" aria-hidden />
+                        <span className="min-w-0 flex-1 truncate">
+                            Buscar y filtrar
+                            <span className="ml-2 font-normal text-fg-muted">{resultsLabel}</span>
+                        </span>
+                        {filterChips.length > 0 ? (
+                            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-accent-soft px-1.5 text-[11px] font-bold text-accent-ink">
+                                {filterChips.length}
+                            </span>
+                        ) : null}
+                        <IconChevronUp size={16} className="shrink-0 text-fg-muted" aria-hidden />
+                    </button>
+                </div>
+            ) : null}
 
             {beforeResults}
 

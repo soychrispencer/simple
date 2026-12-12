@@ -10,8 +10,6 @@ import {
     IconX,
     IconLoader2,
     IconCalendarEvent,
-    IconUser,
-    IconClock,
     IconMapPin,
     IconVideo,
     IconCheck,
@@ -26,7 +24,15 @@ import {
     IconHeart,
     IconCopy,
     IconBrandWhatsapp,
+    IconDots,
+    IconReceipt,
+    IconCertificate,
+    IconCash,
+    IconBuildingBank,
+    IconMessage,
     IconUsersGroup,
+    IconChevronDown,
+    IconHourglass,
 } from '@tabler/icons-react';
 import {
     fetchAgendaAppointments,
@@ -43,27 +49,38 @@ import {
     fetchAgendaProfile,
     createNpsTokenForAppointment,
     fetchClientPacks,
+    createAgendaClient,
+    fetchAgendaAvailability,
+    deleteBlockedSlot,
+    fetchWaitlist,
+    updateWaitlistEntry,
+    type WaitlistEntry,
     type AgendaAppointment,
+    type BlockedSlot,
     type AgendaService,
     type AgendaClient,
     type AgendaLocation,
     type AgendaProfile,
     type AgendaClientPack,
 } from '@/lib/agenda-api';
-import { fmtDateShort as formatDate, fmtTime as formatTime, fmtDateTz } from '@/lib/format';
+import { fmtCLP, fmtCLPExact, fmtDateShort as formatDate, fmtTime as formatTime, fmtDateTz } from '@/lib/format';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 import { AgendaScrollModal } from '@/components/panel/agenda-scroll-modal';
-import { ContextMessagesLink } from '@simple/ui/panel';
 import { ModernDateInput, ModernTimeSelect, buildTimeSlotOptions } from '@simple/ui';
-import { resolveBookingModality, parseDateTimeInTimezone } from '@simple/utils';
+import { usePanelUndo } from '@simple/ui/panel';
+import { agendaNoShowSettlement, resolveBookingModality, parseDateTimeInTimezone } from '@simple/utils';
 import { WhatsAppClickButton } from '@/components/whatsapp-click-button';
 import { AgendaSetupTip } from '@/components/panel/agenda-setup-tip';
-import { ReservationTicket } from '@/components/agenda/reservation-ticket';
+import { AgendaBlockSlotModal } from '@/components/panel/agenda/agenda-block-slot-modal';
+import { AgendaWaitlistModal, waitlistEntryMatchesSlot, type FreedSlot } from '@/components/panel/agenda/agenda-waitlist-modal';
+import { NoteTemplatePicker } from '@/components/panel/agenda/note-template-picker';
+import { meetingProviderLabel } from '@/lib/meeting-url';
 import {
     buildAppointmentCancellationWaMessage,
     buildAppointmentConfirmationWaMessage,
     buildAppointmentReminderWaMessage,
     buildNpsSurveyWaMessage,
+    buildWhatsAppClickUrl,
     formatAppointmentWhenLabel,
     resolveClientWhatsAppPhone,
 } from '@/lib/whatsapp-click';
@@ -220,6 +237,7 @@ const DAY_VIEW_HOUR_HEIGHT = 56;
 
 export default function AgendaPage() {
     const vocab = useAgendaVocab();
+    const undo = usePanelUndo();
     const searchParams = useSearchParams();
     const router = useRouter();
     const [view, setView] = useState<ViewMode>('week');
@@ -234,6 +252,13 @@ export default function AgendaPage() {
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState('');
     const [services, setServices] = useState<AgendaService[]>([]);
+    // Lista de espera: se ofrece al liberarse un horario por una cancelación.
+    const [waitlist, setWaitlist] = useState<WaitlistEntry[]>([]);
+    const [waitlistOpen, setWaitlistOpen] = useState(false);
+    const [waitlistSlot, setWaitlistSlot] = useState<FreedSlot | null>(null);
+    const [freedSlotNotice, setFreedSlotNotice] = useState<FreedSlot | null>(null);
+    const [bookingWaitlistId, setBookingWaitlistId] = useState<string | null>(null);
+    const [freedSlotStartsAt, setFreedSlotStartsAt] = useState<Date | undefined>(undefined);
     const bookableServices = useMemo(
         () => services.filter((service) => service.kind !== 'group_event' && service.isActive),
         [services],
@@ -244,6 +269,14 @@ export default function AgendaPage() {
     const [clientSearch, setClientSearch] = useState('');
     const [clientDropOpen, setClientDropOpen] = useState(false);
     const clientDropRef = useRef<HTMLDivElement>(null);
+
+    // Horarios bloqueados y menú al tocar un espacio vacío.
+    const [blockedSlots, setBlockedSlots] = useState<BlockedSlot[]>([]);
+    const [slotMenuAt, setSlotMenuAt] = useState<Date | null>(null);
+    const [slotMenuHasTime, setSlotMenuHasTime] = useState(false);
+    const [blockAt, setBlockAt] = useState<Date | null>(null);
+    const [selectedBlock, setSelectedBlock] = useState<BlockedSlot | null>(null);
+    const [blockDeleteError, setBlockDeleteError] = useState('');
 
     // Modal states
     const [showCreate, setShowCreate] = useState(false);
@@ -266,6 +299,7 @@ export default function AgendaPage() {
 
     // Cancel confirmation
     const [confirmCancelId, setConfirmCancelId] = useState<string | null>(null);
+    const [detailMenuOpen, setDetailMenuOpen] = useState(false);
 
     // NPS share link (per appointment, lazy)
     const [npsToken, setNpsToken] = useState<string | null>(null);
@@ -305,6 +339,7 @@ export default function AgendaPage() {
         clientId: '',
         clientName: '',
         clientEmail: '',
+        clientPhone: '',
         serviceId: '',
         startsAt: isoDateInput(new Date()),
         durationMinutes: 50,
@@ -318,6 +353,7 @@ export default function AgendaPage() {
     });
     const [activeClientPacks, setActiveClientPacks] = useState<AgendaClientPack[]>([]);
     const [creating, setCreating] = useState(false);
+    const [showMoreOptions, setShowMoreOptions] = useState(false);
     const [createError, setCreateError] = useState('');
 
     const filteredClients = clients.filter((c) => {
@@ -342,12 +378,16 @@ export default function AgendaPage() {
                 view === 'month' ? getMonthEnd(monthDate).toISOString() :
                 view === 'day'   ? dayEnd.toISOString() :
                 wEnd.toISOString();
-            const [appts, svcs] = await Promise.all([
+            const [appts, svcs, availability, waiting] = await Promise.all([
                 fetchAgendaAppointments(from, to),
                 fetchAgendaServices(),
+                fetchAgendaAvailability().catch(() => null),
+                fetchWaitlist().catch(() => null),
             ]);
             setAppointments(appts);
             setServices(svcs);
+            if (availability) setBlockedSlots(availability.blockedSlots);
+            if (waiting) setWaitlist(waiting);
         } catch {
             setLoadError('Revisa tu conexión e inténtalo de nuevo.');
         } finally {
@@ -433,6 +473,58 @@ export default function AgendaPage() {
         return h * 60 + m;
     };
 
+    /** Horario que dejó libre una cita cancelada, en la zona del negocio. */
+    const freedSlotFromAppointment = (appt: AgendaAppointment): FreedSlot | null => {
+        if (new Date(appt.startsAt).getTime() <= Date.now()) return null;
+        const key = tzDateKey(appt.startsAt);
+        const weekday = new Date(`${key}T12:00:00`).getDay();
+        const minutes = tzMinutes(appt.startsAt);
+        const dayLabel = new Intl.DateTimeFormat('es-CL', { timeZone: activeTz, weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(appt.startsAt));
+        const pad = (n: number) => String(n).padStart(2, '0');
+        return {
+            weekday,
+            hour: Math.floor(minutes / 60),
+            serviceId: appt.serviceId ?? null,
+            label: `${dayLabel} a las ${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`,
+        };
+    };
+
+    const announceFreedSlot = (appt: AgendaAppointment) => {
+        if (waitlist.length === 0) return;
+        const slot = freedSlotFromAppointment(appt);
+        if (!slot) return;
+        const pad = (n: number) => String(n).padStart(2, '0');
+        const minutes = tzMinutes(appt.startsAt);
+        setFreedSlotStartsAt(new Date(`${tzDateKey(appt.startsAt)}T${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}:00`));
+        setFreedSlotNotice(slot);
+    };
+
+    const openWaitlist = (slot: FreedSlot | null) => {
+        setWaitlistSlot(slot);
+        setWaitlistOpen(true);
+    };
+
+    // Agendar a alguien de la lista: abre la cita con sus datos y el horario liberado (si lo hay).
+    const scheduleFromWaitlist = (entry: WaitlistEntry) => {
+        const slot = waitlistSlot;
+        setWaitlistOpen(false);
+        setFreedSlotNotice(null);
+        let start: Date | undefined;
+        if (slot && freedSlotStartsAt) start = freedSlotStartsAt;
+        handleCreateOpen(start);
+        const client = entry.clientId ? clients.find((item) => item.id === entry.clientId) : undefined;
+        setForm((prev) => ({
+            ...prev,
+            clientId: client?.id ?? '',
+            clientName: entry.clientName,
+            clientPhone: entry.clientPhone ?? '',
+            clientEmail: client?.email ?? '',
+        }));
+        if (client) handleClientChange(client.id);
+        if (entry.serviceId) handleServiceChange(entry.serviceId);
+        setBookingWaitlistId(entry.id);
+    };
+
     // Group appointments by local YYYY-MM-DD (applying series + search + status filters)
     const normalizedQuery = searchQuery.trim().toLowerCase();
     const visibleAppointments = appointments.filter((a) => {
@@ -487,6 +579,41 @@ export default function AgendaPage() {
         groupByDay[key].push(gs);
     }
 
+    // Bloqueos de un día (un bloqueo puede abarcar varios días).
+    const blocksForDay = (key: string) => blockedSlots.flatMap((slot) => {
+        const startKey = tzDateKey(slot.startsAt);
+        const endKey = tzDateKey(slot.endsAt);
+        if (key < startKey || key > endKey) return [];
+        const startMin = startKey === key ? tzMinutes(slot.startsAt) : 0;
+        const endMin = endKey === key ? tzMinutes(slot.endsAt) : 24 * 60;
+        if (endMin <= startMin) return [];
+        return [{ slot, startMin, endMin }];
+    });
+    const minutesLabel = (minutes: number) => `${String(Math.floor(minutes / 60) % 24).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+    const blockRangeLabel = (startMin: number, endMin: number) => (startMin === 0 && endMin >= 23 * 60 + 59 ? 'Todo el día' : `${minutesLabel(startMin)}–${minutesLabel(Math.min(endMin, 24 * 60 - 1))}`);
+
+    /** Tocar un espacio vacío: elegir entre nueva cita o bloquear. */
+    const openSlotMenu = (date: Date, hour?: number) => {
+        const at = new Date(date);
+        at.setHours(hour ?? 10, 0, 0, 0);
+        setSlotMenuHasTime(hour !== undefined);
+        setSlotMenuAt(at);
+    };
+
+    const handleRemoveBlock = () => {
+        if (!selectedBlock) return;
+        const block = selectedBlock;
+        setBlockDeleteError('');
+        setBlockedSlots((prev) => prev.filter((slot) => slot.id !== block.id));
+        setSelectedBlock(null);
+        undo.run({
+            message: 'Bloqueo quitado',
+            commit: () => deleteBlockedSlot(block.id),
+            revert: () => setBlockedSlots((prev) => (prev.some((slot) => slot.id === block.id) ? prev : [...prev, block])),
+            errorMessage: 'No pudimos quitar el bloqueo.',
+        });
+    };
+
     const weekDays = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
     const monthGridDays = getMonthGridDays(monthDate);
 
@@ -517,11 +644,13 @@ export default function AgendaPage() {
 
     const handleCreateOpen = (date?: Date) => {
         setCreateError('');
+        setBookingWaitlistId(null);
         const defaultService = bookableServices[0];
         setForm({
             clientId: '',
             clientName: '',
             clientEmail: '',
+            clientPhone: '',
             serviceId: defaultService?.id ?? '',
             startsAt: date ? isoDateInput(date) : isoDateInput(new Date()),
             durationMinutes: defaultService?.durationMinutes ?? 50,
@@ -536,6 +665,7 @@ export default function AgendaPage() {
         setActiveClientPacks([]);
         setClientSearch('');
         setClientDropOpen(false);
+        setShowMoreOptions(false);
         setShowCreate(true);
     };
 
@@ -584,10 +714,25 @@ export default function AgendaPage() {
             const targetTz = profile?.timezone ?? 'America/Santiago';
             const parsedStartsAt = parseDateTimeInTimezone(startsAt, targetTz);
             const startsAtIso = Number.isNaN(parsedStartsAt.getTime()) ? startsAt : parsedStartsAt.toISOString();
+            // Cliente nuevo: se crea su ficha antes de la cita, para que quede en Clientes.
+            let clientId = form.clientId || null;
+            if (!clientId && form.clientName.trim()) {
+                const [firstName = '', ...rest] = form.clientName.trim().split(/\s+/);
+                const phone = form.clientPhone.trim() || null;
+                const created = await createAgendaClient({ firstName, lastName: rest.join(' ') || null, phone, whatsapp: phone });
+                if (!created.ok || !created.client) {
+                    setCreateError(created.error ?? `No pudimos crear la ficha del ${vocab.client}.`);
+                    return;
+                }
+                const newClient = created.client;
+                clientId = newClient.id;
+                setClients((prev) => [...prev, newClient]);
+            }
             const result = await createAgendaAppointment({
                 ...restForm,
                 startsAt: startsAtIso,
-                clientId: form.clientId || null,
+                clientId,
+                clientPhone: form.clientPhone.trim() || null,
                 clientName: form.clientName || null,
                 clientEmail: form.clientEmail || null,
                 serviceId: form.serviceId || null,
@@ -598,6 +743,13 @@ export default function AgendaPage() {
                 clientPackId: form.clientPackId || null,
             });
             if (!result.ok) { setCreateError(result.error ?? 'Error al crear la cita.'); return; }
+            if (bookingWaitlistId) {
+                const waitlistId = bookingWaitlistId;
+                setBookingWaitlistId(null);
+                void updateWaitlistEntry(waitlistId, { status: 'booked', clientId }).then((res) => {
+                    if (res.ok) setWaitlist((prev) => prev.filter((item) => item.id !== waitlistId));
+                });
+            }
             setShowCreate(false);
             await load();
         } catch (err) {
@@ -704,6 +856,8 @@ export default function AgendaPage() {
                 setSelectedAppt((prev) => prev ? { ...prev, status: prevStatus } : null);
                 setAppointments((prev) => prev.map((a) => a.id === appt.id ? { ...a, status: prevStatus } : a));
                 setStatusError(result.error ?? 'No se pudo guardar el cambio.');
+            } else if (status === 'cancelled') {
+                announceFreedSlot(appt);
             }
         } catch (err) {
             setSelectedAppt((prev) => prev ? { ...prev, status: prevStatus } : null);
@@ -732,6 +886,7 @@ export default function AgendaPage() {
                 return { ...a, status: 'cancelled' };
             }));
             setSelectedAppt((prev) => prev ? { ...prev, status: 'cancelled' } : null);
+            announceFreedSlot(appt);
         } catch (err) {
             setStatusError(err instanceof Error ? err.message : 'No se pudo cancelar la serie.');
         } finally {
@@ -749,8 +904,10 @@ export default function AgendaPage() {
                 setStatusError(res.error ?? 'No pudimos registrar el pago.');
                 return;
             }
-            setAppointments((prev) => prev.map((a) => (a.id === appt.id ? { ...a, paymentStatus: 'paid' } : a)));
-            setSelectedAppt((prev) => (prev && prev.id === appt.id ? { ...prev, paymentStatus: 'paid' } : prev));
+            // Con abono: la API decide si quedó con abono pagado o pagada completa.
+            const nextPaymentStatus = res.appointment?.paymentStatus ?? 'paid';
+            setAppointments((prev) => prev.map((a) => (a.id === appt.id ? { ...a, paymentStatus: nextPaymentStatus } : a)));
+            setSelectedAppt((prev) => (prev && prev.id === appt.id ? { ...prev, paymentStatus: nextPaymentStatus } : prev));
         } catch (err) {
             setStatusError(err instanceof Error ? err.message : 'No pudimos registrar el pago.');
         } finally {
@@ -784,13 +941,27 @@ export default function AgendaPage() {
         <div className="container-app panel-page py-4 lg:py-8">
             {/* Header */}
             <div className="flex flex-col gap-3 mb-5 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:mb-6">
-                <div className="min-w-0 flex items-center justify-between gap-3 sm:block">
+                {/* shrink-0: son los controles los que pasan a otra línea, no el rango de fechas el que se corta. */}
+                <div className="min-w-0 flex items-center justify-between gap-3 sm:block sm:shrink-0">
                     <div className="min-w-0">
-                        <h1 className="text-2xl font-bold agenda-panel-fg">Mi Agenda</h1>
-                        <p className="text-sm mt-0.5 capitalize truncate agenda-panel-muted">
-                            {headerLabel}
+                        <h1 className="text-2xl font-bold agenda-panel-fg">Agenda</h1>
+                        <p className="text-sm mt-0.5 truncate agenda-panel-muted">
+                            {/* Solo la primera letra en mayúscula: "sábado, 5 de diciembre", no "Sábado, 5 De Diciembre". */}
+                            {headerLabel.charAt(0).toUpperCase() + headerLabel.slice(1)}
                         </p>
                     </div>
+                    <div className="flex shrink-0 items-center gap-2 sm:hidden">
+                    <button
+                        type="button"
+                        onClick={() => openWaitlist(null)}
+                        aria-label={`Lista de espera${waitlist.length > 0 ? ` (${waitlist.length})` : ''}`}
+                        className="agenda-panel-search-btn relative flex h-10 w-10 shrink-0 items-center justify-center rounded-button border transition-colors active:bg-(--bg-subtle)"
+                    >
+                        <IconHourglass size={18} aria-hidden />
+                        {waitlist.length > 0 && (
+                            <span className="absolute -right-1 -top-1 min-w-4 rounded-full bg-(--accent) px-1 text-[10px] font-bold leading-4 text-(--accent-contrast)">{waitlist.length}</span>
+                        )}
+                    </button>
                     {/* Mobile search (collapses to icon-only inline with title) */}
                     <button
                         type="button"
@@ -804,15 +975,32 @@ export default function AgendaPage() {
                             <span className="agenda-panel-accent-dot absolute top-1.5 right-1.5 w-2 h-2 rounded-full" />
                         )}
                     </button>
+                    </div>
                 </div>
-                <div className="flex items-center gap-2 flex-wrap">
-                    <Link
-                        href="/panel/agenda/calendarios"
-                        className="agenda-panel-btn-outline inline-flex min-h-9 items-center gap-1.5 rounded-button border px-3 text-xs font-semibold"
+                <div className="flex items-center gap-2 flex-wrap sm:justify-end">
+                    <button
+                        type="button"
+                        onClick={() => openWaitlist(null)}
+                        aria-label={`Lista de espera${waitlist.length > 0 ? ` (${waitlist.length})` : ''}`}
+                        title="Lista de espera"
+                        className="agenda-panel-btn-outline hidden items-center gap-1.5 border px-3 sm:inline-flex justify-center h-9 rounded-button text-sm font-medium"
                     >
-                        <IconCalendarEvent size={14} aria-hidden /> Calendarios
+                        <IconHourglass size={14} aria-hidden />
+                        <span>Lista de espera</span>
+                        {waitlist.length > 0 && (
+                            <span className="rounded-full bg-(--accent-soft) px-1.5 text-[10px] font-bold text-(--accent-ink)">{waitlist.length}</span>
+                        )}
+                    </button>
+                    <Link
+                        href="/panel/configuracion/integraciones"
+                        aria-label="Calendarios"
+                        title="Calendarios"
+                        className="agenda-panel-btn-outline inline-flex items-center gap-1.5 border px-3 justify-center h-9 rounded-button text-sm font-medium"
+                    >
+                        {/* En móvil solo el ícono, para que la fila de controles quepa en una línea. */}
+                        <IconCalendarEvent size={14} aria-hidden /> <span className="hidden sm:inline">Calendarios</span>
                     </Link>
-                    {/* View toggle — icons only in mobile, icon+label from sm */}
+                    {/* View toggle — icono + texto en todos los tamaños */}
                     <div className="agenda-panel-view-toggle flex rounded-lg border overflow-hidden">
                         <button
                             onClick={() => changeView('day')}
@@ -820,7 +1008,7 @@ export default function AgendaPage() {
                             aria-label="Vista día"
                             className={`px-3 py-2 sm:py-1.5 text-xs flex items-center gap-1.5 transition-colors ${view === 'day' ? 'agenda-panel-view-btn--active' : 'agenda-panel-view-btn'}`}
                         >
-                            <IconLayoutList size={14} /> <span className="hidden sm:inline">Día</span>
+                            <IconLayoutList size={14} /> <span>Día</span>
                         </button>
                         <button
                             onClick={() => changeView('week')}
@@ -836,7 +1024,7 @@ export default function AgendaPage() {
                             aria-label="Vista mes"
                             className={`px-3 py-2 sm:py-1.5 text-xs flex items-center gap-1.5 transition-colors ${view === 'month' ? 'agenda-panel-view-btn--active' : 'agenda-panel-view-btn'}`}
                         >
-                            <IconLayoutGrid size={14} /> <span className="hidden sm:inline">Mes</span>
+                            <IconLayoutGrid size={14} /> <span>Mes</span>
                         </button>
                     </div>
                     {/* Desktop search */}
@@ -859,38 +1047,30 @@ export default function AgendaPage() {
                             aria-pressed={onlySeries}
                             title={onlySeries ? 'Mostrar todas' : 'Ver solo series recurrentes'}
                             aria-label={onlySeries ? 'Mostrar todas las citas' : 'Ver solo series recurrentes'}
-                            className={`px-3 py-2 sm:py-1.5 rounded-lg text-xs border flex items-center gap-1.5 transition-colors ${onlySeries ? 'agenda-panel-chip--active' : 'agenda-panel-chip'}`}
+                            className={`px-3 py-2 sm:py-1.5 rounded-button text-xs border flex items-center gap-1.5 transition-colors ${onlySeries ? 'agenda-panel-chip--active' : 'agenda-panel-chip'}`}
                         >
                             <IconRepeat size={14} />
                             <span className="hidden sm:inline">{onlySeries ? 'Solo series' : 'Series'}</span>
                         </button>
                     )}
-                    <button onClick={handleToday} className="agenda-panel-btn-outline px-3 py-2 sm:py-1.5 rounded-button text-xs border transition-colors hover:bg-(--bg-subtle)">
+                    <button onClick={handleToday} className="agenda-panel-btn-outline px-3 border transition-colors hover:bg-(--bg-subtle) inline-flex items-center justify-center h-9 rounded-button text-sm font-medium">
                         Hoy
                     </button>
                     <button
                         onClick={handlePrev}
                         aria-label="Anterior"
-                        className="agenda-panel-btn-muted w-9 h-9 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center border transition-colors hover:bg-(--bg-subtle)"
+                        className="agenda-panel-btn-muted w-9 h-9 sm:w-8 sm:h-8 rounded-button flex items-center justify-center border transition-colors hover:bg-(--bg-subtle)"
                     >
                         <IconChevronLeft size={16} />
                     </button>
                     <button
                         onClick={handleNext}
                         aria-label="Siguiente"
-                        className="agenda-panel-btn-muted w-9 h-9 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center border transition-colors hover:bg-(--bg-subtle)"
+                        className="agenda-panel-btn-muted w-9 h-9 sm:w-8 sm:h-8 rounded-button flex items-center justify-center border transition-colors hover:bg-(--bg-subtle)"
                     >
                         <IconChevronRight size={16} />
                     </button>
-                    {/* Nueva cita — el CTA (+) en el bottom nav cubre este flujo en mobile */}
-                    <button
-                        type="button"
-                        onClick={() => handleCreateOpen()}
-                        className="agenda-panel-btn-outline hidden sm:inline-flex items-center gap-2 rounded-xl border px-4 py-2 text-sm font-semibold transition-colors hover:bg-(--bg-subtle)"
-                    >
-                        <IconPlus size={15} />
-                        Nueva cita
-                    </button>
+                    {/* "Nueva cita" vive en el header (≥ lg) y en la barra inferior (< lg). */}
                 </div>
             </div>
 
@@ -900,6 +1080,28 @@ export default function AgendaPage() {
                     <button type="button" className="font-semibold underline" onClick={() => void load()}>Reintentar</button>
                 </div>
             )}
+
+            {freedSlotNotice && (() => {
+                const matching = waitlist.filter((entry) => waitlistEntryMatchesSlot(entry, freedSlotNotice)).length;
+                return (
+                    <div role="status" className="mb-4 flex flex-col gap-2 rounded-xl border border-(--accent-border) bg-(--accent-soft) px-4 py-3 text-sm text-(--accent-ink) sm:flex-row sm:items-center sm:justify-between">
+                        <span>
+                            Se liberó el {freedSlotNotice.label}.{' '}
+                            {matching > 0
+                                ? <strong>{matching === 1 ? 'Hay 1 persona esperando' : `Hay ${matching} personas esperando`} un horario así.</strong>
+                                : <>Tienes {waitlist.length} {waitlist.length === 1 ? 'persona' : 'personas'} en lista de espera.</>}
+                        </span>
+                        <span className="flex shrink-0 items-center gap-2">
+                            <button type="button" onClick={() => openWaitlist(freedSlotNotice)} className="agenda-panel-btn-accent inline-flex items-center gap-1.5 px-3 justify-center h-9 rounded-button text-sm font-medium">
+                                <IconBrandWhatsapp size={14} aria-hidden /> Avisarles
+                            </button>
+                            <button type="button" onClick={() => setFreedSlotNotice(null)} aria-label="Cerrar aviso" className="rounded-lg p-1.5 hover:bg-(--bg-subtle)">
+                                <IconX size={14} aria-hidden />
+                            </button>
+                        </span>
+                    </div>
+                );
+            })()}
 
             <AgendaSetupTip className="mb-4" />
 
@@ -949,7 +1151,7 @@ export default function AgendaPage() {
                         <button
                             type="button"
                             onClick={() => { setSearchQuery(''); setStatusFilter('all'); }}
-                            className="px-3 py-1.5 rounded-lg text-xs border transition-colors hover:bg-(--bg-subtle) self-stretch sm:self-auto agenda-panel-btn-outline"
+                            className="px-3 border transition-colors hover:bg-(--bg-subtle) self-stretch sm:self-auto agenda-panel-btn-outline inline-flex items-center justify-center h-9 rounded-button text-sm font-medium"
                         >
                             Limpiar
                         </button>
@@ -968,7 +1170,7 @@ export default function AgendaPage() {
                     <button
                         type="button"
                         onClick={() => { setSearchQuery(''); setStatusFilter('all'); }}
-                        className="px-2 py-0.5 rounded-md text-xs font-medium transition-opacity hover:opacity-70"
+                        className="px-2 py-0.5 rounded-button text-xs font-medium transition-opacity hover:opacity-70"
                     >
                         Limpiar
                     </button>
@@ -995,16 +1197,35 @@ export default function AgendaPage() {
                                 </span>
                                 <button
                                     type="button"
-                                    onClick={() => {
-                                        const slot = new Date(dayDate);
-                                        slot.setHours(h, 0, 0, 0);
-                                        handleCreateOpen(slot);
-                                    }}
+                                    onClick={() => openSlotMenu(dayDate, h)}
                                     className="flex-1 h-full transition-colors hover:bg-(--accent-soft) focus-visible:bg-(--accent-soft)"
-                                    aria-label={`Crear cita a las ${h}:00`}
+                                    aria-label={`Agendar o bloquear a las ${h}:00`}
                                 />
                             </div>
                         ))}
+
+                        {/* Horarios bloqueados */}
+                        {!loading && blocksForDay(dayKey).map(({ slot, startMin, endMin }) => {
+                            const visibleStart = Math.max(startMin, DAY_VIEW_HOUR_START * 60);
+                            const visibleEnd = Math.min(endMin, (DAY_VIEW_HOUR_END + 1) * 60);
+                            if (visibleEnd <= visibleStart) return null;
+                            const top = ((visibleStart - DAY_VIEW_HOUR_START * 60) / 60) * DAY_VIEW_HOUR_HEIGHT;
+                            const height = Math.max(((visibleEnd - visibleStart) / 60) * DAY_VIEW_HOUR_HEIGHT - 2, 22);
+                            return (
+                                <button
+                                    key={`block-${slot.id}`}
+                                    type="button"
+                                    onClick={() => { setBlockDeleteError(''); setSelectedBlock(slot); }}
+                                    className="agenda-calendar-block absolute left-14 sm:left-16 right-2 z-10 overflow-hidden rounded-lg px-2.5 py-1.5 text-left"
+                                    style={{ top, height }}
+                                >
+                                    <p className="flex items-center gap-1 truncate text-xs font-semibold">
+                                        <IconBan size={11} aria-hidden /> Bloqueado · {blockRangeLabel(startMin, endMin)}
+                                    </p>
+                                    {slot.reason && height > 36 ? <p className="truncate text-[10px] opacity-80">{slot.reason}</p> : null}
+                                </button>
+                            );
+                        })}
 
                         {/* Now line */}
                         {nowMinutes !== null && nowMinutes >= DAY_VIEW_HOUR_START * 60 && nowMinutes <= DAY_VIEW_HOUR_END * 60 && (
@@ -1095,7 +1316,7 @@ export default function AgendaPage() {
                         >
                             {services.every((s) => s.isActive === false) || services.length === 0
                                 ? 'Todavía no pueden reservarte online. Crea un servicio y publica tu link.'
-                                : 'Sin citas este día. Toca un horario para crear una.'}
+                                : 'Sin citas este día. Toca un horario para agendar o bloquearlo.'}
                         </div>
                     )}
                 </div>
@@ -1125,7 +1346,7 @@ export default function AgendaPage() {
                                     key={key}
                                     className="border-r border-b last:border-r-0 p-1 sm:p-1.5 min-h-[72px] sm:min-h-[90px] cursor-pointer hover:bg-(--bg-subtle) active:bg-(--bg-subtle) transition-colors"
                                     style={{ borderColor: 'var(--border)', background: isToday ? 'var(--accent-soft)' : 'transparent' }}
-                                    onClick={() => handleCreateOpen(day)}
+                                    onClick={() => openSlotMenu(day)}
                                 >
                                     <div
                                         className="agenda-calendar-today mb-1 flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold"
@@ -1185,7 +1406,7 @@ export default function AgendaPage() {
                             <div
                                 key={key}
                                 className="p-3 text-center cursor-pointer hover:bg-(--bg-subtle) transition-colors"
-                                onClick={() => handleCreateOpen(day)}
+                                onClick={() => openSlotMenu(day)}
                             >
                                 <p className="text-[10px] uppercase tracking-widest font-medium">
                                     {day.toLocaleDateString('es-CL', { weekday: 'short' })}
@@ -1201,6 +1422,12 @@ export default function AgendaPage() {
                     })}
                 </div>
 
+                {!loading && weekDays.every((day) => (byDay[localKey(day)] ?? []).length === 0) && (
+                    <p className="agenda-panel-muted border-b px-4 py-2.5 text-center text-xs" style={{ borderColor: 'var(--border)' }}>
+                        No hay citas esta semana. Haz clic en un día para agendar o bloquear un horario.
+                    </p>
+                )}
+
                 {/* Day columns */}
                 <div className="grid grid-cols-7 min-h-80">
                     {weekDays.map((day) => {
@@ -1210,13 +1437,24 @@ export default function AgendaPage() {
                         return (
                             <div
                                 key={key}
-                                className="border-r last:border-r-0 p-1.5 flex flex-col gap-1 cursor-pointer min-h-80"
+                                className="group border-r last:border-r-0 p-1.5 flex flex-col gap-1 cursor-pointer min-h-80 transition-colors hover:bg-(--bg-subtle)"
                                 style={{
                                     borderColor: 'var(--border)',
                                     background: isToday ? 'var(--accent-soft)' : 'transparent',
                                 }}
-                                onClick={() => handleCreateOpen(day)}
+                                onClick={() => openSlotMenu(day)}
                             >
+                                {!loading && blocksForDay(key).map(({ slot, startMin, endMin }) => (
+                                    <button
+                                        key={`block-${slot.id}`}
+                                        type="button"
+                                        onClick={(e) => { e.stopPropagation(); setBlockDeleteError(''); setSelectedBlock(slot); }}
+                                        className="agenda-calendar-block w-full rounded-lg p-1.5 text-left text-xs"
+                                    >
+                                        <p className="flex items-center gap-1 truncate font-semibold leading-tight"><IconBan size={10} aria-hidden /> {blockRangeLabel(startMin, endMin)}</p>
+                                        <p className="truncate leading-tight opacity-80">{slot.reason ?? 'Bloqueado'}</p>
+                                    </button>
+                                ))}
                                 {!loading && dayAppts.map((appt) => (
                                     <button
                                         key={appt.id}
@@ -1235,6 +1473,13 @@ export default function AgendaPage() {
                                         </p>
                                     </button>
                                 ))}
+                                {/* Pista al pasar el mouse: el día entero es clickeable para crear una cita. */}
+                                <span
+                                    aria-hidden
+                                    className="agenda-panel-muted mt-auto flex items-center justify-center gap-1 rounded-lg py-1.5 text-xs font-medium opacity-0 transition-opacity group-hover:opacity-100"
+                                >
+                                    <IconPlus size={12} /> Agendar
+                                </span>
                             </div>
                         );
                     })}
@@ -1242,244 +1487,376 @@ export default function AgendaPage() {
             </div>
             )}
 
-            {/* Appointment detail modal */}
-            {selectedAppt && !showEdit && (
-                <Modal title="Detalle de cita" onClose={() => { setSelectedAppt(null); setStatusError(null); }}>
-                    <div className="flex flex-col gap-4">
-                        {selectedAppt.status === 'confirmed' && (
-                            <ReservationTicket
-                                label={selectedDateLabel ?? 'Detalle de cita'}
-                                time={appointmentTime(selectedAppt.startsAt)}
-                                status="Cita confirmada"
-                                className="agenda-ticket--compact agenda-ticket--wide"
-                            />
-                        )}
-                        {(selectedAppt.status !== 'confirmed' || selectedAppt.seriesId) && (
-                            <div className="flex items-center gap-2 flex-wrap">
-                                {selectedAppt.status !== 'confirmed' && (
-                                    <span
-                                        className="px-2.5 py-1 rounded-full text-xs font-semibold text-white"
-                                        style={{ background: STATUS_COLORS[selectedAppt.status] ?? 'var(--agenda-status-confirmed)' }}
+            {/* Appointment detail modal
+                Orden: quién y cuándo arriba, datos en dos columnas, estado de WhatsApp en una línea,
+                nota de sesión y acciones fijas abajo. Lo secundario vive en el menú "Más acciones". */}
+            {selectedAppt && !showEdit && (() => {
+                const appt = selectedAppt;
+                const isOpenStatus = appt.status !== 'cancelled' && appt.status !== 'completed';
+                const clientLabel = appt.clientName ?? appt.client?.firstName ?? 'Cita';
+                const serviceLabel = appt.service?.name ?? null;
+                // El teal de "confirmada" casi no se ve en tema oscuro: en el chip usamos el color de marca.
+                const statusColor = appt.status === 'confirmed' ? 'var(--signal)' : (STATUS_COLORS[appt.status] ?? 'var(--agenda-status-confirmed)');
+                const dateTitle = selectedDateLabel
+                    ? selectedDateLabel.charAt(0).toUpperCase() + selectedDateLabel.slice(1)
+                    : null;
+                const priceLabel = appt.price
+                    ? new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', minimumFractionDigits: 0 }).format(parseFloat(appt.price))
+                    : null;
+                const modalityLabel = appt.modality === 'online'
+                    ? 'Online'
+                    : appt.modality === 'presential'
+                        ? (appt.location ?? 'Presencial')
+                        : null;
+
+                // WhatsApp manual (click-to-chat): queda en el menú hasta que el envío automático esté activo.
+                const waPhone = resolveClientWhatsAppPhone(appt.client?.whatsapp, appt.clientPhone ?? appt.client?.phone);
+                const tz = profile?.timezone ?? 'America/Santiago';
+                const whenLabel = formatAppointmentWhenLabel(appt.startsAt, tz);
+                const clientFirstName = appt.client?.firstName ?? appt.clientName?.split(/\s+/)[0] ?? 'hola';
+                const professionalName = profile?.displayName ?? 'tu profesional';
+                const appOrigin = typeof window !== 'undefined' ? window.location.origin : 'https://simpleagenda.app';
+                const cancelUrl = profile?.slug
+                    ? `${appOrigin}/mi-cita?appt=${encodeURIComponent(appt.id)}&slug=${encodeURIComponent(profile.slug)}`
+                    : null;
+                const rebookUrl = profile?.slug ? `${appOrigin}/${profile.slug}` : null;
+                const baseMsg = {
+                    clientFirstName,
+                    professionalName,
+                    whenLabel,
+                    modality: appt.modality,
+                    meetingUrl: appt.meetingUrl,
+                    location: appt.location,
+                    cancelUrl,
+                };
+                const waItems = waPhone ? [
+                    ...(isOpenStatus ? [
+                        { label: 'Confirmar por WhatsApp', message: buildAppointmentConfirmationWaMessage(baseMsg) },
+                        { label: 'Recordar por WhatsApp', message: buildAppointmentReminderWaMessage(baseMsg) },
+                    ] : []),
+                    ...(appt.status !== 'cancelled' ? [{
+                        label: 'Avisar cancelación por WhatsApp',
+                        message: buildAppointmentCancellationWaMessage({
+                            clientFirstName,
+                            professionalName,
+                            whenLabel,
+                            reason: appt.cancellationReason,
+                            rebookUrl,
+                        }),
+                    }] : []),
+                ] : [];
+                const waStatus = appt.clientConfirmedVia === 'whatsapp'
+                    ? 'Confirmada por WhatsApp'
+                    : appt.whatsappReminderSentAt
+                        ? 'Recordatorio enviado por WhatsApp'
+                        : waPhone
+                            ? 'Sin recordatorio enviado por WhatsApp'
+                            : `Sin WhatsApp: agrégalo en la ficha del ${vocab.client}`;
+
+                const canMarkPaid = appt.status !== 'cancelled' && appt.paymentStatus !== 'paid';
+                const menuItemClass = 'flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm transition-colors hover:bg-(--bg-subtle) disabled:opacity-60';
+                const closeMenu = () => setDetailMenuOpen(false);
+
+                const footer = (
+                    <div className="relative flex items-center gap-2">
+                        {isOpenStatus ? (
+                            <>
+                                <button
+                                    type="button"
+                                    onClick={() => void handleStatusChange(appt, 'completed')}
+                                    disabled={!!savingStatus}
+                                    className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-60"
+                                    style={{ background: 'var(--button-primary-bg)', color: 'var(--button-primary-color)' }}
+                                >
+                                    {savingStatus === 'completed' ? <IconLoader2 size={15} className="animate-spin" /> : <IconCheck size={15} />}
+                                    Completada
+                                </button>
+                                {appt.status !== 'no_show' && (
+                                    <button
+                                        type="button"
+                                        onClick={() => void handleStatusChange(appt, 'no_show')}
+                                        disabled={!!savingStatus}
+                                        className="agenda-panel-btn-outline inline-flex flex-1 items-center justify-center gap-2 border transition-colors hover:bg-(--bg-subtle) disabled:opacity-60 h-10 rounded-button text-sm font-medium"
                                     >
-                                        {STATUS_LABELS[selectedAppt.status] ?? selectedAppt.status}
-                                    </span>
+                                        {savingStatus === 'no_show' ? <IconLoader2 size={15} className="animate-spin" /> : null}
+                                        No asistió
+                                    </button>
                                 )}
-                                {selectedAppt.seriesId && (
-                                    <span className="agenda-panel-series-badge px-2.5 py-1 rounded-full text-xs font-medium">
-                                        {selectedAppt.recurrenceFrequency === 'biweekly' ? 'Serie quincenal' : selectedAppt.recurrenceFrequency === 'monthly' ? 'Serie mensual' : 'Serie semanal'}
+                            </>
+                        ) : (
+                            <p className="flex-1 text-sm" style={{ color: 'var(--fg-muted)' }}>
+                                Cita {(STATUS_LABELS[appt.status] ?? appt.status).toLowerCase()}
+                            </p>
+                        )}
+                        <button
+                            type="button"
+                            aria-label="Más acciones"
+                            aria-haspopup="menu"
+                            aria-expanded={detailMenuOpen}
+                            onClick={() => setDetailMenuOpen((open) => !open)}
+                            className="agenda-panel-btn-outline inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-button border transition-colors hover:bg-(--bg-subtle)"
+                        >
+                            <IconDots size={18} />
+                        </button>
+
+                        {detailMenuOpen && (
+                            <>
+                                <button type="button" aria-label="Cerrar menú" className="fixed inset-0 z-10 cursor-default" onClick={closeMenu} />
+                                <div
+                                    role="menu"
+                                    className="absolute bottom-full right-0 z-20 mb-2 w-72 max-w-[calc(100vw-2.5rem)] rounded-2xl border p-1.5 shadow-xl"
+                                    style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                                >
+                                    <button type="button" role="menuitem" className={menuItemClass} onClick={() => { closeMenu(); handleOpenEdit(); }}>
+                                        <IconEdit size={16} /> Editar cita
+                                    </button>
+                                    <Link
+                                        role="menuitem"
+                                        href={`/panel/mensajes?contextType=agenda_appointment&contextId=${encodeURIComponent(appt.id)}`}
+                                        className={menuItemClass}
+                                        onClick={closeMenu}
+                                    >
+                                        <IconMessage size={16} /> Mensajes de la cita
+                                    </Link>
+                                    <a
+                                        role="menuitem"
+                                        href={`/comprobante/${encodeURIComponent(appt.id)}`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className={menuItemClass}
+                                        onClick={closeMenu}
+                                    >
+                                        <IconReceipt size={16} /> Comprobante PDF
+                                    </a>
+                                    {appt.status !== 'cancelled' && (
+                                        <a
+                                            role="menuitem"
+                                            href={`/certificado/${encodeURIComponent(appt.id)}`}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className={menuItemClass}
+                                            onClick={closeMenu}
+                                        >
+                                            <IconCertificate size={16} /> Certificado de atención
+                                        </a>
+                                    )}
+
+                                    {canMarkPaid && (
+                                        <>
+                                            <div className="my-1 border-t" style={{ borderColor: 'var(--border)' }} />
+                                            <button type="button" role="menuitem" className={menuItemClass} disabled={!!markingPaidMethod} onClick={() => { closeMenu(); void handleMarkPaid(appt, 'cash'); }}>
+                                                <IconCash size={16} /> {appt.paymentStatus === 'pending' && appt.depositAmount ? 'Abono recibido en efectivo' : appt.paymentStatus === 'partial' ? 'Saldo pagado en efectivo' : 'Marcar pagada en efectivo'}
+                                            </button>
+                                            <button type="button" role="menuitem" className={menuItemClass} disabled={!!markingPaidMethod} onClick={() => { closeMenu(); void handleMarkPaid(appt, 'transfer'); }}>
+                                                <IconBuildingBank size={16} /> {appt.paymentStatus === 'pending' && appt.depositAmount ? 'Abono recibido por transferencia' : appt.paymentStatus === 'partial' ? 'Saldo pagado por transferencia' : 'Marcar pagada por transferencia'}
+                                            </button>
+                                        </>
+                                    )}
+
+                                    {waItems.length > 0 && (
+                                        <>
+                                            <div className="my-1 border-t" style={{ borderColor: 'var(--border)' }} />
+                                            {waItems.map((item) => (
+                                                <a
+                                                    key={item.label}
+                                                    role="menuitem"
+                                                    href={buildWhatsAppClickUrl(waPhone, item.message)}
+                                                    target="_blank"
+                                                    rel="noreferrer"
+                                                    className={menuItemClass}
+                                                    onClick={closeMenu}
+                                                >
+                                                    <IconBrandWhatsapp size={16} style={{ color: 'var(--brand-whatsapp)' }} /> {item.label}
+                                                </a>
+                                            ))}
+                                        </>
+                                    )}
+
+                                    {isOpenStatus && (
+                                        <>
+                                            <div className="my-1 border-t" style={{ borderColor: 'var(--border)' }} />
+                                            <button
+                                                type="button"
+                                                role="menuitem"
+                                                className={menuItemClass}
+                                                style={{ color: 'var(--color-error)' }}
+                                                onClick={() => { closeMenu(); setConfirmCancelId(appt.id); }}
+                                            >
+                                                <IconBan size={16} /> Cancelar cita
+                                            </button>
+                                        </>
+                                    )}
+                                </div>
+                            </>
+                        )}
+                    </div>
+                );
+
+                return (
+                <Modal title="Detalle de cita" onClose={() => { setSelectedAppt(null); setStatusError(null); setDetailMenuOpen(false); }} footer={footer}>
+                    <div className="flex flex-col gap-5">
+                        {/* Quién */}
+                        <div>
+                            <div className="flex flex-wrap items-center gap-2">
+                                <span
+                                    className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold"
+                                    style={{ background: `color-mix(in srgb, ${statusColor} 16%, transparent)`, color: 'var(--fg)' }}
+                                >
+                                    <span className="h-2 w-2 rounded-full" style={{ background: statusColor }} aria-hidden />
+                                    {STATUS_LABELS[appt.status] ?? appt.status}
+                                </span>
+                                {appt.seriesId && (
+                                    <span className="agenda-panel-series-badge rounded-full px-2.5 py-1 text-xs font-medium">
+                                        {appt.recurrenceFrequency === 'biweekly' ? 'Serie quincenal' : appt.recurrenceFrequency === 'monthly' ? 'Serie mensual' : 'Serie semanal'}
                                     </span>
                                 )}
                             </div>
-                        )}
+                            <p className="mt-3 text-xl font-bold leading-tight agenda-panel-fg">{clientLabel}</p>
+                            <p className="mt-1 text-sm" style={{ color: 'var(--fg-muted)' }}>
+                                {[serviceLabel, `${appt.durationMinutes} min`].filter(Boolean).join(' · ')}
+                            </p>
+                        </div>
 
-                        <div className="flex flex-col gap-2">
-                            <InfoRow icon={<IconUser size={14} />} label={selectedAppt.clientName ?? selectedAppt.client?.firstName ?? '—'} />
-                            <InfoRow
-                                icon={<IconClock size={14} />}
-                                label={selectedAppt.status === 'confirmed'
-                                    ? `Hasta las ${appointmentTime(selectedAppt.endsAt)} (${selectedAppt.durationMinutes} min)`
-                                    : `${appointmentTime(selectedAppt.startsAt)} — ${appointmentTime(selectedAppt.endsAt)} (${selectedAppt.durationMinutes} min)`}
-                            />
-                            {selectedAppt.status !== 'confirmed' && selectedDateLabel && (
-                                <InfoRow icon={<IconCalendarEvent size={14} />} label={selectedDateLabel} />
-                            )}
-                            {selectedAppt.modality === 'online' && (
-                                <>
-                                    <InfoRow icon={<IconVideo size={14} />} label="Online" />
-                                    {selectedAppt.meetingUrl && (
-                                        <a
-                                            href={selectedAppt.meetingUrl}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition-colors hover:bg-(--bg-subtle)"
-                                            style={{ borderColor: 'var(--signal)', color: 'var(--accent-ink)' }}
-                                        >
-                                            <IconVideo size={12} /> Unirse a Google Meet
-                                        </a>
-                                    )}
-                                </>
-                            )}
-                            {selectedAppt.modality === 'presential' && <InfoRow icon={<IconMapPin size={14} />} label={selectedAppt.location ?? 'Presencial'} />}
-                            {(selectedAppt.price || selectedAppt.paymentStatus === 'paid' || selectedAppt.paymentStatus === 'pending') && (
-                                <div className="flex flex-wrap items-center justify-between gap-2">
-                                    {selectedAppt.price ? (
-                                        <InfoRow icon={<span className="text-[11px] font-bold">$</span>} label={new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', minimumFractionDigits: 0 }).format(parseFloat(selectedAppt.price))} />
-                                    ) : <span />}
-                                    {selectedAppt.paymentStatus === 'paid' ? (
-                                        <span className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold" style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}>
-                                            Pagada
-                                        </span>
-                                    ) : selectedAppt.paymentStatus === 'pending' ? (
-                                        <span className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold" style={{ background: 'var(--color-warning-subtle, rgba(245,158,11,0.12))', color: 'var(--color-warning, #b45309)' }}>
-                                            Pago pendiente
-                                        </span>
-                                    ) : null}
-                                </div>
+                        {/* Cuándo */}
+                        <div className="flex flex-wrap items-center gap-3 rounded-2xl p-3.5" style={{ background: 'var(--bg-subtle)' }}>
+                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" style={{ background: 'var(--surface)', color: 'var(--fg-secondary)' }}>
+                                <IconCalendarEvent size={18} />
+                            </span>
+                            <div className="min-w-0 flex-1">
+                                {dateTitle && <p className="text-sm font-semibold agenda-panel-fg">{dateTitle}</p>}
+                                <p className="text-sm" style={{ color: 'var(--fg-muted)' }}>
+                                    {appointmentTime(appt.startsAt)} – {appointmentTime(appt.endsAt)}
+                                </p>
+                            </div>
+                            {appt.modality === 'online' && appt.meetingUrl && (
+                                <a
+                                    href={appt.meetingUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="agenda-panel-btn-outline inline-flex items-center gap-1.5 border px-3 transition-colors hover:bg-(--surface) justify-center h-9 rounded-button text-sm font-medium"
+                                >
+                                    <IconVideo size={14} /> {meetingProviderLabel(appt.meetingUrl) === 'Videollamada' ? 'Unirse' : `Unirse a ${meetingProviderLabel(appt.meetingUrl)}`}
+                                </a>
                             )}
                         </div>
 
-                        {selectedAppt.internalNotes && (
-                            <div className="p-3 rounded-xl text-sm" style={{ background: 'var(--bg-subtle)', color: 'var(--fg-muted)' }}>
-                                {selectedAppt.internalNotes}
+                        {/* Datos */}
+                        {(modalityLabel || priceLabel || appt.paymentStatus === 'paid' || appt.paymentStatus === 'pending' || appt.paymentStatus === 'partial') && (
+                            <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
+                                {modalityLabel && (
+                                    <div className="min-w-0">
+                                        <dt className="text-xs" style={{ color: 'var(--fg-muted)' }}>Modalidad</dt>
+                                        <dd className="mt-0.5 flex items-center gap-1.5 text-sm agenda-panel-fg">
+                                            {appt.modality === 'online' ? <IconVideo size={14} /> : <IconMapPin size={14} />}
+                                            <span className="truncate">{modalityLabel}</span>
+                                        </dd>
+                                    </div>
+                                )}
+                                {(priceLabel || appt.paymentStatus === 'paid' || appt.paymentStatus === 'pending' || appt.paymentStatus === 'partial') && (
+                                    <div className="min-w-0">
+                                        <dt className="text-xs" style={{ color: 'var(--fg-muted)' }}>Pago</dt>
+                                        <dd className="mt-0.5 text-sm agenda-panel-fg">
+                                            {priceLabel ?? '—'}
+                                            {appt.paymentStatus === 'paid' ? (
+                                                <span style={{ color: 'var(--accent-ink)' }}> · pagada</span>
+                                            ) : appt.paymentStatus === 'partial' ? (
+                                                <span style={{ color: 'var(--accent-ink)' }}> · abono pagado, falta el saldo</span>
+                                            ) : appt.paymentStatus === 'pending' ? (
+                                                <span style={{ color: 'var(--color-warning, #b45309)' }}>
+                                                    {appt.depositAmount ? ` · abono de ${fmtCLP(appt.depositAmount)} pendiente` : ' · pendiente'}
+                                                </span>
+                                            ) : appt.paymentStatus === 'waived' ? (
+                                                <span style={{ color: 'var(--fg-muted)' }}> · no se cobra</span>
+                                            ) : null}
+                                        </dd>
+                                    </div>
+                                )}
+                            </dl>
+                        )}
+
+                        {appt.status === 'no_show' && (() => {
+                            const paid = appt.paymentStatus === 'paid'
+                                ? Number(appt.price ?? 0)
+                                : appt.paymentStatus === 'partial' ? Number(appt.depositAmount ?? 0) : 0;
+                            if (!(paid > 0)) return null;
+                            const settlement = agendaNoShowSettlement(profile?.depositNoShowPolicy ?? 'forfeit', paid);
+                            return (
+                                <div className="rounded-xl border p-3 text-sm leading-relaxed" style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)' }}>
+                                    <p className="font-semibold agenda-panel-fg">Según tu regla de inasistencia</p>
+                                    <p className="mt-0.5" style={{ color: 'var(--fg-secondary)' }}>
+                                        {settlement.credit > 0
+                                            ? `Pagó ${fmtCLPExact(paid)}: queda como saldo a favor para otra cita.`
+                                            : settlement.refund > 0
+                                                ? `Pagó ${fmtCLPExact(paid)}: devuélvele ${fmtCLPExact(settlement.refund)}${settlement.kept > 0 ? ` y conservas ${fmtCLPExact(settlement.kept)}` : ''}.`
+                                                : `Pagó ${fmtCLPExact(paid)}: lo conservas completo.`}
+                                    </p>
+                                    {settlement.refund > 0 ? (
+                                        <p className="mt-1 text-xs" style={{ color: 'var(--fg-muted)' }}>
+                                            La devolución la haces tú desde Mercado Pago o por transferencia. Puedes cambiar la regla en Reglas de reserva.
+                                        </p>
+                                    ) : null}
+                                </div>
+                            );
+                        })()}
+
+                        {appt.internalNotes && (
+                            <div className="rounded-xl p-3 text-sm" style={{ background: 'var(--bg-subtle)', color: 'var(--fg-muted)' }}>
+                                {appt.internalNotes}
                             </div>
                         )}
 
-                        {selectedAppt.preconsultResponses && selectedAppt.preconsultResponses.length > 0 && (
-                            <div className="agenda-panel-border border-t pt-4">
-                                <p className="text-xs font-semibold mb-2">Pre-consulta</p>
+                        {appt.preconsultResponses && appt.preconsultResponses.length > 0 && (
+                            <div>
+                                <p className="mb-2 text-xs font-semibold agenda-panel-fg">Pre-consulta</p>
                                 <div className="flex flex-col gap-2">
-                                    {selectedAppt.preconsultResponses.map((r, i) => (
-                                        <div key={i} className="p-2.5 rounded-lg" style={{ background: 'var(--bg-subtle)' }}>
-                                            <p className="text-[11px] font-medium mb-0.5">{r.label}</p>
-                                            <p className="text-sm whitespace-pre-wrap">{r.value || <span>—</span>}</p>
+                                    {appt.preconsultResponses.map((r, i) => (
+                                        <div key={i} className="rounded-lg p-2.5" style={{ background: 'var(--bg-subtle)' }}>
+                                            <p className="mb-0.5 text-[11px] font-medium">{r.label}</p>
+                                            <p className="whitespace-pre-wrap text-sm">{r.value || <span>—</span>}</p>
                                         </div>
                                     ))}
                                 </div>
                             </div>
                         )}
 
-                        {/* Edit button */}
-                        <button
-                            onClick={handleOpenEdit}
-                            className="self-start inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs border transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline"
-                        >
-                            <IconEdit size={12} /> Editar cita
-                        </button>
+                        {/* WhatsApp: una sola línea de estado; los envíos manuales están en "Más acciones". */}
+                        <p className="flex items-center gap-2 border-t pt-4 text-sm agenda-panel-border" style={{ color: 'var(--fg-muted)' }}>
+                            <IconBrandWhatsapp size={16} style={{ color: 'var(--brand-whatsapp)' }} className="shrink-0" />
+                            {waStatus}
+                        </p>
 
-                        <ContextMessagesLink
-                            vertical="agenda"
-                            contextType="agenda_appointment"
-                            contextId={selectedAppt.id}
-                            className="self-start"
-                        />
-
-                        {/* WhatsApp click-to-chat (costo cero — sin API de Meta) */}
-                        {(() => {
-                            const phone = resolveClientWhatsAppPhone(
-                                selectedAppt.client?.whatsapp,
-                                selectedAppt.clientPhone ?? selectedAppt.client?.phone,
-                            );
-                            const tz = profile?.timezone ?? 'America/Santiago';
-                            const whenLabel = formatAppointmentWhenLabel(selectedAppt.startsAt, tz);
-                            const clientFirstName = (
-                                selectedAppt.client?.firstName
-                                ?? selectedAppt.clientName?.split(/\s+/)[0]
-                                ?? 'hola'
-                            );
-                            const professionalName = profile?.displayName ?? 'tu profesional';
-                            const appOrigin = typeof window !== 'undefined' ? window.location.origin : 'https://simpleagenda.app';
-                            const cancelUrl = profile?.slug
-                                ? `${appOrigin}/cancelar?appt=${encodeURIComponent(selectedAppt.id)}&slug=${encodeURIComponent(profile.slug)}`
-                                : null;
-                            const rebookUrl = profile?.slug ? `${appOrigin}/${profile.slug}` : null;
-                            const baseMsg = {
-                                clientFirstName,
-                                professionalName,
-                                whenLabel,
-                                modality: selectedAppt.modality,
-                                meetingUrl: selectedAppt.meetingUrl,
-                                location: selectedAppt.location,
-                                cancelUrl,
-                            };
-                            const isActive = selectedAppt.status !== 'cancelled' && selectedAppt.status !== 'completed';
-                            return (
-                                <div className="agenda-panel-border border-t pt-4 flex flex-col gap-2">
-                                    <p className="text-xs font-semibold flex items-center gap-1.5 flex-wrap">
-                                        <IconBrandWhatsapp size={13} className="text-[var(--brand-whatsapp)]" />
-                                        Avisar por WhatsApp
-                                        {selectedAppt.clientConfirmedVia === 'whatsapp' ? (
-                                            <span className="text-[10px] font-medium px-2 py-0.5 rounded-full" style={{ background: 'var(--color-success-subtle)', color: 'var(--brand-whatsapp)' }}>
-                                                Confirmada por WhatsApp
-                                            </span>
-                                        ) : selectedAppt.whatsappReminderSentAt ? (
-                                            <span className="text-[10px] font-medium px-2 py-0.5 rounded-full border border-[var(--border)]" style={{ color: 'var(--fg-muted)' }}>
-                                                Recordatorio enviado
-                                            </span>
-                                        ) : null}
-                                    </p>
-                                    <p className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
-                                        Abre WhatsApp con el mensaje listo. Tú envías; no usa la API de pago de Meta.
-                                    </p>
-                                    {!phone ? (
-                                        <p className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
-                                            Agrega teléfono o WhatsApp en la ficha del {vocab.client} para enviar directo.
-                                        </p>
-                                    ) : null}
-                                    <div className="flex flex-wrap gap-2">
-                                        {isActive ? (
-                                            <>
-                                                <WhatsAppClickButton
-                                                    phone={phone}
-                                                    message={buildAppointmentConfirmationWaMessage(baseMsg)}
-                                                    label="Confirmar"
-                                                    className="px-3 py-2"
-                                                />
-                                                <WhatsAppClickButton
-                                                    phone={phone}
-                                                    message={buildAppointmentReminderWaMessage(baseMsg)}
-                                                    label="Recordar"
-                                                    className="px-3 py-2"
-                                                />
-                                            </>
-                                        ) : null}
-                                        {selectedAppt.status !== 'cancelled' ? (
-                                            <WhatsAppClickButton
-                                                phone={phone}
-                                                message={buildAppointmentCancellationWaMessage({
-                                                    clientFirstName,
-                                                    professionalName,
-                                                    whenLabel,
-                                                    reason: selectedAppt.cancellationReason,
-                                                    rebookUrl,
-                                                })}
-                                                label="Avisar cancelación"
-                                                className="px-3 py-2"
-                                            />
-                                        ) : null}
-                                    </div>
-                                </div>
-                            );
-                        })()}
-
-                        {/* Comprobante PDF */}
-                        <div className="agenda-panel-border border-t pt-4 flex items-center justify-between gap-2">
-                            <span className="text-xs" style={{ color: 'var(--fg-muted)' }}>Comprobante de atención / pago</span>
-                            <a
-                                href={`/comprobante/${encodeURIComponent(selectedAppt.id)}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="text-xs font-semibold hover:underline"
-                                style={{ color: 'var(--accent-ink)' }}
-                            >
-                                Ver / Imprimir PDF →
-                            </a>
-                        </div>
-
-                        {/* Session notes */}
-                        <div className="agenda-panel-border border-t pt-4">
-                            <div className="flex items-center justify-between mb-2">
-                                <p className="text-xs font-semibold flex items-center gap-1.5">
+                        {/* Nota de sesión */}
+                        <div>
+                            <div className="mb-2 flex items-center justify-between">
+                                <p className="flex items-center gap-1.5 text-xs font-semibold agenda-panel-fg">
                                     <IconNotes size={13} /> Nota de sesión
                                 </p>
+                                <div className="flex items-center gap-1.5">
+                                <NoteTemplatePicker
+                                    value={noteContent}
+                                    onApply={(next) => { setNoteContent(next); setNoteSaved(false); }}
+                                    disabled={noteLoading || noteSaving}
+                                />
                                 <button
                                     onClick={() => void handleSaveNote()}
                                     disabled={noteSaving || noteLoading || noteContent === noteOriginal}
-                                    className="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-lg border transition-colors hover:bg-(--bg-subtle) disabled:opacity-60"
+                                    className="inline-flex items-center gap-1 border px-2.5 transition-colors hover:bg-(--bg-subtle) disabled:opacity-60 agenda-panel-btn-outline justify-center h-9 rounded-button text-sm font-medium"
                                     style={{ borderColor: 'var(--border)', color: noteSaved ? 'var(--accent-ink)' : 'var(--fg-secondary)' }}
                                 >
                                     {noteSaving ? <IconLoader2 size={11} className="animate-spin" /> : noteSaved ? <IconCheck size={11} /> : null}
                                     {noteSaved ? 'Guardado' : 'Guardar'}
                                 </button>
+                                </div>
                             </div>
                             {noteLoading ? (
-                                <div className="flex items-center gap-1.5 text-xs py-2">
+                                <div className="flex items-center gap-1.5 py-2 text-xs">
                                     <IconLoader2 size={12} className="animate-spin" /> Cargando...
                                 </div>
                             ) : (
                                 <textarea
                                     value={noteContent}
                                     onChange={(e) => setNoteContent(e.target.value)}
-                                    rows={4}
+                                    rows={Math.min(14, Math.max(3, noteContent.split('\n').length + 1))}
                                     placeholder="Observaciones clínicas, evolución, temas tratados..."
                                     className="field-input resize-none"
                                 />
@@ -1497,128 +1874,61 @@ export default function AgendaPage() {
                             </div>
                         )}
 
-                        {selectedAppt.status !== 'cancelled' && selectedAppt.paymentStatus !== 'paid' && (
-                            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border p-2.5" style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)' }}>
-                                <span className="text-xs font-medium" style={{ color: 'var(--fg-secondary)' }}>Marcar pagada:</span>
-                                <div className="flex items-center gap-1.5">
-                                    <button
-                                        type="button"
-                                        disabled={!!markingPaidMethod}
-                                        onClick={() => void handleMarkPaid(selectedAppt, 'cash')}
-                                        className="inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold transition-colors hover:bg-(--bg) disabled:opacity-60"
-                                        style={{ borderColor: 'var(--border)', color: 'var(--fg)' }}
-                                    >
-                                        {markingPaidMethod === 'cash' ? <IconLoader2 size={12} className="animate-spin" /> : <IconCheck size={12} />}
-                                        Efectivo
-                                    </button>
-                                    <button
-                                        type="button"
-                                        disabled={!!markingPaidMethod}
-                                        onClick={() => void handleMarkPaid(selectedAppt, 'transfer')}
-                                        className="inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold transition-colors hover:bg-(--bg) disabled:opacity-60"
-                                        style={{ borderColor: 'var(--border)', color: 'var(--fg)' }}
-                                    >
-                                        {markingPaidMethod === 'transfer' ? <IconLoader2 size={12} className="animate-spin" /> : <IconCheck size={12} />}
-                                        Transferencia
-                                    </button>
-                                </div>
+                        {confirmCancelId === appt.id && !appt.seriesId && (
+                            <div className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs" style={{ background: 'var(--color-error-bg)', border: '1px solid var(--color-error-border)' }}>
+                                <span className="flex-1">¿Cancelar esta cita?</span>
+                                <button
+                                    onClick={() => { setConfirmCancelId(null); void handleStatusChange(appt, 'cancelled'); }}
+                                    disabled={savingStatus === 'cancelled'}
+                                    className="rounded-button px-2.5 py-1 text-xs font-semibold transition-opacity hover:opacity-90"
+                                    style={{ background: 'var(--color-error-solid)', color: '#fff' }}
+                                >
+                                    {savingStatus === 'cancelled' ? <IconLoader2 size={11} className="animate-spin" /> : 'Sí, cancelar'}
+                                </button>
+                                <button
+                                    onClick={() => setConfirmCancelId(null)}
+                                    className="agenda-panel-btn-outline border px-2.5 transition-colors inline-flex items-center justify-center h-9 rounded-button text-sm font-medium"
+                                >
+                                    No
+                                </button>
                             </div>
                         )}
 
-                        {/* Status actions */}
-                        {selectedAppt.status !== 'cancelled' && selectedAppt.status !== 'completed' && (
-                            <div className="flex flex-col gap-2 pt-2 border-t">
-                                <div className="flex gap-2">
-                                    {selectedAppt.status !== 'completed' && (
-                                        <button
-                                            onClick={() => void handleStatusChange(selectedAppt, 'completed')}
-                                            disabled={savingStatus === 'completed'}
-                                            className="flex-1 inline-flex items-center justify-center gap-2 py-2 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-60"
-                                            style={{ background: 'var(--agenda-status-completed)', color: '#fff' }}
-                                        >
-                                            {savingStatus === 'completed' ? <IconLoader2 size={13} className="animate-spin" /> : <IconCheck size={13} />}
-                                            Completada
-                                        </button>
-                                    )}
-                                    {selectedAppt.status !== 'no_show' && (
-                                        <button
-                                            onClick={() => void handleStatusChange(selectedAppt, 'no_show')}
-                                            disabled={savingStatus === 'no_show'}
-                                            className="flex-1 inline-flex items-center justify-center gap-2 py-2 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-60"
-                                            style={{ background: 'var(--bg-subtle)', color: 'var(--fg-secondary)', border: '1px solid var(--border)' }}
-                                        >
-                                            No asistió
-                                        </button>
-                                    )}
+                        {confirmCancelId === appt.id && appt.seriesId && (
+                            <div className="flex flex-col gap-2 rounded-xl px-3 py-3 text-xs" style={{ background: 'var(--color-error-bg)', border: '1px solid var(--color-error-border)' }}>
+                                <p>Esta cita es parte de una serie. ¿Qué quieres cancelar?</p>
+                                <div className="flex flex-col gap-1.5">
                                     <button
-                                        type="button"
-                                        aria-label="Cancelar cita"
-                                        onClick={() => setConfirmCancelId(selectedAppt.id)}
+                                        onClick={() => { void handleStatusChange(appt, 'cancelled'); }}
                                         disabled={!!savingStatus}
-                                        className="w-9 h-9 rounded-xl flex items-center justify-center border transition-colors hover:bg-red-500/10 hover:border-red-500/40 disabled:opacity-50"
-                                        style={{ borderColor: 'var(--border)', color: 'var(--color-error)' }}
-                                        title="Cancelar cita"
+                                        className="w-full rounded-lg px-3 py-2 text-left text-xs font-semibold transition-colors hover:bg-red-500/10"
+                                        style={{ border: '1px solid var(--border)', color: 'var(--fg)' }}
                                     >
-                                        <IconBan size={14} />
+                                        Solo esta cita
+                                    </button>
+                                    <button
+                                        onClick={() => { void handleCancelSeries(appt, 'future'); }}
+                                        disabled={!!savingStatus}
+                                        className="w-full rounded-lg px-3 py-2 text-left text-xs font-semibold transition-colors hover:bg-red-500/10"
+                                        style={{ border: '1px solid var(--border)', color: 'var(--fg)' }}
+                                    >
+                                        Esta y todas las futuras
+                                    </button>
+                                    <button
+                                        onClick={() => { void handleCancelSeries(appt, 'all'); }}
+                                        disabled={!!savingStatus}
+                                        className="w-full rounded-lg px-3 py-2 text-left text-xs font-semibold transition-colors hover:bg-red-500/10"
+                                        style={{ border: '1px solid var(--color-error)', color: 'var(--color-error)' }}
+                                    >
+                                        Toda la serie
+                                    </button>
+                                    <button
+                                        onClick={() => setConfirmCancelId(null)}
+                                        className="w-full rounded-lg px-3 py-1.5 text-center text-xs transition-colors hover:bg-(--bg-subtle)"
+                                    >
+                                        Volver
                                     </button>
                                 </div>
-                                {confirmCancelId === selectedAppt.id && !selectedAppt.seriesId && (
-                                    <div className="flex items-center gap-2 px-3 py-2 rounded-xl text-xs" style={{ background: 'var(--color-error-bg)', border: '1px solid var(--color-error-border)' }}>
-                                        <span className="flex-1">¿Cancelar esta cita?</span>
-                                        <button
-                                            onClick={() => { setConfirmCancelId(null); void handleStatusChange(selectedAppt, 'cancelled'); }}
-                                            disabled={savingStatus === 'cancelled'}
-                                            className="px-2.5 py-1 rounded-lg text-xs font-semibold transition-opacity hover:opacity-90"
-                                            style={{ background: 'var(--color-error-solid)', color: '#fff' }}
-                                        >
-                                            {savingStatus === 'cancelled' ? <IconLoader2 size={11} className="animate-spin" /> : 'Sí, cancelar'}
-                                        </button>
-                                        <button
-                                            onClick={() => setConfirmCancelId(null)}
-                                            className="px-2.5 py-1 rounded-lg text-xs border transition-colors agenda-panel-btn-outline"
-                                        >
-                                            No
-                                        </button>
-                                    </div>
-                                )}
-
-                                {confirmCancelId === selectedAppt.id && selectedAppt.seriesId && (
-                                    <div className="flex flex-col gap-2 px-3 py-3 rounded-xl text-xs" style={{ background: 'var(--color-error-bg)', border: '1px solid var(--color-error-border)' }}>
-                                        <p>Esta cita es parte de una serie. ¿Qué quieres cancelar?</p>
-                                        <div className="flex flex-col gap-1.5">
-                                            <button
-                                                onClick={() => { void handleStatusChange(selectedAppt, 'cancelled'); }}
-                                                disabled={!!savingStatus}
-                                                className="w-full text-left px-3 py-2 rounded-lg text-xs font-semibold transition-colors hover:bg-red-500/10"
-                                                style={{ border: '1px solid var(--border)', color: 'var(--fg)' }}
-                                            >
-                                                Solo esta cita
-                                            </button>
-                                            <button
-                                                onClick={() => { void handleCancelSeries(selectedAppt, 'future'); }}
-                                                disabled={!!savingStatus}
-                                                className="w-full text-left px-3 py-2 rounded-lg text-xs font-semibold transition-colors hover:bg-red-500/10"
-                                                style={{ border: '1px solid var(--border)', color: 'var(--fg)' }}
-                                            >
-                                                Esta y todas las futuras
-                                            </button>
-                                            <button
-                                                onClick={() => { void handleCancelSeries(selectedAppt, 'all'); }}
-                                                disabled={!!savingStatus}
-                                                className="w-full text-left px-3 py-2 rounded-lg text-xs font-semibold transition-colors hover:bg-red-500/10"
-                                                style={{ border: '1px solid var(--color-error)', color: 'var(--color-error)' }}
-                                            >
-                                                Toda la serie
-                                            </button>
-                                            <button
-                                                onClick={() => setConfirmCancelId(null)}
-                                                className="w-full text-center px-3 py-1.5 rounded-lg text-xs transition-colors hover:bg-(--bg-subtle)"
-                                            >
-                                                Volver
-                                            </button>
-                                        </div>
-                                    </div>
-                                )}
                             </div>
                         )}
 
@@ -1643,7 +1953,7 @@ export default function AgendaPage() {
                                         type="button"
                                         onClick={() => void handleGenerateNpsLink()}
                                         disabled={npsLoading}
-                                        className="inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl border text-sm transition-colors hover:bg-(--bg-subtle) disabled:opacity-60"
+                                        className="inline-flex items-center justify-center gap-2 px-3 border transition-colors hover:bg-(--bg-subtle) disabled:opacity-60 agenda-panel-btn-outline h-10 rounded-button text-sm font-medium"
                                         style={{ borderColor: 'var(--border)', color: 'var(--fg)' }}
                                     >
                                         {npsLoading ? <IconLoader2 size={13} className="animate-spin" /> : <IconHeart size={13} />}
@@ -1661,7 +1971,7 @@ export default function AgendaPage() {
                                             <button
                                                 type="button"
                                                 onClick={() => void handleCopyNps()}
-                                                className="flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl border text-sm transition-colors hover:bg-(--bg-subtle)"
+                                                className="flex-1 inline-flex items-center justify-center gap-2 px-3 border transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline h-10 rounded-button text-sm font-medium"
                                                 style={{ borderColor: 'var(--border)', color: 'var(--fg)' }}
                                                 aria-label="Copiar enlace NPS"
                                             >
@@ -1690,7 +2000,8 @@ export default function AgendaPage() {
                         )}
                     </div>
                 </Modal>
-            )}
+                );
+            })()}
 
             {/* Edit appointment modal */}
             {showEdit && selectedAppt && (() => {
@@ -1760,14 +2071,14 @@ export default function AgendaPage() {
                             <button
                                 onClick={() => void handleSaveEdit()}
                                 disabled={editSaving}
-                                className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-60 agenda-panel-btn-accent"
+                                className="flex-1 inline-flex items-center justify-center gap-2 disabled:opacity-60 agenda-panel-btn-accent h-10 rounded-button text-sm font-medium"
                             >
                                 {editSaving && <IconLoader2 size={14} className="animate-spin" />}
                                 {editSaving ? 'Guardando...' : 'Guardar cambios'}
                             </button>
                             <button
                                 onClick={() => setShowEdit(false)}
-                                className="px-4 py-2.5 rounded-xl text-sm border transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline"
+                                className="px-4 border transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline inline-flex items-center justify-center h-10 rounded-button text-sm font-medium"
                             >
                                 Cancelar
                             </button>
@@ -1781,6 +2092,14 @@ export default function AgendaPage() {
             {showCreate && (() => {
                 const { date: createDate, time: createTime } = splitDateTimeParts(form.startsAt);
                 const createTimeOptions = getTimeSlotOptions(createTime);
+                const createPack = activeClientPacks.find((pack) => pack.id === form.clientPackId);
+                const createOptionsSummary = [
+                    `${form.durationMinutes} min`,
+                    form.modality === 'presential' ? 'Presencial' : 'Online',
+                    createPack ? 'Con bono' : form.price ? new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 }).format(Number(form.price)) : 'Sin precio',
+                    form.recurrenceFrequency !== 'none' ? `Se repite (${form.recurrenceCount})` : null,
+                    !createPack && form.clientId && activeClientPacks.length > 0 ? 'Tiene bono disponible' : null,
+                ].filter(Boolean).join(' · ');
                 return (
                     <Modal title="Nueva cita" onClose={() => { setShowCreate(false); setClientSearch(''); setClientDropOpen(false); }}>
                         <div className="flex flex-col gap-4">
@@ -1825,7 +2144,7 @@ export default function AgendaPage() {
                                                 onClick={() => { handleClientChange(''); setClientDropOpen(false); setClientSearch(''); }}
                                                 className="w-full text-left px-3 py-2 text-xs hover:bg-(--bg-subtle) transition-colors"
                                             >
-                                                — Nuevo / sin ficha —
+                                                + {vocab.Client} nuevo
                                             </button>
                                             {filteredClients.length === 0 ? (
                                                 <p className="px-3 py-2 text-xs">Sin resultados</p>
@@ -1846,13 +2165,25 @@ export default function AgendaPage() {
                                 </div>
                             ) : null}
                             {!form.clientId && (
-                                <input
-                                    type="text"
-                                    placeholder={`Nombre del ${vocab.client} *`}
-                                    value={form.clientName}
-                                    onChange={(e) => setForm((p) => ({ ...p, clientName: e.target.value }))}
-                                    className="field-input"
-                                />
+                                <div className="grid gap-2 sm:grid-cols-2">
+                                    <input
+                                        type="text"
+                                        placeholder={`Nombre del ${vocab.client} *`}
+                                        value={form.clientName}
+                                        onChange={(e) => setForm((p) => ({ ...p, clientName: e.target.value }))}
+                                        className="field-input"
+                                        autoComplete="off"
+                                    />
+                                    <input
+                                        type="tel"
+                                        placeholder="Teléfono / WhatsApp"
+                                        value={form.clientPhone}
+                                        onChange={(e) => setForm((p) => ({ ...p, clientPhone: e.target.value }))}
+                                        className="field-input"
+                                        autoComplete="off"
+                                    />
+                                    <p className="text-xs agenda-panel-muted sm:col-span-2">Si es nuevo, creamos su ficha al guardar la cita.</p>
+                                </div>
                             )}
                         </div>
 
@@ -1869,8 +2200,8 @@ export default function AgendaPage() {
                             </div>
                         )}
 
-                        {/* Date/time */}
-                        <div className="flex flex-col gap-3">
+                        {/* Fecha y hora */}
+                        <div className="grid grid-cols-2 gap-3">
                             <div className="flex flex-col gap-1.5">
                                 <label className="text-xs font-medium">Fecha</label>
                                 <ModernDateInput
@@ -1881,30 +2212,45 @@ export default function AgendaPage() {
                                     placeholder="Seleccionar fecha"
                                 />
                             </div>
-                            <div className="grid grid-cols-2 gap-3">
-                                <div className="flex flex-col gap-1.5">
-                                    <label className="text-xs font-medium">Hora</label>
-                                    <ModernTimeSelect
-                                        value={createTime}
-                                        onChange={(newTime) => {
-                                            setForm((p) => ({ ...p, startsAt: mergeDateTimeParts(createDate, newTime) }));
-                                        }}
-                                        options={createTimeOptions}
-                                        placeholder="Seleccionar hora"
-                                    />
-                                </div>
-                                <div className="flex flex-col gap-1.5">
-                                    <label className="text-xs font-medium">Duración (min)</label>
-                                    <input
-                                        type="number"
-                                        min={15}
-                                        step={5}
-                                        value={form.durationMinutes}
-                                        onChange={(e) => setForm((p) => ({ ...p, durationMinutes: Number(e.target.value) }))}
-                                        className="field-input"
-                                    />
-                                </div>
+                            <div className="flex flex-col gap-1.5">
+                                <label className="text-xs font-medium">Hora</label>
+                                <ModernTimeSelect
+                                    value={createTime}
+                                    onChange={(newTime) => {
+                                        setForm((p) => ({ ...p, startsAt: mergeDateTimeParts(createDate, newTime) }));
+                                    }}
+                                    options={createTimeOptions}
+                                    placeholder="Seleccionar hora"
+                                />
                             </div>
+                        </div>
+
+                        {/* Más opciones: ya vienen llenas según el servicio. */}
+                        <div className="rounded-xl border" style={{ borderColor: 'var(--border)' }}>
+                            <button
+                                type="button"
+                                onClick={() => setShowMoreOptions((open) => !open)}
+                                aria-expanded={showMoreOptions}
+                                className="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-(--bg-subtle)"
+                            >
+                                <span className="text-sm font-medium">Más opciones</span>
+                                <span className="flex min-w-0 items-center gap-2">
+                                    <span className="truncate text-xs agenda-panel-muted">{createOptionsSummary}</span>
+                                    <IconChevronDown size={15} className={`shrink-0 transition-transform ${showMoreOptions ? 'rotate-180' : ''}`} aria-hidden />
+                                </span>
+                            </button>
+                            {showMoreOptions && (
+                        <div className="flex flex-col gap-4 border-t p-3" style={{ borderColor: 'var(--border)' }}>
+                        <div className="flex flex-col gap-1.5">
+                            <label className="text-xs font-medium">Duración (min)</label>
+                            <input
+                                type="number"
+                                min={15}
+                                step={5}
+                                value={form.durationMinutes}
+                                onChange={(e) => setForm((p) => ({ ...p, durationMinutes: Number(e.target.value) }))}
+                                className="field-input"
+                            />
                         </div>
 
                         {/* Modality */}
@@ -1969,7 +2315,7 @@ export default function AgendaPage() {
                         {/* Bono / pack del cliente */}
                         {form.clientId && activeClientPacks.length > 0 && (
                             <div className="flex flex-col gap-1.5">
-                                <label className="text-xs font-medium">Usar bono del cliente</label>
+                                <label className="text-xs font-medium">Usar bono del {vocab.client}</label>
                                 <select
                                     value={form.clientPackId}
                                     onChange={(e) => setForm((p) => ({ ...p, clientPackId: e.target.value }))}
@@ -2043,6 +2389,10 @@ export default function AgendaPage() {
                             </div>
                         </div>
 
+                        </div>
+                            )}
+                        </div>
+
                         {createError && (
                             <p className="text-sm" style={{ color: 'var(--color-error)' }}>{createError}</p>
                         )}
@@ -2051,14 +2401,14 @@ export default function AgendaPage() {
                             <button
                                 onClick={() => void handleCreate()}
                                 disabled={creating}
-                                className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-60 agenda-panel-btn-accent"
+                                className="flex-1 inline-flex items-center justify-center gap-2 disabled:opacity-60 agenda-panel-btn-accent h-10 rounded-button text-sm font-medium"
                             >
                                 {creating && <IconLoader2 size={14} className="animate-spin" />}
                                 {creating ? 'Guardando...' : 'Crear cita'}
                             </button>
                             <button
                                 onClick={() => { setShowCreate(false); setClientSearch(''); setClientDropOpen(false); }}
-                                className="px-4 py-2.5 rounded-xl text-sm border transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline"
+                                className="px-4 border transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline inline-flex items-center justify-center h-10 rounded-button text-sm font-medium"
                             >
                                 Cancelar
                             </button>
@@ -2068,25 +2418,108 @@ export default function AgendaPage() {
                 );
             })()}
 
+            {/* Menú al tocar un espacio vacío */}
+            {slotMenuAt && (
+                <Modal title={formatSlotMenuTitle(slotMenuAt, slotMenuHasTime)} onClose={() => setSlotMenuAt(null)}>
+                    <div className="grid gap-2">
+                        <button
+                            type="button"
+                            onClick={() => { const at = slotMenuAt; setSlotMenuAt(null); handleCreateOpen(at); }}
+                            className="agenda-panel-btn-outline flex items-center gap-3 rounded-xl border p-3 text-left transition-colors hover:bg-(--bg-subtle)"
+                        >
+                            <span className="agenda-panel-btn-accent flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"><IconPlus size={18} aria-hidden /></span>
+                            <span>
+                                <span className="block text-sm font-semibold">Nueva cita</span>
+                                <span className="block text-xs agenda-panel-muted">Agenda a un {vocab.client} en este horario.</span>
+                            </span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => { const at = slotMenuAt; setSlotMenuAt(null); setBlockAt(at); }}
+                            className="agenda-panel-btn-outline flex items-center gap-3 rounded-xl border p-3 text-left transition-colors hover:bg-(--bg-subtle)"
+                        >
+                            <span className="agenda-calendar-block flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"><IconBan size={18} aria-hidden /></span>
+                            <span>
+                                <span className="block text-sm font-semibold">Bloquear horario</span>
+                                <span className="block text-xs agenda-panel-muted">Nadie podrá reservar online en ese rango.</span>
+                            </span>
+                        </button>
+                    </div>
+                </Modal>
+            )}
+
+            {waitlistOpen && (
+                <AgendaWaitlistModal
+                    entries={waitlist}
+                    onEntriesChange={setWaitlist}
+                    clients={clients}
+                    services={bookableServices}
+                    vocab={vocab}
+                    freedSlot={waitlistSlot}
+                    onSchedule={scheduleFromWaitlist}
+                    onClose={() => setWaitlistOpen(false)}
+                />
+            )}
+
+            {blockAt && (
+                <AgendaBlockSlotModal
+                    start={blockAt}
+                    onClose={() => setBlockAt(null)}
+                    onCreated={(slot) => {
+                        setBlockAt(null);
+                        setBlockedSlots((prev) => [...prev, slot].sort((x, y) => x.startsAt.localeCompare(y.startsAt)));
+                    }}
+                />
+            )}
+
+            {selectedBlock && (() => {
+                const startKey = tzDateKey(selectedBlock.startsAt);
+                const range = blocksForDay(startKey)[0];
+                const dayLabelText = fmtDateTz(selectedBlock.startsAt, activeTz);
+                return (
+                    <Modal title="Horario bloqueado" onClose={() => setSelectedBlock(null)}>
+                        <div className="flex flex-col gap-3">
+                            <p className="text-sm">
+                                <span className="font-semibold">{dayLabelText.charAt(0).toUpperCase() + dayLabelText.slice(1)}</span>
+                                {range ? <> · {blockRangeLabel(range.startMin, range.endMin)}</> : null}
+                            </p>
+                            {selectedBlock.reason ? <p className="text-sm agenda-panel-muted">{selectedBlock.reason}</p> : null}
+                            {blockDeleteError ? <p role="alert" className="text-sm" style={{ color: 'var(--color-error)' }}>{blockDeleteError}</p> : null}
+                            <div className="flex gap-3 border-t pt-3">
+                                <button
+                                    type="button"
+                                    onClick={handleRemoveBlock}
+                                    className="agenda-panel-btn-accent inline-flex flex-1 items-center justify-center gap-2 disabled:opacity-60 h-10 rounded-button text-sm font-medium"
+                                >
+                                    <IconX size={14} aria-hidden /> Quitar bloqueo
+                                </button>
+                                <button type="button" onClick={() => setSelectedBlock(null)} className="agenda-panel-btn-outline border px-4 transition-colors hover:bg-(--bg-subtle) inline-flex items-center justify-center h-10 rounded-button text-sm font-medium">
+                                    Cerrar
+                                </button>
+                            </div>
+                        </div>
+                    </Modal>
+                );
+            })()}
+
         </div>
     );
 }
 
+function formatSlotMenuTitle(date: Date, withTime: boolean): string {
+    const day = date.toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' });
+    const time = `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+    const label = `${day.charAt(0).toUpperCase()}${day.slice(1)}`;
+    return withTime ? `${label} · ${time}` : label;
+}
+
 // ── Sub-components ────────────────────────────────────────────────────────────
 
-function Modal({ title, children, onClose }: { title: string; children: React.ReactNode; onClose: () => void }) {
+function Modal({ title, children, onClose, footer }: { title: string; children: React.ReactNode; onClose: () => void; footer?: React.ReactNode }) {
     return (
-        <AgendaScrollModal title={title} onClose={onClose} size="md">
+        <AgendaScrollModal title={title} onClose={onClose} size="md" footer={footer}>
             {children}
         </AgendaScrollModal>
     );
 }
 
-function InfoRow({ icon, label }: { icon: React.ReactNode; label: string }) {
-    return (
-        <div className="flex items-center gap-2 text-sm">
-            <span>{icon}</span>
-            {label}
-        </div>
-    );
-}

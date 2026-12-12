@@ -41,9 +41,10 @@ export default function AppSubscriptionManager() {
                     billingCycle: input.billingCycle,
                 });
             }}
-            subscriptionsPath="/panel/mi-negocio/plan"
+            subscriptionsPath="/panel/configuracion/plan"
             fetchCompanyBillingContext={fetchCompanyBillingContext}
             launchVertical="agenda"
+            businessTeamHref="/panel/configuracion/equipo"
         />
     );
 }

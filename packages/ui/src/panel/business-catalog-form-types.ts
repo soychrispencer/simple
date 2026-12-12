@@ -16,6 +16,8 @@ export type CatalogPackFormValues = {
     appliesTo: CatalogAppliesTo;
     serviceIds: string[];
     isActive: boolean;
+    /** Solo donde se ofrecen membresías (Agenda). */
+    kind?: 'pack' | 'membership';
 };
 
 export type CatalogPromotionFormValues = {

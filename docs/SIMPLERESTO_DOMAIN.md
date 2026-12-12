@@ -159,7 +159,7 @@ Envelope común: `id, type, version, occurredAt, vertical, businessId, locationI
 |---|---|---|
 | `resto.realtime_fanout` | eventos `resto` con `locationId` | Emite metadatos (tipo, agregado, versión; sin payload) a los suscriptores del local en proceso. Base para el tiempo real de cocina y POS. |
 
-## 5. Esquema (migraciones `0202_simpleresto_foundation` y `0203_simpleresto_catalog`)
+## 5. Esquema (migraciones `0230_simpleresto_foundation` y `0231_simpleresto_catalog`)
 
 - `platform_outbox` — `seq` bigserial PK, `event_id` único, campos del envelope, `published_at`, `attempts`, `last_error`, `next_attempt_at`. Índices: pendientes (parcial), agregado, negocio.
 - `platform_processed_events` — PK (`event_id`, `handler_name`).

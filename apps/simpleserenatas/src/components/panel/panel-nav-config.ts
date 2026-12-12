@@ -39,7 +39,11 @@ export type PanelNavItem = {
     label: string;
     icon: ComponentType<{ size?: number; stroke?: number }>;
     badge?: string;
+    /** Grupo del menú lateral (solo en el modo dueño, que tiene más secciones). */
+    section?: string;
 };
+
+const BUSINESS = 'Negocio';
 
 export type PrimaryActionConfig = {
     label: string;
@@ -86,7 +90,7 @@ export function getPanelNavItems(
         {
             id: 'home',
             href: panelSectionHref('home'),
-            label: mode === 'client' ? 'Mi portal' : 'Mi panel',
+            label: mode === 'client' ? 'Mi portal' : 'Inicio',
             icon: IconLayoutDashboard,
         },
     ];
@@ -107,12 +111,12 @@ export function getPanelNavItems(
         items.push({ id: 'agenda', href: panelSectionHref('agenda'), label: 'Agenda', icon: IconCalendar });
         items.push({ id: 'map', href: panelSectionHref('map'), label: 'Mapa', icon: IconMap });
         items.push({ id: 'contactos', href: panelSectionHref('contactos'), label: 'Contactos', icon: IconAddressBook });
-        items.push({ id: 'servicios', href: panelSectionHref('servicios'), label: 'Mis servicios', icon: IconListDetails });
         items.push({ id: 'mensajes', href: panelSectionHref('mensajes'), label: 'Mensajes', icon: IconMessageCircle });
-        items.push({ id: 'publicidad', href: panelSectionHref('publicidad'), label: 'Publicidad', icon: IconRocket });
         items.push({ id: 'finanzas', href: panelSectionHref('finanzas'), label: 'Finanzas', icon: IconCash });
-        items.push({ id: 'estadisticas', href: panelSectionHref('estadisticas'), label: 'Estadísticas', icon: IconChartBar });
-        items.push({ id: 'mi-negocio', href: panelSectionHref('mi-negocio'), label: 'Mi negocio', icon: IconBriefcase });
+        items.push({ id: 'mi-negocio', href: panelSectionHref('mi-negocio'), label: 'Mi negocio', icon: IconBriefcase, section: BUSINESS });
+        items.push({ id: 'servicios', href: panelSectionHref('servicios'), label: 'Mis servicios', icon: IconListDetails, section: BUSINESS });
+        items.push({ id: 'publicidad', href: panelSectionHref('publicidad'), label: 'Publicidad', icon: IconRocket, section: BUSINESS });
+        items.push({ id: 'estadisticas', href: panelSectionHref('estadisticas'), label: 'Estadísticas', icon: IconChartBar, section: BUSINESS });
     } else if (profiles.musician) {
         items.push({ id: 'invitations', href: panelSectionHref('invitations'), label: 'Invitaciones', icon: IconUsersGroup });
         items.push({ id: 'agenda', href: panelSectionHref('agenda'), label: 'Agenda', icon: IconCalendar });
@@ -126,8 +130,8 @@ export function getPanelNavItems(
 }
 
 /**
- * Tabs visibles en bottom nav móvil (5 ítems: acción principal + Mi cuenta al final).
- * El resto del panel queda en el menú lateral / hamburguesa del header.
+ * Tabs visibles en la barra inferior del celular (4 ítems + «Más», que abre el menú completo
+ * con Mi cuenta en la foto). Mismo esqueleto que el resto de Simple.
  */
 export function getMobileBottomNavItems(
     mode: AppMode,
@@ -137,16 +141,16 @@ export function getMobileBottomNavItems(
     const role = activeRole ?? resolveActiveSerenataRole(profiles);
     if (mode === 'client' || role === 'client') {
         return getPanelNavItems(mode, profiles, role).filter((t) =>
-            ['home', 'mariachis', 'serenatas', 'profile', 'mensajes'].includes(t.id),
+            ['home', 'mariachis', 'serenatas', 'mensajes'].includes(t.id),
         );
     }
     if (role === 'owner' && ownerFeaturesEnabled(profiles)) {
         return getPanelNavItems(mode, profiles, role).filter((t) =>
-            ['home', 'solicitudes', 'mensajes', 'agenda', 'profile'].includes(t.id),
+            ['home', 'solicitudes', 'agenda', 'mensajes'].includes(t.id),
         );
     }
     return getPanelNavItems(mode, profiles, role).filter((t) =>
-        ['home', 'invitations', 'agenda', 'serenatas', 'profile'].includes(t.id),
+        ['home', 'invitations', 'agenda', 'serenatas'].includes(t.id),
     );
 }
 

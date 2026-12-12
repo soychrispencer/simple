@@ -7,6 +7,7 @@ import {
     IconArrowLeft,
     IconBrandWhatsapp,
     IconBuildingStore,
+    IconChartBar,
     IconCreditCard,
     IconLayoutDashboard,
     IconMessageCircle,
@@ -58,6 +59,7 @@ export function AdminShell({ children, user }: { children: ReactNode; user: Admi
         ? [
             ...ADMIN_NAV_BASE,
             { href: '/planes', label: 'Planes', icon: IconCreditCard },
+            { href: '/uso', label: 'Uso del panel', icon: IconChartBar },
             { href: '/integraciones/whatsapp', label: 'WhatsApp', icon: IconBrandWhatsapp },
         ]
         : ADMIN_NAV_BASE;

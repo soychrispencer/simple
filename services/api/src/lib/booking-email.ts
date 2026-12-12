@@ -1,3 +1,4 @@
+import { agendaNoShowPolicySentence, bookingTermsFromRecord } from '@simple/utils';
 import { getAgendaEmailBrand } from './email-brand.js';
 import {
     buildActionEmailPackage,
@@ -7,6 +8,66 @@ import {
     escapeHtml,
     type ActionEmailPackage,
 } from './email-template.js';
+
+/** Condiciones que se recuerdan en el correo: plazo para cambiar, regla si no llega y enlace a las políticas. */
+export type BookingEmailPolicies = {
+    cancellationHours: number;
+    /** Solo cuando la cita tiene pago por adelantado (total o abono). */
+    noShowSentence: string | null;
+    /** Página con las políticas completas del profesional, si las escribió. */
+    policiesUrl: string | null;
+};
+
+/** Arma las condiciones del correo con la configuración del profesional y el pago de la cita. */
+export function bookingEmailPolicies(
+    profile: {
+        slug?: string | null;
+        cancellationHours?: number | null;
+        depositNoShowPolicy?: string | null;
+        bookingTermsText?: string | null;
+        encuadre?: string | null;
+    },
+    _appUrl: string,
+    appointment: { paymentStatus?: string | null; bookingPaymentMethod?: string | null },
+): BookingEmailPolicies {
+    // Las políticas viven en simpleagenda.app/<slug>/politicas: con dominio propio esa ruta no aplica.
+    const policiesBase = ((process.env.AGENDA_APP_URL ?? '').trim() || 'https://simpleagenda.app').replace(/\/$/, '');
+    const cancellationHours = Math.max(0, Number(profile.cancellationHours ?? 24));
+    const status = appointment.paymentStatus ?? '';
+    const paidInAdvance = status === 'pending' || status === 'partial'
+        || (status === 'paid' && Boolean(appointment.bookingPaymentMethod) && appointment.bookingPaymentMethod !== 'manual');
+    const hasTerms = Boolean(bookingTermsFromRecord(profile)) && Boolean(profile.slug);
+    return {
+        cancellationHours,
+        noShowSentence: paidInAdvance ? agendaNoShowPolicySentence(profile.depositNoShowPolicy ?? 'forfeit', cancellationHours) : null,
+        policiesUrl: hasTerms ? `${policiesBase}/${encodeURIComponent(profile.slug as string)}/politicas` : null,
+    };
+}
+
+/** Líneas cortas de condiciones (para el texto plano y el HTML). */
+export function bookingPolicyLines(policies: BookingEmailPolicies, extra: string[] = []): string[] {
+    return [
+        policies.cancellationHours > 0
+            ? `Puedes cambiar la hora o cancelar hasta ${policies.cancellationHours} h antes, desde el enlace de este correo.`
+            : 'Puedes cambiar la hora o cancelar desde el enlace de este correo.',
+        ...(policies.noShowSentence ? [policies.noShowSentence] : []),
+        ...extra,
+    ];
+}
+
+function buildPoliciesBoxHtml(policies: BookingEmailPolicies, accent: string, extra: string[] = []): string {
+    const items = bookingPolicyLines(policies, extra)
+        .map((line) => `<li style="margin:0 0 6px;">${escapeHtml(line)}</li>`)
+        .join('');
+    const link = policies.policiesUrl
+        ? `<p style="margin:8px 0 0;"><a href="${escapeHtml(policies.policiesUrl)}" style="color:${accent};font-weight:600;">Ver políticas completas</a></p>`
+        : '';
+    return buildInfoBoxHtml({
+        title: 'Antes de tu cita',
+        tone: 'blue',
+        bodyHtml: `<ul style="margin:0;padding-left:18px;">${items}</ul>${link}`,
+    });
+}
 
 export type BookingEmailData = {
     appointmentId: string;
@@ -20,6 +81,8 @@ export type BookingEmailData = {
     modality: string;
     price: string | null;
     currency: string;
+    /** Abono pedido al reservar (si se pidió solo una parte del precio). */
+    depositAmount?: string | null;
     meetingUrl?: string | null;
     location?: string | null;
     timezone: string;
@@ -36,6 +99,7 @@ export type BookingEmailData = {
         checkoutUrl?: string | null;
         instructions?: string | null;
     } | null;
+    policies?: BookingEmailPolicies | null;
 };
 
 export function fmtBookingDateTime(date: Date, timezone: string): string {
@@ -65,6 +129,15 @@ export function bookingEmailActionUrl(data: BookingEmailData & { appUrl: string 
     return url.href;
 }
 
+/** Línea del abono: cuánto se pagó y que el resto va en la cita. */
+export function bookingPolicyExtra(data: Pick<BookingEmailData, 'depositAmount' | 'price' | 'currency'>): string[] {
+    const deposit = data.depositAmount ? parseFloat(data.depositAmount) : 0;
+    const price = data.price ? parseFloat(data.price) : 0;
+    if (!(deposit > 0) || !(price > deposit)) return [];
+    const fmt = (n: number) => new Intl.NumberFormat('es-CL', { style: 'currency', currency: data.currency || 'CLP', maximumFractionDigits: 0 }).format(n);
+    return [`El abono es de ${fmt(deposit)}; el resto (${fmt(price - deposit)}) se paga en la cita.`];
+}
+
 export function buildBookingEmailPackage(
     data: BookingEmailData & { cancelUrl: string; appUrl: string },
 ): ActionEmailPackage {
@@ -86,6 +159,11 @@ export function buildBookingEmailPackage(
     const priceStr = data.price && parseFloat(data.price) > 0
         ? new Intl.NumberFormat('es-CL', { style: 'currency', currency: data.currency || 'CLP', maximumFractionDigits: 0 }).format(parseFloat(data.price))
         : null;
+    const depositStr = data.depositAmount && parseFloat(data.depositAmount) > 0
+        ? new Intl.NumberFormat('es-CL', { style: 'currency', currency: data.currency || 'CLP', maximumFractionDigits: 0 }).format(parseFloat(data.depositAmount))
+        : null;
+    // Lo que se paga ahora: el abono si lo hay; si no, el total.
+    const advanceStr = depositStr ?? priceStr;
 
     const detailRows = [
         { label: 'Fecha y hora', value: dateStr },
@@ -97,6 +175,7 @@ export function buildBookingEmailPackage(
             value: `${modalityStr}${data.location ? ` · ${data.location}` : ''}`,
         },
         ...(priceStr ? [{ label: 'Precio', value: priceStr }] : []),
+        ...(depositStr && priceStr ? [{ label: 'Abono', value: `${depositStr} (el resto se paga en la cita)` }] : []),
     ];
 
     let extraHtml = `<div style="margin-bottom:16px;">${buildStatusPillHtml(label, isConfirmed ? 'success' : 'warning')}</div>`;
@@ -126,25 +205,25 @@ export function buildBookingEmailPackage(
         });
     }
 
-    if (state === 'payment_pending' && data.paymentMethods && priceStr) {
+    if (state === 'payment_pending' && data.paymentMethods && advanceStr) {
         if (data.paymentMethods.checkoutUrl) {
             extraHtml += buildInfoBoxHtml({
-                title: 'Pago anticipado requerido',
+                title: depositStr ? 'Abono para confirmar tu hora' : 'Pago anticipado requerido',
                 tone: 'amber',
-                bodyHtml: `El anticipo es de <strong>${escapeHtml(priceStr)}</strong>.<br/><br/><a href="${escapeHtml(data.paymentMethods.checkoutUrl)}" style="display:inline-block;padding:10px 16px;border-radius:10px;background:${brand.accent};color:#fff;text-decoration:none;font-weight:700;">Pagar ahora</a>`,
+                bodyHtml: `${depositStr ? 'El abono' : 'El anticipo'} es de <strong>${escapeHtml(advanceStr)}</strong>.<br/><br/><a href="${escapeHtml(data.paymentMethods.checkoutUrl)}" style="display:inline-block;padding:10px 16px;border-radius:10px;background:${brand.accent};color:#fff;text-decoration:none;font-weight:700;">Pagar ahora</a>`,
             });
         } else if (data.paymentMethods.bankTransferData) {
             const bt = data.paymentMethods.bankTransferData;
             extraHtml += buildInfoBoxHtml({
                 title: 'Pago por transferencia',
                 tone: 'green',
-                bodyHtml: `Monto: <strong>${escapeHtml(priceStr)}</strong><br/>Banco: ${escapeHtml(bt.bank ?? '')}<br/>Tipo: ${escapeHtml(bt.accountType ?? '')}<br/>N° cuenta: ${escapeHtml(bt.accountNumber ?? '')}<br/>Titular: ${escapeHtml(bt.holderName ?? '')}<br/>RUT: ${escapeHtml(bt.holderRut ?? '')}${bt.alias ? `<br/>Alias: ${escapeHtml(bt.alias)}` : ''}`,
+                bodyHtml: `${depositStr ? 'Abono' : 'Monto'}: <strong>${escapeHtml(advanceStr)}</strong><br/>Banco: ${escapeHtml(bt.bank ?? '')}<br/>Tipo: ${escapeHtml(bt.accountType ?? '')}<br/>N° cuenta: ${escapeHtml(bt.accountNumber ?? '')}<br/>Titular: ${escapeHtml(bt.holderName ?? '')}<br/>RUT: ${escapeHtml(bt.holderRut ?? '')}${bt.alias ? `<br/>Alias: ${escapeHtml(bt.alias)}` : ''}`,
             });
         } else if (data.paymentMethods.paymentLinkUrl) {
             extraHtml += buildInfoBoxHtml({
-                title: 'Pago anticipado requerido',
+                title: depositStr ? 'Abono para confirmar tu hora' : 'Pago anticipado requerido',
                 tone: 'amber',
-                bodyHtml: `Monto: <strong>${escapeHtml(priceStr)}</strong><br/><br/><a href="${escapeHtml(data.paymentMethods.paymentLinkUrl)}" style="display:inline-block;padding:10px 16px;border-radius:10px;background:${brand.accent};color:#fff;text-decoration:none;font-weight:700;">Ir al link de pago</a>`,
+                bodyHtml: `${depositStr ? 'Abono' : 'Monto'}: <strong>${escapeHtml(advanceStr)}</strong><br/><br/><a href="${escapeHtml(data.paymentMethods.paymentLinkUrl)}" style="display:inline-block;padding:10px 16px;border-radius:10px;background:${brand.accent};color:#fff;text-decoration:none;font-weight:700;">Ir al link de pago</a>`,
             });
         } else if (data.paymentMethods.instructions) {
             extraHtml += buildInfoBoxHtml({
@@ -155,7 +234,11 @@ export function buildBookingEmailPackage(
         }
     }
 
-    extraHtml += `<p style="margin:20px 0 0;font-size:13px;color:#64748b;"><a href="${escapeHtml(data.cancelUrl)}" style="color:${brand.accent};font-weight:600;">Reprogramar o cancelar cita</a></p>`;
+    if (data.policies && data.status !== 'cancelled') {
+        extraHtml += buildPoliciesBoxHtml(data.policies, brand.accent, bookingPolicyExtra(data));
+    }
+
+    extraHtml += `<p style="margin:20px 0 0;font-size:13px;color:#64748b;"><a href="${escapeHtml(data.cancelUrl)}" style="color:${brand.accent};font-weight:600;">Gestionar mi cita (cambiar hora o cancelar)</a></p>`;
 
     return buildActionEmailPackage({
         brand,
@@ -182,6 +265,7 @@ export function buildAppointmentReminderEmailPackage(data: {
     cancelUrl: string;
     appUrl: string;
     kind?: AppointmentReminderKind;
+    policies?: BookingEmailPolicies | null;
 }): ActionEmailPackage {
     const brand = getAgendaEmailBrand();
     const kind = data.kind ?? '24h';
@@ -195,8 +279,11 @@ export function buildAppointmentReminderEmailPackage(data: {
         { label: 'Cuándo', value: data.dateLabel },
         { label: 'Detalle', value: locationLine },
     ]);
+    if (data.policies && kind === '24h') {
+        extraHtml += buildPoliciesBoxHtml(data.policies, brand.accent);
+    }
     if (data.cancelUrl) {
-        extraHtml += `<p style="margin:16px 0 0;font-size:13px;color:#64748b;"><a href="${escapeHtml(data.cancelUrl)}" style="color:${brand.accent};font-weight:600;">Cancelar cita</a></p>`;
+        extraHtml += `<p style="margin:16px 0 0;font-size:13px;color:#64748b;"><a href="${escapeHtml(data.cancelUrl)}" style="color:${brand.accent};font-weight:600;">Cambiar hora o cancelar</a></p>`;
     }
 
     return buildActionEmailPackage({
@@ -209,7 +296,7 @@ export function buildAppointmentReminderEmailPackage(data: {
         bodyHtml: `<p style="margin:0;">Hola ${escapeHtml(data.clientName)}, te recordamos que tienes una cita programada.</p>`,
         buttonLabel: 'Ver detalle',
         actionUrl: data.cancelUrl || data.appUrl,
-        footnote: 'Si ya no puedes asistir, cancela con anticipación.',
+        footnote: 'Si ya no puedes asistir, cambia la hora o cancela con anticipación.',
         extraHtml,
     });
 }

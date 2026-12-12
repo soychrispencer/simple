@@ -16,6 +16,7 @@ export default async function AgendaAppearancePreviewPage({
         draft?: string;
         profile?: string;
         embed?: string;
+        live?: string;
     }>;
 }) {
     const query = await searchParams;
@@ -36,6 +37,7 @@ export default async function AgendaAppearancePreviewPage({
             revision={query.rev ?? ''}
             draft={query.draft === '1'}
             profileId={query.profile}
+            live={query.live === "1"}
         />
     );
 }

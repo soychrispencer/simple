@@ -14,13 +14,15 @@ export type AgendaVocab = {
     addFirstClient: string;
     searchPlaceholder: string;
     exportFilename: string;
+    /** Rubro del negocio (operatorSubtype), para plantillas y textos sugeridos. */
+    subtype: string | null;
 };
 
 function capitalize(value: string): string {
     return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
-export function buildAgendaVocab(noun: AgendaClientNoun = 'cliente'): AgendaVocab {
+export function buildAgendaVocab(noun: AgendaClientNoun = 'cliente', subtype: string | null = null): AgendaVocab {
     const client = noun;
     const clients = `${noun}s`;
     const Client = capitalize(client);
@@ -36,11 +38,12 @@ export function buildAgendaVocab(noun: AgendaClientNoun = 'cliente'): AgendaVoca
         addFirstClient: `Agrega tu primer ${client} para comenzar.`,
         searchPlaceholder: 'Buscar por nombre, correo o teléfono...',
         exportFilename: `${clients}.csv`,
+        subtype,
     };
 }
 
 export function buildAgendaVocabFromSubtype(operatorSubtype?: string | null): AgendaVocab {
-    return buildAgendaVocab(resolveAgendaClientNoun(operatorSubtype));
+    return buildAgendaVocab(resolveAgendaClientNoun(operatorSubtype), operatorSubtype?.trim() || null);
 }
 
 /** Fallback estático (default cliente). Preferir `useAgendaVocab()` en el panel. */

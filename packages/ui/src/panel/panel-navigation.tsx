@@ -100,8 +100,8 @@ export function PanelPillNav(props: PanelPillNavProps) {
         ? 'shrink-0 inline-flex items-center gap-2 rounded-full border px-3 py-2 text-xs font-medium transition-colors whitespace-nowrap hover:bg-(--bg-subtle) hover:border-(--border-strong) hover:text-(--fg)'
         : 'shrink-0 inline-flex items-center gap-2 rounded-full border px-4 py-2.5 text-sm font-medium transition-colors whitespace-nowrap hover:bg-(--bg-subtle) hover:border-(--border-strong) hover:text-(--fg)';
     const desktopRowClass = size === 'sm'
-        ? `${visibilityClass.desktop} flex-nowrap items-center gap-1.5 overflow-x-auto pb-1`
-        : `${visibilityClass.desktop} flex-nowrap items-center gap-2 overflow-x-auto pb-1`;
+        ? `${visibilityClass.desktop} flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 panel-tabs-row`
+        : `${visibilityClass.desktop} flex-nowrap items-center gap-2 overflow-x-auto pb-1 panel-tabs-row`;
     const triggerClass = size === 'sm'
         ? 'w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-card text-left'
         : 'w-full flex items-center justify-between gap-3 px-4 py-3 rounded-card text-left';
@@ -210,19 +210,19 @@ export function PanelPillNav(props: PanelPillNavProps) {
                                 background: isActive
                                     ? isWarning
                                         ? 'color-mix(in oklab, var(--danger) 8%, var(--bg-muted) 92%)'
-                                        : 'var(--button-primary-bg)'
+                                        : 'var(--panel-tab-active-bg, var(--button-primary-bg))'
                                     : 'transparent',
                                 borderColor: isActive
                                     ? isWarning
                                         ? 'color-mix(in oklab, var(--danger) 55%, var(--border) 45%)'
-                                        : 'var(--button-primary-border)'
+                                        : 'var(--panel-tab-active-border, var(--button-primary-border))'
                                     : isWarning
                                         ? 'color-mix(in oklab, var(--danger) 35%, var(--border) 65%)'
                                         : 'var(--border)',
                                 color: isActive
                                     ? isWarning
                                         ? 'var(--danger)'
-                                        : 'var(--button-primary-color)'
+                                        : 'var(--panel-tab-active-color, var(--button-primary-color))'
                                     : isDisabled
                                         ? 'var(--fg-faint)'
                                         : isWarning
@@ -232,14 +232,14 @@ export function PanelPillNav(props: PanelPillNavProps) {
                                 cursor: isDisabled ? 'not-allowed' : 'pointer',
                             }}
                         >
-                            {item.leading ? <span style={{ color: isActive ? (isWarning ? 'var(--danger)' : 'var(--button-primary-color)') : 'var(--fg-secondary)' }}>{item.leading}</span> : null}
+                            {item.leading ? <span style={{ color: isActive ? (isWarning ? 'var(--danger)' : 'var(--panel-tab-active-color, var(--button-primary-color))') : 'var(--fg-secondary)' }}>{item.leading}</span> : null}
                             <span>{item.label}</span>
                             {item.badge ? (
                                 <span
                                     className="inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold"
                                     style={{
-                                        color: isWarning ? 'white' : isActive ? 'var(--button-primary-bg)' : 'var(--fg)',
-                                        background: isWarning ? 'var(--danger)' : isActive ? 'var(--button-primary-color)' : 'var(--bg-muted)',
+                                        color: isWarning ? 'white' : isActive ? 'var(--panel-tab-active-bg, var(--button-primary-bg))' : 'var(--fg)',
+                                        background: isWarning ? 'var(--danger)' : isActive ? 'var(--panel-tab-active-color, var(--button-primary-color))' : 'var(--bg-muted)',
                                     }}
                                 >
                                     {item.badge}
@@ -348,9 +348,9 @@ export function PanelSegmentedToggle(props: PanelSegmentedToggleProps) {
                         onClick={() => onChange(item.key)}
                         className={joinClasses('inline-flex items-center gap-1.5 rounded-button text-sm font-medium transition-colors hover:text-(--fg)', buttonClass)}
                         style={{
-                            background: isActive ? 'var(--button-primary-bg)' : 'transparent',
-                            color: isActive ? 'var(--button-primary-color)' : 'var(--fg-muted)',
-                            boxShadow: isActive ? '0 0 0 1px var(--button-primary-border)' : 'none',
+                            background: isActive ? 'var(--panel-tab-active-bg, var(--button-primary-bg))' : 'transparent',
+                            color: isActive ? 'var(--panel-tab-active-color, var(--button-primary-color))' : 'var(--fg-muted)',
+                            boxShadow: isActive ? '0 0 0 1px var(--panel-tab-active-border, var(--button-primary-border))' : 'none',
                         }}
                     >
                         {item.icon ? <span aria-hidden="true">{item.icon}</span> : null}

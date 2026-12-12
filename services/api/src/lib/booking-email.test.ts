@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bookingEmailActionUrl, buildBookingEmailPackage, getBookingEmailState, type BookingEmailData } from './booking-email.js';
+import { bookingEmailActionUrl, bookingEmailPolicies, bookingPolicyLines, buildBookingEmailPackage, getBookingEmailState, type BookingEmailData } from './booking-email.js';
 
 const booking: BookingEmailData & { appUrl: string; cancelUrl: string } = {
     appointmentId: '8a5ec04c-ad3d-4b20-9e80-6f06c5c7ae02',
@@ -41,5 +41,27 @@ describe('comprobantes de citas', () => {
         const { html } = buildBookingEmailPackage(moved);
         expect(html).toContain('Reprogramaste tu cita con Agenda de prueba');
         expect(html).toContain('Presencial');
+    });
+});
+
+describe('condiciones en el correo de la reserva', () => {
+    const profile = { slug: 'agenda-de-prueba', cancellationHours: 24, depositNoShowPolicy: 'keep:50', bookingTermsText: 'Llega 5 minutos antes.' };
+
+    it('incluye plazo, regla de inasistencia, abono y enlace a las políticas', () => {
+        const policies = bookingEmailPolicies(profile, 'https://otro-dominio.cl', { paymentStatus: 'partial', bookingPaymentMethod: 'transfer' });
+        expect(policies.policiesUrl).toBe('https://simpleagenda.app/agenda-de-prueba/politicas');
+        const html = buildBookingEmailPackage({ ...booking, depositAmount: '3000', paymentStatus: 'partial', policies }).html;
+        expect(html).toContain('Antes de tu cita');
+        expect(html).toContain('hasta 24 h antes');
+        expect(html).toContain('se te devuelve el 50% de lo pagado');
+        expect(html).toContain('El abono es de $3.000; el resto ($7.000) se paga en la cita.');
+        expect(html).toContain('/agenda-de-prueba/politicas');
+    });
+
+    it('sin pago anticipado no menciona la regla de inasistencia ni enlaza políticas vacías', () => {
+        const policies = bookingEmailPolicies({ ...profile, bookingTermsText: null }, 'https://simpleagenda.app', { paymentStatus: 'not_required' });
+        expect(policies.noShowSentence).toBeNull();
+        expect(policies.policiesUrl).toBeNull();
+        expect(bookingPolicyLines(policies)).toEqual(['Puedes cambiar la hora o cancelar hasta 24 h antes, desde el enlace de este correo.']);
     });
 });

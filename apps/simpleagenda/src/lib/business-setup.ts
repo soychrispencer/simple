@@ -5,6 +5,7 @@ import {
     fetchAgendaProfile,
     fetchAgendaServices,
     hasAgendaFullAccess,
+    type AgendaProfile,
 } from '@/lib/agenda-api';
 import {
     resolveAgendaOperatorFields,
@@ -22,6 +23,75 @@ export type AgendaBusinessSetupStatus = {
 };
 
 const APP_URL = (process.env.NEXT_PUBLIC_APP_URL || 'https://simpleagenda.app').replace(/\/$/, '');
+
+type SetupServices = Awaited<ReturnType<typeof fetchAgendaServices>>;
+type SetupAvailability = Awaited<ReturnType<typeof fetchAgendaAvailability>>;
+
+export type AgendaSetupChecks = {
+    hasName: boolean;
+    hasProfession: boolean;
+    hasSlug: boolean;
+    hasServices: boolean;
+    hasAvailability: boolean;
+    isPublished: boolean;
+};
+
+/** Única fuente de verdad de "qué falta": la usan Inicio, los avisos de cada página y el botón Publicar. */
+export function agendaSetupChecks(
+    profile: AgendaProfile | null,
+    services: SetupServices,
+    availability: SetupAvailability,
+): AgendaSetupChecks {
+    return {
+        hasName: Boolean(profile?.displayName?.trim()),
+        hasProfession: Boolean(profile?.profession?.trim()),
+        hasSlug: Boolean(profile?.slug?.trim()),
+        hasServices: services.some((service) => service.isActive !== false && (!service.kind || service.kind === 'appointment')),
+        hasAvailability: Boolean(availability.alwaysOpen) || availability.rules.some(
+            (rule) => rule.isActive && Boolean(rule.startTime) && Boolean(rule.endTime),
+        ),
+        isPublished: Boolean(profile?.isPublished),
+    };
+}
+
+export function agendaCanPublish(checks: AgendaSetupChecks): boolean {
+    return checks.hasName && checks.hasProfession && checks.hasSlug && checks.hasServices && checks.hasAvailability;
+}
+
+export function buildAgendaSetupSteps(checks: AgendaSetupChecks, clientsLabel: string): BusinessSetupStep[] {
+    // Mismo orden que "Negocio" en el menú: qué ofreces → cuándo y dónde → cómo te ven.
+    return [
+        {
+            id: 'servicios',
+            label: 'Primer servicio',
+            description: 'Qué ofreces y cuánto dura; el precio es opcional.',
+            href: '/panel/mis-servicios#agenda-first-service',
+            complete: checks.hasServices,
+        },
+        {
+            id: 'horarios',
+            label: 'Horario de atención',
+            description: 'Cuándo pueden reservar contigo.',
+            href: '/panel/disponibilidad',
+            complete: checks.hasAvailability,
+        },
+        {
+            id: 'perfil',
+            label: 'Tu nombre y rubro',
+            description: `Nombre y rubro visibles para tus ${clientsLabel}.`,
+            // El nombre se edita en Mi página; el rubro en Configuración › General.
+            href: !checks.hasName ? '/panel/mi-pagina#agenda-public-profile' : '/panel/configuracion',
+            complete: checks.hasName && checks.hasProfession,
+        },
+        {
+            id: 'publicar',
+            label: 'Publicar y compartir',
+            description: 'Activa tu link público para recibir citas.',
+            href: checks.hasSlug ? '/panel/mi-pagina' : '/panel/mi-pagina/compartir#agenda-public-link',
+            complete: checks.isPublished,
+        },
+    ];
+}
 
 /**
  * Camino mínimo para vender valor: perfil → servicio → horario → publicar.
@@ -43,7 +113,7 @@ export async function fetchAgendaBusinessSetupStatus(): Promise<AgendaBusinessSe
     const billing = resolvePanelBillingAccess({
         planId: profile?.plan ?? 'free',
         planExpiresAt: profile?.planExpiresAt ?? null,
-        subscriptionHref: '/panel/mi-negocio/plan',
+        subscriptionHref: '/panel/configuracion/plan',
     });
     // Con acceso completo (trial/pro), no mostrar expired en el carril de setup.
     const billingForSetup: PanelBillingAccess =
@@ -51,45 +121,11 @@ export async function fetchAgendaBusinessSetupStatus(): Promise<AgendaBusinessSe
             ? { ...billing, status: profile.plan === 'pro' || profile.plan === 'pro_plus' ? 'pro' : 'trial' }
             : billing;
 
-    const hasProfile = Boolean(profile?.displayName?.trim() && profile?.profession?.trim());
-    const hasServices = services.some((service) => service.isActive !== false && (!service.kind || service.kind === 'appointment'));
-    const hasAvailability = Boolean(availability.alwaysOpen) || availability.rules.some(
-        (rule) => rule.isActive && Boolean(rule.startTime) && Boolean(rule.endTime),
-    );
-    const isPublished = Boolean(profile?.isPublished);
+    const checks = agendaSetupChecks(profile, services, availability);
+    const isPublished = checks.isPublished;
     const slug = profile?.slug?.trim() || null;
     const publicUrl = slug ? `${APP_URL}/${slug}` : null;
-
-    const appointmentSteps: BusinessSetupStep[] = [
-        {
-            id: 'perfil',
-            label: 'Perfil público',
-            description: `Nombre y profesión visibles para tus ${vocab.clients}.`,
-            href: '/panel/mi-negocio#agenda-public-profile',
-            complete: hasProfile,
-        },
-        {
-            id: 'servicios',
-            label: 'Primer servicio',
-            description: 'Qué ofreces y cuánto dura; el precio es opcional.',
-            href: '/panel/mis-servicios#agenda-first-service',
-            complete: hasServices,
-        },
-        {
-            id: 'horarios',
-            label: 'Horario de atención',
-            description: 'Cuándo pueden reservar contigo.',
-            href: '/panel/mi-negocio/agenda#horario',
-            complete: hasAvailability,
-        },
-        {
-            id: 'publicar',
-            label: 'Publicar y compartir',
-            description: 'Activa tu link público para recibir citas.',
-            href: '/panel/mi-negocio/apariencia',
-            complete: isPublished,
-        },
-    ];
+    const appointmentSteps = buildAgendaSetupSteps(checks, vocab.clients);
     return {
         steps: appointmentSteps,
         billing: billingForSetup,

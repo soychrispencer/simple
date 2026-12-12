@@ -160,7 +160,7 @@ export const MARKETPLACE_PUBLIC_PROFILE_PAGE = {
 export const MARKETPLACE_MI_NEGOCIO_PRO_GATE = {
     title: 'Mi negocio requiere plan Pro',
     description:
-        'Tu perfil público, contacto, horarios y redes están disponibles con Pro o Enterprise. Revisa los planes en Suscripción.',
+        'Tu perfil público, contacto, horarios y redes están disponibles con Pro o Negocios. Revisa los planes en Suscripción.',
     cta: 'Ver planes y suscripción',
 } as const;
 
@@ -392,8 +392,8 @@ export const AGENDA_BUSINESS_CONFIGURACIONES_PAGE = {
 } as const;
 
 export const AGENDA_BUSINESS_PACKS_PAGE = {
-    title: 'Packs y bonos',
-    description: 'Sesiones en pack con precio especial.',
+    title: 'Packs y membresías',
+    description: 'Sesiones en pack con precio especial o membresías que se cobran cada mes.',
 } as const;
 
 export const AGENDA_BUSINESS_PROMOCIONES_PAGE = {

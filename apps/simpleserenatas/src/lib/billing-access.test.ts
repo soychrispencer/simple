@@ -16,7 +16,7 @@ function basePlan(overrides: Partial<SerenataMePlan> = {}): SerenataMePlan {
         proPriceMonthlyNet: 19990,
         proPriceMonthlyWithVat: 23788,
         proCheckoutAvailable: true,
-        trialDays: 30,
+        trialDays: 14,
         trialEndsAt: '2099-12-31T00:00:00.000Z',
         trialActive: true,
         subscriptionRequired: false,
@@ -39,19 +39,20 @@ describe('resolveSerenatasBillingAccess', () => {
         expect(billing.status).toBe('pro');
     });
 
-    it('marca Pro cuando el perfil público está activo aunque plan venga free', () => {
+    it('Gratis con perfil visible y sin prueba sigue en Gratis, no en Pro', () => {
         const billing = resolveSerenatasBillingAccess(basePlan({
             plan: 'free',
-            trialActive: true,
+            trialActive: false,
+            trialEndsAt: null,
             profileVisibilityStatus: 'active',
         }));
-        expect(billing.status).toBe('pro');
+        expect(billing.status).toBe('free');
     });
 
     it('limita días de prueba a la ventana comercial aunque trialEndsAt sea lejano', () => {
         const billing = resolveSerenatasBillingAccess(basePlan());
         expect(billing.status).toBe('trial');
-        expect(billing.daysRemaining).toBeLessThanOrEqual(30);
+        expect(billing.daysRemaining).toBeLessThanOrEqual(14);
         expect(billing.daysRemaining).toBeGreaterThan(0);
     });
 

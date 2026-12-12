@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
 
-export default function DireccionesPage() {
-    redirect('/panel/mi-negocio#ubicaciones');
+export default function RedirectPage() {
+    redirect('/panel/disponibilidad/atencion');
 }

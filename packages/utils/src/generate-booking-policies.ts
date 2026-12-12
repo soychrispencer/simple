@@ -25,6 +25,8 @@ export async function generateBusinessBookingPolicies(
         {
             method: 'POST',
             credentials: 'include',
+            // El servidor espera a la IA hasta 20 s y, si no responde, entrega un texto base.
+            timeoutMs: 40_000,
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(input),
         },

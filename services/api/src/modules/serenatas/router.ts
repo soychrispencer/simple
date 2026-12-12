@@ -80,7 +80,9 @@ import {
     markPlatformNotificationRead,
 } from '../platform/notifications-service.js';
 import { isMercadoPagoConfigured } from '../mercadopago/service.js';
-import { APP_COMMISSION_FREE_BPS, COMMISSION_VAT_BPS, defaultSerenataTrialEndsAt } from './plan-config.js';
+import { APP_COMMISSION_FREE_BPS, COMMISSION_VAT_BPS, SERENATA_FREE_MONTHLY_SERENATAS, SERENATA_TRIAL_DAYS } from './plan-config.js';
+import { isPlatformLaunchActive } from '@simple/utils';
+import { SERENATA_TIMEZONE } from './lifecycle.js';
 import { listSerenataBillingHistory } from './billing-history.js';
 import {
     listMusicianPayouts,
@@ -917,18 +919,8 @@ export function createSerenatasRouter(deps: SerenatasRouterDeps) {
         const profileCreatedAt = billingProfile?.createdAt ?? null;
         let trialEndsAt = billingProfile?.trialEndsAt ?? null;
 
-        if (profileCreatedAt && plan === 'free' && !trialEndsAt) {
-            trialEndsAt = defaultSerenataTrialEndsAt(profileCreatedAt);
-            if (billingProfileType === 'provider' && ownerProfile) {
-                await db.update(serenataOwners)
-                    .set({ trialEndsAt, updatedAt: new Date() })
-                    .where(eq(serenataOwners.id, ownerProfile.id));
-            } else if (billingProfileType === 'musician' && musicianProfile) {
-                await db.update(serenataMusicians)
-                    .set({ trialEndsAt, updatedAt: new Date() })
-                    .where(eq(serenataMusicians.id, musicianProfile.id));
-            }
-        } else if (profileCreatedAt && plan === 'free' && trialEndsAt) {
+        // La prueba Pro ya no empieza sola: trialEndsAt vacío = todavía puede activarla.
+        if (profileCreatedAt && plan === 'free' && trialEndsAt) {
             trialEndsAt = normalizeTrialEndsAtForDisplay(trialEndsAt, profileCreatedAt);
         }
         return c.json({
@@ -939,6 +931,31 @@ export function createSerenatasRouter(deps: SerenatasRouterDeps) {
                 trialEndsAt,
             }),
         });
+    });
+
+    /** Activa la prueba Pro opcional (una vez por perfil, sin tarjeta ni cobro automático). */
+    app.post('/me/plan/trial', async (c) => {
+        const user = await deps.authUser(c);
+        if (!user) return jsonError(c, 'No autenticado', 401);
+        const body = await c.req.json().catch(() => ({})) as { billingProfileType?: string };
+        const billingProfileType: SerenataBillingProfileType = body.billingProfileType === 'musician' ? 'musician' : 'provider';
+        const plan = await resolveActiveSerenataBillingPlan(user.id, billingProfileType);
+        if (plan === 'pro') return jsonError(c, 'Ya tienes Pro activo.', 409);
+        const profile = billingProfileType === 'provider'
+            ? await db.query.serenataOwners.findFirst({ where: eq(serenataOwners.userId, user.id) })
+            : await db.query.serenataMusicians.findFirst({ where: eq(serenataMusicians.userId, user.id) });
+        if (!profile) return jsonError(c, 'Primero crea tu perfil.', 404);
+        if (profile.trialEndsAt) return jsonError(c, 'Este perfil ya usó su prueba Pro.', 409);
+        const now = new Date();
+        const trialEndsAt = new Date(now.getTime() + SERENATA_TRIAL_DAYS * 86_400_000);
+        // Solo si sigue vacía: evita activar dos veces con dos clics.
+        const updated = billingProfileType === 'provider'
+            ? await db.update(serenataOwners).set({ trialEndsAt, updatedAt: now })
+                .where(and(eq(serenataOwners.id, profile.id), sql`${serenataOwners.trialEndsAt} is null`)).returning({ id: serenataOwners.id })
+            : await db.update(serenataMusicians).set({ trialEndsAt, updatedAt: now })
+                .where(and(eq(serenataMusicians.id, profile.id), sql`${serenataMusicians.trialEndsAt} is null`)).returning({ id: serenataMusicians.id });
+        if (updated.length === 0) return jsonError(c, 'Este perfil ya usó su prueba Pro.', 409);
+        return c.json({ ok: true, trialEndsAt: trialEndsAt.toISOString() });
     });
 
     app.post('/me/subscription/cancel', async (c) => {
@@ -1121,7 +1138,7 @@ export function createSerenatasRouter(deps: SerenatasRouterDeps) {
                 subscriptionPrice: 0,
                 commissionRateBps: APP_COMMISSION_FREE_BPS,
                 commissionVatRateBps: COMMISSION_VAT_BPS,
-                trialEndsAt: defaultSerenataTrialEndsAt(),
+                trialEndsAt: null,
             }).returning();
         return c.json({ ok: true, profile });
     };
@@ -1149,7 +1166,7 @@ export function createSerenatasRouter(deps: SerenatasRouterDeps) {
             subscriptionPrice: 0,
             commissionRateBps: APP_COMMISSION_FREE_BPS,
             commissionVatRateBps: COMMISSION_VAT_BPS,
-            trialEndsAt: defaultSerenataTrialEndsAt(),
+            trialEndsAt: null,
         }).returning();
         return c.json({ ok: true, profile }, 201);
     };
@@ -1329,6 +1346,8 @@ export function createSerenatasRouter(deps: SerenatasRouterDeps) {
         if (!required.ok) return required.response;
         const parsed = serenataWriteSchema.safeParse(await c.req.json().catch(() => null));
         if (!parsed.success) return jsonError(c, 'Serenata inválida');
+        const monthlyLimitError = await freePlanMonthlySerenataLimitError(user.id, required.owner);
+        if (monthlyLimitError) return jsonError(c, monthlyLimitError, 403);
         const serviceContext = await resolveSerenataServiceContext(user.id, parsed.data);
         if (!serviceContext.ok) return jsonError(c, serviceContext.error, 400);
         const conflict = await validateGroupForSerenata(db, {
@@ -1890,6 +1909,29 @@ export function createSerenatasRouter(deps: SerenatasRouterDeps) {
     const FREE_GROUP_LIMIT_MESSAGE =
         'Durante la prueba tienes acceso completo. Activa Pro para crear más grupos.';
 
+    /**
+     * Gratis: hasta SERENATA_FREE_MONTHLY_SERENATAS serenatas nuevas al mes en la agenda del dueño
+     * (cuenta todas las del mes; solo frena las que registra el dueño, nunca la solicitud de un cliente).
+     */
+    async function freePlanMonthlySerenataLimitError(
+        userId: string,
+        owner: { id: string; trialEndsAt: Date | null },
+    ): Promise<string | null> {
+        if (isPlatformLaunchActive('serenatas')) return null;
+        const plan = await resolveActiveSerenataBillingPlan(userId, 'provider');
+        if (plan === 'pro') return null;
+        if (owner.trialEndsAt && owner.trialEndsAt.getTime() >= Date.now()) return null;
+        const [row] = await db
+            .select({ count: sql<number>`count(*)::int` })
+            .from(serenatas)
+            .where(and(
+                eq(serenatas.ownerId, owner.id),
+                sql`date_trunc('month', ${serenatas.createdAt} at time zone 'UTC' at time zone ${SERENATA_TIMEZONE}) = date_trunc('month', now() at time zone ${SERENATA_TIMEZONE})`,
+            ));
+        if (Number(row?.count ?? 0) < SERENATA_FREE_MONTHLY_SERENATAS) return null;
+        return `En Gratis puedes registrar hasta ${SERENATA_FREE_MONTHLY_SERENATAS} serenatas al mes. Activa Pro para seguir agendando sin límite.`;
+    }
+
     async function freePlanGroupLimitReached(
         userId: string,
         ownerId: string,
@@ -1900,7 +1942,7 @@ export function createSerenatasRouter(deps: SerenatasRouterDeps) {
         const owner = await db.query.serenataOwners.findFirst({
             where: eq(serenataOwners.id, ownerId),
         });
-        const trialActive = Boolean(!owner?.trialEndsAt || owner.trialEndsAt.getTime() >= Date.now());
+        const trialActive = Boolean(owner?.trialEndsAt && owner.trialEndsAt.getTime() >= Date.now());
         if (plan === 'free' && trialActive) return false;
         const filters = [
             eq(serenataGroups.ownerId, ownerId),

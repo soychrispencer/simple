@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { PanelBottomNav as SharedPanelBottomNav } from '@simple/ui/panel';
+import { PanelBottomNav as SharedPanelBottomNav, openPanelMobileMenu } from '@simple/ui/panel';
 import { applyBottomNavPrimaryHighlight } from '@simple/ui/layout';
 import {
     getMobileBottomNavItems,
@@ -29,5 +29,14 @@ export function PanelBottomNav() {
         primaryAction.show ? primaryAction.href : null,
     );
 
-    return <SharedPanelBottomNav items={navItems} LinkComponent={Link} />;
+    const moreActive = !navItems.some((item) => item.active);
+
+    return (
+        <SharedPanelBottomNav
+            items={navItems}
+            LinkComponent={Link}
+            onMoreClick={() => openPanelMobileMenu()}
+            moreActive={moreActive}
+        />
+    );
 }

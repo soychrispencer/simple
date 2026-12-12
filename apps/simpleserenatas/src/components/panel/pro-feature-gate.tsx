@@ -8,7 +8,7 @@ type ProFeatureGateProps = {
     children: ReactNode;
 };
 
-/** El acceso se controla solo con SubscriptionGate tras la prueba de 30 días. */
+/** Gratis es permanente: este componente no bloquea; los límites los aplica la API. */
 export function ProFeatureGate({ children }: ProFeatureGateProps) {
     return <>{children}</>;
 }

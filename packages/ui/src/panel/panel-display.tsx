@@ -4,6 +4,7 @@ import React, { useId, useState, type MouseEventHandler, type ReactNode } from '
 import { IconUser } from '@tabler/icons-react';
 import { joinClasses } from '../shared/join-classes';
 import { PanelCard } from './panel-card.js';
+import { PanelHelpTip } from './panel-help-tip.js';
 
 export type PanelSummaryRowProps = {
     label: string;
@@ -59,6 +60,8 @@ export type PanelAccountProfileCardProps = {
 export type PanelFieldProps = {
     label: string;
     hint?: string;
+    /** Explicación más larga con un ejemplo, detrás de un «?». */
+    help?: ReactNode;
     required?: boolean;
     icon?: ReactNode;
     children: ReactNode;
@@ -299,7 +302,7 @@ export function PanelAccountProfileCard(props: PanelAccountProfileCardProps) {
 }
 
 export function PanelField(props: PanelFieldProps) {
-    const { label, hint, required, icon, children, className } = props;
+    const { label, hint, help, required, icon, children, className } = props;
     const fieldId = useId();
     return (
         <div className={joinClasses('flex flex-col gap-1.5', className)}>
@@ -309,6 +312,7 @@ export function PanelField(props: PanelFieldProps) {
                     {label}
                     {required ? <span style={{ color: 'var(--color-error)' }} className="ml-0.5">*</span> : null}
                 </span>
+                {help ? <PanelHelpTip label={label}>{help}</PanelHelpTip> : null}
             </label>
             {React.isValidElement(children)
                 ? React.cloneElement(children as React.ReactElement<Record<string, unknown>>, { id: fieldId })

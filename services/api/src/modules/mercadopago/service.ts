@@ -201,6 +201,12 @@ export async function getPaymentById(
     });
 }
 
+/** Solo en local: Mercado Pago de prueba exige que pague la cuenta compradora de prueba. */
+function testPayerEmailOverride(): string | null {
+    if (process.env.NODE_ENV === 'production') return null;
+    return asString(process.env.MERCADO_PAGO_TEST_PAYER_EMAIL) || null;
+}
+
 export async function createPreapproval(input: {
     externalReference: string;
     reason: string;
@@ -209,6 +215,8 @@ export async function createPreapproval(input: {
     payerEmail: string;
     backUrl: string;
     billingCycle?: 'monthly' | 'annual';
+    /** Primer cobro diferido (p. ej. al terminar lo ya pagado de otro plan). */
+    startDate?: Date | null;
 }): Promise<{ id: string; initPoint: string | null; status: string | null }> {
     const payload = await requestMercadoPago<MercadoPagoPreapprovalResponse>('/preapproval', {
         method: 'POST',
@@ -216,7 +224,7 @@ export async function createPreapproval(input: {
         body: {
             reason: input.reason,
             external_reference: input.externalReference,
-            payer_email: input.payerEmail,
+            payer_email: testPayerEmailOverride() ?? input.payerEmail,
             back_url: input.backUrl,
             status: 'pending',
             auto_recurring: {
@@ -224,6 +232,7 @@ export async function createPreapproval(input: {
                 frequency_type: 'months',
                 transaction_amount: input.amount,
                 currency_id: input.currencyId,
+                ...(input.startDate ? { start_date: input.startDate.toISOString() } : {}),
             },
         },
     });
@@ -378,6 +387,8 @@ export function warnMercadoPagoWebhookSecretAtStartup(): void {
         console.info('[mercadopago] Token de producción detectado (APP_USR).');
     }
 
+    void logMercadoPagoAccountOwner();
+
     const webhookSecret = asString(process.env.MERCADO_PAGO_WEBHOOK_SECRET);
     if (process.env.NODE_ENV === 'production' && !webhookSecret) {
         console.error(
@@ -395,5 +406,26 @@ export function warnMercadoPagoWebhookSecretAtStartup(): void {
         console.error(
             '[mercadopago] CRÍTICO: API_BASE_URL debe ser HTTPS en producción para notificaciones de pago.',
         );
+    }
+}
+
+/** Deja en el registro a qué cuenta de Mercado Pago llegan los cobros (solo nombre e ID, nunca el token). */
+async function logMercadoPagoAccountOwner(): Promise<void> {
+    const token = asString(process.env.MERCADO_PAGO_ACCESS_TOKEN);
+    if (!token) return;
+    try {
+        const res = await fetch('https://api.mercadopago.com/users/me', {
+            headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+            signal: AbortSignal.timeout(5_000),
+        });
+        if (!res.ok) {
+            console.error(`[mercadopago] No se pudo identificar la cuenta del token (HTTP ${res.status}).`);
+            return;
+        }
+        const me = await res.json() as { id?: number; nickname?: string; first_name?: string; last_name?: string };
+        const name = [me.first_name, me.last_name].filter(Boolean).join(' ');
+        console.info(`[mercadopago] Cobros a la cuenta: ${me.nickname ?? '?'} (${name || 'sin nombre'}), id ${me.id ?? '?'}.`);
+    } catch (error) {
+        console.error('[mercadopago] No se pudo identificar la cuenta del token:', error instanceof Error ? error.message : error);
     }
 }

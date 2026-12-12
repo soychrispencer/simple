@@ -10,7 +10,11 @@ import { NotificationBell } from '@/components/panel/notification-bell';
 import { fetchPanelNotifications } from '@/lib/panel-notifications';
 import { useAgendaLaunchMode } from '@/components/layout/agenda-launch-mode-context';
 
-export function Header() {
+/**
+ * `panel`: dentro del panel no se muestran los enlaces de la landing
+ * (Cómo funciona, Planes…), que no le sirven a quien ya tiene cuenta.
+ */
+export function Header({ variant = 'site' }: { variant?: 'site' | 'panel' } = {}) {
     const agendaLaunchMode = useAgendaLaunchMode();
     const copy = resolveOperatorLandingCopy('agenda');
     const vocab = useAgendaVocab();
@@ -30,7 +34,7 @@ export function Header() {
         () => getPanelNavItems(vocab.Clients, accountRole, isPersonalAccount),
         [accountRole, isPersonalAccount, vocab.Clients],
     );
-    const publicLinks = [
+    const publicLinks = variant === 'panel' ? [] : [
         { href: '/#como-funciona', label: 'Cómo funciona' },
         ...(!agendaLaunchMode ? [{ href: '/#planes', label: 'Planes' }] : []),
         { href: '/profesionales', label: 'Profesionales' },

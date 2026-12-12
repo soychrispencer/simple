@@ -124,7 +124,7 @@ export function MarketplaceBoostManager({
         used: 0,
         remaining: 0,
         planId: 'free',
-        planName: 'Gratuito',
+        planName: 'Gratis',
         unlimited: false,
     });
     const [selectedListingId, setSelectedListingId] = useState('');
@@ -375,7 +375,7 @@ export function MarketplaceBoostManager({
                     </PanelNotice>
                 ) : !paidBoostsEnabled && !hasFreeBoostAvailable(freeBoostQuota) ? (
                     <PanelNotice tone="neutral">
-                        Tu plan {freeBoostQuota.planName ?? 'Gratuito'} no incluye impulsos sin costo. Los impulsos pagados están pausados durante la etapa inicial; puedes seguir publicando gratis.
+                        Tu plan {freeBoostQuota.planName ?? 'Gratis'} no incluye impulsos sin costo. Los impulsos pagados están pausados durante la etapa inicial; puedes seguir publicando gratis.
                     </PanelNotice>
                 ) : (
                     <div className="space-y-5">
@@ -451,7 +451,7 @@ export function MarketplaceBoostManager({
 
                         {freeBoostQuota.max === 0 && !freeBoostQuota.unlimited && canManagePaidPromotion ? (
                             <PanelNotice tone="neutral">
-                                Tu plan {freeBoostQuota.planName ?? 'Gratuito'} no incluye boosts gratis este mes.
+                                Tu plan {freeBoostQuota.planName ?? 'Gratis'} no incluye boosts gratis este mes.
                                 Puedes activar un boost de pago o mejorar a Profesional (3 gratis/mes).
                             </PanelNotice>
                         ) : null}

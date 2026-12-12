@@ -114,7 +114,7 @@ export async function updateAccountPublicProfile(
             ok: false,
             featureEnabled: false,
             currentPlanId: 'free',
-            currentPlanName: 'Gratuito',
+            currentPlanName: 'Gratis',
             profile: {
                 id: null,
                 userId: '',

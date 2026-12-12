@@ -5,13 +5,16 @@ export default function manifest(): MetadataRoute.Manifest {
         name: 'SimpleAgenda',
         short_name: 'SimpleAgenda',
         description: 'Agenda online para citas, clientes y pagos.',
-        start_url: '/',
+        id: '/panel',
+        start_url: '/panel',
         scope: '/',
-        display: 'browser',
+        display: 'standalone',
         lang: 'es-CL',
         background_color: '#FAFAFA',
         theme_color: '#002E32',
         icons: [
+            { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+            { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
             {
                 src: '/icon',
                 sizes: '512x512',

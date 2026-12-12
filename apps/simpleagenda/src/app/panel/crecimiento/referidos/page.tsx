@@ -1,5 +1,5 @@
-import { AgendaReferralsContent } from '@/components/panel/agenda-referrals-content';
+import { redirect } from 'next/navigation';
 
-export default function CrecimientoReferidosPage() {
-    return <AgendaReferralsContent />;
+export default function RedirectPage() {
+    redirect('/panel/clientes/referidos');
 }

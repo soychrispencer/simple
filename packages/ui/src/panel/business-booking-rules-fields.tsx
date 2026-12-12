@@ -72,6 +72,12 @@ export function BusinessBookingRulesFields({
                 <PanelField
                     label={BUSINESS_BOOKING_WINDOW_FIELD.label}
                     hint={BUSINESS_BOOKING_WINDOW_FIELD.hint}
+                    help={
+                        <>
+                            Ejemplo: con <strong>30 días</strong>, hoy pueden reservar hasta el mismo día del próximo mes.
+                            Más días llenan tu agenda con más anticipación; menos te dejan cambiar tu horario sin que alguien ya tenga hora.
+                        </>
+                    }
                 >
                     <div className="space-y-2">
                         {showQuickPresets ? (
@@ -110,6 +116,12 @@ export function BusinessBookingRulesFields({
                 <PanelField
                     label={BUSINESS_BOOKING_CANCELLATION_FIELD.label}
                     hint={BUSINESS_BOOKING_CANCELLATION_FIELD.hint}
+                    help={
+                        <>
+                            Ejemplo: con <strong>24 h</strong>, una hora del martes a las 10:00 se puede cancelar o cambiar desde el enlace del correo hasta el lunes a las 10:00.
+                            Después de eso tienen que escribirte. «Sin mínimo» deja hacerlo hasta el último momento.
+                        </>
+                    }
                 >
                     <div className="space-y-2">
                         {showQuickPresets ? (

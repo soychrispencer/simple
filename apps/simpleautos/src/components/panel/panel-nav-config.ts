@@ -7,7 +7,6 @@ import {
     IconCash,
     IconListDetails,
     IconRocket,
-    IconUser,
     IconMessageCircle,
     IconBuildingStore,
     IconAddressBook,
@@ -26,16 +25,18 @@ export type PanelNavItem = {
     section?: string;
 };
 
+const BUSINESS = 'Negocio';
+
+/** Mismo esqueleto que el resto de Simple. Mi cuenta se abre desde tu foto (y "Más" en el celular). */
 const PANEL_NAV_ITEMS: PanelNavItem[] = [
-    { href: '/panel', label: 'Mi panel', icon: IconLayoutDashboard },
+    { href: '/panel', label: 'Inicio', icon: IconLayoutDashboard },
     { href: '/panel/publicaciones', label: 'Mis publicaciones', icon: IconListDetails },
     { href: '/panel/contactos', label: 'Contactos', icon: IconAddressBook },
     { href: '/panel/mensajes', label: 'Mensajes', icon: IconMessageCircle },
-    { href: '/panel/publicidad', label: 'Publicidad', icon: IconRocket },
     { href: '/panel/finanzas', label: 'Finanzas', icon: IconCash, visibility: 'admin_plus' },
-    { href: '/panel/estadisticas', label: 'Estadísticas', icon: IconChartBar, visibility: 'professional_plus' },
-    { href: '/panel/mi-negocio', label: 'Mi negocio', icon: IconBuildingStore },
-    { href: '/panel/mi-cuenta', label: 'Mi cuenta', icon: IconUser },
+    { href: '/panel/mi-negocio', label: 'Mi negocio', icon: IconBuildingStore, section: BUSINESS },
+    { href: '/panel/publicidad', label: 'Publicidad', icon: IconRocket, section: BUSINESS },
+    { href: '/panel/estadisticas', label: 'Estadísticas', icon: IconChartBar, visibility: 'professional_plus', section: BUSINESS },
 ];
 
 function canSee(
@@ -68,7 +69,6 @@ export function getPanelNavItems(
         '/panel/publicaciones',
         '/panel/contactos',
         '/panel/mensajes',
-        '/panel/mi-cuenta',
     ]);
     const visibleItems = isCompanyAgent
         ? PANEL_NAV_ITEMS.filter((item) => agentWorkItems.has(item.href))

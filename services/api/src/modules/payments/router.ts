@@ -23,6 +23,12 @@ import { eq } from 'drizzle-orm';
 import { confirmPaymentFromProvider, findPaymentOrderByExternalReference } from './confirm-from-provider.js';
 import { confirmSubscriptionFromPreapproval } from './confirm-subscription.js';
 import { persistPaymentOrderToDb } from './persist.js';
+import {
+    agendaBusinessMonthlyChargeClp,
+    countAgendaSeats,
+    planAgendaProToBusinessUpgrade,
+    type AgendaProToBusinessUpgrade,
+} from '../agenda/business-upgrade.js';
 import { listUserPaymentOrdersMerged } from './list-user-orders.js';
 import { resolvePaymentProvider } from './resolve-provider.js';
 import {
@@ -1185,6 +1191,12 @@ export function createPaymentsRouter(deps: PaymentsRouterDeps) {
             if (billingCycle === 'annual' && (vertical !== 'agenda' || !['pro', 'pro_plus', 'enterprise'].includes(plan.id))) {
                 return c.json({ ok: false, error: 'La facturación anual solo está disponible para los planes pagados de SimpleAgenda.' }, 400);
             }
+            // SimpleAgenda Negocios se contrata en la app solo mensual (el cobro sube o baja según los profesionales).
+            const isAgendaBusinessCheckout = vertical === 'agenda' && plan.id === 'enterprise';
+            if (isAgendaBusinessCheckout && billingCycle !== 'monthly') {
+                return c.json({ ok: false, error: 'El plan Negocios anual se contrata escribiéndonos por WhatsApp.' }, 400);
+            }
+            let agendaUpgrade: AgendaProToBusinessUpgrade | null = null;
             let subscriptionAlreadyActive = false;
             try {
                 const dbSub = await loadCurrentSubscriptionFromDb(
@@ -1197,6 +1209,16 @@ export function createPaymentsRouter(deps: PaymentsRouterDeps) {
                     const currentBillingCycle = dbSub.billingCycle ?? 'monthly';
                     if (dbSub.planSlug === plan.id && currentBillingCycle === billingCycle) {
                         subscriptionAlreadyActive = true;
+                    } else if (isAgendaBusinessCheckout && (dbSub.planSlug === 'pro' || dbSub.planSlug === 'pro_plus')) {
+                        // Pro → Negocios: sin cancelar antes; Pro se corta al confirmar y lo pagado no se pierde.
+                        agendaUpgrade = await planAgendaProToBusinessUpgrade(dbSub);
+                    } else if (vertical === 'agenda' && dbSub.providerStatus === 'renewal_cancelled' && dbSub.expiresAt) {
+                        // Ya canceló: mantiene lo pagado hasta su fecha y después puede elegir otro plan.
+                        const until = new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Santiago' }).format(dbSub.expiresAt);
+                        return c.json({
+                            ok: false,
+                            error: `Tu plan ${dbSub.planName} ya no se renueva y sigue activo hasta el ${until}. Desde esa fecha podrás contratar ${plan.name}.`,
+                        }, 409);
                     } else {
                         return c.json({
                             ok: false,
@@ -1214,6 +1236,8 @@ export function createPaymentsRouter(deps: PaymentsRouterDeps) {
                         const currentBillingCycle = memorySub.billingCycle ?? 'monthly';
                         if (memorySub.planId === plan.id && currentBillingCycle === billingCycle) {
                             subscriptionAlreadyActive = true;
+                        } else if (isAgendaBusinessCheckout && (memorySub.planId === 'pro' || memorySub.planId === 'pro_plus')) {
+                            agendaUpgrade = { firstChargeAt: null, replacesProviderSubscriptionId: null };
                         } else {
                             return c.json({
                                 ok: false,
@@ -1237,7 +1261,10 @@ export function createPaymentsRouter(deps: PaymentsRouterDeps) {
                             (profilePlan === 'pro' || profilePlan === 'pro_plus')
                             && (!profilePlanExpiresAt || profilePlanExpiresAt >= new Date());
 
-                        if (profileHasPaidPlan) {
+                        if (profileHasPaidPlan && isAgendaBusinessCheckout) {
+                            // Pro de regalo (sin cobro): Negocios se cobra al contratar.
+                            agendaUpgrade = { firstChargeAt: null, replacesProviderSubscriptionId: null };
+                        } else if (profileHasPaidPlan) {
                             const profilePlanName = profilePlan === 'pro_plus' ? 'Pro+' : 'Pro';
                             if (profilePlan !== plan.id || billingCycle !== 'monthly') {
                                 return c.json({
@@ -1274,7 +1301,10 @@ export function createPaymentsRouter(deps: PaymentsRouterDeps) {
 
             const orderId = deps.makePaymentOrderId('subscription');
             const billing = getSubscriptionBillingCharge(paymentProvider, vertical, plan, billingCycle);
-            const subscriptionChargeAmount = billing.amount;
+            const subscriptionChargeAmount = isAgendaBusinessCheckout && billing.currency === 'CLP' && subscriptionAccountId
+                ? agendaBusinessMonthlyChargeClp(Math.max(1, await countAgendaSeats(subscriptionAccountId)))
+                : billing.amount;
+            const firstChargeAt = agendaUpgrade?.firstChargeAt ?? null;
             const subscriptionCurrency = billing.currency;
             const subscriptionBackUrl = deps.appendCheckoutParams(returnUrl, {
                 checkout: 'return',
@@ -1303,6 +1333,7 @@ export function createPaymentsRouter(deps: PaymentsRouterDeps) {
                         payerEmail: user.email,
                         backUrl: subscriptionBackUrl,
                         billingCycle,
+                        startDate: firstChargeAt,
                     });
                     providerReferenceId = preapproval.id;
                     checkoutUrl = preapproval.initPoint;
@@ -1350,6 +1381,11 @@ export function createPaymentsRouter(deps: PaymentsRouterDeps) {
                     billingCycle,
                     ...(subscriptionBillingProfileType ? { billingProfileType: subscriptionBillingProfileType } : {}),
                     chargeAmountClp: subscriptionCurrency === 'CLP' ? subscriptionChargeAmount : undefined,
+                    ...(agendaUpgrade ? {
+                        upgradeFromPro: true,
+                        replacesProviderSubscriptionId: agendaUpgrade.replacesProviderSubscriptionId ?? undefined,
+                        firstChargeAt: firstChargeAt ? firstChargeAt.toISOString() : undefined,
+                    } : {}),
                     vatIncluded: subscriptionCurrency === 'CLP',
                     vatRateBps: subscriptionCurrency === 'CLP' ? CHILE_VAT_RATE_BPS : undefined,
                     promotion: vertical === 'agenda' && plan.promotion ? {

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import {
     IconChartBar,
     IconUsers,
@@ -10,6 +11,7 @@ import {
     IconLoader2,
     IconTrendingUp,
     IconMessage,
+    IconArrowLeft,
 } from '@tabler/icons-react';
 import {
     fetchAgendaAnalytics,
@@ -148,6 +150,9 @@ export default function AnalyticsPage() {
     if (loading) {
         return (
             <div className="max-w-6xl mx-auto p-4 md:p-6 space-y-4">
+                <Link href="/panel" className="inline-flex items-center gap-1.5 text-sm text-fg-muted hover:text-fg">
+                    <IconArrowLeft size={15} aria-hidden /> Volver a Inicio
+                </Link>
                 <header className="flex items-center justify-between gap-3 mb-2">
                     <div>
                         <h1 className="text-xl md:text-2xl font-semibold" style={{ color: 'var(--fg)' }}>
@@ -180,7 +185,7 @@ export default function AnalyticsPage() {
                         type="button"
                         disabled={refreshing}
                         onClick={() => void load()}
-                        className="mt-3 inline-flex items-center gap-2 px-3 py-2 rounded-lg border text-sm disabled:opacity-50"
+                        className="mt-3 inline-flex items-center gap-2 px-3 py-2 rounded-button border text-sm disabled:opacity-50"
                         style={{ borderColor: 'var(--border)', color: 'var(--fg)' }}
                     >
                         <IconRefresh size={14} className={refreshing ? 'animate-spin' : ''} /> Reintentar
@@ -194,6 +199,9 @@ export default function AnalyticsPage() {
 
     return (
         <div className="max-w-6xl mx-auto p-4 md:p-6 space-y-4">
+            <Link href="/panel" className="inline-flex items-center gap-1.5 text-sm text-fg-muted hover:text-fg">
+                <IconArrowLeft size={15} aria-hidden /> Volver a Inicio
+            </Link>
             <header className="flex items-center justify-between gap-3 mb-2">
                 <div>
                     <h1 className="text-xl md:text-2xl font-semibold" style={{ color: 'var(--fg)' }}>
@@ -207,7 +215,7 @@ export default function AnalyticsPage() {
                     type="button"
                     onClick={() => void load()}
                     disabled={refreshing}
-                    className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border text-sm transition-colors hover:bg-(--bg-subtle) disabled:opacity-60"
+                    className="inline-flex items-center gap-2 px-3 border transition-colors hover:bg-(--bg-subtle) disabled:opacity-60 agenda-panel-btn-outline justify-center h-10 rounded-button text-sm font-medium"
                     style={{ borderColor: 'var(--border)', color: 'var(--fg)' }}
                     aria-label="Actualizar estadísticas"
                 >

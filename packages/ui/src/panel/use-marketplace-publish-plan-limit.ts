@@ -22,7 +22,7 @@ const EMPTY_STATE: MarketplacePublishPlanLimitState = {
     loading: true,
     listingCount: 0,
     maxListings: 3,
-    planLabel: 'Gratuito',
+    planLabel: 'Gratis',
     atLimit: false,
     nearLimit: false,
     slotsRemaining: null,

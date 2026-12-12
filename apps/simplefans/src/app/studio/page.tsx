@@ -24,6 +24,7 @@ import {
     IconX,
 } from '@tabler/icons-react';
 import { useAuth } from '@simple/auth';
+import { PanelButton, PanelCard, PanelNotice, PanelPageHeader, PanelSectionTabs } from '@simple/ui/panel';
 import {
     confirmMercadoPagoRedirectFromUrl,
     fansFetch,
@@ -39,20 +40,33 @@ import { FansShell } from '@/components/fans-shell';
 import { CreatorAvatar, StudioSkeleton } from '@/components/fans-ui';
 import { StudioPostsManager } from '@/components/studio-composer-vault';
 import { StudioMetricsDashboard } from '@/components/studio-metrics';
+import { StudioAgencyAccess } from '@/components/studio-agency-access';
 import { StudioPageEditor } from '@/components/studio-page-editor';
 import { StudioWalletPricing } from '@/components/studio-wallet-pricing';
 import { POST_CREATED_EVENT, openPublishModal } from '@/lib/publish-bus';
 
-type StudioTab = 'metrics' | 'posts' | 'growth' | 'payouts' | 'page' | 'agency';
+type StudioTab = 'metrics' | 'posts' | 'growth' | 'payouts' | 'page';
 type GrowthSubTab = 'catalog' | 'campaigns' | 'orders';
 type StudioCreateModalKind = 'tier' | 'tip' | 'collection' | 'promo' | 'vip_pass';
+
+/** Misma regla que la API (sanitizeFansHandle): minúsculas, sin tildes, solo a-z 0-9 y guion bajo. */
+function suggestFansHandle(raw: string, opts: { keepTrailing?: boolean } = {}): string {
+    const base = raw
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[̀-ͯ]/g, '')
+        .replace(/^@+/, '')
+        .replace(/[^a-z0-9_]/g, '_')
+        .replace(/_+/g, '_')
+        .replace(/^_+/, '');
+    return (opts.keepTrailing ? base : base.replace(/_+$/, '')).slice(0, 40);
+}
 
 function resolveStudioTab(raw: string | null): StudioTab {
     if (raw === 'posts' || raw === 'publicaciones') return 'posts';
     if (raw === 'payouts' || raw === 'wallet' || raw === 'finanzas') return 'payouts';
     if (raw === 'growth' || raw === 'store' || raw === 'tienda' || raw === 'orders' || raw === 'campaigns' || raw === 'catalog') return 'growth';
-    if (raw === 'page') return 'page';
-    if (raw === 'agency' || raw === 'profiles') return 'agency';
+    if (raw === 'page' || raw === 'agencia') return 'page';
     return 'metrics';
 }
 
@@ -108,19 +122,20 @@ function StudioContent() {
     );
     const [loading, setLoading] = useState(true);
     const [overview, setOverview] = useState<any>(null);
-    const [selectedProfileId, setSelectedProfileId] = useState<string>('');
+    const [selectedProfileId, setSelectedProfileId] = useState<string>(() => searchParams.get('profileId') ?? '');
+    const [inviteAgencyId, setInviteAgencyId] = useState<string | null>(() => searchParams.get('agencia'));
     const [notice, setNotice] = useState<string | null>(null);
     const [checkoutTarget, setCheckoutTarget] = useState<CheckoutTarget | null>(null);
 
     // Onboarding form state
-    const [showCreateForm, setShowCreateForm] = useState(false);
+    const [showCreateForm, setShowCreateForm] = useState(() => searchParams.get('nuevo') === '1');
     const [handle, setHandle] = useState('');
     const [displayName, setDisplayName] = useState('');
     const [headline, setHeadline] = useState('');
     const [bio, setBio] = useState('');
     const [creatorKind, setCreatorKind] = useState<FansCreatorKind>('human_verified');
-    const [kycName, setKycName] = useState('');
-    const [kycBirth, setKycBirth] = useState('1996-05-10');
+    const [handleTouched, setHandleTouched] = useState(false);
+    const [creatingProfile, setCreatingProfile] = useState(false);
     const [aiDisclosure, setAiDisclosure] = useState('Perfil IA transparente operado con control humano.');
     const [twinEmail, setTwinEmail] = useState('');
 
@@ -154,11 +169,6 @@ function StudioContent() {
     const [vipPassMaxUses, setVipPassMaxUses] = useState('25');
 
     const [agendaSlugDraft, setAgendaSlugDraft] = useState('');
-    const [memberEmail, setMemberEmail] = useState('');
-    const [memberRole, setMemberRole] = useState<'manager' | 'chatter' | 'editor' | 'accounting'>('chatter');
-    const [memberSplit, setMemberSplit] = useState('10');
-    const [operatorEmailDraft, setOperatorEmailDraft] = useState('');
-    const [savingOperator, setSavingOperator] = useState(false);
     const [crDeliveryMap, setCrDeliveryMap] = useState<Record<string, { vaultItemId: string; note: string }>>({});
     const [ordersFilter, setOrdersFilter] = useState<'all' | 'open' | 'delivered' | 'rejected'>('all');
     const [activeOrderModal, setActiveOrderModal] = useState<{ mode: 'deliver' | 'reject'; request: any } | null>(null);
@@ -206,7 +216,19 @@ function StudioContent() {
         else if (!authLoading) setLoading(false);
     }, [user, authLoading, loadOverview]);
 
+    // El primer perfil parte con el nombre de la cuenta y un @usuario sugerido (se pueden cambiar).
+    const accountName = user?.name ?? '';
     useEffect(() => {
+        if (!showCreateForm || overview?.profiles?.length) return;
+        setDisplayName((current) => current || accountName);
+        setHandle((current) => current || suggestFansHandle(accountName));
+    }, [showCreateForm, accountName, overview?.profiles?.length]);
+
+    useEffect(() => {
+        if (rawTabParam === 'agency' || rawTabParam === 'profiles') {
+            router.replace('/agencia');
+            return;
+        }
         if (rawTabParam === 'plan' || rawTabParam === 'pricing') {
             const qs = searchParams.toString();
             router.replace(`/cuenta?tab=plan${qs ? `&${qs}` : ''}`);
@@ -300,12 +322,15 @@ function StudioContent() {
 
     useEffect(() => {
         if (!activeProfile) return;
-        if (tab === 'agency' && !canManageAgency) {
-            setTab(canViewFinancials ? 'metrics' : canEditContent ? 'posts' : 'growth');
-        } else if (!canEditContent && !canViewGrowth && canViewFinancials && tab === 'metrics') {
+        if (!canEditContent && !canViewGrowth && canViewFinancials && tab === 'metrics') {
             setTab('payouts');
         }
-    }, [activeProfile, canManageAgency, canEditContent, canViewGrowth, canViewFinancials, tab]);
+    }, [activeProfile, canEditContent, canViewGrowth, canViewFinancials, tab]);
+
+    const clearAgencyInvite = useCallback(() => {
+        setInviteAgencyId(null);
+        if (searchParams.get('agencia')) router.replace('/studio?tab=page');
+    }, [router, searchParams]);
 
     const roleEs = (role: string) =>
         role === 'owner'
@@ -331,6 +356,9 @@ function StudioContent() {
 
     async function handleCreateProfile(e: React.FormEvent) {
         e.preventDefault();
+        if (creatingProfile) return;
+        setCreatingProfile(true);
+        // La verificación de identidad (documento, selfie, fecha de nacimiento) se envía después en Mi cuenta.
         const res = await fansFetch<{ profile?: any }>('/api/fans/studio/profiles', {
             method: 'POST',
             body: JSON.stringify({
@@ -342,20 +370,19 @@ function StudioContent() {
                 creatorKind,
                 contentLane: 'sfw',
                 aiDisclosureText: creatorKind !== 'human_verified' ? aiDisclosure : null,
-                kycFullLegalName: kycName || displayName,
-                kycBirthDate: kycBirth,
                 twinRealPersonEmail: creatorKind === 'ai_authorized_twin' && twinEmail ? twinEmail : null,
-                kycLikenessContractAccepted: creatorKind === 'ai_authorized_twin',
             }),
         });
+        setCreatingProfile(false);
         if (!res.ok) {
-            setNotice(res.error || 'Error creando perfil.');
+            setNotice(res.error || 'No pudimos crear tu perfil. Revisa los datos e inténtalo de nuevo.');
             return;
         }
         setShowCreateForm(false);
         setHandle('');
+        setHandleTouched(false);
         setDisplayName('');
-        setNotice('Perfil creador creado y enviado a revisión de identidad.');
+        setNotice('¡Listo, tu perfil está creado! Último paso: verifica tu identidad en Mi cuenta para publicar, empezar tus 14 días gratis y aparecer en Explorar.');
         void loadOverview(res.profile?.id);
     }
 
@@ -721,73 +748,32 @@ function StudioContent() {
         }
     }
 
-    async function handleInviteMember(e: React.FormEvent) {
-        e.preventDefault();
-        if (!activeProfile || !memberEmail) return;
-        const res = await fansFetch(`/api/fans/studio/profiles/${activeProfile.id}/agency/members`, {
-            method: 'POST',
-            body: JSON.stringify({ email: memberEmail, role: memberRole, splitPct: Number(memberSplit) || 0 }),
-        });
-        setNotice(res.ok ? 'Operador añadido al equipo.' : (res.error || 'No se pudo agregar al miembro.'));
-        if (res.ok) {
-            setMemberEmail('');
-            void loadOverview();
-        }
-    }
-
-    async function handleRemoveMember(memberId: string) {
-        if (!activeProfile) return;
-        const res = await fansFetch(`/api/fans/studio/profiles/${activeProfile.id}/agency/members/${memberId}`, {
-            method: 'DELETE',
-        });
-        setNotice(res.ok ? 'Acceso de equipo revocado.' : (res.error || 'No se pudo quitar al miembro.'));
-        if (res.ok) void loadOverview();
-    }
-
-    async function handleUpdateOperator(clear = false) {
-        if (!activeProfile) return;
-        setSavingOperator(true);
-        const res = await fansFetch<{ message?: string }>(`/api/fans/studio/profiles/${activeProfile.id}/operator`, {
-            method: 'PATCH',
-            body: JSON.stringify({ operatorEmail: clear ? '' : operatorEmailDraft.trim() }),
-        });
-        setSavingOperator(false);
-        setNotice(res.ok ? (res.message || 'Delegación de agencia actualizada.') : (res.error || 'No se pudo actualizar la delegación.'));
-        if (res.ok) {
-            if (clear) setOperatorEmailDraft('');
-            void loadOverview();
-        }
-    }
-
     return (
         <FansShell currency={currency} onCurrencyChange={setCurrency}>
             <div className="mx-auto max-w-4xl px-3 sm:px-0 py-4 space-y-5">
                 {notice ? (
-                    <div
-                        className="rounded-2xl border px-4 py-2.5 text-xs font-semibold flex items-center justify-between"
-                        style={{ borderColor: 'var(--accent)', background: 'var(--accent-subtle)', color: 'var(--accent)' }}
-                    >
+                    <PanelNotice tone="info" className="flex items-center justify-between gap-3">
                         <span>{notice}</span>
-                        <button type="button" onClick={() => setNotice(null)}>Cerrar</button>
-                    </div>
+                        <button type="button" className="shrink-0 text-xs font-semibold underline" onClick={() => setNotice(null)}>Cerrar</button>
+                    </PanelNotice>
                 ) : null}
 
                 {!authLoading && !user ? (
-                    <div className="rounded-3xl border p-8 text-center space-y-4" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                    <div className="rounded-(--radius-card) border p-8 text-center space-y-4" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                         <span
                             className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold"
                             style={{ background: 'var(--accent-subtle)', color: 'var(--accent)' }}
                         >
                             <IconSparkles size={13} /> Para creadores
                         </span>
-                        <h1 className="text-xl font-extrabold">Conviértete en creador en SimpleFans</h1>
+                        <h1 className="text-xl font-bold">Conviértete en creador en SimpleFans</h1>
                         <p className="text-xs max-w-md mx-auto leading-relaxed" style={{ color: 'var(--fg-muted)' }}>
                             Publica contenido, crea tus suscripciones en USD y cobra directo con <strong>0% comisión siempre</strong>. Incluye 14 días de prueba gratis sin pago adelantado al aprobar tu verificación.
                         </p>
                         <button
                             type="button"
                             onClick={() => openAuth('register')}
-                            className="h-10 rounded-full px-6 text-xs font-bold"
+                            className="h-10 rounded-(--radius-button) px-6 text-xs font-semibold"
                             style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
                         >
                             Comenzar 14 días de prueba
@@ -797,15 +783,56 @@ function StudioContent() {
                     <StudioSkeleton />
                 ) : (
                     <>
-                        {/* Studio Header (solo visible cuando ya existe un perfil de creador) */}
+                        {/* Encabezado del Studio, igual que las secciones del panel de SimpleAgenda. */}
                         {activeProfile ? (
-                            <div className="rounded-3xl border p-4 flex flex-wrap items-center justify-between gap-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                            <>
+                            <PanelPageHeader
+                                title="Estudio"
+                                description="Tu contenido, tus ventas y tu página en un solo lugar."
+                                className="mb-0! lg:mb-0!"
+                                actions={(
+                                    <>
+                                        <PanelButton className="whitespace-nowrap" ariaLabel="Copiar enlace de tu página"
+                                            size="sm"
+                                            onClick={() => {
+                                                const customUrl = activeProfile.customDomain && activeProfile.customDomainStatus === 'active'
+                                                    ? `https://${activeProfile.customDomain}`
+                                                    : `${window.location.origin}/creador/${activeProfile.handle}`;
+                                                void navigator.clipboard?.writeText(customUrl);
+                                                setNotice(`Enlace copiado: ${customUrl}`);
+                                            }}
+                                        >
+                                            <IconCopy size={15} /> <span className="hidden sm:inline">Copiar enlace</span>
+                                        </PanelButton>
+                                        {canManageAgency && ownedProfilesList.length < maxProfileSlots ? (
+                                            <PanelButton size="sm" className="whitespace-nowrap" ariaLabel="Nuevo perfil" onClick={() => setShowCreateForm((v) => !v)}>
+                                                <IconPlus size={15} /> <span className="hidden sm:inline">Nuevo perfil</span>
+                                            </PanelButton>
+                                        ) : null}
+                                        {canEditContent ? (
+                                            <PanelButton size="sm" variant="primary" className="whitespace-nowrap" onClick={() => openPublishModal({ profileId: activeProfile.id })}>
+                                                <IconPlus size={15} /> Publicar
+                                            </PanelButton>
+                                        ) : null}
+                                    </>
+                                )}
+                            />
+                            <PanelCard size="sm" className="flex flex-wrap items-center justify-between gap-3">
                                 <div className="flex items-center gap-3 flex-wrap">
+                                    {canManageAgency ? (
+                                        <Link
+                                            href="/agencia"
+                                            className="h-10 rounded-(--radius-button) border px-3.5 text-xs font-semibold inline-flex items-center gap-1 transition hover:bg-(--bg-subtle)"
+                                            style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
+                                        >
+                                            ← Agencia
+                                        </Link>
+                                    ) : null}
                                     {isAgencyPlan && ownedProfilesList.length > 0 ? (
                                         <select
                                             value={selectedProfileId}
                                             onChange={(e) => void loadOverview(e.target.value)}
-                                            className="h-10 rounded-full border px-3.5 text-xs font-bold"
+                                            className="h-10 rounded-(--radius-button) border px-3.5 text-xs font-semibold"
                                             style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
                                         >
                                             {overview.profiles.map((p: any) => (
@@ -823,7 +850,7 @@ function StudioContent() {
                                                 isAi={Boolean(activeProfile.isAiProfile)}
                                             />
                                             <div>
-                                                <div className="text-xs font-extrabold">{activeProfile.displayName}</div>
+                                                <div className="text-xs font-bold">{activeProfile.displayName}</div>
                                                 <div className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>@{activeProfile.handle}</div>
                                             </div>
                                         </div>
@@ -840,45 +867,10 @@ function StudioContent() {
                                         </Link>
                                     </div>
                                 </div>
-                                <div className="flex items-center gap-2 flex-wrap">
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            const customUrl = activeProfile.customDomain && activeProfile.customDomainStatus === 'active'
-                                                ? `https://${activeProfile.customDomain}`
-                                                : `${window.location.origin}/creador/${activeProfile.handle}`;
-                                            void navigator.clipboard?.writeText(customUrl);
-                                            setNotice(`Enlace copiado: ${customUrl}`);
-                                        }}
-                                        className="h-9 rounded-full border px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 transition hover:bg-(--bg-subtle)"
-                                        style={{ borderColor: 'var(--border)', background: 'var(--bg)', color: 'var(--fg)' }}
-                                    >
-                                        <IconCopy size={14} /> Copiar enlace
-                                    </button>
-                                    {canManageAgency && ownedProfilesList.length < maxProfileSlots ? (
-                                        <button
-                                            type="button"
-                                            onClick={() => setShowCreateForm((v) => !v)}
-                                            className="h-9 rounded-full border px-3.5 text-xs font-bold inline-flex items-center gap-1 transition hover:bg-(--bg-subtle)"
-                                            style={{ borderColor: 'var(--border)', background: 'var(--bg)', color: 'var(--fg)' }}
-                                        >
-                                            <IconPlus size={14} /> Nuevo perfil
-                                        </button>
-                                    ) : null}
-                                    {canEditContent ? (
-                                        <button
-                                            type="button"
-                                            onClick={() => openPublishModal({ profileId: activeProfile.id })}
-                                            className="h-9 rounded-full px-4 text-xs font-bold inline-flex items-center gap-1 transition hover:opacity-90"
-                                            style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
-                                        >
-                                            <IconPlus size={14} /> Publicar
-                                        </button>
-                                    ) : null}
-                                </div>
-                            </div>
+                            </PanelCard>
+                            </>
                         ) : !showCreateForm ? (
-                            <div className="rounded-3xl border p-6 sm:p-8 space-y-5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                            <div className="rounded-(--radius-card) border p-6 sm:p-8 space-y-5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                                 <div className="space-y-2 max-w-2xl">
                                     <span
                                         className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold"
@@ -886,7 +878,7 @@ function StudioContent() {
                                     >
                                         <IconSparkles size={13} /> Conviértete en creador
                                     </span>
-                                    <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight">
+                                    <h1 className="text-xl sm:text-2xl font-bold tracking-tight">
                                         Monetiza tu contenido y comunidad con 0% comisión
                                     </h1>
                                     <p className="text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--fg-muted)' }}>
@@ -896,19 +888,19 @@ function StudioContent() {
 
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                     <div className="rounded-2xl p-3.5 space-y-1 bg-(--bg-subtle)">
-                                        <div className="text-xs font-extrabold" style={{ color: 'var(--accent)' }}>0% comisión siempre</div>
+                                        <div className="text-xs font-bold" style={{ color: 'var(--accent)' }}>0% comisión siempre</div>
                                         <p className="text-[11px] leading-relaxed" style={{ color: 'var(--fg-muted)' }}>
                                             Cada venta de suscripciones, packs, aportes o pedidos va directo para ti.
                                         </p>
                                     </div>
                                     <div className="rounded-2xl p-3.5 space-y-1 bg-(--bg-subtle)">
-                                        <div className="text-xs font-extrabold" style={{ color: 'var(--accent)' }}>Cobro directo</div>
+                                        <div className="text-xs font-bold" style={{ color: 'var(--accent)' }}>Cobro directo</div>
                                         <p className="text-[11px] leading-relaxed" style={{ color: 'var(--fg-muted)' }}>
-                                            Conecta Mercado Pago o tu billetera USDC y recibe sin intermediarios.
+                                            Tus fans te pagan por transferencia, link de pago, Mercado Pago o USDC, directo a tu cuenta.
                                         </p>
                                     </div>
                                     <div className="rounded-2xl p-3.5 space-y-1 bg-(--bg-subtle)">
-                                        <div className="text-xs font-extrabold" style={{ color: 'var(--accent)' }}>14 días de prueba gratis</div>
+                                        <div className="text-xs font-bold" style={{ color: 'var(--accent)' }}>14 días de prueba gratis</div>
                                         <p className="text-[11px] leading-relaxed" style={{ color: 'var(--fg-muted)' }}>
                                             Diseña tu página y catálogo sin pagar por adelantado hasta aprobar tu verificación.
                                         </p>
@@ -919,14 +911,14 @@ function StudioContent() {
                                     <button
                                         type="button"
                                         onClick={() => setShowCreateForm(true)}
-                                        className="h-10 rounded-full px-6 text-xs font-bold inline-flex items-center gap-1.5"
+                                        className="h-10 rounded-(--radius-button) px-6 text-xs font-semibold inline-flex items-center gap-1.5"
                                         style={{ background: 'var(--fans-ink)', color: 'var(--fans-ink-contrast)' }}
                                     >
                                         <IconSparkles size={14} /> Quiero ser creador
                                     </button>
                                     <Link
                                         href="/explorar"
-                                        className="h-10 rounded-full border px-5 text-xs font-semibold inline-flex items-center"
+                                        className="h-10 rounded-(--radius-button) border px-5 text-xs font-semibold inline-flex items-center"
                                         style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
                                     >
                                         Explorar creadores
@@ -937,7 +929,7 @@ function StudioContent() {
 
                         {activeProfile && activeProfile.billingState?.effectiveStatus !== 'active' ? (
                             <div
-                                className="rounded-3xl border px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-3"
+                                className="rounded-(--radius-card) border px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-3"
                                 style={{
                                     borderColor: activeProfile.billingState?.effectiveStatus === 'paused' || activeProfile.billingState?.effectiveStatus === 'grace'
                                         ? 'rgba(245,158,11,0.45)'
@@ -959,7 +951,7 @@ function StudioContent() {
                                     </div>
                                     <div style={{ color: 'var(--fg-muted)' }}>
                                         {activeProfile.billingState?.effectiveStatus === 'pending_verification'
-                                            ? 'Configura tu perfil, precios y contenido sin pago adelantado. Los 14 días comienzan al aprobar tu verificación en Mi cuenta.'
+                                            ? 'Necesitas la verificación aprobada para publicar. Mientras tanto arma tu página y tus precios, sin pagar nada: los 14 días gratis empiezan al aprobarse.'
                                             : activeProfile.billingState?.effectiveStatus === 'trialing'
                                                 ? 'Ya apareces en Explorar y puedes cobrar directo sin comisiones. Elige tu plan antes del vencimiento.'
                                                 : activeProfile.billingState?.effectiveStatus === 'grace'
@@ -969,7 +961,7 @@ function StudioContent() {
                                 </div>
                                 <Link
                                     href={activeProfile.billingState?.effectiveStatus === 'pending_verification' ? '/cuenta?tab=verification' : '/cuenta?tab=plan'}
-                                    className="h-8 rounded-xl px-3.5 text-xs font-bold shrink-0 inline-flex items-center"
+                                    className="h-8 rounded-(--radius-button) px-3.5 text-xs font-semibold shrink-0 inline-flex items-center"
                                     style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
                                 >
                                     {activeProfile.billingState?.effectiveStatus === 'pending_verification' ? 'Ir a verificación →' : 'Ver planes en Mi cuenta →'}
@@ -981,17 +973,17 @@ function StudioContent() {
                         {showCreateForm && (!activeProfile || canManageAgency) ? (
                             <form
                                 onSubmit={handleCreateProfile}
-                                className="rounded-3xl border p-5 space-y-3"
+                                className="rounded-(--radius-card) border p-5 space-y-3"
                                 style={{ borderColor: 'var(--accent)', background: 'var(--surface)' }}
                             >
                                 <div className="flex items-center justify-between gap-2">
-                                    <h2 className="text-base font-extrabold">
+                                    <h2 className="text-base font-bold">
                                         {activeProfile ? 'Crear nuevo perfil' : 'Configura tu perfil de creador'}
                                     </h2>
                                     <button
                                         type="button"
                                         onClick={() => setShowCreateForm(false)}
-                                        className="h-8 rounded-full border px-3 text-xs font-semibold"
+                                        className="h-8 rounded-(--radius-button) border px-3 text-xs font-semibold"
                                         style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
                                     >
                                         Cancelar
@@ -1007,7 +999,7 @@ function StudioContent() {
                                             key={opt.id}
                                             type="button"
                                             onClick={() => setCreatorKind(opt.id)}
-                                            className="h-10 rounded-xl border px-3 text-xs font-bold"
+                                            className="h-10 rounded-(--radius-button) border px-3 text-xs font-semibold"
                                             style={{
                                                 borderColor: creatorKind === opt.id ? 'var(--accent)' : 'var(--border)',
                                                 background: creatorKind === opt.id ? 'var(--accent-subtle)' : 'var(--bg)',
@@ -1018,42 +1010,84 @@ function StudioContent() {
                                         </button>
                                     ))}
                                 </div>
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                                    <input required value={handle} onChange={(e) => setHandle(e.target.value)} placeholder="usuario (ej: luna_studio)" className="h-10 rounded-xl border px-3 text-xs" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }} />
-                                    <input required value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="Nombre público" className="h-10 rounded-xl border px-3 text-xs" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }} />
+                                <div className="grid grid-cols-1 sm:grid-cols-2 items-start gap-2.5">
+                                    <label className="grid gap-1 text-[11px] font-semibold" style={{ color: 'var(--fg-muted)' }}>
+                                        Nombre público
+                                        <input
+                                            required
+                                            minLength={2}
+                                            value={displayName}
+                                            onChange={(e) => {
+                                                setDisplayName(e.target.value);
+                                                if (!handleTouched) setHandle(suggestFansHandle(e.target.value));
+                                            }}
+                                            placeholder="Como te verán tus fans"
+                                            className="h-10 rounded-(--radius-button) border px-3 text-xs font-normal"
+                                            style={{ borderColor: 'var(--border)', background: 'var(--bg)', color: 'var(--fg)' }}
+                                        />
+                                    </label>
+                                    <label className="grid min-w-0 gap-1 text-[11px] font-semibold" style={{ color: 'var(--fg-muted)' }}>
+                                        Tu @usuario
+                                        <span className="flex h-10 min-w-0 items-center rounded-(--radius-button) border px-3 text-xs font-normal" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
+                                            <span style={{ color: 'var(--fg-muted)' }}>@</span>
+                                            <input
+                                                required
+                                                minLength={3}
+                                                value={handle}
+                                                onChange={(e) => {
+                                                    setHandleTouched(true);
+                                                    setHandle(suggestFansHandle(e.target.value, { keepTrailing: true }));
+                                                }}
+                                                placeholder="tu_usuario"
+                                                className="w-full min-w-0 flex-1 bg-transparent outline-none"
+                                                style={{ color: 'var(--fg)' }}
+                                            />
+                                        </span>
+                                        <span className="truncate font-normal">
+                                            Tu página: simplefans.app/creador/{handle || 'tu_usuario'}
+                                        </span>
+                                    </label>
                                 </div>
-                                <div className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
-                                    Moneda base: <strong style={{ color: 'var(--fg)' }}>USD (US$)</strong> · Acepta pagos 1:1 en USDC y conversión automática a moneda local en Mercado Pago.
-                                </div>
-                                <input value={headline} onChange={(e) => setHeadline(e.target.value)} placeholder="Titular breve..." className="w-full h-10 rounded-xl border px-3 text-xs" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }} />
-                                <textarea rows={2} value={bio} onChange={(e) => setBio(e.target.value)} placeholder="Cuéntales a tus fans de qué trata tu perfil..." className="w-full rounded-xl border p-3 text-xs" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }} />
+                                <label className="grid gap-1 text-[11px] font-semibold" style={{ color: 'var(--fg-muted)' }}>
+                                    <span>Titular <span className="font-normal">(opcional)</span></span>
+                                    <input value={headline} onChange={(e) => setHeadline(e.target.value)} placeholder="Ej: Rutinas de fuerza y nutrición real" className="w-full h-10 rounded-(--radius-button) border px-3 text-xs font-normal" style={{ borderColor: 'var(--border)', background: 'var(--bg)', color: 'var(--fg)' }} />
+                                </label>
+                                <label className="grid gap-1 text-[11px] font-semibold" style={{ color: 'var(--fg-muted)' }}>
+                                    <span>Sobre ti <span className="font-normal">(opcional)</span></span>
+                                    <textarea rows={2} value={bio} onChange={(e) => setBio(e.target.value)} placeholder="Cuéntales a tus fans qué van a encontrar en tu perfil" className="w-full rounded-xl border p-3 text-xs font-normal" style={{ borderColor: 'var(--border)', background: 'var(--bg)', color: 'var(--fg)' }} />
+                                </label>
 
                                 {creatorKind !== 'human_verified' ? (
                                     <div className="rounded-2xl p-3 space-y-2 text-xs" style={{ background: 'var(--fans-ai-subtle)' }}>
                                         <div className="font-bold flex items-center gap-1" style={{ color: 'var(--fans-ai)' }}>
                                             <IconRobot size={15} /> Aviso visible de Perfil IA
                                         </div>
-                                        <input value={aiDisclosure} onChange={(e) => setAiDisclosure(e.target.value)} className="w-full h-9 rounded-lg border px-2.5 text-xs" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }} />
+                                        <input value={aiDisclosure} onChange={(e) => setAiDisclosure(e.target.value)} className="w-full h-9 rounded-(--radius-button) border px-2.5 text-xs" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }} />
                                         {creatorKind === 'ai_authorized_twin' ? (
-                                            <input type="email" value={twinEmail} onChange={(e) => setTwinEmail(e.target.value)} placeholder="Correo de quien autoriza la imagen" className="w-full h-9 rounded-lg border px-2.5 text-xs" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }} />
+                                            <input type="email" value={twinEmail} onChange={(e) => setTwinEmail(e.target.value)} placeholder="Correo de quien autoriza la imagen" className="w-full h-9 rounded-(--radius-button) border px-2.5 text-xs" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }} />
                                         ) : null}
                                     </div>
                                 ) : null}
 
-                                <div className="grid grid-cols-2 gap-2.5">
-                                    <input required value={kycName} onChange={(e) => setKycName(e.target.value)} placeholder="Nombre completo (+18)" className="h-9 rounded-xl border px-3 text-xs" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }} />
-                                    <input value={kycBirth} onChange={(e) => setKycBirth(e.target.value)} placeholder="Nacimiento AAAA-MM-DD" className="h-9 rounded-xl border px-3 text-xs" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }} />
-                                </div>
+                                <p className="text-[11px] leading-relaxed" style={{ color: 'var(--fg-muted)' }}>
+                                    Precios en dólares (US$). Después de crear tu perfil verificas tu identidad en Mi cuenta (documento y selfie):
+                                    al aprobarse puedes publicar, empiezan tus 14 días gratis y apareces en Explorar. Mientras tanto puedes armar tu página y tus precios.
+                                </p>
 
-                                <button type="submit" className="h-10 rounded-xl px-5 text-xs font-bold" style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}>
-                                    Crear perfil y verificar identidad
+                                <button
+                                    type="submit"
+                                    disabled={creatingProfile}
+                                    className="h-10 rounded-(--radius-button) px-5 text-xs font-semibold disabled:opacity-60"
+                                    style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                                >
+                                    {creatingProfile ? 'Creando tu perfil…' : 'Crear mi perfil'}
                                 </button>
                             </form>
                         ) : null}
 
                         {/* Pending Collaboration Consent Inbox */}
                         {overview?.pendingCollabInvites?.length > 0 ? (
-                            <div className="rounded-3xl border p-4 space-y-2.5" style={{ borderColor: 'var(--accent)', background: 'var(--accent-soft)' }}>
+                            <div className="rounded-(--radius-card) border p-4 space-y-2.5" style={{ borderColor: 'var(--accent)', background: 'var(--accent-soft)' }}>
                                 <div className="text-xs font-bold flex items-center gap-1.5" style={{ color: 'var(--accent)' }}>
                                     <IconUsers size={16} /> Invitaciones de colaboración pendientes ({overview.pendingCollabInvites.length})
                                 </div>
@@ -1063,10 +1097,10 @@ function StudioContent() {
                                             <strong>@{inv.authorHandle}</strong> te invitó con <strong>{inv.revenueSharePct}%</strong> de ganancia: &ldquo;{inv.postCaption?.slice(0, 60)}&rdquo;
                                         </div>
                                         <div className="flex gap-2">
-                                            <button type="button" onClick={() => void handleRespondCollab(inv.id, 'accepted')} className="h-8 rounded-lg px-3 text-xs font-bold text-white bg-emerald-600">
+                                            <button type="button" onClick={() => void handleRespondCollab(inv.id, 'accepted')} className="h-8 rounded-(--radius-button) px-3 text-xs font-semibold text-white bg-emerald-600">
                                                 Aceptar
                                             </button>
-                                            <button type="button" onClick={() => void handleRespondCollab(inv.id, 'rejected')} className="h-8 rounded-lg px-3 text-xs font-bold text-rose-600 border border-rose-500/30">
+                                            <button type="button" onClick={() => void handleRespondCollab(inv.id, 'rejected')} className="h-8 rounded-(--radius-button) px-3 text-xs font-semibold text-rose-600 border border-rose-500/30">
                                                 Rechazar
                                             </button>
                                         </div>
@@ -1077,36 +1111,19 @@ function StudioContent() {
 
                         {activeProfile ? (
                             <>
-                                {/* Studio Tabs — 5 pilares de 1 palabra; KYC y Plan SaaS viven en /cuenta */}
-                                <div className="flex items-center gap-1 overflow-x-auto rounded-2xl border p-1" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
-                                    {([
-                                        { id: 'metrics', label: 'Métricas', allowed: canEditContent || canViewGrowth || canViewFinancials },
-                                        { id: 'posts', label: `Publicaciones (${overview?.posts?.length ?? 0})`, allowed: canEditContent },
-                                        {
-                                            id: 'growth',
-                                            label: pendingCustomRequestsCount > 0
-                                                ? `Tienda (${pendingCustomRequestsCount})`
-                                                : 'Tienda',
-                                            allowed: canViewGrowth,
-                                        },
-                                        { id: 'payouts', label: 'Finanzas', allowed: canViewFinancials },
-                                        { id: 'page', label: 'Mi página', allowed: canEditContent || activeStudioRole === 'owner' || activeStudioRole === 'manager' },
-                                        { id: 'agency', label: `Agencia (${ownedProfilesList.length}/${maxProfileSlots})`, allowed: canManageAgency },
-                                    ] as const).filter((t) => t.allowed).map((t) => (
-                                        <button
-                                            key={t.id}
-                                            type="button"
-                                            onClick={() => setTab(t.id)}
-                                            className="h-9 shrink-0 sm:flex-1 rounded-xl text-[11px] sm:text-xs font-bold px-2.5 whitespace-nowrap"
-                                            style={{
-                                                background: tab === t.id ? 'var(--accent-subtle)' : 'transparent',
-                                                color: tab === t.id ? 'var(--accent)' : 'var(--fg-muted)',
-                                            }}
-                                        >
-                                            {t.label}
-                                        </button>
-                                    ))}
-                                </div>
+                                {/* Pestañas del Studio: las mismas del panel de SimpleAgenda. KYC y plan viven en /cuenta. */}
+                                <PanelSectionTabs
+                                    ariaLabel="Secciones del Estudio"
+                                    activeKey={tab}
+                                    onChange={(key) => setTab(key as StudioTab)}
+                                    items={([
+                                        { key: 'metrics', label: 'Métricas', allowed: canEditContent || canViewGrowth || canViewFinancials },
+                                        { key: 'posts', label: 'Publicaciones', badge: overview?.posts?.length ? String(overview.posts.length) : undefined, allowed: canEditContent },
+                                        { key: 'growth', label: 'Tienda', badge: pendingCustomRequestsCount > 0 ? String(pendingCustomRequestsCount) : undefined, tone: pendingCustomRequestsCount > 0 ? 'warning' as const : undefined, allowed: canViewGrowth },
+                                        { key: 'payouts', label: 'Finanzas', allowed: canViewFinancials },
+                                        { key: 'page', label: 'Mi página', allowed: canEditContent || activeStudioRole === 'owner' || activeStudioRole === 'manager' },
+                                    ]).filter((t) => t.allowed).map(({ allowed: _allowed, ...t }) => ({ ...t, href: `/studio?tab=${t.key}` }))}
+                                />
 
                                 {tab === 'metrics' ? (
                                     <StudioMetricsDashboard
@@ -1154,12 +1171,22 @@ function StudioContent() {
                                 ) : null}
 
                                 {tab === 'page' ? (
-                                    <StudioPageEditor
-                                        activeProfile={activeProfile}
-                                        canUseCustomDomain={canUseCustomDomain}
-                                        onRefresh={() => void loadOverview()}
-                                        onNotice={setNotice}
-                                    />
+                                    <div className="space-y-4">
+                                        <StudioPageEditor
+                                            activeProfile={activeProfile}
+                                            canUseCustomDomain={canUseCustomDomain}
+                                            onRefresh={() => void loadOverview()}
+                                            onNotice={setNotice}
+                                        />
+                                        <StudioAgencyAccess
+                                            activeProfile={activeProfile}
+                                            auditLogs={overview?.auditLogs ?? []}
+                                            inviteAgencyId={inviteAgencyId}
+                                            onInviteHandled={clearAgencyInvite}
+                                            onRefresh={() => void loadOverview()}
+                                            onNotice={setNotice}
+                                        />
+                                    </div>
                                 ) : null}
 
                                 {tab === 'posts' ? (
@@ -1177,7 +1204,7 @@ function StudioContent() {
                                 {tab === 'growth' ? (
                                     <div className="space-y-4">
                                         {/* Summary + Sub-navigation */}
-                                        <div className="rounded-3xl border p-3.5 space-y-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                                        <div className="rounded-(--radius-card) border p-3.5 space-y-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                                             <div className="flex flex-wrap items-center justify-between gap-2">
                                                 <div className="flex flex-wrap items-center gap-1.5">
                                                     {([
@@ -1195,7 +1222,7 @@ function StudioContent() {
                                                             key={sub.id}
                                                             type="button"
                                                             onClick={() => setGrowthSubTab(sub.id)}
-                                                            className="h-8 rounded-full px-3.5 text-xs font-bold border transition"
+                                                            className="h-8 rounded-(--radius-button) px-3.5 text-xs font-semibold border transition"
                                                             style={{
                                                                 borderColor: growthSubTab === sub.id ? 'var(--accent)' : 'var(--border)',
                                                                 background: growthSubTab === sub.id ? 'var(--accent-subtle)' : 'var(--bg)',
@@ -1223,7 +1250,7 @@ function StudioContent() {
                                         {growthSubTab === 'catalog' ? (
                                             <div className="space-y-4">
                                                 {/* Subscription Tiers (full-width section, 2-col inner cards) */}
-                                                <div className="rounded-3xl border p-4 sm:p-5 space-y-3.5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                                                <div className="rounded-(--radius-card) border p-4 sm:p-5 space-y-3.5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                                                     <div className="flex items-center justify-between gap-3">
                                                         <div className="min-w-0">
                                                             <h3 className="text-sm font-bold">Suscripciones ({overview?.tiers?.length ?? 0})</h3>
@@ -1232,7 +1259,7 @@ function StudioContent() {
                                                         <button
                                                             type="button"
                                                             onClick={() => setActiveCreateModal('tier')}
-                                                            className="h-8 sm:h-9 shrink-0 rounded-full px-3.5 text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap border transition hover:opacity-85"
+                                                            className="h-8 sm:h-9 shrink-0 rounded-(--radius-button) px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap border transition hover:opacity-85"
                                                             style={{ background: 'var(--accent-subtle)', color: 'var(--accent)', borderColor: 'var(--accent-border)' }}
                                                         >
                                                             <IconPlus size={14} /> Nueva suscripción
@@ -1257,7 +1284,7 @@ function StudioContent() {
                                                                                     value={editTierName}
                                                                                     onChange={(e) => setEditTierName(e.target.value)}
                                                                                     placeholder="Nombre del plan"
-                                                                                    className="flex-1 min-w-0 h-8 rounded-lg border px-2 text-xs"
+                                                                                    className="flex-1 min-w-0 h-8 rounded-(--radius-button) border px-2 text-xs"
                                                                                     style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
                                                                                 />
                                                                                 <div className="relative w-24 shrink-0">
@@ -1276,7 +1303,7 @@ function StudioContent() {
                                                                                 <select
                                                                                     value={editTierPeriodDays}
                                                                                     onChange={(e) => setEditTierPeriodDays(Number(e.target.value))}
-                                                                                    className="h-8 rounded-lg border px-2 text-[11px]"
+                                                                                    className="h-8 rounded-(--radius-button) border px-2 text-[11px]"
                                                                                     style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
                                                                                 >
                                                                                     <option value={30}>30 días</option>
@@ -1286,7 +1313,7 @@ function StudioContent() {
                                                                                 <select
                                                                                     value={editTierTrialDays}
                                                                                     onChange={(e) => setEditTierTrialDays(Number(e.target.value))}
-                                                                                    className="h-8 rounded-lg border px-2 text-[11px]"
+                                                                                    className="h-8 rounded-(--radius-button) border px-2 text-[11px]"
                                                                                     style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
                                                                                 >
                                                                                     <option value={0}>Sin prueba</option>
@@ -1298,21 +1325,21 @@ function StudioContent() {
                                                                                 value={editTierDesc}
                                                                                 onChange={(e) => setEditTierDesc(e.target.value)}
                                                                                 placeholder="Descripción del plan (opcional)"
-                                                                                className="w-full h-8 rounded-lg border px-2 text-xs"
+                                                                                className="w-full h-8 rounded-(--radius-button) border px-2 text-xs"
                                                                                 style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
                                                                             />
                                                                             <input
                                                                                 value={editTierPerksInput}
                                                                                 onChange={(e) => setEditTierPerksInput(e.target.value)}
                                                                                 placeholder="Beneficios separados por coma"
-                                                                                className="w-full h-8 rounded-lg border px-2 text-xs"
+                                                                                className="w-full h-8 rounded-(--radius-button) border px-2 text-xs"
                                                                                 style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
                                                                             />
                                                                             <div className="flex items-center gap-1.5 justify-end">
                                                                                 <button
                                                                                     type="button"
                                                                                     onClick={() => setEditingTierId(null)}
-                                                                                    className="h-8 rounded-lg border px-2.5 text-[11px] font-semibold"
+                                                                                    className="h-8 rounded-(--radius-button) border px-2.5 text-[11px] font-semibold"
                                                                                     style={{ borderColor: 'var(--border)' }}
                                                                                 >
                                                                                     Cancelar
@@ -1320,7 +1347,7 @@ function StudioContent() {
                                                                                 <button
                                                                                     type="button"
                                                                                     onClick={() => void handleSaveTierEdit(t.id)}
-                                                                                    className="h-8 rounded-lg px-3 text-[11px] font-bold"
+                                                                                    className="h-8 rounded-(--radius-button) px-3 text-[11px] font-semibold"
                                                                                     style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
                                                                                 >
                                                                                     Guardar cambios
@@ -1400,7 +1427,7 @@ function StudioContent() {
                                                 </div>
 
                                                 {/* Packs de contenido */}
-                                                <div className="rounded-3xl border p-4 sm:p-5 space-y-3.5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                                                <div className="rounded-(--radius-card) border p-4 sm:p-5 space-y-3.5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                                                     <div className="flex items-center justify-between gap-3">
                                                         <div className="min-w-0">
                                                             <h3 className="text-sm font-bold flex items-center gap-1.5">
@@ -1413,7 +1440,7 @@ function StudioContent() {
                                                         <button
                                                             type="button"
                                                             onClick={() => setActiveCreateModal('collection')}
-                                                            className="h-8 sm:h-9 shrink-0 rounded-full px-3.5 text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap border transition hover:opacity-85"
+                                                            className="h-8 sm:h-9 shrink-0 rounded-(--radius-button) px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap border transition hover:opacity-85"
                                                             style={{ background: 'var(--accent-subtle)', color: 'var(--accent)', borderColor: 'var(--accent-border)' }}
                                                         >
                                                             <IconPlus size={14} /> Nuevo pack
@@ -1439,7 +1466,7 @@ function StudioContent() {
                                                                                     value={editCollectionTitle}
                                                                                     onChange={(e) => setEditCollectionTitle(e.target.value)}
                                                                                     placeholder="Título del pack"
-                                                                                    className="flex-1 min-w-0 h-8 rounded-lg border px-2 text-xs"
+                                                                                    className="flex-1 min-w-0 h-8 rounded-(--radius-button) border px-2 text-xs"
                                                                                     style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
                                                                                 />
                                                                                 <div className="relative w-24 shrink-0">
@@ -1458,7 +1485,7 @@ function StudioContent() {
                                                                                 value={editCollectionDesc}
                                                                                 onChange={(e) => setEditCollectionDesc(e.target.value)}
                                                                                 placeholder="Descripción del pack (opcional)"
-                                                                                className="w-full h-8 rounded-lg border px-2 text-xs"
+                                                                                className="w-full h-8 rounded-(--radius-button) border px-2 text-xs"
                                                                                 style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
                                                                             />
                                                                             <div className="flex items-center justify-end gap-1.5">
@@ -1548,7 +1575,7 @@ function StudioContent() {
                                                 </div>
 
                                                 {/* Tip Menu (full-width section, 2-col inner cards) */}
-                                                <div className="rounded-3xl border p-4 sm:p-5 space-y-3.5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                                                <div className="rounded-(--radius-card) border p-4 sm:p-5 space-y-3.5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                                                     <div className="flex items-center justify-between gap-3">
                                                         <div className="min-w-0">
                                                             <h3 className="text-sm font-bold">Lista de aportes ({overview?.tipMenu?.length ?? 0})</h3>
@@ -1557,7 +1584,7 @@ function StudioContent() {
                                                         <button
                                                             type="button"
                                                             onClick={() => setActiveCreateModal('tip')}
-                                                            className="h-8 sm:h-9 shrink-0 rounded-full px-3.5 text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap border transition hover:opacity-85"
+                                                            className="h-8 sm:h-9 shrink-0 rounded-(--radius-button) px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap border transition hover:opacity-85"
                                                             style={{ background: 'var(--accent-subtle)', color: 'var(--accent)', borderColor: 'var(--accent-border)' }}
                                                         >
                                                             <IconPlus size={14} /> Nuevo aporte
@@ -1580,7 +1607,7 @@ function StudioContent() {
                                                                                 <input
                                                                                     value={editTipTitle}
                                                                                     onChange={(e) => setEditTipTitle(e.target.value)}
-                                                                                    className="flex-1 min-w-0 h-8 rounded-lg border px-2 text-xs"
+                                                                                    className="flex-1 min-w-0 h-8 rounded-(--radius-button) border px-2 text-xs"
                                                                                     style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
                                                                                 />
                                                                                 <div className="relative w-24 shrink-0">
@@ -1599,14 +1626,14 @@ function StudioContent() {
                                                                                 value={editTipDesc}
                                                                                 onChange={(e) => setEditTipDesc(e.target.value)}
                                                                                 placeholder="Descripción (opcional)"
-                                                                                className="w-full h-8 rounded-lg border px-2 text-xs"
+                                                                                className="w-full h-8 rounded-(--radius-button) border px-2 text-xs"
                                                                                 style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
                                                                             />
                                                                             <div className="flex items-center justify-end gap-1.5">
                                                                                 <button
                                                                                     type="button"
                                                                                     onClick={() => setEditingTipId(null)}
-                                                                                    className="h-8 rounded-lg border px-2.5 text-[11px] font-semibold"
+                                                                                    className="h-8 rounded-(--radius-button) border px-2.5 text-[11px] font-semibold"
                                                                                     style={{ borderColor: 'var(--border)' }}
                                                                                 >
                                                                                     Cancelar
@@ -1614,7 +1641,7 @@ function StudioContent() {
                                                                                 <button
                                                                                     type="button"
                                                                                     onClick={() => void handleSaveTipEdit(m.id)}
-                                                                                    className="h-8 rounded-lg px-3 text-[11px] font-bold"
+                                                                                    className="h-8 rounded-(--radius-button) px-3 text-[11px] font-semibold"
                                                                                     style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
                                                                                 >
                                                                                     Guardar
@@ -1665,7 +1692,7 @@ function StudioContent() {
 
                                                 {/* Optional 1-on-1 Sessions Integration */}
                                                 {overview?.availableAgendaProfile || activeProfile.agendaSlug ? (
-                                                    <div className="rounded-3xl border p-4 sm:p-5 space-y-2.5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                                                    <div className="rounded-(--radius-card) border p-4 sm:p-5 space-y-2.5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                                                         <div className="flex flex-wrap items-center justify-between gap-2">
                                                             <h3 className="text-sm font-bold flex items-center gap-1.5">
                                                                 <IconCalendar size={15} style={{ color: 'var(--accent)' }} /> Sesiones y reservas 1 a 1
@@ -1684,7 +1711,7 @@ function StudioContent() {
                                                                 value={agendaSlugDraft}
                                                                 onChange={(e) => setAgendaSlugDraft(e.target.value)}
                                                                 placeholder={overview?.availableAgendaProfile?.slug || 'tu-usuario-agenda'}
-                                                                className="flex-1 min-w-[180px] h-9 rounded-xl border px-3 text-xs"
+                                                                className="flex-1 min-w-[180px] h-9 rounded-(--radius-button) border px-3 text-xs"
                                                                 style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
                                                             />
                                                             {overview?.availableAgendaProfile && agendaSlugDraft !== overview.availableAgendaProfile.slug ? (
@@ -1694,7 +1721,7 @@ function StudioContent() {
                                                                         setAgendaSlugDraft(overview.availableAgendaProfile.slug);
                                                                         void handleSaveAgendaIntegration(overview.availableAgendaProfile.slug);
                                                                     }}
-                                                                    className="h-9 rounded-xl border px-3 text-xs font-bold"
+                                                                    className="h-9 rounded-(--radius-button) border px-3 text-xs font-semibold"
                                                                     style={{ borderColor: 'var(--accent)', color: 'var(--accent)' }}
                                                                 >
                                                                     Usar {overview.availableAgendaProfile.slug}
@@ -1703,7 +1730,7 @@ function StudioContent() {
                                                             <button
                                                                 type="button"
                                                                 onClick={() => void handleSaveAgendaIntegration()}
-                                                                className="h-9 rounded-xl px-4 text-xs font-bold"
+                                                                className="h-9 rounded-(--radius-button) px-4 text-xs font-semibold"
                                                                 style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
                                                             >
                                                                 Guardar
@@ -1715,7 +1742,7 @@ function StudioContent() {
                                                                         setAgendaSlugDraft('');
                                                                         void handleSaveAgendaIntegration(null);
                                                                     }}
-                                                                    className="h-9 rounded-xl border px-3 text-xs font-semibold text-rose-500"
+                                                                    className="h-9 rounded-(--radius-button) border px-3 text-xs font-semibold text-rose-500"
                                                                     style={{ borderColor: 'var(--border)' }}
                                                                 >
                                                                     Desconectar
@@ -1758,21 +1785,21 @@ function StudioContent() {
                                                         <div className="grid grid-cols-3 gap-2.5">
                                                             <div className="rounded-2xl border px-3.5 py-2.5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                                                                 <div className="text-[11px] font-semibold" style={{ color: 'var(--fg-muted)' }}>Clics totales</div>
-                                                                <div className="text-base font-extrabold">{totalClicks}</div>
+                                                                <div className="text-base font-bold">{totalClicks}</div>
                                                             </div>
                                                             <div className="rounded-2xl border px-3.5 py-2.5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                                                                 <div className="text-[11px] font-semibold" style={{ color: 'var(--fg-muted)' }}>Canjes totales</div>
-                                                                <div className="text-base font-extrabold">{totalPromoUses + totalPassUses}</div>
+                                                                <div className="text-base font-bold">{totalPromoUses + totalPassUses}</div>
                                                             </div>
                                                             <div className="rounded-2xl border px-3.5 py-2.5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                                                                 <div className="text-[11px] font-semibold" style={{ color: 'var(--fg-muted)' }}>Conversión media</div>
-                                                                <div className="text-base font-extrabold" style={{ color: 'var(--accent)' }}>{avgConvPct}%</div>
+                                                                <div className="text-base font-bold" style={{ color: 'var(--accent)' }}>{avgConvPct}%</div>
                                                             </div>
                                                         </div>
                                                     ) : null}
 
                                                     {/* Promo Links & Ad Campaign Tracking */}
-                                                    <div className="rounded-3xl border p-4 sm:p-5 space-y-3.5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                                                    <div className="rounded-(--radius-card) border p-4 sm:p-5 space-y-3.5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                                                         <div className="flex items-center justify-between gap-3">
                                                             <div className="min-w-0">
                                                                 <h3 className="text-sm font-bold flex items-center gap-1.5"><IconLink size={15} /> Cupones y campañas</h3>
@@ -1781,7 +1808,7 @@ function StudioContent() {
                                                             <button
                                                                 type="button"
                                                                 onClick={() => setActiveCreateModal('promo')}
-                                                                className="h-8 sm:h-9 shrink-0 rounded-full px-3.5 text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap border transition hover:opacity-85"
+                                                                className="h-8 sm:h-9 shrink-0 rounded-(--radius-button) px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap border transition hover:opacity-85"
                                                                 style={{ background: 'var(--accent-subtle)', color: 'var(--accent)', borderColor: 'var(--accent-border)' }}
                                                             >
                                                                 <IconPlus size={14} /> Nueva campaña
@@ -1818,7 +1845,7 @@ function StudioContent() {
                                                                             <div className="space-y-2">
                                                                                 <div className="flex items-start justify-between gap-2">
                                                                                     <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-                                                                                        <span className="font-extrabold text-sm tracking-tight">{pl.code}</span>
+                                                                                        <span className="font-bold text-sm tracking-tight">{pl.code}</span>
                                                                                         <span
                                                                                             className="rounded-full px-2 py-0.5 text-[10px] font-extrabold whitespace-nowrap"
                                                                                             style={{ background: 'var(--accent-subtle)', color: 'var(--accent)' }}
@@ -1939,7 +1966,7 @@ function StudioContent() {
                                                     </div>
 
                                                     {/* Exclusive Trial Passes */}
-                                                    <div className="rounded-3xl border p-4 sm:p-5 space-y-3.5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                                                    <div className="rounded-(--radius-card) border p-4 sm:p-5 space-y-3.5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                                                         <div className="flex items-center justify-between gap-3">
                                                             <div className="min-w-0">
                                                                 <h3 className="text-sm font-bold flex items-center gap-1.5">
@@ -1950,7 +1977,7 @@ function StudioContent() {
                                                             <button
                                                                 type="button"
                                                                 onClick={() => setActiveCreateModal('vip_pass')}
-                                                                className="h-8 sm:h-9 shrink-0 rounded-full px-3.5 text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap border transition hover:opacity-85"
+                                                                className="h-8 sm:h-9 shrink-0 rounded-(--radius-button) px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap border transition hover:opacity-85"
                                                                 style={{ background: 'var(--accent-subtle)', color: 'var(--accent)', borderColor: 'var(--accent-border)' }}
                                                             >
                                                                 <IconPlus size={14} /> Nuevo pase
@@ -1984,7 +2011,7 @@ function StudioContent() {
                                                                             <div className="space-y-2">
                                                                                 <div className="flex items-start justify-between gap-2">
                                                                                     <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-                                                                                        <span className="font-extrabold text-sm tracking-tight">{vp.code}</span>
+                                                                                        <span className="font-bold text-sm tracking-tight">{vp.code}</span>
                                                                                         <span
                                                                                             className="rounded-full px-2 py-0.5 text-[10px] font-extrabold whitespace-nowrap"
                                                                                             style={{ background: 'var(--accent-subtle)', color: 'var(--accent)' }}
@@ -2108,7 +2135,7 @@ function StudioContent() {
                                                 });
 
                                             return (
-                                                <div className="rounded-3xl border p-4 sm:p-5 space-y-4" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                                                <div className="rounded-(--radius-card) border p-4 sm:p-5 space-y-4" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                                                     <div className="flex flex-wrap items-start justify-between gap-2">
                                                         <div>
                                                             <h3 className="text-sm font-bold">Pedidos personalizados ({allOrders.length})</h3>
@@ -2137,7 +2164,7 @@ function StudioContent() {
                                                                         key={pill.id}
                                                                         type="button"
                                                                         onClick={() => setOrdersFilter(pill.id)}
-                                                                        className="h-8 rounded-full border px-3 text-[11px] font-bold transition"
+                                                                        className="h-8 rounded-(--radius-button) border px-3 text-[11px] font-semibold transition"
                                                                         style={{
                                                                             borderColor: active ? 'var(--accent)' : 'var(--border)',
                                                                             background: active ? 'var(--accent-subtle)' : 'var(--bg)',
@@ -2236,7 +2263,7 @@ function StudioContent() {
                                                                                     <button
                                                                                         type="button"
                                                                                         onClick={() => setActiveOrderModal({ mode: 'deliver', request: req })}
-                                                                                        className="h-9 rounded-full px-4 text-xs font-bold inline-flex items-center gap-1.5"
+                                                                                        className="h-9 rounded-(--radius-button) px-4 text-xs font-semibold inline-flex items-center gap-1.5"
                                                                                         style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
                                                                                     >
                                                                                         <IconGift size={14} /> {draftFile ? 'Continuar entrega' : 'Entregar pedido'}
@@ -2245,7 +2272,7 @@ function StudioContent() {
                                                                                         type="button"
                                                                                         disabled={openingOrderChatId === req.id}
                                                                                         onClick={() => void handleOpenOrderChat(req)}
-                                                                                        className="h-9 rounded-full border px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50"
+                                                                                        className="h-9 rounded-(--radius-button) border px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50"
                                                                                         style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
                                                                                     >
                                                                                         <IconMessage size={13} /> {openingOrderChatId === req.id ? 'Abriendo…' : 'Ir al chat'}
@@ -2254,7 +2281,7 @@ function StudioContent() {
                                                                                 <button
                                                                                     type="button"
                                                                                     onClick={() => setActiveOrderModal({ mode: 'reject', request: req })}
-                                                                                    className="h-9 rounded-full border px-3.5 text-xs font-bold text-rose-600 dark:text-rose-400"
+                                                                                    className="h-9 rounded-(--radius-button) border px-3.5 text-xs font-semibold text-rose-600 dark:text-rose-400"
                                                                                     style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
                                                                                 >
                                                                                     Rechazar
@@ -2297,205 +2324,6 @@ function StudioContent() {
                                     </div>
                                 ) : null}
 
-                                {tab === 'agency' && canManageAgency ? (
-                                    <div className="space-y-4">
-                                        {/* Agency Consolidated Profiles & Slots Manager */}
-                                        <div className="rounded-3xl border p-4 space-y-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
-                                            <div className="flex flex-wrap items-center justify-between gap-2">
-                                                <div>
-                                                    <h3 className="text-sm font-bold flex items-center gap-1.5">
-                                                        <IconUsers size={16} style={{ color: 'var(--accent)' }} /> Perfiles de tu estudio ({ownedProfilesList.length} / {maxProfileSlots})
-                                                    </h3>
-                                                    <p className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
-                                                        {overview?.consolidatedSummary
-                                                            ? `Espacio compartido ${formatBytes(overview.consolidatedSummary.sharedStorageUsedBytes)} / ${formatBytes(overview.consolidatedSummary.sharedStorageQuotaBytes)} · ${overview.consolidatedSummary.totalSubscribers} suscriptores · ${overview.consolidatedSummary.totalUnreadMessages} mensajes sin leer`
-                                                            : `Plan ${PLAN_LABEL_ES[activeProfile.saasPlan] ?? activeProfile.saasPlan}: opera hasta ${maxProfileSlots} perfiles desde un mismo estudio.`}
-                                                    </p>
-                                                </div>
-                                                <div className="flex items-center gap-2">
-                                                    {ownedProfilesList.length < maxProfileSlots ? (
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => setShowCreateForm(true)}
-                                                            className="h-9 rounded-xl px-3.5 text-xs font-bold inline-flex items-center gap-1"
-                                                            style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
-                                                        >
-                                                            <IconPlus size={14} /> Crear nuevo perfil
-                                                        </button>
-                                                    ) : (
-                                                        <Link
-                                                            href="/cuenta?tab=plan"
-                                                            className="h-9 rounded-xl px-3.5 text-xs font-bold inline-flex items-center"
-                                                            style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}
-                                                        >
-                                                            Ampliar cupos en Mi plan →
-                                                        </Link>
-                                                    )}
-                                                </div>
-                                            </div>
-                                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                                                {ownedProfilesList.map((pr: any) => {
-                                                    const summaryItem = overview?.consolidatedSummary?.perProfile?.find((c: any) => c.id === pr.id);
-                                                    const isCurrent = pr.id === activeProfile.id;
-                                                    return (
-                                                        <div
-                                                            key={pr.id}
-                                                            className="rounded-2xl border p-3 flex items-center justify-between gap-2"
-                                                            style={{
-                                                                borderColor: isCurrent ? 'var(--accent)' : 'var(--border)',
-                                                                background: isCurrent ? 'var(--accent-soft)' : 'var(--bg)',
-                                                            }}
-                                                        >
-                                                            <div className="flex items-center gap-2.5 min-w-0">
-                                                                <div className="h-10 w-10 rounded-full overflow-hidden bg-slate-900 shrink-0 flex items-center justify-center text-white text-xs font-bold">
-                                                                    {pr.avatarUrl ? <img src={pr.avatarUrl} alt={pr.displayName} className="h-full w-full object-cover" /> : pr.displayName?.slice(0, 2).toUpperCase()}
-                                                                </div>
-                                                                <div className="min-w-0">
-                                                                    <div className="text-xs font-bold truncate">{pr.displayName}</div>
-                                                                    <div className="text-[11px] truncate" style={{ color: 'var(--fg-muted)' }}>
-                                                                        @{pr.handle} · {summaryItem ? `${summaryItem.subscribersCount} subs` : roleEs(pr.studioRole)}
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-                                                            {isCurrent ? (
-                                                                <span className="rounded-full px-2.5 py-1 text-[10px] font-bold shrink-0" style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}>
-                                                                    Activo
-                                                                </span>
-                                                            ) : (
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => void loadOverview(pr.id)}
-                                                                    className="h-8 rounded-xl border px-2.5 text-[11px] font-bold shrink-0"
-                                                                    style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
-                                                                >
-                                                                    Seleccionar
-                                                                </button>
-                                                            )}
-                                                        </div>
-                                                    );
-                                                })}
-                                            </div>
-                                        </div>
-
-                                        {/* Team, Manager, Chatter Sales Attribution & Operator Delegation */}
-                                        <div className="rounded-3xl border p-4 space-y-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
-                                            <form onSubmit={handleInviteMember} className="space-y-2">
-                                                <h3 className="text-sm font-bold">Equipo y roles ({overview?.agencyMembers?.length ?? 0})</h3>
-                                                <div className="flex gap-2 flex-wrap">
-                                                    <input type="email" value={memberEmail} onChange={(e) => setMemberEmail(e.target.value)} placeholder="correo@usuario.cl" className="flex-1 min-w-[140px] h-9 rounded-xl border px-2.5 text-xs" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }} />
-                                                    <select value={memberRole} onChange={(e) => setMemberRole(e.target.value as any)} className="h-9 rounded-xl border px-2 text-xs" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
-                                                        <option value="chatter">Mensajes (Chatter)</option>
-                                                        <option value="editor">Editor contenido</option>
-                                                        <option value="manager">Manager (Coordinador)</option>
-                                                        <option value="accounting">Finanzas</option>
-                                                    </select>
-                                                    <div className="relative w-20">
-                                                        <input type="number" value={memberSplit} onChange={(e) => setMemberSplit(e.target.value)} className="w-full h-9 rounded-xl border pl-2 pr-6 text-xs text-center" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }} title="% participación / comisión" />
-                                                        <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-bold" style={{ color: 'var(--fg-muted)' }}>%</span>
-                                                    </div>
-                                                    <button type="submit" className="h-9 rounded-xl px-3 text-xs font-bold" style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}><IconCheck size={14} /></button>
-                                                </div>
-                                                {(overview?.agencyMembers ?? []).length > 0 ? (
-                                                    <div className="space-y-1.5 pt-1">
-                                                        {overview.agencyMembers.map((m: any) => (
-                                                            <div key={m.id} className="rounded-xl p-2 text-xs flex items-center justify-between gap-2" style={{ background: 'var(--bg)' }}>
-                                                                <div className="min-w-0">
-                                                                    <div className="font-bold truncate">{m.memberName || m.memberEmail}</div>
-                                                                    <div className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
-                                                                        {roleEs(m.role)} · {m.splitPct}% reparto/comisión
-                                                                    </div>
-                                                                </div>
-                                                                <button type="button" onClick={() => void handleRemoveMember(m.id)} className="text-rose-500 p-1" title="Revocar acceso">
-                                                                    <IconTrash size={13} />
-                                                                </button>
-                                                            </div>
-                                                        ))}
-                                                    </div>
-                                                ) : null}
-                                            </form>
-
-                                            {(overview?.chatterSalesReport ?? []).length > 0 ? (
-                                                <div className="pt-2 border-t space-y-2" style={{ borderColor: 'var(--border)' }}>
-                                                    <h4 className="text-xs font-bold">Ventas por mensajes (atribución por chatter)</h4>
-                                                    <div className="space-y-1.5 max-h-44 overflow-y-auto">
-                                                        {overview.chatterSalesReport.map((cs: any) => (
-                                                            <div key={cs.userId} className="rounded-xl p-2 text-xs flex items-center justify-between gap-2" style={{ background: 'var(--bg)' }}>
-                                                                <div className="min-w-0">
-                                                                    <div className="font-bold truncate">{cs.name} <span className="font-normal text-[11px]" style={{ color: 'var(--fg-muted)' }}>({roleEs(cs.role)})</span></div>
-                                                                    <div className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
-                                                                        {cs.messagesSentCount} mensajes · {cs.ppvSentCount} PPVs · {cs.attributedSalesCount} vendidos
-                                                                    </div>
-                                                                </div>
-                                                                <div className="text-right shrink-0">
-                                                                    <div className="font-extrabold">{formatApproximateCurrency(cs.attributedGrossAmount, activeProfile.currency || 'USD', currency)}</div>
-                                                                    {cs.estimatedCommissionAmount > 0 ? (
-                                                                        <div className="text-[10px] text-emerald-600 dark:text-emerald-400">
-                                                                            Comisión ({cs.splitPct}%): {formatApproximateCurrency(cs.estimatedCommissionAmount, activeProfile.currency || 'USD', currency)}
-                                                                        </div>
-                                                                    ) : null}
-                                                                </div>
-                                                            </div>
-                                                        ))}
-                                                    </div>
-                                                </div>
-                                            ) : null}
-
-                                            {activeProfile.isLegalOwner ? (
-                                                <div className="pt-2 border-t space-y-2" style={{ borderColor: 'var(--border)' }}>
-                                                    <h4 className="text-xs font-bold">Delegación de operación a Agencia</h4>
-                                                    <p className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
-                                                        {activeProfile.operatorEmail
-                                                            ? `Actualmente operado por ${activeProfile.operatorEmail}. Conservas tu titularidad y auditoría completa.`
-                                                            : 'Opcional: autoriza a una agencia verificada a operar este perfil manteniendo tus ingresos auditables.'}
-                                                    </p>
-                                                    <div className="flex gap-2">
-                                                        <input
-                                                            type="email"
-                                                            value={operatorEmailDraft}
-                                                            onChange={(e) => setOperatorEmailDraft(e.target.value)}
-                                                            placeholder={activeProfile.operatorEmail || 'agencia@correo.cl'}
-                                                            className="flex-1 min-w-0 h-8 rounded-xl border px-2.5 text-xs"
-                                                            style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
-                                                        />
-                                                        <button
-                                                            type="button"
-                                                            disabled={savingOperator || !operatorEmailDraft.trim()}
-                                                            onClick={() => void handleUpdateOperator(false)}
-                                                            className="h-8 rounded-xl px-3 text-[11px] font-bold disabled:opacity-50"
-                                                            style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
-                                                        >
-                                                            Autorizar
-                                                        </button>
-                                                        {activeProfile.operatorEmail ? (
-                                                            <button
-                                                                type="button"
-                                                                disabled={savingOperator}
-                                                                onClick={() => void handleUpdateOperator(true)}
-                                                                className="h-8 rounded-xl border px-2.5 text-[11px] font-bold text-rose-500"
-                                                                style={{ borderColor: 'var(--border)' }}
-                                                            >
-                                                                Revocar
-                                                            </button>
-                                                        ) : null}
-                                                    </div>
-                                                </div>
-                                            ) : null}
-
-                                            {(overview?.auditLogs ?? []).length > 0 ? (
-                                                <div className="pt-2 border-t space-y-1.5" style={{ borderColor: 'var(--border)' }}>
-                                                    <h4 className="text-xs font-bold">Bitácora de actividad del equipo</h4>
-                                                    <div className="space-y-1 max-h-28 overflow-y-auto text-[11px]" style={{ color: 'var(--fg-muted)' }}>
-                                                        {overview.auditLogs.slice(0, 6).map((log: any) => (
-                                                            <div key={log.id} className="truncate">
-                                                                <strong style={{ color: 'var(--fg)' }}>{log.actorName}</strong> ({roleEs(log.actorRole)}): {log.summary}
-                                                            </div>
-                                                        ))}
-                                                    </div>
-                                                </div>
-                                            ) : null}
-                                        </div>
-                                    </div>
-                                ) : null}
                             </>
                         ) : null}
                     </>
@@ -2509,13 +2337,13 @@ function StudioContent() {
                     <div
                         role="dialog"
                         aria-modal="true"
-                        className={`w-full ${activeCreateModal === 'collection' ? 'max-w-lg' : 'max-w-md'} rounded-3xl border p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto`}
+                        className={`w-full ${activeCreateModal === 'collection' ? 'max-w-lg' : 'max-w-md'} rounded-(--radius-card) border p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto`}
                         style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }}
                         onClick={(e) => e.stopPropagation()}
                     >
                         <div className="flex items-start justify-between gap-3">
                             <div>
-                                <h3 className="text-base font-extrabold">
+                                <h3 className="text-base font-bold">
                                     {activeCreateModal === 'tier'
                                         ? 'Nueva suscripción'
                                         : activeCreateModal === 'tip'
@@ -2560,7 +2388,7 @@ function StudioContent() {
                                             value={tierName}
                                             onChange={(e) => setTierName(e.target.value)}
                                             placeholder="Ej: Acceso Mensual"
-                                            className="w-full h-10 rounded-xl border px-3 text-xs"
+                                            className="w-full h-10 rounded-(--radius-button) border px-3 text-xs"
                                             style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
                                         />
                                     </div>
@@ -2583,7 +2411,7 @@ function StudioContent() {
                                 <div className="grid grid-cols-2 gap-2.5">
                                     <div className="space-y-1">
                                         <label className="text-[11px] font-bold block" style={{ color: 'var(--fg-muted)' }}>Ciclo de cobro</label>
-                                        <select value={tierPeriodDays} onChange={(e) => setTierPeriodDays(Number(e.target.value))} className="w-full h-10 rounded-xl border px-2.5 text-xs" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
+                                        <select value={tierPeriodDays} onChange={(e) => setTierPeriodDays(Number(e.target.value))} className="w-full h-10 rounded-(--radius-button) border px-2.5 text-xs" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
                                             <option value={30}>Mensual (30 días)</option>
                                             <option value={90}>Trimestral (90 días)</option>
                                             <option value={180}>Semestral (180 días)</option>
@@ -2591,7 +2419,7 @@ function StudioContent() {
                                     </div>
                                     <div className="space-y-1">
                                         <label className="text-[11px] font-bold block" style={{ color: 'var(--fg-muted)' }}>Prueba gratis</label>
-                                        <select value={tierTrialDays} onChange={(e) => setTierTrialDays(Number(e.target.value))} className="w-full h-10 rounded-xl border px-2.5 text-xs" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
+                                        <select value={tierTrialDays} onChange={(e) => setTierTrialDays(Number(e.target.value))} className="w-full h-10 rounded-(--radius-button) border px-2.5 text-xs" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
                                             <option value={0}>Sin prueba gratis</option>
                                             <option value={3}>3 días gratis</option>
                                             <option value={7}>7 días gratis</option>
@@ -2604,7 +2432,7 @@ function StudioContent() {
                                         value={tierDesc}
                                         onChange={(e) => setTierDesc(e.target.value)}
                                         placeholder="Qué incluye este plan"
-                                        className="w-full h-10 rounded-xl border px-3 text-xs"
+                                        className="w-full h-10 rounded-(--radius-button) border px-3 text-xs"
                                         style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
                                     />
                                 </div>
@@ -2614,15 +2442,15 @@ function StudioContent() {
                                         value={tierPerksInput}
                                         onChange={(e) => setTierPerksInput(e.target.value)}
                                         placeholder="Ej: Chat directo, Fotos semanales, Descuento en packs"
-                                        className="w-full h-10 rounded-xl border px-3 text-xs"
+                                        className="w-full h-10 rounded-(--radius-button) border px-3 text-xs"
                                         style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
                                     />
                                 </div>
                                 <div className="flex justify-end gap-2 pt-2">
-                                    <button type="button" onClick={() => setActiveCreateModal(null)} className="h-10 rounded-full border px-4 text-xs font-semibold" style={{ borderColor: 'var(--border)' }}>
+                                    <button type="button" onClick={() => setActiveCreateModal(null)} className="h-10 rounded-(--radius-button) border px-4 text-xs font-semibold" style={{ borderColor: 'var(--border)' }}>
                                         Cancelar
                                     </button>
-                                    <button type="submit" className="h-10 rounded-full px-5 text-xs font-bold" style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}>
+                                    <button type="submit" className="h-10 rounded-(--radius-button) px-5 text-xs font-semibold" style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}>
                                         Crear suscripción
                                     </button>
                                 </div>
@@ -2640,7 +2468,7 @@ function StudioContent() {
                                             value={tipTitle}
                                             onChange={(e) => setTipTitle(e.target.value)}
                                             placeholder="Ej: Saludo personalizado"
-                                            className="w-full h-10 rounded-xl border px-3 text-xs"
+                                            className="w-full h-10 rounded-(--radius-button) border px-3 text-xs"
                                             style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
                                         />
                                     </div>
@@ -2666,15 +2494,15 @@ function StudioContent() {
                                         value={tipDesc}
                                         onChange={(e) => setTipDesc(e.target.value)}
                                         placeholder="Ej: Te envío un audio dedicándote tu rutina"
-                                        className="w-full h-10 rounded-xl border px-3 text-xs"
+                                        className="w-full h-10 rounded-(--radius-button) border px-3 text-xs"
                                         style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
                                     />
                                 </div>
                                 <div className="flex justify-end gap-2 pt-2">
-                                    <button type="button" onClick={() => setActiveCreateModal(null)} className="h-10 rounded-full border px-4 text-xs font-semibold" style={{ borderColor: 'var(--border)' }}>
+                                    <button type="button" onClick={() => setActiveCreateModal(null)} className="h-10 rounded-(--radius-button) border px-4 text-xs font-semibold" style={{ borderColor: 'var(--border)' }}>
                                         Cancelar
                                     </button>
-                                    <button type="submit" className="h-10 rounded-full px-5 text-xs font-bold" style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}>
+                                    <button type="submit" className="h-10 rounded-(--radius-button) px-5 text-xs font-semibold" style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}>
                                         Agregar aporte
                                     </button>
                                 </div>
@@ -2692,7 +2520,7 @@ function StudioContent() {
                                             value={collectionTitle}
                                             onChange={(e) => setCollectionTitle(e.target.value)}
                                             placeholder="Ej: Set Verano"
-                                            className="w-full h-10 rounded-xl border px-3 text-xs"
+                                            className="w-full h-10 rounded-(--radius-button) border px-3 text-xs"
                                             style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
                                         />
                                     </div>
@@ -2718,7 +2546,7 @@ function StudioContent() {
                                         value={collectionDesc}
                                         onChange={(e) => setCollectionDesc(e.target.value)}
                                         placeholder="Qué incluye este pack…"
-                                        className="w-full h-10 rounded-xl border px-3 text-xs"
+                                        className="w-full h-10 rounded-(--radius-button) border px-3 text-xs"
                                         style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
                                     />
                                 </div>
@@ -2728,7 +2556,7 @@ function StudioContent() {
                                             Archivos incluidos ({collectionVaultIds.length} elegido(s))
                                         </span>
                                         <label
-                                            className="h-8 rounded-full border px-3 text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                                            className="h-8 rounded-(--radius-button) border px-3 text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                                             style={{ borderColor: 'var(--accent)', color: 'var(--accent)', background: 'var(--bg)' }}
                                         >
                                             <IconUpload size={13} /> {uploadingOfferMedia ? 'Subiendo…' : 'Subir media'}
@@ -2776,10 +2604,10 @@ function StudioContent() {
                                     )}
                                 </div>
                                 <div className="flex justify-end gap-2 pt-2">
-                                    <button type="button" onClick={() => setActiveCreateModal(null)} className="h-10 rounded-full border px-4 text-xs font-semibold" style={{ borderColor: 'var(--border)' }}>
+                                    <button type="button" onClick={() => setActiveCreateModal(null)} className="h-10 rounded-(--radius-button) border px-4 text-xs font-semibold" style={{ borderColor: 'var(--border)' }}>
                                         Cancelar
                                     </button>
-                                    <button type="submit" className="h-10 rounded-full px-5 text-xs font-bold" style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}>
+                                    <button type="submit" className="h-10 rounded-(--radius-button) px-5 text-xs font-semibold" style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}>
                                         Publicar pack
                                     </button>
                                 </div>
@@ -2796,7 +2624,7 @@ function StudioContent() {
                                             value={promoCode}
                                             onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
                                             placeholder="Ej: PROMO20"
-                                            className="w-full h-10 rounded-xl border px-3 text-xs uppercase"
+                                            className="w-full h-10 rounded-(--radius-button) border px-3 text-xs uppercase"
                                             style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
                                         />
                                     </div>
@@ -2822,7 +2650,7 @@ function StudioContent() {
                                         value={promoSource}
                                         onChange={(e) => setPromoSource(e.target.value)}
                                         placeholder="Ej: TikTok Bio, Instagram Ads"
-                                        className="w-full h-10 rounded-xl border px-3 text-xs"
+                                        className="w-full h-10 rounded-(--radius-button) border px-3 text-xs"
                                         style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
                                     />
                                 </div>
@@ -2835,7 +2663,7 @@ function StudioContent() {
                                             value={promoMaxRedemptions}
                                             onChange={(e) => setPromoMaxRedemptions(e.target.value)}
                                             placeholder="Sin límite"
-                                            className="w-full h-10 rounded-xl border px-3 text-xs"
+                                            className="w-full h-10 rounded-(--radius-button) border px-3 text-xs"
                                             style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
                                         />
                                     </div>
@@ -2844,7 +2672,7 @@ function StudioContent() {
                                         <select
                                             value={promoExpiresHours}
                                             onChange={(e) => setPromoExpiresHours(e.target.value)}
-                                            className="w-full h-10 rounded-xl border px-2.5 text-xs"
+                                            className="w-full h-10 rounded-(--radius-button) border px-2.5 text-xs"
                                             style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
                                         >
                                             <option value="">Permanente</option>
@@ -2855,10 +2683,10 @@ function StudioContent() {
                                     </div>
                                 </div>
                                 <div className="flex justify-end gap-2 pt-2">
-                                    <button type="button" onClick={() => setActiveCreateModal(null)} className="h-10 rounded-full border px-4 text-xs font-semibold" style={{ borderColor: 'var(--border)' }}>
+                                    <button type="button" onClick={() => setActiveCreateModal(null)} className="h-10 rounded-(--radius-button) border px-4 text-xs font-semibold" style={{ borderColor: 'var(--border)' }}>
                                         Cancelar
                                     </button>
-                                    <button type="submit" className="h-10 rounded-full px-5 text-xs font-bold" style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}>
+                                    <button type="submit" className="h-10 rounded-(--radius-button) px-5 text-xs font-semibold" style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}>
                                         Crear campaña
                                     </button>
                                 </div>
@@ -2875,7 +2703,7 @@ function StudioContent() {
                                             value={vipPassCode}
                                             onChange={(e) => setVipPassCode(e.target.value.toUpperCase())}
                                             placeholder="Automático"
-                                            className="w-full h-10 rounded-xl border px-3 text-xs uppercase"
+                                            className="w-full h-10 rounded-(--radius-button) border px-3 text-xs uppercase"
                                             style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
                                         />
                                     </div>
@@ -2884,7 +2712,7 @@ function StudioContent() {
                                         <select
                                             value={vipPassHours}
                                             onChange={(e) => setVipPassHours(Number(e.target.value))}
-                                            className="w-full h-10 rounded-xl border px-2.5 text-xs"
+                                            className="w-full h-10 rounded-(--radius-button) border px-2.5 text-xs"
                                             style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
                                         >
                                             <option value={24}>24 horas</option>
@@ -2900,7 +2728,7 @@ function StudioContent() {
                                             value={vipPassLabel}
                                             onChange={(e) => setVipPassLabel(e.target.value)}
                                             placeholder="Ej: Invitación exclusiva"
-                                            className="w-full h-10 rounded-xl border px-3 text-xs"
+                                            className="w-full h-10 rounded-(--radius-button) border px-3 text-xs"
                                             style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
                                         />
                                     </div>
@@ -2912,16 +2740,16 @@ function StudioContent() {
                                             max={500}
                                             value={vipPassMaxUses}
                                             onChange={(e) => setVipPassMaxUses(e.target.value)}
-                                            className="w-full h-10 rounded-xl border px-3 text-xs font-semibold"
+                                            className="w-full h-10 rounded-(--radius-button) border px-3 text-xs font-semibold"
                                             style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
                                         />
                                     </div>
                                 </div>
                                 <div className="flex justify-end gap-2 pt-2">
-                                    <button type="button" onClick={() => setActiveCreateModal(null)} className="h-10 rounded-full border px-4 text-xs font-semibold" style={{ borderColor: 'var(--border)' }}>
+                                    <button type="button" onClick={() => setActiveCreateModal(null)} className="h-10 rounded-(--radius-button) border px-4 text-xs font-semibold" style={{ borderColor: 'var(--border)' }}>
                                         Cancelar
                                     </button>
-                                    <button type="submit" className="h-10 rounded-full px-5 text-xs font-bold" style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}>
+                                    <button type="submit" className="h-10 rounded-(--radius-button) px-5 text-xs font-semibold" style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}>
                                         Crear pase
                                     </button>
                                 </div>
@@ -2947,13 +2775,13 @@ function StudioContent() {
                         aria-label={activeOrderModal.mode === 'deliver' ? 'Entregar pedido personalizado' : 'Rechazar pedido personalizado'}
                     >
                         <div
-                            className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-3xl border p-5 space-y-4 shadow-xl"
+                            className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-(--radius-card) border p-5 space-y-4 shadow-xl"
                             style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
                             onClick={(e) => e.stopPropagation()}
                         >
                             <div className="flex items-start justify-between gap-3">
                                 <div>
-                                    <h3 className="text-base font-extrabold">
+                                    <h3 className="text-base font-bold">
                                         {activeOrderModal.mode === 'deliver' ? 'Entregar pedido personalizado' : 'Rechazar pedido'}
                                     </h3>
                                     <p className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
@@ -2986,7 +2814,7 @@ function StudioContent() {
                                                 1. Archivo del pedido
                                             </label>
                                             <label
-                                                className="h-8 rounded-full border px-3 text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                                                className="h-8 rounded-(--radius-button) border px-3 text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                                                 style={{ borderColor: 'var(--accent)', color: 'var(--accent)', background: 'var(--accent-subtle)' }}
                                             >
                                                 <IconUpload size={13} /> {uploadingOfferMedia ? 'Subiendo archivo…' : 'Subir video, foto o audio'}
@@ -3021,7 +2849,7 @@ function StudioContent() {
                                                 ...prev,
                                                 [req.id]: { ...draft, vaultItemId: e.target.value },
                                             }))}
-                                            className="w-full h-10 rounded-xl border px-3 text-xs"
+                                            className="w-full h-10 rounded-(--radius-button) border px-3 text-xs"
                                             style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
                                         >
                                             <option value="">Sin archivo elegido — selecciona uno o súbelo arriba…</option>
@@ -3045,7 +2873,7 @@ function StudioContent() {
                                                         />
                                                     ) : (
                                                         <div
-                                                            className="h-10 w-10 rounded-lg border flex items-center justify-center text-[10px] font-extrabold uppercase shrink-0"
+                                                            className="h-10 w-10 rounded-lg border flex items-center justify-center text-[10px] font-bold uppercase shrink-0"
                                                             style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
                                                         >
                                                             {selectedVaultItem.mediaType || 'FILE'}
@@ -3102,7 +2930,7 @@ function StudioContent() {
                                         <button
                                             type="button"
                                             onClick={() => setActiveOrderModal(null)}
-                                            className="h-10 rounded-full border px-4 text-xs font-semibold"
+                                            className="h-10 rounded-(--radius-button) border px-4 text-xs font-semibold"
                                             style={{ borderColor: 'var(--border)' }}
                                         >
                                             Cancelar
@@ -3111,7 +2939,7 @@ function StudioContent() {
                                             type="button"
                                             disabled={!draft.vaultItemId || isSubmitting || uploadingOfferMedia}
                                             onClick={() => void handleRespondCustomRequest(req.id, 'deliver')}
-                                            className="h-10 rounded-full px-5 text-xs font-bold disabled:opacity-40"
+                                            className="h-10 rounded-(--radius-button) px-5 text-xs font-semibold disabled:opacity-40"
                                             style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
                                         >
                                             {isSubmitting ? 'Enviando entrega…' : 'Enviar por chat y liberar pago'}
@@ -3148,7 +2976,7 @@ function StudioContent() {
                                         <button
                                             type="button"
                                             onClick={() => setActiveOrderModal(null)}
-                                            className="h-10 rounded-full border px-4 text-xs font-semibold"
+                                            className="h-10 rounded-(--radius-button) border px-4 text-xs font-semibold"
                                             style={{ borderColor: 'var(--border)' }}
                                         >
                                             Volver
@@ -3157,7 +2985,7 @@ function StudioContent() {
                                             type="button"
                                             disabled={isSubmitting}
                                             onClick={() => void handleRespondCustomRequest(req.id, 'reject')}
-                                            className="h-10 rounded-full px-5 text-xs font-bold bg-rose-600 text-white disabled:opacity-50"
+                                            className="h-10 rounded-(--radius-button) px-5 text-xs font-semibold bg-rose-600 text-white disabled:opacity-50"
                                         >
                                             {isSubmitting ? 'Rechazando…' : 'Confirmar rechazo y reembolsar'}
                                         </button>
@@ -3184,7 +3012,7 @@ function StudioContent() {
 
 export default function StudioPage() {
     return (
-        <Suspense fallback={<div className="p-8 text-center text-sm">Cargando Creator Studio…</div>}>
+        <Suspense fallback={<div className="p-8 text-center text-sm">Cargando tu Estudio…</div>}>
             <StudioContent />
         </Suspense>
     );

@@ -9,6 +9,7 @@ export { OperatorSiteThemeToggle } from './operator-site-theme-toggle.js';
 export { OperatorSiteNav } from './operator-site-nav.js';
 export type {
     AgendaOperatorSiteProps,
+    OperatorSiteNextAvailable,
     AgendaOperatorSiteProfile,
     OperatorSiteCatalog,
     OperatorSiteLocation,

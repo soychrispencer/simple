@@ -75,7 +75,7 @@ import {
     toggleSavedMariachiSchema,
 } from './saved-provider-groups.js';
 import { listProviderGroupReviews, recomputeProviderGroupRatings } from './provider-group-ratings.js';
-import { APP_COMMISSION_FREE_BPS, COMMISSION_VAT_BPS, defaultSerenataTrialEndsAt } from './plan-config.js';
+import { APP_COMMISSION_FREE_BPS, COMMISSION_VAT_BPS } from './plan-config.js';
 
 function resolvedSerenataGroupLocation(input: {
     countryCode?: string | null;
@@ -1243,7 +1243,7 @@ export function registerMarketplaceRoutes(app: Hono, deps: MarketplaceDeps) {
                 subscriptionPrice: 0,
                 commissionRateBps: APP_COMMISSION_FREE_BPS,
                 commissionVatRateBps: COMMISSION_VAT_BPS,
-                trialEndsAt: defaultSerenataTrialEndsAt(),
+                trialEndsAt: null,
             }).returning())[0];
             const slug = await uniqueSlug(application.name);
             const location = resolvedSerenataGroupLocation({

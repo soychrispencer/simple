@@ -20,10 +20,21 @@ export type BrandLogoProps = {
 function brandLogoIconWrapStyle(variant: BrandLogoVariant, appId: SimpleAppId): CSSProperties {
     if (appId === 'simpleagenda' && variant !== 'ghost' && variant !== 'watermark') {
         return {
-            background: 'var(--agenda-lime, #B8DB3A)',
-            borderColor: 'var(--agenda-lime, #B8DB3A)',
-            color: 'var(--agenda-green, #002E32)',
-            boxShadow: 'var(--shadow-sm)',
+            // Cuadro teal con el ícono en lima; en oscuro, carbón con borde (ver globals.css).
+            background: 'var(--agenda-logo-bg, #002E32)',
+            borderColor: 'var(--agenda-logo-border, #002E32)',
+            color: 'var(--agenda-logo-fg, #B8DB3A)',
+            boxShadow: 'none',
+        };
+    }
+
+    if (appId === 'simplefans' && variant === 'default') {
+        return {
+            // Cuadro azul con la estrella blanca, en ambos modos (mismo que el ícono de la app).
+            background: 'var(--fans-logo-bg, #0284C7)',
+            borderColor: 'var(--fans-logo-bg, #0284C7)',
+            color: 'var(--fans-logo-fg, #FFFFFF)',
+            boxShadow: 'none',
         };
     }
 

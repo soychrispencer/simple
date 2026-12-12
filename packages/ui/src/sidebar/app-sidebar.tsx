@@ -2,8 +2,8 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useMemo, useState, type ComponentType } from 'react';
-import { IconChevronLeft, IconChevronRight, IconUser } from '@tabler/icons-react';
+import { useEffect, useMemo, useState, type ComponentType, type ReactNode } from 'react';
+import { IconChevronLeft, IconChevronRight, IconSearch, IconSettings, IconUser } from '@tabler/icons-react';
 import { resolveAccountAvatarUrl } from '@simple/utils';
 import { resolveActiveNavHref } from '../panel/resolve-active-nav';
 import { PanelGroupedNavList } from '../panel/panel-grouped-nav-list';
@@ -16,6 +16,10 @@ export interface NavItem {
     icon: TablerIcon;
     badge?: string;
     section?: string;
+    /** Grupo sin título: se separa con una línea (p. ej. Configuración al final). */
+    sectionHidden?: boolean;
+    /** Punto de aviso: falta completar algo en esta sección. */
+    attention?: boolean;
 }
 
 export interface UserInfo {
@@ -35,6 +39,16 @@ export interface SidebarProps {
     footerHref?: string | null;
     footerLabel?: string;
     footerIcon?: TablerIcon;
+    /** Si se entrega, la tarjeta con la foto y el nombre abre «Mi cuenta». */
+    accountHref?: string | null;
+    /** Texto de la tarjeta de la foto (por defecto «Mi cuenta»). */
+    accountLabel?: string;
+    /** Si se entrega, muestra el botón «Buscar» (Ctrl+K). */
+    onSearchClick?: () => void;
+    /** Reemplaza la tarjeta de la cuenta (p. ej. botones de ingreso para visitas). */
+    accountSlot?: ReactNode;
+    /** `card` (por defecto): tarjeta con cuenta y colapso. `plain`: solo la lista, sin tarjeta (p. ej. lado social de una app). */
+    variant?: 'card' | 'plain';
 }
 
 function SidebarAvatar({ user, className = 'w-8 h-8 rounded-[10px]' }: { user: UserInfo; className?: string }) {
@@ -77,6 +91,60 @@ export function Sidebar({
     footerHref = null,
     footerLabel = 'Mi cuenta',
     footerIcon,
+    accountHref = null,
+    accountLabel = 'Mi cuenta',
+    onSearchClick,
+    accountSlot,
+    variant = 'card',
+}: SidebarProps) {
+    if (variant === 'plain' && !fixed) {
+        return (
+            <aside className="hidden lg:block w-60 shrink-0 pr-6 pt-4 pb-2">
+                <div className="sticky top-24 flex flex-col">
+                    <PlainSidebarList navItems={navItems} activeHref={activeHref} />
+                </div>
+            </aside>
+        );
+    }
+    return (
+        <CardSidebar
+            navItems={navItems}
+            user={user}
+            collapsed={collapsed}
+            onToggle={onToggle}
+            activeHref={activeHref}
+            fixed={fixed}
+            footerHref={footerHref}
+            footerLabel={footerLabel}
+            footerIcon={footerIcon}
+            accountHref={accountHref}
+            accountLabel={accountLabel}
+            onSearchClick={onSearchClick}
+            accountSlot={accountSlot}
+        />
+    );
+}
+
+function PlainSidebarList({ navItems, activeHref }: { navItems: NavItem[]; activeHref: string | null }) {
+    const pathname = usePathname() ?? '';
+    const resolved = useMemo(() => activeHref ?? resolveActiveNavHref(pathname, navItems), [activeHref, pathname, navItems]);
+    return <PanelGroupedNavList items={navItems} activeHref={resolved} />;
+}
+
+function CardSidebar({
+    navItems,
+    user,
+    collapsed,
+    onToggle,
+    activeHref = null,
+    fixed = false,
+    footerHref = null,
+    footerLabel = 'Mi cuenta',
+    footerIcon,
+    accountHref = null,
+    accountLabel = 'Mi cuenta',
+    onSearchClick,
+    accountSlot,
 }: SidebarProps) {
     const pathname = usePathname() ?? '';
     const [hovered, setHovered] = useState(false);
@@ -90,6 +158,7 @@ export function Sidebar({
     const userName = user?.name || 'Usuario';
     const userRoleLabel = user?.role || 'Usuario';
     const FooterIcon = footerIcon || IconUser;
+    const accountActive = Boolean(accountHref && (pathname === accountHref || pathname.startsWith(`${accountHref}/`)));
 
     const asideClassName = useMemo(() => {
         if (fixed) {
@@ -145,23 +214,72 @@ export function Sidebar({
                     ) : null}
                 </div>
 
-                <div
-                    className={`mb-3 rounded-xl border ${collapsed ? 'p-1.5 flex justify-center' : 'p-2.5 flex items-center gap-2.5'}`}
-                    style={{ borderColor: 'var(--border)' }}
-                    title={collapsed ? `${userName} · ${userRoleLabel}` : undefined}
-                >
-                    <SidebarAvatar user={user} />
-                    {!collapsed ? (
-                        <span className="min-w-0 flex-1">
-                            <span className="block text-sm truncate" style={{ color: 'var(--fg)' }}>
-                                {userName}
+                {accountSlot ? (
+                    !collapsed ? <div className="mb-3">{accountSlot}</div> : null
+                ) : accountHref ? (
+                    <Link
+                        href={accountHref}
+                        className={`group mb-3 rounded-xl border transition-colors hover:bg-[var(--bg-subtle)] hover:border-[var(--border-strong)] ${collapsed ? 'p-1.5 flex justify-center' : 'p-2.5 flex items-center gap-2.5'}`}
+                        style={{
+                            borderColor: 'var(--border)',
+                            background: accountActive ? 'var(--bg-subtle)' : undefined,
+                        }}
+                        title={collapsed ? `${userName} · ${accountLabel}` : accountLabel}
+                        aria-current={accountActive ? 'page' : undefined}
+                    >
+                        <SidebarAvatar user={user} />
+                        {!collapsed ? (
+                            <>
+                                <span className="min-w-0 flex-1">
+                                    <span className="block text-sm truncate" style={{ color: 'var(--fg)' }}>
+                                        {userName}
+                                    </span>
+                                    <span className="block text-xs truncate" style={{ color: 'var(--fg-muted)' }}>
+                                        {accountLabel} · {userRoleLabel}
+                                    </span>
+                                </span>
+                                <IconSettings size={15} stroke={1.8} className="shrink-0" style={{ color: 'var(--fg-muted)' }} aria-hidden />
+                            </>
+                        ) : null}
+                    </Link>
+                ) : (
+                    <div
+                        className={`mb-3 rounded-xl border ${collapsed ? 'p-1.5 flex justify-center' : 'p-2.5 flex items-center gap-2.5'}`}
+                        style={{ borderColor: 'var(--border)' }}
+                        title={collapsed ? `${userName} · ${userRoleLabel}` : undefined}
+                    >
+                        <SidebarAvatar user={user} />
+                        {!collapsed ? (
+                            <span className="min-w-0 flex-1">
+                                <span className="block text-sm truncate" style={{ color: 'var(--fg)' }}>
+                                    {userName}
+                                </span>
+                                <span className="block text-xs truncate" style={{ color: 'var(--fg-muted)' }}>
+                                    {userRoleLabel}
+                                </span>
                             </span>
-                            <span className="block text-xs truncate" style={{ color: 'var(--fg-muted)' }}>
-                                {userRoleLabel}
-                            </span>
-                        </span>
-                    ) : null}
-                </div>
+                        ) : null}
+                    </div>
+                )}
+
+                {onSearchClick ? (
+                    <button
+                        type="button"
+                        onClick={onSearchClick}
+                        className={`mb-3 flex h-9 w-full items-center rounded-[10px] border text-sm transition-colors hover:bg-[var(--bg-subtle)] hover:border-[var(--border-strong)] ${collapsed ? 'justify-center' : 'gap-2 px-2.5'}`}
+                        style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
+                        aria-label="Buscar en el panel"
+                        title="Buscar (Ctrl+K)"
+                    >
+                        <IconSearch size={15} stroke={1.9} aria-hidden />
+                        {!collapsed ? (
+                            <>
+                                <span className="flex-1 text-left">Buscar</span>
+                                <kbd className="rounded border px-1 text-[10px] font-medium" style={{ borderColor: 'var(--border)' }}>Ctrl K</kbd>
+                            </>
+                        ) : null}
+                    </button>
+                ) : null}
 
                 <PanelGroupedNavList
                     items={navItems}

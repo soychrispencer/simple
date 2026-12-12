@@ -18,6 +18,11 @@ const landingContentSchema = z.object({
     })).min(2).max(3),
     seoTitle: z.string().trim().min(8).max(65),
     seoDescription: z.string().trim().min(35).max(170),
+    // Opcional: si viene mal, se descarta sin perder el resto.
+    faqs: z.array(z.object({
+        question: z.string().trim().min(8).max(140),
+        answer: z.string().trim().min(12).max(600),
+    })).max(5).optional().catch(undefined),
 });
 
 const landingContentResponseSchema = {
@@ -41,6 +46,17 @@ const landingContentResponseSchema = {
         },
         seoTitle: { type: 'STRING' },
         seoDescription: { type: 'STRING' },
+        faqs: {
+            type: 'ARRAY',
+            items: {
+                type: 'OBJECT',
+                properties: {
+                    question: { type: 'STRING' },
+                    answer: { type: 'STRING' },
+                },
+                required: ['question', 'answer'],
+            },
+        },
     },
     required: [
         'heroHeadline',
@@ -51,6 +67,7 @@ const landingContentResponseSchema = {
         'highlights',
         'seoTitle',
         'seoDescription',
+        'faqs',
     ],
 };
 
@@ -106,7 +123,7 @@ DATOS CONFIRMADOS (la fuente de verdad):
 ${JSON.stringify(factualContext, null, 2)}
 
 REGLAS ESTRICTAS:
-- Responde solamente un objeto JSON válido con estas claves: heroHeadline, heroSubheadline, aboutTitle, aboutText, highlightsTitle, highlights, seoTitle, seoDescription.
+- Responde solamente un objeto JSON válido con estas claves: heroHeadline, heroSubheadline, aboutTitle, aboutText, highlightsTitle, highlights, seoTitle, seoDescription, faqs.
 - Escribe en español chileno natural, con el tono indicado. Evita frases genéricas, superlativos y exceso de signos.
 - No inventes títulos, certificaciones, años de experiencia, resultados, testimonios, precios, disponibilidad, servicios ni datos de contacto.
 - Usa las credenciales solo si el usuario las proporcionó. Si están vacías, no sugieras que existan.
@@ -118,16 +135,21 @@ REGLAS ESTRICTAS:
 - Genera 2 o 3 highlights concisos. Basa cada uno en los diferenciales, servicios, modalidad o ciudad disponibles; no agregues beneficios no confirmados.
 - Escribe un título propio y específico para esos highlights; no uses frases genéricas como "Una atención pensada para ti".
 - SEO: título de hasta 65 caracteres y descripción de hasta 170.
+- faqs: 3 o 4 preguntas que una persona se haría antes de reservar con este rubro (cómo es la primera atención, qué llevar o preparar, modalidad, cómo cambiar la hora). Respuestas breves (1 a 3 frases) en primera persona y basadas solo en los datos confirmados. Si un dato no está confirmado (duración, precio, convenios, formas de pago), no lo afirmes: indica que aparece en el detalle de cada servicio al reservar o que pueden escribir para consultarlo.
 - No incluyas HTML, Markdown, emojis ni etiquetas de precio.
 
 Genera el JSON ahora.`;
 
     try {
-        const raw = await generateGeminiText(prompt, apiKey, { responseSchema: landingContentResponseSchema });
+        const raw = await generateGeminiText(prompt, apiKey, {
+            responseSchema: landingContentResponseSchema,
+            // Página completa con preguntas frecuentes: puede tardar más que un texto suelto.
+            timeoutMs: 60_000,
+        });
         const content = landingContentSchema.parse(JSON.parse(raw));
         return { ok: true, content };
     } catch (error) {
         console.error('[agenda-landing-generation] generation failed', error instanceof Error ? error.message : 'unknown error');
-        return { ok: false, error: 'No pudimos generar la página ahora. Revisa tus datos e inténtalo nuevamente.' };
+        return { ok: false, error: 'La IA no pudo escribir tu página en este momento. Inténtalo de nuevo en unos minutos.' };
     }
 }

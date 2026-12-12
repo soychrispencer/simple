@@ -5,11 +5,6 @@
     --color-info-text: var(--accent-ink);
 }
 
-:is(.dark, [data-theme="dark"]) .agenda-panel-workspace {
-    --agenda-action-bg: var(--agenda-green);
-    --agenda-action-fg: var(--agenda-white);
-}
-
 .agenda-panel-next-ticket {
     height: 100%;
     min-height: 7.75rem;
@@ -22,6 +17,13 @@
 
 .agenda-panel-workspace :is(h1, h2, h3) {
     font-family: var(--font-display);
+    letter-spacing: -0.015em;
+}
+
+/* Mismo peso en todos los títulos de página, los arme quien los arme. */
+.agenda-panel-workspace h1 {
+    font-weight: 600;
+    letter-spacing: -0.02em;
 }
 
 .agenda-calendar-today[aria-current="date"] {
@@ -33,6 +35,59 @@
     font-variant-numeric: tabular-nums;
 }
 
+/* El lima no se lee sobre blanco: en claro la hora confirmada va en teal. */
 .agenda-calendar-time[data-status="confirmed"] {
+    color: var(--agenda-teal);
+}
+
+:is(.dark, [data-theme="dark"]) .agenda-calendar-time[data-status="confirmed"] {
     color: var(--signal);
+}
+
+/* Horario bloqueado: gris con rayas para distinguirlo de una cita. */
+.agenda-calendar-block {
+    color: var(--fg-secondary);
+    border: 1px dashed var(--border-strong, var(--border));
+    background-color: var(--bg-subtle);
+    background-image: repeating-linear-gradient(
+        135deg,
+        transparent 0 6px,
+        color-mix(in srgb, var(--fg-muted) 12%, transparent) 6px 7px
+    );
+}
+
+.agenda-calendar-block:hover {
+    filter: brightness(0.97);
+}
+
+/* Inicio en móvil: las 3 cifras en una sola fila compacta en vez de una por fila. */
+@media (max-width: 639px) {
+    .agenda-panel-stats .agenda-panel-stat-link > div {
+        height: 100%;
+        padding: 0.75rem;
+    }
+
+    .agenda-panel-stats .agenda-panel-stat-link > div > div:first-child {
+        display: none;
+    }
+
+    .agenda-panel-stats .agenda-panel-stat-link > div > p:first-of-type {
+        font-size: 1.25rem;
+        line-height: 1.2;
+        overflow-wrap: anywhere;
+    }
+
+    .agenda-panel-stats .agenda-panel-stat-link > div > p:nth-of-type(2) {
+        font-size: 0.6875rem;
+        line-height: 1.3;
+    }
+}
+
+/* Filas de chips con desplazamiento horizontal en móvil: sin barra visible. */
+.agenda-chip-scroll {
+    scrollbar-width: none;
+}
+
+.agenda-chip-scroll::-webkit-scrollbar {
+    display: none;
 }

@@ -3,22 +3,16 @@
 import { useAuth } from '@simple/auth';
 import {
     PanelAccountPersonalDataSection,
-    PanelAccountShell,
     bindAccountProfileSection,
     ACCOUNT_SECURITY_PAGE,
 } from '@simple/ui/panel';
-import { accountSectionTabs } from '@/components/panel/panel-section-tabs';
+import { AgendaSettingsShell } from '@/components/panel/agenda-settings-shell';
 
 export default function SeguridadCuentaPage() {
     const auth = useAuth();
 
     return (
-        <PanelAccountShell
-            activeKey="seguridad"
-            tabs={accountSectionTabs}
-            title={ACCOUNT_SECURITY_PAGE.title}
-            description={ACCOUNT_SECURITY_PAGE.description}
-        >
+        <AgendaSettingsShell activeKey="seguridad" description={ACCOUNT_SECURITY_PAGE.description}>
             <PanelAccountPersonalDataSection
                 {...bindAccountProfileSection({
                     user: auth.user,
@@ -29,6 +23,6 @@ export default function SeguridadCuentaPage() {
                     requireAuth: auth.requireAuth,
                 })}
             />
-        </PanelAccountShell>
+        </AgendaSettingsShell>
     );
 }

@@ -5,6 +5,7 @@ import { users } from '../../db/schema.js';
 import type { AppUser } from '../../lib/domain-types.js';
 import {
     fansAbuseReports,
+    fansCheckoutOrders,
     fansCreatorProfiles,
     fansCreatorVerifications,
     fansLedgerEntries,
@@ -12,6 +13,8 @@ import {
     fansSaasPlanConfigs,
 } from '../../db/schema/fans.js';
 import { LocalFansMediaAdapter } from './adapters/local-media.js';
+import { enqueueKycAutoChecks } from './kyc-auto-checks-runner.js';
+import { isPlatformManualOrder, listPlatformManualPayments, reviewManualPayment } from './manual-payments.js';
 import { normalizeFansSaasPlanId, resolveCreatorBillingState } from './pricing.js';
 import { loadEffectiveFansSaasPlans, parseKycDocumentRefs, resolveAccountStudioCoverage } from './service.js';
 
@@ -52,6 +55,7 @@ export function createAdminFansRouter(deps: AdminFansRouterDeps) {
                 evidenceNotes: fansCreatorVerifications.evidenceNotes,
                 status: fansCreatorVerifications.status,
                 rejectionReason: fansCreatorVerifications.rejectionReason,
+                autoChecksJson: fansCreatorVerifications.autoChecksJson,
                 reviewedAt: fansCreatorVerifications.reviewedAt,
                 createdAt: fansCreatorVerifications.createdAt,
                 handle: fansCreatorProfiles.handle,
@@ -99,7 +103,11 @@ export function createAdminFansRouter(deps: AdminFansRouterDeps) {
                 .from(fansAbuseReports)
                 .innerJoin(fansCreatorProfiles, eq(fansAbuseReports.targetProfileId, fansCreatorProfiles.id))
                 .leftJoin(users, eq(fansAbuseReports.reporterUserId, users.id))
-                .orderBy(desc(fansAbuseReports.createdAt))
+                // Reportes abiertos de posible menor primero; luego el resto por fecha.
+                .orderBy(
+                    sql`CASE WHEN ${fansAbuseReports.status} = 'open' AND ${fansAbuseReports.reason} = 'minor_safety' THEN 0 ELSE 1 END`,
+                    desc(fansAbuseReports.createdAt),
+                )
                 .limit(50),
             db.select({
                 id: fansCreatorProfiles.id,
@@ -177,6 +185,21 @@ export function createAdminFansRouter(deps: AdminFansRouterDeps) {
             profiles: enrichedProfiles,
             plans: Object.values(effectivePlans),
         });
+    });
+
+    // Vuelve a correr las ayudas automáticas (lectura del documento, caras, fotos reutilizadas).
+    router.post('/verifications/:id/auto-checks', async (c) => {
+        const id = c.req.param('id');
+        try {
+            const result = await enqueueKycAutoChecks(db, id);
+            if (!result) {
+                return c.json({ ok: false, error: 'La solicitud no tiene foto del documento y selfie para analizar.' }, 422);
+            }
+            return c.json({ ok: true, autoChecks: result });
+        } catch (err) {
+            console.error('[kyc-auto] análisis manual falló', err);
+            return c.json({ ok: false, error: 'No pudimos analizar las imágenes.' }, 500);
+        }
     });
 
     router.post('/verifications/:id/decision', async (c) => {
@@ -430,6 +453,47 @@ export function createAdminFansRouter(deps: AdminFansRouterDeps) {
         }).where(eq(fansAbuseReports.id, id));
 
         return c.json({ ok: true, status: finalStatus });
+    });
+
+    // ─── Pagos de planes por transferencia (plan B si Mercado Pago objeta) ──────
+    router.get('/platform-payments', async (c) => {
+        const orders = await listPlatformManualPayments(db);
+        return c.json({ ok: true, orders });
+    });
+
+    router.get('/platform-payments/:orderId/proof', async (c) => {
+        const [order] = await db.select().from(fansCheckoutOrders)
+            .where(eq(fansCheckoutOrders.id, c.req.param('orderId'))).limit(1);
+        if (!order || !isPlatformManualOrder(order) || !order.proofStorageKey) {
+            return c.json({ ok: false, error: 'Comprobante no encontrado.' }, 404);
+        }
+        const asset = await mediaAdapter.readAssetStream(order.proofStorageKey);
+        if (!asset) return c.json({ ok: false, error: 'Comprobante no disponible.' }, 404);
+        return new Response(new Uint8Array(asset.buffer), {
+            headers: {
+                'Content-Type': order.proofMimeType || 'image/jpeg',
+                'Content-Length': String(asset.sizeBytes),
+                'Cache-Control': 'private, no-store',
+            },
+        });
+    });
+
+    router.post('/platform-payments/:orderId/review', async (c) => {
+        const admin = (await authUser(c))!;
+        const body = await c.req.json().catch(() => null) as { decision?: string; reason?: string } | null;
+        if (body?.decision !== 'approve' && body?.decision !== 'reject') {
+            return c.json({ ok: false, error: 'Indica si confirmas o rechazas el pago.' }, 400);
+        }
+        const res = await reviewManualPayment({
+            db,
+            asPlatformAdmin: true,
+            orderId: c.req.param('orderId'),
+            reviewerUserId: admin.id,
+            decision: body.decision,
+            reason: body.reason ?? null,
+        });
+        if (!res.ok) return c.json({ ok: false, error: res.error }, res.status as 400 | 404 | 409);
+        return c.json(res);
     });
 
     return router;

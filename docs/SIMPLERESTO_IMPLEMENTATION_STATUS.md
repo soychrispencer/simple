@@ -52,7 +52,7 @@ archivo pasa a registrar el estado real. La arquitectura aprobada no cambia.
 | Suscripciones | `modules/billing`, `modules/subscriptions` | T12 (plan de lanzamiento) |
 | Media | `modules/media` | T3 (fotos de productos) |
 | UI | `@simple/ui` (`PanelShell`, `PanelButton`, tema) | Toda la app |
-| Migraciones post-journal | `db/apply-post-journal-migrations.ts` | `0202_simpleresto_foundation` |
+| Migraciones post-journal | `db/apply-post-journal-migrations.ts` | `0230_simpleresto_foundation` |
 
 ## 4. Qué se construyó en esta rama
 
@@ -130,7 +130,7 @@ _Se completa al cerrar la fase con los resultados de pruebas y la verificación 
 
 ### T3 — Catalog mínimo (2026-12-06)
 
-- API: 11 rutas bajo `/locations/:locationId` (ver [SIMPLERESTO_DOMAIN.md §3](./SIMPLERESTO_DOMAIN.md)), migración `0203_simpleresto_catalog`, 9 tipos de evento v1.
+- API: 11 rutas bajo `/locations/:locationId` (ver [SIMPLERESTO_DOMAIN.md §3](./SIMPLERESTO_DOMAIN.md)), migración `0231_simpleresto_catalog`, 9 tipos de evento v1.
 - Tests: 5 archivos, 44 tests OK (11 nuevos de Catalog contra Postgres). El entorno de pruebas se extrajo a `modules/resto/test-support.ts` y lo usan Tenant y Catalog.
 - Navegador (API :4010 con `RESTO_FLAGS_ENABLED=catalog`, app :3007): carta vacía → crear categoría → crear "Latte" a $3.500 en Cafés → marcar agotado (pasa a "0 a la venta") → editar precio a $3.900 y descripción. Verificado en claro (ancho tablet) y oscuro (1280 px). La DB coincide y los eventos quedaron publicados.
 - Corregido durante la verificación: el modal decía "Producto actualizado" sin cambios; crear categoría con la carta vacía no daba confirmación; Inicio decía "Agrega tus productos" aunque ya existieran.

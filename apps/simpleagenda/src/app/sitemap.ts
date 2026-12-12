@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next';
+import { LANDING_RUBROS } from '@/lib/landing-rubros';
 
 const APP_URL = (process.env.NEXT_PUBLIC_APP_URL ?? 'https://simpleagenda.app').replace(/\/$/, '');
 
@@ -11,6 +12,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
             changeFrequency: 'weekly',
             priority: 1,
         },
+        ...LANDING_RUBROS.map((rubro) => ({
+            url: `${APP_URL}/para/${rubro.slug}`,
+            lastModified: now,
+            changeFrequency: 'monthly' as const,
+            priority: 0.8,
+        })),
         {
             url: `${APP_URL}/terminos`,
             lastModified: now,

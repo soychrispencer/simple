@@ -10,6 +10,10 @@ export type PanelGroupedNavItem = {
     icon: ComponentType<{ size?: number; stroke?: number }>;
     badge?: string;
     section?: string;
+    /** Grupo sin título: se separa con una línea (p. ej. Configuración al final). */
+    sectionHidden?: boolean;
+    /** Punto de aviso: falta completar algo en esta sección. */
+    attention?: boolean;
 };
 
 type PanelGroupedNavListProps = {
@@ -20,14 +24,14 @@ type PanelGroupedNavListProps = {
 };
 
 function groupItems(items: PanelGroupedNavItem[]) {
-    const groups: Array<{ section?: string; items: PanelGroupedNavItem[] }> = [];
+    const groups: Array<{ section?: string; hidden?: boolean; items: PanelGroupedNavItem[] }> = [];
     for (const item of items) {
         const last = groups[groups.length - 1];
         if (last && last.section === item.section) {
             last.items.push(item);
             continue;
         }
-        groups.push({ section: item.section, items: [item] });
+        groups.push({ section: item.section, hidden: item.sectionHidden, items: [item] });
     }
     return groups;
 }
@@ -45,7 +49,7 @@ export function PanelGroupedNavList({
             {groups.map((group) => (
                 <div key={group.section ?? 'main'} className="space-y-2">
                     {group.section ? (
-                        collapsed ? (
+                        collapsed || group.hidden ? (
                             <div className="mx-2 border-t" style={{ borderColor: 'var(--border)' }} aria-hidden />
                         ) : (
                             <p
@@ -95,10 +99,20 @@ export function PanelGroupedNavList({
                                     >
                                         <Icon size={17} stroke={1.9} />
                                     </span>
+                                    {item.attention ? (
+                                        <span
+                                            className={`absolute size-2 rounded-full ${collapsed ? 'right-1.5 top-1.5' : 'left-[2.35rem] top-1.5'}`}
+                                            style={{ background: 'var(--color-warning, #f59e0b)', boxShadow: '0 0 0 2px var(--surface)' }}
+                                            aria-hidden
+                                        />
+                                    ) : null}
 
                                     {!collapsed ? (
                                         <span className="min-w-0 flex-1 flex items-center justify-between gap-2">
-                                            <span className="truncate text-sm font-medium">{item.label}</span>
+                                            <span className="truncate text-sm font-medium">
+                                                {item.label}
+                                                {item.attention ? <span className="sr-only"> (falta completar)</span> : null}
+                                            </span>
                                             {item.badge ? (
                                                 <span
                                                     className="rounded-[5px] border px-1.5 py-[0.2rem] text-[10px] font-medium uppercase tracking-[0.04em]"

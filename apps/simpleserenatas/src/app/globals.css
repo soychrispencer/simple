@@ -6,6 +6,7 @@
 @source "../../../../packages/auth/src";
 @source "../../../../packages/marketplace-header/src";
 @import "../../../../packages/ui/src/theme-base.css";
+@import "../../../../packages/ui/src/theme-sober.css";
 @import "leaflet/dist/leaflet.css";
 
 :root {

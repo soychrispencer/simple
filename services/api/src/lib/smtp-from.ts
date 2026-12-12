@@ -22,3 +22,12 @@ export function formatEmailFromAddress(displayName: string, smtpFrom = asString(
     const name = displayName.trim() || 'Simple';
     return email ? `${name} <${email}>` : name;
 }
+
+/** Correo de SimpleAgenda: remitente y contacto de la vertical (alias en Zoho, dominio autenticado en Brevo). */
+export const AGENDA_CONTACT_EMAIL = 'agenda@simpleplataforma.app';
+
+/** `SimpleAgenda <agenda@…>`. Se puede cambiar con `SMTP_FROM_AGENDA` sin tocar el código. */
+export function formatAgendaFromAddress(displayName = 'SimpleAgenda', smtpFromAgenda = asString(process.env.SMTP_FROM_AGENDA)): string {
+    const email = parseSmtpFromEmail(smtpFromAgenda) || AGENDA_CONTACT_EMAIL;
+    return `${displayName.trim() || 'SimpleAgenda'} <${email}>`;
+}

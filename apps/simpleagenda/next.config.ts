@@ -14,6 +14,8 @@ const nextConfig: NextConfig = {
     transpilePackages: ['@simple/types', '@simple/config', '@simple/ui', '@simple/utils', '@simple/auth', '@simple/marketplace-header'],
     experimental: {
         optimizePackageImports: ['@tabler/icons-react', '@simple/ui', '@simple/auth'],
+        // La IA de «Mi página» puede tardar hasta 60 s; el proxy a la API corta a los 30 s por defecto.
+        proxyTimeout: 75_000,
     },
     images: {
         remotePatterns: [
@@ -35,6 +37,15 @@ const nextConfig: NextConfig = {
             {
                 source: '/uploads/:path*',
                 destination: `${apiBackendUrl}/uploads/:path*`,
+            },
+        ];
+    },
+    async headers() {
+        // La reserva se puede insertar en la web del profesional.
+        return [
+            {
+                source: '/:slug/reservar',
+                headers: [{ key: 'Content-Security-Policy', value: 'frame-ancestors *' }],
             },
         ];
     },

@@ -3,7 +3,7 @@
 import { AuthGuard } from '@/components/auth/auth-guard';
 import { Header } from '@/components/layout/header';
 import { PanelShell } from '@/components/panel/panel-shell';
-import { PanelConfirmProvider, PostRegistrationRoleWizardGate } from '@simple/ui/panel';
+import { PanelConfirmProvider, PanelUsageTracker, PostRegistrationRoleWizardGate } from '@simple/ui/panel';
 import { usePathname } from 'next/navigation';
 
 export default function PanelLayout({ children }: { children: React.ReactNode }) {
@@ -13,6 +13,7 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
 
     return (
         <AuthGuard allowInvitationPreview={isInvitationRoute}>
+            <PanelUsageTracker vertical="autos" />
             <PanelConfirmProvider>
                 {isPublishFlow ? (
                     <PostRegistrationRoleWizardGate vertical="autos" enabled>

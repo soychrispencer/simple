@@ -116,7 +116,7 @@ export type SerenataMePlan = {
     billingProfileType?: 'provider' | 'musician';
     plan: SerenataBillingPlanId;
     planLabel: string;
-    /** @deprecated El modelo actual es prueba gratis por tiempo limitado + Pro. */
+    /** @deprecated El modelo actual es Gratis permanente + Pro (prueba Pro opcional de 14 días). */
     alwaysFreeMonthly: true;
     /** @deprecated SimpleSerenatas no cobra comisión por serenata. */
     ownerOwnSerenataCommissionPercent: 0;
@@ -135,6 +135,11 @@ export type SerenataMePlan = {
     trialDays: number;
     trialEndsAt: string | null;
     trialActive: boolean;
+    /** Puede activar la prueba Pro opcional (nunca la usó). */
+    trialAvailable?: boolean;
+    /** Gratis: serenatas nuevas al mes que el dueño puede registrar. */
+    freeMonthlySerenatas?: number;
+    /** Siempre false desde que Gratis es permanente. */
     subscriptionRequired: boolean;
     profileVisibilityStatus: 'trial' | 'active' | 'paused';
     exampleGrossClp: number;
@@ -686,6 +691,11 @@ export const serenatasApi = {
         `/serenatas/${serenataId}/payouts`,
         { method: 'PUT', body: JSON.stringify({ lines }) },
     ),
+    activateProTrial: (billingProfileType: 'provider' | 'musician' = 'provider') =>
+        request<{ ok: boolean; trialEndsAt?: string; error?: string }>('/me/plan/trial', {
+            method: 'POST',
+            body: JSON.stringify({ billingProfileType }),
+        }),
     cancelProSubscription: (billingProfileType: 'provider' | 'musician' = 'provider') =>
         request<{ ok: boolean; message?: string; error?: string }>('/me/subscription/cancel', {
             method: 'POST',

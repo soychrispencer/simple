@@ -241,7 +241,7 @@ const SIMPLE_APP_BRANDS: Record<SimpleAppId, SimpleAppBrand> = {
         title: 'SimpleFans | Tus fans, tu contenido',
         description: 'Comunidad exclusiva para conectar con creadores reales e IA verificados, contenido privado y sesiones en vivo.',
         category: 'social',
-        siteUrl: 'http://localhost:3008',
+        siteUrl: 'https://simplefans.app',
         keywords: ['SimpleFans', 'creadores', 'suscripciones', 'colaboraciones', 'LATAM', 'perfiles IA'],
         accentLight: '#0284C7',
         accentDark: '#38BDF8',
@@ -577,8 +577,9 @@ export function getSimpleBrandIconTokens(appId: SimpleAppId) {
     return {
         canvas: SHARED_THEME.backgroundColorLight,
         tile: SHARED_THEME.foregroundLight,
-        glyph: SIMPLE_BRAND_ARTWORK[appId].glyph,
-        accent: appId === 'simpleagenda' ? '#B8DB3A' : brand.accentLight,
+        // SimpleAgenda: cuadro teal profundo con el ícono en lima (la firma de la marca).
+        glyph: appId === 'simpleagenda' ? '#B8DB3A' : SIMPLE_BRAND_ARTWORK[appId].glyph,
+        accent: appId === 'simpleagenda' ? '#002E32' : brand.accentLight,
         ring: '#e7e5e4',
     };
 }

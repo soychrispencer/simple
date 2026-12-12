@@ -4,12 +4,14 @@ import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { getPanelButtonClassName, getPanelButtonStyle } from './panel-button.js';
 import { PanelButton } from './panel-button.js';
+import { PanelPillNav } from './panel-navigation.js';
+import { PanelSectionTabs } from './panel-section-tabs.js';
 
 export type BusinessCatalogTabKey = 'services' | 'packs' | 'promotions';
 
 export const BUSINESS_CATALOG_TAB_LABELS: Record<BusinessCatalogTabKey, string> = {
     services: 'Servicios',
-    packs: 'Packs y bonos',
+    packs: 'Packs y membresías',
     promotions: 'Promociones',
 };
 
@@ -86,6 +88,31 @@ export function BusinessCatalogTabs({
     labelsVariant = 'panel',
 }: BusinessCatalogTabsProps) {
     const keys: BusinessCatalogTabKey[] = ['services', 'packs', 'promotions'];
+
+    // En el panel, las mismas pestañas que el resto de las secciones (no botones de acción).
+    if (labelsVariant === 'panel') {
+        const items = keys.map((key) => ({ key, label: tabLabel(key, promotionsLabel, labelsVariant, counts?.[key]) }));
+        if (variant === 'links') {
+            return (
+                <PanelSectionTabs
+                    items={items.flatMap((item) => (hrefs?.[item.key] ? [{ ...item, href: hrefs[item.key]! }] : []))}
+                    activeKey={active}
+                    ariaLabel="Secciones del catálogo"
+                />
+            );
+        }
+        return (
+            <PanelPillNav
+                items={items}
+                activeKey={active}
+                onChange={(key) => onChange?.(key as BusinessCatalogTabKey)}
+                ariaLabel="Secciones del catálogo"
+                showMobileDropdown
+                breakpoint="md"
+                size="sm"
+            />
+        );
+    }
 
     return (
         <div className="flex flex-wrap gap-2">

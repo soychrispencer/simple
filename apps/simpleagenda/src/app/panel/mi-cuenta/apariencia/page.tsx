@@ -1,21 +1,5 @@
-'use client';
+import { redirect } from 'next/navigation';
 
-import {
-    PanelAccountShell,
-    ACCOUNT_APPEARANCE_PAGE,
-} from '@simple/ui/panel';
-import { AccountThemePreferenceSection } from '@simple/ui/theme';
-import { accountSectionTabs } from '@/components/panel/panel-section-tabs';
-
-export default function AparienciaCuentaPage() {
-    return (
-        <PanelAccountShell
-            activeKey="apariencia"
-            tabs={accountSectionTabs}
-            title="Tema del panel"
-            description={ACCOUNT_APPEARANCE_PAGE.description}
-        >
-            <AccountThemePreferenceSection />
-        </PanelAccountShell>
-    );
+export default function RedirectPage() {
+    redirect('/panel/mi-cuenta/preferencias');
 }

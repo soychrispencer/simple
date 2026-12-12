@@ -88,7 +88,7 @@ export const SUBSCRIPTION_PLANS_BY_VERTICAL: Record<VerticalType, SubscriptionPl
     autos: [
         {
             id: 'free',
-            name: 'Gratuito',
+            name: 'Gratis',
             description: 'Plan base para comenzar a publicar vehículos.',
             priceMonthly: 0,
             currency: 'CLP',
@@ -103,7 +103,7 @@ export const SUBSCRIPTION_PLANS_BY_VERTICAL: Record<VerticalType, SubscriptionPl
         },
         {
             id: 'pro',
-            name: 'Profesional',
+            name: 'Pro',
             description: 'Para profesionales que gestionan su cartera y atienden consultas a diario.',
             priceMonthly: 39990,
             currency: 'CLP',
@@ -118,7 +118,7 @@ export const SUBSCRIPTION_PLANS_BY_VERTICAL: Record<VerticalType, SubscriptionPl
         },
         {
             id: 'enterprise',
-            name: 'Enterprise',
+            name: 'Negocios',
             description: 'Para concesionarias y equipos con una cartera de alto volumen.',
             priceMonthly: 99990,
             currency: 'CLP',
@@ -135,7 +135,7 @@ export const SUBSCRIPTION_PLANS_BY_VERTICAL: Record<VerticalType, SubscriptionPl
     propiedades: [
         {
             id: 'free',
-            name: 'Gratuito',
+            name: 'Gratis',
             description: 'Plan base para comenzar a publicar propiedades.',
             priceMonthly: 0,
             currency: 'CLP',
@@ -150,7 +150,7 @@ export const SUBSCRIPTION_PLANS_BY_VERTICAL: Record<VerticalType, SubscriptionPl
         },
         {
             id: 'pro',
-            name: 'Profesional',
+            name: 'Pro',
             description: 'Para corredores y administradores que quieren ordenar su cartera y atender consultas.',
             priceMonthly: 39990,
             currency: 'CLP',
@@ -165,7 +165,7 @@ export const SUBSCRIPTION_PLANS_BY_VERTICAL: Record<VerticalType, SubscriptionPl
         },
         {
             id: 'enterprise',
-            name: 'Enterprise',
+            name: 'Negocios',
             description: 'Para inmobiliarias y desarrolladoras con una cartera de alto volumen.',
             priceMonthly: 99990,
             currency: 'CLP',
@@ -245,8 +245,8 @@ export const SUBSCRIPTION_PLANS_BY_VERTICAL: Record<VerticalType, SubscriptionPl
     serenatas: [
         {
             id: 'free',
-            name: 'Prueba gratis',
-            description: '30 días para configurar tu perfil, probar el panel y recibir solicitudes sin comisión.',
+            name: 'Gratis',
+            description: 'Para empezar: perfil público, solicitudes y agenda sin comisión. Activa Pro por 14 días cuando quieras.',
             priceMonthly: 0,
             currency: 'CLP',
             maxListings: 0,
@@ -256,7 +256,7 @@ export const SUBSCRIPTION_PLANS_BY_VERTICAL: Record<VerticalType, SubscriptionPl
             customBranding: false,
             apiAccess: false,
             maxFreeBoostsPerMonth: 0,
-            features: ['30 días de prueba', 'Crear cuenta y perfil', 'Configurar negocio y servicios', 'Probar solicitudes, agenda y disponibilidad', 'Sin comisión por serenata'],
+            features: ['Perfil público y solicitudes de clientes', 'Hasta 10 serenatas nuevas al mes en tu agenda', '1 grupo activo', 'Servicios, agenda y disponibilidad', 'Prueba Pro opcional de 14 días, sin tarjeta', 'Sin comisión por serenata'],
         },
         {
             id: 'pro',

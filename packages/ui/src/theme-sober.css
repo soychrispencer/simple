@@ -1,0 +1,34 @@
+/*
+ * Base sobria común (2026-12-06), se importa después de theme-base.css.
+ * - El color de marca queda para la acción principal y lo seleccionado.
+ * - Las pestañas activas se marcan en neutro, no con el color del botón.
+ * - Sin brillos de color bajo los botones.
+ * SimpleAgenda define sus propios valores en su globals.css.
+ */
+:root {
+    --panel-tab-active-bg: var(--surface);
+    --panel-tab-active-color: var(--fg);
+    --panel-tab-active-border: var(--border-strong);
+    --button-primary-shadow: none;
+    --button-primary-hover-shadow: none;
+}
+
+.dark,
+[data-theme="dark"] {
+    --panel-tab-active-bg: var(--bg-muted);
+    --panel-tab-active-color: var(--fg);
+    --panel-tab-active-border: var(--border-strong);
+    --button-primary-shadow: none;
+    --button-primary-hover-shadow: none;
+}
+
+/* Fila de pestañas: se desplaza con el dedo o la rueda, sin barra visible. */
+.panel-tabs-row {
+    scrollbar-width: none;
+    /* Desvanece el borde derecho: deja ver que hay más pestañas al desplazar. */
+    mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+}
+
+.panel-tabs-row::-webkit-scrollbar {
+    display: none;
+}

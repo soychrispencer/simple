@@ -14,7 +14,13 @@ import {
     persistManualAdminSubscription,
     persistUserSubscription,
 } from '../subscriptions/persist-db.js';
-import { cancelAgendaProSubscription } from '../agenda/cancel-subscription.js';
+import {
+    AGENDA_RENEWAL_CANCELLED_STATUS,
+    LIVE_MP_PLAN_CHANGE_ERROR,
+    endAgendaPlanFromAdmin,
+    giftExpiryError,
+    isLiveMercadoPagoSubscription,
+} from '../agenda/admin-plan-rules.js';
 import { downgradeAgendaProfileAccessById } from '../agenda/plan-limits.js';
 import { defaultSerenataTrialEndsAt } from '../serenatas/plan-config.js';
 import { isDevMercadoPagoPreapprovalId } from '../mercadopago/checkout-helpers.js';
@@ -763,15 +769,35 @@ export function createAdminRouter(deps: AdminRouterDeps) {
                             ? 'pro'
                             : 'free';
                 const isPaidAgendaPlan = plan === 'pro' || plan === 'pro_plus' || plan === 'enterprise';
-                const expiresAt = agendaPayload.expiresAt ? new Date(agendaPayload.expiresAt) : null;
+                let expiresAt = agendaPayload.expiresAt ? new Date(agendaPayload.expiresAt) : null;
                 if (expiresAt && Number.isNaN(expiresAt.getTime())) {
                     return c.json({ ok: false, error: 'La fecha de expiración de Agenda no es válida.' }, 400);
+                }
+                const currentAgendaSub = await loadCurrentSubscriptionFromDb(userId, 'agenda', targetAccount.id);
+                if (isPaidAgendaPlan) {
+                    if (isLiveMercadoPagoSubscription(currentAgendaSub)) {
+                        // Quien paga con Mercado Pago conserva su plan y su fecha: el admin no los pisa.
+                        if (currentAgendaSub.planSlug !== plan) {
+                            return c.json({ ok: false, error: LIVE_MP_PLAN_CHANGE_ERROR }, 409);
+                        }
+                        expiresAt = currentAgendaSub.expiresAt ?? null;
+                    } else if (currentAgendaSub?.providerStatus !== AGENDA_RENEWAL_CANCELLED_STATUS || currentAgendaSub.planSlug !== plan) {
+                        const giftError = giftExpiryError(expiresAt);
+                        if (giftError) return c.json({ ok: false, error: giftError }, 400);
+                    } else {
+                        // Pagó, cortó la renovación: mantiene la fecha de fin de su período.
+                        expiresAt = currentAgendaSub.expiresAt ?? expiresAt;
+                    }
                 }
 
                 if (profile.length > 0) {
                     if (plan === 'free') {
-                        const cancelled = await cancelAgendaProSubscription(userId, targetAccount.id, targetAccount.isPersonal);
-                        if (cancelled.ok) {
+                        const cancelled = await endAgendaPlanFromAdmin(userId, targetAccount.id, targetAccount.isPersonal);
+                        if (cancelled.ok && cancelled.keepsUntil) {
+                            const refreshed = await loadCurrentSubscriptionFromDb(userId, 'agenda', targetAccount.id, { includeInactive: true });
+                            syncAdminSubscriptionCache(deps, userId, targetAccount.id, 'agenda', refreshed);
+                            results.agenda = { plan: currentAgendaSub?.planSlug ?? 'pro', status: 'active', expiresAt: cancelled.keepsUntil.toISOString(), message: cancelled.message };
+                        } else if (cancelled.ok) {
                             deps.cancelActiveSubscriptionForUser?.(userId, 'agenda', targetAccount.id);
                             results.agenda = { plan, status: 'free', message: cancelled.message };
                         } else if (cancelled.status === 400) {
@@ -1836,6 +1862,7 @@ export function createAdminRouter(deps: AdminRouterDeps) {
                 isPublished: p.isPublished,
                 whatsappExtraCredits: Number(p.whatsappExtraCredits ?? 0),
                 status: isPaid && !expired ? 'active' : expired ? 'expired' : (p.planExpiresAt && p.planExpiresAt >= new Date() ? 'trial' : 'free'),
+                providerStatus: (u?.subscriptions?.agenda?.providerStatus as string | null | undefined) ?? null,
                 createdAt: p.createdAt.toISOString(),
             };
         });
@@ -1874,16 +1901,30 @@ export function createAdminRouter(deps: AdminRouterDeps) {
                 return c.json({ ok: false, error: 'No encontramos la cuenta personal asociada a este perfil antiguo.' }, 409);
             }
         }
-        const expiry = agendaPlan !== 'free' && expiresAt ? new Date(expiresAt) : null;
+        let expiry = agendaPlan !== 'free' && expiresAt ? new Date(expiresAt) : null;
         if (expiry && Number.isNaN(expiry.getTime())) return c.json({ ok: false, error: 'La fecha de expiración no es válida.' }, 400);
+        const currentAgendaSub = await loadCurrentSubscriptionFromDb(targetUser.id, 'agenda', profileAccountId);
+        if (agendaPlan !== 'free') {
+            if (isLiveMercadoPagoSubscription(currentAgendaSub)) {
+                return c.json({ ok: false, error: LIVE_MP_PLAN_CHANGE_ERROR }, 409);
+            }
+            if (currentAgendaSub?.providerStatus === AGENDA_RENEWAL_CANCELLED_STATUS && currentAgendaSub.planSlug === agendaPlan) {
+                expiry = currentAgendaSub.expiresAt ?? expiry;
+            } else {
+                const giftError = giftExpiryError(expiry);
+                if (giftError) return c.json({ ok: false, error: giftError }, 400);
+            }
+        }
         let result: Record<string, unknown>;
         if (agendaPlan === 'free') {
             const [billingAccount] = await deps.db.select({ isPersonal: accounts.isPersonal })
                 .from(accounts)
                 .where(deps.eq(accounts.id, profileAccountId))
                 .limit(1);
-            const cancelled = await cancelAgendaProSubscription(targetUser.id, profileAccountId, Boolean(billingAccount?.isPersonal));
-            if (cancelled.ok) {
+            const cancelled = await endAgendaPlanFromAdmin(targetUser.id, profileAccountId, Boolean(billingAccount?.isPersonal));
+            if (cancelled.ok && cancelled.keepsUntil) {
+                result = { plan: currentAgendaSub?.planSlug ?? 'pro', status: 'active', expiresAt: cancelled.keepsUntil.toISOString(), message: cancelled.message };
+            } else if (cancelled.ok) {
                 result = { plan: 'free', status: 'free', message: cancelled.message };
             } else if (cancelled.status === 400) {
                 await downgradeAgendaProfileAccessById(profileId);
@@ -1914,7 +1955,7 @@ export function createAdminRouter(deps: AdminRouterDeps) {
             payload: { userId: targetUser.id, plan: agendaPlan, expiresAt: expiry?.toISOString() ?? null, notes },
         });
 
-        return c.json({ ok: true, ...result, plan: agendaPlan, expiresAt: expiry?.toISOString() ?? null });
+        return c.json({ ok: true, plan: agendaPlan, expiresAt: expiry?.toISOString() ?? null, ...result });
     });
 
     app.delete('/agenda/cancel-plan', async (c) => {
@@ -1947,9 +1988,11 @@ export function createAdminRouter(deps: AdminRouterDeps) {
             .from(accounts)
             .where(deps.eq(accounts.id, accountId))
             .limit(1);
-        const cancelled = await cancelAgendaProSubscription(targetUser.id, accountId, Boolean(billingAccount?.isPersonal));
+        const cancelled = await endAgendaPlanFromAdmin(targetUser.id, accountId, Boolean(billingAccount?.isPersonal));
         let result: Record<string, unknown>;
-        if (cancelled.ok) {
+        if (cancelled.ok && cancelled.keepsUntil) {
+            result = { status: 'active', expiresAt: cancelled.keepsUntil.toISOString(), message: cancelled.message };
+        } else if (cancelled.ok) {
             result = { plan: 'free', status: 'free', message: cancelled.message };
         } else if (cancelled.status === 400) {
             await downgradeAgendaProfileAccessById(profile[0].id);
@@ -1965,7 +2008,7 @@ export function createAdminRouter(deps: AdminRouterDeps) {
             payload: { userId: targetUser.id, result },
         });
 
-        return c.json({ ok: true });
+        return c.json({ ok: true, ...result });
     });
 
     // ── Conversaciones (ops inbox / Relationship Engine) ─────────────────────
