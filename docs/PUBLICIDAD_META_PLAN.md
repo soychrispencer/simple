@@ -95,6 +95,35 @@ Para la publicidad conviene un portafolio comercial propio **Simple**. Pasos (lo
 **No mover** la app ni el número de WhatsApp de Artestudio: migrar una cuenta de WhatsApp entre
 portafolios es riesgoso y no aporta a la publicidad.
 
+## Google Ads (buscador)
+
+Cómo funciona: el profesional elige «Google» (solo o junto con Instagram y Facebook) y paga una vez.
+Con ambos, el presupuesto se divide en mitades. Google usa un presupuesto total con fecha de término.
+Google exige **una cuenta de Google Ads por anunciante**; crearlas por API solo está permitido a
+administradores que ya gastaron más de US$1.000, así que por ahora cada cuenta se crea a mano.
+
+### Configuración inicial (una sola vez, la hace el dueño)
+
+1. ads.google.com/home/tools/manager-accounts → crear **cuenta de administrador** «Simple»
+   (país Chile, zona America/Santiago, moneda CLP). Anotar su ID de 10 dígitos.
+2. console.cloud.google.com → proyecto `simple-plataforma` → habilitar **Google Ads API**.
+3. En «Google Ads API → Overview → Upgrade access level», pedir **Explorer** o **Basic**
+   (Basic exige verificar la marca). Sin esto solo funciona con cuentas de prueba.
+4. IAM → **Cuentas de servicio** → crear `simple-ads` → Claves → crear clave JSON (se descarga).
+5. En el administrador de Google Ads → Administrador → **Acceso y seguridad** → agregar el correo
+   de la cuenta de servicio con acceso **Estándar**.
+6. En Coolify (simple-api), nunca en el chat ni en el repositorio:
+   - `GOOGLE_ADS_SERVICE_ACCOUNT_JSON`: el JSON de la clave en base64.
+   - `GOOGLE_ADS_MANAGER_ID`: ID del administrador.
+
+### Por cada profesional nuevo (unos minutos, una sola vez)
+
+1. En el administrador → **Cuentas → Crear cuenta**: nombre del profesional, moneda **CLP**,
+   zona America/Santiago.
+2. En esa cuenta, **Facturación** → agregar el medio de pago de Artestudio.
+3. SimpleAdmin → **Publicidad** → aparece el aviso «pagó un anuncio en Google» → pegar el ID → Vincular.
+   El anuncio se publica solo.
+
 ## Pendientes del dueño
 
 - Portafolio «Simple», cuenta publicitaria, página, Pixel, app y token (sección anterior).

@@ -1,6 +1,15 @@
 import { and, desc, eq, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
 import { db } from '../../db/index.js';
-import { agendaAppointments, agendaPromotions, metaAdCampaigns, metaAdCredits } from '../../db/schema.js';
+import { agendaAppointments, agendaPromotions, googleAdsAccounts, metaAdCampaigns, metaAdCredits } from '../../db/schema.js';
+import {
+    launchGoogleCampaign,
+    readGoogleAccount,
+    readGoogleAdsConfig,
+    readGoogleCampaignSnapshot,
+    setGoogleCampaignStatus,
+    type GoogleAdsAssets,
+} from './google-client.js';
+import { aggregateChannelStatus, mapGoogleStatus, normalizeAdChannels, splitBudget, type AdChannel, type ChannelStats } from './channels.js';
 import {
     launchMetaCampaign,
     MetaGraphError,
@@ -32,6 +41,15 @@ export type MetaAdsTarget = {
 
 export function isMetaAdsConfigured(): boolean {
     return readMetaAdsConfig() !== null;
+}
+
+export function isGoogleAdsConfigured(): boolean {
+    return readGoogleAdsConfig() !== null;
+}
+
+/** Solo se cobra cuando todos los canales elegidos pueden publicarse. */
+export function areAdChannelsConfigured(channels: AdChannel[]): boolean {
+    return channels.every((channel) => (channel === 'google' ? isGoogleAdsConfigured() : isMetaAdsConfigured()));
 }
 
 function withRef(url: string, campaignId: string): string {
@@ -112,6 +130,10 @@ export async function createMetaAdDraft(input: {
     service?: { id: string; name: string } | null;
     /** Descuento para quienes reserven desde el anuncio. */
     offerPercent?: unknown;
+    /** Dónde anunciar: Instagram y Facebook, Google o ambos. */
+    channels?: unknown;
+    /** Anuncio de búsqueda ya armado por la vertical. */
+    googleAssets?: GoogleAdsAssets | null;
 }): Promise<{ ok: true; campaign: MetaAdCampaignRow } | { ok: false; error: string }> {
     const budget = validateMetaAdsBudget(input.dailyBudgetClp, input.durationDays);
     if (!budget.ok) return budget;
@@ -119,6 +141,9 @@ export async function createMetaAdDraft(input: {
     const offerPercent = normalizeMetaAdOffer(input.offerPercent);
     const baseText = input.primaryText.trim().slice(0, 500);
     if (!headline || !baseText) return { ok: false, error: 'El anuncio necesita un título y un texto.' };
+    const channels = normalizeAdChannels(input.channels);
+    if (channels.length > 1 && budget.daily < 5_000) return { ok: false, error: 'Para anunciar en ambos, invierte al menos $5.000 al día.' };
+    if (channels.includes('google') && !input.googleAssets?.keywords.length) return { ok: false, error: 'Completa tu profesión en Mi página para anunciarte en Google.' };
     const primaryText = offerPercent ? `${baseText}\n\n${metaAdOfferLine(offerPercent)}` : baseText;
     const quote = quoteMetaAds(budget.daily, budget.days, input.feePercent);
     const destination = new URL(input.target.destinationUrl);
@@ -150,6 +175,8 @@ export async function createMetaAdDraft(input: {
         vatClp: quote.vatClp,
         serviceId: input.service?.id ?? null,
         offerPercent,
+        channels,
+        googleAssets: channels.includes('google') ? input.googleAssets : null,
         status: 'draft',
     }).returning();
     if (!created) return { ok: false, error: 'No pudimos guardar la campaña.' };
@@ -238,10 +265,10 @@ export function unspentMetaAdCredit(campaign: Pick<MetaAdCampaignRow, 'budgetClp
 export async function prepareMetaAdCheckout(userId: string, campaignId: string): Promise<
     { ok: true; campaign: MetaAdCampaignRow; creditApplied: number; amountDue: number } | { ok: false; error: string; status: 404 | 409 | 503 }
 > {
-    if (!isMetaAdsConfigured()) return { ok: false, error: 'La publicidad en Instagram y Facebook estará disponible muy pronto.', status: 503 };
     const campaign = await getMetaAdPaymentTarget(userId, campaignId);
     if (!campaign) return { ok: false, error: 'La campaña no existe o no es tuya.', status: 404 };
     if (campaign.paymentStatus === 'paid') return { ok: false, error: 'Esta campaña ya está pagada.', status: 409 };
+    if (!areAdChannelsConfigured(campaign.channels)) return { ok: false, error: 'Ese canal todavía no está disponible. No se hizo ningún cobro.', status: 503 };
     const balance = await getMetaAdCreditBalance(userId);
     const creditApplied = Math.min(balance, campaign.chargeClp);
     const [updated] = await db.update(metaAdCampaigns)
@@ -326,6 +353,92 @@ function readableMetaError(error: unknown): string {
     return error instanceof Error ? error.message : String(error);
 }
 
+export async function getGoogleAdsCustomerId(vertical: string, targetId: string): Promise<string | null> {
+    const [row] = await db.select({ customerId: googleAdsAccounts.customerId }).from(googleAdsAccounts)
+        .where(and(eq(googleAdsAccounts.vertical, vertical), eq(googleAdsAccounts.targetId, targetId)))
+        .limit(1);
+    return row?.customerId ?? null;
+}
+
+/**
+ * Publica los canales que falten. Cada canal es independiente: si uno falla o espera, el otro
+ * sigue y lo que no se gaste vuelve como saldo al terminar.
+ */
+async function publishPendingChannels(campaign: MetaAdCampaignRow, metaConfig: MetaAdsConfig | null): Promise<MetaAdCampaignRow> {
+    const stats: ChannelStats = { ...campaign.channelStats };
+    const set: Partial<typeof metaAdCampaigns.$inferInsert> = {};
+    const now = Date.now();
+    const startAt = campaign.startAt ?? new Date(now + 10 * 60_000);
+    const endAt = campaign.endAt ?? new Date(startAt.getTime() + campaign.durationDays * 86_400_000);
+    // Con menos de un día por delante ya no vale la pena sumar un canal.
+    if (endAt.getTime() - now < 86_400_000) return campaign;
+    const share = splitBudget(campaign.channels, campaign.dailyBudgetClp, campaign.durationDays);
+    const channelStart = new Date(Math.max(startAt.getTime(), now + 10 * 60_000));
+    const name = `Simple · ${campaign.vertical} · ${campaign.targetLabel} · ${campaign.id.slice(0, 8)}`;
+    let launched = 0;
+
+    if (campaign.channels.includes('meta') && !campaign.metaCampaignId && stats.meta?.status !== 'failed' && metaConfig) {
+        try {
+            const ids = await launchMetaCampaign(metaConfig, {
+                name,
+                dailyBudgetClp: share.metaDailyClp,
+                startAt: channelStart,
+                endAt,
+                destinationUrl: campaign.destinationUrl,
+                headline: campaign.headline,
+                primaryText: campaign.primaryText,
+                imageUrl: campaign.imageUrl,
+                callToAction: campaign.callToAction,
+                geo: campaign.geo,
+            });
+            Object.assign(set, { metaCampaignId: ids.campaignId, metaAdSetId: ids.adSetId, metaCreativeId: ids.creativeId, metaAdId: ids.adId });
+            stats.meta = { status: 'in_review' };
+            launched += 1;
+        } catch (error) {
+            stats.meta = { status: 'failed', error: readableMetaError(error).slice(0, 500) };
+            console.error(`[meta-ads] ALERTA: falló la publicación en Meta de ${campaign.id}: ${stats.meta.error}`);
+        }
+    }
+
+    const googleConfig = readGoogleAdsConfig();
+    if (campaign.channels.includes('google') && !campaign.googleCampaignId && stats.google?.status !== 'failed' && googleConfig && campaign.googleAssets) {
+        const customerId = await getGoogleAdsCustomerId(campaign.vertical, campaign.targetId);
+        if (!customerId) {
+            stats.google = { status: 'waiting_account' };
+            console.warn(`[google-ads] falta vincular la cuenta de Google Ads en SimpleAdmin: campaña ${campaign.id}`);
+        } else {
+            try {
+                const destination = new URL(campaign.destinationUrl);
+                destination.searchParams.set('utm_source', 'google');
+                destination.searchParams.set('utm_medium', 'cpc');
+                const result = await launchGoogleCampaign(googleConfig, {
+                    customerId,
+                    name,
+                    totalBudgetClp: share.googleTotalClp,
+                    startAt: channelStart,
+                    endAt,
+                    destinationUrl: destination.toString(),
+                    assets: campaign.googleAssets,
+                    geo: campaign.geo,
+                });
+                Object.assign(set, { googleCustomerId: customerId, googleCampaignId: result.campaignId });
+                stats.google = { status: 'in_review' };
+                launched += 1;
+            } catch (error) {
+                stats.google = { status: 'failed', error: readableMetaError(error).slice(0, 500) };
+                console.error(`[google-ads] ALERTA: falló la publicación en Google de ${campaign.id}: ${stats.google.error}`);
+            }
+        }
+    }
+
+    if (launched > 0) Object.assign(set, { startAt, endAt });
+    const [updated] = await db.update(metaAdCampaigns)
+        .set({ ...set, channelStats: stats, updatedAt: new Date() })
+        .where(eq(metaAdCampaigns.id, campaign.id))
+        .returning();
+    return updated ?? campaign;
+}
+
 export async function launchPaidMetaAdCampaign(campaignId: string, config: MetaAdsConfig | null = readMetaAdsConfig()): Promise<MetaAdCampaignRow | null> {
     // Toma la campaña solo si sigue pagada y sin publicar (evita publicarla dos veces).
     const [claimed] = await db.update(metaAdCampaigns)
@@ -333,54 +446,19 @@ export async function launchPaidMetaAdCampaign(campaignId: string, config: MetaA
         .where(and(eq(metaAdCampaigns.id, campaignId), eq(metaAdCampaigns.status, 'paid')))
         .returning();
     if (!claimed) return null;
-    if (!config) {
-        // Sin claves de Meta todavía: queda pagada y se publicará cuando se configuren.
-        const [waiting] = await db.update(metaAdCampaigns)
-            .set({ status: 'paid', lastError: 'Publicidad aún no configurada en Meta.', updatedAt: new Date() })
-            .where(eq(metaAdCampaigns.id, campaignId))
-            .returning();
-        console.warn('[meta-ads] campaña pagada en espera: faltan META_ADS_* en simple-api', campaignId);
-        return waiting ?? null;
-    }
 
-    const startAt = new Date(Date.now() + 10 * 60_000);
-    const endAt = new Date(startAt.getTime() + claimed.durationDays * 86_400_000);
-    try {
-        const ids = await launchMetaCampaign(config, {
-            name: `Simple · ${claimed.vertical} · ${claimed.targetLabel} · ${claimed.id.slice(0, 8)}`,
-            dailyBudgetClp: claimed.dailyBudgetClp,
-            startAt,
-            endAt,
-            destinationUrl: claimed.destinationUrl,
-            headline: claimed.headline,
-            primaryText: claimed.primaryText,
-            imageUrl: claimed.imageUrl,
-            callToAction: claimed.callToAction,
-            geo: claimed.geo,
-        });
-        const [launched] = await db.update(metaAdCampaigns).set({
-            status: 'in_review',
-            startAt,
-            endAt,
-            metaCampaignId: ids.campaignId,
-            metaAdSetId: ids.adSetId,
-            metaCreativeId: ids.creativeId,
-            metaAdId: ids.adId,
-            lastError: null,
-            updatedAt: new Date(),
-        }).where(eq(metaAdCampaigns.id, campaignId)).returning();
-        console.info(`[meta-ads] campaña publicada: id=${campaignId} metaCampaign=${ids.campaignId}`);
-        return launched ?? null;
-    } catch (error) {
-        const message = readableMetaError(error);
-        const [failed] = await db.update(metaAdCampaigns)
-            .set({ status: 'failed', lastError: message.slice(0, 500), updatedAt: new Date() })
-            .where(eq(metaAdCampaigns.id, campaignId))
-            .returning();
-        console.error(`[meta-ads] ALERTA: falló la publicación de ${campaignId}; se devolvió como saldo: ${message}`);
-        if (failed) await settleMetaAdCampaign(failed, 'failed');
-        return failed ?? null;
-    }
+    const published = await publishPendingChannels(claimed, config);
+    const live = Boolean(published.metaCampaignId || published.googleCampaignId);
+    const allFailed = published.channels.every((channel) => published.channelStats[channel]?.status === 'failed');
+    const errors = published.channels.map((channel) => published.channelStats[channel]?.error).filter(Boolean).join(' · ');
+    const waiting = published.channelStats.google?.status === 'waiting_account' ? 'Falta vincular la cuenta de Google Ads.' : 'Publicidad aún no configurada.';
+    const [result] = await db.update(metaAdCampaigns).set({
+        status: live ? 'in_review' : allFailed ? 'failed' : 'paid',
+        lastError: (errors || (live ? null : waiting))?.slice(0, 500) ?? null,
+        updatedAt: new Date(),
+    }).where(eq(metaAdCampaigns.id, campaignId)).returning();
+    if (result && !live && allFailed) await settleMetaAdCampaign(result, 'failed');
+    return result ?? null;
 }
 
 /** Estado de Meta → nuestro estado. */
@@ -405,17 +483,19 @@ export function mapMetaEffectiveStatus(effectiveStatus: string | null, endAt: Da
     }
 }
 
-/** Sincroniza estado y métricas; publica las pagadas que esperaban configuración. */
+/** Sincroniza estado y métricas; publica las pagadas que esperaban configuración o cuenta. */
 export async function syncMetaAdCampaigns(): Promise<{ synced: number; launched: number }> {
-    const config = readMetaAdsConfig();
-    if (!config) return { synced: 0, launched: 0 };
+    const metaConfig = readMetaAdsConfig();
+    const googleConfig = readGoogleAdsConfig();
+    if (!metaConfig && !googleConfig) return { synced: 0, launched: 0 };
 
     let launched = 0;
     const waiting = await db.select({ id: metaAdCampaigns.id }).from(metaAdCampaigns)
         .where(eq(metaAdCampaigns.status, 'paid'))
         .limit(20);
     for (const row of waiting) {
-        if (await launchPaidMetaAdCampaign(row.id, config)) launched += 1;
+        const result = await launchPaidMetaAdCampaign(row.id, metaConfig);
+        if (result && result.status !== 'paid') launched += 1;
     }
 
     const live = await db.select().from(metaAdCampaigns)
@@ -424,38 +504,60 @@ export async function syncMetaAdCampaigns(): Promise<{ synced: number; launched:
                 inArray(metaAdCampaigns.status, ['in_review', 'active', 'paused']),
                 and(eq(metaAdCampaigns.status, 'completed'), isNull(metaAdCampaigns.settledAt)),
             ),
-            isNotNull(metaAdCampaigns.metaCampaignId),
-            isNotNull(metaAdCampaigns.metaAdId),
+            or(isNotNull(metaAdCampaigns.metaCampaignId), isNotNull(metaAdCampaigns.googleCampaignId)),
         ))
         .limit(200);
     let synced = 0;
-    for (const campaign of live) {
+    for (const row of live) {
         try {
-            const snapshot = await readMetaCampaignSnapshot(config, { campaignId: campaign.metaCampaignId!, adId: campaign.metaAdId! });
-            const nextStatus = mapMetaEffectiveStatus(snapshot.effectiveStatus, campaign.endAt) ?? campaign.status;
+            const campaign = row.status === 'completed' ? row : await publishPendingChannels(row, metaConfig);
+            const stats: ChannelStats = { ...campaign.channelStats };
+            const ended = Boolean(campaign.endAt && campaign.endAt.getTime() <= Date.now());
+            if (metaConfig && campaign.metaCampaignId && campaign.metaAdId) {
+                const snapshot = await readMetaCampaignSnapshot(metaConfig, { campaignId: campaign.metaCampaignId, adId: campaign.metaAdId });
+                stats.meta = {
+                    status: mapMetaEffectiveStatus(snapshot.effectiveStatus, null) ?? stats.meta?.status ?? 'in_review',
+                    review: snapshot.effectiveStatus,
+                    spendClp: snapshot.spendClp,
+                    impressions: snapshot.impressions,
+                    clicks: snapshot.clicks,
+                };
+            }
+            if (googleConfig && campaign.googleCustomerId && campaign.googleCampaignId) {
+                const snapshot = await readGoogleCampaignSnapshot(googleConfig, campaign.googleCustomerId, campaign.googleCampaignId);
+                stats.google = {
+                    status: mapGoogleStatus(snapshot) ?? stats.google?.status ?? 'in_review',
+                    review: snapshot.approval ?? snapshot.review,
+                    spendClp: snapshot.spendClp,
+                    impressions: snapshot.impressions,
+                    clicks: snapshot.clicks,
+                };
+            }
+            const sum = (key: 'spendClp' | 'impressions' | 'clicks') => campaign.channels.reduce((total, channel) => total + (stats[channel]?.[key] ?? 0), 0);
+            const totals = { spendClp: sum('spendClp'), impressions: sum('impressions'), clicks: sum('clicks') };
+            const nextStatus = ended ? 'completed' : aggregateChannelStatus(campaign.channels.map((channel) => stats[channel]?.status)) ?? campaign.status;
             await db.update(metaAdCampaigns).set({
                 status: nextStatus,
-                metaReviewStatus: snapshot.effectiveStatus,
-                spendClp: snapshot.spendClp,
-                impressions: snapshot.impressions,
-                clicks: snapshot.clicks,
+                channelStats: stats,
+                metaReviewStatus: stats.meta?.review ?? campaign.metaReviewStatus,
+                ...totals,
                 lastSyncedAt: new Date(),
                 updatedAt: new Date(),
             }).where(eq(metaAdCampaigns.id, campaign.id));
-            const fresh = { ...campaign, status: nextStatus, spendClp: snapshot.spendClp, impressions: snapshot.impressions, clicks: snapshot.clicks };
-            if (nextStatus === 'rejected' && campaign.status !== 'rejected') {
-                console.error(`[meta-ads] Meta rechazó el anuncio de ${campaign.id}; se devuelve como saldo`);
-                await settleMetaAdCampaign(fresh, 'rejected');
+            const fresh = { ...campaign, status: nextStatus, channelStats: stats, ...totals };
+            if ((nextStatus === 'rejected' || nextStatus === 'failed') && campaign.status !== nextStatus) {
+                console.error(`[meta-ads] anuncio rechazado o con problemas en ${campaign.id}; se devuelve como saldo`);
+                await settleMetaAdCampaign(fresh, nextStatus);
             } else if (nextStatus === 'active' && !campaign.approvedEmailAt) {
                 await db.update(metaAdCampaigns).set({ approvedEmailAt: new Date() }).where(eq(metaAdCampaigns.id, campaign.id));
                 void sendMetaAdsEmail(campaign.userId, 'approved', { campaign: fresh }).catch((error) => console.warn('[meta-ads] correo aprobado', error));
             } else if (nextStatus === 'completed' && campaign.endAt && Date.now() - campaign.endAt.getTime() > 24 * 3_600_000) {
-                // Meta tarda en cerrar el gasto: se liquida un día después de terminar.
+                // Las plataformas tardan en cerrar el gasto: se liquida un día después de terminar.
                 await settleMetaAdCampaign(fresh, 'completed');
             }
             synced += 1;
         } catch (error) {
-            console.warn('[meta-ads] sync error', campaign.id, readableMetaError(error));
+            console.warn('[meta-ads] sync error', row.id, readableMetaError(error));
         }
     }
     return { synced, launched };
@@ -468,7 +570,8 @@ export async function settleMetaAdCampaign(campaign: MetaAdCampaignRow, outcome:
         .where(and(eq(metaAdCampaigns.id, campaign.id), isNull(metaAdCampaigns.settledAt)))
         .returning({ id: metaAdCampaigns.id });
     if (!claimed) return;
-    const credit = outcome === 'completed' ? unspentMetaAdCredit(campaign) : campaign.chargeClp;
+    // Si ya hubo gasto (un canal alcanzó a mostrarse), solo se devuelve lo no gastado.
+    const credit = outcome === 'completed' || campaign.spendClp > 0 ? unspentMetaAdCredit(campaign) : campaign.chargeClp;
     if (credit > 0) {
         await addMetaAdCredit({
             userId: campaign.userId,
@@ -510,11 +613,15 @@ export async function listMetaAdCampaignsForAdmin(): Promise<{
 }
 
 export async function pauseOrResumeMetaAdCampaign(campaign: MetaAdCampaignRow, action: 'pause' | 'resume'): Promise<{ ok: true } | { ok: false; error: string }> {
-    const config = readMetaAdsConfig();
-    if (!config || !campaign.metaCampaignId) return { ok: false, error: 'Esta campaña todavía no está publicada.' };
+    const metaConfig = readMetaAdsConfig();
+    const googleConfig = readGoogleAdsConfig();
+    const hasMeta = Boolean(metaConfig && campaign.metaCampaignId);
+    const hasGoogle = Boolean(googleConfig && campaign.googleCampaignId && campaign.googleCustomerId);
+    if (!hasMeta && !hasGoogle) return { ok: false, error: 'Esta campaña todavía no está publicada.' };
     if (!['active', 'paused', 'in_review'].includes(campaign.status)) return { ok: false, error: 'Esta campaña ya terminó.' };
     try {
-        await setMetaCampaignStatus(config, campaign.metaCampaignId, action === 'pause' ? 'PAUSED' : 'ACTIVE');
+        if (hasMeta) await setMetaCampaignStatus(metaConfig!, campaign.metaCampaignId!, action === 'pause' ? 'PAUSED' : 'ACTIVE');
+        if (hasGoogle) await setGoogleCampaignStatus(googleConfig!, campaign.googleCustomerId!, campaign.googleCampaignId!, action === 'pause' ? 'PAUSED' : 'ENABLED');
         await db.update(metaAdCampaigns)
             .set({ status: action === 'pause' ? 'paused' : 'active', updatedAt: new Date() })
             .where(eq(metaAdCampaigns.id, campaign.id));
@@ -522,4 +629,21 @@ export async function pauseOrResumeMetaAdCampaign(campaign: MetaAdCampaignRow, a
     } catch (error) {
         return { ok: false, error: readableMetaError(error) };
     }
+}
+
+/** SimpleAdmin: vincula la cuenta de Google Ads de un profesional y publica lo que la esperaba. */
+export async function linkGoogleAdsAccount(input: { vertical: string; targetId: string; customerId: string; linkedBy: string }): Promise<{ ok: true; name: string } | { ok: false; error: string }> {
+    const config = readGoogleAdsConfig();
+    if (!config) return { ok: false, error: 'Google Ads aún no está configurado en simple-api.' };
+    let account: { name: string; currency: string };
+    try {
+        account = await readGoogleAccount(config, input.customerId);
+    } catch (error) {
+        return { ok: false, error: `Google no permite acceder a esa cuenta: ${readableMetaError(error)}` };
+    }
+    if (account.currency !== 'CLP') return { ok: false, error: `La cuenta está en ${account.currency || 'otra moneda'}; debe estar en CLP.` };
+    await db.insert(googleAdsAccounts).values(input)
+        .onConflictDoUpdate({ target: [googleAdsAccounts.vertical, googleAdsAccounts.targetId], set: { customerId: input.customerId, linkedBy: input.linkedBy } });
+    void syncMetaAdCampaigns().catch((error) => console.warn('[google-ads] sync tras vincular', error));
+    return { ok: true, name: account.name };
 }

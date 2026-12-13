@@ -935,7 +935,7 @@ export function createPaymentsRouter(deps: PaymentsRouterDeps) {
                 }
                 const amountDue = prepared.amountDue;
                 const vertical = checkoutData.vertical;
-                const title = `Anuncio en Instagram y Facebook · ${campaign.targetLabel}`.slice(0, 120);
+                const title = `Anuncio online · ${campaign.targetLabel}`.slice(0, 120);
                 const returnUrl = deps.resolveMercadoPagoReturnUrl(vertical, checkoutData.returnUrl);
                 const orderId = deps.makePaymentOrderId('meta_ads');
                 const backUrls = buildMercadoPagoCheckoutBackUrls(deps.appendCheckoutParams, returnUrl, orderId, 'meta_ads');

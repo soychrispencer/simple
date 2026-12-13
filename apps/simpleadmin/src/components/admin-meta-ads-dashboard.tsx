@@ -38,6 +38,9 @@ type AdminMetaAdCampaign = {
     bookings: number;
     lastError: string | null;
     metaCampaignId: string | null;
+    targetId: string;
+    channels: Array<'meta' | 'google'>;
+    waitingGoogleAccount: boolean;
     paidAt: string | null;
     startAt: string | null;
     endAt: string | null;
@@ -49,6 +52,7 @@ type AdminMetaAdsResponse = {
     ok: boolean;
     error?: string;
     configured: boolean;
+    googleConfigured: boolean;
     totals: { chargedClp: number; budgetClp: number; feeClp: number; vatClp: number; spendClp: number; creditOutstandingClp: number };
     campaigns: AdminMetaAdCampaign[];
 };
@@ -93,26 +97,73 @@ export function AdminMetaAdsDashboard() {
 
     useEffect(() => { void load(); }, [load]);
 
+    const [accountIds, setAccountIds] = useState<Record<string, string>>({});
+    const [linking, setLinking] = useState('');
+    const [linked, setLinked] = useState('');
+    const link = async (row: AdminMetaAdCampaign) => {
+        setLinking(row.targetId);
+        setError('');
+        setLinked('');
+        try {
+            const response = await fetch(`${API_BASE}/api/admin/google-ads/accounts`, {
+                method: 'POST',
+                credentials: 'include',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ targetId: row.targetId, customerId: accountIds[row.targetId] ?? '' }),
+            });
+            const json = await response.json().catch(() => null) as { ok?: boolean; error?: string; name?: string } | null;
+            if (!response.ok || !json?.ok) throw new Error(json?.error ?? 'No pudimos vincular la cuenta.');
+            await load();
+            setLinked(`Cuenta vinculada a ${row.targetLabel}. El anuncio se está publicando.`);
+        } catch (err) {
+            setError(err instanceof Error ? err.message : 'No pudimos vincular la cuenta.');
+        } finally {
+            setLinking('');
+        }
+    };
+    // Profesionales que pagaron Google y aún no tienen cuenta vinculada (uno por profesional).
+    const waitingGoogle = [...new Map((data?.campaigns ?? []).filter((row) => row.waitingGoogleAccount && row.paymentStatus === 'paid' && !row.settledAt).map((row) => [row.targetId, row])).values()];
+
     const alerts = data?.campaigns.filter((row) => row.status === 'failed' || row.status === 'rejected' || (row.status === 'paid' && data.configured)) ?? [];
     const margin = data ? data.totals.chargedClp - data.totals.spendClp : 0;
 
     return (
         <div className="container-app panel-page py-6">
             <PanelPageHeader
-                title="Publicidad en Meta"
-                description="Campañas que Simple publica en Instagram y Facebook por los profesionales: lo cobrado, lo que Meta gastó y el saldo a favor pendiente."
+                title="Publicidad"
+                description="Campañas que Simple publica en Instagram, Facebook y Google por los profesionales: lo cobrado, lo gastado y el saldo a favor pendiente."
                 actions={<PanelButton variant="secondary" onClick={() => void load()} disabled={loading}><IconRefresh size={16} /> Actualizar</PanelButton>}
             />
 
             {error ? <PanelNotice tone="error" className="mb-5">{error}</PanelNotice> : null}
             {data && !data.configured ? (
-                <PanelNotice tone="warning" className="mb-5">Meta aún no está configurado en simple-api (faltan las variables META_ADS_*). Los profesionales ven «Muy pronto» y no pueden pagar.</PanelNotice>
+                <PanelNotice tone="warning" className="mb-5">Meta aún no está configurado en simple-api (faltan las variables META_ADS_*). Los profesionales pueden armar su anuncio, pero no pagar.</PanelNotice>
             ) : null}
+            {data && !data.googleConfigured ? (
+                <PanelNotice tone="warning" className="mb-5">Google Ads aún no está configurado (faltan GOOGLE_ADS_SERVICE_ACCOUNT_JSON y GOOGLE_ADS_MANAGER_ID en simple-api).</PanelNotice>
+            ) : null}
+            {linked ? <PanelNotice tone="success" className="mb-5">{linked}</PanelNotice> : null}
+
+            {waitingGoogle.map((row) => (
+                <PanelNotice key={row.targetId} tone="warning" className="mb-5">
+                    <span className="flex flex-wrap items-center gap-3">
+                        <span><strong>{row.targetLabel}</strong> pagó un anuncio en Google. Crea su cuenta en el administrador de Google Ads (moneda CLP, con medio de pago) y pega aquí el ID.</span>
+                        <input
+                            className="form-input w-44"
+                            aria-label={`ID de Google Ads de ${row.targetLabel}`}
+                            placeholder="123-456-7890"
+                            value={accountIds[row.targetId] ?? ''}
+                            onChange={(event) => setAccountIds((current) => ({ ...current, [row.targetId]: event.target.value }))}
+                        />
+                        <PanelButton size="sm" variant="primary" disabled={linking === row.targetId} onClick={() => void link(row)}>Vincular</PanelButton>
+                    </span>
+                </PanelNotice>
+            ))}
 
             {data ? (
                 <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     <PanelStatCard label="Cobrado" value={clp(data.totals.chargedClp)} meta={`Presupuesto ${clp(data.totals.budgetClp)} + tarifas ${clp(data.totals.feeClp)} + IVA ${clp(data.totals.vatClp)}`} icon={<IconSpeakerphone size={17} />} />
-                    <PanelStatCard label="Gastado en Meta" value={clp(data.totals.spendClp)} meta="Según la última sincronización" />
+                    <PanelStatCard label="Gastado en anuncios" value={clp(data.totals.spendClp)} meta="Según la última sincronización" />
                     <PanelStatCard label="Diferencia" value={clp(margin)} meta="Cobrado menos gastado (incluye presupuesto aún por gastar)" />
                     <PanelStatCard label="Saldo a favor pendiente" value={clp(data.totals.creditOutstandingClp)} meta="Lo que los profesionales pueden usar en próximas campañas" />
                 </div>
@@ -146,7 +197,7 @@ export function AdminMetaAdsDashboard() {
                             <div className="min-w-0">
                                 <p className="truncate text-sm font-semibold text-fg">{row.targetLabel}</p>
                                 <p className="truncate text-xs text-fg-secondary">
-                                    {row.ownerEmail ?? row.ownerName ?? 'Sin dueño'} · {clp(row.dailyBudgetClp)}/día · {row.durationDays} días · tarifa {row.feePercent ?? '—'} % · {day(row.startAt)}–{day(row.endAt)}
+                                    {row.ownerEmail ?? row.ownerName ?? 'Sin dueño'} · {clp(row.dailyBudgetClp)}/día · {row.durationDays} días · tarifa {row.feePercent ?? '—'} % · {(row.channels ?? ['meta']).map((channel) => (channel === 'google' ? 'Google' : 'Meta')).join(' + ')} · {day(row.startAt)}–{day(row.endAt)}
                                 </p>
                                 {row.lastError && (row.status === 'failed' || row.status === 'rejected' || row.status === 'paid') ? (
                                     <p className="truncate text-xs text-(--color-error-text,#b42318)">{row.lastError}</p>

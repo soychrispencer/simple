@@ -1914,7 +1914,11 @@ export type MetaAdCampaignStatus =
     | 'draft' | 'pending_payment' | 'paid' | 'launching' | 'in_review' | 'active' | 'paused'
     | 'completed' | 'rejected' | 'failed' | 'cancelled';
 
+export type AdChannel = 'meta' | 'google';
+
 export type MetaAdCampaignView = {
+    channels?: AdChannel[];
+    waitingGoogleAccount?: boolean;
     id: string;
     status: MetaAdCampaignStatus;
     paymentStatus: string;
@@ -1950,8 +1954,9 @@ export type MetaAdsOverview = {
     ok: boolean;
     error?: string;
     configured: boolean;
+    googleConfigured?: boolean;
     canPromote: boolean;
-    profile: { displayName: string | null; slug: string; city: string | null; servesPresential: boolean; servesOnline: boolean; imageUrl: string | null };
+    profile: { displayName: string | null; slug: string; city: string | null; profession?: string | null; servesPresential: boolean; servesOnline: boolean; imageUrl: string | null };
     pricing: { minDailyClp: number; maxDailyClp: number; minDays: number; maxDays: number; feePercent: number; freePlanFeePercent: number; paidPlanFeePercent: number; vatPercent: number; paidPlan: boolean; offerOptions: number[] };
     creditBalanceClp: number;
     services: Array<{ id: string; name: string; price: number | null }>;
@@ -1966,7 +1971,7 @@ export function suggestMetaAdCopy(serviceId?: string | null): Promise<{ ok: bool
     return agendaMutation('/api/agenda/meta-ads/suggest-copy', { method: 'POST', body: JSON.stringify({ serviceId: serviceId ?? null }) });
 }
 
-export function createMetaAdCampaign(body: { headline: string; primaryText: string; dailyBudgetClp: number; durationDays: number; imageUrl?: string | null; serviceId?: string | null; offerPercent?: number | null; audience: { mode: 'local' | 'country'; city: string | null; radiusKm: number; ageMin: number; ageMax: number } }): Promise<{ ok: boolean; error?: string; campaign?: MetaAdCampaignView }> {
+export function createMetaAdCampaign(body: { channels?: AdChannel[]; headline: string; primaryText: string; dailyBudgetClp: number; durationDays: number; imageUrl?: string | null; serviceId?: string | null; offerPercent?: number | null; audience: { mode: 'local' | 'country'; city: string | null; radiusKm: number; ageMin: number; ageMax: number } }): Promise<{ ok: boolean; error?: string; campaign?: MetaAdCampaignView }> {
     return agendaMutation('/api/agenda/meta-ads/campaigns', { method: 'POST', body: JSON.stringify(body) });
 }
 

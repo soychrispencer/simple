@@ -697,12 +697,29 @@ export const metaAdCampaigns = pgTable('meta_ad_campaigns', {
   promotionId: uuid('promotion_id'),
   approvedEmailAt: timestamp('approved_email_at'),
   settledAt: timestamp('settled_at'),
+  channels: jsonb('channels').$type<Array<'meta' | 'google'>>().notNull().default(['meta']),
+  channelStats: jsonb('channel_stats').$type<Partial<Record<'meta' | 'google', { status?: string; review?: string | null; error?: string | null; spendClp?: number; impressions?: number; clicks?: number }>>>().notNull().default({}),
+  googleAssets: jsonb('google_assets').$type<{ headlines: string[]; descriptions: string[]; keywords: string[] }>(),
+  googleCustomerId: varchar('google_customer_id', { length: 20 }),
+  googleCampaignId: varchar('google_campaign_id', { length: 30 }),
   lastSyncedAt: timestamp('last_synced_at'),
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 }, (table) => ({
   accountIdx: index('meta_ad_campaigns_account_idx').on(table.accountId, table.vertical),
   statusIdx: index('meta_ad_campaigns_status_idx').on(table.status),
+}));
+
+// Cuenta de Google Ads de cada anunciante (Google exige una por profesional), bajo el MCC de Simple.
+export const googleAdsAccounts = pgTable('google_ads_accounts', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  vertical: varchar('vertical', { length: 20 }).notNull(),
+  targetId: varchar('target_id', { length: 64 }).notNull(),
+  customerId: varchar('customer_id', { length: 20 }).notNull(),
+  linkedBy: uuid('linked_by').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+}, (table) => ({
+  targetIdx: uniqueIndex('google_ads_accounts_target_idx').on(table.vertical, table.targetId),
 }));
 
 // Saldo a favor en publicidad: presupuesto no gastado o anuncio rechazado (+) y saldo usado (−).

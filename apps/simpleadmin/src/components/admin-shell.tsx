@@ -61,7 +61,7 @@ export function AdminShell({ children, user }: { children: ReactNode; user: Admi
             ...ADMIN_NAV_BASE,
             { href: '/planes', label: 'Planes', icon: IconCreditCard },
             { href: '/uso', label: 'Uso del panel', icon: IconChartBar },
-            { href: '/publicidad', label: 'Publicidad Meta', icon: IconSpeakerphone },
+            { href: '/publicidad', label: 'Publicidad', icon: IconSpeakerphone },
             { href: '/integraciones/whatsapp', label: 'WhatsApp', icon: IconBrandWhatsapp },
         ]
         : ADMIN_NAV_BASE;

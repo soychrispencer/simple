@@ -29,6 +29,7 @@ import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 import { fmtCLP, fmtDateShort } from '@/lib/format';
 import {
     createMetaAdCampaign,
+    type AdChannel,
     estimateMetaAds,
     fetchMetaAdsOverview,
     setMetaAdCampaignRunning,
@@ -60,11 +61,11 @@ const STATUS_LABEL: Record<MetaAdCampaignStatus, string> = {
     pending_payment: 'Esperando pago',
     paid: 'Pagada · preparando',
     launching: 'Publicando',
-    in_review: 'En revisión de Meta',
+    in_review: 'En revisión',
     active: 'Activa',
     paused: 'Pausada',
     completed: 'Terminada',
-    rejected: 'Rechazada por Meta',
+    rejected: 'No aprobada',
     failed: 'No se pudo publicar',
     cancelled: 'Cancelada',
 };
@@ -173,7 +174,8 @@ function CampaignRow({ campaign, clientsWord, onChanged, onRepeat }: { campaign:
                 <div className="min-w-0">
                     <p className="truncate text-sm font-semibold" style={{ color: 'var(--fg)' }}>{campaign.headline}</p>
                     <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
-                        <span style={{ color: statusTone(campaign.status) }}>{STATUS_LABEL[campaign.status] ?? campaign.status}</span>
+                        <span style={{ color: statusTone(campaign.status) }}>{campaign.waitingGoogleAccount && campaign.status === 'paid' ? 'Preparando tu cuenta de Google' : STATUS_LABEL[campaign.status] ?? campaign.status}</span>
+                        <span style={{ color: 'var(--fg-muted)' }}> · {(campaign.channels ?? ['meta']).map((channel) => (channel === 'google' ? 'Google' : 'Instagram y Facebook')).join(' + ')}</span>
                         {' · '}{fmtCLP(campaign.dailyBudgetClp)} al día · {campaign.durationDays} días
                         {campaign.startAt ? ` · desde ${fmtDateShort(campaign.startAt)}` : ''}
                         {campaign.endAt ? ` hasta ${fmtDateShort(campaign.endAt)}` : ''}
@@ -199,7 +201,7 @@ function CampaignRow({ campaign, clientsWord, onChanged, onRepeat }: { campaign:
             </div>
             {campaign.lastError && (campaign.status === 'failed' || campaign.status === 'rejected') ? (
                 <p className="mt-2 text-xs" style={{ color: 'var(--color-error-text, #b42318)' }}>
-                    {campaign.status === 'rejected' ? 'Meta no aprobó este anuncio.' : 'No pudimos publicar este anuncio.'} Te devolvimos el total como saldo a favor; si prefieres el reembolso, escríbenos.
+                    {campaign.status === 'rejected' ? 'Este anuncio no fue aprobado.' : 'No pudimos publicar este anuncio.'} Te devolvimos lo no gastado como saldo a favor; si prefieres el reembolso, escríbenos.
                 </p>
             ) : null}
             {error ? <p className="mt-2 text-xs" style={{ color: 'var(--color-error-text, #b42318)' }}>{error}</p> : null}
@@ -224,6 +226,7 @@ function PublicidadPage() {
     const [loadError, setLoadError] = useState('');
     const [creating, setCreating] = useState(false);
     const [advanced, setAdvanced] = useState(false);
+    const [channels, setChannels] = useState<AdChannel[]>(['meta']);
     const [serviceId, setServiceId] = useState('');
     const [headline, setHeadline] = useState('');
     const [primaryText, setPrimaryText] = useState('');
@@ -327,6 +330,7 @@ function PublicidadPage() {
         setAgeMax(geo.ageMax ?? 65);
         setCustomImageUrl(campaign.imageUrl && campaign.imageUrl !== overview?.profile.imageUrl ? campaign.imageUrl : null);
         setAdvanced(true);
+        setChannels(campaign.channels?.length ? campaign.channels : ['meta']);
         setCreating(true);
         setMessage('');
         setError('');
@@ -383,13 +387,14 @@ function PublicidadPage() {
 
     const pay = async () => {
         // Sin la conexión con Meta no se cobra nada: el anuncio no podría publicarse.
-        if (!overview?.configured) {
+        if (!channels.every((channel) => (channel === 'google' ? overview?.googleConfigured : overview?.configured))) {
             setPaymentNotice(true);
             return;
         }
         setPaying(true);
         setError('');
         const created = await createMetaAdCampaign({
+            channels,
             headline,
             primaryText,
             dailyBudgetClp: daily,
@@ -438,12 +443,24 @@ function PublicidadPage() {
     const previewText = offerPercent ? `${primaryText.trim()}\n\n🎁 ${offerPercent}% de descuento reservando desde este anuncio.` : primaryText;
     const ready = headline.trim().length > 0 && primaryText.trim().length > 0 && (audienceMode === 'country' || city.trim().length > 1);
     const canCreate = overview.canPromote;
+    const withMeta = channels.includes('meta');
+    const withGoogle = channels.includes('google');
+    const whereLabel = withMeta && withGoogle ? 'Instagram, Facebook y Google' : withGoogle ? 'Google' : 'Instagram y Facebook';
+    const toggleChannel = (channel: AdChannel) => {
+        setPaymentNotice(false);
+        setChannels((current) => {
+            const next = current.includes(channel) ? current.filter((item) => item !== channel) : [...current, channel];
+            return next.length ? next : current;
+        });
+    };
+    const needsMoreForBoth = withMeta && withGoogle && daily < 5000;
+    const googleTitle = [overview.profile.profession?.replace(/\/(as|os|a|o)(?![a-záéíóúñ])/gi, ''), name].filter(Boolean).join(' · ');
 
     return (
         <div className="container-app panel-page flex flex-col gap-4 py-4 lg:py-8">
             <PanelPageHeader
                 title="Publicidad"
-                description={`Consigue más ${vocab.clients} con anuncios en Instagram y Facebook. Tú eliges cuánto invertir; nosotros creamos y gestionamos el anuncio.`}
+                description={`Consigue más ${vocab.clients} con anuncios en Instagram, Facebook y Google. Tú eliges cuánto invertir; nosotros creamos y gestionamos el anuncio.`}
                 actions={!creating && canCreate ? <PanelButton variant="primary" onClick={startCreating}><IconSpeakerphone size={16} /> Crear campaña</PanelButton> : null}
             />
 
@@ -495,7 +512,7 @@ function PublicidadPage() {
                                         );
                                     })}
                                 </div>
-                                {estimating || estimate ? (
+                                {withMeta && !withGoogle && (estimating || estimate) ? (
                                     <div className="rounded-xl px-3 py-2.5 text-sm" style={{ background: 'var(--bg-subtle)', color: 'var(--fg)' }}>
                                         {estimating && !estimate ? (
                                             <span className="flex items-center gap-2" style={{ color: 'var(--fg-muted)' }}><IconLoader2 size={14} className="animate-spin" /> Calculando alcance…</span>
@@ -519,6 +536,31 @@ function PublicidadPage() {
 
                             {advanced ? (
                                 <>
+                                    <section className="flex flex-col gap-3">
+                                        <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>Dónde aparecer</p>
+                                        <div className="grid gap-2 sm:grid-cols-2">
+                                            {([
+                                                { id: 'meta', label: 'Instagram y Facebook', hint: 'Te descubren mientras miran sus redes.' },
+                                                { id: 'google', label: 'Google', hint: 'Te encuentran cuando ya te están buscando.' },
+                                            ] as const).map((option) => {
+                                                const selected = channels.includes(option.id);
+                                                return (
+                                                    <button
+                                                        key={option.id}
+                                                        type="button"
+                                                        aria-pressed={selected}
+                                                        onClick={() => toggleChannel(option.id)}
+                                                        className="rounded-xl border px-3 py-3 text-left"
+                                                        style={{ borderColor: selected ? 'var(--fg)' : 'var(--border)', boxShadow: selected ? '0 0 0 1px var(--fg)' : 'none', background: 'var(--surface)' }}
+                                                    >
+                                                        <span className="block text-sm font-semibold" style={{ color: 'var(--fg)' }}>{selected ? '✓ ' : ''}{option.label}</span>
+                                                        <span className="block text-xs" style={{ color: 'var(--fg-muted)' }}>{option.hint}</span>
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
+                                        {needsMoreForBoth ? <p className="text-xs" style={{ color: 'var(--fg)' }}>Para anunciar en ambos, elige $5.000 al día o más.</p> : null}
+                                    </section>
                                     <section className="flex flex-col gap-3">
                                         <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>El anuncio</p>
                                 <PanelField label="Imagen" hint={customImageUrl ? 'Imagen propia, recortada en cuadrado' : 'Usamos la portada de tu página'}>
@@ -603,7 +645,7 @@ function PublicidadPage() {
 
                             <section className="flex flex-col gap-2">
                                 <div className="flex flex-col gap-1 rounded-xl px-3 py-2.5 text-sm" style={{ background: 'var(--bg-subtle)', color: 'var(--fg)' }}>
-                                    <div className="flex justify-between"><span>Anuncios en Instagram y Facebook</span><span>{fmtCLP(quote.ads)}</span></div>
+                                    <div className="flex justify-between"><span>Anuncios en {whereLabel}</span><span>{fmtCLP(quote.ads)}</span></div>
                                     <div className="flex justify-between" style={{ color: 'var(--fg-muted)' }}><span>Tarifa de servicio ({feePercent} %)</span><span>{fmtCLP(quote.total - quote.ads)}</span></div>
                                     {quote.credit > 0 ? <div className="flex justify-between" style={{ color: 'var(--color-success-text)' }}><span>Saldo a favor</span><span>−{fmtCLP(quote.credit)}</span></div> : null}
                                     <div className="mt-1 flex justify-between border-t pt-1.5 text-base font-semibold" style={{ borderColor: 'var(--border)' }}><span>Total (IVA incluido)</span><span>{fmtCLP(quote.due)}</span></div>
@@ -622,11 +664,21 @@ function PublicidadPage() {
                                 </PanelButton>
                             </div>
                             {paymentNotice ? (
-                                <PanelNotice tone="warning">Tu anuncio está listo. Los pagos se activan cuando terminemos de conectar la cuenta publicitaria de Meta; todavía no se hace ningún cobro.</PanelNotice>
+                                <PanelNotice tone="warning">Tu anuncio está listo. Los pagos para {whereLabel} se activan cuando terminemos de conectar la cuenta publicitaria; todavía no se hace ningún cobro.</PanelNotice>
                             ) : null}
                         </div>
                     </PanelCard>
                     <div className="flex flex-col gap-3 lg:sticky lg:top-4 lg:self-start">
+                        {withGoogle ? (
+                            <PanelCard>
+                                <div className="flex flex-col gap-1">
+                                    <p className="text-xs font-semibold" style={{ color: 'var(--fg-muted)' }}>Así se verá en Google</p>
+                                    <p className="text-xs" style={{ color: 'var(--fg-muted)' }}><strong style={{ color: 'var(--fg)' }}>Patrocinado</strong> · simpleagenda.app/{overview.profile.slug}</p>
+                                    <p className="text-base font-medium" style={{ color: '#1a0dab' }}>{googleTitle}</p>
+                                    <p className="line-clamp-3 text-sm" style={{ color: 'var(--fg-muted)' }}>{primaryText}</p>
+                                </div>
+                            </PanelCard>
+                        ) : null}
                         <div className="flex items-center justify-between gap-2">
                             <p className="flex items-center gap-1.5 text-xs" style={{ color: 'var(--fg-muted)' }}>
                                 <IconBrandInstagram size={14} /><IconBrandFacebook size={14} /> Así se verá

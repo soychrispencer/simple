@@ -3277,6 +3277,8 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             creditAppliedClp: row.creditAppliedClp ?? 0,
             serviceId: row.serviceId ?? null,
             offerPercent: row.offerPercent ?? null,
+            channels: row.channels ?? ['meta'],
+            waitingGoogleAccount: row.channelStats?.google?.status === 'waiting_account',
             startAt: row.startAt?.toISOString?.() ?? null,
             endAt: row.endAt?.toISOString?.() ?? null,
             spendClp: row.spendClp,
@@ -3303,11 +3305,13 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         return c.json({
             ok: true,
             configured: ads.isMetaAdsConfigured(),
+            googleConfigured: ads.isGoogleAdsConfigured(),
             canPromote: Boolean(profile.isPublished),
             profile: {
                 displayName: profile.displayName,
                 slug: profile.slug,
                 city: profile.city,
+                profession: profile.profession ?? null,
                 servesPresential: profile.servesPresential,
                 servesOnline: profile.servesOnline,
                 imageUrl: profile.coverUrl || profile.avatarUrl || null,
@@ -3362,12 +3366,24 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
         if (!profile.isPublished) return c.json({ ok: false, error: 'Publica tu página antes de promocionarla.' }, 409);
         const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
-        const { createMetaAdDraft, isMetaAdsConfigured } = await import('../meta-ads/service.js');
-        if (!isMetaAdsConfigured()) return c.json({ ok: false, error: 'La publicidad en Instagram y Facebook estará disponible muy pronto.' }, 503);
+        const { createMetaAdDraft, areAdChannelsConfigured } = await import('../meta-ads/service.js');
+        const { normalizeAdChannels } = await import('../meta-ads/channels.js');
+        const channels = normalizeAdChannels(body.channels);
+        if (!areAdChannelsConfigured(channels)) return c.json({ ok: false, error: 'Ese canal todavía no está disponible. No se hizo ningún cobro.' }, 503);
+        const { buildGoogleAssets } = await import('../meta-ads/google-client.js');
         const { metaAdsFeePercent } = await import('../meta-ads/pricing.js');
         const services = await agendaAdsServices(profile.id);
         const service = typeof body.serviceId === 'string' ? services.find((item: any) => item.id === body.serviceId) ?? null : null;
         const result = await createMetaAdDraft({
+            channels,
+            googleAssets: buildGoogleAssets({
+                name: String(profile.displayName || profile.slug),
+                activity: profile.profession ?? null,
+                city: profile.city ?? null,
+                service: service?.name ?? null,
+                online: Boolean(profile.servesOnline),
+                primaryText: typeof body.primaryText === 'string' ? body.primaryText : '',
+            }),
             feePercent: metaAdsFeePercent(process.env, await agendaAdsPaidPlan(profile)),
             service: service ? { id: service.id, name: service.name } : null,
             offerPercent: body.offerPercent,
@@ -8016,7 +8032,7 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
                 title: (appointment.paymentStatus === 'pending'
                     ? 'Nueva cita pendiente de pago'
                     : status === 'pending' ? 'Nueva cita pendiente de aprobación' : 'Nueva cita online confirmada') + (metaAdCampaignId ? ' desde tu anuncio' : ''),
-                message: `${String(body.clientName)} reservó para ${fmtD3(startsAt)} a las ${fmtT3(startsAt)}${serviceName ? ` (${serviceName})` : ''}.${metaAdCampaignId ? ' Llegó desde tu anuncio en Instagram o Facebook.' : ''}`,
+                message: `${String(body.clientName)} reservó para ${fmtD3(startsAt)} a las ${fmtT3(startsAt)}${serviceName ? ` (${serviceName})` : ''}.${metaAdCampaignId ? ' Llegó desde tu anuncio.' : ''}`,
             }).catch((err: unknown) => console.error('[agenda] Failed to send professional new booking email:', err)),
         );
         let checkoutUrl: string|null = null;

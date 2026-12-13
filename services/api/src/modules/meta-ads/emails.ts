@@ -11,20 +11,22 @@ export function buildMetaAdsEmail(kind: MetaAdsEmailKind, data: { campaign: Camp
     const credit = data.creditClp ?? 0;
     const creditLine = credit > 0 ? ` Te dejamos ${clp(credit)} de saldo a favor para tu próxima campaña (si prefieres que te lo devolvamos, responde este correo).` : '';
     const repeatPath = `/panel/publicidad?repetir=${campaign.id}`;
+    const channels = campaign.channels ?? ['meta'];
+    const where = channels.map((channel) => (channel === 'google' ? 'Google' : 'Instagram y Facebook')).join(' y en ');
     switch (kind) {
         case 'approved':
             return {
                 subject: 'Tu anuncio ya se está mostrando',
-                headline: 'Meta aprobó tu anuncio',
-                body: `«${campaign.headline}» ya aparece en Instagram y Facebook. Te avisaremos cuando termine con el resumen de resultados; mientras tanto puedes verlos en tu panel.`,
+                headline: 'Tu anuncio fue aprobado',
+                body: `«${campaign.headline}» ya aparece en ${where}. Te avisaremos cuando termine con el resumen de resultados; mientras tanto puedes verlos en tu panel.`,
                 buttonLabel: 'Ver resultados',
                 panelPath: '/panel/publicidad',
             };
         case 'rejected':
             return {
-                subject: 'Meta no aprobó tu anuncio',
+                subject: 'Tu anuncio no fue aprobado',
                 headline: 'Tu anuncio no fue aprobado',
-                body: `Meta rechazó «${campaign.headline}». Suele pasar cuando el texto o la imagen hablan de la salud o condición de quien lo lee, o prometen resultados.${creditLine} Puedes ajustar el anuncio y volver a publicarlo.`,
+                body: `Rechazaron «${campaign.headline}». Suele pasar cuando el texto o la imagen hablan de la salud o condición de quien lo lee, o prometen resultados.${creditLine} Puedes ajustar el anuncio y volver a publicarlo.`,
                 buttonLabel: 'Ajustar y publicar',
                 panelPath: repeatPath,
             };
@@ -32,7 +34,7 @@ export function buildMetaAdsEmail(kind: MetaAdsEmailKind, data: { campaign: Camp
             return {
                 subject: 'No pudimos publicar tu anuncio',
                 headline: 'Tu anuncio no se publicó',
-                body: `Tuvimos un problema al publicar «${campaign.headline}» en Meta.${creditLine} Ya lo estamos revisando.`,
+                body: `Tuvimos un problema al publicar «${campaign.headline}» en ${where}.${creditLine} Ya lo estamos revisando.`,
                 buttonLabel: 'Ir a Publicidad',
                 panelPath: '/panel/publicidad',
             };

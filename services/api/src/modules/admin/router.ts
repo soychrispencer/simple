@@ -1831,13 +1831,14 @@ export function createAdminRouter(deps: AdminRouterDeps) {
         const admin = await deps.authUser(c);
         if (!admin) return c.json({ ok: false, error: 'No autenticado' }, 401);
         if (admin.role !== 'superadmin') return c.json({ ok: false, error: 'Solo superadmin puede acceder' }, 403);
-        const { listMetaAdCampaignsForAdmin, isMetaAdsConfigured } = await import('../meta-ads/service.js');
+        const { listMetaAdCampaignsForAdmin, isMetaAdsConfigured, isGoogleAdsConfigured } = await import('../meta-ads/service.js');
         const data = await listMetaAdCampaignsForAdmin();
         const allUsers = await deps.listAdminUsersSnapshot(null);
         const userMap = new Map(allUsers.map((u: any) => [u.id, u]));
         return c.json({
             ok: true,
             configured: isMetaAdsConfigured(),
+            googleConfigured: isGoogleAdsConfigured(),
             totals: data.totals,
             campaigns: data.campaigns.map((row) => {
                 const owner = userMap.get(row.userId) as any;
@@ -1864,6 +1865,9 @@ export function createAdminRouter(deps: AdminRouterDeps) {
                     bookings: row.bookings,
                     lastError: row.lastError,
                     metaCampaignId: row.metaCampaignId,
+                    targetId: row.targetId,
+                    channels: row.channels,
+                    waitingGoogleAccount: row.channelStats?.google?.status === 'waiting_account',
                     paidAt: row.paidAt?.toISOString() ?? null,
                     startAt: row.startAt?.toISOString() ?? null,
                     endAt: row.endAt?.toISOString() ?? null,
@@ -1872,6 +1876,21 @@ export function createAdminRouter(deps: AdminRouterDeps) {
                 };
             }),
         });
+    });
+
+    // Vincula la cuenta de Google Ads (creada en el administrador de Simple) de un profesional.
+    app.post('/google-ads/accounts', async (c) => {
+        const admin = await deps.authUser(c);
+        if (!admin) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        if (admin.role !== 'superadmin') return c.json({ ok: false, error: 'Solo superadmin puede acceder' }, 403);
+        const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
+        const { normalizeGoogleCustomerId } = await import('../meta-ads/google-client.js');
+        const customerId = normalizeGoogleCustomerId(body.customerId);
+        const targetId = typeof body.targetId === 'string' ? body.targetId.trim() : '';
+        if (!customerId || !targetId || targetId.length > 64) return c.json({ ok: false, error: 'Escribe el ID de la cuenta: 10 dígitos.' }, 400);
+        const { linkGoogleAdsAccount } = await import('../meta-ads/service.js');
+        const result = await linkGoogleAdsAccount({ vertical: 'agenda', targetId, customerId, linkedBy: admin.id });
+        return c.json(result, result.ok ? 200 : 409);
     });
 
     app.get('/agenda/subscriptions', async (c) => {

@@ -184,6 +184,7 @@ export const POST_JOURNAL_TAGS = [
     '0220_meta_ad_campaigns',
     '0221_meta_ads_credits',
     '0222_meta_ads_vat',
+    '0223_google_ads_channel',
 ] as const;
 
 export type PostJournalTag = (typeof POST_JOURNAL_TAGS)[number];
