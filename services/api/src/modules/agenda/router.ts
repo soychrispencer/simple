@@ -3279,6 +3279,13 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             offerPercent: row.offerPercent ?? null,
             channels: row.channels ?? ['meta'],
             waitingGoogleAccount: row.channelStats?.google?.status === 'waiting_account',
+            channelResults: (row.channels ?? ['meta']).map((channel: 'meta' | 'google') => ({
+                channel,
+                status: row.channelStats?.[channel]?.status ?? null,
+                spendClp: row.channelStats?.[channel]?.spendClp ?? 0,
+                impressions: row.channelStats?.[channel]?.impressions ?? 0,
+                clicks: row.channelStats?.[channel]?.clicks ?? 0,
+            })),
             startAt: row.startAt?.toISOString?.() ?? null,
             endAt: row.endAt?.toISOString?.() ?? null,
             spendClp: row.spendClp,
@@ -3370,20 +3377,12 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         const { normalizeAdChannels } = await import('../meta-ads/channels.js');
         const channels = normalizeAdChannels(body.channels);
         if (!areAdChannelsConfigured(channels)) return c.json({ ok: false, error: 'Ese canal todavía no está disponible. No se hizo ningún cobro.' }, 503);
-        const { buildGoogleAssets } = await import('../meta-ads/google-client.js');
         const { metaAdsFeePercent } = await import('../meta-ads/pricing.js');
         const services = await agendaAdsServices(profile.id);
         const service = typeof body.serviceId === 'string' ? services.find((item: any) => item.id === body.serviceId) ?? null : null;
         const result = await createMetaAdDraft({
             channels,
-            googleAssets: buildGoogleAssets({
-                name: String(profile.displayName || profile.slug),
-                activity: profile.profession ?? null,
-                city: profile.city ?? null,
-                service: service?.name ?? null,
-                online: Boolean(profile.servesOnline),
-                primaryText: typeof body.primaryText === 'string' ? body.primaryText : '',
-            }),
+            googleAssets: await agendaGoogleAssets(profile, service?.name ?? null, body),
             feePercent: metaAdsFeePercent(process.env, await agendaAdsPaidPlan(profile)),
             service: service ? { id: service.id, name: service.name } : null,
             offerPercent: body.offerPercent,
@@ -3399,6 +3398,32 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         });
         if (!result.ok) return c.json({ ok: false, error: result.error }, 400);
         return c.json({ ok: true, campaign: serializeMetaAdCampaign(result.campaign) });
+    });
+
+    async function agendaGoogleAssets(profile: any, serviceName: string | null, body: Record<string, unknown>) {
+        const { buildGoogleAssets } = await import('../meta-ads/google-client.js');
+        const { normalizeMetaAdOffer } = await import('../meta-ads/service.js');
+        return buildGoogleAssets({
+            name: String(profile.displayName || profile.slug),
+            activity: profile.profession ?? null,
+            city: profile.city ?? null,
+            service: serviceName,
+            online: Boolean(profile.servesOnline),
+            primaryText: typeof body.primaryText === 'string' ? body.primaryText : '',
+            offerPercent: normalizeMetaAdOffer(body.offerPercent),
+        });
+    }
+
+    // Lo mismo que se publicará en Google: títulos, descripciones y búsquedas.
+    app.post('/meta-ads/google-preview', requireVerifiedSession, async (c) => {
+        const user = await authUser(c);
+        if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        const profile = await getCurrentAgendaProfile(user.id);
+        if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
+        const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
+        const services = await agendaAdsServices(profile.id);
+        const service = services.find((item: any) => item.id === body.serviceId) ?? null;
+        return c.json({ ok: true, assets: await agendaGoogleAssets(profile, service?.name ?? null, body) });
     });
 
     app.post('/meta-ads/estimate', requireVerifiedSession, async (c) => {

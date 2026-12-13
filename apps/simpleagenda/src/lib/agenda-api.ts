@@ -1916,7 +1916,16 @@ export type MetaAdCampaignStatus =
 
 export type AdChannel = 'meta' | 'google';
 
+export type AdChannelResult = { channel: AdChannel; status: string | null; spendClp: number; impressions: number; clicks: number };
+
+export type GoogleAdPreview = { headlines: string[]; descriptions: string[]; keywords: string[] };
+
+export function previewGoogleAd(body: { serviceId: string | null; primaryText: string; offerPercent: number | null }): Promise<{ ok: boolean; error?: string; assets?: GoogleAdPreview }> {
+    return agendaMutation('/api/agenda/meta-ads/google-preview', { method: 'POST', body: JSON.stringify(body) });
+}
+
 export type MetaAdCampaignView = {
+    channelResults?: AdChannelResult[];
     channels?: AdChannel[];
     waitingGoogleAccount?: boolean;
     id: string;

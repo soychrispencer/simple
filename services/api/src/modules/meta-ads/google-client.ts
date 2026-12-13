@@ -120,7 +120,7 @@ const unique = (values: string[]) => {
 };
 
 /** Anuncio de búsqueda y palabras clave a partir de los datos reales del profesional. */
-export function buildGoogleAssets(input: { name: string; activity: string | null; city: string | null; service: string | null; online: boolean; primaryText: string }): GoogleAdsAssets {
+export function buildGoogleAssets(input: { name: string; activity: string | null; city: string | null; service: string | null; online: boolean; primaryText: string; offerPercent?: number | null }): GoogleAdsAssets {
     // «Psicólogo/a clínico/a» → «Psicólogo clínico»: nadie busca con barras.
     const activity = (input.activity ?? '').replace(/\/(as|os|a|o)(?![\p{L}])/giu, '').replace(/\s+/g, ' ').trim();
     const main = activity.split(' ')[0] ?? '';
@@ -131,6 +131,7 @@ export function buildGoogleAssets(input: { name: string; activity: string | null
         clip(input.service ?? '', 30),
         main && city ? clip(`${main} en ${city}`, 30) : '',
         input.online && main ? clip(`${main} online`, 30) : '',
+        input.offerPercent ? `${input.offerPercent}% de descuento online` : '',
         'Reserva tu hora en línea',
         'Elige día y horario',
         'Agenda en pocos pasos',
