@@ -234,6 +234,7 @@ function PublicidadPage() {
     const [estimate, setEstimate] = useState<MetaAdsEstimate | null>(null);
     const [estimating, setEstimating] = useState(false);
     const [paying, setPaying] = useState(false);
+    const [paymentNotice, setPaymentNotice] = useState(false);
     const [error, setError] = useState('');
     const [message, setMessage] = useState('');
     const imageInputRef = useRef<HTMLInputElement>(null);
@@ -329,7 +330,7 @@ function PublicidadPage() {
         if (!repeatId || !overview || repeatHandled.current) return;
         repeatHandled.current = true;
         const campaign = overview.campaigns.find((item) => item.id === repeatId);
-        if (campaign && overview.configured) repeatCampaign(campaign);
+        if (campaign) repeatCampaign(campaign);
         router.replace('/panel/publicidad');
     }, [searchParams, overview, repeatCampaign, router]);
 
@@ -371,6 +372,11 @@ function PublicidadPage() {
     }, [daily, days, feePercent, vatPercent, overview?.creditBalanceClp]);
 
     const pay = async () => {
+        // Sin la conexión con Meta no se cobra nada: el anuncio no podría publicarse.
+        if (!overview?.configured) {
+            setPaymentNotice(true);
+            return;
+        }
         setPaying(true);
         setError('');
         const created = await createMetaAdCampaign({
@@ -421,7 +427,7 @@ function PublicidadPage() {
     const imageUrl = customImageUrl ?? overview.profile.imageUrl;
     const previewText = offerPercent ? `${primaryText.trim()}\n\n🎁 ${offerPercent}% de descuento reservando desde este anuncio.` : primaryText;
     const ready = headline.trim().length > 0 && primaryText.trim().length > 0 && (audienceMode === 'country' || city.trim().length > 1);
-    const canCreate = overview.configured && overview.canPromote;
+    const canCreate = overview.canPromote;
 
     return (
         <div className="container-app panel-page flex flex-col gap-4 py-4 lg:py-8">
@@ -433,21 +439,11 @@ function PublicidadPage() {
 
             {message ? <PanelNotice tone="success">{message}</PanelNotice> : null}
             {error ? <PanelNotice tone="error">{error}</PanelNotice> : null}
-            {overview.configured && !overview.canPromote ? (
+            {!overview.canPromote ? (
                 <PanelNotice tone="warning">Para promocionarte, primero publica tu página en <Link href="/panel/mi-pagina" className="underline">Mi página</Link>.</PanelNotice>
             ) : null}
             {overview.creditBalanceClp > 0 ? (
                 <PanelNotice tone="success">Tienes {fmtCLP(overview.creditBalanceClp)} de saldo a favor. Se descuenta solo en tu próxima campaña.</PanelNotice>
-            ) : null}
-
-            {!overview.configured ? (
-                <PanelCard>
-                    <div className="flex flex-col gap-2 text-sm" style={{ color: 'var(--fg-muted)' }}>
-                        <span className="w-fit rounded-full px-2.5 py-0.5 text-xs font-semibold" style={{ background: 'var(--bg-subtle)', color: 'var(--fg)' }}>Muy pronto</span>
-                        <p className="text-base font-semibold" style={{ color: 'var(--fg)' }}>Anuncios en Instagram y Facebook, sin saber de Meta</p>
-                        <p>Estamos terminando de prepararlo. Podrás crear un anuncio con tus servicios en un par de minutos, elegir cuánto invertir y ver aquí cuántas reservas te trajo.</p>
-                    </div>
-                </PanelCard>
             ) : null}
 
             {creating ? (
@@ -573,11 +569,14 @@ function PublicidadPage() {
                             </section>
 
                             <div className="flex flex-wrap justify-end gap-2">
-                                <PanelButton variant="ghost" disabled={paying} onClick={() => setCreating(false)}>Cancelar</PanelButton>
+                                <PanelButton variant="ghost" disabled={paying} onClick={() => { setCreating(false); setPaymentNotice(false); }}>Cancelar</PanelButton>
                                 <PanelButton variant="primary" disabled={!ready || paying} loading={paying} onClick={() => void pay()}>
                                     {quote.due > 0 ? `Pagar ${fmtCLP(quote.due)}` : 'Publicar con mi saldo'}
                                 </PanelButton>
                             </div>
+                            {paymentNotice ? (
+                                <PanelNotice tone="warning">Tu anuncio está listo. Los pagos se activan cuando terminemos de conectar la cuenta publicitaria de Meta; todavía no se hace ningún cobro.</PanelNotice>
+                            ) : null}
                         </div>
                     </PanelCard>
                     <div className="flex flex-col gap-3 lg:sticky lg:top-4 lg:self-start">
@@ -619,12 +618,13 @@ function PublicidadPage() {
                                 campaign={campaign}
                                 clientsWord={vocab.clients}
                                 onChanged={() => void load()}
-                                onRepeat={overview.configured ? repeatCampaign : () => undefined}
+                                onRepeat={repeatCampaign}
                             />
                         ))}
                     </div>
                 </>
-            ) : overview.configured && !creating ? (
+            ) : !creating ? (
+                <>
                 <PanelCard>
                     <div className="flex flex-col gap-2 text-sm" style={{ color: 'var(--fg-muted)' }}>
                         <p className="text-base font-semibold" style={{ color: 'var(--fg)' }}>Consigue más {vocab.clients}, sin saber de Meta</p>
@@ -633,6 +633,20 @@ function PublicidadPage() {
                         <p>3. Paga con Mercado Pago. Las reservas llegan directo a tu agenda y aquí ves cuántas vinieron del anuncio.</p>
                     </div>
                 </PanelCard>
+                <PanelCard>
+                    <div className="flex flex-col gap-3">
+                        <span className="w-fit rounded-full px-2.5 py-0.5 text-xs font-semibold" style={{ background: 'var(--bg-subtle)', color: 'var(--fg)' }}>Ejemplo de resultados</span>
+                        <p className="text-sm" style={{ color: 'var(--fg)' }}>Invertiste $70.000 y te trajo 8 reservas por $280.000. Cada reserva te costó $8.750.</p>
+                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                            <Metric label="Veces que se mostró" value="14.200" />
+                            <Metric label="Visitas a tu página" value="310" />
+                            <Metric label="Reservas" value="8" strong />
+                            <Metric label="Invertido" value="$70.000" />
+                        </div>
+                        <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Cifras ilustrativas para mostrar cómo se ven tus campañas. No son una promesa de resultados.</p>
+                    </div>
+                </PanelCard>
+                </>
             ) : null}
         </div>
     );
