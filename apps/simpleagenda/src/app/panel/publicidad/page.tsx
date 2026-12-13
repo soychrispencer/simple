@@ -22,6 +22,7 @@ import {
     PanelPageHeader,
     PanelSelect,
     PanelStatCard,
+    PanelSwitch,
 } from '@simple/ui/panel';
 import { confirmCheckout } from '@/lib/payments';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
@@ -44,6 +45,12 @@ const DAILY_OPTIONS = [3000, 5000, 8000, 12000, 20000];
 const DAY_OPTIONS = [7, 14, 30];
 const RECOMMENDED_DAILY = 5000;
 const RECOMMENDED_DAYS = 14;
+/** Opciones listas para elegir: el profesional solo decide cuánto. */
+const PLANS = [
+    { label: 'Para probar', daily: 3000, days: 7 },
+    { label: 'Recomendado', daily: RECOMMENDED_DAILY, days: RECOMMENDED_DAYS },
+    { label: 'Más alcance', daily: 8000, days: 14 },
+];
 const RADIUS_OPTIONS = [17, 25, 40, 80];
 const AGE_OPTIONS = [18, 21, 25, 30, 35, 40, 45, 50, 55, 60, 65];
 const OFFER_LINE = /\n*🎁 \d+% de descuento reservando desde este anuncio\.\s*$/;
@@ -216,6 +223,7 @@ function PublicidadPage() {
     const [overview, setOverview] = useState<MetaAdsOverview | null>(null);
     const [loadError, setLoadError] = useState('');
     const [creating, setCreating] = useState(false);
+    const [advanced, setAdvanced] = useState(false);
     const [serviceId, setServiceId] = useState('');
     const [headline, setHeadline] = useState('');
     const [primaryText, setPrimaryText] = useState('');
@@ -318,6 +326,7 @@ function PublicidadPage() {
         setAgeMin(geo.ageMin ?? 18);
         setAgeMax(geo.ageMax ?? 65);
         setCustomImageUrl(campaign.imageUrl && campaign.imageUrl !== overview?.profile.imageUrl ? campaign.imageUrl : null);
+        setAdvanced(true);
         setCreating(true);
         setMessage('');
         setError('');
@@ -368,7 +377,8 @@ function PublicidadPage() {
         const vat = Math.round(((budget + fee) * vatPercent) / 100);
         const total = budget + fee + vat;
         const credit = Math.min(overview?.creditBalanceClp ?? 0, total);
-        return { budget, fee, vat, total, credit, due: total - credit };
+        const ads = budget + Math.round((budget * vatPercent) / 100);
+        return { budget, ads, fee, vat, total, credit, due: total - credit };
     }, [daily, days, feePercent, vatPercent, overview?.creditBalanceClp]);
 
     const pay = async () => {
@@ -449,9 +459,12 @@ function PublicidadPage() {
             {creating ? (
                 <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
                     <PanelCard>
-                        <div className="flex flex-col gap-6">
+                        <div className="flex flex-col gap-5">
                             <section className="flex flex-col gap-3">
-                                <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>1. Tu anuncio</p>
+                                <div>
+                                    <p className="text-base font-semibold" style={{ color: 'var(--fg)' }}>Tu anuncio está casi listo</p>
+                                    <p className="text-sm" style={{ color: 'var(--fg-muted)' }}>Simple escribe el anuncio y lo muestra a las personas indicadas. Tú solo eliges cuánto invertir.</p>
+                                </div>
                                 {overview.services.length > 0 ? (
                                     <PanelField label="¿Qué quieres promocionar?" hint="Con un servicio, el anuncio lleva directo a reservarlo.">
                                         <PanelSelect value={serviceId} aria-label="Qué promocionar" onChange={(event) => { setServiceId(event.target.value); void suggest(event.target.value); }}>
@@ -460,6 +473,54 @@ function PublicidadPage() {
                                         </PanelSelect>
                                     </PanelField>
                                 ) : null}
+                            </section>
+
+                            <section className="flex flex-col gap-3">
+                                <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>¿Cuánto quieres invertir?</p>
+                                <div className="grid gap-2 sm:grid-cols-3">
+                                    {PLANS.map((plan) => {
+                                        const selected = daily === plan.daily && days === plan.days;
+                                        return (
+                                            <button
+                                                key={plan.label}
+                                                type="button"
+                                                aria-pressed={selected}
+                                                onClick={() => { setDaily(plan.daily); setDays(plan.days); }}
+                                                className="rounded-xl border px-3 py-3 text-left"
+                                                style={{ borderColor: selected ? 'var(--fg)' : 'var(--border)', boxShadow: selected ? '0 0 0 1px var(--fg)' : 'none', background: 'var(--surface)' }}
+                                            >
+                                                <span className="block text-sm font-semibold" style={{ color: 'var(--fg)' }}>{plan.label}</span>
+                                                <span className="block text-xs" style={{ color: 'var(--fg-muted)' }}>{fmtCLP(plan.daily)} al día · {plan.days} días</span>
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                                {estimating || estimate ? (
+                                    <div className="rounded-xl px-3 py-2.5 text-sm" style={{ background: 'var(--bg-subtle)', color: 'var(--fg)' }}>
+                                        {estimating && !estimate ? (
+                                            <span className="flex items-center gap-2" style={{ color: 'var(--fg-muted)' }}><IconLoader2 size={14} className="animate-spin" /> Calculando alcance…</span>
+                                        ) : estimate ? (
+                                            <>
+                                                {estimate.dailyReach ? <p>Meta estima que lo verán unas <strong>{compact(estimate.dailyReach)} personas al día</strong>{estimate.dailyClicks ? <> y unas <strong>{compact(estimate.dailyClicks)} visitarán tu página</strong></> : null}.</p> : null}
+                                                {estimate.audienceMin && estimate.audienceMax ? <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Público posible: {compact(estimate.audienceMin)}–{compact(estimate.audienceMax)} personas. Es una estimación de Meta, no una garantía.</p> : null}
+                                            </>
+                                        ) : null}
+                                    </div>
+                                ) : null}
+                            </section>
+
+                            <div className="flex items-center justify-between gap-3 rounded-xl px-3 py-2.5" style={{ background: 'var(--bg-subtle)' }}>
+                                <div>
+                                    <p className="text-sm font-medium" style={{ color: 'var(--fg)' }}>Quiero ajustarlo yo</p>
+                                    <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Opcional: texto, imagen, público y presupuesto.</p>
+                                </div>
+                                <PanelSwitch checked={advanced} onChange={setAdvanced} ariaLabel="Quiero ajustarlo yo" />
+                            </div>
+
+                            {advanced ? (
+                                <>
+                                    <section className="flex flex-col gap-3">
+                                        <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>El anuncio</p>
                                 <PanelField label="Imagen" hint={customImageUrl ? 'Imagen propia, recortada en cuadrado' : 'Usamos la portada de tu página'}>
                                     <div className="flex flex-wrap items-center gap-2">
                                         <input ref={imageInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(event) => { void pickImage(event.target.files?.[0]); event.target.value = ''; }} />
@@ -486,11 +547,10 @@ function PublicidadPage() {
                                         {overview.pricing.offerOptions.map((value) => <option key={value} value={value}>{value}% de descuento</option>)}
                                     </PanelSelect>
                                 </PanelField>
-                                <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Meta no permite anuncios que hablen de la condición o salud de quien lo lee («¿Tienes ansiedad?») ni prometer resultados.</p>
-                            </section>
-
-                            <section className="flex flex-col gap-3">
-                                <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>2. A quién se muestra</p>
+                                        <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Meta no permite hablar de la salud de quien lee ni prometer resultados.</p>
+                                    </section>
+                                    <section className="flex flex-col gap-3">
+                                        <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>A quién se muestra</p>
                                 <div className="grid gap-3 sm:grid-cols-2">
                                     <PanelField label="Dónde">
                                         <PanelSelect value={audienceMode} aria-label="Dónde se muestra" onChange={(event) => setAudienceMode(event.target.value as 'local' | 'country')}>
@@ -522,13 +582,9 @@ function PublicidadPage() {
                                         </div>
                                     </PanelField>
                                 </div>
-                                <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
-                                    {audienceMode === 'local' ? 'Ideal si atiendes presencial.' : 'Ideal si atiendes online.'} Meta muestra el anuncio a quienes tienen más probabilidad de visitar tu página.
-                                </p>
-                            </section>
-
-                            <section className="flex flex-col gap-3">
-                                <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>3. Presupuesto</p>
+                                    </section>
+                                    <section className="flex flex-col gap-3">
+                                        <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>Otro presupuesto</p>
                                 <div className="grid gap-3 sm:grid-cols-2">
                                     <PanelField label="Al día">
                                         <PanelSelect value={String(daily)} aria-label="Presupuesto diario" onChange={(event) => setDaily(Number(event.target.value))}>
@@ -541,31 +597,22 @@ function PublicidadPage() {
                                         </PanelSelect>
                                     </PanelField>
                                 </div>
-                                {estimating || estimate ? (
-                                    <div className="rounded-xl px-3 py-2.5 text-sm" style={{ background: 'var(--bg-subtle)', color: 'var(--fg)' }}>
-                                        {estimating && !estimate ? (
-                                            <span className="flex items-center gap-2" style={{ color: 'var(--fg-muted)' }}><IconLoader2 size={14} className="animate-spin" /> Calculando alcance…</span>
-                                        ) : estimate ? (
-                                            <>
-                                                {estimate.dailyReach ? <p>Meta estima que lo verán unas <strong>{compact(estimate.dailyReach)} personas al día</strong>{estimate.dailyClicks ? <> y unas <strong>{compact(estimate.dailyClicks)} visitarán tu página</strong></> : null}.</p> : null}
-                                                {estimate.audienceMin && estimate.audienceMax ? <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Público posible: {compact(estimate.audienceMin)}–{compact(estimate.audienceMax)} personas. Es una estimación de Meta, no una garantía.</p> : null}
-                                            </>
-                                        ) : null}
-                                    </div>
-                                ) : null}
+                                    </section>
+                                </>
+                            ) : null}
+
+                            <section className="flex flex-col gap-2">
                                 <div className="flex flex-col gap-1 rounded-xl px-3 py-2.5 text-sm" style={{ background: 'var(--bg-subtle)', color: 'var(--fg)' }}>
-                                    <div className="flex justify-between"><span>Inversión en anuncios (va a Meta)</span><span>{fmtCLP(quote.budget)}</span></div>
-                                    <div className="flex justify-between" style={{ color: 'var(--fg-muted)' }}><span>Tarifa de servicio Simple ({feePercent} %)</span><span>{fmtCLP(quote.fee)}</span></div>
-                                    {quote.vat > 0 ? <div className="flex justify-between" style={{ color: 'var(--fg-muted)' }}><span>IVA ({vatPercent} %)</span><span>{fmtCLP(quote.vat)}</span></div> : null}
+                                    <div className="flex justify-between"><span>Anuncios en Instagram y Facebook</span><span>{fmtCLP(quote.ads)}</span></div>
+                                    <div className="flex justify-between" style={{ color: 'var(--fg-muted)' }}><span>Tarifa de servicio ({feePercent} %)</span><span>{fmtCLP(quote.total - quote.ads)}</span></div>
                                     {quote.credit > 0 ? <div className="flex justify-between" style={{ color: 'var(--color-success-text)' }}><span>Saldo a favor</span><span>−{fmtCLP(quote.credit)}</span></div> : null}
-                                    <div className="mt-1 flex justify-between border-t pt-1.5 font-semibold" style={{ borderColor: 'var(--border)' }}><span>Total a pagar</span><span>{fmtCLP(quote.due)}</span></div>
+                                    <div className="mt-1 flex justify-between border-t pt-1.5 text-base font-semibold" style={{ borderColor: 'var(--border)' }}><span>Total (IVA incluido)</span><span>{fmtCLP(quote.due)}</span></div>
                                 </div>
                                 <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
-                                    La tarifa cubre crear el anuncio, publicarlo, seguirlo y contarte las reservas que trae.
-                                    {!overview.pricing.paidPlan ? <> Con <Link href="/panel/mi-cuenta/suscripcion" className="underline">plan Pro o Negocios</Link> baja a {overview.pricing.paidPlanFeePercent} %.</> : null}
-                                    {' '}Pagas una sola vez y puedes pausar cuando quieras. Lo que Meta no alcance a gastar, o si rechaza el anuncio, vuelve como saldo a favor.
+                                    Pago único. Lo que no se gaste queda como saldo.
+                                    {!overview.pricing.paidPlan ? <> Con <Link href="/panel/mi-cuenta/suscripcion" className="underline">Pro o Negocios</Link> la tarifa baja a {overview.pricing.paidPlanFeePercent} %.</> : null}
+                                    {' '}Factura Artestudio SpA (RUT 77.780.123-6).
                                 </p>
-                                <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Precios con IVA. Cobra y emite el documento tributario Artestudio SpA (RUT 77.780.123-6), la empresa detrás de Simple.</p>
                             </section>
 
                             <div className="flex flex-wrap justify-end gap-2">
