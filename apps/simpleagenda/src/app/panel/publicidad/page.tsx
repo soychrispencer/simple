@@ -1,12 +1,14 @@
 'use client';
 
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
     IconBrandInstagram,
     IconBrandFacebook,
     IconBrandGoogle,
+    IconArrowRight,
+    IconSearch,
     IconLoader2,
     IconPhoto,
     IconPlayerPause,
@@ -256,6 +258,101 @@ function Metric({ label, value, strong = false }: { label: string; value: string
     );
 }
 
+/** Inicio: se empieza eligiendo dónde, viendo cómo quedaría el anuncio propio. */
+function AdStart({ name, slug, imageUrl, profession, city, clientsWord, minDaily, disabled, onStart }: {
+    name: string; slug: string; imageUrl: string | null; profession: string | null; city: string | null;
+    clientsWord: string; minDaily: number; disabled: boolean; onStart: (channels: AdChannel[]) => void;
+}) {
+    const [showExample, setShowExample] = useState(false);
+    const activity = profession?.replace(/\/(as|os|a|o)(?![a-záéíóúñ])/gi, '').trim() || null;
+    const search = activity ? [activity, city ? `en ${city}` : 'online'].join(' ').toLowerCase() : `reservar con ${name}`.toLowerCase();
+
+    const socialMock = (
+        <div className="w-full max-w-56 overflow-hidden rounded-xl border" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+            <div className="flex items-center gap-2 px-2.5 py-2">
+                <span className="size-6 rounded-full" style={{ background: 'linear-gradient(45deg, #f09433, #dc2743, #bc1888)' }} />
+                <span className="min-w-0">
+                    <span className="block truncate text-xs font-semibold" style={{ color: 'var(--fg)' }}>{name}</span>
+                    <span className="block text-[10px]" style={{ color: 'var(--fg-muted)' }}>Publicidad</span>
+                </span>
+            </div>
+            {imageUrl
+                ? <img src={imageUrl} alt="" className="h-24 w-full object-cover" />
+                : <div className="flex h-24 items-center justify-center px-3 text-center text-sm font-semibold text-white" style={{ background: 'linear-gradient(135deg, #405de6, #833ab4, #e1306c)' }}>{activity ?? name}</div>}
+            <div className="flex items-center justify-between px-2.5 py-2 text-xs font-semibold" style={{ color: 'var(--fg)' }}>
+                Reservar <IconArrowRight size={14} />
+            </div>
+        </div>
+    );
+    const searchMock = (
+        <div className="w-full max-w-56 rounded-xl p-2.5" style={{ background: '#ffffff', border: '1px solid #dadce0', color: '#4d5156' }}>
+            <p className="flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px]" style={{ borderColor: '#dadce0', color: '#202124' }}>
+                <IconSearch size={12} className="shrink-0" /> <span className="truncate">{search}</span>
+            </p>
+            <p className="mt-2 text-[10px]"><strong style={{ color: '#202124' }}>Patrocinado</strong> · simpleagenda.app/{slug}</p>
+            <p className="truncate text-sm font-medium" style={{ color: '#1a0dab' }}>{[activity, name].filter(Boolean).join(' · ')}</p>
+            <p className="text-[11px]">Reserva tu hora en línea.</p>
+        </div>
+    );
+    const options: Array<{ title: string; hint: string; channels: AdChannel[]; visual: ReactNode }> = [
+        { title: 'Instagram y Facebook', hint: 'Que te descubran mientras miran sus redes.', channels: ['meta'], visual: socialMock },
+        { title: 'Google', hint: 'Que te encuentren cuando ya te están buscando.', channels: ['google'], visual: searchMock },
+        {
+            title: 'Ambos', hint: 'Más alcance: la inversión se reparte en partes iguales.', channels: ['meta', 'google'],
+            visual: (
+                <div className="relative h-full w-full max-w-56">
+                    <div className="absolute left-0 top-0 w-3/5 -rotate-6 opacity-90">{socialMock}</div>
+                    <div className="absolute bottom-2 right-0 w-4/5 rotate-3 shadow-xl">{searchMock}</div>
+                </div>
+            ),
+        },
+    ];
+
+    return (
+        <div className="flex flex-col gap-4">
+            <div>
+                <h2 className="text-xl font-semibold" style={{ color: 'var(--fg)' }}>¿Dónde quieres que te encuentren tus {clientsWord}?</h2>
+                <p className="text-sm" style={{ color: 'var(--fg-muted)' }}>Elige uno y el anuncio queda listo en un minuto. Desde {fmtCLP(minDaily)} al día.</p>
+            </div>
+            <div className="flex flex-wrap gap-4">
+                {options.map((option) => (
+                    <button
+                        key={option.title}
+                        type="button"
+                        disabled={disabled}
+                        onClick={() => onStart(option.channels)}
+                        className="group flex flex-[1_1_230px] flex-col overflow-hidden rounded-2xl border text-left transition hover:-translate-y-0.5 hover:shadow-lg disabled:pointer-events-none disabled:opacity-50"
+                        style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                    >
+                        <div aria-hidden className="flex h-56 items-center justify-center overflow-hidden p-4" style={{ background: 'var(--bg-subtle)' }}>{option.visual}</div>
+                        <div className="flex flex-1 flex-col gap-1 p-4">
+                            <p className="text-base font-semibold" style={{ color: 'var(--fg)' }}>{option.title}</p>
+                            <p className="text-sm" style={{ color: 'var(--fg-muted)' }}>{option.hint}</p>
+                            <p className="mt-auto flex items-center gap-1.5 pt-3 text-sm font-semibold" style={{ color: 'var(--fg)' }}>
+                                Empezar <IconArrowRight size={16} className="transition group-hover:translate-x-1" />
+                            </p>
+                        </div>
+                    </button>
+                ))}
+            </div>
+            <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
+                Pago único con Mercado Pago. Las reservas llegan directo a tu agenda.{' '}
+                <button type="button" className="underline" aria-expanded={showExample} onClick={() => setShowExample(!showExample)}>
+                    {showExample ? 'Ocultar ejemplo' : 'Ver ejemplo de resultados'}
+                </button>
+            </p>
+            {showExample ? (
+                <PanelCard>
+                    <p className="text-sm" style={{ color: 'var(--fg)' }}>Invertiste $70.000 y te trajo 8 reservas por $280.000. Cada reserva te costó $8.750.</p>
+                    <ChannelResults result={{ channel: 'meta', status: null, spendClp: 35000, impressions: 12400, clicks: 210 }} />
+                    <ChannelResults result={{ channel: 'google', status: null, spendClp: 35000, impressions: 1800, clicks: 100 }} />
+                    <p className="mt-3 text-xs" style={{ color: 'var(--fg-muted)' }}>Cifras ilustrativas. No son una promesa de resultados.</p>
+                </PanelCard>
+            ) : null}
+        </div>
+    );
+}
+
 function PublicidadPage() {
     const router = useRouter();
     const searchParams = useSearchParams();
@@ -346,9 +443,9 @@ function PublicidadPage() {
         setPrimaryText(result.copy.primaryText);
     }, [serviceId]);
 
-    const startCreating = () => {
+    const startCreating = (preset: AdChannel[] = []) => {
         setCreating(true);
-        setChannels([]);
+        setChannels(preset);
         setAdvanced(false);
         setPaymentNotice(false);
         setMessage('');
@@ -522,8 +619,8 @@ function PublicidadPage() {
         <div className="container-app panel-page flex flex-col gap-4 py-4 lg:py-8">
             <PanelPageHeader
                 title="Publicidad"
-                description={`Consigue más ${vocab.clients} con anuncios en Instagram, Facebook y Google. Tú eliges cuánto invertir; nosotros creamos y gestionamos el anuncio.`}
-                actions={!creating && canCreate ? <PanelButton variant="primary" onClick={startCreating}><IconSpeakerphone size={16} /> Crear campaña</PanelButton> : null}
+                description={creating || overview.campaigns.length > 0 ? `Consigue más ${vocab.clients} con anuncios en Instagram, Facebook y Google. Tú eliges cuánto invertir; nosotros creamos y gestionamos el anuncio.` : `Creamos y gestionamos tus anuncios para traerte más ${vocab.clients}.`}
+                actions={!creating && canCreate && overview.campaigns.length > 0 ? <PanelButton variant="primary" onClick={() => startCreating()}><IconSpeakerphone size={16} /> Crear campaña</PanelButton> : null}
             />
 
             {message ? <PanelNotice tone="success">{message}</PanelNotice> : null}
@@ -817,25 +914,17 @@ function PublicidadPage() {
                     </div>
                 </>
             ) : !creating ? (
-                <>
-                <PanelCard>
-                    <div className="flex flex-col gap-2 text-sm" style={{ color: 'var(--fg-muted)' }}>
-                        <p className="text-base font-semibold" style={{ color: 'var(--fg)' }}>Consigue más {vocab.clients}, sin saber de Meta</p>
-                        <p>1. Elige dónde anunciarte: Instagram y Facebook, Google o ambos.</p>
-                        <p>2. Elige qué promocionar y cuánto invertir, desde {fmtCLP(pricing?.minDailyClp ?? 3000)} al día.</p>
-                        <p>3. Paga con Mercado Pago. Las reservas llegan directo a tu agenda y aquí ves cuántas vinieron del anuncio.</p>
-                    </div>
-                </PanelCard>
-                <PanelCard>
-                    <div className="flex flex-col gap-3">
-                        <span className="w-fit rounded-full px-2.5 py-0.5 text-xs font-semibold" style={{ background: 'var(--bg-subtle)', color: 'var(--fg)' }}>Ejemplo de resultados</span>
-                        <p className="text-sm" style={{ color: 'var(--fg)' }}>Invertiste $70.000 y te trajo 8 reservas por $280.000. Cada reserva te costó $8.750.</p>
-                        <ChannelResults result={{ channel: 'meta', status: null, spendClp: 35000, impressions: 12400, clicks: 210 }} />
-                        <ChannelResults result={{ channel: 'google', status: null, spendClp: 35000, impressions: 1800, clicks: 100 }} />
-                        <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Cifras ilustrativas para mostrar cómo se ven tus campañas. No son una promesa de resultados.</p>
-                    </div>
-                </PanelCard>
-                </>
+                <AdStart
+                    name={name}
+                    slug={overview.profile.slug}
+                    imageUrl={overview.profile.imageUrl}
+                    profession={overview.profile.profession ?? null}
+                    city={overview.profile.city ?? null}
+                    clientsWord={vocab.clients}
+                    minDaily={pricing?.minDailyClp ?? 3000}
+                    disabled={!canCreate}
+                    onStart={startCreating}
+                />
             ) : null}
         </div>
     );
