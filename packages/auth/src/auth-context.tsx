@@ -68,6 +68,8 @@ type AuthActionResult = {
 type AuthOpenOptions = {
     returnTo?: string;
     contextLabel?: string;
+    /** Ingreso general desde la portada (no iba a nada en particular): al entrar, va a su panel. */
+    goToPanel?: boolean;
 };
 
 type AuthContextType = {

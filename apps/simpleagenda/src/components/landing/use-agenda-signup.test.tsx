@@ -46,6 +46,6 @@ describe('continuing from an Agenda plan on the landing', () => {
         const { result } = renderHook(() => useAgendaSignup());
         result.current.startPlan('gratis');
 
-        expect(mocks.openAuth).toHaveBeenCalledExactlyOnceWith('register');
+        expect(mocks.openAuth).toHaveBeenCalledExactlyOnceWith('register', { goToPanel: true });
     });
 });

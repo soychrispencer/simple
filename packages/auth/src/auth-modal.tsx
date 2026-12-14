@@ -58,6 +58,11 @@ function getPanelReturnTo(currentApp?: string | null): string | undefined {
     return undefined;
 }
 
+/** Panel de cada app para el ingreso general desde su portada. */
+function getAppPanelHome(currentApp?: string | null): string | undefined {
+    return ['simpleagenda', 'simpleautos', 'simplepropiedades', 'simpleserenatas'].includes(currentApp ?? '') ? '/panel' : undefined;
+}
+
 function Field({ label, htmlFor, icon, children }: { label: string; htmlFor: string; icon: ReactNode; children: ReactNode }) {
     return (
         <div className="grid gap-1.5">
@@ -84,7 +89,8 @@ export function AuthModal({
     registerSubtitle,
 }: AuthModalProps = {}) {
     const { authOpen, authInitialMode, authOpenOptions, closeAuth, currentApp, login, register, logout } = useAuth();
-    const continuation = resolveSafeInternalPath(authOpenOptions?.returnTo, '') || undefined;
+    const continuation = resolveSafeInternalPath(authOpenOptions?.returnTo, '')
+        || (authOpenOptions?.goToPanel ? getAppPanelHome(currentApp) : undefined);
     const contextLabel = authOpenOptions?.contextLabel;
     const [portalElement, setPortalElement] = useState<HTMLDivElement | null>(null);
     const dialogRef = useRef<HTMLDivElement>(null);

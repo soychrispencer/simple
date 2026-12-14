@@ -260,6 +260,9 @@ export function MarketplaceHeader({
     return () => document.removeEventListener('pointerdown', handleOutside);
   }, []);
 
+  // Solo desde la portada: en una publicación o en la página de un profesional, se queda donde está.
+  const entryOptions = pathname === '/' || pathname.startsWith('/para/') ? { goToPanel: true } : undefined;
+
   const handlePrimaryAction = () => {
     if (requireAuth(() => router.push(primaryActionHref))) {
       router.push(primaryActionHref);
@@ -653,10 +656,10 @@ export function MarketplaceHeader({
               </PanelButton>
             ) : (
               <div className="flex items-center gap-2">
-                <PanelButton onClick={() => openAuth('login')} variant="secondary" size="sm" className="h-9 px-4 text-sm header-login-button">
+                <PanelButton onClick={() => openAuth('login', entryOptions)} variant="secondary" size="sm" className="h-9 px-4 text-sm header-login-button">
                   {guestLoginLabel}
                 </PanelButton>
-                <PanelButton onClick={() => openAuth('register')} variant="primary" size="sm" className="h-9 px-4 text-sm">
+                <PanelButton onClick={() => openAuth('register', entryOptions)} variant="primary" size="sm" className="h-9 px-4 text-sm">
                   {guestRegisterLabel}
                 </PanelButton>
               </div>
@@ -700,7 +703,7 @@ export function MarketplaceHeader({
                     <PanelButton
                       onClick={() => {
                         setMenuOpen(false);
-                        openAuth('login');
+                        openAuth('login', entryOptions);
                       }}
                       variant="secondary"
                       className="w-full h-10 text-sm header-login-button"
@@ -710,7 +713,7 @@ export function MarketplaceHeader({
                     <PanelButton
                       onClick={() => {
                         setMenuOpen(false);
-                        openAuth('register');
+                        openAuth('register', entryOptions);
                       }}
                       variant="primary"
                       className="w-full h-10 text-sm"

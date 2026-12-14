@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { IconPlus } from '@tabler/icons-react';
+import { IconLayoutDashboard, IconPlus } from '@tabler/icons-react';
 import { MarketplaceHeader } from '@simple/marketplace-header';
 import { fetchCurrentAccountContext, resolveOperatorLandingCopy } from '@simple/utils';
 import { getPanelNavItems, isPanelNavActive } from '@/components/panel/panel-nav-config';
@@ -48,9 +48,10 @@ export function Header({ variant = 'site' }: { variant?: 'site' | 'panel' } = {}
             isPanelNavActive={isPanelNavActive}
             fetchPanelNotifications={fetchPanelNotifications}
             notificationSlot={<NotificationBell />}
-            primaryActionLabel="Nueva cita"
-            primaryActionHref="/panel/agenda?nueva=1"
-            primaryActionIcon={IconPlus}
+            /* En la portada, quien ya inició sesión ve cómo volver a lo suyo. */
+            primaryActionLabel={variant === 'panel' ? 'Nueva cita' : 'Ir a mi panel'}
+            primaryActionHref={variant === 'panel' ? '/panel/agenda?nueva=1' : '/panel'}
+            primaryActionIcon={variant === 'panel' ? IconPlus : IconLayoutDashboard}
             guestRegisterLabel={copy.headerCta}
             /* La barra completa no cabe hasta 1024px: el menú aparece en lg. */
             desktopNavigationAt="lg"
