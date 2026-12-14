@@ -600,7 +600,8 @@ export async function listMetaAdCampaignsForAdmin(): Promise<{
     totals: { chargedClp: number; budgetClp: number; feeClp: number; vatClp: number; spendClp: number; creditOutstandingClp: number };
 }> {
     const rows = await db.select().from(metaAdCampaigns)
-        .where(sql`${metaAdCampaigns.status} <> 'draft'`)
+        // Sin las campañas de ejemplo de las cuentas demo.
+        .where(sql`${metaAdCampaigns.status} <> 'draft' and ${metaAdCampaigns.userId} not in (select user_id from agenda_professional_profiles where is_demo)`)
         .orderBy(desc(metaAdCampaigns.createdAt))
         .limit(300);
     const results = await countAgendaBookingsByCampaign(rows.map((row) => row.id));

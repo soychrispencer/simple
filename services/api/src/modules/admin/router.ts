@@ -37,6 +37,7 @@ import {
 } from './conversations.js';
 
 export type AdminRouterDeps = {
+    ensureAgendaProfile: (user: AppUser) => Promise<{ id: string } | null | undefined>;
     db: any;
     eq: any;
     and: any;
@@ -1890,6 +1891,28 @@ export function createAdminRouter(deps: AdminRouterDeps) {
         if (!/^[0-9a-f-]{36}$/i.test(userId)) return c.json({ ok: false, error: 'Usuario no válido.' }, 400);
         const { recordMetaAdRefund } = await import('../meta-ads/billing.js');
         const result = await recordMetaAdRefund(userId);
+        return c.json(result, result.ok ? 200 : 409);
+    });
+
+    // Cuentas demo para presentaciones: se llenan con datos inventados del rubro que se elija.
+    app.get('/demo-accounts', async (c) => {
+        const admin = await deps.authUser(c);
+        if (!admin) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        if (admin.role !== 'superadmin') return c.json({ ok: false, error: 'Solo superadmin puede acceder' }, 403);
+        const { listDemoAccounts } = await import('../demo/admin.js');
+        return c.json({ ok: true, ...await listDemoAccounts() });
+    });
+
+    app.post('/demo-accounts', async (c) => {
+        const admin = await deps.authUser(c);
+        if (!admin) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        if (admin.role !== 'superadmin') return c.json({ ok: false, error: 'Solo superadmin puede acceder' }, 403);
+        const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
+        const { loadDemoAccount } = await import('../demo/admin.js');
+        const result = await loadDemoAccount({
+            email: typeof body.email === 'string' ? body.email : '',
+            industry: typeof body.industry === 'string' ? body.industry : '',
+        }, async (row) => deps.ensureAgendaProfile(deps.mapUserRowToAppUser(row)));
         return c.json(result, result.ok ? 200 : 409);
     });
 

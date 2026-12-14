@@ -277,7 +277,9 @@ export async function listAdminUsersSnapshot(vertical?: AdminVertical | null): P
             planExpiresAt: agendaProfessionalProfiles.planExpiresAt,
             createdAt: agendaProfessionalProfiles.createdAt,
             updatedAt: agendaProfessionalProfiles.updatedAt,
-        }).from(agendaProfessionalProfiles),
+        }).from(agendaProfessionalProfiles)
+            // Las cuentas demo no cuentan en las métricas.
+            .where(eq(agendaProfessionalProfiles.isDemo, false)),
         db.select({
             userId: serenataClients.userId,
             createdAt: serenataClients.createdAt,

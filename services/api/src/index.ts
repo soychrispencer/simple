@@ -2325,6 +2325,7 @@ app.use('/api/integrations/social/*', requireVerifiedSession);
 
 app.route('/api/admin', createAdminRouter({
     authUser,
+    ensureAgendaProfile,
     db,
     eq,
     and,
