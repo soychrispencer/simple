@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* SimplePlataforma — Spencer System · accent ink + brand dots */
+/* SimplePlataforma — Spencer System · tinta + el color de cada app */
 
 @source "../../../../packages/ui/src";
 @source "../../../../packages/auth/src";
@@ -12,12 +12,6 @@
     --accent-soft: rgba(17, 17, 17, 0.06);
     --accent-border: rgba(17, 17, 17, 0.14);
     --accent-contrast: #ffffff;
-
-    /* Ecosystem brand palette */
-    --brand-autos: #E84A1F;
-    --brand-propiedades: #4F46E5;
-    --brand-agenda: #0F766E;
-    --brand-serenatas: #E11D48;
 }
 
 .dark,
@@ -27,67 +21,80 @@
     --accent-soft: rgba(244, 244, 245, 0.06);
     --accent-border: rgba(244, 244, 245, 0.24);
     --accent-contrast: #111111;
-
-    --brand-autos: #F06A42;
-    --brand-propiedades: #6366F1;
-    --brand-agenda: #14B8A6;
-    --brand-serenatas: #F43F5E;
 }
 
+/* Textos legales */
 .plt-fg { color: var(--fg); }
 .plt-muted { color: var(--fg-muted); }
 .plt-secondary { color: var(--fg-secondary); }
 .plt-border { border-color: var(--border); }
-.plt-surface { background: var(--surface); }
 .plt-subtle { background: var(--bg-subtle); }
-.plt-brand-icon {
-    border-color: var(--border);
-}
-.plt-accent { color: var(--accent); }
-.plt-badge-new { background: var(--bg-muted); color: var(--fg-muted); }
-.plt-feature-icon { background: var(--bg-subtle); color: var(--accent); }
-.plt-stats-band { border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); background: var(--bg-subtle); }
-.plt-section-subtle { background: var(--bg-subtle); }
-.plt-mobile-menu { background: var(--surface); border-color: var(--border); box-shadow: var(--shadow-md); }
-.plt-mobile-link { color: var(--fg-secondary); background: var(--bg-subtle); }
-.plt-mobile-link--accent { color: var(--accent); background: var(--accent-subtle); }
-.plt-check { color: var(--color-success); }
-.plt-footer-border { border-top: 1px solid var(--border); }
-.plt-step-icon { background: var(--bg-subtle); border: 1px solid var(--border); }
-.plt-step-icon-accent { color: var(--accent); }
-.plt-eco-row { background: var(--bg-subtle); }
-.plt-eco-icon { background: var(--fg); color: var(--bg); }
-.plt-cta-card { border-color: var(--border); }
-.plt-divider { border-top: 1px solid var(--border); }
-.plt-blur-accent { background: var(--accent); }
 
-/* Ecosystem brand dots */
-.plt-brand-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
-.plt-brand-dot--autos { background: var(--brand-autos); }
-.plt-brand-dot--propiedades { background: var(--brand-propiedades); }
-.plt-brand-dot--agenda { background: var(--brand-agenda); }
-.plt-brand-dot--serenatas { background: var(--brand-serenatas); }
+/* ── Color de cada app ──────────────────────────────────────────────────────
+   --app: fondo de iconos y bloques · --app-on: lo que va encima
+   --app-ink: texto de color sobre el fondo de la página */
+.app-agenda { --app: #002E32; --app-on: #B8DB3A; --app-ink: #0B5A5F; }
+.app-autos { --app: #E84A1F; --app-on: #FFFFFF; --app-ink: #C93C14; }
+.app-propiedades { --app: #4F46E5; --app-on: #FFFFFF; --app-ink: #4F46E5; }
+.app-serenatas { --app: #E11D48; --app-on: #FFFFFF; --app-ink: #C8163E; }
+.app-fans { --app: #0284C7; --app-on: #FFFFFF; --app-ink: #0270AB; }
 
-/* Hero gradient mesh */
-.plt-hero-mesh {
-    background:
-        radial-gradient(ellipse 60% 50% at 20% 20%, var(--brand-autos), transparent),
-        radial-gradient(ellipse 50% 40% at 80% 30%, var(--brand-propiedades), transparent),
-        radial-gradient(ellipse 40% 50% at 50% 80%, var(--brand-agenda), transparent),
-        radial-gradient(ellipse 50% 40% at 30% 70%, var(--brand-serenatas), transparent);
-    opacity: 0.035;
+.dark .app-agenda { --app-ink: #B8DB3A; }
+.dark .app-autos { --app-ink: #FF7A52; }
+.dark .app-propiedades { --app-ink: #9A94FF; }
+.dark .app-serenatas { --app-ink: #FB6B85; }
+.dark .app-fans { --app-ink: #38BDF8; }
+
+/* ── Portada ──────────────────────────────────────────────────────────────── */
+.home-wrap { width: 100%; max-width: 1180px; margin: 0 auto; padding-inline: 1.25rem; }
+@media (min-width: 768px) { .home-wrap { padding-inline: 2rem; } }
+
+.home-mark { background: var(--fg); color: var(--bg); }
+
+.home-hero-title {
+    font-family: var(--font-display);
+    font-size: clamp(2.75rem, 8.4vw, 6.75rem);
+    font-weight: 700;
+    line-height: 0.98;
+    letter-spacing: -0.05em;
 }
 
-.dark .plt-hero-mesh {
-    opacity: 0.05;
+.home-title {
+    font-family: var(--font-display);
+    font-size: clamp(1.875rem, 4vw, 3rem);
+    font-weight: 700;
+    line-height: 1.08;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
 }
 
-/* Vertical brand ring animation */
-@keyframes brand-ring-spin {
-    from { transform: rotate(0deg); }
-    to { transform: rotate(360deg); }
-}
+.home-ink { color: var(--app-ink); transition: color 0.3s ease; }
 
-.plt-brand-ring {
-    animation: brand-ring-spin 40s linear infinite;
+.home-chip { border: 1px solid var(--border); background: var(--surface); transition: border-color 0.2s ease, box-shadow 0.2s ease; }
+.home-chip:hover { border-color: var(--border-strong); }
+.home-chip[aria-pressed="true"] { border-color: var(--app-ink); box-shadow: 0 0 0 3px color-mix(in srgb, var(--app-ink) 18%, transparent); }
+.home-chip:focus-visible { outline: 2px solid var(--app-ink); outline-offset: 2px; }
+
+.home-app-icon { background: var(--app); color: var(--app-on); }
+
+.home-stage { background: var(--app); color: #fff; transition: background-color 0.35s ease; }
+.dark .home-stage { border: 1px solid rgba(255, 255, 255, 0.08); }
+.home-stage-cta { background: #fff; color: #111; }
+.home-preview { background: var(--surface); color: var(--fg); box-shadow: 0 30px 60px -24px rgba(0, 0, 0, 0.5); }
+.home-preview-icon { background: color-mix(in srgb, var(--app-ink) 14%, var(--surface)); color: var(--app-ink); }
+.home-preview-tag { background: color-mix(in srgb, var(--app-ink) 12%, transparent); color: var(--app-ink); }
+
+.home-enter { animation: home-enter 0.35s ease both; }
+/* Solo desplaza: el texto nunca queda transparente aunque la animación se pause. */
+@keyframes home-enter { from { transform: translateY(8px); } }
+
+.home-card { border: 1px solid var(--border); background: var(--surface); transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease; }
+.home-card:hover { transform: translateY(-4px); border-color: var(--border-strong); box-shadow: var(--shadow-md); }
+
+.home-account { background: var(--fg); color: var(--bg); }
+.home-account-step { border-top: 1px solid color-mix(in srgb, var(--bg) 20%, transparent); }
+
+@media (prefers-reduced-motion: reduce) {
+    .home-enter { animation: none; }
+    .home-card:hover { transform: none; }
 }
