@@ -238,6 +238,13 @@ export async function getMetaAdCreditBalance(userId: string): Promise<number> {
     return Math.max(0, Number(row?.total ?? 0));
 }
 
+/** Saldo comprometido en otros pagos en curso: no se puede usar dos veces. */
+export async function getReservedMetaAdCredit(userId: string, exceptCampaignId?: string): Promise<number> {
+    const rows = await db.select({ id: metaAdCampaigns.id, creditAppliedClp: metaAdCampaigns.creditAppliedClp }).from(metaAdCampaigns)
+        .where(and(eq(metaAdCampaigns.userId, userId), eq(metaAdCampaigns.status, 'pending_payment'), eq(metaAdCampaigns.paymentStatus, 'unpaid')));
+    return rows.filter((row) => row.id !== exceptCampaignId).reduce((sum, row) => sum + row.creditAppliedClp, 0);
+}
+
 /** Una sola vez por campaña y motivo (índice único): reintentos no duplican saldo. */
 async function addMetaAdCredit(input: { userId: string; campaignId: string; amountClp: number; reason: 'unspent' | 'rejected' | 'failed' | 'used'; note?: string }): Promise<boolean> {
     if (!input.amountClp) return false;
@@ -269,7 +276,7 @@ export async function prepareMetaAdCheckout(userId: string, campaignId: string):
     if (!campaign) return { ok: false, error: 'La campaña no existe o no es tuya.', status: 404 };
     if (campaign.paymentStatus === 'paid') return { ok: false, error: 'Esta campaña ya está pagada.', status: 409 };
     if (!areAdChannelsConfigured(campaign.channels)) return { ok: false, error: 'Ese canal todavía no está disponible. No se hizo ningún cobro.', status: 503 };
-    const balance = await getMetaAdCreditBalance(userId);
+    const balance = Math.max(0, await getMetaAdCreditBalance(userId) - await getReservedMetaAdCredit(userId, campaign.id));
     const creditApplied = Math.min(balance, campaign.chargeClp);
     const [updated] = await db.update(metaAdCampaigns)
         .set({ creditAppliedClp: creditApplied, updatedAt: new Date() })

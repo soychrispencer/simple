@@ -48,7 +48,10 @@ type AdminMetaAdCampaign = {
     createdAt: string;
 };
 
+type AdminMetaAdBalance = { userId: string; email: string; name: string | null; balanceClp: number; refundRequestedAt: string | null };
+
 type AdminMetaAdsResponse = {
+    balances?: AdminMetaAdBalance[];
     ok: boolean;
     error?: string;
     configured: boolean;
@@ -121,6 +124,27 @@ export function AdminMetaAdsDashboard() {
             setLinking('');
         }
     };
+    const [confirming, setConfirming] = useState('');
+    const registerRefund = async (row: AdminMetaAdBalance) => {
+        if (confirming !== row.userId) { setConfirming(row.userId); return; }
+        setConfirming('');
+        setError('');
+        setLinked('');
+        try {
+            const response = await fetch(`${API_BASE}/api/admin/meta-ads/refunds`, {
+                method: 'POST',
+                credentials: 'include',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ userId: row.userId }),
+            });
+            const json = await response.json().catch(() => null) as { ok?: boolean; error?: string } | null;
+            if (!response.ok || !json?.ok) throw new Error(json?.error ?? 'No pudimos registrar la devolución.');
+            await load();
+            setLinked(`Devolución registrada para ${row.email}.`);
+        } catch (err) {
+            setError(err instanceof Error ? err.message : 'No pudimos registrar la devolución.');
+        }
+    };
     // Profesionales que pagaron Google y aún no tienen cuenta vinculada (uno por profesional).
     const waitingGoogle = [...new Map((data?.campaigns ?? []).filter((row) => row.waitingGoogleAccount && row.paymentStatus === 'paid' && !row.settledAt).map((row) => [row.targetId, row])).values()];
 
@@ -166,6 +190,26 @@ export function AdminMetaAdsDashboard() {
                     <PanelStatCard label="Gastado en anuncios" value={clp(data.totals.spendClp)} meta="Según la última sincronización" />
                     <PanelStatCard label="Diferencia" value={clp(margin)} meta="Cobrado menos gastado (incluye presupuesto aún por gastar)" />
                     <PanelStatCard label="Saldo a favor pendiente" value={clp(data.totals.creditOutstandingClp)} meta="Lo que los profesionales pueden usar en próximas campañas" />
+                </div>
+            ) : null}
+
+            {data?.balances?.length ? (
+                <div className="mb-6">
+                    <p className="mb-2 text-sm font-semibold text-fg">Saldos a favor</p>
+                    <PanelList>
+                        {data.balances.map((row) => (
+                            <PanelListRow key={row.userId} className="grid-cols-[minmax(0,1fr)_8rem_auto] items-center">
+                                <div className="min-w-0">
+                                    <p className="truncate text-sm font-semibold text-fg">{row.email}</p>
+                                    <p className="text-xs text-fg-secondary">{row.refundRequestedAt ? `Pidió reembolso el ${day(row.refundRequestedAt)}` : 'Puede usarlo en su próxima campaña'}</p>
+                                </div>
+                                <span className="text-right text-sm font-semibold tabular-nums">{clp(row.balanceClp)}</span>
+                                <PanelButton size="sm" variant={confirming === row.userId ? 'primary' : 'secondary'} onClick={() => void registerRefund(row)}>
+                                    {confirming === row.userId ? `Confirmar: ya devolví ${clp(row.balanceClp)}` : 'Registrar devolución'}
+                                </PanelButton>
+                            </PanelListRow>
+                        ))}
+                    </PanelList>
                 </div>
             ) : null}
 

@@ -1968,6 +1968,7 @@ export type MetaAdsOverview = {
     profile: { displayName: string | null; slug: string; city: string | null; profession?: string | null; servesPresential: boolean; servesOnline: boolean; imageUrl: string | null };
     pricing: { minDailyClp: number; maxDailyClp: number; minDays: number; maxDays: number; feePercent: number; freePlanFeePercent: number; paidPlanFeePercent: number; vatPercent: number; paidPlan: boolean; offerOptions: number[] };
     creditBalanceClp: number;
+    creditReservedClp?: number;
     services: Array<{ id: string; name: string; price: number | null }>;
     campaigns: MetaAdCampaignView[];
 };
@@ -1982,6 +1983,27 @@ export function suggestMetaAdCopy(serviceId?: string | null): Promise<{ ok: bool
 
 export function createMetaAdCampaign(body: { channels?: AdChannel[]; headline: string; primaryText: string; dailyBudgetClp: number; durationDays: number; imageUrl?: string | null; serviceId?: string | null; offerPercent?: number | null; audience: { mode: 'local' | 'country'; city: string | null; radiusKm: number; ageMin: number; ageMax: number } }): Promise<{ ok: boolean; error?: string; campaign?: MetaAdCampaignView }> {
     return agendaMutation('/api/agenda/meta-ads/campaigns', { method: 'POST', body: JSON.stringify(body) });
+}
+
+export type MetaAdBilling = {
+    ok: boolean;
+    error?: string;
+    balanceClp: number;
+    refundRequestedAt: string | null;
+    movements: Array<{ id: string; amountClp: number; reason: string; createdAt: string; campaignHeadline: string | null }>;
+    payments: Array<{ campaignId: string; headline: string; channels: AdChannel[]; paidAt: string; budgetClp: number; feeClp: number; vatClp: number; chargeClp: number; creditAppliedClp: number; paidClp: number }>;
+};
+
+export function fetchMetaAdBilling(): Promise<MetaAdBilling> {
+    return apiFetch('/api/agenda/meta-ads/billing');
+}
+
+export function requestMetaAdRefund(): Promise<{ ok: boolean; error?: string }> {
+    return agendaMutation('/api/agenda/meta-ads/refund-request', { method: 'POST' });
+}
+
+export function discardMetaAdCampaign(id: string): Promise<{ ok: boolean; error?: string }> {
+    return agendaMutation(`/api/agenda/meta-ads/campaigns/${encodeURIComponent(id)}/discard`, { method: 'POST' });
 }
 
 export function setMetaAdCampaignRunning(id: string, action: 'pause' | 'resume'): Promise<{ ok: boolean; error?: string }> {

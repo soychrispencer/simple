@@ -152,6 +152,21 @@ export function isAgendaEmailConfigured(): boolean {
 }
 
 /** Avisos de la publicidad en Instagram y Facebook (siempre por correo: es sobre algo que pagó). */
+/** Aviso interno: alguien pide que le devuelvan su saldo de publicidad. */
+export async function sendAdsRefundRequestEmail(to: string, input: { customer: string; amountClp: number }): Promise<void> {
+    const amount = new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 }).format(input.amountClp);
+    const body = `${input.customer} pide el reembolso de ${amount} de saldo en publicidad. Devuélvelo en Mercado Pago y luego regístralo en SimpleAdmin, en Publicidad.`;
+    await sendAgendaActionEmail(to, `Reembolso de publicidad pedido: ${amount}`, {
+        preheader: body.slice(0, 140),
+        eyebrow: 'Publicidad',
+        headline: 'Piden un reembolso',
+        body,
+        buttonLabel: 'Abrir SimpleAdmin',
+        actionUrl: 'https://admin.simpleplataforma.app',
+        footnote: 'Aviso interno para administradores de Simple.',
+    });
+}
+
 export async function sendAgendaAdsEmailForUser(
     userId: string,
     input: { subject: string; headline: string; body: string; buttonLabel: string; panelPath: string },

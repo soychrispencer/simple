@@ -1835,8 +1835,10 @@ export function createAdminRouter(deps: AdminRouterDeps) {
         const data = await listMetaAdCampaignsForAdmin();
         const allUsers = await deps.listAdminUsersSnapshot(null);
         const userMap = new Map(allUsers.map((u: any) => [u.id, u]));
+        const { listMetaAdBalancesForAdmin } = await import('../meta-ads/billing.js');
         return c.json({
             ok: true,
+            balances: await listMetaAdBalancesForAdmin(),
             configured: isMetaAdsConfigured(),
             googleConfigured: isGoogleAdsConfigured(),
             totals: data.totals,
@@ -1876,6 +1878,19 @@ export function createAdminRouter(deps: AdminRouterDeps) {
                 };
             }),
         });
+    });
+
+    // Registra que el saldo ya se devolvió en Mercado Pago. No mueve dinero.
+    app.post('/meta-ads/refunds', async (c) => {
+        const admin = await deps.authUser(c);
+        if (!admin) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        if (admin.role !== 'superadmin') return c.json({ ok: false, error: 'Solo superadmin puede acceder' }, 403);
+        const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
+        const userId = typeof body.userId === 'string' ? body.userId.trim() : '';
+        if (!/^[0-9a-f-]{36}$/i.test(userId)) return c.json({ ok: false, error: 'Usuario no válido.' }, 400);
+        const { recordMetaAdRefund } = await import('../meta-ads/billing.js');
+        const result = await recordMetaAdRefund(userId);
+        return c.json(result, result.ok ? 200 : 409);
     });
 
     // Vincula la cuenta de Google Ads (creada en el administrador de Simple) de un profesional.

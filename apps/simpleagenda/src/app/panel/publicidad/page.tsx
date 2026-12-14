@@ -49,6 +49,10 @@ import {
     type MetaAdCampaignView,
     type MetaAdsEstimate,
     type MetaAdsOverview,
+    discardMetaAdCampaign,
+    fetchMetaAdBilling,
+    requestMetaAdRefund,
+    type MetaAdBilling,
 } from '@/lib/agenda-api';
 
 const MIN_DAILY = 3000;
@@ -322,6 +326,7 @@ function CampaignCard({ campaign, clientsWord, onChanged, onRepeat }: { campaign
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const [open, setOpen] = useState(false);
+    const rejected = campaign.status === 'rejected' || campaign.status === 'failed';
     const canToggle = campaign.status === 'active' || campaign.status === 'paused';
     const channels = campaign.channels?.length ? campaign.channels : ['meta' as AdChannel];
     const spentPercent = campaign.budgetClp > 0 ? Math.min(100, Math.round((campaign.spendClp / campaign.budgetClp) * 100)) : 0;
@@ -370,7 +375,7 @@ function CampaignCard({ campaign, clientsWord, onChanged, onRepeat }: { campaign
             ) : null}
             {campaign.lastError && (campaign.status === 'failed' || campaign.status === 'rejected') ? (
                 <p className="text-xs" style={{ color: '#dc2626' }}>
-                    {campaign.status === 'rejected' ? 'Este anuncio no fue aprobado.' : 'No pudimos publicar este anuncio.'} Te devolvimos lo no gastado como saldo a favor; si prefieres el reembolso, escríbenos.
+                    {campaign.status === 'rejected' ? 'Este anuncio no fue aprobado.' : 'No pudimos publicar este anuncio.'} {campaign.lastError ? `Motivo: ${campaign.lastError}. ` : ''}Lo no gastado quedó como saldo a favor.
                 </p>
             ) : null}
             {error ? <p className="text-xs" style={{ color: '#dc2626' }}>{error}</p> : null}
@@ -383,7 +388,7 @@ function CampaignCard({ campaign, clientsWord, onChanged, onRepeat }: { campaign
                         </PanelButton>
                     ) : null}
                     {REPEATABLE.includes(campaign.status) ? (
-                        <PanelButton size="sm" variant="ghost" onClick={() => onRepeat(campaign)}><IconRepeat size={14} /> Repetir</PanelButton>
+                        <PanelButton size="sm" variant="ghost" onClick={() => onRepeat(campaign)}><IconRepeat size={14} /> {rejected ? 'Corregir y repetir' : 'Repetir'}</PanelButton>
                     ) : null}
                 </div>
                 <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex items-center gap-1 text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>
@@ -392,6 +397,164 @@ function CampaignCard({ campaign, clientsWord, onChanged, onRepeat }: { campaign
             </div>
             {open ? <div className="-mt-3">{channelResultsOf(campaign).map((result) => <ChannelResults key={result.channel} result={result} />)}</div> : null}
         </article>
+    );
+}
+
+const CAMPAIGN_FILTERS = [
+    { id: 'live', label: 'Activas', statuses: ['paid', 'launching', 'in_review', 'active', 'paused'], empty: 'No tienes campañas activas.' },
+    { id: 'done', label: 'Terminadas', statuses: ['completed', 'cancelled'], empty: 'Aún no ha terminado ninguna campaña.' },
+    { id: 'rejected', label: 'No aprobadas', statuses: ['rejected', 'failed'], empty: 'Ningún anuncio rechazado.' },
+] as const;
+type CampaignFilter = (typeof CAMPAIGN_FILTERS)[number]['id'];
+
+const fmtSigned = (value: number) => `${value > 0 ? '+' : '−'}${fmtCLP(Math.abs(value))}`;
+
+const MOVEMENT_LABEL: Record<string, string> = {
+    unspent: 'Presupuesto que no se gastó',
+    rejected: 'Devolución por anuncio no aprobado',
+    failed: 'Devolución: no se pudo publicar',
+    used: 'Usado en una campaña',
+    refund_requested: 'Pediste el reembolso',
+    refunded: 'Reembolso devuelto',
+    adjustment: 'Ajuste',
+};
+
+/** Campaña que quedó sin pagar: se paga o se descarta. */
+function PendingCard({ campaign, onChanged, onPay }: { campaign: MetaAdCampaignView; onChanged: () => void; onPay: (campaign: MetaAdCampaignView) => Promise<string | null> }) {
+    const [busy, setBusy] = useState<'pay' | 'discard' | null>(null);
+    const [error, setError] = useState('');
+    const pay = async () => {
+        setBusy('pay');
+        setError('');
+        const failure = await onPay(campaign);
+        if (failure) { setError(failure); setBusy(null); }
+    };
+    const discard = async () => {
+        setBusy('discard');
+        setError('');
+        const result = await discardMetaAdCampaign(campaign.id);
+        setBusy(null);
+        if (!result.ok) setError(result.error ?? 'No pudimos descartarla.');
+        else onChanged();
+    };
+    return (
+        <article className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed p-4" style={{ borderColor: '#d97706', background: 'var(--surface)' }}>
+            <div className="min-w-0">
+                <p className="truncate text-sm font-semibold" style={{ color: 'var(--fg)' }}>{campaign.headline}</p>
+                <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Falta el pago · {fmtCLP(campaign.chargeClp)}{campaign.creditAppliedClp ? ` (${fmtCLP(campaign.creditAppliedClp)} con tu saldo)` : ''} · {fmtCLP(campaign.dailyBudgetClp)} al día, {campaign.durationDays} días</p>
+                {error ? <p className="mt-1 text-xs" style={{ color: '#dc2626' }}>{error}</p> : null}
+            </div>
+            <div className="flex gap-2">
+                <PanelButton size="sm" variant="ghost" disabled={busy !== null} loading={busy === 'discard'} onClick={() => void discard()}>Descartar</PanelButton>
+                <PanelButton size="sm" variant="primary" disabled={busy !== null} loading={busy === 'pay'} onClick={() => void pay()}>Pagar</PanelButton>
+            </div>
+        </article>
+    );
+}
+
+function BillingPanel({ onNewCampaign }: { onNewCampaign: (() => void) | null }) {
+    const [billing, setBilling] = useState<MetaAdBilling | null>(null);
+    const [error, setError] = useState('');
+    const [asking, setAsking] = useState(false);
+    const card = { borderColor: 'var(--border)', background: 'var(--surface)' };
+
+    const load = useCallback(async () => {
+        try {
+            setBilling(await fetchMetaAdBilling());
+            setError('');
+        } catch (e) {
+            setError(e instanceof Error ? e.message : 'No pudimos cargar tu saldo.');
+        }
+    }, []);
+    useEffect(() => { void load(); }, [load]);
+
+    const askRefund = async () => {
+        setAsking(true);
+        setError('');
+        const result = await requestMetaAdRefund();
+        setAsking(false);
+        if (!result.ok) setError(result.error ?? 'No pudimos enviar tu solicitud.');
+        else void load();
+    };
+
+    if (!billing) {
+        return error
+            ? <PanelNotice tone="error">{error}</PanelNotice>
+            : <div className="flex items-center gap-2 py-4 text-sm" style={{ color: 'var(--fg-muted)' }}><IconLoader2 size={16} className="animate-spin" /> Cargando…</div>;
+    }
+    return (
+        <div className="flex flex-col gap-5">
+            {error ? <PanelNotice tone="error">{error}</PanelNotice> : null}
+            <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border p-5" style={card}>
+                <div>
+                    <p className="text-sm" style={{ color: 'var(--fg-muted)' }}>Saldo a favor</p>
+                    <p className="text-4xl font-semibold tabular-nums" style={{ color: billing.balanceClp > 0 ? '#16a34a' : 'var(--fg)' }}>{fmtCLP(billing.balanceClp)}</p>
+                    <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
+                        {billing.refundRequestedAt
+                            ? `Pediste el reembolso el ${fmtDateShort(billing.refundRequestedAt)}. Te escribiremos pronto.`
+                            : billing.balanceClp > 0 ? 'Se descuenta solo en tu próxima campaña.' : 'Lo que no se gaste de una campaña aparece aquí.'}
+                    </p>
+                </div>
+                {billing.balanceClp > 0 ? (
+                    <div className="flex flex-wrap gap-2">
+                        {!billing.refundRequestedAt ? <PanelButton variant="ghost" disabled={asking} loading={asking} onClick={() => void askRefund()}>Pedir reembolso</PanelButton> : null}
+                        {onNewCampaign ? <PanelButton variant="primary" onClick={onNewCampaign}>Usar en una campaña</PanelButton> : null}
+                    </div>
+                ) : null}
+            </section>
+
+            {billing.movements.length > 0 ? (
+                <section className="flex flex-col gap-2">
+                    <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>Movimientos del saldo</p>
+                    <ul className="overflow-hidden rounded-2xl border" style={card}>
+                        {billing.movements.map((item, index) => (
+                            <li key={item.id} className={index ? 'flex items-center justify-between gap-3 border-t px-4 py-3' : 'flex items-center justify-between gap-3 px-4 py-3'} style={{ borderColor: 'var(--border)' }}>
+                                <div className="min-w-0">
+                                    <p className="text-sm" style={{ color: 'var(--fg)' }}>{MOVEMENT_LABEL[item.reason] ?? 'Movimiento'}</p>
+                                    <p className="truncate text-xs" style={{ color: 'var(--fg-muted)' }}>{fmtDateShort(item.createdAt)}{item.campaignHeadline ? ` · ${item.campaignHeadline}` : ''}</p>
+                                </div>
+                                {item.amountClp !== 0 ? (
+                                    <span className="shrink-0 text-sm font-semibold tabular-nums" style={{ color: item.amountClp > 0 ? '#16a34a' : 'var(--fg)' }}>{fmtSigned(item.amountClp)}</span>
+                                ) : null}
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            ) : null}
+
+            <section className="flex flex-col gap-2">
+                <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>Tus pagos</p>
+                {billing.payments.length === 0 ? (
+                    <p className="text-sm" style={{ color: 'var(--fg-muted)' }}>Todavía no has pagado ninguna campaña.</p>
+                ) : (
+                    <ul className="overflow-hidden rounded-2xl border" style={card}>
+                        {billing.payments.map((item, index) => (
+                            <li key={item.campaignId} className={index ? 'border-t' : ''} style={{ borderColor: 'var(--border)' }}>
+                                <details className="group">
+                                    <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3">
+                                        <span className="min-w-0">
+                                            <span className="block truncate text-sm" style={{ color: 'var(--fg)' }}>{item.headline}</span>
+                                            <span className="block text-xs" style={{ color: 'var(--fg-muted)' }}>{fmtDateShort(item.paidAt)} · {item.channels.map((channel) => CHANNEL_NAME[channel]).join(' y ')}</span>
+                                        </span>
+                                        <span className="flex shrink-0 items-center gap-2 text-sm font-semibold tabular-nums" style={{ color: 'var(--fg)' }}>
+                                            {fmtCLP(item.chargeClp)} <IconChevronDown size={14} className="transition group-open:rotate-180" />
+                                        </span>
+                                    </summary>
+                                    <dl className="flex flex-col gap-1 px-4 pb-3 text-xs" style={{ color: 'var(--fg-muted)' }}>
+                                        <div className="flex justify-between"><dt>Presupuesto de anuncios</dt><dd className="tabular-nums">{fmtCLP(item.budgetClp)}</dd></div>
+                                        <div className="flex justify-between"><dt>Tarifa de servicio</dt><dd className="tabular-nums">{fmtCLP(item.feeClp)}</dd></div>
+                                        <div className="flex justify-between"><dt>IVA</dt><dd className="tabular-nums">{fmtCLP(item.vatClp)}</dd></div>
+                                        {item.creditAppliedClp > 0 ? <div className="flex justify-between"><dt>Pagado con saldo</dt><dd className="tabular-nums">−{fmtCLP(item.creditAppliedClp)}</dd></div> : null}
+                                        <div className="flex justify-between font-semibold" style={{ color: 'var(--fg)' }}><dt>Pagado con Mercado Pago</dt><dd className="tabular-nums">{fmtCLP(item.paidClp)}</dd></div>
+                                    </dl>
+                                </details>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+                <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Cobra Artestudio SpA (RUT 77.780.123-6).</p>
+            </section>
+        </div>
     );
 }
 
@@ -470,6 +633,8 @@ function PublicidadPage() {
     const [wizardStep, setWizardStep] = useState<1 | 2 | 3>(1);
     const [audienceOpen, setAudienceOpen] = useState(false);
     const [previewChannel, setPreviewChannel] = useState<AdChannel>('meta');
+    const [tab, setTab] = useState<'campaigns' | 'billing'>('campaigns');
+    const [filter, setFilter] = useState<CampaignFilter | null>(null);
     const [channels, setChannels] = useState<AdChannel[]>([]);
     const [googlePreview, setGooglePreview] = useState<GoogleAdPreview | null>(null);
     const [serviceId, setServiceId] = useState('');
@@ -647,10 +812,10 @@ function PublicidadPage() {
         const fee = Math.round((budget * feePercent) / 100 / 10) * 10;
         const vat = Math.round(((budget + fee) * vatPercent) / 100);
         const total = budget + fee + vat;
-        const credit = Math.min(overview?.creditBalanceClp ?? 0, total);
+        const credit = Math.min(Math.max(0, (overview?.creditBalanceClp ?? 0) - (overview?.creditReservedClp ?? 0)), total);
         const ads = budget + Math.round((budget * vatPercent) / 100);
         return { budget, ads, fee, vat, total, credit, due: total - credit };
-    }, [daily, days, feePercent, vatPercent, overview?.creditBalanceClp]);
+    }, [daily, days, feePercent, vatPercent, overview?.creditBalanceClp, overview?.creditReservedClp]);
 
     const pay = async () => {
         // Sin la conexión con Meta no se cobra nada: el anuncio no podría publicarse.
@@ -693,12 +858,30 @@ function PublicidadPage() {
         window.location.href = checkout.checkoutUrl;
     };
 
+    /** Paga una campaña que quedó pendiente. Devuelve el error, si lo hay. */
+    const payPending = async (campaign: MetaAdCampaignView): Promise<string | null> => {
+        const checkout = await startMetaAdsCheckout(campaign.id, `${window.location.origin}/panel/publicidad`);
+        if (checkout.ok && checkout.paidWithCredit) {
+            setMessage('¡Listo! Pagaste la campaña con tu saldo a favor.');
+            await load();
+            return null;
+        }
+        if (!checkout.ok || !checkout.checkoutUrl) return checkout.error ?? 'No pudimos abrir el pago.';
+        window.location.href = checkout.checkoutUrl;
+        return null;
+    };
+
     if (loadError) return <div className="container-app panel-page py-4 lg:py-8"><PanelNotice tone="error">{loadError}</PanelNotice></div>;
     if (!overview) {
         return <div className="container-app panel-page flex items-center gap-2 py-8 text-sm" style={{ color: 'var(--fg-muted)' }}><IconLoader2 size={16} className="animate-spin" /> Cargando…</div>;
     }
 
     const campaigns = overview.campaigns;
+    const pending = campaigns.filter((item) => item.status === 'pending_payment');
+    const byFilter = (id: CampaignFilter) => campaigns.filter((item) => (CAMPAIGN_FILTERS.find((entry) => entry.id === id)!.statuses as readonly string[]).includes(item.status));
+    const activeFilter: CampaignFilter = filter ?? CAMPAIGN_FILTERS.find((entry) => byFilter(entry.id).length > 0)?.id ?? 'live';
+    const shown = byFilter(activeFilter);
+    const hasHistory = campaigns.length > 0 || overview.creditBalanceClp > 0;
     const totals = campaigns.reduce((acc, item) => ({
         clicks: acc.clicks + item.clicks,
         bookings: acc.bookings + item.bookings,
@@ -1019,7 +1202,7 @@ function PublicidadPage() {
                 <PanelPageHeader
                     title="Publicidad"
                     description={`Creamos y gestionamos tus anuncios para traerte más ${vocab.clients}.`}
-                    actions={canCreate && campaigns.length > 0 ? <PanelButton variant="primary" onClick={() => startCreating()}><IconPlus size={16} /> Nueva campaña</PanelButton> : null}
+                    actions={canCreate && hasHistory ? <PanelButton variant="primary" className="whitespace-nowrap" onClick={() => startCreating()}><IconPlus size={16} /> Nueva campaña</PanelButton> : null}
                 />
             ) : null}
 
@@ -1028,13 +1211,37 @@ function PublicidadPage() {
             {!overview.canPromote ? (
                 <PanelNotice tone="warning">Para promocionarte, primero publica tu página en <Link href="/panel/mi-pagina" className="underline">Mi página</Link>.</PanelNotice>
             ) : null}
-            {overview.creditBalanceClp > 0 && !creating ? (
-                <PanelNotice tone="success">Tienes {fmtCLP(overview.creditBalanceClp)} de saldo a favor. Se descuenta solo en tu próxima campaña.</PanelNotice>
+            {hasHistory && !creating ? (
+                <div role="tablist" className="flex gap-6 border-b" style={{ borderColor: 'var(--border)' }}>
+                    {([['campaigns', 'Campañas'], ['billing', 'Saldo y pagos']] as const).map(([id, label]) => (
+                        <button
+                            key={id}
+                            type="button"
+                            role="tab"
+                            aria-selected={tab === id}
+                            onClick={() => setTab(id)}
+                            className="-mb-px flex items-center gap-2 border-b-2 pb-2.5 text-sm font-semibold"
+                            style={tab === id ? { borderColor: 'var(--fg)', color: 'var(--fg)' } : { borderColor: 'transparent', color: 'var(--fg-muted)' }}
+                        >
+                            {label}
+                            {id === 'billing' && overview.creditBalanceClp > 0 ? (
+                                <span className="rounded-full px-2 py-0.5 text-xs tabular-nums" style={{ background: 'var(--bg-subtle)', color: '#16a34a' }}>{fmtCLP(overview.creditBalanceClp)}</span>
+                            ) : null}
+                        </button>
+                    ))}
+                </div>
             ) : null}
 
-            {creating ? wizard : campaigns.length > 0 ? (
+            {creating ? wizard : hasHistory && tab === 'billing' ? (
+                <BillingPanel onNewCampaign={canCreate ? () => startCreating() : null} />
+            ) : campaigns.length > 0 ? (
                 <>
-                    <section className="grid gap-5 rounded-2xl border p-5 sm:grid-cols-[minmax(0,1.3fr)_repeat(3,minmax(0,1fr))]" style={card}>
+                    {pending.length > 0 ? (
+                        <div className="flex flex-col gap-2">
+                            {pending.map((campaign) => <PendingCard key={campaign.id} campaign={campaign} onChanged={() => void load()} onPay={payPending} />)}
+                        </div>
+                    ) : null}
+                    <section className="grid grid-cols-[repeat(auto-fit,minmax(140px,1fr))] gap-5 rounded-2xl border p-5" style={card}>
                         <div>
                             <p className="text-sm" style={{ color: 'var(--fg-muted)' }}>Reservas desde tus anuncios</p>
                             <p className="text-4xl font-semibold tabular-nums" style={{ color: 'var(--fg)' }}>{totals.bookings}</p>
@@ -1045,10 +1252,23 @@ function PublicidadPage() {
                         <BigNumber label="Visitas a tu página" value={totals.clicks.toLocaleString('es-CL')} />
                     </section>
                     <div className="flex flex-col gap-3">
-                        <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>Tus campañas</p>
-                        {campaigns.map((campaign) => (
+                        <div className="flex flex-wrap gap-2">
+                            {CAMPAIGN_FILTERS.map((entry) => (
+                                <button
+                                    key={entry.id}
+                                    type="button"
+                                    aria-pressed={activeFilter === entry.id}
+                                    onClick={() => setFilter(entry.id)}
+                                    className="rounded-full border px-3 py-1.5 text-xs font-semibold"
+                                    style={activeFilter === entry.id ? { borderColor: 'var(--fg)', background: 'var(--fg)', color: 'var(--bg)' } : { borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
+                                >
+                                    {entry.label} · {byFilter(entry.id).length}
+                                </button>
+                            ))}
+                        </div>
+                        {shown.length > 0 ? shown.map((campaign) => (
                             <CampaignCard key={campaign.id} campaign={campaign} clientsWord={vocab.clients} onChanged={() => void load()} onRepeat={repeatCampaign} />
-                        ))}
+                        )) : <p className="py-4 text-sm" style={{ color: 'var(--fg-muted)' }}>{CAMPAIGN_FILTERS.find((entry) => entry.id === activeFilter)!.empty}</p>}
                     </div>
                 </>
             ) : (

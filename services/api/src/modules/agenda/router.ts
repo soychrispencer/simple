@@ -3336,8 +3336,9 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
                 offerOptions: [...ads.META_AD_OFFER_OPTIONS],
             },
             creditBalanceClp: await ads.getMetaAdCreditBalance(user.id),
+            creditReservedClp: await ads.getReservedMetaAdCredit(user.id),
             services: services.map((item: any) => ({ id: item.id, name: item.name, price: item.price ? Number(item.price) : null })),
-            campaigns: rows.filter((row) => row.status !== 'draft').map((row) => serializeMetaAdCampaign(row, results.get(row.id))),
+            campaigns: rows.filter((row) => row.status !== 'draft' && !(row.status === 'cancelled' && row.paymentStatus !== 'paid')).map((row) => serializeMetaAdCampaign(row, results.get(row.id))),
         });
     });
 
@@ -3448,12 +3449,39 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         }
     });
 
+    app.get('/meta-ads/billing', requireVerifiedSession, async (c) => {
+        const user = await authUser(c);
+        if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        const { getMetaAdBilling } = await import('../meta-ads/billing.js');
+        return c.json({ ok: true, ...await getMetaAdBilling(user.id, 'agenda') });
+    });
+
+    // Solo avisa al operador: la devolución se hace a mano en Mercado Pago.
+    app.post('/meta-ads/refund-request', requireVerifiedSession, async (c) => {
+        const user = await authUser(c);
+        if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        const { requestMetaAdRefund, listSuperadminEmails } = await import('../meta-ads/billing.js');
+        const result = await requestMetaAdRefund(user.id);
+        if (!result.ok) return c.json(result, 409);
+        const { sendAdsRefundRequestEmail } = await import('../../lib/agenda-email.js');
+        for (const email of await listSuperadminEmails()) {
+            void sendAdsRefundRequestEmail(email, { customer: `${user.name ?? ''} <${user.email}>`, amountClp: result.amountClp })
+                .catch((error) => console.error('[meta-ads] ALERTA: no se pudo avisar la solicitud de reembolso', user.id, error));
+        }
+        return c.json(result);
+    });
+
     app.post('/meta-ads/campaigns/:id/:action', requireVerifiedSession, async (c) => {
         const user = await authUser(c);
         if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
         const profile = await getCurrentAgendaProfile(user.id);
         if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
         const action = c.req.param('action');
+        if (action === 'discard') {
+            const { discardUnpaidMetaAdCampaign } = await import('../meta-ads/billing.js');
+            const discarded = await discardUnpaidMetaAdCampaign(c.req.param('id') ?? '', { vertical: 'agenda', targetId: profile.id });
+            return discarded ? c.json({ ok: true }) : c.json({ ok: false, error: 'Esa campaña ya no se puede descartar.' }, 409);
+        }
         if (action !== 'pause' && action !== 'resume') return c.json({ ok: false, error: 'Acción no válida' }, 400);
         const ads = await import('../meta-ads/service.js');
         const campaign = await ads.getMetaAdCampaign(c.req.param('id') ?? '', { vertical: 'agenda', targetId: profile.id });
