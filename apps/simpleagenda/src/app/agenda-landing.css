@@ -1484,10 +1484,13 @@ body.simpleagenda-root .marketplace-header .header-nav-link:focus-visible {
     transition: transform 0.4s ease;
 }
 
-/* La foto de psicología es horizontal: se encuadra en quien atiende. */
-.agenda-hero-mosaic__column:first-child .agenda-hero-mosaic__tile:first-child img {
-    object-position: 20% 30%;
-}
+/* Encuadre de cada foto: la cara de quien atiende. */
+.agenda-hero-mosaic__tile--psicologia img { object-position: 50% 30%; }
+.agenda-hero-mosaic__tile--barberia img { object-position: 50% 20%; }
+.agenda-hero-mosaic__tile--estetica img { object-position: 35% 20%; }
+.agenda-hero-mosaic__tile--kinesiologia img { object-position: 40% 20%; }
+.agenda-hero-mosaic__tile--nutricion img { object-position: 50% 30%; }
+.agenda-hero-mosaic__tile--terapia img { object-position: 50% 30%; }
 
 .agenda-hero-mosaic__tile:hover img {
     transform: scale(1.04);

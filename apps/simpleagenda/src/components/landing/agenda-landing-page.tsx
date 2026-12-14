@@ -24,7 +24,7 @@ export type AgendaLandingHero = {
     description: string;
     image: { src: string; width: number; height: number; alt: string; position?: string };
     /** Varios rubros en vez de una sola foto (la portada general). */
-    mosaic?: Array<{ src: string; alt: string; label: string; href: string }>;
+    mosaic?: Array<{ id: string; src: string; alt: string; label: string; href: string }>;
     booking: { title: string; detail: string };
 };
 
@@ -55,7 +55,7 @@ function HeroMosaic({ tiles }: { tiles: NonNullable<AgendaLandingHero['mosaic']>
             {[0, 1, 2].map((column) => (
                 <div key={column} className="agenda-hero-mosaic__column">
                     {tiles.slice(column * 2, column * 2 + 2).map((tile) => (
-                        <Link key={tile.label} href={tile.href} className="agenda-hero-mosaic__tile">
+                        <Link key={tile.label} href={tile.href} className={`agenda-hero-mosaic__tile agenda-hero-mosaic__tile--${tile.id}`}>
                             <Image src={tile.src} alt={tile.alt} fill sizes="(min-width: 1120px) 190px, (min-width: 800px) 15vw, 31vw" priority />
                             <span className="agenda-hero-mosaic__label">{tile.label}</span>
                         </Link>

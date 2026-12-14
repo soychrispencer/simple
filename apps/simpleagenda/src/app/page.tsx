@@ -12,12 +12,12 @@ const HOME_HERO: AgendaLandingHero = {
     },
     booking: { title: 'Nueva cita confirmada', detail: 'Limpieza facial · mañana, 11:00' },
     mosaic: [
-        { label: 'Psicología', href: '/para/psicologos', src: '/hero/psychology-session.webp', alt: 'Psicóloga conversando con una paciente' },
-        { label: 'Barbería', href: '/para/barberias', src: '/hero/barber-session.webp', alt: 'Barbero atendiendo a un cliente' },
-        { label: 'Estética', href: '/para/estetica', src: '/hero/aesthetics-consultation.webp', alt: 'Cosmetóloga atendiendo a una clienta' },
-        { label: 'Kinesiología', href: '/para/kinesiologos', src: '/hero/kinesiology-session.webp', alt: 'Kinesiólogo guiando un ejercicio' },
-        { label: 'Nutrición', href: '/para/nutricionistas', src: '/hero/nutrition-consultation.webp', alt: 'Nutricionista revisando un plan con una paciente' },
-        { label: 'Terapia', href: '/para/terapeutas', src: '/hero/therapy-family-session.webp', alt: 'Terapeuta en una sesión familiar' },
+        { id: 'psicologia', label: 'Psicología', href: '/para/psicologos', src: '/hero/mosaico-psicologia.jpg', alt: 'Psicóloga escuchando a una paciente' },
+        { id: 'barberia', label: 'Barbería', href: '/para/barberias', src: '/hero/mosaico-barberia.jpg', alt: 'Barbero riendo mientras atiende a un cliente' },
+        { id: 'estetica', label: 'Estética', href: '/para/estetica', src: '/hero/mosaico-estetica.jpg', alt: 'Esteticista sonriendo mientras maquilla las cejas de una clienta' },
+        { id: 'kinesiologia', label: 'Kinesiología', href: '/para/kinesiologos', src: '/hero/mosaico-kinesiologia.jpg', alt: 'Kinesiólogo tratando la espalda de una paciente' },
+        { id: 'nutricion', label: 'Nutrición', href: '/para/nutricionistas', src: '/hero/mosaico-nutricion.jpg', alt: 'Nutricionista sonriendo junto a frutas y verduras' },
+        { id: 'terapia', label: 'Terapia', href: '/para/terapeutas', src: '/hero/mosaico-terapia.jpg', alt: 'Terapeuta compartiendo una actividad con un niño' },
     ],
 };
 
