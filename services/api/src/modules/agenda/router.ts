@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { bookingEmailPolicies } from '../../lib/booking-email.js';
 import { applyMinNotice, parseMinNoticeHours } from './min-notice.js';
+import { MAX_PUBLIC_WAITLIST, publicWaitlistSchema, samePhone } from './public-waitlist.js';
 import { clientRequiresAdvancePayment, parseClientAdvancePayment } from './client-advance-payment.js';
 import type { Context } from 'hono';
 import { canManageAccountRole } from '../accounts/permissions.js';
@@ -196,7 +197,7 @@ const AGENDA_PROFILE_FIELDS = [
     'profession', 'accountKind', 'operatorSubtype', 'displayName', 'headline', 'bio', 'avatarUrl', 'coverUrl',
     'publicEmail', 'publicPhone', 'publicWhatsapp', 'city', 'region', 'address',
     'countryCode', 'regionId', 'localityId', 'serviceLocalities', 'servesOnline', 'servesPresential',
-    'currency', 'timezone', 'bookingWindowDays', 'minNoticeHours', 'cancellationHours', 'confirmationMode', 'allowsRecurrentBooking',
+    'currency', 'timezone', 'bookingWindowDays', 'minNoticeHours', 'acceptingBookings', 'cancellationHours', 'confirmationMode', 'allowsRecurrentBooking',
     'alwaysOpen', 'scheduleNote', 'encuadre', 'requiresAdvancePayment', 'advancePaymentInstructions',
     'acceptsTransfer', 'acceptsMp', 'acceptsPaymentLink', 'acceptsCash', 'paymentLinkUrl', 'bankTransferData',
     'websiteUrl', 'instagramUrl', 'facebookUrl', 'linkedinUrl', 'tiktokUrl', 'youtubeUrl', 'twitterUrl',
@@ -2172,6 +2173,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             if (key in body) patch[key] = body[key];
         }
         if ('acceptsCash' in body) patch.acceptsCash = body.acceptsCash === true;
+        if ('acceptingBookings' in body) patch.acceptingBookings = body.acceptingBookings !== false;
         if ('minNoticeHours' in body) {
             const hours = parseMinNoticeHours(body.minNoticeHours);
             if (hours === null) return c.json({ ok: false, error: 'La anticipación mínima debe ser entre 0 y 168 horas.' }, 400);
@@ -7185,6 +7187,7 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
         const bookingPaused = await isTeamAgendaPaused(profile).catch(() => false);
         const publicProfile = {
             bookingPaused,
+            bookingClosed: profile.acceptingBookings === false,
             ...mapPublicAgendaProfile(profile, {
                 services,
                 locations,
@@ -7245,7 +7248,7 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
             if (!service) return c.json({ ok: false, error: 'Servicio no disponible.' }, 400);
             durationMinutes = service.durationMinutes;
         }
-        const slots = await getPublicBookingSlots(profile, dateStr, durationMinutes);
+        const slots = profile.acceptingBookings === false ? [] : await getPublicBookingSlots(profile, dateStr, durationMinutes);
         return c.json({ ok: true, slots });
     });
 
@@ -7287,7 +7290,7 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
 
         const days: Array<{ date: string; count: number; firstSlot: { startsAt: string; endsAt: string } }> = [];
         let cursor = start;
-        for (let i = 0; i < 62 && cursor <= end; i += 1) {
+        for (let i = 0; i < 62 && cursor <= end && profile.acceptingBookings !== false; i += 1) {
             const slots = await getPublicBookingSlots(profile, cursor, durationMinutes);
             if (slots.length > 0) days.push({ date: cursor, count: slots.length, firstSlot: slots[0] });
             cursor = nextLocalDateKey(cursor);
@@ -7324,6 +7327,7 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
             const targetDate = new Date(Date.now() + offset * 86_400_000);
             const dateStr = localDateKey(targetDate, tz);
             for (const candidate of candidates) {
+                if (candidate.acceptingBookings === false) continue;
                 const slots = await getPublicBookingSlots(candidate, dateStr, 60);
                 const first = slots[0];
                 if (first && (!earliest || first.startsAt < earliest.startsAt)) {
@@ -7653,6 +7657,33 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
         return c.json({ ok: true, requiresAdvancePayment });
     });
 
+    // Agenda cerrada: quien quiera una hora se anota y el profesional le avisa.
+    app.post('/:slug/waitlist', publicBookLimit, async (c) => {
+        const access = await requirePublicBookingProfile(c.req.param('slug') ?? '');
+        if (!access.ok) return c.json(access.body, access.status);
+        const profile = access.profile;
+        if (profile.acceptingBookings !== false) return c.json({ ok: false, error: 'La agenda está abierta: elige una hora.' }, 409);
+        const parsed = publicWaitlistSchema.safeParse(await c.req.json().catch(() => null));
+        if (!parsed.success) return c.json({ ok: false, error: 'Escribe tu nombre y un teléfono válido.' }, 400);
+        const data = parsed.data;
+        const waiting = await db.select({ clientPhone: agendaWaitlistEntries.clientPhone }).from(agendaWaitlistEntries)
+            .where(and(eq(agendaWaitlistEntries.professionalId, profile.id), eq(agendaWaitlistEntries.status, 'waiting')));
+        // Misma respuesta si ya estaba: el formulario no revela quién está en la lista.
+        if (waiting.some((entry: { clientPhone: string | null }) => samePhone(entry.clientPhone, data.clientPhone))) return c.json({ ok: true });
+        if (waiting.length >= MAX_PUBLIC_WAITLIST) return c.json({ ok: false, error: 'La lista de espera está completa. Escríbele directamente al profesional.' }, 409);
+        const service = data.serviceId
+            ? await db.query.agendaServices.findFirst({ where: and(eq(agendaServices.id, data.serviceId), eq(agendaServices.professionalId, profile.id)), columns: { id: true } })
+            : null;
+        await db.insert(agendaWaitlistEntries).values({
+            professionalId: profile.id,
+            clientName: data.clientName,
+            clientPhone: data.clientPhone,
+            serviceId: service?.id ?? null,
+            preferredTime: data.preferredTime,
+        });
+        return c.json({ ok: true });
+    });
+
     app.post('/:slug/book', publicBookLimit, async (c) => {
         const slug = c.req.param('slug') ?? '';
         const access = await requirePublicBookingProfile(slug);
@@ -7661,6 +7692,9 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
         // Agenda de un profesional del centro sin plan Negocios: en pausa, no recibe reservas nuevas.
         if (await isTeamAgendaPaused(profile)) {
             return c.json({ ok: false, reason: 'paused', error: 'Esta agenda no está recibiendo reservas por ahora.' }, 403);
+        }
+        if (profile.acceptingBookings === false) {
+            return c.json({ ok: false, reason: 'closed', error: 'La agenda está cerrada. Puedes anotarte en la lista de espera.' }, 403);
         }
         const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
         // Reserva que viene de un anuncio de Simple: se atribuye a esa campaña (solo si es de este profesional).

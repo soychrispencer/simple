@@ -147,6 +147,7 @@ export type AgendaProfile = {
     timezone: string;
     bookingWindowDays: number;
     minNoticeHours?: number;
+    acceptingBookings?: boolean;
     cancellationHours: number;
     confirmationMode: string;
     allowsRecurrentBooking: boolean;
@@ -1177,6 +1178,20 @@ export async function disconnectMercadoPago(): Promise<{ ok: boolean }> {
 // ── Public booking slots ──────────────────────────────────────────────────────
 
 export type TimeSlot = { startsAt: string; endsAt: string };
+
+export async function joinPublicWaitlist(slug: string, body: { clientName: string; clientPhone: string; serviceId?: string; preferredTime: WaitlistPreferredTime }): Promise<{ ok: boolean; error?: string }> {
+    try {
+        const res = await fetch(`${API_BASE}/api/public/agenda/${slug}/waitlist`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+        });
+        const data = await res.json().catch(() => null) as { ok?: boolean; error?: string } | null;
+        return { ok: res.ok && data?.ok === true, error: data?.error };
+    } catch {
+        return { ok: false, error: 'No pudimos enviar tus datos. Inténtalo de nuevo.' };
+    }
+}
 
 export async function fetchPublicSlots(slug: string, date: string, serviceId?: string): Promise<TimeSlot[]> {
     const params = new URLSearchParams({ date });

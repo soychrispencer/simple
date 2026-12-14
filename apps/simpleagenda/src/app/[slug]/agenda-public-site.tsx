@@ -79,6 +79,7 @@ export type AgendaPublicProfile = AgendaOperatorSiteProfile & {
     bookingTermsText?: string | null;
     /** Centro sin plan Negocios: la agenda de este profesional no recibe reservas nuevas. */
     bookingPaused?: boolean;
+    bookingClosed?: boolean;
     requiresAdvancePayment: boolean;
     advancePaymentInstructions: string | null;
     deposit?: { type: 'percent' | 'fixed'; value: number; noShowPolicy: string; cancellationHours: number } | null;

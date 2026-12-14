@@ -185,6 +185,7 @@ export const POST_JOURNAL_TAGS = [
     '0221_meta_ads_credits',
     '0222_meta_ads_vat',
     '0224_agenda_min_notice',
+    '0225_agenda_accepting_bookings',
     '0223_google_ads_channel',
 ] as const;
 

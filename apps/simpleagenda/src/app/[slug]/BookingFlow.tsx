@@ -23,6 +23,7 @@ import {
 } from '@tabler/icons-react';
 import { fetchPublicPaymentRequirement, fetchPublicSlots, fetchPublicAvailableDays, bookAppointment, rememberAdRefFromUrl, retryPublicBookingCheckout, fetchPublicBookingPaymentStatus, validatePublicPromo, type PublicAvailableDay, type TimeSlot, type PaymentMethods, type RecurrenceFrequency } from '@/lib/agenda-api';
 import { track } from '@/lib/analytics';
+import { PublicWaitlistForm } from './public-waitlist-form';
 import { PanelScrollModal } from '@simple/ui/panel';
 import { ReservationTicket } from '@/components/agenda/reservation-ticket';
 import { detectBrowserTimezone, timezoneShortLabel, resolveBookingModality, bookingTermsFromRecord } from '@simple/utils';
@@ -67,6 +68,7 @@ type BookingFlowProps = {
 type PublicProfile = {
     /** Centro sin plan Negocios: no se puede reservar. */
     bookingPaused?: boolean;
+    bookingClosed?: boolean;
     slug: string;
     displayName: string;
     whatsappRemindersAvailable?: boolean;
@@ -517,10 +519,16 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
         if (!isDemo) track('public_booking_start');
     }, [isDemo, todayY, todayM]);
 
+    const [waitlistServiceId, setWaitlistServiceId] = useState('');
     useImperativeHandle(ref, () => ({
         openService(serviceId: string, preset?: { date: string; slot: TimeSlot }) {
             const service = profile.services.find((item) => item.id === serviceId);
             if (!service) return;
+            if (profile.bookingClosed) {
+                setWaitlistServiceId(service.id);
+                document.getElementById('lista-de-espera')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                return;
+            }
             openBooking(service);
             if (preset) {
                 const [year, month] = preset.date.split('-').map(Number);
@@ -533,7 +541,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                 requestAnimationFrame(() => document.getElementById(nameInputId)?.focus());
             }
         },
-    }), [openBooking, profile.services, nameInputId]);
+    }), [openBooking, profile.services, profile.bookingClosed, nameInputId]);
 
     const close = () => {
         if (submitting) return;
@@ -874,6 +882,10 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                 Esta agenda no está recibiendo reservas por ahora. Escríbele directamente al profesional para coordinar una hora.
             </p>
         );
+    }
+
+    if (profile.bookingClosed) {
+        return <PublicWaitlistForm slug={profile.slug} services={profile.services} serviceId={waitlistServiceId} onServiceChange={setWaitlistServiceId} />;
     }
 
     if (step === 'idle') {
