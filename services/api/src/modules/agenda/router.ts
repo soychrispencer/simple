@@ -7681,6 +7681,9 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
             serviceId: service?.id ?? null,
             preferredTime: data.preferredTime,
         });
+        void import('../../lib/agenda-email.js')
+            .then((mail) => mail.sendAgendaWaitlistEmailForUser(profile.userId, { clientName: data.clientName, clientPhone: data.clientPhone }))
+            .catch((error) => console.warn('[agenda] correo de lista de espera', error));
         return c.json({ ok: true });
     });
 

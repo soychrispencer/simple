@@ -114,6 +114,25 @@ export async function sendAgendaProfessionalNewBookingEmailForUser(
     await sendAgendaProfessionalNewBookingEmail(prefs, input);
 }
 
+/** Alguien se anotó en la lista de espera desde la página pública (respeta el ajuste de avisos de solicitudes). */
+export async function sendAgendaWaitlistEmailForUser(userId: string, input: { clientName: string; clientPhone: string }): Promise<void> {
+    const prefs = await getUserNotificationPrefs(userId);
+    if (!prefs || !shouldSendRequestsEmail(prefs)) return;
+    const title = 'Alguien quedó en tu lista de espera';
+    const message = `${input.clientName} (${input.clientPhone}) quiere una hora contigo y quedó en la lista de espera.`;
+    await sendAgendaActionEmail(prefs.email, title, {
+        preheader: message,
+        eyebrow: 'Lista de espera',
+        headline: title,
+        body: message,
+        buttonLabel: 'Ver la lista de espera',
+        actionUrl: panelUrl('/panel/agenda'),
+        footnote: 'Puedes desactivar estos avisos en Mi negocio → Configuraciones.',
+    });
+    await touchUserLastNotificationAt(prefs.userId, 'email');
+    await logUserNotificationDelivery(prefs.userId, 'email', 'agenda_waitlist', title);
+}
+
 export async function sendAgendaProfessionalCancellationEmail(
     prefs: UserNotificationPrefs,
     input: { clientName: string; dateLabel: string; reason?: string | null },
