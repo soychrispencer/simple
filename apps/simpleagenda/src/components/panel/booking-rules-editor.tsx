@@ -74,7 +74,7 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
                     : 'border-(--border) bg-(--surface) text-fg-secondary hover:border-(--border-strong) hover:text-fg'
             }`}
         >
-            {active ? <IconCheck size={15} stroke={2.6} style={{ color: 'var(--signal, var(--accent))' }} /> : null}
+            {active ? <IconCheck size={15} stroke={2.6} className="text-(--signal,var(--accent))" /> : null}
             {children}
         </button>
     );

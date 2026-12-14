@@ -127,10 +127,10 @@ function AdPreview({ name, imageUrl, headline, primaryText, format }: { name: st
     const image = imageUrl
         // eslint-disable-next-line @next/next/no-img-element
         ? <img src={imageUrl} alt="" className="h-full w-full object-cover" />
-        : <div className="flex h-full items-center justify-center p-4 text-center text-xs" style={{ color: 'var(--fg-muted)' }}>Sube una imagen o una portada en Mi página</div>;
+        : <div className="flex h-full items-center justify-center p-4 text-center text-xs text-fg-muted">Sube una imagen o una portada en Mi página</div>;
     if (format === 'story') {
         return (
-            <div className="relative mx-auto aspect-[9/16] w-full max-w-[260px] overflow-hidden rounded-2xl" style={{ background: '#111' }}>
+            <div className="relative mx-auto aspect-[9/16] w-full max-w-[260px] overflow-hidden rounded-2xl bg-[#111]">
                 <div className="absolute inset-0 flex items-center">
                     <div className="aspect-square w-full">{image}</div>
                 </div>
@@ -146,22 +146,22 @@ function AdPreview({ name, imageUrl, headline, primaryText, format }: { name: st
         );
     }
     return (
-        <div className="overflow-hidden rounded-2xl border" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+        <div className="overflow-hidden rounded-2xl border border-border bg-surface">
             <div className="flex items-center gap-2 px-3 py-2">
-                <span className="flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold" style={{ background: 'var(--fg)', color: 'var(--bg)' }}>S</span>
+                <span className="flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold bg-fg text-(--bg)">S</span>
                 <div className="min-w-0">
-                    <p className="text-xs font-semibold" style={{ color: 'var(--fg)' }}>Simple</p>
-                    <p className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>Publicidad</p>
+                    <p className="text-xs font-semibold text-fg">Simple</p>
+                    <p className="text-[11px] text-fg-muted">Publicidad</p>
                 </div>
             </div>
-            <p className="whitespace-pre-line px-3 pb-2 text-sm" style={{ color: 'var(--fg)' }}>{primaryText || 'El texto del anuncio aparecerá aquí.'}</p>
-            <div className="aspect-square w-full" style={{ background: 'var(--bg-subtle)' }}>{image}</div>
-            <div className="flex items-center justify-between gap-3 px-3 py-2.5" style={{ background: 'var(--bg-subtle)' }}>
+            <p className="whitespace-pre-line px-3 pb-2 text-sm text-fg">{primaryText || 'El texto del anuncio aparecerá aquí.'}</p>
+            <div className="aspect-square w-full bg-bg-subtle">{image}</div>
+            <div className="flex items-center justify-between gap-3 px-3 py-2.5 bg-bg-subtle">
                 <div className="min-w-0">
-                    <p className="text-[11px] uppercase" style={{ color: 'var(--fg-muted)' }}>simpleagenda.app</p>
-                    <p className="truncate text-sm font-semibold" style={{ color: 'var(--fg)' }}>{headline || name}</p>
+                    <p className="text-[11px] uppercase text-fg-muted">simpleagenda.app</p>
+                    <p className="truncate text-sm font-semibold text-fg">{headline || name}</p>
                 </div>
-                <span className="shrink-0 rounded-md px-3 py-1.5 text-xs font-semibold" style={{ background: 'var(--surface)', color: 'var(--fg)', border: '1px solid var(--border)' }}>Reservar</span>
+                <span className="shrink-0 rounded-md px-3 py-1.5 text-xs font-semibold border border-border bg-surface text-fg">Reservar</span>
             </div>
         </div>
     );
@@ -177,9 +177,9 @@ function channelResultsOf(campaign: MetaAdCampaignView): AdChannelResult[] {
 function ChannelResults({ result }: { result: AdChannelResult }) {
     return (
         <div className="mt-3 flex flex-col gap-1.5">
-            <p className="text-xs font-semibold" style={{ color: 'var(--fg)' }}>
+            <p className="text-xs font-semibold text-fg">
                 {CHANNEL_NAME[result.channel]}
-                {result.status ? <span className="font-normal" style={{ color: 'var(--fg-muted)' }}> · {CHANNEL_STATUS[result.status] ?? result.status}</span> : null}
+                {result.status ? <span className="font-normal text-fg-muted"> · {CHANNEL_STATUS[result.status] ?? result.status}</span> : null}
             </p>
             <div className="grid grid-cols-3 gap-2">
                 <Metric label={CHANNEL_METRICS[result.channel].impressions} value={result.impressions.toLocaleString('es-CL')} />
@@ -192,9 +192,9 @@ function ChannelResults({ result }: { result: AdChannelResult }) {
 
 function Metric({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
     return (
-        <div className="rounded-xl px-3 py-2" style={{ background: 'var(--bg-subtle)' }}>
-            <p className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>{label}</p>
-            <p className={strong ? 'text-base font-bold' : 'text-sm font-semibold'} style={{ color: 'var(--fg)' }}>{value}</p>
+        <div className="rounded-xl px-3 py-2 bg-bg-subtle">
+            <p className="text-[11px] text-fg-muted">{label}</p>
+            <p className={`${strong ? 'text-base font-bold' : 'text-sm font-semibold'} text-fg`}>{value}</p>
         </div>
     );
 }
@@ -208,30 +208,30 @@ function ChannelCards({ name, slug, imageUrl, profession, city, disabled, select
     const search = activity ? [activity, city ? `en ${city}` : 'online'].join(' ').toLowerCase() : `reservar con ${name}`.toLowerCase();
 
     const socialMock = (
-        <div className="w-full max-w-56 overflow-hidden rounded-xl border shadow-sm" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+        <div className="w-full max-w-56 overflow-hidden rounded-xl border shadow-sm border-border bg-surface">
             <div className="flex items-center gap-2 px-2.5 py-2">
-                <span className="size-6 shrink-0 rounded-full" style={{ background: 'linear-gradient(45deg, #f09433, #dc2743, #bc1888)' }} />
+                <span className="size-6 shrink-0 rounded-full bg-[linear-gradient(45deg,#f09433,#dc2743,#bc1888)]" />
                 <span className="min-w-0">
-                    <span className="block truncate text-xs font-semibold" style={{ color: 'var(--fg)' }}>{name}</span>
-                    <span className="block text-[10px]" style={{ color: 'var(--fg-muted)' }}>Publicidad</span>
+                    <span className="block truncate text-xs font-semibold text-fg">{name}</span>
+                    <span className="block text-[10px] text-fg-muted">Publicidad</span>
                 </span>
             </div>
             {imageUrl
                 // eslint-disable-next-line @next/next/no-img-element
                 ? <img src={imageUrl} alt="" className="h-24 w-full object-cover" />
-                : <div className="flex h-24 items-center justify-center px-3 text-center text-sm font-semibold text-white" style={{ background: 'linear-gradient(135deg, #405de6, #833ab4, #e1306c)' }}>{activity ?? name}</div>}
-            <div className="flex items-center justify-between px-2.5 py-2 text-xs font-semibold" style={{ color: 'var(--fg)' }}>
+                : <div className="flex h-24 items-center justify-center px-3 text-center text-sm font-semibold text-white bg-[linear-gradient(135deg,#405de6,#833ab4,#e1306c)]">{activity ?? name}</div>}
+            <div className="flex items-center justify-between px-2.5 py-2 text-xs font-semibold text-fg">
                 Reservar <IconArrowRight size={14} />
             </div>
         </div>
     );
     const searchMock = (
-        <div className="w-full max-w-56 rounded-xl p-2.5 shadow-sm" style={{ background: '#ffffff', border: '1px solid #dadce0', color: '#4d5156' }}>
-            <p className="flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px]" style={{ borderColor: '#dadce0', color: '#202124' }}>
+        <div className="w-full max-w-56 rounded-xl p-2.5 shadow-sm bg-[#ffffff] border border-[#dadce0] text-[#4d5156]">
+            <p className="flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] border-[#dadce0] text-[#202124]">
                 <IconSearch size={12} className="shrink-0" /> <span className="truncate">{search}</span>
             </p>
-            <p className="mt-2 text-[10px]"><strong style={{ color: '#202124' }}>Patrocinado</strong> · simpleagenda.app/{slug}</p>
-            <p className="truncate text-sm font-medium" style={{ color: '#1a0dab' }}>{[activity, name].filter(Boolean).join(' · ')}</p>
+            <p className="mt-2 text-[10px]"><strong className="text-[#202124]">Patrocinado</strong> · simpleagenda.app/{slug}</p>
+            <p className="truncate text-sm font-medium text-[#1a0dab]">{[activity, name].filter(Boolean).join(' · ')}</p>
             <p className="text-[11px]">Reserva tu hora en línea.</p>
         </div>
     );
@@ -260,17 +260,16 @@ function ChannelCards({ name, slug, imageUrl, profession, city, disabled, select
                         disabled={disabled}
                         aria-pressed={selected ? isSelected : undefined}
                         onClick={() => onPick(option.channels)}
-                        className="group flex flex-[1_1_230px] flex-col overflow-hidden rounded-2xl border text-left transition hover:-translate-y-0.5 hover:shadow-lg disabled:pointer-events-none disabled:opacity-50"
-                        style={{ borderColor: isSelected ? 'var(--fg)' : 'var(--border)', boxShadow: isSelected ? '0 0 0 1px var(--fg)' : undefined, background: 'var(--surface)' }}
+                        className={`group flex flex-[1_1_230px] flex-col overflow-hidden rounded-2xl border text-left transition hover:-translate-y-0.5 hover:shadow-lg disabled:pointer-events-none disabled:opacity-50 bg-surface \${isSelected ? 'border-fg ring-1 ring-fg' : 'border-border'}`}
                     >
-                        <div aria-hidden className="flex h-52 items-center justify-center overflow-hidden p-4" style={{ background: 'var(--bg-subtle)' }}>{option.visual}</div>
+                        <div aria-hidden className="flex h-52 items-center justify-center overflow-hidden p-4 bg-bg-subtle">{option.visual}</div>
                         <div className="flex flex-1 flex-col gap-1 p-4">
-                            <p className="flex items-center gap-2 text-base font-semibold" style={{ color: 'var(--fg)' }}>
+                            <p className="flex items-center gap-2 text-base font-semibold text-fg">
                                 {option.title}
                                 {isSelected ? <IconCheck size={16} /> : null}
                             </p>
-                            <p className="text-sm" style={{ color: 'var(--fg-muted)' }}>{option.hint}</p>
-                            <p className="mt-auto flex items-center gap-1.5 pt-3 text-sm font-semibold" style={{ color: 'var(--fg)' }}>
+                            <p className="text-sm text-fg-muted">{option.hint}</p>
+                            <p className="mt-auto flex items-center gap-1.5 pt-3 text-sm font-semibold text-fg">
                                 {action} <IconArrowRight size={16} className="transition group-hover:translate-x-1" />
                             </p>
                         </div>
@@ -283,11 +282,11 @@ function ChannelCards({ name, slug, imageUrl, profession, city, disabled, select
 
 function ExampleResults() {
     return (
-        <div className="rounded-2xl border p-4" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
-            <p className="text-sm" style={{ color: 'var(--fg)' }}>Invertiste $70.000 y te trajo 8 reservas por $280.000. Cada reserva te costó $8.750.</p>
+        <div className="rounded-2xl border p-4 border-border bg-surface">
+            <p className="text-sm text-fg">Invertiste $70.000 y te trajo 8 reservas por $280.000. Cada reserva te costó $8.750.</p>
             <ChannelResults result={{ channel: 'meta', status: null, spendClp: 35000, impressions: 12400, clicks: 210 }} />
             <ChannelResults result={{ channel: 'google', status: null, spendClp: 35000, impressions: 1800, clicks: 100 }} />
-            <p className="mt-3 text-xs" style={{ color: 'var(--fg-muted)' }}>Cifras ilustrativas. No son una promesa de resultados.</p>
+            <p className="mt-3 text-xs text-fg-muted">Cifras ilustrativas. No son una promesa de resultados.</p>
         </div>
     );
 }
@@ -296,7 +295,7 @@ function StatusPill({ campaign }: { campaign: MetaAdCampaignView }) {
     const color = statusColor(campaign.status);
     const label = campaign.waitingGoogleAccount && campaign.status === 'paid' ? 'Preparando tu cuenta' : STATUS_LABEL[campaign.status] ?? campaign.status;
     return (
-        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium" style={{ borderColor: 'var(--border)', color: 'var(--fg)' }}>
+        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium border-border text-fg">
             <span className={campaign.status === 'active' ? 'size-2 animate-pulse rounded-full' : 'size-2 rounded-full'} style={{ background: color }} />
             {label}
         </span>
@@ -305,7 +304,7 @@ function StatusPill({ campaign }: { campaign: MetaAdCampaignView }) {
 
 function ChannelIcons({ channels, size = 16 }: { channels: AdChannel[]; size?: number }) {
     return (
-        <span className="flex items-center gap-1" style={{ color: 'var(--fg-muted)' }}>
+        <span className="flex items-center gap-1 text-fg-muted">
             {channels.includes('meta') ? <><IconBrandInstagram size={size} /><IconBrandFacebook size={size} /></> : null}
             {channels.includes('google') ? <IconBrandGoogle size={size} /> : null}
         </span>
@@ -315,9 +314,9 @@ function ChannelIcons({ channels, size = 16 }: { channels: AdChannel[]; size?: n
 function BigNumber({ label, value, hint }: { label: string; value: string; hint?: string }) {
     return (
         <div className="min-w-0">
-            <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>{label}</p>
-            <p className="text-xl font-semibold tabular-nums" style={{ color: 'var(--fg)' }}>{value}</p>
-            {hint ? <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>{hint}</p> : null}
+            <p className="text-xs text-fg-muted">{label}</p>
+            <p className="text-xl font-semibold tabular-nums text-fg">{value}</p>
+            {hint ? <p className="text-xs text-fg-muted">{hint}</p> : null}
         </div>
     );
 }
@@ -341,12 +340,12 @@ function CampaignCard({ campaign, clientsWord, onChanged, onRepeat }: { campaign
         else onChanged();
     };
     return (
-        <article className="flex flex-col gap-4 rounded-2xl border p-4 sm:p-5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+        <article className="flex flex-col gap-4 rounded-2xl border p-4 sm:p-5 border-border bg-surface">
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                     <ChannelIcons channels={channels} />
-                    <p className="mt-1 truncate text-base font-semibold" style={{ color: 'var(--fg)' }}>{campaign.headline}</p>
-                    <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
+                    <p className="mt-1 truncate text-base font-semibold text-fg">{campaign.headline}</p>
+                    <p className="text-xs text-fg-muted">
                         {fmtCLP(campaign.dailyBudgetClp)} al día · {campaign.durationDays} días
                         {campaign.startAt ? ` · ${fmtDateShort(campaign.startAt)}` : ''}{campaign.endAt ? ` – ${fmtDateShort(campaign.endAt)}` : ''}
                     </p>
@@ -361,26 +360,26 @@ function CampaignCard({ campaign, clientsWord, onChanged, onRepeat }: { campaign
             </div>
 
             <div className="flex flex-col gap-1.5">
-                <div className="flex justify-between gap-2 text-xs" style={{ color: 'var(--fg-muted)' }}>
+                <div className="flex justify-between gap-2 text-xs text-fg-muted">
                     <span>Invertido {fmtCLP(campaign.spendClp)} de {fmtCLP(campaign.budgetClp)}</span>
                     {daysLeft !== null ? <span>{daysLeft === 0 ? 'Termina hoy' : `Quedan ${daysLeft} ${daysLeft === 1 ? 'día' : 'días'}`}</span> : null}
                 </div>
-                <div className="h-1.5 overflow-hidden rounded-full" style={{ background: 'var(--bg-subtle)' }}>
-                    <div className="h-full rounded-full transition-all" style={{ width: `${spentPercent}%`, background: 'var(--fg)' }} />
+                <div className="h-1.5 overflow-hidden rounded-full bg-bg-subtle">
+                    <div className="h-full rounded-full bg-fg transition-all" style={{ width: `${spentPercent}%` }} />
                 </div>
             </div>
 
             {campaign.bookings === 0 && campaign.clicks > 0 ? (
-                <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Aún no hay {clientsWord} que hayan reservado desde el anuncio. Suele tomar unos días.</p>
+                <p className="text-xs text-fg-muted">Aún no hay {clientsWord} que hayan reservado desde el anuncio. Suele tomar unos días.</p>
             ) : null}
             {campaign.lastError && (campaign.status === 'failed' || campaign.status === 'rejected') ? (
-                <p className="text-xs" style={{ color: '#dc2626' }}>
+                <p className="text-xs text-(--color-error,#dc2626)">
                     {campaign.status === 'rejected' ? 'Este anuncio no fue aprobado.' : 'No pudimos publicar este anuncio.'} {campaign.lastError ? `Motivo: ${campaign.lastError}. ` : ''}Lo no gastado quedó como saldo a favor.
                 </p>
             ) : null}
-            {error ? <p className="text-xs" style={{ color: '#dc2626' }}>{error}</p> : null}
+            {error ? <p className="text-xs text-(--color-error,#dc2626)">{error}</p> : null}
 
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3" style={{ borderColor: 'var(--border)' }}>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3 border-border">
                 <div className="flex gap-2">
                     {canToggle ? (
                         <PanelButton size="sm" variant="secondary" disabled={busy} onClick={() => void toggle()}>
@@ -391,7 +390,7 @@ function CampaignCard({ campaign, clientsWord, onChanged, onRepeat }: { campaign
                         <PanelButton size="sm" variant="ghost" onClick={() => onRepeat(campaign)}><IconRepeat size={14} /> {rejected ? 'Corregir y repetir' : 'Repetir'}</PanelButton>
                     ) : null}
                 </div>
-                <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex items-center gap-1 text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>
+                <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex items-center gap-1 text-xs font-medium text-fg-muted">
                     Detalle por canal <IconChevronDown size={14} className={open ? 'rotate-180 transition' : 'transition'} />
                 </button>
             </div>
@@ -438,11 +437,11 @@ function PendingCard({ campaign, onChanged, onPay }: { campaign: MetaAdCampaignV
         else onChanged();
     };
     return (
-        <article className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed p-4" style={{ borderColor: '#d97706', background: 'var(--surface)' }}>
+        <article className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed p-4 border-[#d97706] bg-surface">
             <div className="min-w-0">
-                <p className="truncate text-sm font-semibold" style={{ color: 'var(--fg)' }}>{campaign.headline}</p>
-                <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Falta el pago · {fmtCLP(campaign.chargeClp)}{campaign.creditAppliedClp ? ` (${fmtCLP(campaign.creditAppliedClp)} con tu saldo)` : ''} · {fmtCLP(campaign.dailyBudgetClp)} al día, {campaign.durationDays} días</p>
-                {error ? <p className="mt-1 text-xs" style={{ color: '#dc2626' }}>{error}</p> : null}
+                <p className="truncate text-sm font-semibold text-fg">{campaign.headline}</p>
+                <p className="text-xs text-fg-muted">Falta el pago · {fmtCLP(campaign.chargeClp)}{campaign.creditAppliedClp ? ` (${fmtCLP(campaign.creditAppliedClp)} con tu saldo)` : ''} · {fmtCLP(campaign.dailyBudgetClp)} al día, {campaign.durationDays} días</p>
+                {error ? <p className="mt-1 text-xs text-(--color-error,#dc2626)">{error}</p> : null}
             </div>
             <div className="flex gap-2">
                 <PanelButton size="sm" variant="ghost" disabled={busy !== null} loading={busy === 'discard'} onClick={() => void discard()}>Descartar</PanelButton>
@@ -456,7 +455,6 @@ function BillingPanel({ onNewCampaign }: { onNewCampaign: (() => void) | null })
     const [billing, setBilling] = useState<MetaAdBilling | null>(null);
     const [error, setError] = useState('');
     const [asking, setAsking] = useState(false);
-    const card = { borderColor: 'var(--border)', background: 'var(--surface)' };
 
     const load = useCallback(async () => {
         try {
@@ -480,16 +478,16 @@ function BillingPanel({ onNewCampaign }: { onNewCampaign: (() => void) | null })
     if (!billing) {
         return error
             ? <PanelNotice tone="error">{error}</PanelNotice>
-            : <div className="flex items-center gap-2 py-4 text-sm" style={{ color: 'var(--fg-muted)' }}><IconLoader2 size={16} className="animate-spin" /> Cargando…</div>;
+            : <div className="flex items-center gap-2 py-4 text-sm text-fg-muted"><IconLoader2 size={16} className="animate-spin" /> Cargando…</div>;
     }
     return (
         <div className="flex flex-col gap-5">
             {error ? <PanelNotice tone="error">{error}</PanelNotice> : null}
-            <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border p-5" style={card}>
+            <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border p-5 border-border bg-surface">
                 <div>
-                    <p className="text-sm" style={{ color: 'var(--fg-muted)' }}>Saldo a favor</p>
-                    <p className="text-4xl font-semibold tabular-nums" style={{ color: billing.balanceClp > 0 ? '#16a34a' : 'var(--fg)' }}>{fmtCLP(billing.balanceClp)}</p>
-                    <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
+                    <p className="text-sm text-fg-muted">Saldo a favor</p>
+                    <p className={`text-4xl font-semibold tabular-nums ${billing.balanceClp > 0 ? 'text-(--color-success,#16a34a)' : 'text-fg'}`}>{fmtCLP(billing.balanceClp)}</p>
+                    <p className="text-xs text-fg-muted">
                         {billing.refundRequestedAt
                             ? `Pediste el reembolso el ${fmtDateShort(billing.refundRequestedAt)}. Te escribiremos pronto.`
                             : billing.balanceClp > 0 ? 'Se descuenta solo en tu próxima campaña.' : 'Lo que no se gaste de una campaña aparece aquí.'}
@@ -505,16 +503,16 @@ function BillingPanel({ onNewCampaign }: { onNewCampaign: (() => void) | null })
 
             {billing.movements.length > 0 ? (
                 <section className="flex flex-col gap-2">
-                    <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>Movimientos del saldo</p>
-                    <ul className="overflow-hidden rounded-2xl border" style={card}>
+                    <p className="text-sm font-semibold text-fg">Movimientos del saldo</p>
+                    <ul className="overflow-hidden rounded-2xl border border-border bg-surface">
                         {billing.movements.map((item, index) => (
-                            <li key={item.id} className={index ? 'flex items-center justify-between gap-3 border-t px-4 py-3' : 'flex items-center justify-between gap-3 px-4 py-3'} style={{ borderColor: 'var(--border)' }}>
+                            <li key={item.id} className={`${index ? 'flex items-center justify-between gap-3 border-t px-4 py-3' : 'flex items-center justify-between gap-3 px-4 py-3'} border-border`}>
                                 <div className="min-w-0">
-                                    <p className="text-sm" style={{ color: 'var(--fg)' }}>{MOVEMENT_LABEL[item.reason] ?? 'Movimiento'}</p>
-                                    <p className="truncate text-xs" style={{ color: 'var(--fg-muted)' }}>{fmtDateShort(item.createdAt)}{item.campaignHeadline ? ` · ${item.campaignHeadline}` : ''}</p>
+                                    <p className="text-sm text-fg">{MOVEMENT_LABEL[item.reason] ?? 'Movimiento'}</p>
+                                    <p className="truncate text-xs text-fg-muted">{fmtDateShort(item.createdAt)}{item.campaignHeadline ? ` · ${item.campaignHeadline}` : ''}</p>
                                 </div>
                                 {item.amountClp !== 0 ? (
-                                    <span className="shrink-0 text-sm font-semibold tabular-nums" style={{ color: item.amountClp > 0 ? '#16a34a' : 'var(--fg)' }}>{fmtSigned(item.amountClp)}</span>
+                                    <span className={`shrink-0 text-sm font-semibold tabular-nums ${item.amountClp > 0 ? 'text-(--color-success,#16a34a)' : 'text-fg'}`}>{fmtSigned(item.amountClp)}</span>
                                 ) : null}
                             </li>
                         ))}
@@ -523,36 +521,36 @@ function BillingPanel({ onNewCampaign }: { onNewCampaign: (() => void) | null })
             ) : null}
 
             <section className="flex flex-col gap-2">
-                <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>Tus pagos</p>
+                <p className="text-sm font-semibold text-fg">Tus pagos</p>
                 {billing.payments.length === 0 ? (
-                    <p className="text-sm" style={{ color: 'var(--fg-muted)' }}>Todavía no has pagado ninguna campaña.</p>
+                    <p className="text-sm text-fg-muted">Todavía no has pagado ninguna campaña.</p>
                 ) : (
-                    <ul className="overflow-hidden rounded-2xl border" style={card}>
+                    <ul className="overflow-hidden rounded-2xl border border-border bg-surface">
                         {billing.payments.map((item, index) => (
-                            <li key={item.campaignId} className={index ? 'border-t' : ''} style={{ borderColor: 'var(--border)' }}>
+                            <li key={item.campaignId} className={`${index ? 'border-t' : ''} border-border`}>
                                 <details className="group">
                                     <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3">
                                         <span className="min-w-0">
-                                            <span className="block truncate text-sm" style={{ color: 'var(--fg)' }}>{item.headline}</span>
-                                            <span className="block text-xs" style={{ color: 'var(--fg-muted)' }}>{fmtDateShort(item.paidAt)} · {item.channels.map((channel) => CHANNEL_NAME[channel]).join(' y ')}</span>
+                                            <span className="block truncate text-sm text-fg">{item.headline}</span>
+                                            <span className="block text-xs text-fg-muted">{fmtDateShort(item.paidAt)} · {item.channels.map((channel) => CHANNEL_NAME[channel]).join(' y ')}</span>
                                         </span>
-                                        <span className="flex shrink-0 items-center gap-2 text-sm font-semibold tabular-nums" style={{ color: 'var(--fg)' }}>
+                                        <span className="flex shrink-0 items-center gap-2 text-sm font-semibold tabular-nums text-fg">
                                             {fmtCLP(item.chargeClp)} <IconChevronDown size={14} className="transition group-open:rotate-180" />
                                         </span>
                                     </summary>
-                                    <dl className="flex flex-col gap-1 px-4 pb-3 text-xs" style={{ color: 'var(--fg-muted)' }}>
+                                    <dl className="flex flex-col gap-1 px-4 pb-3 text-xs text-fg-muted">
                                         <div className="flex justify-between"><dt>Presupuesto de anuncios</dt><dd className="tabular-nums">{fmtCLP(item.budgetClp)}</dd></div>
                                         <div className="flex justify-between"><dt>Tarifa de servicio</dt><dd className="tabular-nums">{fmtCLP(item.feeClp)}</dd></div>
                                         <div className="flex justify-between"><dt>IVA</dt><dd className="tabular-nums">{fmtCLP(item.vatClp)}</dd></div>
                                         {item.creditAppliedClp > 0 ? <div className="flex justify-between"><dt>Pagado con saldo</dt><dd className="tabular-nums">−{fmtCLP(item.creditAppliedClp)}</dd></div> : null}
-                                        <div className="flex justify-between font-semibold" style={{ color: 'var(--fg)' }}><dt>Pagado con Mercado Pago</dt><dd className="tabular-nums">{fmtCLP(item.paidClp)}</dd></div>
+                                        <div className="flex justify-between font-semibold text-fg"><dt>Pagado con Mercado Pago</dt><dd className="tabular-nums">{fmtCLP(item.paidClp)}</dd></div>
                                     </dl>
                                 </details>
                             </li>
                         ))}
                     </ul>
                 )}
-                <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Cobra Artestudio SpA (RUT 77.780.123-6).</p>
+                <p className="text-xs text-fg-muted">Cobra Artestudio SpA (RUT 77.780.123-6).</p>
             </section>
         </div>
     );
@@ -568,8 +566,8 @@ function Stepper({ step, onBack }: { step: 1 | 2 | 3; onBack: (step: 1 | 2 | 3) 
                 return (
                     <li key={label}>
                         <button type="button" disabled={!done} onClick={() => onBack(number)} className="w-full text-left disabled:cursor-default">
-                            <span className="block h-1 rounded-full" style={{ background: done || current ? 'var(--fg)' : 'var(--border)' }} />
-                            <span className="mt-2 flex items-center gap-1.5 text-xs font-medium" style={{ color: current ? 'var(--fg)' : 'var(--fg-muted)' }}>
+                            <span className={`block h-1 rounded-full ${done || current ? 'bg-fg' : 'bg-(--border)'}`} />
+                            <span className={`mt-2 flex items-center gap-1.5 text-xs font-medium ${current ? 'text-fg' : 'text-fg-muted'}`}>
                                 {done ? <IconCheck size={13} /> : <span className="tabular-nums">{number}.</span>} {label}
                             </span>
                         </button>
@@ -588,8 +586,8 @@ function RangeField({ label, value, display, min, max, step, minLabel, maxLabel,
     return (
         <div className="flex flex-col gap-2">
             <div className="flex items-baseline justify-between gap-3">
-                <span className="text-sm" style={{ color: 'var(--fg-muted)' }}>{label}</span>
-                <span className="text-2xl font-semibold tabular-nums" style={{ color: 'var(--fg)' }}>{display}</span>
+                <span className="text-sm text-fg-muted">{label}</span>
+                <span className="text-2xl font-semibold tabular-nums text-fg">{display}</span>
             </div>
             <input
                 type="range"
@@ -602,7 +600,7 @@ function RangeField({ label, value, display, min, max, step, minLabel, maxLabel,
                 className="h-2 w-full cursor-pointer appearance-none rounded-full"
                 style={{ accentColor: 'var(--fg)', background: `linear-gradient(to right, var(--fg) ${percent}%, var(--border) ${percent}%)` }}
             />
-            <div className="flex justify-between text-xs" style={{ color: 'var(--fg-muted)' }}>
+            <div className="flex justify-between text-xs text-fg-muted">
                 <span>{minLabel}</span>
                 <span>{maxLabel}</span>
             </div>
@@ -614,8 +612,8 @@ function SectionTitle({ title, hint, action }: { title: string; hint?: ReactNode
     return (
         <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-                <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>{title}</p>
-                {hint ? <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>{hint}</p> : null}
+                <p className="text-sm font-semibold text-fg">{title}</p>
+                {hint ? <p className="text-xs text-fg-muted">{hint}</p> : null}
             </div>
             {action}
         </div>
@@ -873,7 +871,7 @@ function PublicidadPage() {
 
     if (loadError) return <div className="container-app panel-page py-4 lg:py-8"><PanelNotice tone="error">{loadError}</PanelNotice></div>;
     if (!overview) {
-        return <div className="container-app panel-page flex items-center gap-2 py-8 text-sm" style={{ color: 'var(--fg-muted)' }}><IconLoader2 size={16} className="animate-spin" /> Cargando…</div>;
+        return <div className="container-app panel-page flex items-center gap-2 py-8 text-sm text-fg-muted"><IconLoader2 size={16} className="animate-spin" /> Cargando…</div>;
     }
 
     const campaigns = overview.campaigns;
@@ -920,14 +918,13 @@ function PublicidadPage() {
     const preview = (
         <div className="flex min-w-0 max-w-md flex-[1_1_300px] flex-col gap-3 lg:sticky lg:top-4">
             {both ? (
-                <div className="flex rounded-xl p-1 text-xs" style={{ background: 'var(--bg-subtle)' }}>
+                <div className="flex rounded-xl p-1 text-xs bg-bg-subtle">
                     {(['meta', 'google'] as const).map((channel) => (
                         <button
                             key={channel}
                             type="button"
                             onClick={() => setPreviewChannel(channel)}
-                            className="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1.5 font-medium"
-                            style={previewChannel === channel ? { background: 'var(--surface)', color: 'var(--fg)' } : { color: 'var(--fg-muted)' }}
+                            className={`flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1.5 font-medium ${previewChannel === channel ? 'bg-surface text-fg' : 'text-fg-muted'}`}
                         >
                             <ChannelIcons channels={[channel]} size={14} /> {CHANNEL_NAME[channel]}
                         </button>
@@ -936,17 +933,17 @@ function PublicidadPage() {
             ) : null}
             {showGooglePreview ? (
                 <>
-                    <div className="flex flex-col gap-1 rounded-2xl border px-4 py-3" style={{ background: '#ffffff', borderColor: '#dadce0', color: '#4d5156' }}>
-                        <p className="text-xs"><strong style={{ color: '#202124' }}>Patrocinado</strong> · simpleagenda.app/{overview.profile.slug}</p>
-                        <p className="text-base font-medium" style={{ color: '#1a0dab' }}>{googleTitle}</p>
+                    <div className="flex flex-col gap-1 rounded-2xl border px-4 py-3 bg-[#ffffff] border-[#dadce0] text-[#4d5156]">
+                        <p className="text-xs"><strong className="text-[#202124]">Patrocinado</strong> · simpleagenda.app/{overview.profile.slug}</p>
+                        <p className="text-base font-medium text-[#1a0dab]">{googleTitle}</p>
                         <p className="text-sm">{googlePreview?.descriptions.slice(0, 2).join(' ') ?? primaryText}</p>
                     </div>
                     {googlePreview?.keywords.length ? (
                         <div className="flex flex-col gap-2">
-                            <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Apareces cuando alguien busca, por ejemplo:</p>
+                            <p className="text-xs text-fg-muted">Apareces cuando alguien busca, por ejemplo:</p>
                             <div className="flex flex-wrap gap-1.5">
                                 {googlePreview.keywords.slice(0, 6).map((keyword) => (
-                                    <span key={keyword} className="flex items-center gap-1 rounded-full px-2.5 py-1 text-xs" style={{ background: 'var(--bg-subtle)', color: 'var(--fg)' }}><IconSearch size={11} /> {keyword}</span>
+                                    <span key={keyword} className="flex items-center gap-1 rounded-full px-2.5 py-1 text-xs bg-bg-subtle text-fg"><IconSearch size={11} /> {keyword}</span>
                                 ))}
                             </div>
                         </div>
@@ -956,14 +953,13 @@ function PublicidadPage() {
                 <>
                     <AdPreview name={name} imageUrl={imageUrl} headline={headline} primaryText={previewText} format={previewFormat} />
                     <div className="flex justify-center">
-                        <div className="flex rounded-lg p-0.5 text-xs" style={{ background: 'var(--bg-subtle)' }}>
+                        <div className="flex rounded-lg p-0.5 text-xs bg-bg-subtle">
                             {(['feed', 'story'] as const).map((format) => (
                                 <button
                                     key={format}
                                     type="button"
                                     onClick={() => setPreviewFormat(format)}
-                                    className="rounded-md px-3 py-1 font-medium"
-                                    style={previewFormat === format ? { background: 'var(--surface)', color: 'var(--fg)' } : { color: 'var(--fg-muted)' }}
+                                    className={`rounded-md px-3 py-1 font-medium ${previewFormat === format ? 'bg-surface text-fg' : 'text-fg-muted'}`}
                                 >
                                     {format === 'feed' ? 'Publicación' : 'Historia'}
                                 </button>
@@ -979,7 +975,7 @@ function PublicidadPage() {
         <div className="flex flex-col gap-6">
             <div className="flex flex-col gap-4">
                 <div className="flex items-center justify-between gap-3">
-                    <p className="text-lg font-semibold" style={{ color: 'var(--fg)' }}>Nueva campaña</p>
+                    <p className="text-lg font-semibold text-fg">Nueva campaña</p>
                     <PanelButton size="sm" variant="ghost" disabled={paying} onClick={cancelCreating}><IconX size={14} /> Cancelar</PanelButton>
                 </div>
                 <Stepper step={wizardStep} onBack={setWizardStep} />
@@ -1004,7 +1000,7 @@ function PublicidadPage() {
             {wizardStep === 2 ? (
                 <div className="flex flex-wrap items-start gap-6">
                     <div className="flex min-w-0 flex-[999_1_380px] flex-col gap-4">
-                        <section className="flex flex-col gap-4 rounded-2xl border p-4 sm:p-5" style={card}>
+                        <section className="flex flex-col gap-4 rounded-2xl border p-4 sm:p-5 border-border bg-surface">
                             {overview.services.length > 0 ? (
                                 <PanelField label="¿Qué quieres promocionar?" hint="Con un servicio, el anuncio lleva directo a reservarlo.">
                                     <PanelSelect value={serviceId} aria-label="Qué promocionar" onChange={(event) => { setServiceId(event.target.value); void suggest(event.target.value); }}>
@@ -1050,12 +1046,12 @@ function PublicidadPage() {
                                             {overview.pricing.offerOptions.map((value) => <option key={value} value={value}>{value}% de descuento</option>)}
                                         </PanelSelect>
                                     </PanelField>
-                                    {withMeta ? <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Meta no permite hablar de la salud de quien lee ni prometer resultados.</p> : null}
+                                    {withMeta ? <p className="text-xs text-fg-muted">Meta no permite hablar de la salud de quien lee ni prometer resultados.</p> : null}
                                 </div>
                             ) : null}
                         </section>
 
-                        <section className="flex flex-col gap-3 rounded-2xl border p-4 sm:p-5" style={card}>
+                        <section className="flex flex-col gap-3 rounded-2xl border p-4 sm:p-5 border-border bg-surface">
                             <SectionTitle
                                 title="¿A quién se lo mostramos?"
                                 hint={audienceSummary}
@@ -1087,7 +1083,7 @@ function PublicidadPage() {
                                                 <PanelSelect value={String(ageMin)} aria-label="Edad mínima" onChange={(event) => { const next = Number(event.target.value); setAgeMin(next); if (ageMax < next) setAgeMax(next); }}>
                                                     {AGE_OPTIONS.map((value) => <option key={value} value={value}>{value}</option>)}
                                                 </PanelSelect>
-                                                <span className="text-sm" style={{ color: 'var(--fg-muted)' }}>a</span>
+                                                <span className="text-sm text-fg-muted">a</span>
                                                 <PanelSelect value={String(ageMax)} aria-label="Edad máxima" onChange={(event) => setAgeMax(Number(event.target.value))}>
                                                     {AGE_OPTIONS.filter((value) => value >= ageMin).map((value) => <option key={value} value={value}>{value === 65 ? '65 o más' : value}</option>)}
                                                 </PanelSelect>
@@ -1111,7 +1107,7 @@ function PublicidadPage() {
                 <div className="flex flex-wrap items-start gap-6">
                     <div className="flex min-w-0 flex-[999_1_380px] flex-col gap-4">
                         <SectionTitle title="¿Cuánto quieres invertir?" hint="Pago único. Lo que no se gaste queda como saldo a favor." />
-                        <div className="flex flex-col gap-6 rounded-2xl border p-5" style={card}>
+                        <div className="flex flex-col gap-6 rounded-2xl border p-5 border-border bg-surface">
                             <RangeField
                                 label="Al día"
                                 value={daily}
@@ -1134,19 +1130,19 @@ function PublicidadPage() {
                                 maxLabel={`${MAX_DAYS} días`}
                                 onChange={setDays}
                             />
-                            <div className="flex items-baseline justify-between gap-3 border-t pt-4" style={{ borderColor: 'var(--border)' }}>
-                                <span className="text-sm" style={{ color: 'var(--fg-muted)' }}>Inversión en anuncios</span>
-                                <span className="text-base font-semibold tabular-nums" style={{ color: 'var(--fg)' }}>{fmtCLP(daily * days)}</span>
+                            <div className="flex items-baseline justify-between gap-3 border-t pt-4 border-border">
+                                <span className="text-sm text-fg-muted">Inversión en anuncios</span>
+                                <span className="text-base font-semibold tabular-nums text-fg">{fmtCLP(daily * days)}</span>
                             </div>
                         </div>
-                        <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Puedes empezar con poco y repetir la campaña cuando veas resultados.</p>
-                        {both ? <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Se reparte en partes iguales: {fmtCLP(Math.floor(daily / 2))} al día en Instagram y Facebook y {fmtCLP(daily - Math.floor(daily / 2))} en Google.</p> : null}
+                        <p className="text-xs text-fg-muted">Puedes empezar con poco y repetir la campaña cuando veas resultados.</p>
+                        {both ? <p className="text-xs text-fg-muted">Se reparte en partes iguales: {fmtCLP(Math.floor(daily / 2))} al día en Instagram y Facebook y {fmtCLP(daily - Math.floor(daily / 2))} en Google.</p> : null}
                         {withMeta && !withGoogle && (estimating || estimate) ? (
-                            <div className="rounded-2xl px-4 py-3 text-sm" style={{ background: 'var(--bg-subtle)', color: 'var(--fg)' }}>
+                            <div className="rounded-2xl px-4 py-3 text-sm bg-bg-subtle text-fg">
                                 {estimating && !estimate ? (
-                                    <span className="flex items-center gap-2" style={{ color: 'var(--fg-muted)' }}><IconLoader2 size={14} className="animate-spin" /> Calculando alcance…</span>
+                                    <span className="flex items-center gap-2 text-fg-muted"><IconLoader2 size={14} className="animate-spin" /> Calculando alcance…</span>
                                 ) : estimate?.dailyReach ? (
-                                    <p>Lo verían unas <strong>{compact(estimate.dailyReach)} personas al día</strong>{estimate.dailyClicks ? <> y unas <strong>{compact(estimate.dailyClicks)} visitarían tu página</strong></> : null}. <span style={{ color: 'var(--fg-muted)' }}>Estimación de Meta.</span></p>
+                                    <p>Lo verían unas <strong>{compact(estimate.dailyReach)} personas al día</strong>{estimate.dailyClicks ? <> y unas <strong>{compact(estimate.dailyClicks)} visitarían tu página</strong></> : null}. <span className="text-fg-muted">Estimación de Meta.</span></p>
                                 ) : null}
                             </div>
                         ) : null}
@@ -1155,8 +1151,8 @@ function PublicidadPage() {
                         </div>
                     </div>
 
-                    <aside className="flex min-w-0 max-w-md flex-[1_1_300px] flex-col gap-4 rounded-2xl border p-5 lg:sticky lg:top-4" style={card}>
-                        <p className="text-base font-semibold" style={{ color: 'var(--fg)' }}>Resumen</p>
+                    <aside className="flex min-w-0 max-w-md flex-[1_1_300px] flex-col gap-4 rounded-2xl border p-5 lg:sticky lg:top-4 border-border bg-surface">
+                        <p className="text-base font-semibold text-fg">Resumen</p>
                         <dl className="flex flex-col gap-2 text-sm">
                             {[
                                 ['Dónde', whereLabel],
@@ -1165,20 +1161,20 @@ function PublicidadPage() {
                                 ['Duración', `${days} días · ${fmtCLP(daily)} al día`],
                             ].map(([label, value]) => (
                                 <div key={label} className="flex justify-between gap-3">
-                                    <dt style={{ color: 'var(--fg-muted)' }}>{label}</dt>
-                                    <dd className="text-right" style={{ color: 'var(--fg)' }}>{value}</dd>
+                                    <dt className="text-fg-muted">{label}</dt>
+                                    <dd className="text-right text-fg">{value}</dd>
                                 </div>
                             ))}
                         </dl>
-                        <div className="flex flex-col gap-1.5 border-t pt-3 text-sm" style={{ borderColor: 'var(--border)', color: 'var(--fg)' }}>
+                        <div className="flex flex-col gap-1.5 border-t pt-3 text-sm border-border text-fg">
                             <div className="flex justify-between"><span>Anuncios</span><span className="tabular-nums">{fmtCLP(quote.ads)}</span></div>
-                            <div className="flex justify-between" style={{ color: 'var(--fg-muted)' }}><span>Tarifa de servicio ({feePercent} %)</span><span className="tabular-nums">{fmtCLP(quote.total - quote.ads)}</span></div>
-                            {quote.credit > 0 ? <div className="flex justify-between" style={{ color: '#16a34a' }}><span>Saldo a favor</span><span className="tabular-nums">−{fmtCLP(quote.credit)}</span></div> : null}
-                            <div className="mt-1 flex items-baseline justify-between border-t pt-2" style={{ borderColor: 'var(--border)' }}>
+                            <div className="flex justify-between text-fg-muted"><span>Tarifa de servicio ({feePercent} %)</span><span className="tabular-nums">{fmtCLP(quote.total - quote.ads)}</span></div>
+                            {quote.credit > 0 ? <div className="flex justify-between text-(--color-success,#16a34a)"><span>Saldo a favor</span><span className="tabular-nums">−{fmtCLP(quote.credit)}</span></div> : null}
+                            <div className="mt-1 flex items-baseline justify-between border-t pt-2 border-border">
                                 <span className="font-semibold">Total</span>
                                 <span className="text-2xl font-semibold tabular-nums">{fmtCLP(quote.due)}</span>
                             </div>
-                            <p className="text-right text-xs" style={{ color: 'var(--fg-muted)' }}>IVA incluido</p>
+                            <p className="text-right text-xs text-fg-muted">IVA incluido</p>
                         </div>
                         <PanelButton variant="primary" disabled={!ready || paying} loading={paying} onClick={() => void pay()}>
                             {quote.due > 0 ? `Pagar ${fmtCLP(quote.due)}` : 'Publicar con mi saldo'}
@@ -1186,7 +1182,7 @@ function PublicidadPage() {
                         {paymentNotice ? (
                             <PanelNotice tone="warning">Tu anuncio está listo. Los pagos para {whereLabel} se activan cuando terminemos de conectar la cuenta; todavía no se hace ningún cobro.</PanelNotice>
                         ) : null}
-                        <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
+                        <p className="text-xs text-fg-muted">
                             Pagas con Mercado Pago. Factura Artestudio SpA (RUT 77.780.123-6).
                             {!overview.pricing.paidPlan ? <> Con <Link href="/panel/mi-cuenta/suscripcion" className="underline">Pro o Negocios</Link> la tarifa baja a {overview.pricing.paidPlanFeePercent} %.</> : null}
                         </p>
@@ -1212,7 +1208,7 @@ function PublicidadPage() {
                 <PanelNotice tone="warning">Para promocionarte, primero publica tu página en <Link href="/panel/mi-pagina" className="underline">Mi página</Link>.</PanelNotice>
             ) : null}
             {hasHistory && !creating ? (
-                <div role="tablist" className="flex gap-6 border-b" style={{ borderColor: 'var(--border)' }}>
+                <div role="tablist" className="flex gap-6 border-b border-border">
                     {([['campaigns', 'Campañas'], ['billing', 'Saldo y pagos']] as const).map(([id, label]) => (
                         <button
                             key={id}
@@ -1220,12 +1216,11 @@ function PublicidadPage() {
                             role="tab"
                             aria-selected={tab === id}
                             onClick={() => setTab(id)}
-                            className="-mb-px flex items-center gap-2 border-b-2 pb-2.5 text-sm font-semibold"
-                            style={tab === id ? { borderColor: 'var(--fg)', color: 'var(--fg)' } : { borderColor: 'transparent', color: 'var(--fg-muted)' }}
+                            className={`-mb-px flex items-center gap-2 border-b-2 pb-2.5 text-sm font-semibold ${tab === id ? 'border-fg text-fg' : 'border-transparent text-fg-muted'}`}
                         >
                             {label}
                             {id === 'billing' && overview.creditBalanceClp > 0 ? (
-                                <span className="rounded-full px-2 py-0.5 text-xs tabular-nums" style={{ background: 'var(--bg-subtle)', color: '#16a34a' }}>{fmtCLP(overview.creditBalanceClp)}</span>
+                                <span className="rounded-full px-2 py-0.5 text-xs tabular-nums bg-bg-subtle text-(--color-success,#16a34a)">{fmtCLP(overview.creditBalanceClp)}</span>
                             ) : null}
                         </button>
                     ))}
@@ -1241,11 +1236,11 @@ function PublicidadPage() {
                             {pending.map((campaign) => <PendingCard key={campaign.id} campaign={campaign} onChanged={() => void load()} onPay={payPending} />)}
                         </div>
                     ) : null}
-                    <section className="grid grid-cols-[repeat(auto-fit,minmax(140px,1fr))] gap-5 rounded-2xl border p-5" style={card}>
+                    <section className="grid grid-cols-[repeat(auto-fit,minmax(140px,1fr))] gap-5 rounded-2xl border p-5 border-border bg-surface">
                         <div>
-                            <p className="text-sm" style={{ color: 'var(--fg-muted)' }}>Reservas desde tus anuncios</p>
-                            <p className="text-4xl font-semibold tabular-nums" style={{ color: 'var(--fg)' }}>{totals.bookings}</p>
-                            {totals.booked > 0 ? <p className="text-sm" style={{ color: '#16a34a' }}>{fmtCLP(totals.booked)} en reservas</p> : null}
+                            <p className="text-sm text-fg-muted">Reservas desde tus anuncios</p>
+                            <p className="text-4xl font-semibold tabular-nums text-fg">{totals.bookings}</p>
+                            {totals.booked > 0 ? <p className="text-sm text-(--color-success,#16a34a)">{fmtCLP(totals.booked)} en reservas</p> : null}
                         </div>
                         <BigNumber label="Invertido" value={fmtCLP(totals.spend)} />
                         <BigNumber label="Costo por reserva" value={totals.bookings > 0 ? fmtCLP(Math.round(totals.spend / totals.bookings)) : '—'} />
@@ -1259,8 +1254,7 @@ function PublicidadPage() {
                                     type="button"
                                     aria-pressed={activeFilter === entry.id}
                                     onClick={() => setFilter(entry.id)}
-                                    className="rounded-full border px-3 py-1.5 text-xs font-semibold"
-                                    style={activeFilter === entry.id ? { borderColor: 'var(--fg)', background: 'var(--fg)', color: 'var(--bg)' } : { borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
+                                    className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${activeFilter === entry.id ? 'border-fg bg-fg text-(--bg)' : 'border-border text-fg-muted'}`}
                                 >
                                     {entry.label} · {byFilter(entry.id).length}
                                 </button>
@@ -1268,14 +1262,14 @@ function PublicidadPage() {
                         </div>
                         {shown.length > 0 ? shown.map((campaign) => (
                             <CampaignCard key={campaign.id} campaign={campaign} clientsWord={vocab.clients} onChanged={() => void load()} onRepeat={repeatCampaign} />
-                        )) : <p className="py-4 text-sm" style={{ color: 'var(--fg-muted)' }}>{CAMPAIGN_FILTERS.find((entry) => entry.id === activeFilter)!.empty}</p>}
+                        )) : <p className="py-4 text-sm text-fg-muted">{CAMPAIGN_FILTERS.find((entry) => entry.id === activeFilter)!.empty}</p>}
                     </div>
                 </>
             ) : (
                 <div className="flex flex-col gap-4">
                     <div>
-                        <h2 className="text-xl font-semibold" style={{ color: 'var(--fg)' }}>¿Dónde quieres que te encuentren tus {vocab.clients}?</h2>
-                        <p className="text-sm" style={{ color: 'var(--fg-muted)' }}>Elige uno y el anuncio queda listo en un minuto. Desde {fmtCLP(pricing?.minDailyClp ?? 3000)} al día.</p>
+                        <h2 className="text-xl font-semibold text-fg">¿Dónde quieres que te encuentren tus {vocab.clients}?</h2>
+                        <p className="text-sm text-fg-muted">Elige uno y el anuncio queda listo en un minuto. Desde {fmtCLP(pricing?.minDailyClp ?? 3000)} al día.</p>
                     </div>
                     <ChannelCards
                         name={name}
@@ -1288,7 +1282,7 @@ function PublicidadPage() {
                         onPick={(next) => startCreating(next)}
                     />
                     <details className="group text-sm">
-                        <summary className="flex cursor-pointer list-none items-center gap-1 text-xs" style={{ color: 'var(--fg-muted)' }}>
+                        <summary className="flex cursor-pointer list-none items-center gap-1 text-xs text-fg-muted">
                             Pago único con Mercado Pago. Las reservas llegan directo a tu agenda. <span className="underline">Ver ejemplo de resultados</span>
                         </summary>
                         <div className="mt-3"><ExampleResults /></div>

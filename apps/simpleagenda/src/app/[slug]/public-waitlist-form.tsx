@@ -73,8 +73,8 @@ export function PublicWaitlistForm({ slug, services, serviceId, onServiceChange 
                     <option value="evening">Noche</option>
                 </select>
             </label>
-            {error ? <p role="alert" className="text-xs" style={{ color: '#dc2626' }}>{error}</p> : null}
-            <button type="submit" disabled={sending} className="rounded-xl px-4 py-2.5 text-sm font-semibold disabled:opacity-60" style={{ background: 'var(--fg)', color: 'var(--bg)' }}>
+            {error ? <p role="alert" className="text-xs text-(--color-error,#dc2626)">{error}</p> : null}
+            <button type="submit" disabled={sending} className="rounded-xl px-4 py-2.5 text-sm font-semibold disabled:opacity-60 bg-fg text-(--bg)">
                 {sending ? 'Enviando…' : 'Anotarme en la lista de espera'}
             </button>
             <p className="text-center text-xs booking-muted">Tus datos solo se usan para avisarte.</p>

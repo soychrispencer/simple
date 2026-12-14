@@ -316,17 +316,17 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
                         <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 space-y-3">
                             <div className="flex flex-wrap items-start justify-between gap-3">
                                 <div>
-                                    <h3 className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>
+                                    <h3 className="text-sm font-semibold text-fg">
                                         Recordatorios automáticos por WhatsApp
                                     </h3>
-                                    <p className="text-xs mt-0.5" style={{ color: 'var(--fg-muted)' }}>
+                                    <p className="text-xs mt-0.5 text-fg-muted">
                                         {profile.whatsappQuota.cloudConfigured
                                             ? 'Se envían 24 horas antes de la cita con botón de confirmación. Al agotarse la cuota del mes, siguen saliendo gratis por email y puedes enviar por wa.me en 1 clic.'
                                             : 'La conexión oficial de SimpleAgenda con WhatsApp está pendiente de configuración en Meta. Mientras tanto, los recordatorios por email y el contacto manual por wa.me siguen disponibles.'}
                                     </p>
                                 </div>
                                 {profile.whatsappQuota.planLimit > 0 && profile.whatsappQuota.cloudConfigured ? (
-                                    <label className="inline-flex items-center gap-2 text-xs font-medium cursor-pointer shrink-0" style={{ color: 'var(--fg)' }}>
+                                    <label className="inline-flex items-center gap-2 text-xs font-medium cursor-pointer shrink-0 text-fg">
                                         <input
                                             type="checkbox"
                                             checked={bookingForm.whatsappRemindersEnabled}
@@ -336,7 +336,7 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
                                         <span>{bookingForm.whatsappRemindersEnabled ? 'Activados' : 'Pausados'}</span>
                                     </label>
                                 ) : profile.whatsappQuota.planLimit > 0 ? (
-                                    <span className="text-xs font-medium shrink-0" style={{ color: 'var(--fg-muted)' }}>
+                                    <span className="text-xs font-medium shrink-0 text-fg-muted">
                                         Configuración pendiente
                                     </span>
                                 ) : null}
@@ -345,10 +345,10 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
                             {profile.whatsappQuota.totalLimit > 0 ? (
                                 <div className="space-y-1.5">
                                     <div className="flex items-center justify-between text-xs">
-                                        <span style={{ color: 'var(--fg-secondary)' }}>
+                                        <span className="text-fg-secondary">
                                             Cuota mensual incluida
                                         </span>
-                                        <span className="font-semibold" style={{ color: 'var(--fg)' }}>
+                                        <span className="font-semibold text-fg">
                                             {profile.whatsappQuota.used} / {profile.whatsappQuota.totalLimit} usados
                                         </span>
                                     </div>
@@ -361,7 +361,7 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
                                         />
                                     </div>
                                     <div className="pt-1 flex flex-wrap items-center justify-between gap-2">
-                                        <span className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
+                                        <span className="text-[11px] text-fg-muted">
                                             {profile.whatsappQuota.extraCredits > 0
                                                 ? `Incluye ${profile.whatsappQuota.extraCredits} créditos prepago adicionales.`
                                                 : '¿Necesitas más envíos este mes?'}
@@ -378,15 +378,14 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
                                                     window.location.href = data.checkoutUrl;
                                                 }
                                             }}
-                                            className="text-xs font-semibold hover:underline"
-                                            style={{ color: 'var(--accent-ink)' }}
+                                            className="text-xs font-semibold hover:underline text-accent-ink"
                                         >
                                             Recargar +100 WhatsApps ($3.990 + IVA) →
                                         </button>
                                     </div>
                                 </div>
                             ) : (
-                                <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
+                                <p className="text-xs text-fg-muted">
                                     Tu plan actual incluye recordatorios automáticos por email y envío manual por wa.me. Activa Pro (50/mes) o Negocios (120/mes) para envíos automáticos por WhatsApp.
                                 </p>
                             )}
@@ -464,12 +463,12 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
                     <PanelCard size="md">
                         <div className="flex items-start justify-between gap-4">
                             <div className="flex min-w-0 flex-1 items-start gap-3">
-                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}>
+                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent-ink">
                                     <IconCash size={18} />
                                 </div>
                                 <div className="min-w-0">
-                                    <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>Efectivo en la consulta</p>
-                                    <p className="mt-0.5 text-xs" style={{ color: 'var(--fg-muted)' }}>
+                                    <p className="text-sm font-semibold text-fg">Efectivo en la consulta</p>
+                                    <p className="mt-0.5 text-xs text-fg-muted">
                                         Tu {vocab.client} verá que puede pagarte en efectivo al llegar. Aplica cuando no le pides pago anticipado.
                                         Lo que marques como pagado en efectivo aparece en la caja de Pagados.
                                     </p>

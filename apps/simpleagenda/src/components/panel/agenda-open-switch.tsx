@@ -42,7 +42,7 @@ export function AgendaOpenSwitch() {
                             : 'Nadie puede reservar desde tu página; se anotan en la lista de espera. Tú puedes seguir agendando desde el panel.'}
                     </p>
                     {!open ? <Link href="/panel/agenda" className="mt-1 inline-block text-xs underline">Ver la lista de espera en Agenda</Link> : null}
-                    {error ? <p role="alert" className="mt-1 text-xs" style={{ color: 'var(--color-error)' }}>{error}</p> : null}
+                    {error ? <p role="alert" className="mt-1 text-xs text-(--color-error)">{error}</p> : null}
                 </div>
                 <PanelSwitch checked={open} disabled={saving} onChange={(next) => void change(next)} ariaLabel={open ? 'Cerrar la agenda' : 'Abrir la agenda'} />
             </div>
