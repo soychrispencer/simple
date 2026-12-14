@@ -10,7 +10,7 @@ import {
 } from '@simple/utils';
 import { track } from '@/lib/analytics';
 
-export type AgendaCtaLocation = 'hero' | 'cierre' | 'demo' | 'sticky';
+export type AgendaCtaLocation = 'hero' | 'publicidad' | 'cierre' | 'demo' | 'sticky';
 
 const paidPlans = {
     pro: { label: 'Pro', monthly: formatAgendaProMonthlyPrice, annual: formatAgendaProAnnualTotalPrice },

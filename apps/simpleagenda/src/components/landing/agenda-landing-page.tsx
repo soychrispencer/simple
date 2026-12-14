@@ -13,7 +13,7 @@ import { PlanComparisonTable } from '@/components/landing/plan-comparison-table'
 import { MobileStickyCTA } from '@/components/landing/mobile-sticky-cta';
 import { AgendaCta } from '@/components/landing/agenda-cta';
 import { AgendaPricingPlans } from '@/components/landing/agenda-pricing-plans';
-import { AgendaFeaturesSection, AgendaReasonsSection } from '@/components/landing/agenda-value-sections';
+import { AgendaAdsSection, AgendaFeaturesSection, AgendaReasonsSection } from '@/components/landing/agenda-value-sections';
 import { TrackedLink } from '@/components/analytics/tracked-link';
 
 export type AgendaLandingHero = {
@@ -41,6 +41,7 @@ const questions = [
     ['¿Qué incluye el plan Gratis?', `Puedes recibir hasta ${AGENDA_PRICING.free.monthlyBookings} citas nuevas al mes. Las canceladas también cuentan. Tu perfil público y tus datos se mantienen sin límite de tiempo.`],
     ['¿Cómo reservan mis clientes?', 'Abren tu enlace, eligen un servicio y una hora disponible y completan sus datos. Tu agenda confirma automáticamente por defecto. Si pides un anticipo o prefieres aprobar a mano, verán el estado de su cita.'],
     ['¿Cómo puedo cobrar por una cita?', 'Con Pro o Negocios puedes conectar Mercado Pago. También puedes compartir instrucciones de transferencia o un enlace de pago desde tu agenda. SimpleAgenda no cobra comisión por cita. El proveedor de pago puede aplicar sus propias tarifas.'],
+    ['¿La publicidad tiene un costo aparte?', 'Sí. Cada campaña se paga por separado y tú eliges cuánto invertir al día y por cuántos días. Antes de pagar ves el total con la tarifa de servicio e IVA. Con Pro o Negocios la tarifa de servicio es menor.'],
     ['¿Cómo se envían los recordatorios?', 'Los recordatorios automáticos llegan por correo cuando tu cliente deja su email y por WhatsApp automático según la cuota de tu plan. En Agenda también puedes abrir un mensaje listo en WhatsApp y enviarlo tú. Con Pro puedes además preparar mensajes para clientes que llevan 30, 60 o 90 días sin una atención.'],
 ];
 
@@ -127,6 +128,8 @@ export function AgendaLandingPage({ hero, initialIndustry, extraQuestions = [] }
             </section>
 
             <AgendaHomepageExperience initialIndustry={initialIndustry} />
+
+            <AgendaAdsSection />
 
             <AgendaFeaturesSection />
 

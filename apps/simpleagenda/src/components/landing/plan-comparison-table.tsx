@@ -193,6 +193,13 @@ const COMPARISON_CATEGORIES: ComparisonCategory[] = [
         title: 'Crecimiento y reputación',
         items: [
             {
+                name: 'Publicidad en Instagram, Facebook y Google',
+                description: 'Creas tu anuncio desde el panel. La inversión se paga aparte, por campaña.',
+                free: 'Tarifa estándar',
+                pro: 'Tarifa reducida',
+                business: 'Tarifa reducida',
+            },
+            {
                 name: 'Estadísticas y analítica de citas',
                 description: 'Evolución mensual, días más solicitados y rendimiento.',
                 free: false,
