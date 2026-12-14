@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { bookingEmailPolicies } from '../../lib/booking-email.js';
+import { applyMinNotice, parseMinNoticeHours } from './min-notice.js';
 import { clientRequiresAdvancePayment, parseClientAdvancePayment } from './client-advance-payment.js';
 import type { Context } from 'hono';
 import { canManageAccountRole } from '../accounts/permissions.js';
@@ -195,7 +196,7 @@ const AGENDA_PROFILE_FIELDS = [
     'profession', 'accountKind', 'operatorSubtype', 'displayName', 'headline', 'bio', 'avatarUrl', 'coverUrl',
     'publicEmail', 'publicPhone', 'publicWhatsapp', 'city', 'region', 'address',
     'countryCode', 'regionId', 'localityId', 'serviceLocalities', 'servesOnline', 'servesPresential',
-    'currency', 'timezone', 'bookingWindowDays', 'cancellationHours', 'confirmationMode', 'allowsRecurrentBooking',
+    'currency', 'timezone', 'bookingWindowDays', 'minNoticeHours', 'cancellationHours', 'confirmationMode', 'allowsRecurrentBooking',
     'alwaysOpen', 'scheduleNote', 'encuadre', 'requiresAdvancePayment', 'advancePaymentInstructions',
     'acceptsTransfer', 'acceptsMp', 'acceptsPaymentLink', 'acceptsCash', 'paymentLinkUrl', 'bankTransferData',
     'websiteUrl', 'instagramUrl', 'facebookUrl', 'linkedinUrl', 'tiktokUrl', 'youtubeUrl', 'twitterUrl',
@@ -2171,6 +2172,11 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             if (key in body) patch[key] = body[key];
         }
         if ('acceptsCash' in body) patch.acceptsCash = body.acceptsCash === true;
+        if ('minNoticeHours' in body) {
+            const hours = parseMinNoticeHours(body.minNoticeHours);
+            if (hours === null) return c.json({ ok: false, error: 'La anticipación mínima debe ser entre 0 y 168 horas.' }, 400);
+            patch.minNoticeHours = hours;
+        }
         if ('operatorSiteLayout' in body) {
             const layout = typeof body.operatorSiteLayout === 'string' ? body.operatorSiteLayout : '';
             if (!OPERATOR_SITE_LAYOUTS.includes(layout as typeof OPERATOR_SITE_LAYOUTS[number])) {
@@ -6749,7 +6755,7 @@ export function createAgendaBookingSchedule(deps: Pick<AgendaRouterDeps, 'db' | 
                 gt(agendaBlockedSlots.endsAt, dayStart),
             )),
         ]);
-        return generateSlots(expandedRules, durationMinutes, slotAnchor, existingAppointments, blockedSlots, timezone);
+        return applyMinNotice(generateSlots(expandedRules, durationMinutes, slotAnchor, existingAppointments, blockedSlots, timezone), profile.minNoticeHours);
     }
 
     return { localDateKey, nextLocalDateKey, getPublicBookingSlots };

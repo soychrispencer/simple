@@ -43,6 +43,7 @@ type BookingForm = {
     whatsappRemindersEnabled: boolean;
     bookingWindowDays: number;
     cancellationHours: number;
+    minNoticeHours: number;
     bookingTermsText: string;
     noShowPolicy: string;
 };
@@ -54,6 +55,7 @@ function applyProfileToBookingForm(profile: AgendaProfile): BookingForm {
         whatsappRemindersEnabled: profile.whatsappRemindersEnabled ?? true,
         bookingWindowDays: profile.bookingWindowDays ?? 30,
         cancellationHours: profile.cancellationHours ?? 24,
+        minNoticeHours: profile.minNoticeHours ?? 0,
         bookingTermsText: bookingTermsFromRecord(profile),
         noShowPolicy: profile.depositNoShowPolicy ?? 'forfeit',
     };
@@ -65,6 +67,7 @@ function bookingFormDirty(profile: AgendaProfile, form: BookingForm): boolean {
         || form.whatsappRemindersEnabled !== (profile.whatsappRemindersEnabled ?? true)
         || form.bookingWindowDays !== (profile.bookingWindowDays ?? 30)
         || form.cancellationHours !== (profile.cancellationHours ?? 24)
+        || form.minNoticeHours !== (profile.minNoticeHours ?? 0)
         || form.bookingTermsText !== bookingTermsFromRecord(profile)
         || form.noShowPolicy !== (profile.depositNoShowPolicy ?? 'forfeit');
 }
@@ -280,6 +283,8 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
                             showQuickPresets
                             bookingWindowDays={bookingForm.bookingWindowDays}
                             cancellationHours={bookingForm.cancellationHours}
+                            minNoticeHours={bookingForm.minNoticeHours}
+                            onMinNoticeHoursChange={(value) => setBooking('minNoticeHours', value)}
                             allowsRecurrentBooking={bookingForm.allowsRecurrentBooking}
                             recurrentDescription={`Tus ${vocab.clients} podrán agendar varias sesiones desde tu perfil público.`}
                             onBookingWindowDaysChange={(value) => setBooking('bookingWindowDays', value)}

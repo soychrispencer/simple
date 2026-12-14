@@ -14,6 +14,7 @@ import { PanelField } from './panel-display.js';
 import { PANEL_INPUT_CLASS } from './panel-form-classes.js';
 import {
     BUSINESS_BOOKING_CANCELLATION_FIELD,
+    BUSINESS_BOOKING_NOTICE_FIELD,
     BUSINESS_BOOKING_RECURRENT_FIELD,
     BUSINESS_BOOKING_RESPONSE_SLA_FIELD,
     BUSINESS_BOOKING_RULES_SECTION,
@@ -26,6 +27,8 @@ export type BusinessBookingRulesFieldsProps = {
     variant: BusinessBookingRulesVariant;
     bookingWindowDays: number;
     cancellationHours: number;
+    minNoticeHours?: number;
+    onMinNoticeHoursChange?: (value: number) => void;
     allowsRecurrentBooking?: boolean;
     recurrentDescription?: string;
     slaHours?: number;
@@ -44,10 +47,19 @@ const CANCELLATION_HOUR_PRESETS = [
     { value: 48, label: '48 h' },
 ] as const;
 
+const NOTICE_HOUR_PRESETS = [
+    { value: 0, label: 'Sin mínimo' },
+    { value: 2, label: '2 h' },
+    { value: 12, label: '12 h' },
+    { value: 24, label: '24 h' },
+] as const;
+
 export function BusinessBookingRulesFields({
     variant,
     bookingWindowDays,
     cancellationHours,
+    minNoticeHours = 0,
+    onMinNoticeHoursChange,
     allowsRecurrentBooking = true,
     recurrentDescription,
     slaHours = 24,
@@ -156,6 +168,49 @@ export function BusinessBookingRulesFields({
                         />
                     </div>
                 </PanelField>
+
+                {onMinNoticeHoursChange ? (
+                    <PanelField
+                        label={BUSINESS_BOOKING_NOTICE_FIELD.label}
+                        hint={BUSINESS_BOOKING_NOTICE_FIELD.hint}
+                        help={
+                            <>
+                                Ejemplo: con <strong>12 h</strong>, a las 05:00 ya no pueden tomar la hora de las 08:00 de ese día: la primera disponible es desde las 17:00.
+                                Las citas que agendas tú desde el panel no tienen este límite.
+                            </>
+                        }
+                    >
+                        <div className="space-y-2">
+                            {showQuickPresets ? (
+                                <div className="flex flex-wrap gap-1.5">
+                                    {NOTICE_HOUR_PRESETS.map((preset) => (
+                                        <button
+                                            key={preset.value}
+                                            type="button"
+                                            onClick={() => onMinNoticeHoursChange(preset.value)}
+                                            className={[
+                                                'rounded-lg border px-2.5 py-1 text-xs font-medium transition',
+                                                minNoticeHours === preset.value
+                                                    ? 'border-(--signal,var(--accent)) bg-(--accent-soft)/50 text-accent-ink'
+                                                    : 'border-border bg-bg-subtle text-fg-secondary hover:text-fg',
+                                            ].join(' ')}
+                                        >
+                                            {preset.label}
+                                        </button>
+                                    ))}
+                                </div>
+                            ) : null}
+                            <input
+                                type="number"
+                                min={0}
+                                max={168}
+                                value={minNoticeHours}
+                                onChange={(event) => onMinNoticeHoursChange(Number(event.target.value))}
+                                className={PANEL_INPUT_CLASS}
+                            />
+                        </div>
+                    </PanelField>
+                ) : null}
 
                 {showResponseSla ? (
                     <PanelField

@@ -450,7 +450,7 @@ export function createAgendaTeamRouter({
         const target = await schedulingTarget(db, profile.id, selection.data);
         if (!target) return c.json({ ok: false, error: 'Revisa el servicio o el estado de la cita.' }, 409);
         const { getPublicBookingSlots } = createAgendaBookingSchedule(scheduleDeps);
-        const slots = await getPublicBookingSlots(profile, date, target.duration, db, target.appointment?.id);
+        const slots = await getPublicBookingSlots({ ...profile, minNoticeHours: 0 }, date, target.duration, db, target.appointment?.id);
         c.header('Cache-Control', 'no-store');
         const now = Date.now();
         return c.json({ ok: true, slots: slots.filter((slot: { startsAt: string }) => {
@@ -499,7 +499,7 @@ export function createAgendaTeamRouter({
                 lastDay.setUTCDate(lastDay.getUTCDate() + profile.bookingWindowDays);
                 const date = localDateKey(startsAt, timezone);
                 if (date > lastDay.toISOString().slice(0, 10)) return { error: 'La fecha está fuera del período de reserva.' };
-                const slots = await getPublicBookingSlots(profile, date, target.duration, tx, target.appointment?.id);
+                const slots = await getPublicBookingSlots({ ...profile, minNoticeHours: 0 }, date, target.duration, tx, target.appointment?.id);
                 const chosen = slots.find((slot: { startsAt: string; endsAt: string }) => new Date(slot.startsAt).getTime() === startsAt.getTime());
                 if (!chosen) return { error: 'La hora ya no está disponible.' };
                 const times = { startsAt, endsAt: new Date(chosen.endsAt), updatedAt: new Date() };

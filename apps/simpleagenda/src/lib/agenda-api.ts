@@ -146,6 +146,7 @@ export type AgendaProfile = {
     currency: string;
     timezone: string;
     bookingWindowDays: number;
+    minNoticeHours?: number;
     cancellationHours: number;
     confirmationMode: string;
     allowsRecurrentBooking: boolean;

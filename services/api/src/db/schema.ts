@@ -783,6 +783,7 @@ export const agendaProfessionalProfiles = pgTable('agenda_professional_profiles'
   currency: varchar('currency', { length: 10 }).notNull().default('CLP'),
   timezone: varchar('timezone', { length: 50 }).notNull().default('America/Santiago'),
   bookingWindowDays: integer('booking_window_days').notNull().default(30), // how far in advance clients can book
+  minNoticeHours: integer('min_notice_hours').notNull().default(0), // anticipación mínima para reservar
   cancellationHours: integer('cancellation_hours').notNull().default(24),  // min hours notice to cancel
   confirmationMode: varchar('confirmation_mode', { length: 20 }).notNull().default('auto'), // 'auto' | 'manual'
   allowsRecurrentBooking: boolean('allows_recurrent_booking').notNull().default(true), // patient can book a recurring series publicly
