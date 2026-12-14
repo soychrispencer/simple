@@ -35,7 +35,7 @@ export const DEMO_INDUSTRIES: DemoIndustry[] = [
         headline: 'Un espacio tranquilo para cuidar tu bienestar emocional.',
         bio: 'Acompaño a adultos en procesos de ansiedad, estrés laboral y duelo, con un enfoque cognitivo conductual y objetivos definidos en conjunto. Atiendo en Providencia y online.',
         city: 'Providencia', address: 'Av. de Ejemplo 1234, oficina 52', accent: '#557B72',
-        avatar: 'psychologist-profile', cover: 'psychology-session',
+        avatar: 'rubro-psicologia-retrato', cover: 'rubro-psicologia',
         services: [
             service('Sesión de psicoterapia', 'Sesión individual para trabajar tus objetivos.', 50, 35000, true),
             service('Primera consulta', 'Conversamos sobre tu motivo de consulta y cómo trabajar.', 60, 40000, true),
@@ -52,7 +52,7 @@ export const DEMO_INDUSTRIES: DemoIndustry[] = [
         headline: 'Cortes y barba con hora, sin esperar.',
         bio: 'Barbero hace 7 años. Cortes clásicos y degradados, arreglo de barba con toalla caliente. Trabajo solo con reserva para atenderte a la hora.',
         city: 'Ñuñoa', address: 'Calle de Ejemplo 456, local 3', accent: '#AE754B',
-        avatar: 'barber-portrait', cover: 'barber-session',
+        avatar: 'rubro-barberia-retrato', cover: 'rubro-barberia',
         services: [
             service('Corte de cabello', 'Corte con lavado y peinado.', 40, 15000),
             service('Corte y barba', 'El combo completo.', 60, 22000),
@@ -69,7 +69,7 @@ export const DEMO_INDUSTRIES: DemoIndustry[] = [
         headline: 'Cuidado de la piel pensado para ti.',
         bio: 'Cosmetóloga. Limpiezas faciales, hidratación y tratamientos según tu tipo de piel, siempre con una evaluación previa.',
         city: 'Las Condes', address: 'Pasaje de Ejemplo 789, piso 2', accent: '#A95477',
-        avatar: 'esthetician-profile', cover: 'aesthetics-consultation',
+        avatar: 'rubro-estetica-retrato', cover: 'rubro-estetica',
         services: [
             service('Limpieza facial profunda', 'Limpieza, extracción y mascarilla.', 75, 32000),
             service('Evaluación de piel', 'Revisamos tu piel y armamos un plan.', 30, 15000),
@@ -86,7 +86,7 @@ export const DEMO_INDUSTRIES: DemoIndustry[] = [
         headline: 'Vuelve a moverte sin dolor.',
         bio: 'Kinesiólogo enfocado en dolor de espalda y lesiones deportivas. Sesiones uno a uno, con pauta de ejercicios para la casa.',
         city: 'La Reina', address: 'Av. de Ejemplo 2500, box 4', accent: '#397A91',
-        avatar: 'kinesiologist-profile', cover: 'kinesiology-session',
+        avatar: 'rubro-kinesiologia-retrato', cover: 'rubro-kinesiologia',
         services: [
             service('Evaluación kinésica', 'Evaluación inicial y plan de trabajo.', 45, 25000),
             service('Sesión de kinesiología', 'Terapia manual y ejercicios guiados.', 45, 20000),
@@ -103,7 +103,7 @@ export const DEMO_INDUSTRIES: DemoIndustry[] = [
         headline: 'Comer bien sin dietas imposibles.',
         bio: 'Nutricionista. Armo planes a partir de tus hábitos y gustos, con controles para ajustar sobre la marcha. Atención online y presencial.',
         city: 'Providencia', address: 'Calle de Ejemplo 321, oficina 14', accent: '#72823A',
-        avatar: 'nutritionist-profile', cover: 'nutrition-consultation',
+        avatar: 'rubro-nutricion-retrato', cover: 'rubro-nutricion',
         services: [
             service('Primera consulta nutricional', 'Historia, hábitos y tu primer plan.', 60, 35000, true),
             service('Control nutricional', 'Revisión y ajustes del plan.', 30, 22000, true),
@@ -120,7 +120,7 @@ export const DEMO_INDUSTRIES: DemoIndustry[] = [
         headline: 'Conversaciones que acercan a la familia.',
         bio: 'Terapeuta familiar y de pareja. Acompaño momentos de cambio con un espacio donde cada persona pueda hablar y ser escuchada.',
         city: 'Ñuñoa', address: 'Av. de Ejemplo 987, casa B', accent: '#746992',
-        avatar: 'therapist-profile', cover: 'therapy-family-session',
+        avatar: 'rubro-terapia-retrato', cover: 'rubro-terapia',
         services: [
             service('Terapia de pareja', 'Espacio para conversar y acordar.', 60, 45000, true),
             service('Terapia familiar', 'Sesión con quienes participen.', 75, 55000),

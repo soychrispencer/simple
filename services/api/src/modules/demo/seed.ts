@@ -40,7 +40,7 @@ export async function seedDemoAgenda(profileId: string, industry: DemoIndustry, 
     const [taken] = await db.select({ id: agendaProfessionalProfiles.id }).from(agendaProfessionalProfiles)
         .where(and(eq(agendaProfessionalProfiles.slug, `demo-${industry.id}`), ne(agendaProfessionalProfiles.id, profile.id))).limit(1);
     const slug = taken ? `demo-${industry.id}-${profile.id.slice(0, 4)}` : `demo-${industry.id}`;
-    const image = (name: string) => `${WEB_ORIGIN}/hero/${name}.webp`;
+    const image = (name: string) => `${WEB_ORIGIN}/hero/${name}.jpg`;
     const { clients, appointments } = planDemoAgenda(industry, now);
     const mine = <T extends { professionalId: unknown }>(table: T) => eq(table.professionalId as typeof agendaClients.professionalId, profile.id);
 
