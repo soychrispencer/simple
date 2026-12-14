@@ -4,18 +4,23 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type React
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
-    IconBrandInstagram,
+    IconArrowLeft,
+    IconArrowRight,
     IconBrandFacebook,
     IconBrandGoogle,
-    IconArrowRight,
-    IconSearch,
+    IconBrandInstagram,
+    IconCheck,
+    IconChevronDown,
     IconLoader2,
+    IconPencil,
     IconPhoto,
     IconPlayerPause,
     IconPlayerPlay,
+    IconPlus,
     IconRepeat,
+    IconSearch,
     IconSparkles,
-    IconSpeakerphone,
+    IconX,
 } from '@tabler/icons-react';
 import {
     PanelButton,
@@ -24,8 +29,6 @@ import {
     PanelNotice,
     PanelPageHeader,
     PanelSelect,
-    PanelStatCard,
-    PanelSwitch,
 } from '@simple/ui/panel';
 import { confirmCheckout } from '@/lib/payments';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
@@ -59,12 +62,6 @@ const CHANNEL_METRICS: Record<AdChannel, { impressions: string; clicks: string }
     meta: { impressions: 'Veces que se mostró', clicks: 'Visitas a tu página' },
     google: { impressions: 'Veces que apareciste al buscar', clicks: 'Clics desde Google' },
 };
-const DESTINATIONS: Array<{ label: string; channels: AdChannel[]; hint: string }> = [
-    { label: 'Instagram y Facebook', channels: ['meta'], hint: 'Te descubren mientras miran sus redes.' },
-    { label: 'Google', channels: ['google'], hint: 'Te encuentran cuando ya te están buscando.' },
-    { label: 'Ambos', channels: ['meta', 'google'], hint: 'Mitad en cada uno. Desde $5.000 al día.' },
-];
-
 /** Opciones listas para elegir: el profesional solo decide cuánto. */
 const PLANS = [
     { label: 'Para probar', daily: 3000, days: 7 },
@@ -91,11 +88,16 @@ const STATUS_LABEL: Record<MetaAdCampaignStatus, string> = {
 
 const REPEATABLE: MetaAdCampaignStatus[] = ['completed', 'rejected', 'failed', 'cancelled', 'active', 'paused'];
 
-function statusTone(status: MetaAdCampaignStatus): string {
-    if (status === 'active') return 'var(--color-success-text)';
-    if (status === 'rejected' || status === 'failed') return 'var(--color-error-text, #b42318)';
-    return 'var(--fg-muted)';
+/** Color del estado: verde mostrándose, ámbar en pausa o en espera, rojo con problemas. */
+function statusColor(status: MetaAdCampaignStatus): string {
+    if (status === 'active') return '#16a34a';
+    if (status === 'rejected' || status === 'failed') return '#dc2626';
+    if (status === 'completed' || status === 'cancelled') return 'var(--fg-muted)';
+    return '#d97706';
 }
+
+const sameChannels = (a: AdChannel[], b: AdChannel[]) => a.length === b.length && a.every((channel) => b.includes(channel));
+const WIZARD_STEPS = ['Dónde', 'Tu anuncio', 'Inversión'] as const;
 
 const compact = (value: number) => new Intl.NumberFormat('es-CL', { notation: value >= 10_000 ? 'compact' : 'standard', maximumFractionDigits: 1 }).format(value);
 
@@ -162,70 +164,6 @@ function AdPreview({ name, imageUrl, headline, primaryText, format }: { name: st
     );
 }
 
-/** El resultado en palabras simples: cuánto invirtió y qué le trajo. */
-function resultSentence(campaign: MetaAdCampaignView, clientsWord: string): string | null {
-    if (campaign.spendClp <= 0 && campaign.clicks <= 0) return null;
-    const spend = fmtCLP(campaign.spendClp);
-    if (campaign.bookings > 0) {
-        const perBooking = fmtCLP(Math.round(campaign.spendClp / campaign.bookings));
-        const amount = campaign.bookedAmountClp > 0 ? ` por ${fmtCLP(campaign.bookedAmountClp)}` : '';
-        return `Invertiste ${spend} y te trajo ${campaign.bookings} ${campaign.bookings === 1 ? 'reserva' : 'reservas'}${amount}. Cada reserva te costó ${perBooking}.`;
-    }
-    return `Invertiste ${spend}: ${campaign.clicks.toLocaleString('es-CL')} personas visitaron tu página. Aún no hay ${clientsWord} que hayan reservado desde el anuncio.`;
-}
-
-function CampaignRow({ campaign, clientsWord, onChanged, onRepeat }: { campaign: MetaAdCampaignView; clientsWord: string; onChanged: () => void; onRepeat: (campaign: MetaAdCampaignView) => void }) {
-    const [busy, setBusy] = useState(false);
-    const [error, setError] = useState('');
-    const canToggle = campaign.status === 'active' || campaign.status === 'paused';
-    const sentence = resultSentence(campaign, clientsWord);
-    const toggle = async () => {
-        setBusy(true);
-        setError('');
-        const result = await setMetaAdCampaignRunning(campaign.id, campaign.status === 'active' ? 'pause' : 'resume');
-        setBusy(false);
-        if (!result.ok) setError(result.error ?? 'No pudimos cambiar la campaña.');
-        else onChanged();
-    };
-    return (
-        <PanelCard size="sm">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold" style={{ color: 'var(--fg)' }}>{campaign.headline}</p>
-                    <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
-                        <span style={{ color: statusTone(campaign.status) }}>{campaign.waitingGoogleAccount && campaign.status === 'paid' ? 'Preparando tu cuenta de Google' : STATUS_LABEL[campaign.status] ?? campaign.status}</span>
-                        {' · '}{fmtCLP(campaign.dailyBudgetClp)} al día · {campaign.durationDays} días
-                        {campaign.startAt ? ` · desde ${fmtDateShort(campaign.startAt)}` : ''}
-                        {campaign.endAt ? ` hasta ${fmtDateShort(campaign.endAt)}` : ''}
-                    </p>
-                </div>
-                <div className="flex gap-2">
-                    {canToggle ? (
-                        <PanelButton size="sm" variant="secondary" disabled={busy} onClick={() => void toggle()}>
-                            {campaign.status === 'active' ? <><IconPlayerPause size={14} /> Pausar</> : <><IconPlayerPlay size={14} /> Reanudar</>}
-                        </PanelButton>
-                    ) : null}
-                    {REPEATABLE.includes(campaign.status) ? (
-                        <PanelButton size="sm" variant="ghost" onClick={() => onRepeat(campaign)}><IconRepeat size={14} /> Repetir</PanelButton>
-                    ) : null}
-                </div>
-            </div>
-            {sentence ? <p className="mt-3 text-sm" style={{ color: 'var(--fg)' }}>{sentence}</p> : null}
-            <div className="mt-3 grid grid-cols-2 gap-2">
-                <Metric label="Reservas desde el anuncio" value={String(campaign.bookings)} strong />
-                <Metric label="Invertido" value={`${fmtCLP(campaign.spendClp)} de ${fmtCLP(campaign.budgetClp)}`} />
-            </div>
-            {channelResultsOf(campaign).map((result) => <ChannelResults key={result.channel} result={result} />)}
-            {campaign.lastError && (campaign.status === 'failed' || campaign.status === 'rejected') ? (
-                <p className="mt-2 text-xs" style={{ color: 'var(--color-error-text, #b42318)' }}>
-                    {campaign.status === 'rejected' ? 'Este anuncio no fue aprobado.' : 'No pudimos publicar este anuncio.'} Te devolvimos lo no gastado como saldo a favor; si prefieres el reembolso, escríbenos.
-                </p>
-            ) : null}
-            {error ? <p className="mt-2 text-xs" style={{ color: 'var(--color-error-text, #b42318)' }}>{error}</p> : null}
-        </PanelCard>
-    );
-}
-
 /** Las campañas anteriores a los canales solo tienen los totales de Instagram y Facebook. */
 function channelResultsOf(campaign: MetaAdCampaignView): AdChannelResult[] {
     const results = campaign.channelResults ?? [];
@@ -258,25 +196,25 @@ function Metric({ label, value, strong = false }: { label: string; value: string
     );
 }
 
-/** Inicio: se empieza eligiendo dónde, viendo cómo quedaría el anuncio propio. */
-function AdStart({ name, slug, imageUrl, profession, city, clientsWord, minDaily, disabled, onStart }: {
+/** Las tres formas de aparecer, con el anuncio del propio profesional. */
+function ChannelCards({ name, slug, imageUrl, profession, city, disabled, selected, action, onPick }: {
     name: string; slug: string; imageUrl: string | null; profession: string | null; city: string | null;
-    clientsWord: string; minDaily: number; disabled: boolean; onStart: (channels: AdChannel[]) => void;
+    disabled?: boolean; selected?: AdChannel[]; action: string; onPick: (channels: AdChannel[]) => void;
 }) {
-    const [showExample, setShowExample] = useState(false);
     const activity = profession?.replace(/\/(as|os|a|o)(?![a-záéíóúñ])/gi, '').trim() || null;
     const search = activity ? [activity, city ? `en ${city}` : 'online'].join(' ').toLowerCase() : `reservar con ${name}`.toLowerCase();
 
     const socialMock = (
-        <div className="w-full max-w-56 overflow-hidden rounded-xl border" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+        <div className="w-full max-w-56 overflow-hidden rounded-xl border shadow-sm" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
             <div className="flex items-center gap-2 px-2.5 py-2">
-                <span className="size-6 rounded-full" style={{ background: 'linear-gradient(45deg, #f09433, #dc2743, #bc1888)' }} />
+                <span className="size-6 shrink-0 rounded-full" style={{ background: 'linear-gradient(45deg, #f09433, #dc2743, #bc1888)' }} />
                 <span className="min-w-0">
                     <span className="block truncate text-xs font-semibold" style={{ color: 'var(--fg)' }}>{name}</span>
                     <span className="block text-[10px]" style={{ color: 'var(--fg-muted)' }}>Publicidad</span>
                 </span>
             </div>
             {imageUrl
+                // eslint-disable-next-line @next/next/no-img-element
                 ? <img src={imageUrl} alt="" className="h-24 w-full object-cover" />
                 : <div className="flex h-24 items-center justify-center px-3 text-center text-sm font-semibold text-white" style={{ background: 'linear-gradient(135deg, #405de6, #833ab4, #e1306c)' }}>{activity ?? name}</div>}
             <div className="flex items-center justify-between px-2.5 py-2 text-xs font-semibold" style={{ color: 'var(--fg)' }}>
@@ -285,7 +223,7 @@ function AdStart({ name, slug, imageUrl, profession, city, clientsWord, minDaily
         </div>
     );
     const searchMock = (
-        <div className="w-full max-w-56 rounded-xl p-2.5" style={{ background: '#ffffff', border: '1px solid #dadce0', color: '#4d5156' }}>
+        <div className="w-full max-w-56 rounded-xl p-2.5 shadow-sm" style={{ background: '#ffffff', border: '1px solid #dadce0', color: '#4d5156' }}>
             <p className="flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px]" style={{ borderColor: '#dadce0', color: '#202124' }}>
                 <IconSearch size={12} className="shrink-0" /> <span className="truncate">{search}</span>
             </p>
@@ -295,10 +233,10 @@ function AdStart({ name, slug, imageUrl, profession, city, clientsWord, minDaily
         </div>
     );
     const options: Array<{ title: string; hint: string; channels: AdChannel[]; visual: ReactNode }> = [
-        { title: 'Instagram y Facebook', hint: 'Que te descubran mientras miran sus redes.', channels: ['meta'], visual: socialMock },
-        { title: 'Google', hint: 'Que te encuentren cuando ya te están buscando.', channels: ['google'], visual: searchMock },
+        { title: 'Instagram y Facebook', hint: 'Te descubren mientras miran sus redes.', channels: ['meta'], visual: socialMock },
+        { title: 'Google', hint: 'Te encuentran cuando ya te están buscando.', channels: ['google'], visual: searchMock },
         {
-            title: 'Ambos', hint: 'Más alcance: la inversión se reparte en partes iguales.', channels: ['meta', 'google'],
+            title: 'Ambos', hint: 'Más alcance. La inversión se reparte en partes iguales.', channels: ['meta', 'google'],
             visual: (
                 <div className="relative h-full w-full max-w-56">
                     <div className="absolute left-0 top-0 w-3/5 -rotate-6 opacity-90">{socialMock}</div>
@@ -309,46 +247,185 @@ function AdStart({ name, slug, imageUrl, profession, city, clientsWord, minDaily
     ];
 
     return (
-        <div className="flex flex-col gap-4">
-            <div>
-                <h2 className="text-xl font-semibold" style={{ color: 'var(--fg)' }}>¿Dónde quieres que te encuentren tus {clientsWord}?</h2>
-                <p className="text-sm" style={{ color: 'var(--fg-muted)' }}>Elige uno y el anuncio queda listo en un minuto. Desde {fmtCLP(minDaily)} al día.</p>
-            </div>
-            <div className="flex flex-wrap gap-4">
-                {options.map((option) => (
+        <div className="flex flex-wrap gap-4">
+            {options.map((option) => {
+                const isSelected = selected ? sameChannels(selected, option.channels) : false;
+                return (
                     <button
                         key={option.title}
                         type="button"
                         disabled={disabled}
-                        onClick={() => onStart(option.channels)}
+                        aria-pressed={selected ? isSelected : undefined}
+                        onClick={() => onPick(option.channels)}
                         className="group flex flex-[1_1_230px] flex-col overflow-hidden rounded-2xl border text-left transition hover:-translate-y-0.5 hover:shadow-lg disabled:pointer-events-none disabled:opacity-50"
-                        style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                        style={{ borderColor: isSelected ? 'var(--fg)' : 'var(--border)', boxShadow: isSelected ? '0 0 0 1px var(--fg)' : undefined, background: 'var(--surface)' }}
                     >
-                        <div aria-hidden className="flex h-56 items-center justify-center overflow-hidden p-4" style={{ background: 'var(--bg-subtle)' }}>{option.visual}</div>
+                        <div aria-hidden className="flex h-52 items-center justify-center overflow-hidden p-4" style={{ background: 'var(--bg-subtle)' }}>{option.visual}</div>
                         <div className="flex flex-1 flex-col gap-1 p-4">
-                            <p className="text-base font-semibold" style={{ color: 'var(--fg)' }}>{option.title}</p>
+                            <p className="flex items-center gap-2 text-base font-semibold" style={{ color: 'var(--fg)' }}>
+                                {option.title}
+                                {isSelected ? <IconCheck size={16} /> : null}
+                            </p>
                             <p className="text-sm" style={{ color: 'var(--fg-muted)' }}>{option.hint}</p>
                             <p className="mt-auto flex items-center gap-1.5 pt-3 text-sm font-semibold" style={{ color: 'var(--fg)' }}>
-                                Empezar <IconArrowRight size={16} className="transition group-hover:translate-x-1" />
+                                {action} <IconArrowRight size={16} className="transition group-hover:translate-x-1" />
                             </p>
                         </div>
                     </button>
-                ))}
+                );
+            })}
+        </div>
+    );
+}
+
+function ExampleResults() {
+    return (
+        <div className="rounded-2xl border p-4" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+            <p className="text-sm" style={{ color: 'var(--fg)' }}>Invertiste $70.000 y te trajo 8 reservas por $280.000. Cada reserva te costó $8.750.</p>
+            <ChannelResults result={{ channel: 'meta', status: null, spendClp: 35000, impressions: 12400, clicks: 210 }} />
+            <ChannelResults result={{ channel: 'google', status: null, spendClp: 35000, impressions: 1800, clicks: 100 }} />
+            <p className="mt-3 text-xs" style={{ color: 'var(--fg-muted)' }}>Cifras ilustrativas. No son una promesa de resultados.</p>
+        </div>
+    );
+}
+
+function StatusPill({ campaign }: { campaign: MetaAdCampaignView }) {
+    const color = statusColor(campaign.status);
+    const label = campaign.waitingGoogleAccount && campaign.status === 'paid' ? 'Preparando tu cuenta' : STATUS_LABEL[campaign.status] ?? campaign.status;
+    return (
+        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium" style={{ borderColor: 'var(--border)', color: 'var(--fg)' }}>
+            <span className={campaign.status === 'active' ? 'size-2 animate-pulse rounded-full' : 'size-2 rounded-full'} style={{ background: color }} />
+            {label}
+        </span>
+    );
+}
+
+function ChannelIcons({ channels, size = 16 }: { channels: AdChannel[]; size?: number }) {
+    return (
+        <span className="flex items-center gap-1" style={{ color: 'var(--fg-muted)' }}>
+            {channels.includes('meta') ? <><IconBrandInstagram size={size} /><IconBrandFacebook size={size} /></> : null}
+            {channels.includes('google') ? <IconBrandGoogle size={size} /> : null}
+        </span>
+    );
+}
+
+function BigNumber({ label, value, hint }: { label: string; value: string; hint?: string }) {
+    return (
+        <div className="min-w-0">
+            <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>{label}</p>
+            <p className="text-xl font-semibold tabular-nums" style={{ color: 'var(--fg)' }}>{value}</p>
+            {hint ? <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>{hint}</p> : null}
+        </div>
+    );
+}
+
+function CampaignCard({ campaign, clientsWord, onChanged, onRepeat }: { campaign: MetaAdCampaignView; clientsWord: string; onChanged: () => void; onRepeat: (campaign: MetaAdCampaignView) => void }) {
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState('');
+    const [open, setOpen] = useState(false);
+    const canToggle = campaign.status === 'active' || campaign.status === 'paused';
+    const channels = campaign.channels?.length ? campaign.channels : ['meta' as AdChannel];
+    const spentPercent = campaign.budgetClp > 0 ? Math.min(100, Math.round((campaign.spendClp / campaign.budgetClp) * 100)) : 0;
+    const running = campaign.status === 'active' || campaign.status === 'paused';
+    const daysLeft = running && campaign.endAt ? Math.max(0, Math.ceil((new Date(campaign.endAt).getTime() - Date.now()) / 86_400_000)) : null;
+    const toggle = async () => {
+        setBusy(true);
+        setError('');
+        const result = await setMetaAdCampaignRunning(campaign.id, campaign.status === 'active' ? 'pause' : 'resume');
+        setBusy(false);
+        if (!result.ok) setError(result.error ?? 'No pudimos cambiar la campaña.');
+        else onChanged();
+    };
+    return (
+        <article className="flex flex-col gap-4 rounded-2xl border p-4 sm:p-5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0">
+                    <ChannelIcons channels={channels} />
+                    <p className="mt-1 truncate text-base font-semibold" style={{ color: 'var(--fg)' }}>{campaign.headline}</p>
+                    <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
+                        {fmtCLP(campaign.dailyBudgetClp)} al día · {campaign.durationDays} días
+                        {campaign.startAt ? ` · ${fmtDateShort(campaign.startAt)}` : ''}{campaign.endAt ? ` – ${fmtDateShort(campaign.endAt)}` : ''}
+                    </p>
+                </div>
+                <StatusPill campaign={campaign} />
             </div>
-            <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
-                Pago único con Mercado Pago. Las reservas llegan directo a tu agenda.{' '}
-                <button type="button" className="underline" aria-expanded={showExample} onClick={() => setShowExample(!showExample)}>
-                    {showExample ? 'Ocultar ejemplo' : 'Ver ejemplo de resultados'}
-                </button>
-            </p>
-            {showExample ? (
-                <PanelCard>
-                    <p className="text-sm" style={{ color: 'var(--fg)' }}>Invertiste $70.000 y te trajo 8 reservas por $280.000. Cada reserva te costó $8.750.</p>
-                    <ChannelResults result={{ channel: 'meta', status: null, spendClp: 35000, impressions: 12400, clicks: 210 }} />
-                    <ChannelResults result={{ channel: 'google', status: null, spendClp: 35000, impressions: 1800, clicks: 100 }} />
-                    <p className="mt-3 text-xs" style={{ color: 'var(--fg-muted)' }}>Cifras ilustrativas. No son una promesa de resultados.</p>
-                </PanelCard>
+
+            <div className="grid grid-cols-3 gap-3">
+                <BigNumber label="Reservas" value={String(campaign.bookings)} hint={campaign.bookedAmountClp > 0 ? fmtCLP(campaign.bookedAmountClp) : undefined} />
+                <BigNumber label="Costo por reserva" value={campaign.bookings > 0 ? fmtCLP(Math.round(campaign.spendClp / campaign.bookings)) : '—'} />
+                <BigNumber label="Visitas a tu página" value={campaign.clicks.toLocaleString('es-CL')} />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+                <div className="flex justify-between gap-2 text-xs" style={{ color: 'var(--fg-muted)' }}>
+                    <span>Invertido {fmtCLP(campaign.spendClp)} de {fmtCLP(campaign.budgetClp)}</span>
+                    {daysLeft !== null ? <span>{daysLeft === 0 ? 'Termina hoy' : `Quedan ${daysLeft} ${daysLeft === 1 ? 'día' : 'días'}`}</span> : null}
+                </div>
+                <div className="h-1.5 overflow-hidden rounded-full" style={{ background: 'var(--bg-subtle)' }}>
+                    <div className="h-full rounded-full transition-all" style={{ width: `${spentPercent}%`, background: 'var(--fg)' }} />
+                </div>
+            </div>
+
+            {campaign.bookings === 0 && campaign.clicks > 0 ? (
+                <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Aún no hay {clientsWord} que hayan reservado desde el anuncio. Suele tomar unos días.</p>
             ) : null}
+            {campaign.lastError && (campaign.status === 'failed' || campaign.status === 'rejected') ? (
+                <p className="text-xs" style={{ color: '#dc2626' }}>
+                    {campaign.status === 'rejected' ? 'Este anuncio no fue aprobado.' : 'No pudimos publicar este anuncio.'} Te devolvimos lo no gastado como saldo a favor; si prefieres el reembolso, escríbenos.
+                </p>
+            ) : null}
+            {error ? <p className="text-xs" style={{ color: '#dc2626' }}>{error}</p> : null}
+
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3" style={{ borderColor: 'var(--border)' }}>
+                <div className="flex gap-2">
+                    {canToggle ? (
+                        <PanelButton size="sm" variant="secondary" disabled={busy} onClick={() => void toggle()}>
+                            {campaign.status === 'active' ? <><IconPlayerPause size={14} /> Pausar</> : <><IconPlayerPlay size={14} /> Reanudar</>}
+                        </PanelButton>
+                    ) : null}
+                    {REPEATABLE.includes(campaign.status) ? (
+                        <PanelButton size="sm" variant="ghost" onClick={() => onRepeat(campaign)}><IconRepeat size={14} /> Repetir</PanelButton>
+                    ) : null}
+                </div>
+                <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex items-center gap-1 text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>
+                    Detalle por canal <IconChevronDown size={14} className={open ? 'rotate-180 transition' : 'transition'} />
+                </button>
+            </div>
+            {open ? <div className="-mt-3">{channelResultsOf(campaign).map((result) => <ChannelResults key={result.channel} result={result} />)}</div> : null}
+        </article>
+    );
+}
+
+function Stepper({ step, onBack }: { step: 1 | 2 | 3; onBack: (step: 1 | 2 | 3) => void }) {
+    return (
+        <ol className="grid grid-cols-3 gap-2">
+            {WIZARD_STEPS.map((label, index) => {
+                const number = (index + 1) as 1 | 2 | 3;
+                const done = number < step;
+                const current = number === step;
+                return (
+                    <li key={label}>
+                        <button type="button" disabled={!done} onClick={() => onBack(number)} className="w-full text-left disabled:cursor-default">
+                            <span className="block h-1 rounded-full" style={{ background: done || current ? 'var(--fg)' : 'var(--border)' }} />
+                            <span className="mt-2 flex items-center gap-1.5 text-xs font-medium" style={{ color: current ? 'var(--fg)' : 'var(--fg-muted)' }}>
+                                {done ? <IconCheck size={13} /> : <span className="tabular-nums">{number}.</span>} {label}
+                            </span>
+                        </button>
+                    </li>
+                );
+            })}
+        </ol>
+    );
+}
+
+function SectionTitle({ title, hint, action }: { title: string; hint?: ReactNode; action?: ReactNode }) {
+    return (
+        <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+                <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>{title}</p>
+                {hint ? <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>{hint}</p> : null}
+            </div>
+            {action}
         </div>
     );
 }
@@ -361,6 +438,10 @@ function PublicidadPage() {
     const [loadError, setLoadError] = useState('');
     const [creating, setCreating] = useState(false);
     const [advanced, setAdvanced] = useState(false);
+    const [wizardStep, setWizardStep] = useState<1 | 2 | 3>(1);
+    const [audienceOpen, setAudienceOpen] = useState(false);
+    const [customBudget, setCustomBudget] = useState(false);
+    const [previewChannel, setPreviewChannel] = useState<AdChannel>('meta');
     const [channels, setChannels] = useState<AdChannel[]>([]);
     const [googlePreview, setGooglePreview] = useState<GoogleAdPreview | null>(null);
     const [serviceId, setServiceId] = useState('');
@@ -418,7 +499,7 @@ function PublicidadPage() {
             } else {
                 const result = await confirmCheckout({ orderId: purchaseId, paymentId: searchParams.get('payment_id') ?? searchParams.get('collection_id') });
                 if (result.ok && (result.status === 'approved' || result.status === 'authorized')) {
-                    setMessage('¡Listo! Pagaste tu campaña. Meta revisa el anuncio (suele tardar unas horas) y te avisaremos por correo cuando empiece a mostrarse.');
+                    setMessage('¡Listo! Pagaste tu campaña. Tu anuncio pasa una revisión (suele tardar unas horas) y te avisaremos por correo cuando empiece a mostrarse.');
                 } else if (result.ok && result.status === 'pending') {
                     setMessage('Tu pago quedó pendiente en Mercado Pago. Apenas se confirme, publicamos tu anuncio.');
                 } else {
@@ -447,6 +528,11 @@ function PublicidadPage() {
         setCreating(true);
         setChannels(preset);
         setAdvanced(false);
+        setWizardStep(preset.length ? 2 : 1);
+        setPreviewChannel(preset[0] ?? 'meta');
+        setAudienceOpen(false);
+        setCustomBudget(false);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
         setPaymentNotice(false);
         setMessage('');
         setError('');
@@ -468,8 +554,11 @@ function PublicidadPage() {
         setAgeMin(geo.ageMin ?? 18);
         setAgeMax(geo.ageMax ?? 65);
         setCustomImageUrl(campaign.imageUrl && campaign.imageUrl !== overview?.profile.imageUrl ? campaign.imageUrl : null);
-        setAdvanced(true);
+        setAdvanced(false);
+        setCustomBudget(!PLANS.some((plan) => plan.daily === campaign.dailyBudgetClp && plan.days === campaign.durationDays));
         setChannels(campaign.channels?.length ? campaign.channels : ['meta']);
+        setPreviewChannel(campaign.channels?.[0] ?? 'meta');
+        setWizardStep(2);
         setCreating(true);
         setMessage('');
         setError('');
@@ -564,7 +653,7 @@ function PublicidadPage() {
         if (checkout.ok && checkout.paidWithCredit) {
             setPaying(false);
             setCreating(false);
-            setMessage('¡Listo! Pagaste la campaña con tu saldo a favor. Meta revisa el anuncio y te avisaremos por correo cuando empiece a mostrarse.');
+            setMessage('¡Listo! Pagaste la campaña con tu saldo a favor. Tu anuncio pasa una revisión y te avisaremos por correo cuando empiece a mostrarse.');
             void load();
             return;
         }
@@ -601,145 +690,168 @@ function PublicidadPage() {
     const chooseChannels = (next: AdChannel[]) => {
         setPaymentNotice(false);
         setChannels(next);
+        setPreviewChannel(next[0] ?? 'meta');
+        setWizardStep(2);
         if (next.length > 1 && daily < 5000) { setDaily(RECOMMENDED_DAILY); setDays(RECOMMENDED_DAYS); }
     };
     const googleTitle = googlePreview?.headlines.slice(0, 3).join(' · ')
         ?? [overview.profile.profession?.replace(/\/(as|os|a|o)(?![a-záéíóúñ])/gi, ''), name].filter(Boolean).join(' · ');
-    const step = (number: number, title: string) => (
-        <p className="flex items-center gap-2 text-sm font-semibold" style={{ color: 'var(--fg)' }}>
-            <span className="flex size-6 items-center justify-center rounded-full text-xs" style={{ background: 'var(--bg-subtle)' }}>{number}</span>
-            {title}
-        </p>
-    );
-    const channelHeading = (channel: AdChannel) => (
-        <p className="border-t pt-4 text-sm font-semibold" style={{ color: 'var(--fg)', borderColor: 'var(--border)' }}>Solo en {CHANNEL_NAME[channel]}</p>
-    );
+    const serviceName = overview.services.find((item) => item.id === serviceId)?.name ?? null;
+    const audienceSummary = [
+        audienceMode === 'local' ? `Cerca de ${city.trim() || 'tu comuna'}, hasta ${radiusKm} km` : 'Todo Chile',
+        withMeta ? `${ageMin} a ${ageMax === 65 ? '65+' : ageMax} años` : null,
+    ].filter(Boolean).join(' · ');
+    const showGooglePreview = withGoogle && (!withMeta || previewChannel === 'google');
+    const planOptions = PLANS.filter((plan) => !both || plan.daily >= 5000);
+    const cancelCreating = () => { setCreating(false); setPaymentNotice(false); };
+    const card = { borderColor: 'var(--border)', background: 'var(--surface)' };
 
-    return (
-        <div className="container-app panel-page flex flex-col gap-4 py-4 lg:py-8">
-            <PanelPageHeader
-                title="Publicidad"
-                description={creating || overview.campaigns.length > 0 ? `Consigue más ${vocab.clients} con anuncios en Instagram, Facebook y Google. Tú eliges cuánto invertir; nosotros creamos y gestionamos el anuncio.` : `Creamos y gestionamos tus anuncios para traerte más ${vocab.clients}.`}
-                actions={!creating && canCreate && overview.campaigns.length > 0 ? <PanelButton variant="primary" onClick={() => startCreating()}><IconSpeakerphone size={16} /> Crear campaña</PanelButton> : null}
-            />
-
-            {message ? <PanelNotice tone="success">{message}</PanelNotice> : null}
-            {error ? <PanelNotice tone="error">{error}</PanelNotice> : null}
-            {!overview.canPromote ? (
-                <PanelNotice tone="warning">Para promocionarte, primero publica tu página en <Link href="/panel/mi-pagina" className="underline">Mi página</Link>.</PanelNotice>
+    const preview = (
+        <div className="flex min-w-0 max-w-md flex-[1_1_300px] flex-col gap-3 lg:sticky lg:top-4">
+            {both ? (
+                <div className="flex rounded-xl p-1 text-xs" style={{ background: 'var(--bg-subtle)' }}>
+                    {(['meta', 'google'] as const).map((channel) => (
+                        <button
+                            key={channel}
+                            type="button"
+                            onClick={() => setPreviewChannel(channel)}
+                            className="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1.5 font-medium"
+                            style={previewChannel === channel ? { background: 'var(--surface)', color: 'var(--fg)' } : { color: 'var(--fg-muted)' }}
+                        >
+                            <ChannelIcons channels={[channel]} size={14} /> {CHANNEL_NAME[channel]}
+                        </button>
+                    ))}
+                </div>
             ) : null}
-            {overview.creditBalanceClp > 0 ? (
-                <PanelNotice tone="success">Tienes {fmtCLP(overview.creditBalanceClp)} de saldo a favor. Se descuenta solo en tu próxima campaña.</PanelNotice>
+            {showGooglePreview ? (
+                <>
+                    <div className="flex flex-col gap-1 rounded-2xl border px-4 py-3" style={{ background: '#ffffff', borderColor: '#dadce0', color: '#4d5156' }}>
+                        <p className="text-xs"><strong style={{ color: '#202124' }}>Patrocinado</strong> · simpleagenda.app/{overview.profile.slug}</p>
+                        <p className="text-base font-medium" style={{ color: '#1a0dab' }}>{googleTitle}</p>
+                        <p className="text-sm">{googlePreview?.descriptions.slice(0, 2).join(' ') ?? primaryText}</p>
+                    </div>
+                    {googlePreview?.keywords.length ? (
+                        <div className="flex flex-col gap-2">
+                            <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Apareces cuando alguien busca, por ejemplo:</p>
+                            <div className="flex flex-wrap gap-1.5">
+                                {googlePreview.keywords.slice(0, 6).map((keyword) => (
+                                    <span key={keyword} className="flex items-center gap-1 rounded-full px-2.5 py-1 text-xs" style={{ background: 'var(--bg-subtle)', color: 'var(--fg)' }}><IconSearch size={11} /> {keyword}</span>
+                                ))}
+                            </div>
+                        </div>
+                    ) : null}
+                </>
+            ) : (
+                <>
+                    <AdPreview name={name} imageUrl={imageUrl} headline={headline} primaryText={previewText} format={previewFormat} />
+                    <div className="flex justify-center">
+                        <div className="flex rounded-lg p-0.5 text-xs" style={{ background: 'var(--bg-subtle)' }}>
+                            {(['feed', 'story'] as const).map((format) => (
+                                <button
+                                    key={format}
+                                    type="button"
+                                    onClick={() => setPreviewFormat(format)}
+                                    className="rounded-md px-3 py-1 font-medium"
+                                    style={previewFormat === format ? { background: 'var(--surface)', color: 'var(--fg)' } : { color: 'var(--fg-muted)' }}
+                                >
+                                    {format === 'feed' ? 'Publicación' : 'Historia'}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                </>
+            )}
+        </div>
+    );
+
+    const wizard = (
+        <div className="flex flex-col gap-6">
+            <div className="flex flex-col gap-4">
+                <div className="flex items-center justify-between gap-3">
+                    <p className="text-lg font-semibold" style={{ color: 'var(--fg)' }}>Nueva campaña</p>
+                    <PanelButton size="sm" variant="ghost" disabled={paying} onClick={cancelCreating}><IconX size={14} /> Cancelar</PanelButton>
+                </div>
+                <Stepper step={wizardStep} onBack={setWizardStep} />
+            </div>
+
+            {wizardStep === 1 ? (
+                <div className="flex flex-col gap-3">
+                    <SectionTitle title="¿Dónde quieres aparecer?" hint="Puedes cambiarlo cuando repitas la campaña." />
+                    <ChannelCards
+                        name={name}
+                        slug={overview.profile.slug}
+                        imageUrl={overview.profile.imageUrl}
+                        profession={overview.profile.profession ?? null}
+                        city={overview.profile.city ?? null}
+                        selected={channels}
+                        action="Elegir"
+                        onPick={chooseChannels}
+                    />
+                </div>
             ) : null}
 
-            {creating ? (
-                <div className="flex flex-wrap items-start gap-5">
-                    <div className="min-w-0 flex-[999_1_400px]">
-                    <PanelCard>
-                        <div className="flex flex-col gap-6">
-                            <section className="flex flex-col gap-3">
-                                {step(1, '¿Dónde quieres anunciarte?')}
-                                <div className="grid gap-2 sm:grid-cols-3">
-                                    {DESTINATIONS.map((option) => {
-                                        const selected = option.channels.length === channels.length && option.channels.every((channel) => channels.includes(channel));
-                                        return (
-                                            <button
-                                                key={option.label}
-                                                type="button"
-                                                aria-pressed={selected}
-                                                onClick={() => chooseChannels(option.channels)}
-                                                className="rounded-xl border px-3 py-3 text-left"
-                                                style={{ borderColor: selected ? 'var(--fg)' : 'var(--border)', boxShadow: selected ? '0 0 0 1px var(--fg)' : 'none', background: 'var(--surface)' }}
-                                            >
-                                                <span className="mb-1 flex items-center gap-1" style={{ color: 'var(--fg)' }}>
-                                                    {option.channels.includes('meta') ? <><IconBrandInstagram size={18} /><IconBrandFacebook size={18} /></> : null}
-                                                    {option.channels.includes('google') ? <IconBrandGoogle size={18} /> : null}
-                                                </span>
-                                                <span className="block text-sm font-semibold" style={{ color: 'var(--fg)' }}>{option.label}</span>
-                                                <span className="block text-xs" style={{ color: 'var(--fg-muted)' }}>{option.hint}</span>
-                                            </button>
-                                        );
-                                    })}
-                                </div>
-                            </section>
-
-                            {chosen ? (
-                                <>
-                                    <section className="flex flex-col gap-3">
-                                        {step(2, '¿Qué quieres promocionar?')}
-                                {overview.services.length > 0 ? (
-                                    <PanelField label="¿Qué quieres promocionar?" hint="Con un servicio, el anuncio lleva directo a reservarlo.">
-                                        <PanelSelect value={serviceId} aria-label="Qué promocionar" onChange={(event) => { setServiceId(event.target.value); void suggest(event.target.value); }}>
-                                            <option value="">Mi página completa</option>
-                                            {overview.services.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-                                        </PanelSelect>
-                                    </PanelField>
-                                ) : null}
-                                        <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Simple escribe el anuncio por ti y lo muestra a las personas indicadas.</p>
-                                    </section>
-
-                                    <section className="flex flex-col gap-3">
-                                        {step(3, '¿Cuánto quieres invertir?')}
-                                <div className="grid gap-2 sm:grid-cols-3">
-                                    {PLANS.filter((plan) => !both || plan.daily >= 5000).map((plan) => {
-                                        const selected = daily === plan.daily && days === plan.days;
-                                        return (
-                                            <button
-                                                key={plan.label}
-                                                type="button"
-                                                aria-pressed={selected}
-                                                onClick={() => { setDaily(plan.daily); setDays(plan.days); }}
-                                                className="rounded-xl border px-3 py-3 text-left"
-                                                style={{ borderColor: selected ? 'var(--fg)' : 'var(--border)', boxShadow: selected ? '0 0 0 1px var(--fg)' : 'none', background: 'var(--surface)' }}
-                                            >
-                                                <span className="block text-sm font-semibold" style={{ color: 'var(--fg)' }}>{plan.label}</span>
-                                                <span className="block text-xs" style={{ color: 'var(--fg-muted)' }}>{fmtCLP(plan.daily)} al día · {plan.days} días</span>
-                                            </button>
-                                        );
-                                    })}
-                                </div>
-                                        {both ? <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Se reparte en partes iguales: {fmtCLP(Math.floor(daily / 2))} al día en Instagram y Facebook y {fmtCLP(daily - Math.floor(daily / 2))} en Google.</p> : null}
-                                {withMeta && !withGoogle && (estimating || estimate) ? (
-                                    <div className="rounded-xl px-3 py-2.5 text-sm" style={{ background: 'var(--bg-subtle)', color: 'var(--fg)' }}>
-                                        {estimating && !estimate ? (
-                                            <span className="flex items-center gap-2" style={{ color: 'var(--fg-muted)' }}><IconLoader2 size={14} className="animate-spin" /> Calculando alcance…</span>
-                                        ) : estimate ? (
-                                            <>
-                                                {estimate.dailyReach ? <p>Meta estima que lo verán unas <strong>{compact(estimate.dailyReach)} personas al día</strong>{estimate.dailyClicks ? <> y unas <strong>{compact(estimate.dailyClicks)} visitarán tu página</strong></> : null}.</p> : null}
-                                                {estimate.audienceMin && estimate.audienceMax ? <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Público posible: {compact(estimate.audienceMin)}–{compact(estimate.audienceMax)} personas. Es una estimación de Meta, no una garantía.</p> : null}
-                                            </>
-                                        ) : null}
-                                    </div>
-                                ) : null}
-                                    </section>
-
-                                    <div className="flex items-center justify-between gap-3 rounded-xl px-3 py-2.5" style={{ background: 'var(--bg-subtle)' }}>
-                                        <div>
-                                            <p className="text-sm font-medium" style={{ color: 'var(--fg)' }}>Quiero ajustarlo yo</p>
-                                            <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Opcional: mensaje, zona, presupuesto y detalles de {both ? 'cada canal' : CHANNEL_NAME[channels[0]!]}.</p>
-                                        </div>
-                                        <PanelSwitch checked={advanced} onChange={setAdvanced} ariaLabel="Quiero ajustarlo yo" />
-                                    </div>
-
-                                    {advanced ? (
-                                        <>
-                                            <section className="flex flex-col gap-3">
-                                                <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>{both ? 'Para los dos canales' : 'Tu anuncio'}</p>
-                                <PanelField label="Texto" hint={`${primaryText.length}/300`}>
-                                    <textarea className="form-input min-h-28" value={primaryText} maxLength={300} onChange={(event) => setPrimaryText(event.target.value)} />
-                                </PanelField>
-                                <div>
-                                    <PanelButton size="sm" variant="ghost" disabled={suggesting} onClick={() => void suggest()}>
-                                        {suggesting ? <IconLoader2 size={14} className="animate-spin" /> : <IconSparkles size={14} />} Sugerir otro texto
-                                    </PanelButton>
-                                </div>
-                                <PanelField label="Oferta (opcional)" hint="Creamos un cupón que se aplica solo a quienes reservan desde el anuncio.">
-                                    <PanelSelect value={String(offerPercent)} aria-label="Oferta" onChange={(event) => setOfferPercent(Number(event.target.value))}>
-                                        <option value="0">Sin oferta</option>
-                                        {overview.pricing.offerOptions.map((value) => <option key={value} value={value}>{value}% de descuento</option>)}
+            {wizardStep === 2 ? (
+                <div className="flex flex-wrap items-start gap-6">
+                    <div className="flex min-w-0 flex-[999_1_380px] flex-col gap-4">
+                        <section className="flex flex-col gap-4 rounded-2xl border p-4 sm:p-5" style={card}>
+                            {overview.services.length > 0 ? (
+                                <PanelField label="¿Qué quieres promocionar?" hint="Con un servicio, el anuncio lleva directo a reservarlo.">
+                                    <PanelSelect value={serviceId} aria-label="Qué promocionar" onChange={(event) => { setServiceId(event.target.value); void suggest(event.target.value); }}>
+                                        <option value="">Mi página completa</option>
+                                        {overview.services.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
                                     </PanelSelect>
                                 </PanelField>
-                                                <div className="grid gap-3 sm:grid-cols-2">
+                            ) : null}
+                            <SectionTitle
+                                title="El anuncio"
+                                hint={suggesting ? <span className="flex items-center gap-1.5"><IconLoader2 size={12} className="animate-spin" /> Escribiendo tu anuncio…</span> : 'Lo escribimos por ti con tu página y tus servicios.'}
+                                action={(
+                                    <div className="flex shrink-0 gap-1">
+                                        <PanelButton size="sm" variant="ghost" disabled={suggesting} onClick={() => void suggest()}><IconSparkles size={14} /> Otro</PanelButton>
+                                        <PanelButton size="sm" variant="secondary" onClick={() => setAdvanced(!advanced)}>{advanced ? <><IconCheck size={14} /> Listo</> : <><IconPencil size={14} /> Editar</>}</PanelButton>
+                                    </div>
+                                )}
+                            />
+                            {advanced ? (
+                                <div className="flex flex-col gap-3">
+                                    <PanelField label="Texto" hint={`${primaryText.length}/300`}>
+                                        <textarea className="form-input min-h-28" value={primaryText} maxLength={300} onChange={(event) => setPrimaryText(event.target.value)} />
+                                    </PanelField>
+                                    {withMeta ? (
+                                        <>
+                                            <PanelField label="Título" hint={`${headline.length}/40`}>
+                                                <input className="form-input" value={headline} maxLength={40} onChange={(event) => setHeadline(event.target.value)} />
+                                            </PanelField>
+                                            <PanelField label="Imagen" hint={customImageUrl ? 'Imagen propia, recortada en cuadrado' : 'Usamos la portada de tu página'}>
+                                                <div className="flex flex-wrap items-center gap-2">
+                                                    <input ref={imageInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(event) => { void pickImage(event.target.files?.[0]); event.target.value = ''; }} />
+                                                    <PanelButton size="sm" variant="secondary" disabled={uploadingImage} onClick={() => imageInputRef.current?.click()}>
+                                                        {uploadingImage ? <IconLoader2 size={14} className="animate-spin" /> : <IconPhoto size={14} />} {customImageUrl ? 'Cambiar imagen' : 'Subir otra imagen'}
+                                                    </PanelButton>
+                                                    {customImageUrl ? <PanelButton size="sm" variant="ghost" onClick={() => setCustomImageUrl(null)}>Usar mi portada</PanelButton> : null}
+                                                </div>
+                                            </PanelField>
+                                        </>
+                                    ) : null}
+                                    <PanelField label="Oferta (opcional)" hint="Un cupón solo para quienes reservan desde el anuncio.">
+                                        <PanelSelect value={String(offerPercent)} aria-label="Oferta" onChange={(event) => setOfferPercent(Number(event.target.value))}>
+                                            <option value="0">Sin oferta</option>
+                                            {overview.pricing.offerOptions.map((value) => <option key={value} value={value}>{value}% de descuento</option>)}
+                                        </PanelSelect>
+                                    </PanelField>
+                                    {withMeta ? <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Meta no permite hablar de la salud de quien lee ni prometer resultados.</p> : null}
+                                </div>
+                            ) : null}
+                        </section>
+
+                        <section className="flex flex-col gap-3 rounded-2xl border p-4 sm:p-5" style={card}>
+                            <SectionTitle
+                                title="¿A quién se lo mostramos?"
+                                hint={audienceSummary}
+                                action={<PanelButton size="sm" variant="secondary" onClick={() => setAudienceOpen(!audienceOpen)}>{audienceOpen ? <><IconCheck size={14} /> Listo</> : 'Cambiar'}</PanelButton>}
+                            />
+                            {audienceOpen ? (
+                                <div className="grid gap-3 sm:grid-cols-2">
                                     <PanelField label="Dónde">
                                         <PanelSelect value={audienceMode} aria-label="Dónde se muestra" onChange={(event) => setAudienceMode(event.target.value as 'local' | 'country')}>
                                             <option value="local">Cerca de una comuna</option>
@@ -758,174 +870,197 @@ function PublicidadPage() {
                                             </PanelSelect>
                                         </PanelField>
                                     ) : null}
-                                                </div>
-                                                <p className="text-sm font-medium" style={{ color: 'var(--fg)' }}>Otro presupuesto</p>
-                                <div className="grid gap-3 sm:grid-cols-2">
-                                    <PanelField label="Al día">
-                                        <PanelSelect value={String(daily)} aria-label="Presupuesto diario" onChange={(event) => setDaily(Number(event.target.value))}>
-                                            {DAILY_OPTIONS.map((value) => <option key={value} value={value}>{fmtCLP(value)}{value === RECOMMENDED_DAILY ? ' (recomendado)' : ''}</option>)}
-                                        </PanelSelect>
-                                    </PanelField>
-                                    <PanelField label="Durante">
-                                        <PanelSelect value={String(days)} aria-label="Duración" onChange={(event) => setDays(Number(event.target.value))}>
-                                            {DAY_OPTIONS.map((value) => <option key={value} value={value}>{value} días{value === RECOMMENDED_DAYS ? ' (recomendado)' : ''}</option>)}
-                                        </PanelSelect>
-                                    </PanelField>
-                                </div>
-                                            </section>
-
-                                            {withMeta ? (
-                                                <section className="flex flex-col gap-3">
-                                                    {channelHeading('meta')}
-                                <PanelField label="Imagen" hint={customImageUrl ? 'Imagen propia, recortada en cuadrado' : 'Usamos la portada de tu página'}>
-                                    <div className="flex flex-wrap items-center gap-2">
-                                        <input ref={imageInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(event) => { void pickImage(event.target.files?.[0]); event.target.value = ''; }} />
-                                        <PanelButton size="sm" variant="secondary" disabled={uploadingImage} onClick={() => imageInputRef.current?.click()}>
-                                            {uploadingImage ? <IconLoader2 size={14} className="animate-spin" /> : <IconPhoto size={14} />} {customImageUrl ? 'Cambiar imagen' : 'Subir otra imagen'}
-                                        </PanelButton>
-                                        {customImageUrl ? <PanelButton size="sm" variant="ghost" onClick={() => setCustomImageUrl(null)}>Usar mi portada</PanelButton> : null}
-                                    </div>
-                                </PanelField>
-                                <PanelField label="Título" hint={`${headline.length}/40`}>
-                                    <input className="form-input" value={headline} maxLength={40} onChange={(event) => setHeadline(event.target.value)} />
-                                </PanelField>
-                                                    <div className="grid gap-3 sm:grid-cols-2">
-                                    <PanelField label="Edades">
-                                        <div className="flex items-center gap-2">
-                                            <PanelSelect value={String(ageMin)} aria-label="Edad mínima" onChange={(event) => { const next = Number(event.target.value); setAgeMin(next); if (ageMax < next) setAgeMax(next); }}>
-                                                {AGE_OPTIONS.map((value) => <option key={value} value={value}>{value}</option>)}
-                                            </PanelSelect>
-                                            <span className="text-sm" style={{ color: 'var(--fg-muted)' }}>a</span>
-                                            <PanelSelect value={String(ageMax)} aria-label="Edad máxima" onChange={(event) => setAgeMax(Number(event.target.value))}>
-                                                {AGE_OPTIONS.filter((value) => value >= ageMin).map((value) => <option key={value} value={value}>{value === 65 ? '65 o más' : value}</option>)}
-                                            </PanelSelect>
-                                        </div>
-                                    </PanelField>
-                                                    </div>
-                                                    <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Meta no permite hablar de la salud de quien lee ni prometer resultados.</p>
-                                                </section>
-                                            ) : null}
-
-                                            {withGoogle ? (
-                                                <section className="flex flex-col gap-3">
-                                                    {channelHeading('google')}
-                                                    <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Apareces cuando alguien busca algo como esto:</p>
-                                                    <div className="flex flex-wrap gap-1.5">
-                                                        {(googlePreview?.keywords ?? []).map((keyword) => (
-                                                            <span key={keyword} className="rounded-full px-2.5 py-1 text-xs" style={{ background: 'var(--bg-subtle)', color: 'var(--fg)' }}>{keyword}</span>
-                                                        ))}
-                                                    </div>
-                                                    <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Se arman con tu profesión, tu comuna y lo que promocionas. Google muestra las primeras 90 letras del texto.</p>
-                                                </section>
-                                            ) : null}
-                                        </>
+                                    {withMeta ? (
+                                        <PanelField label="Edades">
+                                            <div className="flex items-center gap-2">
+                                                <PanelSelect value={String(ageMin)} aria-label="Edad mínima" onChange={(event) => { const next = Number(event.target.value); setAgeMin(next); if (ageMax < next) setAgeMax(next); }}>
+                                                    {AGE_OPTIONS.map((value) => <option key={value} value={value}>{value}</option>)}
+                                                </PanelSelect>
+                                                <span className="text-sm" style={{ color: 'var(--fg-muted)' }}>a</span>
+                                                <PanelSelect value={String(ageMax)} aria-label="Edad máxima" onChange={(event) => setAgeMax(Number(event.target.value))}>
+                                                    {AGE_OPTIONS.filter((value) => value >= ageMin).map((value) => <option key={value} value={value}>{value === 65 ? '65 o más' : value}</option>)}
+                                                </PanelSelect>
+                                            </div>
+                                        </PanelField>
                                     ) : null}
-
-                            <section className="flex flex-col gap-2">
-                                <div className="flex flex-col gap-1 rounded-xl px-3 py-2.5 text-sm" style={{ background: 'var(--bg-subtle)', color: 'var(--fg)' }}>
-                                    <div className="flex justify-between"><span>Anuncios en {whereLabel}</span><span>{fmtCLP(quote.ads)}</span></div>
-                                    <div className="flex justify-between" style={{ color: 'var(--fg-muted)' }}><span>Tarifa de servicio ({feePercent} %)</span><span>{fmtCLP(quote.total - quote.ads)}</span></div>
-                                    {quote.credit > 0 ? <div className="flex justify-between" style={{ color: 'var(--color-success-text)' }}><span>Saldo a favor</span><span>−{fmtCLP(quote.credit)}</span></div> : null}
-                                    <div className="mt-1 flex justify-between border-t pt-1.5 text-base font-semibold" style={{ borderColor: 'var(--border)' }}><span>Total (IVA incluido)</span><span>{fmtCLP(quote.due)}</span></div>
                                 </div>
-                                <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
-                                    Pago único. Lo que no se gaste queda como saldo.
-                                    {!overview.pricing.paidPlan ? <> Con <Link href="/panel/mi-cuenta/suscripcion" className="underline">Pro o Negocios</Link> la tarifa baja a {overview.pricing.paidPlanFeePercent} %.</> : null}
-                                    {' '}Factura Artestudio SpA (RUT 77.780.123-6).
-                                </p>
-                            </section>
-
-                            <div className="flex flex-wrap justify-end gap-2">
-                                <PanelButton variant="ghost" disabled={paying} onClick={() => { setCreating(false); setPaymentNotice(false); }}>Cancelar</PanelButton>
-                                <PanelButton variant="primary" disabled={!ready || paying} loading={paying} onClick={() => void pay()}>
-                                    {quote.due > 0 ? `Pagar ${fmtCLP(quote.due)}` : 'Publicar con mi saldo'}
-                                </PanelButton>
-                            </div>
-                            {paymentNotice ? (
-                                <PanelNotice tone="warning">Tu anuncio está listo. Los pagos para {whereLabel} se activan cuando terminemos de conectar la cuenta publicitaria; todavía no se hace ningún cobro.</PanelNotice>
                             ) : null}
-                                </>
-                            ) : (
-                                <div className="flex justify-end">
-                                    <PanelButton variant="ghost" onClick={() => setCreating(false)}>Cancelar</PanelButton>
-                                </div>
-                            )}
+                        </section>
+
+                        <div className="flex justify-between gap-2">
+                            <PanelButton variant="ghost" onClick={() => setWizardStep(1)}><IconArrowLeft size={16} /> Atrás</PanelButton>
+                            <PanelButton variant="primary" disabled={!ready} onClick={() => { setWizardStep(3); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Continuar <IconArrowRight size={16} /></PanelButton>
                         </div>
-                    </PanelCard>
                     </div>
-                    {chosen ? (
-                        <div className="flex min-w-0 max-w-md flex-[1_1_300px] flex-col gap-3">
-                            {withGoogle ? (
-                                <div className="flex flex-col gap-2">
-                                    <p className="flex items-center gap-1.5 text-xs" style={{ color: 'var(--fg-muted)' }}><IconBrandGoogle size={14} /> Así se verá en Google</p>
-                                    <div className="flex flex-col gap-1 rounded-xl border px-4 py-3" style={{ background: '#ffffff', borderColor: '#dadce0', color: '#4d5156' }}>
-                                        <p className="text-xs"><strong style={{ color: '#202124' }}>Patrocinado</strong> · simpleagenda.app/{overview.profile.slug}</p>
-                                        <p className="text-base font-medium" style={{ color: '#1a0dab' }}>{googleTitle}</p>
-                                        <p className="text-sm">{googlePreview?.descriptions.slice(0, 2).join(' ') ?? primaryText}</p>
-                                    </div>
-                                </div>
-                            ) : null}
-                            {withMeta ? (
-                                <>
-                        <div className="flex items-center justify-between gap-2">
-                            <p className="flex items-center gap-1.5 text-xs" style={{ color: 'var(--fg-muted)' }}>
-                                <IconBrandInstagram size={14} /><IconBrandFacebook size={14} /> Así se verá
-                            </p>
-                            <div className="flex rounded-lg p-0.5 text-xs" style={{ background: 'var(--bg-subtle)' }}>
-                                {(['feed', 'story'] as const).map((format) => (
-                                    <button
-                                        key={format}
-                                        type="button"
-                                        onClick={() => setPreviewFormat(format)}
-                                        className="rounded-md px-2.5 py-1 font-medium"
-                                        style={previewFormat === format ? { background: 'var(--surface)', color: 'var(--fg)' } : { color: 'var(--fg-muted)' }}
-                                    >
-                                        {format === 'feed' ? 'Publicación' : 'Historia'}
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
-                        <AdPreview name={name} imageUrl={imageUrl} headline={headline} primaryText={previewText} format={previewFormat} />
-                                </>
-                            ) : null}
-                        </div>
-                    ) : null}
+                    {preview}
                 </div>
             ) : null}
 
-            {campaigns.length > 0 && !creating ? (
-                <>
-                    <div className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3">
-                        <PanelStatCard label="Invertido" value={fmtCLP(totals.spend)} />
-                        <PanelStatCard label="Reservas desde anuncios" value={String(totals.bookings)} accent />
-                        <PanelStatCard label="Costo por reserva" value={totals.bookings > 0 ? fmtCLP(Math.round(totals.spend / totals.bookings)) : '—'} />
-                        <PanelStatCard label="Ingresos por reservas" value={fmtCLP(totals.booked)} />
+            {wizardStep === 3 ? (
+                <div className="flex flex-wrap items-start gap-6">
+                    <div className="flex min-w-0 flex-[999_1_380px] flex-col gap-4">
+                        <SectionTitle title="¿Cuánto quieres invertir?" hint="Pago único. Lo que no se gaste queda como saldo a favor." />
+                        <div className="flex flex-wrap gap-3">
+                            {planOptions.map((plan) => {
+                                const selected = !customBudget && daily === plan.daily && days === plan.days;
+                                return (
+                                    <button
+                                        key={plan.label}
+                                        type="button"
+                                        aria-pressed={selected}
+                                        onClick={() => { setCustomBudget(false); setDaily(plan.daily); setDays(plan.days); }}
+                                        className="flex flex-[1_1_150px] flex-col gap-1 rounded-2xl border p-4 text-left transition hover:shadow-md"
+                                        style={{ ...card, borderColor: selected ? 'var(--fg)' : 'var(--border)', boxShadow: selected ? '0 0 0 1px var(--fg)' : undefined }}
+                                    >
+                                        <span className="flex items-center justify-between text-sm font-semibold" style={{ color: 'var(--fg)' }}>{plan.label}{selected ? <IconCheck size={16} /> : null}</span>
+                                        <span className="text-2xl font-semibold tabular-nums" style={{ color: 'var(--fg)' }}>{fmtCLP(plan.daily)}<span className="text-sm font-normal" style={{ color: 'var(--fg-muted)' }}> al día</span></span>
+                                        <span className="text-xs" style={{ color: 'var(--fg-muted)' }}>Durante {plan.days} días</span>
+                                    </button>
+                                );
+                            })}
+                            <button
+                                type="button"
+                                aria-pressed={customBudget}
+                                onClick={() => setCustomBudget(true)}
+                                className="flex flex-[1_1_150px] flex-col justify-center gap-1 rounded-2xl border border-dashed p-4 text-left transition hover:shadow-md"
+                                style={{ ...card, borderColor: customBudget ? 'var(--fg)' : 'var(--border)', borderStyle: customBudget ? 'solid' : 'dashed', boxShadow: customBudget ? '0 0 0 1px var(--fg)' : undefined }}
+                            >
+                                <span className="flex items-center gap-1.5 text-sm font-semibold" style={{ color: 'var(--fg)' }}><IconPlus size={16} /> Otro monto</span>
+                                <span className="text-xs" style={{ color: 'var(--fg-muted)' }}>Elige tú cuánto y por cuántos días.</span>
+                            </button>
+                        </div>
+                        {customBudget ? (
+                            <div className="grid gap-3 rounded-2xl border p-4 sm:grid-cols-2" style={card}>
+                                <PanelField label="Al día">
+                                    <PanelSelect value={String(daily)} aria-label="Presupuesto diario" onChange={(event) => setDaily(Number(event.target.value))}>
+                                        {DAILY_OPTIONS.filter((value) => !both || value >= 5000).map((value) => <option key={value} value={value}>{fmtCLP(value)}</option>)}
+                                    </PanelSelect>
+                                </PanelField>
+                                <PanelField label="Durante">
+                                    <PanelSelect value={String(days)} aria-label="Duración" onChange={(event) => setDays(Number(event.target.value))}>
+                                        {DAY_OPTIONS.map((value) => <option key={value} value={value}>{value} días</option>)}
+                                    </PanelSelect>
+                                </PanelField>
+                            </div>
+                        ) : null}
+                        {both ? <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Se reparte en partes iguales: {fmtCLP(Math.floor(daily / 2))} al día en Instagram y Facebook y {fmtCLP(daily - Math.floor(daily / 2))} en Google.</p> : null}
+                        {withMeta && !withGoogle && (estimating || estimate) ? (
+                            <div className="rounded-2xl px-4 py-3 text-sm" style={{ background: 'var(--bg-subtle)', color: 'var(--fg)' }}>
+                                {estimating && !estimate ? (
+                                    <span className="flex items-center gap-2" style={{ color: 'var(--fg-muted)' }}><IconLoader2 size={14} className="animate-spin" /> Calculando alcance…</span>
+                                ) : estimate?.dailyReach ? (
+                                    <p>Lo verían unas <strong>{compact(estimate.dailyReach)} personas al día</strong>{estimate.dailyClicks ? <> y unas <strong>{compact(estimate.dailyClicks)} visitarían tu página</strong></> : null}. <span style={{ color: 'var(--fg-muted)' }}>Estimación de Meta.</span></p>
+                                ) : null}
+                            </div>
+                        ) : null}
+                        <div>
+                            <PanelButton variant="ghost" disabled={paying} onClick={() => setWizardStep(2)}><IconArrowLeft size={16} /> Atrás</PanelButton>
+                        </div>
                     </div>
+
+                    <aside className="flex min-w-0 max-w-md flex-[1_1_300px] flex-col gap-4 rounded-2xl border p-5 lg:sticky lg:top-4" style={card}>
+                        <p className="text-base font-semibold" style={{ color: 'var(--fg)' }}>Resumen</p>
+                        <dl className="flex flex-col gap-2 text-sm">
+                            {[
+                                ['Dónde', whereLabel],
+                                ['Promociona', serviceName ?? 'Tu página completa'],
+                                ['Público', audienceSummary],
+                                ['Duración', `${days} días · ${fmtCLP(daily)} al día`],
+                            ].map(([label, value]) => (
+                                <div key={label} className="flex justify-between gap-3">
+                                    <dt style={{ color: 'var(--fg-muted)' }}>{label}</dt>
+                                    <dd className="text-right" style={{ color: 'var(--fg)' }}>{value}</dd>
+                                </div>
+                            ))}
+                        </dl>
+                        <div className="flex flex-col gap-1.5 border-t pt-3 text-sm" style={{ borderColor: 'var(--border)', color: 'var(--fg)' }}>
+                            <div className="flex justify-between"><span>Anuncios</span><span className="tabular-nums">{fmtCLP(quote.ads)}</span></div>
+                            <div className="flex justify-between" style={{ color: 'var(--fg-muted)' }}><span>Tarifa de servicio ({feePercent} %)</span><span className="tabular-nums">{fmtCLP(quote.total - quote.ads)}</span></div>
+                            {quote.credit > 0 ? <div className="flex justify-between" style={{ color: '#16a34a' }}><span>Saldo a favor</span><span className="tabular-nums">−{fmtCLP(quote.credit)}</span></div> : null}
+                            <div className="mt-1 flex items-baseline justify-between border-t pt-2" style={{ borderColor: 'var(--border)' }}>
+                                <span className="font-semibold">Total</span>
+                                <span className="text-2xl font-semibold tabular-nums">{fmtCLP(quote.due)}</span>
+                            </div>
+                            <p className="text-right text-xs" style={{ color: 'var(--fg-muted)' }}>IVA incluido</p>
+                        </div>
+                        <PanelButton variant="primary" disabled={!ready || paying} loading={paying} onClick={() => void pay()}>
+                            {quote.due > 0 ? `Pagar ${fmtCLP(quote.due)}` : 'Publicar con mi saldo'}
+                        </PanelButton>
+                        {paymentNotice ? (
+                            <PanelNotice tone="warning">Tu anuncio está listo. Los pagos para {whereLabel} se activan cuando terminemos de conectar la cuenta; todavía no se hace ningún cobro.</PanelNotice>
+                        ) : null}
+                        <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
+                            Pagas con Mercado Pago. Factura Artestudio SpA (RUT 77.780.123-6).
+                            {!overview.pricing.paidPlan ? <> Con <Link href="/panel/mi-cuenta/suscripcion" className="underline">Pro o Negocios</Link> la tarifa baja a {overview.pricing.paidPlanFeePercent} %.</> : null}
+                        </p>
+                    </aside>
+                </div>
+            ) : null}
+        </div>
+    );
+
+    return (
+        <div className="container-app panel-page flex flex-col gap-5 py-4 lg:py-8">
+            {!creating ? (
+                <PanelPageHeader
+                    title="Publicidad"
+                    description={`Creamos y gestionamos tus anuncios para traerte más ${vocab.clients}.`}
+                    actions={canCreate && campaigns.length > 0 ? <PanelButton variant="primary" onClick={() => startCreating()}><IconPlus size={16} /> Nueva campaña</PanelButton> : null}
+                />
+            ) : null}
+
+            {message ? <PanelNotice tone="success">{message}</PanelNotice> : null}
+            {error ? <PanelNotice tone="error">{error}</PanelNotice> : null}
+            {!overview.canPromote ? (
+                <PanelNotice tone="warning">Para promocionarte, primero publica tu página en <Link href="/panel/mi-pagina" className="underline">Mi página</Link>.</PanelNotice>
+            ) : null}
+            {overview.creditBalanceClp > 0 && !creating ? (
+                <PanelNotice tone="success">Tienes {fmtCLP(overview.creditBalanceClp)} de saldo a favor. Se descuenta solo en tu próxima campaña.</PanelNotice>
+            ) : null}
+
+            {creating ? wizard : campaigns.length > 0 ? (
+                <>
+                    <section className="grid gap-5 rounded-2xl border p-5 sm:grid-cols-[minmax(0,1.3fr)_repeat(3,minmax(0,1fr))]" style={card}>
+                        <div>
+                            <p className="text-sm" style={{ color: 'var(--fg-muted)' }}>Reservas desde tus anuncios</p>
+                            <p className="text-4xl font-semibold tabular-nums" style={{ color: 'var(--fg)' }}>{totals.bookings}</p>
+                            {totals.booked > 0 ? <p className="text-sm" style={{ color: '#16a34a' }}>{fmtCLP(totals.booked)} en reservas</p> : null}
+                        </div>
+                        <BigNumber label="Invertido" value={fmtCLP(totals.spend)} />
+                        <BigNumber label="Costo por reserva" value={totals.bookings > 0 ? fmtCLP(Math.round(totals.spend / totals.bookings)) : '—'} />
+                        <BigNumber label="Visitas a tu página" value={totals.clicks.toLocaleString('es-CL')} />
+                    </section>
                     <div className="flex flex-col gap-3">
+                        <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>Tus campañas</p>
                         {campaigns.map((campaign) => (
-                            <CampaignRow
-                                key={campaign.id}
-                                campaign={campaign}
-                                clientsWord={vocab.clients}
-                                onChanged={() => void load()}
-                                onRepeat={repeatCampaign}
-                            />
+                            <CampaignCard key={campaign.id} campaign={campaign} clientsWord={vocab.clients} onChanged={() => void load()} onRepeat={repeatCampaign} />
                         ))}
                     </div>
                 </>
-            ) : !creating ? (
-                <AdStart
-                    name={name}
-                    slug={overview.profile.slug}
-                    imageUrl={overview.profile.imageUrl}
-                    profession={overview.profile.profession ?? null}
-                    city={overview.profile.city ?? null}
-                    clientsWord={vocab.clients}
-                    minDaily={pricing?.minDailyClp ?? 3000}
-                    disabled={!canCreate}
-                    onStart={startCreating}
-                />
-            ) : null}
+            ) : (
+                <div className="flex flex-col gap-4">
+                    <div>
+                        <h2 className="text-xl font-semibold" style={{ color: 'var(--fg)' }}>¿Dónde quieres que te encuentren tus {vocab.clients}?</h2>
+                        <p className="text-sm" style={{ color: 'var(--fg-muted)' }}>Elige uno y el anuncio queda listo en un minuto. Desde {fmtCLP(pricing?.minDailyClp ?? 3000)} al día.</p>
+                    </div>
+                    <ChannelCards
+                        name={name}
+                        slug={overview.profile.slug}
+                        imageUrl={overview.profile.imageUrl}
+                        profession={overview.profile.profession ?? null}
+                        city={overview.profile.city ?? null}
+                        disabled={!canCreate}
+                        action="Empezar"
+                        onPick={(next) => startCreating(next)}
+                    />
+                    <details className="group text-sm">
+                        <summary className="flex cursor-pointer list-none items-center gap-1 text-xs" style={{ color: 'var(--fg-muted)' }}>
+                            Pago único con Mercado Pago. Las reservas llegan directo a tu agenda. <span className="underline">Ver ejemplo de resultados</span>
+                        </summary>
+                        <div className="mt-3"><ExampleResults /></div>
+                    </details>
+                </div>
+            )}
         </div>
     );
 }
