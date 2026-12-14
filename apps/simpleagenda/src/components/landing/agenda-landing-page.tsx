@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import Link from 'next/link';
 import {
     IconArrowRight,
     IconBell,
@@ -22,6 +23,8 @@ export type AgendaLandingHero = {
     signal: string;
     description: string;
     image: { src: string; width: number; height: number; alt: string; position?: string };
+    /** Varios rubros en vez de una sola foto (la portada general). */
+    mosaic?: Array<{ src: string; alt: string; label: string; href: string }>;
     booking: { title: string; detail: string };
 };
 
@@ -44,6 +47,24 @@ const questions = [
 const businessQuoteMessage = 'Hola, quiero cotizar un plan a medida de SimpleAgenda. Somos ___ profesionales y tenemos ___ sucursales.';
 const salesWhatsAppHref = `https://wa.me/56978623828?text=${encodeURIComponent('Hola, tengo una duda sobre SimpleAgenda.')}`;
 const businessWhatsAppHref = `https://wa.me/56978623828?text=${encodeURIComponent(businessQuoteMessage)}`;
+
+/** Fotos de distintos rubros en tres columnas escalonadas; cada una lleva a su página. */
+function HeroMosaic({ tiles }: { tiles: NonNullable<AgendaLandingHero['mosaic']> }) {
+    return (
+        <div className="agenda-hero-mosaic">
+            {[0, 1, 2].map((column) => (
+                <div key={column} className="agenda-hero-mosaic__column">
+                    {tiles.slice(column * 2, column * 2 + 2).map((tile) => (
+                        <Link key={tile.label} href={tile.href} className="agenda-hero-mosaic__tile">
+                            <Image src={tile.src} alt={tile.alt} fill sizes="(min-width: 1120px) 190px, (min-width: 800px) 15vw, 31vw" priority />
+                            <span className="agenda-hero-mosaic__label">{tile.label}</span>
+                        </Link>
+                    ))}
+                </div>
+            ))}
+        </div>
+    );
+}
 
 /** Página de marketing: la portada (/) y cada página por rubro (/para/...). */
 export function AgendaLandingPage({ hero, initialIndustry, extraQuestions = [] }: AgendaLandingProps) {
@@ -76,7 +97,8 @@ export function AgendaLandingPage({ hero, initialIndustry, extraQuestions = [] }
                     </div>
                     {/* Foto real + el producto encima: el mismo lenguaje que usará la publicidad. */}
                     <div className="agenda-hero__visual">
-                        <figure className={`agenda-hero-photo${wide ? ' agenda-hero-photo--wide' : ''}`}>
+                        <figure className={`agenda-hero-photo${hero.mosaic ? ' agenda-hero-photo--mosaic' : wide ? ' agenda-hero-photo--wide' : ''}`}>
+                            {hero.mosaic ? <HeroMosaic tiles={hero.mosaic} /> : (
                             <Image
                                 src={hero.image.src}
                                 alt={hero.image.alt}
@@ -87,6 +109,7 @@ export function AgendaLandingPage({ hero, initialIndustry, extraQuestions = [] }
                                 style={hero.image.position ? { objectPosition: hero.image.position } : undefined}
                                 priority
                             />
+                            )}
                             <div className="agenda-hero-card agenda-hero-card--booking" aria-hidden="true">
                                 <span className="agenda-hero-card__check"><IconCheck size={14} stroke={2.6} /></span>
                                 <div className="min-w-0">
