@@ -16,7 +16,7 @@ function whatsappText(items: NewsItem[]): string {
     return `¡Hola! 👋 Te cuento las novedades de *SimpleAgenda*:\n\n${list}\n\nMira todo aquí: ${PUBLIC_URL}`;
 }
 
-/** Novedades que ven los usuarios de SimpleAgenda en su panel y en la página pública. */
+/** Novedades de SimpleAgenda que se publican en su página pública. */
 export function AdminNews() {
     const [items, setItems] = useState<NewsItem[]>([]);
     const [draft, setDraft] = useState<Draft>(EMPTY);
@@ -77,7 +77,7 @@ export function AdminNews() {
 
     return (
         <div className="space-y-6">
-            <PanelPageHeader title="Novedades" description="Lo nuevo de SimpleAgenda: aparece en el panel de cada usuario y en la página pública." />
+            <PanelPageHeader title="Novedades" description="Lo nuevo de SimpleAgenda: aparece en la página pública simpleagenda.app/novedades." />
 
             <section className="space-y-4 rounded-2xl border border-border bg-surface p-5">
                 <h2 className="text-base font-semibold text-fg">{draft.id ? 'Editar novedad' : 'Nueva novedad'}</h2>
