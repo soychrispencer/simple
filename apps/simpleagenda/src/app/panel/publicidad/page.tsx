@@ -51,10 +51,15 @@ import {
     type MetaAdsOverview,
 } from '@/lib/agenda-api';
 
-const DAILY_OPTIONS = [3000, 5000, 8000, 12000, 20000];
-const DAY_OPTIONS = [7, 14, 30];
-const RECOMMENDED_DAILY = 5000;
-const RECOMMENDED_DAYS = 14;
+const MIN_DAILY = 3000;
+const MIN_DAILY_BOTH = 5000;
+const MAX_DAILY = 50000;
+const DAILY_STEP = 1000;
+const MIN_DAYS = 3;
+const MAX_DAYS = 30;
+const START_DAYS = 7;
+const minDailyFor = (channels: AdChannel[]) => (channels.length > 1 ? MIN_DAILY_BOTH : MIN_DAILY);
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 const CHANNEL_NAME: Record<AdChannel, string> = { meta: 'Instagram y Facebook', google: 'Google' };
 const CHANNEL_STATUS: Record<string, string> = { waiting_account: 'Preparando tu cuenta', in_review: 'En revisión', active: 'Mostrándose', paused: 'Pausado', rejected: 'No aprobado', failed: 'No se publicó' };
 /** Cada canal se mide distinto: en redes te descubren; en Google te buscan. */
@@ -62,12 +67,6 @@ const CHANNEL_METRICS: Record<AdChannel, { impressions: string; clicks: string }
     meta: { impressions: 'Veces que se mostró', clicks: 'Visitas a tu página' },
     google: { impressions: 'Veces que apareciste al buscar', clicks: 'Clics desde Google' },
 };
-/** Opciones listas para elegir: el profesional solo decide cuánto. */
-const PLANS = [
-    { label: 'Para probar', daily: 3000, days: 7 },
-    { label: 'Recomendado', daily: RECOMMENDED_DAILY, days: RECOMMENDED_DAYS },
-    { label: 'Más alcance', daily: 8000, days: 14 },
-];
 const RADIUS_OPTIONS = [17, 25, 40, 80];
 const AGE_OPTIONS = [18, 21, 25, 30, 35, 40, 45, 50, 55, 60, 65];
 const OFFER_LINE = /\n*🎁 \d+% de descuento reservando desde este anuncio\.\s*$/;
@@ -418,6 +417,36 @@ function Stepper({ step, onBack }: { step: 1 | 2 | 3; onBack: (step: 1 | 2 | 3) 
     );
 }
 
+/** Un control deslizante con el valor grande arriba. */
+function RangeField({ label, value, display, min, max, step, minLabel, maxLabel, onChange }: {
+    label: string; value: number; display: string; min: number; max: number; step: number; minLabel: string; maxLabel: string; onChange: (value: number) => void;
+}) {
+    const percent = max > min ? ((value - min) / (max - min)) * 100 : 0;
+    return (
+        <div className="flex flex-col gap-2">
+            <div className="flex items-baseline justify-between gap-3">
+                <span className="text-sm" style={{ color: 'var(--fg-muted)' }}>{label}</span>
+                <span className="text-2xl font-semibold tabular-nums" style={{ color: 'var(--fg)' }}>{display}</span>
+            </div>
+            <input
+                type="range"
+                aria-label={label}
+                min={min}
+                max={max}
+                step={step}
+                value={value}
+                onChange={(event) => onChange(Number(event.target.value))}
+                className="h-2 w-full cursor-pointer appearance-none rounded-full"
+                style={{ accentColor: 'var(--fg)', background: `linear-gradient(to right, var(--fg) ${percent}%, var(--border) ${percent}%)` }}
+            />
+            <div className="flex justify-between text-xs" style={{ color: 'var(--fg-muted)' }}>
+                <span>{minLabel}</span>
+                <span>{maxLabel}</span>
+            </div>
+        </div>
+    );
+}
+
 function SectionTitle({ title, hint, action }: { title: string; hint?: ReactNode; action?: ReactNode }) {
     return (
         <div className="flex items-start justify-between gap-3">
@@ -440,7 +469,6 @@ function PublicidadPage() {
     const [advanced, setAdvanced] = useState(false);
     const [wizardStep, setWizardStep] = useState<1 | 2 | 3>(1);
     const [audienceOpen, setAudienceOpen] = useState(false);
-    const [customBudget, setCustomBudget] = useState(false);
     const [previewChannel, setPreviewChannel] = useState<AdChannel>('meta');
     const [channels, setChannels] = useState<AdChannel[]>([]);
     const [googlePreview, setGooglePreview] = useState<GoogleAdPreview | null>(null);
@@ -449,8 +477,8 @@ function PublicidadPage() {
     const [primaryText, setPrimaryText] = useState('');
     const [suggesting, setSuggesting] = useState(false);
     const [offerPercent, setOfferPercent] = useState(0);
-    const [daily, setDaily] = useState(RECOMMENDED_DAILY);
-    const [days, setDays] = useState(RECOMMENDED_DAYS);
+    const [daily, setDaily] = useState(MIN_DAILY);
+    const [days, setDays] = useState(START_DAYS);
     const [audienceMode, setAudienceMode] = useState<'local' | 'country'>('country');
     const [city, setCity] = useState('');
     const [radiusKm, setRadiusKm] = useState(17);
@@ -531,7 +559,8 @@ function PublicidadPage() {
         setWizardStep(preset.length ? 2 : 1);
         setPreviewChannel(preset[0] ?? 'meta');
         setAudienceOpen(false);
-        setCustomBudget(false);
+        setDaily(minDailyFor(preset));
+        setDays(START_DAYS);
         window.scrollTo({ top: 0, behavior: 'smooth' });
         setPaymentNotice(false);
         setMessage('');
@@ -544,8 +573,8 @@ function PublicidadPage() {
         setPrimaryText(campaign.primaryText.replace(OFFER_LINE, ''));
         setServiceId(campaign.serviceId ?? '');
         setOfferPercent(campaign.offerPercent ?? 0);
-        setDaily(DAILY_OPTIONS.includes(campaign.dailyBudgetClp) ? campaign.dailyBudgetClp : RECOMMENDED_DAILY);
-        setDays(DAY_OPTIONS.includes(campaign.durationDays) ? campaign.durationDays : RECOMMENDED_DAYS);
+        setDaily(clamp(campaign.dailyBudgetClp, MIN_DAILY, MAX_DAILY));
+        setDays(clamp(campaign.durationDays, MIN_DAYS, MAX_DAYS));
         const geo = campaign.geo ?? {};
         audienceInitialized.current = true;
         setAudienceMode(geo.mode === 'local' ? 'local' : 'country');
@@ -555,7 +584,6 @@ function PublicidadPage() {
         setAgeMax(geo.ageMax ?? 65);
         setCustomImageUrl(campaign.imageUrl && campaign.imageUrl !== overview?.profile.imageUrl ? campaign.imageUrl : null);
         setAdvanced(false);
-        setCustomBudget(!PLANS.some((plan) => plan.daily === campaign.dailyBudgetClp && plan.days === campaign.durationDays));
         setChannels(campaign.channels?.length ? campaign.channels : ['meta']);
         setPreviewChannel(campaign.channels?.[0] ?? 'meta');
         setWizardStep(2);
@@ -692,7 +720,7 @@ function PublicidadPage() {
         setChannels(next);
         setPreviewChannel(next[0] ?? 'meta');
         setWizardStep(2);
-        if (next.length > 1 && daily < 5000) { setDaily(RECOMMENDED_DAILY); setDays(RECOMMENDED_DAYS); }
+        setDaily((current) => Math.max(current, minDailyFor(next)));
     };
     const googleTitle = googlePreview?.headlines.slice(0, 3).join(' · ')
         ?? [overview.profile.profession?.replace(/\/(as|os|a|o)(?![a-záéíóúñ])/gi, ''), name].filter(Boolean).join(' · ');
@@ -702,7 +730,7 @@ function PublicidadPage() {
         withMeta ? `${ageMin} a ${ageMax === 65 ? '65+' : ageMax} años` : null,
     ].filter(Boolean).join(' · ');
     const showGooglePreview = withGoogle && (!withMeta || previewChannel === 'google');
-    const planOptions = PLANS.filter((plan) => !both || plan.daily >= 5000);
+    const dailyMin = minDailyFor(channels);
     const cancelCreating = () => { setCreating(false); setPaymentNotice(false); };
     const card = { borderColor: 'var(--border)', background: 'var(--surface)' };
 
@@ -900,49 +928,35 @@ function PublicidadPage() {
                 <div className="flex flex-wrap items-start gap-6">
                     <div className="flex min-w-0 flex-[999_1_380px] flex-col gap-4">
                         <SectionTitle title="¿Cuánto quieres invertir?" hint="Pago único. Lo que no se gaste queda como saldo a favor." />
-                        <div className="flex flex-wrap gap-3">
-                            {planOptions.map((plan) => {
-                                const selected = !customBudget && daily === plan.daily && days === plan.days;
-                                return (
-                                    <button
-                                        key={plan.label}
-                                        type="button"
-                                        aria-pressed={selected}
-                                        onClick={() => { setCustomBudget(false); setDaily(plan.daily); setDays(plan.days); }}
-                                        className="flex flex-[1_1_150px] flex-col gap-1 rounded-2xl border p-4 text-left transition hover:shadow-md"
-                                        style={{ ...card, borderColor: selected ? 'var(--fg)' : 'var(--border)', boxShadow: selected ? '0 0 0 1px var(--fg)' : undefined }}
-                                    >
-                                        <span className="flex items-center justify-between text-sm font-semibold" style={{ color: 'var(--fg)' }}>{plan.label}{selected ? <IconCheck size={16} /> : null}</span>
-                                        <span className="text-2xl font-semibold tabular-nums" style={{ color: 'var(--fg)' }}>{fmtCLP(plan.daily)}<span className="text-sm font-normal" style={{ color: 'var(--fg-muted)' }}> al día</span></span>
-                                        <span className="text-xs" style={{ color: 'var(--fg-muted)' }}>Durante {plan.days} días</span>
-                                    </button>
-                                );
-                            })}
-                            <button
-                                type="button"
-                                aria-pressed={customBudget}
-                                onClick={() => setCustomBudget(true)}
-                                className="flex flex-[1_1_150px] flex-col justify-center gap-1 rounded-2xl border border-dashed p-4 text-left transition hover:shadow-md"
-                                style={{ ...card, borderColor: customBudget ? 'var(--fg)' : 'var(--border)', borderStyle: customBudget ? 'solid' : 'dashed', boxShadow: customBudget ? '0 0 0 1px var(--fg)' : undefined }}
-                            >
-                                <span className="flex items-center gap-1.5 text-sm font-semibold" style={{ color: 'var(--fg)' }}><IconPlus size={16} /> Otro monto</span>
-                                <span className="text-xs" style={{ color: 'var(--fg-muted)' }}>Elige tú cuánto y por cuántos días.</span>
-                            </button>
-                        </div>
-                        {customBudget ? (
-                            <div className="grid gap-3 rounded-2xl border p-4 sm:grid-cols-2" style={card}>
-                                <PanelField label="Al día">
-                                    <PanelSelect value={String(daily)} aria-label="Presupuesto diario" onChange={(event) => setDaily(Number(event.target.value))}>
-                                        {DAILY_OPTIONS.filter((value) => !both || value >= 5000).map((value) => <option key={value} value={value}>{fmtCLP(value)}</option>)}
-                                    </PanelSelect>
-                                </PanelField>
-                                <PanelField label="Durante">
-                                    <PanelSelect value={String(days)} aria-label="Duración" onChange={(event) => setDays(Number(event.target.value))}>
-                                        {DAY_OPTIONS.map((value) => <option key={value} value={value}>{value} días</option>)}
-                                    </PanelSelect>
-                                </PanelField>
+                        <div className="flex flex-col gap-6 rounded-2xl border p-5" style={card}>
+                            <RangeField
+                                label="Al día"
+                                value={daily}
+                                display={fmtCLP(daily)}
+                                min={dailyMin}
+                                max={MAX_DAILY}
+                                step={DAILY_STEP}
+                                minLabel={fmtCLP(dailyMin)}
+                                maxLabel={fmtCLP(MAX_DAILY)}
+                                onChange={setDaily}
+                            />
+                            <RangeField
+                                label="Durante"
+                                value={days}
+                                display={`${days} días`}
+                                min={MIN_DAYS}
+                                max={MAX_DAYS}
+                                step={1}
+                                minLabel={`${MIN_DAYS} días`}
+                                maxLabel={`${MAX_DAYS} días`}
+                                onChange={setDays}
+                            />
+                            <div className="flex items-baseline justify-between gap-3 border-t pt-4" style={{ borderColor: 'var(--border)' }}>
+                                <span className="text-sm" style={{ color: 'var(--fg-muted)' }}>Inversión en anuncios</span>
+                                <span className="text-base font-semibold tabular-nums" style={{ color: 'var(--fg)' }}>{fmtCLP(daily * days)}</span>
                             </div>
-                        ) : null}
+                        </div>
+                        <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Puedes empezar con poco y repetir la campaña cuando veas resultados.</p>
                         {both ? <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Se reparte en partes iguales: {fmtCLP(Math.floor(daily / 2))} al día en Instagram y Facebook y {fmtCLP(daily - Math.floor(daily / 2))} en Google.</p> : null}
                         {withMeta && !withGoogle && (estimating || estimate) ? (
                             <div className="rounded-2xl px-4 py-3 text-sm" style={{ background: 'var(--bg-subtle)', color: 'var(--fg)' }}>
