@@ -260,7 +260,7 @@ function ChannelCards({ name, slug, imageUrl, profession, city, disabled, select
                         disabled={disabled}
                         aria-pressed={selected ? isSelected : undefined}
                         onClick={() => onPick(option.channels)}
-                        className={`group flex flex-[1_1_230px] flex-col overflow-hidden rounded-2xl border text-left transition hover:-translate-y-0.5 hover:shadow-lg disabled:pointer-events-none disabled:opacity-50 bg-surface \${isSelected ? 'border-fg ring-1 ring-fg' : 'border-border'}`}
+                        className={`group flex flex-[1_1_230px] flex-col overflow-hidden rounded-2xl border text-left transition hover:-translate-y-0.5 hover:shadow-lg disabled:pointer-events-none disabled:opacity-50 bg-surface ${isSelected ? 'border-fg ring-1 ring-fg' : 'border-border'}`}
                     >
                         <div aria-hidden className="flex h-52 items-center justify-center overflow-hidden p-4 bg-bg-subtle">{option.visual}</div>
                         <div className="flex flex-1 flex-col gap-1 p-4">
@@ -311,26 +311,60 @@ function ChannelIcons({ channels, size = 16 }: { channels: AdChannel[]; size?: n
     );
 }
 
-function BigNumber({ label, value, hint }: { label: string; value: string; hint?: string }) {
+function CampaignThumb({ src, channels, className }: { src: string | null; channels: AdChannel[]; className: string }) {
     return (
-        <div className="min-w-0">
-            <p className="text-xs text-fg-muted">{label}</p>
-            <p className="text-xl font-semibold tabular-nums text-fg">{value}</p>
-            {hint ? <p className="text-xs text-fg-muted">{hint}</p> : null}
+        <div className={`flex shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-bg-subtle text-fg-muted ${className}`}>
+            {src
+                // eslint-disable-next-line @next/next/no-img-element
+                ? <img src={src} alt="" className="h-full w-full object-cover" />
+                : <ChannelIcons channels={channels} />}
         </div>
     );
 }
 
-function CampaignCard({ campaign, clientsWord, onChanged, onRepeat }: { campaign: MetaAdCampaignView; clientsWord: string; onChanged: () => void; onRepeat: (campaign: MetaAdCampaignView) => void }) {
+const channelsOf = (campaign: MetaAdCampaignView): AdChannel[] => (campaign.channels?.length ? campaign.channels : ['meta']);
+const costPerBooking = (spend: number, bookings: number) => (bookings > 0 ? fmtCLP(Math.round(spend / bookings)) : null);
+
+/** Vieron → visitaron → reservaron: muestra dónde se pierde la gente. */
+function Funnel({ campaign }: { campaign: MetaAdCampaignView }) {
+    const stages = [
+        { label: 'Vieron tu anuncio', value: compact(campaign.impressions) },
+        { label: 'Visitaron tu página', value: compact(campaign.clicks) },
+        { label: 'Reservaron', value: compact(campaign.bookings) },
+    ];
+    return (
+        <dl className="grid grid-cols-3 gap-2">
+            {stages.map((stage, index) => (
+                <div key={stage.label} className={`rounded-xl px-3 py-2.5 ${index === 2 ? 'bg-fg text-(--bg)' : 'bg-bg-subtle text-fg'}`}>
+                    <dt className="text-[11px] opacity-70">{stage.label}</dt>
+                    <dd className="text-2xl font-semibold tabular-nums">{stage.value}</dd>
+                </div>
+            ))}
+        </dl>
+    );
+}
+
+function CampaignDetail({ campaign }: { campaign: MetaAdCampaignView }) {
+    const cost = costPerBooking(campaign.spendClp, campaign.bookings);
+    return (
+        <div className="flex flex-col gap-2">
+            <p className="text-xs text-fg-muted">
+                {fmtCLP(campaign.dailyBudgetClp)} al día · {campaign.durationDays} días · Invertido {fmtCLP(campaign.spendClp)}
+                {campaign.bookedAmountClp > 0 ? ` · ${fmtCLP(campaign.bookedAmountClp)} en reservas` : ''}
+                {cost ? ` · ${cost} por reserva` : ''}
+            </p>
+            <div>{channelResultsOf(campaign).map((result) => <ChannelResults key={result.channel} result={result} />)}</div>
+        </div>
+    );
+}
+
+function CampaignCard({ campaign, fallbackImage, clientsWord, onChanged, onRepeat }: { campaign: MetaAdCampaignView; fallbackImage: string | null; clientsWord: string; onChanged: () => void; onRepeat: (campaign: MetaAdCampaignView) => void }) {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const [open, setOpen] = useState(false);
-    const rejected = campaign.status === 'rejected' || campaign.status === 'failed';
     const canToggle = campaign.status === 'active' || campaign.status === 'paused';
-    const channels = campaign.channels?.length ? campaign.channels : ['meta' as AdChannel];
-    const spentPercent = campaign.budgetClp > 0 ? Math.min(100, Math.round((campaign.spendClp / campaign.budgetClp) * 100)) : 0;
-    const running = campaign.status === 'active' || campaign.status === 'paused';
-    const daysLeft = running && campaign.endAt ? Math.max(0, Math.ceil((new Date(campaign.endAt).getTime() - Date.now()) / 86_400_000)) : null;
+    const channels = channelsOf(campaign);
+    const daysLeft = canToggle && campaign.endAt ? Math.max(0, Math.ceil((new Date(campaign.endAt).getTime() - Date.now()) / 86_400_000)) : null;
     const toggle = async () => {
         setBusy(true);
         setError('');
@@ -341,41 +375,35 @@ function CampaignCard({ campaign, clientsWord, onChanged, onRepeat }: { campaign
     };
     return (
         <article className="flex flex-col gap-4 rounded-2xl border p-4 sm:p-5 border-border bg-surface">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0">
-                    <ChannelIcons channels={channels} />
-                    <p className="mt-1 truncate text-base font-semibold text-fg">{campaign.headline}</p>
-                    <p className="text-xs text-fg-muted">
-                        {fmtCLP(campaign.dailyBudgetClp)} al día · {campaign.durationDays} días
-                        {campaign.startAt ? ` · ${fmtDateShort(campaign.startAt)}` : ''}{campaign.endAt ? ` – ${fmtDateShort(campaign.endAt)}` : ''}
-                    </p>
+            <div className="flex items-start gap-4">
+                <CampaignThumb src={campaign.imageUrl ?? fallbackImage} channels={channels} className="size-20 sm:size-28" />
+                <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
+                    <StatusPill campaign={campaign} />
+                    <p className="line-clamp-2 text-base font-semibold text-fg">{campaign.headline}</p>
+                    <div className="flex items-center gap-2 text-xs text-fg-muted">
+                        <ChannelIcons channels={channels} />
+                        {campaign.startAt ? <span>{fmtDateShort(campaign.startAt)}{campaign.endAt ? ` – ${fmtDateShort(campaign.endAt)}` : ''}</span> : <span>{campaign.durationDays} días</span>}
+                    </div>
                 </div>
-                <StatusPill campaign={campaign} />
             </div>
 
-            <div className="grid grid-cols-3 gap-3">
-                <BigNumber label="Reservas" value={String(campaign.bookings)} hint={campaign.bookedAmountClp > 0 ? fmtCLP(campaign.bookedAmountClp) : undefined} />
-                <BigNumber label="Costo por reserva" value={campaign.bookings > 0 ? fmtCLP(Math.round(campaign.spendClp / campaign.bookings)) : '—'} />
-                <BigNumber label="Visitas a tu página" value={campaign.clicks.toLocaleString('es-CL')} />
-            </div>
+            <Funnel campaign={campaign} />
 
             <div className="flex flex-col gap-1.5">
                 <div className="flex justify-between gap-2 text-xs text-fg-muted">
                     <span>Invertido {fmtCLP(campaign.spendClp)} de {fmtCLP(campaign.budgetClp)}</span>
                     {daysLeft !== null ? <span>{daysLeft === 0 ? 'Termina hoy' : `Quedan ${daysLeft} ${daysLeft === 1 ? 'día' : 'días'}`}</span> : null}
                 </div>
-                <div className="h-1.5 overflow-hidden rounded-full bg-bg-subtle">
-                    <div className="h-full rounded-full bg-fg transition-all" style={{ width: `${spentPercent}%` }} />
-                </div>
+                <progress
+                    aria-label="Presupuesto usado"
+                    value={Math.min(campaign.spendClp, campaign.budgetClp)}
+                    max={campaign.budgetClp || 1}
+                    className="h-1.5 w-full appearance-none overflow-hidden rounded-full bg-bg-subtle [&::-moz-progress-bar]:bg-fg [&::-webkit-progress-bar]:bg-bg-subtle [&::-webkit-progress-value]:bg-fg"
+                />
             </div>
 
             {campaign.bookings === 0 && campaign.clicks > 0 ? (
                 <p className="text-xs text-fg-muted">Aún no hay {clientsWord} que hayan reservado desde el anuncio. Suele tomar unos días.</p>
-            ) : null}
-            {campaign.lastError && (campaign.status === 'failed' || campaign.status === 'rejected') ? (
-                <p className="text-xs text-(--color-error,#dc2626)">
-                    {campaign.status === 'rejected' ? 'Este anuncio no fue aprobado.' : 'No pudimos publicar este anuncio.'} {campaign.lastError ? `Motivo: ${campaign.lastError}. ` : ''}Lo no gastado quedó como saldo a favor.
-                </p>
             ) : null}
             {error ? <p className="text-xs text-(--color-error,#dc2626)">{error}</p> : null}
 
@@ -387,24 +415,60 @@ function CampaignCard({ campaign, clientsWord, onChanged, onRepeat }: { campaign
                         </PanelButton>
                     ) : null}
                     {REPEATABLE.includes(campaign.status) ? (
-                        <PanelButton size="sm" variant="ghost" onClick={() => onRepeat(campaign)}><IconRepeat size={14} /> {rejected ? 'Corregir y repetir' : 'Repetir'}</PanelButton>
+                        <PanelButton size="sm" variant="ghost" onClick={() => onRepeat(campaign)}><IconRepeat size={14} /> Repetir</PanelButton>
                     ) : null}
                 </div>
                 <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex items-center gap-1 text-xs font-medium text-fg-muted">
-                    Detalle por canal <IconChevronDown size={14} className={open ? 'rotate-180 transition' : 'transition'} />
+                    Detalle <IconChevronDown size={14} className={open ? 'rotate-180 transition' : 'transition'} />
                 </button>
             </div>
-            {open ? <div className="-mt-3">{channelResultsOf(campaign).map((result) => <ChannelResults key={result.channel} result={result} />)}</div> : null}
+            {open ? <CampaignDetail campaign={campaign} /> : null}
         </article>
     );
 }
 
-const CAMPAIGN_FILTERS = [
-    { id: 'live', label: 'Activas', statuses: ['paid', 'launching', 'in_review', 'active', 'paused'], empty: 'No tienes campañas activas.' },
-    { id: 'done', label: 'Terminadas', statuses: ['completed', 'cancelled'], empty: 'Aún no ha terminado ninguna campaña.' },
-    { id: 'rejected', label: 'No aprobadas', statuses: ['rejected', 'failed'], empty: 'Ningún anuncio rechazado.' },
-] as const;
-type CampaignFilter = (typeof CAMPAIGN_FILTERS)[number]['id'];
+/** Una campaña que ya no corre: una fila con lo que logró y el botón para repetirla. */
+function HistoryRow({ campaign, fallbackImage, onRepeat }: { campaign: MetaAdCampaignView; fallbackImage: string | null; onRepeat: (campaign: MetaAdCampaignView) => void }) {
+    const [open, setOpen] = useState(false);
+    const rejected = campaign.status === 'rejected' || campaign.status === 'failed';
+    return (
+        <li className="flex flex-col gap-2 p-3">
+            <div className="flex items-center gap-3">
+                <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
+                    <CampaignThumb src={campaign.imageUrl ?? fallbackImage} channels={channelsOf(campaign)} className="size-11" />
+                    <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-semibold text-fg">{campaign.headline}</span>
+                        <span className="block truncate text-xs text-fg-muted">
+                            {campaign.startAt ? `${fmtDateShort(campaign.startAt)}${campaign.endAt ? ` – ${fmtDateShort(campaign.endAt)}` : ''} · ` : ''}
+                            {rejected || campaign.status === 'cancelled' ? STATUS_LABEL[campaign.status] : `${campaign.bookings} ${campaign.bookings === 1 ? 'reserva' : 'reservas'}`}
+                        </span>
+                    </span>
+                    <IconChevronDown size={14} className={`shrink-0 text-fg-muted transition ${open ? 'rotate-180' : ''}`} />
+                </button>
+                <PanelButton size="sm" variant="ghost" onClick={() => onRepeat(campaign)}><IconRepeat size={14} /> Repetir</PanelButton>
+            </div>
+            {open ? <CampaignDetail campaign={campaign} /> : null}
+        </li>
+    );
+}
+
+/** Anuncio que Meta o Google no aceptaron: se explica y se corrige. */
+function RejectedCard({ campaign, onRepeat }: { campaign: MetaAdCampaignView; onRepeat: (campaign: MetaAdCampaignView) => void }) {
+    return (
+        <article className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 border-[#dc2626] bg-surface">
+            <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold text-fg">{campaign.status === 'rejected' ? 'No aprobado' : 'No se pudo publicar'}: {campaign.headline}</p>
+                <p className="text-xs text-fg-muted">{campaign.lastError ? `Motivo: ${campaign.lastError}. ` : ''}Lo no gastado quedó como saldo a favor.</p>
+            </div>
+            <PanelButton size="sm" variant="secondary" onClick={() => onRepeat(campaign)}><IconRepeat size={14} /> Corregir y repetir</PanelButton>
+        </article>
+    );
+}
+
+const LIVE_STATUSES: MetaAdCampaignStatus[] = ['paid', 'launching', 'in_review', 'active', 'paused'];
+const PAST_STATUSES: MetaAdCampaignStatus[] = ['completed', 'cancelled', 'rejected', 'failed'];
+/** Un rechazo se muestra arriba por dos semanas; después queda solo en el historial. */
+const REJECTED_ALERT_MS = 14 * 86_400_000;
 
 const fmtSigned = (value: number) => `${value > 0 ? '+' : '−'}${fmtCLP(Math.abs(value))}`;
 
@@ -579,15 +643,15 @@ function Stepper({ step, onBack }: { step: 1 | 2 | 3; onBack: (step: 1 | 2 | 3) 
 }
 
 /** Un control deslizante con el valor grande arriba. */
-function RangeField({ label, value, display, min, max, step, minLabel, maxLabel, onChange }: {
-    label: string; value: number; display: string; min: number; max: number; step: number; minLabel: string; maxLabel: string; onChange: (value: number) => void;
+function RangeField({ label, value, display, min, max, step, minLabel, maxLabel, onChange, big = false }: {
+    big?: boolean; label: string; value: number; display: string; min: number; max: number; step: number; minLabel: string; maxLabel: string; onChange: (value: number) => void;
 }) {
     const percent = max > min ? ((value - min) / (max - min)) * 100 : 0;
     return (
         <div className="flex flex-col gap-2">
-            <div className="flex items-baseline justify-between gap-3">
+            <div className={big ? 'flex flex-col items-center' : 'flex items-baseline justify-between gap-3'}>
                 <span className="text-sm text-fg-muted">{label}</span>
-                <span className="text-2xl font-semibold tabular-nums text-fg">{display}</span>
+                <span className={`font-semibold tabular-nums text-fg ${big ? 'text-6xl tracking-tight' : 'text-2xl'}`}>{display}</span>
             </div>
             <input
                 type="range"
@@ -604,6 +668,15 @@ function RangeField({ label, value, display, min, max, step, minLabel, maxLabel,
                 <span>{minLabel}</span>
                 <span>{maxLabel}</span>
             </div>
+        </div>
+    );
+}
+
+function StepHeading({ title, hint }: { title: string; hint: string }) {
+    return (
+        <div>
+            <h2 className="text-2xl font-semibold tracking-tight text-fg sm:text-3xl">{title}</h2>
+            <p className="mt-1 text-sm text-fg-muted">{hint}</p>
         </div>
     );
 }
@@ -632,7 +705,6 @@ function PublicidadPage() {
     const [audienceOpen, setAudienceOpen] = useState(false);
     const [previewChannel, setPreviewChannel] = useState<AdChannel>('meta');
     const [tab, setTab] = useState<'campaigns' | 'billing'>('campaigns');
-    const [filter, setFilter] = useState<CampaignFilter | null>(null);
     const [channels, setChannels] = useState<AdChannel[]>([]);
     const [googlePreview, setGooglePreview] = useState<GoogleAdPreview | null>(null);
     const [serviceId, setServiceId] = useState('');
@@ -876,10 +948,10 @@ function PublicidadPage() {
 
     const campaigns = overview.campaigns;
     const pending = campaigns.filter((item) => item.status === 'pending_payment');
-    const byFilter = (id: CampaignFilter) => campaigns.filter((item) => (CAMPAIGN_FILTERS.find((entry) => entry.id === id)!.statuses as readonly string[]).includes(item.status));
-    const activeFilter: CampaignFilter = filter ?? CAMPAIGN_FILTERS.find((entry) => byFilter(entry.id).length > 0)?.id ?? 'live';
-    const shown = byFilter(activeFilter);
     const hasHistory = campaigns.length > 0 || overview.creditBalanceClp > 0;
+    const live = campaigns.filter((item) => LIVE_STATUSES.includes(item.status));
+    const rejectedRecent = campaigns.filter((item) => (item.status === 'rejected' || item.status === 'failed') && item.createdAt && Date.now() - new Date(item.createdAt).getTime() < REJECTED_ALERT_MS);
+    const past = campaigns.filter((item) => PAST_STATUSES.includes(item.status) && !rejectedRecent.includes(item));
     const totals = campaigns.reduce((acc, item) => ({
         clicks: acc.clicks + item.clicks,
         bookings: acc.bookings + item.bookings,
@@ -916,7 +988,7 @@ function PublicidadPage() {
     const card = { borderColor: 'var(--border)', background: 'var(--surface)' };
 
     const preview = (
-        <div className="flex min-w-0 max-w-md flex-[1_1_300px] flex-col gap-3 lg:sticky lg:top-4">
+        <div className="order-first mx-auto flex min-w-0 max-w-md flex-[1_1_300px] flex-col gap-3">
             {both ? (
                 <div className="flex rounded-xl p-1 text-xs bg-bg-subtle">
                     {(['meta', 'google'] as const).map((channel) => (
@@ -983,7 +1055,7 @@ function PublicidadPage() {
 
             {wizardStep === 1 ? (
                 <div className="flex flex-col gap-3">
-                    <SectionTitle title="¿Dónde quieres aparecer?" hint="Puedes cambiarlo cuando repitas la campaña." />
+                    <StepHeading title="Elige dónde mostrar tu anuncio" hint="Puedes cambiarlo cuando repitas la campaña." />
                     <ChannelCards
                         name={name}
                         slug={overview.profile.slug}
@@ -997,6 +1069,7 @@ function PublicidadPage() {
                 </div>
             ) : null}
 
+            {wizardStep === 2 ? <StepHeading title="El anuncio lo escribimos por ti" hint="Revísalo. Solo edítalo si quieres cambiar algo." /> : null}
             {wizardStep === 2 ? (
                 <div className="flex flex-wrap items-start gap-6">
                     <div className="flex min-w-0 flex-[999_1_380px] flex-col gap-4">
@@ -1011,7 +1084,7 @@ function PublicidadPage() {
                             ) : null}
                             <SectionTitle
                                 title="El anuncio"
-                                hint={suggesting ? <span className="flex items-center gap-1.5"><IconLoader2 size={12} className="animate-spin" /> Escribiendo tu anuncio…</span> : 'Lo escribimos por ti con tu página y tus servicios.'}
+                                hint={suggesting ? <span className="flex items-center gap-1.5"><IconLoader2 size={12} className="animate-spin" /> Escribiendo tu anuncio…</span> : 'Escrito con tu página y tus servicios.'}
                                 action={(
                                     <div className="flex shrink-0 gap-1">
                                         <PanelButton size="sm" variant="ghost" disabled={suggesting} onClick={() => void suggest()}><IconSparkles size={14} /> Otro</PanelButton>
@@ -1106,9 +1179,10 @@ function PublicidadPage() {
             {wizardStep === 3 ? (
                 <div className="flex flex-wrap items-start gap-6">
                     <div className="flex min-w-0 flex-[999_1_380px] flex-col gap-4">
-                        <SectionTitle title="¿Cuánto quieres invertir?" hint="Pago único. Lo que no se gaste queda como saldo a favor." />
+                        <StepHeading title="Tú decides cuánto invertir" hint="Pago único. Lo que no se gaste queda como saldo a favor." />
                         <div className="flex flex-col gap-6 rounded-2xl border p-5 border-border bg-surface">
                             <RangeField
+                                big
                                 label="Al día"
                                 value={daily}
                                 display={fmtCLP(daily)}
@@ -1231,61 +1305,64 @@ function PublicidadPage() {
                 <BillingPanel onNewCampaign={canCreate ? () => startCreating() : null} />
             ) : campaigns.length > 0 ? (
                 <>
-                    {pending.length > 0 ? (
+                    {totals.bookings > 0 || totals.clicks > 0 ? (
+                        <section className="flex flex-col gap-1">
+                            <h2 className="text-2xl font-semibold tracking-tight text-fg sm:text-3xl">
+                                {totals.bookings > 0
+                                    ? `Tus anuncios te trajeron ${totals.bookings} ${totals.bookings === 1 ? 'reserva' : 'reservas'}`
+                                    : `Tus anuncios llevaron ${compact(totals.clicks)} visitas a tu página`}
+                            </h2>
+                            <p className="text-sm text-fg-muted">
+                                {totals.bookings > 0
+                                    ? [totals.booked > 0 ? `${fmtCLP(totals.booked)} en reservas` : null, `invertiste ${fmtCLP(totals.spend)}`, `cada reserva te costó ${costPerBooking(totals.spend, totals.bookings)}`].filter(Boolean).join(' · ')
+                                    : `Invertiste ${fmtCLP(totals.spend)}. Las reservas suelen tomar unos días.`}
+                            </p>
+                        </section>
+                    ) : null}
+                    {pending.length > 0 || rejectedRecent.length > 0 ? (
                         <div className="flex flex-col gap-2">
                             {pending.map((campaign) => <PendingCard key={campaign.id} campaign={campaign} onChanged={() => void load()} onPay={payPending} />)}
+                            {rejectedRecent.map((campaign) => <RejectedCard key={campaign.id} campaign={campaign} onRepeat={repeatCampaign} />)}
                         </div>
                     ) : null}
-                    <section className="grid grid-cols-[repeat(auto-fit,minmax(140px,1fr))] gap-5 rounded-2xl border p-5 border-border bg-surface">
-                        <div>
-                            <p className="text-sm text-fg-muted">Reservas desde tus anuncios</p>
-                            <p className="text-4xl font-semibold tabular-nums text-fg">{totals.bookings}</p>
-                            {totals.booked > 0 ? <p className="text-sm text-(--color-success,#16a34a)">{fmtCLP(totals.booked)} en reservas</p> : null}
-                        </div>
-                        <BigNumber label="Invertido" value={fmtCLP(totals.spend)} />
-                        <BigNumber label="Costo por reserva" value={totals.bookings > 0 ? fmtCLP(Math.round(totals.spend / totals.bookings)) : '—'} />
-                        <BigNumber label="Visitas a tu página" value={totals.clicks.toLocaleString('es-CL')} />
-                    </section>
-                    <div className="flex flex-col gap-3">
-                        <div className="flex flex-wrap gap-2">
-                            {CAMPAIGN_FILTERS.map((entry) => (
-                                <button
-                                    key={entry.id}
-                                    type="button"
-                                    aria-pressed={activeFilter === entry.id}
-                                    onClick={() => setFilter(entry.id)}
-                                    className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${activeFilter === entry.id ? 'border-fg bg-fg text-(--bg)' : 'border-border text-fg-muted'}`}
-                                >
-                                    {entry.label} · {byFilter(entry.id).length}
-                                </button>
+                    {live.length > 0 ? (
+                        <section className="flex flex-col gap-3">
+                            <h3 className="text-sm font-semibold text-fg">En curso</h3>
+                            {live.map((campaign) => (
+                                <CampaignCard key={campaign.id} campaign={campaign} fallbackImage={overview.profile.imageUrl} clientsWord={vocab.clients} onChanged={() => void load()} onRepeat={repeatCampaign} />
                             ))}
-                        </div>
-                        {shown.length > 0 ? shown.map((campaign) => (
-                            <CampaignCard key={campaign.id} campaign={campaign} clientsWord={vocab.clients} onChanged={() => void load()} onRepeat={repeatCampaign} />
-                        )) : <p className="py-4 text-sm text-fg-muted">{CAMPAIGN_FILTERS.find((entry) => entry.id === activeFilter)!.empty}</p>}
-                    </div>
+                        </section>
+                    ) : null}
+                    {past.length > 0 ? (
+                        <section className="flex flex-col gap-3">
+                            <h3 className="text-sm font-semibold text-fg">Anteriores</h3>
+                            <ul className="divide-y divide-(--border) rounded-2xl border border-border bg-surface">
+                                {past.map((campaign) => <HistoryRow key={campaign.id} campaign={campaign} fallbackImage={overview.profile.imageUrl} onRepeat={repeatCampaign} />)}
+                            </ul>
+                        </section>
+                    ) : null}
                 </>
             ) : (
                 <div className="flex flex-col gap-4">
-                    <div>
-                        <h2 className="text-xl font-semibold text-fg">¿Dónde quieres que te encuentren tus {vocab.clients}?</h2>
-                        <p className="text-sm text-fg-muted">Elige uno y el anuncio queda listo en un minuto. Desde {fmtCLP(pricing?.minDailyClp ?? 3000)} al día.</p>
-                    </div>
-                    <ChannelCards
-                        name={name}
-                        slug={overview.profile.slug}
-                        imageUrl={overview.profile.imageUrl}
-                        profession={overview.profile.profession ?? null}
-                        city={overview.profile.city ?? null}
-                        disabled={!canCreate}
-                        action="Empezar"
-                        onPick={(next) => startCreating(next)}
-                    />
-                    <details className="group text-sm">
-                        <summary className="flex cursor-pointer list-none items-center gap-1 text-xs text-fg-muted">
-                            Pago único con Mercado Pago. Las reservas llegan directo a tu agenda. <span className="underline">Ver ejemplo de resultados</span>
-                        </summary>
-                        <div className="mt-3"><ExampleResults /></div>
+                    <section className="flex flex-col items-center gap-6 rounded-3xl border px-5 py-10 text-center sm:py-14 border-border bg-surface">
+                        <div className="flex max-w-xl flex-col gap-3">
+                            <h2 className="text-3xl font-semibold tracking-tight text-fg sm:text-4xl">¿Te gustaría que tu agenda se llene sola?</h2>
+                            <p className="text-base text-fg-muted">Mostramos tu anuncio en Instagram, Facebook o Google y tus {vocab.clients} reservan en tu página.</p>
+                        </div>
+                        <PanelButton variant="primary" disabled={!canCreate} onClick={() => startCreating()}>Crear mi anuncio <IconArrowRight size={16} /></PanelButton>
+                        <ol className="grid w-full max-w-2xl grid-cols-[repeat(auto-fit,minmax(210px,1fr))] gap-2 text-left">
+                            {['Eliges dónde mostrarlo', 'Lo escribimos por ti', 'Decides cuánto invertir'].map((step, index) => (
+                                <li key={step} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium bg-bg-subtle text-fg">
+                                    <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-fg text-xs font-semibold text-(--bg)">{index + 1}</span>
+                                    {step}
+                                </li>
+                            ))}
+                        </ol>
+                        <p className="text-xs text-fg-muted">Desde {fmtCLP(pricing?.minDailyClp ?? 3000)} al día · Pago único con Mercado Pago</p>
+                    </section>
+                    <details className="group text-center text-sm">
+                        <summary className="cursor-pointer list-none text-xs text-fg-muted underline">Ver ejemplo de resultados</summary>
+                        <div className="mt-3 text-left"><ExampleResults /></div>
                     </details>
                 </div>
             )}
