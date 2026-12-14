@@ -5,8 +5,6 @@ import { API_BASE } from '@simple/config';
 import { IconCash, IconLoader2 } from '@tabler/icons-react';
 import { MercadoPagoIntegrationCard } from '@simple/ui/integrations';
 import {
-    BusinessBookingResponseModeCard,
-    BusinessBookingRulesFields,
     BusinessBookingPoliciesSection,
     PanelSectionSaveFooter,
     BusinessPaymentMethodsEditor,
@@ -34,6 +32,8 @@ import {
     depositFormFromProfile,
     type DepositForm,
 } from '@/components/panel/payments/deposit-settings-fields';
+import { BookingRulesEditor, RuleDisclosure } from '@/components/panel/booking-rules-editor';
+import { agendaNoShowPolicySentence } from '@simple/utils';
 import { NoShowPolicyFields } from '@/components/panel/payments/no-show-policy-fields';
 import { MercadoPagoFeeNotice } from '@/components/panel/payments/mercadopago-fee-notice';
 
@@ -262,52 +262,50 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
             {showRules ? (
                 <>
                     <section className="space-y-4">
-                        <PanelBlockHeader
-                            title="Condiciones de reserva"
-                            description={`Define cómo se confirman las citas y las condiciones que aceptan tus ${vocab.clients}.`}
-                            className="mb-0"
-                        />
-                        <BusinessBookingResponseModeCard
-                            title="Confirmación de citas"
-                            description="Elige si las citas se confirman al instante o quedan pendientes de tu aprobación."
-                            mode={automaticSelected ? 'automatic' : 'manual'}
-                            onModeChange={(next) => setBooking('confirmationMode', next === 'automatic' ? 'auto' : 'manual')}
-                            manualDescription="Cada cita queda pendiente para que la apruebes o rechaces desde el panel."
-                            automaticTitle="Confirmar automáticamente"
-                            automaticDescription="Si el horario está disponible, la cita se confirma sin intervención manual."
-                            hasUnsavedChanges={hasChanges}
-                        />
-
-                        <BusinessBookingRulesFields
-                            variant="agenda"
-                            showQuickPresets
+                        <BookingRulesEditor
+                            minNoticeHours={bookingForm.minNoticeHours}
                             bookingWindowDays={bookingForm.bookingWindowDays}
                             cancellationHours={bookingForm.cancellationHours}
-                            minNoticeHours={bookingForm.minNoticeHours}
-                            onMinNoticeHoursChange={(value) => setBooking('minNoticeHours', value)}
+                            automatic={automaticSelected}
                             allowsRecurrentBooking={bookingForm.allowsRecurrentBooking}
-                            recurrentDescription={`Tus ${vocab.clients} podrán agendar varias sesiones desde tu perfil público.`}
+                            agendaClosed={profile?.acceptingBookings === false}
+                            clientLabel={vocab.client}
+                            clientsLabel={vocab.clients}
+                            onMinNoticeHoursChange={(value) => setBooking('minNoticeHours', value)}
                             onBookingWindowDaysChange={(value) => setBooking('bookingWindowDays', value)}
                             onCancellationHoursChange={(value) => setBooking('cancellationHours', value)}
+                            onAutomaticChange={(value) => setBooking('confirmationMode', value ? 'auto' : 'manual')}
                             onAllowsRecurrentBookingChange={(value) => setBooking('allowsRecurrentBooking', value)}
                         />
 
-                        <NoShowPolicyFields
-                            value={bookingForm.noShowPolicy}
-                            onChange={(next) => setBooking('noShowPolicy', next)}
-                            cancellationHours={bookingForm.cancellationHours}
-                            clientLabel={vocab.client}
-                            requiresAdvancePayment={Boolean(profile?.requiresAdvancePayment)}
-                        />
+                        <RuleDisclosure
+                            title={`Si el ${vocab.client} no llega`}
+                            summary={profile?.requiresAdvancePayment
+                                ? agendaNoShowPolicySentence(bookingForm.noShowPolicy, bookingForm.cancellationHours)
+                                : 'Solo aplica si pides pago por adelantado.'}
+                        >
+                            <NoShowPolicyFields
+                                value={bookingForm.noShowPolicy}
+                                onChange={(next) => setBooking('noShowPolicy', next)}
+                                cancellationHours={bookingForm.cancellationHours}
+                                clientLabel={vocab.client}
+                                requiresAdvancePayment={Boolean(profile?.requiresAdvancePayment)}
+                            />
+                        </RuleDisclosure>
 
-                        <BusinessBookingPoliciesSection
-                            value={bookingForm.bookingTermsText}
-                            onChange={(next) => setBooking('bookingTermsText', next)}
-                            clientLabel={vocab.client}
-                            generating={generatingPolicies}
-                            generateError={policiesError}
-                            onGenerate={handleGeneratePolicies}
-                        />
+                        <RuleDisclosure
+                            title="Condiciones que aceptan al reservar"
+                            summary={bookingForm.bookingTermsText.trim() || 'Sin condiciones escritas. Puedes generarlas con IA.'}
+                        >
+                            <BusinessBookingPoliciesSection
+                                value={bookingForm.bookingTermsText}
+                                onChange={(next) => setBooking('bookingTermsText', next)}
+                                clientLabel={vocab.client}
+                                generating={generatingPolicies}
+                                generateError={policiesError}
+                                onGenerate={handleGeneratePolicies}
+                            />
+                        </RuleDisclosure>
                     </section>
                 </>
             ) : null}
@@ -488,13 +486,15 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
             ) : null}
 
             {section === 'reminders' && !(profile?.whatsappQuota?.cloudConfigured && profile.whatsappQuota.planLimit > 0) ? null : (
-                <PanelSectionSaveFooter
-                    saving={saving}
-                    saved={saved}
-                    saveError={saveError}
-                    disabled={!hasChanges}
-                    onSave={handleSave}
-                />
+                <div className={section === 'rules' && hasChanges ? 'sticky bottom-24 z-20 rounded-2xl border border-(--border) bg-(--surface) px-4 pb-3 pt-1 shadow-lg lg:bottom-4' : undefined}>
+                    <PanelSectionSaveFooter
+                        saving={saving}    
+                        saved={saved}    
+                        saveError={saveError}    
+                        disabled={!hasChanges}    
+                        onSave={handleSave}
+                    />
+                </div>
             )}
         </div>
     );
