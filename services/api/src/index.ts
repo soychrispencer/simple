@@ -453,6 +453,7 @@ import {
 } from './modules/media/generate-listing-reel.js';
 import { createSystemRouter } from './modules/system/index.js';
 import { createPublicRouter } from './modules/public/index.js';
+import { createAdminNewsRouter, createPublicNewsRouter } from './modules/news/router.js';
 import { createPartnershipInquiryRouter } from './modules/public/partnership-inquiries.js';
 import { createPartnershipInquiryDelivery } from './modules/public/partnership-inquiry-delivery.js';
 import { attachSerenataPaymentOrder, createSerenatasRouter, getSerenataPaymentTarget, markSerenataPaymentFailed, publishPaidSerenataToOwners } from './modules/serenatas/index.js';
@@ -2323,6 +2324,8 @@ app.use('/api/advertising/campaigns/*', requireVerifiedSession);
 app.use('/api/integrations/social', requireVerifiedSession);
 app.use('/api/integrations/social/*', requireVerifiedSession);
 
+app.route('/api/admin/news', createAdminNewsRouter({ authUser }));
+
 app.route('/api/admin', createAdminRouter({
     authUser,
     ensureAgendaProfile,
@@ -3251,6 +3254,8 @@ app.route('/api/public', createPublicRouter({
     db,
     tables: { mortgageRates },
 }));
+
+app.route('/api/public/news', createPublicNewsRouter());
 
 app.route('/api/public/partnership-inquiries', createPartnershipInquiryRouter({
     ...createPartnershipInquiryDelivery({ db, timelineEvents, eq }),

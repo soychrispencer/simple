@@ -9,6 +9,7 @@ import {
     IconClock,
     IconSettings,
     IconSpeakerphone,
+    IconSparkles,
     type Icon,
 } from '@tabler/icons-react';
 
@@ -42,6 +43,7 @@ function buildBaseItems(clientsLabel: string): PanelNavItem[] {
         { href: '/panel/disponibilidad', label: 'Disponibilidad', icon: IconClock, section: BUSINESS },
         { href: '/panel/mi-pagina', label: 'Mi página', icon: IconWorld, section: BUSINESS },
         { href: '/panel/publicidad', label: 'Publicidad', icon: IconSpeakerphone, section: BUSINESS, badge: 'Nuevo' },
+        { href: '/panel/novedades', label: 'Novedades', icon: IconSparkles, section: SETTINGS, sectionHidden: true },
         { href: '/panel/configuracion', label: 'Configuración', icon: IconSettings, section: SETTINGS, sectionHidden: true },
     ];
 }
@@ -59,6 +61,11 @@ export function withSetupAttention(items: PanelNavItem[], pendingStepHrefs: stri
     return items.map((item) => (flagged.has(item.href) ? { ...item, attention: true } : item));
 }
 
+/** Avisa en el menú que hay novedades sin leer. */
+export function withUnreadNews(items: PanelNavItem[], hasUnread: boolean): PanelNavItem[] {
+    return hasUnread ? items.map((item) => (item.href === '/panel/novedades' ? { ...item, badge: 'Nuevo' } : item)) : items;
+}
+
 export function getPanelNavItems(
     clientsLabel = 'Clientes',
     accountRole?: string | null,
@@ -73,6 +80,7 @@ export function getPanelNavItems(
         '/panel/clientes',
         '/panel/mensajes',
         '/panel/mi-pagina',
+        '/panel/novedades',
     ]);
     return items.filter((item) => agentWorkItems.has(item.href));
 }

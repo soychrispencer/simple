@@ -5,6 +5,7 @@ import { MarketplaceFooter } from '@simple/ui/layout';
 import { LANDING_RUBROS } from '@/lib/landing-rubros';
 
 const legalLinks = [
+    { label: 'Novedades', href: '/novedades' },
     { label: 'Privacidad', href: '/privacidad' },
     { label: 'Términos', href: '/terminos' },
 ];

@@ -2238,3 +2238,17 @@ export const accountListingAssignments = pgTable('account_listing_assignments', 
 export * from './schema/fans.js';
 
 // ═══════════════════════════════════════════════════════════════════════════════
+
+export const platformNews = pgTable('platform_news', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  app: varchar('app', { length: 20 }).notNull().default('agenda'),
+  title: varchar('title', { length: 120 }).notNull(),
+  body: text('body').notNull(),
+  linkHref: varchar('link_href', { length: 300 }),
+  linkLabel: varchar('link_label', { length: 40 }),
+  publishedAt: timestamp('published_at'),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+  updatedAt: timestamp('updated_at').notNull().defaultNow(),
+}, (table) => ({
+  appPublishedIdx: index('platform_news_app_published_idx').on(table.app, table.publishedAt),
+}));

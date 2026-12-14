@@ -8,9 +8,10 @@ import { PanelShell as SharedPanelShell } from '@simple/ui/panel';
 import { fetchCurrentAccountContext, switchCurrentAccount } from '@simple/utils';
 import { usePushNotifications } from '@/hooks/use-push-notifications';
 import { PanelBottomNav } from '@/components/panel/panel-bottom-nav';
-import { getPanelNavItems, isPanelNavActive, withSetupAttention } from '@/components/panel/panel-nav-config';
+import { getPanelNavItems, isPanelNavActive, withSetupAttention, withUnreadNews } from '@/components/panel/panel-nav-config';
 import { useAgendaBusinessSetup } from '@/hooks/use-agenda-business-setup';
 import { buildAgendaCommandItems, createAgendaClientSearch } from '@/components/panel/agenda-command-palette';
+import { useAgendaNews } from '@/components/news/use-agenda-news';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 
 const STORAGE_COLLAPSED = 'simpleagenda:panel:collapsed';
@@ -70,11 +71,12 @@ export function PanelShell({ children }: { children: ReactNode }) {
     }, [handleAccountContext, user?.id]);
 
     const setup = useAgendaBusinessSetup(Boolean(user?.id));
+    const { hasUnread } = useAgendaNews();
     const navItems = useMemo(() => {
-        const items = getPanelNavItems(vocab.Clients, accountRole, isPersonalAccount);
+        const items = withUnreadNews(getPanelNavItems(vocab.Clients, accountRole, isPersonalAccount), hasUnread);
         if (setup.loading) return items;
         return withSetupAttention(items, setup.steps.filter((step) => !step.complete).map((step) => step.href));
-    }, [accountRole, isPersonalAccount, vocab.Clients, setup.loading, setup.steps]);
+    }, [accountRole, isPersonalAccount, vocab.Clients, setup.loading, setup.steps, hasUnread]);
     const commandPalette = useMemo(() => ({
         items: buildAgendaCommandItems(navItems, vocab.Clients),
         search: createAgendaClientSearch(vocab.Clients),

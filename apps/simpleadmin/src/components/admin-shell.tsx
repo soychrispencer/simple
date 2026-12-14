@@ -14,6 +14,7 @@ import {
     IconSparkles,
     IconSpeakerphone,
     IconPresentation,
+    IconNews,
     IconUsers,
 } from '@tabler/icons-react';
 import { MarketplaceHeader } from '@simple/marketplace-header';
@@ -64,6 +65,7 @@ export function AdminShell({ children, user }: { children: ReactNode; user: Admi
             { href: '/uso', label: 'Uso del panel', icon: IconChartBar },
             { href: '/publicidad', label: 'Publicidad', icon: IconSpeakerphone },
             { href: '/demo', label: 'Cuentas demo', icon: IconPresentation },
+            { href: '/novedades', label: 'Novedades', icon: IconNews },
             { href: '/integraciones/whatsapp', label: 'WhatsApp', icon: IconBrandWhatsapp },
         ]
         : ADMIN_NAV_BASE;
