@@ -3247,6 +3247,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             callToAction: 'BOOK_NOW' as const,
             city: (profile.city ?? null) as string | null,
             servesPresential: Boolean(profile.servesPresential),
+            profession: (profile.profession ?? null) as string | null,
         };
     }
 
@@ -3328,6 +3329,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
                 slug: profile.slug,
                 city: profile.city,
                 profession: profile.profession ?? null,
+                adInterests: (await import('../meta-ads/rubro-interests.js')).metaInterestsForProfession(profile.profession),
                 servesPresential: profile.servesPresential,
                 servesOnline: profile.servesOnline,
                 imageUrl: profile.coverUrl || profile.avatarUrl || null,
@@ -3445,12 +3447,12 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         const config = readMetaAdsConfig();
         if (!config) return c.json({ ok: true, estimate: null });
         const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
-        const { normalizeMetaAudience } = await import('../meta-ads/service.js');
+        const { normalizeMetaAudience, withRubroInterests } = await import('../meta-ads/service.js');
         const { validateMetaAdsBudget } = await import('../meta-ads/pricing.js');
         const budget = validateMetaAdsBudget(body.dailyBudgetClp, 7);
         if (!budget.ok) return c.json({ ok: false, error: budget.error }, 400);
         try {
-            const estimate = await estimateMetaDelivery(config, normalizeMetaAudience(body.audience, profile.city ?? null), budget.daily);
+            const estimate = await estimateMetaDelivery(config, withRubroInterests(normalizeMetaAudience(body.audience, profile.city ?? null), profile.profession), budget.daily);
             return c.json({ ok: true, estimate });
         } catch (error) {
             console.warn('[meta-ads] estimate error', error instanceof Error ? error.message : error);

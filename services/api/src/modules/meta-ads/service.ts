@@ -21,6 +21,7 @@ import {
 } from './graph-client.js';
 import { quoteMetaAds, validateMetaAdsBudget } from './pricing.js';
 import { sendMetaAdsEmail } from './emails.js';
+import { metaInterestsForProfession } from './rubro-interests.js';
 
 export type MetaAdCampaignRow = typeof metaAdCampaigns.$inferSelect;
 
@@ -37,6 +38,8 @@ export type MetaAdsTarget = {
     callToAction: 'BOOK_NOW' | 'LEARN_MORE' | 'CONTACT_US';
     city: string | null;
     servesPresential: boolean;
+    /** Profesión de la página: define a qué intereses se muestra el anuncio. */
+    profession?: string | null;
 };
 
 export function isMetaAdsConfigured(): boolean {
@@ -71,6 +74,12 @@ export function normalizeMetaAdOffer(value: unknown): number | null {
 /** Línea que se agrega al texto del anuncio cuando hay oferta. */
 export function metaAdOfferLine(percent: number): string {
     return `🎁 ${percent}% de descuento reservando desde este anuncio.`;
+}
+
+/** Suma al público los intereses afines a la profesión (si hay una regla segura para ella). */
+export function withRubroInterests(audience: MetaAudience, profession: string | null | undefined): MetaAudience {
+    const rubro = metaInterestsForProfession(profession);
+    return rubro ? { ...audience, interests: rubro.interests } : audience;
 }
 
 export const META_AD_RADIUS_OPTIONS_KM = [17, 25, 40, 80] as const;
@@ -148,7 +157,7 @@ export async function createMetaAdDraft(input: {
     const quote = quoteMetaAds(budget.daily, budget.days, input.feePercent);
     const destination = new URL(input.target.destinationUrl);
     if (input.service) destination.searchParams.set('servicio', input.service.id);
-    const geo = normalizeMetaAudience(input.audience, input.target.city);
+    const geo = withRubroInterests(normalizeMetaAudience(input.audience, input.target.city), input.target.profession);
     const imageUrl = input.imageUrl === undefined || input.imageUrl === null ? input.target.imageUrl : input.imageUrl;
     if (input.imageUrl && !isAllowedMetaAdImageUrl(input.imageUrl)) return { ok: false, error: 'La imagen debe subirse desde Simple.' };
 

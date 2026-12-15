@@ -67,7 +67,15 @@ export type MetaCampaignSpec = {
 };
 
 /** Dónde y a qué edades se muestra el anuncio. */
-export type MetaAudience = { mode?: 'local' | 'country'; city?: string | null; radiusKm?: number | null; ageMin?: number | null; ageMax?: number | null };
+export type MetaAudience = {
+    mode?: 'local' | 'country';
+    city?: string | null;
+    radiusKm?: number | null;
+    ageMin?: number | null;
+    ageMax?: number | null;
+    /** Intereses según el rubro del profesional (ver rubro-interests.ts). */
+    interests?: Array<{ id: string; name: string }> | null;
+};
 
 /** Descarga la imagen y la convierte a JPG (máx. 1080 px). Si algo falla, Meta la intenta leer por URL. */
 async function imageAsJpegBase64(url: string, fetchImpl: FetchLike): Promise<string | null> {
@@ -89,31 +97,69 @@ async function imageAsJpegBase64(url: string, fetchImpl: FetchLike): Promise<str
 
 export type MetaLaunchResult = { campaignId: string; adSetId: string; creativeId: string; adId: string };
 
-/** Busca la comuna o ciudad en Meta (Chile). Devuelve null si Meta no la reconoce. */
+function normalizePlace(value: string): string {
+    return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * Busca la comuna o ciudad en Meta (Chile). Devuelve null si Meta no la reconoce.
+ * Las comunas de Santiago (Providencia, Las Condes, Ñuñoa…) vienen como "subcity", no como "city":
+ * si solo se aceptaran ciudades, esos anuncios se mostrarían en todo el país.
+ */
 export async function resolveMetaCityKey(config: MetaAdsConfig, city: string, fetchImpl: FetchLike = fetch): Promise<string | null> {
-    const result = await graph<{ data?: Array<{ key: string; type: string; country_code?: string }> }>(config, 'GET', 'search', {
+    const result = await graph<{ data?: Array<{ key: string; name?: string; type: string; country_code?: string }> }>(config, 'GET', 'search', {
         type: 'adgeolocation',
         location_types: ['city'],
         country_code: 'CL',
         q: city,
-        limit: 5,
+        limit: 10,
     }, fetchImpl);
-    return result.data?.find((item) => item.type === 'city' && (item.country_code ?? 'CL') === 'CL')?.key ?? null;
+    const wanted = normalizePlace(city);
+    const candidates = (result.data ?? []).filter((item) => (item.type === 'city' || item.type === 'subcity') && (item.country_code ?? 'CL') === 'CL');
+    const exact = candidates.filter((item) => item.name && normalizePlace(item.name) === wanted);
+    const pool = exact.length > 0 ? exact : candidates;
+    return (pool.find((item) => item.type === 'city') ?? pool[0])?.key ?? null;
 }
+
+/** Solo Facebook e Instagram: Audience Network y Messenger traen clics accidentales que no reservan. */
+const PUBLISHER_PLATFORMS = ['facebook', 'instagram'];
 
 export function targetingFor(geo: MetaCampaignSpec['geo'], cityKey: string | null) {
     const ageMin = Math.min(Math.max(Math.round(geo.ageMin ?? 18), 18), 65);
     const ageMax = Math.min(Math.max(Math.round(geo.ageMax ?? 65), ageMin), 65);
     const customAges = ageMin !== 18 || ageMax !== 65;
+    const interests = (geo.interests ?? []).filter((item) => item.id).map((item) => ({ id: item.id, name: item.name }));
     return {
         geo_locations: cityKey
             ? { cities: [{ key: cityKey, radius: Math.min(Math.max(geo.radiusKm ?? 10, 17), 80), distance_unit: 'kilometer' }] }
             : { countries: ['CL'] },
         age_min: ageMin,
         age_max: ageMax,
-        // Con edades a medida, Meta respeta el rango; si no, amplía el público cuando ve buenos resultados.
-        targeting_automation: { advantage_audience: customAges ? 0 : 1 },
+        publisher_platforms: PUBLISHER_PLATFORMS,
+        ...(interests.length > 0 ? { flexible_spec: [{ interests }] } : {}),
+        // Con edades a medida o intereses, Meta respeta el público; si no, amplía cuando ve buenos resultados.
+        targeting_automation: { advantage_audience: customAges || interests.length > 0 ? 0 : 1 },
     };
+}
+
+/** Público mínimo para que un anuncio con intereses se entregue bien con presupuestos chicos. */
+export const MIN_INTEREST_AUDIENCE = 30_000;
+
+/**
+ * Si los intereses dejan el público demasiado chico (o Meta no puede estimarlo), se quitan:
+ * es mejor mostrar el anuncio en la comuna que no mostrarlo.
+ */
+export async function withEnoughAudience(config: MetaAdsConfig, geo: MetaAudience, cityKey: string | null, fetchImpl: FetchLike = fetch): Promise<MetaAudience> {
+    if (!geo.interests?.length) return geo;
+    try {
+        const result = await graph<{ data?: { users_lower_bound?: number } }>(config, 'GET', `act_${config.adAccountId}/reachestimate`, {
+            targeting_spec: targetingFor(geo, cityKey),
+        }, fetchImpl);
+        if (Number(result.data?.users_lower_bound ?? 0) >= MIN_INTEREST_AUDIENCE) return geo;
+    } catch {
+        // sin estimación: se usa el público sin intereses
+    }
+    return { ...geo, interests: null };
 }
 
 /**
@@ -126,6 +172,11 @@ export async function launchMetaCampaign(config: MetaAdsConfig, spec: MetaCampai
     const cityKey = spec.geo.mode === 'local' && spec.geo.city
         ? await resolveMetaCityKey(config, spec.geo.city, fetchImpl).catch(() => null)
         : null;
+    // Elegiste una comuna y Meta no la reconoce: no se publica en todo Chile con tu dinero.
+    if (spec.geo.mode === 'local' && spec.geo.city && !cityKey) {
+        throw new MetaGraphError(`Meta no reconoce la comuna "${spec.geo.city}"`, null, 'No pudimos ubicar tu comuna en Meta. Elige otra cercana o anuncia en todo Chile.');
+    }
+    const audience = await withEnoughAudience(config, spec.geo, cityKey, fetchImpl);
     const campaign = await graph<{ id: string }>(config, 'POST', `${account}/campaigns`, {
         name: spec.name,
         objective: 'OUTCOME_TRAFFIC',
@@ -139,11 +190,11 @@ export async function launchMetaCampaign(config: MetaAdsConfig, spec: MetaCampai
         campaign_id: campaign.id,
         daily_budget: spec.dailyBudgetClp, // CLP no tiene decimales: Meta lo recibe en pesos.
         billing_event: 'IMPRESSIONS',
-        optimization_goal: 'LINK_CLICKS',
+        optimization_goal: 'LANDING_PAGE_VIEWS', // personas que sí cargan tu página, no clics accidentales
         bid_strategy: 'LOWEST_COST_WITHOUT_CAP',
         start_time: spec.startAt.toISOString(),
         end_time: spec.endAt.toISOString(),
-        targeting: targetingFor(spec.geo, cityKey),
+        targeting: targetingFor(audience, cityKey),
         status: 'PAUSED',
     }, fetchImpl);
 
@@ -244,11 +295,12 @@ export async function estimateMetaDelivery(config: MetaAdsConfig, geo: MetaAudie
     const cityKey = geo.mode === 'local' && geo.city
         ? await resolveMetaCityKey(config, geo.city, fetchImpl).catch(() => null)
         : null;
+    const audience = await withEnoughAudience(config, geo, cityKey, fetchImpl);
     const result = await graph<{ data?: Array<{ estimate_mau_lower_bound?: number; estimate_mau_upper_bound?: number; daily_outcomes_curve?: CurvePoint[] }> }>(
         config,
         'GET',
         `act_${config.adAccountId}/delivery_estimate`,
-        { optimization_goal: 'LINK_CLICKS', targeting_spec: targetingFor(geo, cityKey) },
+        { optimization_goal: 'LANDING_PAGE_VIEWS', targeting_spec: targetingFor(audience, cityKey) },
         fetchImpl,
     );
     const row = result.data?.[0];

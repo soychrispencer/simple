@@ -1130,6 +1130,11 @@ function PublicidadPage() {
                                 hint={audienceSummary}
                                 action={<PanelButton size="sm" variant="secondary" onClick={() => setAudienceOpen(!audienceOpen)}>{audienceOpen ? <><IconCheck size={14} /> Listo</> : 'Cambiar'}</PanelButton>}
                             />
+                            {withMeta && overview.profile.adInterests ? (
+                                <p className="text-sm text-fg-muted">
+                                    Según tu rubro ({overview.profile.adInterests.label.toLowerCase()}), se lo mostramos a personas interesadas en {overview.profile.adInterests.interests.map((item) => item.name.toLowerCase()).join(', ')}.
+                                </p>
+                            ) : null}
                             {audienceOpen ? (
                                 <div className="grid gap-3 sm:grid-cols-2">
                                     <PanelField label="Dónde">
