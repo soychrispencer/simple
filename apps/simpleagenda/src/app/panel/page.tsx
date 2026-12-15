@@ -24,6 +24,7 @@ import { AGENDA_PRICING, fmtCLP, fmtTodayLabel } from '@simple/utils';
 import { usePanelFormatters } from '@simple/auth';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 import { PanelInstallAppCard, PanelPageHeader, usePanelUndo } from '@simple/ui/panel';
+import { hasAdvancePaymentMethod } from '@/lib/online-payment';
 import { AgendaOnboardingRail } from '@/components/panel/agenda-onboarding-rail';
 import { MonthGoalCard } from '@/components/panel/month-goal-card';
 
@@ -164,12 +165,13 @@ export default function PanelHomePage() {
     const now = Date.now();
     const attention: AttentionItem[] = [];
     for (const appt of appointments ?? []) {
-        if (appt.status === 'pending' && new Date(appt.startsAt).getTime() > now) {
+        const awaitingPayment = appt.paymentStatus === 'pending' && (appt.bookingPaymentMethod === 'transfer' || appt.bookingPaymentMethod === 'mp');
+        if (appt.status === 'pending' && !awaitingPayment && new Date(appt.startsAt).getTime() > now) {
             attention.push({
                 key: `confirm-${appt.id}`,
                 kind: 'confirm',
                 title: `Confirmar cita de ${appt.clientName || vocab.client}`,
-                detail: `${dayLabel(appt.startsAt)} · ${timeLabel(appt.startsAt)}`,
+                detail: `${dayLabel(appt.startsAt)} · ${timeLabel(appt.startsAt)}${appt.paymentStatus === 'pending' ? ' · sin pago' : ''}`,
                 actionLabel: 'Confirmar',
                 action: setStatus(appt, 'confirmed', `Cita de ${appt.clientName || vocab.client} confirmada`),
                 href: `/panel/agenda?appt=${appt.id}`,
@@ -267,6 +269,17 @@ export default function PanelHomePage() {
 
                     {actionError && (
                         <p role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2.5 text-sm text-red-800 dark:text-red-100">{actionError}</p>
+                    )}
+
+                    {!loading && profile?.requiresAdvancePayment && !hasAdvancePaymentMethod(profile) && (
+                        <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-(--color-warning-border) bg-(--color-warning-subtle) px-4 py-3 text-sm">
+                            <span className="min-w-0 flex-1 agenda-home-fg">
+                                <strong>Pides pago anticipado, pero no hay cómo pagarte.</strong> Las reservas nuevas quedan por confirmar.
+                            </span>
+                            <Link href="/panel/cobros/como-te-pagan" className="inline-flex items-center gap-1 text-xs font-semibold agenda-home-accent">
+                                Activar un medio de pago <IconChevronRight size={14} aria-hidden />
+                            </Link>
+                        </div>
                     )}
 
                     {/* Requiere tu atención */}

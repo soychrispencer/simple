@@ -225,7 +225,8 @@ export async function saveMercadoPagoOperatorTokens(
         const workspaceId = requireSocialIntegrationAccountId(accountId);
         await db.transaction(async (tx: any) => {
             const profileId = await lockAgendaOperatorProfile(tx, userId, workspaceId);
-            await tx.update(agendaProfessionalProfiles).set(patch).where(and(
+            // Conectar es para cobrar: queda activo sin tener que encender otro interruptor.
+            await tx.update(agendaProfessionalProfiles).set({ ...patch, acceptsMp: true }).where(and(
                 eq(agendaProfessionalProfiles.id, profileId),
                 eq(agendaProfessionalProfiles.userId, userId),
             ));
