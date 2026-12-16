@@ -7,17 +7,21 @@ export type BusinessCatalogCalendarColorFieldProps = {
     value: string;
     onChange: (color: string) => void;
     className?: string;
+    label?: string;
+    hint?: string;
 };
 
 export function BusinessCatalogCalendarColorField({
     value,
     onChange,
     className = 'md:col-span-2',
+    label = 'Color en calendario',
+    hint = 'Identifica este servicio en tu agenda y al sincronizar con Google Calendar.',
 }: BusinessCatalogCalendarColorFieldProps) {
     return (
         <PanelField
-            label="Color en calendario"
-            hint="Identifica este servicio en tu agenda y al sincronizar con Google Calendar."
+            label={label}
+            hint={hint}
             className={className}
         >
             <div className="flex flex-wrap gap-2">

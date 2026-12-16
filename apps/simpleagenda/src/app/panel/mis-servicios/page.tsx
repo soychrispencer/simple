@@ -7,7 +7,6 @@ import {
     AGENDA_BUSINESS_CATALOG_HREFS,
     BusinessCatalogServiceEditor,
     BusinessCatalogAgendaServiceFields,
-    BusinessCatalogAgendaPreconsultFields,
     AgendaServiceKindSelector,
     PanelConfirmProvider,
     PanelNotice,
@@ -32,6 +31,7 @@ import { fmtCLPExact } from '@/lib/format';
 import { AgendaMisServiciosShell } from '@/components/panel/agenda-mis-servicios-shell';
 import { AgendaSetupTip } from '@/components/panel/agenda-setup-tip';
 import { ServiceConsentFields } from '@/components/panel/services/service-consent-fields';
+import { ServicePreconsultRow } from '@/components/panel/services/service-preconsult-row';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 import {
     fetchAgendaServices,
@@ -340,26 +340,12 @@ function ServiciosConfigPageContent() {
                             return `${active} activo${active === 1 ? '' : 's'} de ${items.length}`;
                         }}
                         resolveFormFieldsProps={({ form, setForm }) => {
-                            const questionCount = form.preconsultFields.length;
-                            const hintParts = [
-                                questionCount > 0 ? `${questionCount} pregunta${questionCount === 1 ? '' : 's'} al reservar` : null,
-                                form.consentEnabled ? 'consentimiento informado' : null,
-                            ].filter(Boolean);
-                            const advancedSummaryHint = form.kind === 'group_event'
-                                ? 'Color e imagen'
-                                : hintParts.length > 0
-                                    ? hintParts.join(' · ')
-                                    : 'Opcional';
-
                             return {
                                 imageOptional: true,
                                 priceOptional: true,
                                 showPromoPrice: false,
                                 durationPresets: [30, 45, 50, 60, 90],
-                                collapseOptionalVisuals: true,
-                                defaultAdvancedOpen: questionCount > 0 || form.consentEnabled,
-                                advancedSummary: 'Color, imagen, preguntas y consentimiento',
-                                advancedSummaryHint,
+                                sections: true,
                                 topFields: (
                                     <AgendaServiceKindSelector
                                         value={form.kind}
@@ -396,8 +382,8 @@ function ServiciosConfigPageContent() {
                                     </>
                                 ),
                                 advancedExtraFields: form.kind !== 'group_event' ? (
-                                    <div className="space-y-5">
-                                        <BusinessCatalogAgendaPreconsultFields
+                                    <div className="space-y-3">
+                                        <ServicePreconsultRow
                                             fields={form.preconsultFields}
                                             onChange={(preconsultFields) => setForm((prev) => ({ ...prev, preconsultFields }))}
                                         />

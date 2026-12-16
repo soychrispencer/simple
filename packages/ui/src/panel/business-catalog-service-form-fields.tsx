@@ -55,6 +55,8 @@ export type BusinessCatalogServiceFormFieldsProps = {
     imageOptional?: boolean;
     /** Aclara cuando una vertical permite guardar el servicio sin precio. */
     priceOptional?: boolean;
+    /** Todo a la vista en tres bloques (lo básico, imagen y color, al reservar), sin desplegables. */
+    sections?: boolean;
 };
 
 /**
@@ -84,6 +86,7 @@ export function BusinessCatalogServiceFormFields({
     showPromoPrice = true,
     imageOptional = false,
     priceOptional = false,
+    sections = false,
     showModality = false,
     isOnline = true,
     isPresential = false,
@@ -114,6 +117,80 @@ export function BusinessCatalogServiceFormFields({
     );
 
     const parsedDuration = Number(values.durationMinutes);
+
+    if (sections) {
+        const previewMeta = [
+            values.durationMinutes ? `${values.durationMinutes} min` : null,
+            Number(values.price) > 0 ? `$${Number(values.price).toLocaleString('es-CL')}` : null,
+        ].filter(Boolean).join(' · ');
+        const heading = (text: string) => <h3 className="border-t border-border pt-4 text-sm font-semibold text-fg md:col-span-2">{text}</h3>;
+
+        return (
+            <>
+                {topFields}
+
+                {heading('Lo básico')}
+                <PanelField label="Nombre" required className="md:col-span-2">
+                    <input className={PANEL_INPUT_CLASS} value={values.name} onChange={(e) => onChange('name', e.target.value)} placeholder={namePlaceholder} />
+                </PanelField>
+                <PanelField label="Duración (min)">
+                    <input className={PANEL_INPUT_CLASS} type="number" min={15} step={5} value={values.durationMinutes} onChange={(e) => onChange('durationMinutes', e.target.value)} placeholder="60" />
+                </PanelField>
+                <PanelField label={`Precio (CLP)${priceOptional ? ' (opcional)' : ''}`}>
+                    <input className={PANEL_INPUT_CLASS} type="number" min={0} step={1000} value={values.price} onChange={(e) => onChange('price', e.target.value)} placeholder="50000" />
+                </PanelField>
+                {durationPresets?.length ? (
+                    <div className="flex flex-wrap gap-1.5 md:col-span-2">
+                        {durationPresets.map((mins) => (
+                            <button
+                                key={mins}
+                                type="button"
+                                aria-pressed={parsedDuration === mins}
+                                onClick={() => onChange('durationMinutes', String(mins))}
+                                className={`rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${parsedDuration === mins
+                                    ? 'border-(--signal,var(--accent)) bg-(--accent-soft)/50 text-accent-ink'
+                                    : 'border-border text-fg-secondary hover:text-fg'}`}
+                            >
+                                {mins} min
+                            </button>
+                        ))}
+                    </div>
+                ) : null}
+                {extraFields ? <div className={extraFieldsClassName}>{extraFields}</div> : null}
+
+                {heading('Imagen y color')}
+                <div className="flex items-start gap-3 md:col-span-2">
+                    <BusinessCatalogImageField compact imageUrl={values.imageUrl} onChange={(url) => onChange('imageUrl', url ?? '')} onError={onImageError} />
+                    <div className="min-w-0 flex-1 space-y-3">
+                        <div className="relative overflow-hidden rounded-xl border border-border py-2.5 pr-3 pl-4">
+                            <svg className="absolute inset-y-0 left-0 h-full w-1.5" aria-hidden="true">
+                                <rect width="100%" height="100%" fill={values.color} />
+                            </svg>
+                            <p className="truncate text-sm font-semibold text-fg">{values.name.trim() || 'Nombre del servicio'}</p>
+                            <p className="truncate text-xs text-fg-muted">{previewMeta}</p>
+                        </div>
+                        <BusinessCatalogCalendarColorField
+                            value={values.color}
+                            onChange={(color) => onChange('color', color)}
+                            className=""
+                            label="Color"
+                            hint="La foto se ve en tu página y el color en tu calendario."
+                        />
+                    </div>
+                </div>
+                <PanelField label="Descripción" className="md:col-span-2">
+                    <textarea className={`${PANEL_INPUT_CLASS} min-h-20`} value={values.description} onChange={(e) => onChange('description', e.target.value)} placeholder={descriptionPlaceholder} />
+                </PanelField>
+
+                {advancedExtraFields ? (
+                    <>
+                        {heading('Al reservar')}
+                        <div className="space-y-3 md:col-span-2">{advancedExtraFields}</div>
+                    </>
+                ) : null}
+            </>
+        );
+    }
 
     return (
         <>
