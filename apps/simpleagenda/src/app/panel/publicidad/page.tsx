@@ -804,6 +804,7 @@ function PublicidadPage() {
     };
 
     const repeatCampaign = useCallback((campaign: MetaAdCampaignView) => {
+        if (overview?.canAdvertise === false) { setError('La publicidad está disponible en los planes Pro y Negocios.'); return; }
         setHeadline(campaign.headline);
         setPrimaryText(campaign.primaryText.replace(OFFER_LINE, ''));
         setServiceId(campaign.serviceId ?? '');
@@ -826,7 +827,7 @@ function PublicidadPage() {
         setMessage('');
         setError('');
         window.scrollTo({ top: 0, behavior: 'smooth' });
-    }, [overview?.profile.imageUrl]);
+    }, [overview?.profile.imageUrl, overview?.canAdvertise]);
 
     // «Repetir campaña» desde el correo de resultados.
     useEffect(() => {
@@ -834,7 +835,7 @@ function PublicidadPage() {
         if (!repeatId || !overview || repeatHandled.current) return;
         repeatHandled.current = true;
         const campaign = overview.campaigns.find((item) => item.id === repeatId);
-        if (campaign) repeatCampaign(campaign);
+        if (campaign && overview.canAdvertise !== false) repeatCampaign(campaign);
         router.replace('/panel/publicidad');
     }, [searchParams, overview, repeatCampaign, router]);
 
@@ -962,7 +963,8 @@ function PublicidadPage() {
     const imageUrl = customImageUrl ?? overview.profile.imageUrl;
     const previewText = offerPercent ? `${primaryText.trim()}\n\n🎁 ${offerPercent}% de descuento reservando desde este anuncio.` : primaryText;
     const ready = headline.trim().length > 0 && primaryText.trim().length > 0 && (audienceMode === 'country' || city.trim().length > 1);
-    const canCreate = overview.canPromote;
+    const needsPlan = overview.canAdvertise === false;
+    const canCreate = overview.canPromote && !needsPlan;
     const withMeta = channels.includes('meta');
     const withGoogle = channels.includes('google');
     const whereLabel = withMeta && withGoogle ? 'Instagram, Facebook y Google' : withGoogle ? 'Google' : 'Instagram y Facebook';
@@ -1283,7 +1285,9 @@ function PublicidadPage() {
 
             {message ? <PanelNotice tone="success">{message}</PanelNotice> : null}
             {error ? <PanelNotice tone="error">{error}</PanelNotice> : null}
-            {!overview.canPromote ? (
+            {needsPlan ? (
+                <PanelNotice tone="warning">La publicidad está disponible en los planes Pro y Negocios. <Link href="/panel/mi-cuenta/suscripcion" className="underline">Ver planes</Link></PanelNotice>
+            ) : !overview.canPromote ? (
                 <PanelNotice tone="warning">Para promocionarte, primero publica tu página en <Link href="/panel/mi-pagina" className="underline">Mi página</Link>.</PanelNotice>
             ) : null}
             {hasHistory && !creating ? (
@@ -1354,7 +1358,11 @@ function PublicidadPage() {
                             <h2 className="text-3xl font-semibold tracking-tight text-fg sm:text-4xl">¿Te gustaría que tu agenda se llene sola?</h2>
                             <p className="text-base text-fg-muted">Mostramos tu anuncio en Instagram, Facebook o Google y tus {vocab.clients} reservan en tu página.</p>
                         </div>
-                        <PanelButton variant="primary" disabled={!canCreate} onClick={() => startCreating()}>Crear mi anuncio <IconArrowRight size={16} /></PanelButton>
+                        {needsPlan ? (
+                            <Link href="/panel/mi-cuenta/suscripcion"><PanelButton variant="primary">Activar Pro para anunciar <IconArrowRight size={16} /></PanelButton></Link>
+                        ) : (
+                            <PanelButton variant="primary" disabled={!canCreate} onClick={() => startCreating()}>Crear mi anuncio <IconArrowRight size={16} /></PanelButton>
+                        )}
                         <ol className="grid w-full max-w-2xl grid-cols-[repeat(auto-fit,minmax(210px,1fr))] gap-2 text-left">
                             {['Eliges dónde mostrarlo', 'Lo escribimos por ti', 'Decides cuánto invertir'].map((step, index) => (
                                 <li key={step} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium bg-bg-subtle text-fg">

@@ -3269,6 +3269,13 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         return Boolean(await findAccountBusinessSubscription(profile.accountId).catch(() => null));
     }
 
+    /** Crear anuncios es de Pro y Negocios pagados (la prueba no basta). Quien tiene saldo ya pagado puede usarlo. */
+    async function agendaAdsAllowed(profile: any, userId: string): Promise<boolean> {
+        if (await agendaAdsPaidPlan(profile)) return true;
+        const { getMetaAdCreditBalance } = await import('../meta-ads/service.js');
+        return (await getMetaAdCreditBalance(userId)) > 0;
+    }
+
     async function agendaAdsServices(profileId: string) {
         return db.select({ id: agendaServices.id, name: agendaServices.name, description: agendaServices.description, price: agendaServices.price })
             .from(agendaServices)
@@ -3333,6 +3340,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             configured: ads.isMetaAdsConfigured(),
             googleConfigured: ads.isGoogleAdsConfigured(),
             canPromote: Boolean(profile.isPublished),
+            canAdvertise: await agendaAdsAllowed(profile, user.id),
             profile: {
                 displayName: profile.displayName,
                 slug: profile.slug,
@@ -3367,6 +3375,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
         const profile = await getCurrentAgendaProfile(user.id);
         if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
+        if (!await agendaAdsAllowed(profile, user.id)) return c.json({ ok: false, error: 'La publicidad está disponible en los planes Pro y Negocios.' }, 403);
         const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
         const services = await agendaAdsServices(profile.id);
         const service = services.find((item: any) => item.id === body.serviceId) ?? services[0] ?? null;
@@ -3393,6 +3402,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         const profile = await getCurrentAgendaProfile(user.id);
         if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
         if (!profile.isPublished) return c.json({ ok: false, error: 'Publica tu página antes de promocionarla.' }, 409);
+        if (!await agendaAdsAllowed(profile, user.id)) return c.json({ ok: false, error: 'La publicidad está disponible en los planes Pro y Negocios. No se hizo ningún cobro.' }, 403);
         const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
         const { createMetaAdDraft, areAdChannelsConfigured } = await import('../meta-ads/service.js');
         const { normalizeAdChannels } = await import('../meta-ads/channels.js');

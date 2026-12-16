@@ -195,9 +195,9 @@ const COMPARISON_CATEGORIES: ComparisonCategory[] = [
             {
                 name: 'Publicidad en Instagram, Facebook y Google',
                 description: 'Creas tu anuncio desde el panel. La inversión se paga aparte, por campaña.',
-                free: 'Tarifa estándar',
-                pro: 'Tarifa reducida',
-                business: 'Tarifa reducida',
+                free: false,
+                pro: true,
+                business: true,
             },
             {
                 name: 'Estadísticas y analítica de citas',

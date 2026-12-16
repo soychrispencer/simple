@@ -1983,6 +1983,7 @@ export type MetaAdsOverview = {
     configured: boolean;
     googleConfigured?: boolean;
     canPromote: boolean;
+    canAdvertise?: boolean;
     profile: { displayName: string | null; slug: string; city: string | null; profession?: string | null; adInterests?: { label: string; interests: Array<{ id: string; name: string }> } | null; servesPresential: boolean; servesOnline: boolean; imageUrl: string | null };
     pricing: { minDailyClp: number; maxDailyClp: number; minDays: number; maxDays: number; feePercent: number; freePlanFeePercent: number; paidPlanFeePercent: number; vatPercent: number; paidPlan: boolean; offerOptions: number[] };
     creditBalanceClp: number;
