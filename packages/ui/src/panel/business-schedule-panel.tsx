@@ -148,7 +148,7 @@ function CompactDayRow({
 
     return (
         <div className="py-2.5">
-            <div className={`grid min-h-11 grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 @md:grid-cols-[auto_minmax(5rem,1fr)_7.5rem_7.5rem] @md:gap-3 ${onModalityChange ? '@[38rem]:grid-cols-[auto_minmax(4rem,1fr)_auto_7.5rem_7.5rem]' : ''}`}>
+            <div className={`grid min-h-11 grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 @md:grid-cols-[auto_minmax(5rem,1fr)_7.5rem_7.5rem] @md:gap-3 ${onModalityChange ? '@[38rem]:grid-cols-[auto_minmax(4rem,1fr)_6.75rem_6.75rem_auto]' : ''}`}>
                 {daySwitch}
                 <span className="col-span-2 truncate text-sm font-medium text-fg @md:col-span-1">{day.dayLabel}</span>
                 <div className="col-start-2 min-w-0 @md:col-start-auto">
@@ -166,7 +166,7 @@ function CompactDayRow({
                     aria-label={`Fin ${day.dayLabel}`}
                 />
                 {onModalityChange ? (
-                    <div role="group" aria-label={`Cómo atiendes el ${day.dayLabel}`} className="col-span-2 col-start-2 flex flex-wrap items-center gap-2 @[38rem]:col-span-1 @[38rem]:col-start-3 @[38rem]:row-start-1 @[38rem]:mr-2">
+                    <div role="group" aria-label={`Cómo atiendes el ${day.dayLabel}`} className="col-span-2 col-start-2 flex flex-wrap items-center gap-1.5 @[38rem]:col-span-1 @[38rem]:col-start-5 @[38rem]:ml-1">
                         {MODALITY_OPTIONS.map(({ value, label, Icon }) => {
                             const current = modality ?? 'both';
                             const selected = current === 'both' || current === value;
@@ -177,12 +177,12 @@ function CompactDayRow({
                                     aria-pressed={selected}
                                     disabled={disabled}
                                     onClick={() => onModalityChange(nextModality(current, value))}
-                                    className={`inline-flex h-9 items-center gap-2 rounded-full border pl-1 pr-3.5 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${selected
+                                    className={`inline-flex h-7 items-center gap-1.5 rounded-full border pl-0.5 pr-2.5 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${selected
                                         ? 'border-(--signal,var(--accent)) bg-[color-mix(in_srgb,var(--signal,var(--accent))_16%,transparent)] font-medium text-fg'
                                         : 'border-dashed border-border text-fg-muted hover:text-fg'}`}
                                 >
-                                    <span className={`flex size-7 items-center justify-center rounded-full ${selected ? 'bg-(--signal,var(--accent)) text-[#101113]' : 'bg-(--bg-subtle) text-fg-muted'}`}>
-                                        <Icon size={15} stroke={2} aria-hidden />
+                                    <span className={`flex size-5.5 items-center justify-center rounded-full ${selected ? 'bg-(--signal,var(--accent)) text-[#101113]' : 'bg-(--bg-subtle) text-fg-muted'}`}>
+                                        <Icon size={13} stroke={2} aria-hidden />
                                     </span>
                                     {label}
                                 </button>
