@@ -9,6 +9,7 @@ import { PanelCard } from './panel-card.js';
 import { PanelBlockHeader, PanelSwitch } from './panel-primitives.js';
 import { PanelField } from './panel-display.js';
 import { BusinessScheduleTimeSelect } from './business-schedule-fields.js';
+import { PanelSelect } from './panel-select.js';
 import {
     BusinessBlockedDaysSection,
     type BusinessBlockedDaySlot,
@@ -80,6 +81,10 @@ export type BusinessSchedulePanelProps = {
     ruleErrors?: Record<string, string>;
     fieldsDisabled?: boolean;
     className?: string;
+    /** Si se entrega, cada día abierto permite elegir online, presencial o ambas. */
+    onModalityChange?: (key: string, value: string) => void;
+    /** Modalidad actual por día (clave → 'both' | 'online' | 'presential'). */
+    dayModality?: Record<string, string>;
 };
 
 function CompactDayRow({
@@ -89,6 +94,8 @@ function CompactDayRow({
     onStartTimeChange,
     onEndTimeChange,
     error,
+    modality,
+    onModalityChange,
 }: {
     day: BusinessSchedulePanelDay;
     disabled?: boolean;
@@ -96,6 +103,8 @@ function CompactDayRow({
     onStartTimeChange: (value: string) => void;
     onEndTimeChange: (value: string) => void;
     error?: string | null;
+    modality?: string;
+    onModalityChange?: (value: string) => void;
 }) {
     const isActive = day.isActive !== false;
     const rowDisabled = disabled || !isActive;
@@ -133,6 +142,20 @@ function CompactDayRow({
                     aria-label={`Fin ${day.dayLabel}`}
                 />
             </div>
+            {onModalityChange && isActive ? (
+                <div className="mt-2 pl-8 sm:pl-9">
+                    <PanelSelect
+                        value={modality ?? 'both'}
+                        disabled={disabled}
+                        aria-label={`Modalidad ${day.dayLabel}`}
+                        onChange={(event) => onModalityChange(event.target.value)}
+                    >
+                        <option value="both">Online y presencial</option>
+                        <option value="online">Solo online</option>
+                        <option value="presential">Solo presencial</option>
+                    </PanelSelect>
+                </div>
+            ) : null}
             {overnight ? (
                 <p className="mt-1.5 pl-8 text-xs text-fg-muted sm:pl-9">
                     {formatBusinessScheduleRange(day.startTime, day.endTime)}
@@ -173,6 +196,8 @@ export function BusinessSchedulePanel({
     ruleErrors,
     fieldsDisabled,
     className,
+    onModalityChange,
+    dayModality,
 }: BusinessSchedulePanelProps) {
     const globalDisabled = fieldsDisabled || alwaysOpen;
     const hasActiveDays = days.some((day) => day.isActive !== false);
@@ -230,6 +255,8 @@ export function BusinessSchedulePanel({
                                 onStartTimeChange={(value) => onStartTimeChange(day.key, value)}
                                 onEndTimeChange={(value) => onEndTimeChange(day.key, value)}
                                 error={ruleErrors?.[day.key] ?? null}
+                                modality={dayModality?.[day.key]}
+                                onModalityChange={onModalityChange ? (value) => onModalityChange(day.key, value) : undefined}
                             />
                         ))}
                     </div>

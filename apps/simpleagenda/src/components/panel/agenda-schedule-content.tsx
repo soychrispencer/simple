@@ -22,6 +22,7 @@ import {
 import {
     fetchAgendaAvailability,
     fetchAgendaProfile,
+    fetchAgendaServices,
     replaceAgendaAvailability,
     createBlockedSlot,
     deleteBlockedSlot,
@@ -35,6 +36,7 @@ type RuleDraft = {
     startTime: string;
     endTime: string;
     isActive: boolean;
+    modality: string;
 };
 
 function buildSnapshot(
@@ -56,6 +58,7 @@ function rulesFromAvailability(data: AvailabilityRule[]): RuleDraft[] {
         startTime: rule.startTime ?? BUSINESS_SCHEDULE_DEFAULTS.startTime,
         endTime: rule.endTime ?? BUSINESS_SCHEDULE_DEFAULTS.endTime,
         isActive: rule.isActive !== false,
+        modality: rule.modality ?? 'both',
     }));
 }
 
@@ -86,15 +89,21 @@ export function AgendaScheduleContent() {
         reason: '',
     });
     const [businessTimezone, setBusinessTimezone] = useState(DEFAULT_TIMEZONE);
+    // La modalidad por día solo tiene sentido si atiendes de las dos formas.
+    const [mixedModality, setMixedModality] = useState(false);
 
     const load = async () => {
         setLoading(true);
         setLoadError('');
         try {
-            const [data, profile] = await Promise.all([
+            const [data, profile, services] = await Promise.all([
                 fetchAgendaAvailability(),
                 fetchAgendaProfile().catch(() => null),
+                fetchAgendaServices().catch(() => []),
             ]);
+            const online = Boolean(profile?.servesOnline) || services.some((service) => service.isOnline);
+            const presential = Boolean(profile?.servesPresential) || services.some((service) => service.isPresential);
+            setMixedModality((online && presential) || data.rules.some((rule) => (rule.modality ?? 'both') !== 'both'));
             if (profile?.timezone) setBusinessTimezone(profile.timezone);
             const nextRules = rulesFromAvailability(data.rules);
             const breakConfig = deriveCommonWeeklyBreak(data.rules);
@@ -143,6 +152,12 @@ export function AgendaScheduleContent() {
         setWeeklyStatus('');
     };
 
+    const handleModalityChange = (key: string, value: string) => {
+        const dayOfWeek = Number(key.replace('day-', ''));
+        setRules((prev) => prev.map((rule) => (rule.dayOfWeek === dayOfWeek ? { ...rule, modality: value } : rule)));
+        setWeeklyStatus('');
+    };
+
     const handleSaveWeeklyRules = async () => {
         const { ruleErrors: nextErrors, breakError: nextBreakError } = validateWeeklyScheduleState({
             alwaysOpen,
@@ -156,7 +171,10 @@ export function AgendaScheduleContent() {
         setWeeklySaving(true);
         setWeeklyStatus('');
         const result = await replaceAgendaAvailability(
-            mapWeeklyRulesForSave(rules, { alwaysOpen, weeklyBreak }),
+            mapWeeklyRulesForSave(rules, { alwaysOpen, weeklyBreak }).map((rule) => ({
+                ...rule,
+                modality: rules.find((item) => item.dayOfWeek === rule.dayOfWeek)?.modality ?? 'both',
+            })),
             { alwaysOpen, scheduleNote: scheduleNote.trim() || null },
         );
         setWeeklySaving(false);
@@ -316,6 +334,8 @@ export function AgendaScheduleContent() {
                 onStartTimeChange={(key, value) => setDraft(key, 'startTime', value)}
                 onEndTimeChange={(key, value) => setDraft(key, 'endTime', value)}
                 onDayToggle={handleToggle}
+                onModalityChange={mixedModality && !alwaysOpen ? handleModalityChange : undefined}
+                dayModality={Object.fromEntries(rules.map((rule) => [ruleKeyFromDayOfWeek(rule.dayOfWeek), rule.modality]))}
                 weeklyBreak={{
                     enabled: weeklyBreak.enabled,
                     startTime: weeklyBreak.startTime,

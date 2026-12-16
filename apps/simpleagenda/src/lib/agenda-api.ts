@@ -419,6 +419,8 @@ export type AvailabilityRule = {
     breakStart: string | null;
     breakEnd: string | null;
     isActive: boolean;
+    /** 'both' (por defecto), 'online' o 'presential'. */
+    modality?: string;
 };
 
 export type BlockedSlot = {

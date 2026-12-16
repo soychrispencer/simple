@@ -89,7 +89,7 @@ type PublicProfile = {
     locations?: Array<{ id: string; name: string; addressLine?: string | null }>;
     schedule?: {
         alwaysOpen?: boolean;
-        rules?: Array<{ dayOfWeek: number; isActive: boolean }>;
+        rules?: Array<{ dayOfWeek: number; isActive: boolean; modality?: string | null }>;
     };
 };
 
@@ -621,6 +621,20 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
         ? formattedPrice(String(effectiveSessionPrice - advance.amount), selectedService.currency)
         : '';
 
+    // Si el profesional atiende solo online o solo presencial ese día, el día fija la modalidad.
+    const fixedModality = useMemo<'online' | 'presential' | null>(() => {
+        if (!selectedDate || profile.schedule?.alwaysOpen) return null;
+        const weekday = new Date(`${selectedDate}T12:00:00Z`).getUTCDay();
+        const modality = profile.schedule?.rules?.find((rule) => rule.isActive && rule.dayOfWeek === weekday)?.modality;
+        return modality === 'online' || modality === 'presential' ? modality : null;
+    }, [selectedDate, profile.schedule]);
+    useEffect(() => {
+        if (fixedModality) setBookingModality(fixedModality);
+        else if (selectedService) setBookingModality(resolveBookingModality(selectedService) ?? 'online');
+    // Solo al cambiar de día o de servicio: no pisa lo que la persona elija después.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [selectedDate, selectedService]);
+
     // Calendar grid helpers (aligned with professional timezone & active rules)
     const todayUtcMidnight = Date.UTC(todayY, todayM - 1, todayD);
     const maxDateUtcMidnight = todayUtcMidnight + profile.bookingWindowDays * 86_400_000;
@@ -1079,6 +1093,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                     {selectedDate
                                         ? new Date(`${selectedDate}T12:00:00Z`).toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
                                         : 'Horarios disponibles'}
+                                    {fixedModality ? <span className="block text-xs font-normal booking-muted">Atención {fixedModality === 'online' ? 'online' : 'presencial'}</span> : null}
                                 </h3>
                                 {!selectedDate ? (
                                     monthDaysLoading ? (
@@ -1247,7 +1262,9 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                         <textarea id="agenda-booking-notes" value={clientNotes} onChange={(e) => setClientNotes(e.target.value)} placeholder="¿Hay algo que quieras comentarle al profesional?" rows={3} className="booking-input resize-none" />
                                     </div>
 
-                                    {selectedService?.isOnline && selectedService?.isPresential ? (
+                                    {fixedModality && selectedService?.isOnline && selectedService?.isPresential ? (
+                                        <p className="text-sm booking-muted">Este día la atención es {fixedModality === 'online' ? 'online' : 'presencial'}.</p>
+                                    ) : selectedService?.isOnline && selectedService?.isPresential ? (
                                         <div>
                                             <p className="text-xs font-medium block mb-1.5 booking-muted">Modalidad de la cita</p>
                                             <div className="flex gap-2">

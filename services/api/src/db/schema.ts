@@ -922,6 +922,7 @@ export const agendaAvailabilityRules = pgTable('agenda_availability_rules', {
   breakStart: varchar('break_start', { length: 5 }), // "13:00" optional
   breakEnd: varchar('break_end', { length: 5 }),     // "14:00" optional
   isActive: boolean('is_active').notNull().default(true),
+  modality: varchar('modality', { length: 12 }).notNull().default('both'), // 'both' | 'online' | 'presential'
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 }, (table) => ({

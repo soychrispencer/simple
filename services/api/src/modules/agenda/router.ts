@@ -42,6 +42,7 @@ import { agendaAuditEvents, agendaConsentSignatures, agendaWaitlistEntries } fro
 import { isTeamAgendaPaused } from './business-upgrade.js';
 import { generateAgendaLandingPageContent } from './generate-landing-page.js';
 import { recurringBookingStart } from './recurrence.js';
+import { ruleModality, rulesForModalities, serviceModalities } from './day-modality.js';
 import {
     getPublishedAppearance,
     landingAppearanceSchema,
@@ -2696,6 +2697,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
                 breakStart: typeof body.breakStart === 'string' ? body.breakStart : null,
                 breakEnd: typeof body.breakEnd === 'string' ? body.breakEnd : null,
                 isActive: body.isActive !== false,
+                modality: ruleModality(body.modality),
             }).returning();
             return created;
         });
@@ -2711,6 +2713,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
         const patch: Record<string, unknown> = { updatedAt: new Date() };
         for (const key of ['dayOfWeek','startTime','endTime','breakStart','breakEnd','isActive'] as const) { if (key in body) patch[key] = body[key] === '' ? null : body[key]; }
+        if ('modality' in body) patch.modality = ruleModality(body.modality);
         const result = await withCurrentAgendaProfileWrite(user.id, profile, async (tx, current) => {
             const [updated] = await tx.update(agendaAvailabilityRules).set(patch).where(and(
                 eq(agendaAvailabilityRules.id, id),
@@ -2810,6 +2813,10 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
                 ));
             }
 
+            // Quien guarda el horario sin enviar la modalidad (p. ej. el asistente de «Mi página») no la borra.
+            const previousRules: Array<{ dayOfWeek: number; modality?: string | null }> = await tx.select().from(agendaAvailabilityRules)
+                .where(eq(agendaAvailabilityRules.professionalId, current.id));
+            const previousModality = new Map(previousRules.map((rule) => [rule.dayOfWeek, rule.modality]));
             await tx.delete(agendaAvailabilityRules).where(eq(agendaAvailabilityRules.professionalId, current.id));
             if (rulesInput.length > 0) {
                 await tx.insert(agendaAvailabilityRules).values(
@@ -2823,6 +2830,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
                             breakStart: typeof r.breakStart === 'string' ? r.breakStart : null,
                             breakEnd: typeof r.breakEnd === 'string' ? r.breakEnd : null,
                             isActive: r.isActive !== false,
+                            modality: ruleModality(r.modality ?? previousModality.get(Number(r.dayOfWeek))),
                         };
                     }),
                 );
@@ -6712,6 +6720,8 @@ export function createAgendaBookingSchedule(deps: Pick<AgendaRouterDeps, 'db' | 
         durationMinutes: number,
         queryable: any = db,
         excludeAppointmentId?: string,
+        /** Modalidades que sirven (las del servicio o la elegida). Sin valor, no filtra. */
+        modalities?: string[],
     ) {
         if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return [];
         const dateAtNoon = new Date(`${dateStr}T12:00:00Z`);
@@ -6748,7 +6758,7 @@ export function createAgendaBookingSchedule(deps: Pick<AgendaRouterDeps, 'db' | 
                     eq(agendaAvailabilityRules.isActive, true),
                 )),
             ]);
-            expandedRules = expandWeeklyRulesToDaySegments([...todayRules, ...spilloverRules], dayOfWeek);
+            expandedRules = expandWeeklyRulesToDaySegments(rulesForModalities([...todayRules, ...spilloverRules], modalities), dayOfWeek);
         }
         if (expandedRules.length === 0) return [];
 
@@ -7256,6 +7266,7 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
         if (!access.ok) return c.json(access.body, access.status);
         const profile = access.profile;
         let durationMinutes = 60;
+        let modalities: string[] | undefined;
         if (serviceId) {
             const service = await db.query.agendaServices.findFirst({
                 where: and(
@@ -7264,12 +7275,13 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
                     eq(agendaServices.isActive, true),
                     eq(agendaServices.kind, 'appointment'),
                 ),
-                columns: { durationMinutes: true },
+                columns: { durationMinutes: true, isOnline: true, isPresential: true },
             });
             if (!service) return c.json({ ok: false, error: 'Servicio no disponible.' }, 400);
             durationMinutes = service.durationMinutes;
+            modalities = serviceModalities(service);
         }
-        const slots = profile.acceptingBookings === false ? [] : await getPublicBookingSlots(profile, dateStr, durationMinutes);
+        const slots = profile.acceptingBookings === false ? [] : await getPublicBookingSlots(profile, dateStr, durationMinutes, db, undefined, modalities);
         return c.json({ ok: true, slots });
     });
 
@@ -7287,6 +7299,7 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
         if (!access.ok) return c.json(access.body, access.status);
         const profile = access.profile;
         let durationMinutes = 60;
+        let modalities: string[] | undefined;
         if (serviceId) {
             const service = await db.query.agendaServices.findFirst({
                 where: and(
@@ -7295,10 +7308,11 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
                     eq(agendaServices.isActive, true),
                     eq(agendaServices.kind, 'appointment'),
                 ),
-                columns: { durationMinutes: true },
+                columns: { durationMinutes: true, isOnline: true, isPresential: true },
             });
             if (!service) return c.json({ ok: false, error: 'Servicio no disponible.' }, 400);
             durationMinutes = service.durationMinutes;
+            modalities = serviceModalities(service);
         }
 
         const tz = profile.timezone ?? 'America/Santiago';
@@ -7312,7 +7326,7 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
         const days: Array<{ date: string; count: number; firstSlot: { startsAt: string; endsAt: string } }> = [];
         let cursor = start;
         for (let i = 0; i < 62 && cursor <= end && profile.acceptingBookings !== false; i += 1) {
-            const slots = await getPublicBookingSlots(profile, cursor, durationMinutes);
+            const slots = await getPublicBookingSlots(profile, cursor, durationMinutes, db, undefined, modalities);
             if (slots.length > 0) days.push({ date: cursor, count: slots.length, firstSlot: slots[0] });
             cursor = nextLocalDateKey(cursor);
         }
@@ -7483,7 +7497,7 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
         }
         const date = c.req.query('date');
         const slots = date && date >= minimumDate && date <= maximumDate
-            ? await getPublicBookingSlots(profile, date, appointment.durationMinutes, db, appointment.id)
+            ? await getPublicBookingSlots(profile, date, appointment.durationMinutes, db, appointment.id, appointment.modality ? [appointment.modality] : undefined)
             : [];
         return c.json({
             ok: true,
@@ -7528,7 +7542,7 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
             if (date < minimumDate || date > maximumDate) {
                 return { ok: false as const, status: 400 as const, error: 'La fecha está fuera del período de reserva.' };
             }
-            const slots = await getPublicBookingSlots(profile, date, appointment.durationMinutes, tx, appointment.id);
+            const slots = await getPublicBookingSlots(profile, date, appointment.durationMinutes, tx, appointment.id, appointment.modality ? [appointment.modality] : undefined);
             const nextSlot = slots.find((slot: { startsAt: string; endsAt: string }) =>
                 new Date(slot.startsAt).getTime() === startsAt.getTime());
             if (!nextSlot) {
@@ -7856,6 +7870,15 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
             const advance = advanceAmountFor(currentProfile, Number(price));
             const depositAmount = requiresPayment && advance.isDeposit ? String(advance.amount) : null;
             const status = requiresPayment || currentProfile.confirmationMode === 'manual' ? 'pending' : 'confirmed';
+            let bookingModality: 'online' | 'presential' = 'online';
+            if (currentService) {
+                const resolved = resolveBookingModality(currentService, typeof body.modality === 'string' ? body.modality : null);
+                if (!resolved) return { ok: false as const, status: 400 as const, error: 'Modalidad no disponible para este servicio.' };
+                bookingModality = resolved;
+            } else if (body.modality === 'presential') {
+                bookingModality = 'presential';
+            }
+
             const occurrences: Array<{ startsAt: Date; endsAt: Date }> = [];
             for (let i = 0; i < publicTotalOccurrences; i++) {
                 const timezone = currentProfile.timezone ?? 'America/Santiago';
@@ -7877,7 +7900,7 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
                     };
                 }
                 const occurrenceDate = localDateKey(occurrence.startsAt, timezone);
-                const availableSlots = await getPublicBookingSlots(currentProfile, occurrenceDate, durationMinutes, tx);
+                const availableSlots = await getPublicBookingSlots(currentProfile, occurrenceDate, durationMinutes, tx, undefined, currentService ? [bookingModality] : undefined);
                 const isAvailable = availableSlots.some((slot: { startsAt: string }) => (
                     new Date(slot.startsAt).getTime() === occurrence.startsAt.getTime()
                 ));
@@ -7925,15 +7948,6 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
                 if (clientLimit) {
                     return { ok: false as const, status: 403 as const, error: 'Este profesional ha alcanzado el límite de pacientes de su plan actual. Intenta más adelante.' };
                 }
-            }
-
-            let bookingModality: 'online' | 'presential' = 'online';
-            if (currentService) {
-                const resolved = resolveBookingModality(currentService, typeof body.modality === 'string' ? body.modality : null);
-                if (!resolved) return { ok: false as const, status: 400 as const, error: 'Modalidad no disponible para este servicio.' };
-                bookingModality = resolved;
-            } else if (body.modality === 'presential') {
-                bookingModality = 'presential';
             }
 
             let resolvedLocationLabel: string | null = null;
