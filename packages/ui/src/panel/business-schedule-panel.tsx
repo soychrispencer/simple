@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { IconClock, IconLoader2, IconMapPin, IconVideo } from '@tabler/icons-react';
+import { IconClock, IconLoader2 } from '@tabler/icons-react';
 import { formatBusinessScheduleRange, scheduleCrossesMidnight } from '@simple/utils';
 import { PanelButton } from './panel-button.js';
 import { PanelSectionSaveFooter, panelSectionSaveLabel } from './panel-section-save-footer.js';
@@ -87,16 +87,10 @@ export type BusinessSchedulePanelProps = {
 };
 
 const MODALITY_OPTIONS = [
-    { value: 'online', label: 'Online', Icon: IconVideo },
-    { value: 'presential', label: 'Presencial', Icon: IconMapPin },
+    { value: 'online', label: 'Online' },
+    { value: 'presential', label: 'Presencial' },
+    { value: 'both', label: 'Ambas' },
 ] as const;
-
-/** Un día abierto siempre atiende de alguna forma: apagar la única encendida pasa a la otra. */
-function nextModality(current: string, toggled: 'online' | 'presential'): string {
-    const other = toggled === 'online' ? 'presential' : 'online';
-    if (current === 'both') return other;
-    return current === toggled ? other : 'both';
-}
 
 function CompactDayRow({
     day,
@@ -166,24 +160,21 @@ function CompactDayRow({
                     aria-label={`Fin ${day.dayLabel}`}
                 />
                 {onModalityChange ? (
-                    <div role="group" aria-label={`Cómo atiendes el ${day.dayLabel}`} className="col-span-2 col-start-2 flex flex-wrap items-center gap-1.5 @[38rem]:col-span-1 @[38rem]:col-start-5 @[38rem]:ml-1">
-                        {MODALITY_OPTIONS.map(({ value, label, Icon }) => {
-                            const current = modality ?? 'both';
-                            const selected = current === 'both' || current === value;
+                    <div role="radiogroup" aria-label={`Cómo atiendes el ${day.dayLabel}`} className="col-span-2 col-start-2 inline-flex w-fit items-center rounded-full border border-border p-0.5 @[38rem]:col-span-1 @[38rem]:col-start-5 @[38rem]:ml-1">
+                        {MODALITY_OPTIONS.map(({ value, label }) => {
+                            const selected = (modality ?? 'both') === value;
                             return (
                                 <button
                                     key={value}
                                     type="button"
-                                    aria-pressed={selected}
+                                    role="radio"
+                                    aria-checked={selected}
                                     disabled={disabled}
-                                    onClick={() => onModalityChange(nextModality(current, value))}
-                                    className={`inline-flex h-7 items-center gap-1.5 rounded-full border pl-0.5 pr-2.5 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${selected
-                                        ? 'border-(--signal,var(--accent)) bg-[color-mix(in_srgb,var(--signal,var(--accent))_16%,transparent)] font-medium text-fg'
-                                        : 'border-dashed border-border text-fg-muted hover:text-fg'}`}
+                                    onClick={() => onModalityChange(value)}
+                                    className={`h-7 rounded-full px-2.5 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${selected
+                                        ? 'bg-(--signal,var(--accent)) font-semibold text-[#101113]'
+                                        : 'text-fg-muted hover:text-fg'}`}
                                 >
-                                    <span className={`flex size-5.5 items-center justify-center rounded-full ${selected ? 'bg-(--signal,var(--accent)) text-[#101113]' : 'bg-(--bg-subtle) text-fg-muted'}`}>
-                                        <Icon size={13} stroke={2} aria-hidden />
-                                    </span>
                                     {label}
                                 </button>
                             );
