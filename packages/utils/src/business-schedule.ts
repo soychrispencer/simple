@@ -107,6 +107,8 @@ export type WeeklyScheduleRuleLike = {
     breakStart?: string | null;
     breakEnd?: string | null;
     isActive?: boolean;
+    /** 'online' o 'presential' si ese día solo se atiende así. */
+    modality?: string;
 };
 
 export type DayScheduleSegment = {
@@ -408,7 +410,15 @@ export type OperatorSiteScheduleDay = {
     endTime: string;
     breakStart: string | null;
     breakEnd: string | null;
+    modality?: 'online' | 'presential';
 };
+
+/** Texto de la modalidad de un día. Solo aparece si algún día está limitado a una. */
+export function operatorSiteDayModalityLabel(days: OperatorSiteScheduleDay[], day: OperatorSiteScheduleDay): string | null {
+    if (!day.isActive || !days.some((item) => item.isActive && item.modality)) return null;
+    if (day.modality === 'online') return 'Online';
+    return day.modality === 'presential' ? 'Presencial' : 'Online y presencial';
+}
 
 /** Semana Lun→Dom para landing pública (Operator Site). */
 export function buildOperatorSiteScheduleDays(
@@ -442,5 +452,6 @@ export function buildOperatorSiteScheduleDays(
         endTime: day.endTime,
         breakStart: day.breakStart ?? null,
         breakEnd: day.breakEnd ?? null,
+        ...(day.modality === 'online' || day.modality === 'presential' ? { modality: day.modality } : {}),
     }));
 }

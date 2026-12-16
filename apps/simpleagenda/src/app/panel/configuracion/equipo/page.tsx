@@ -168,7 +168,7 @@ function ReceptionSchedule({ agenda, appointment, onSave, onClose }: {
         setSelected('');
         setSlots(null);
         try {
-            const query = new URLSearchParams({ date, ...(appointment ? { appointmentId: appointment.id } : { serviceId }) });
+            const query = new URLSearchParams({ date, ...(appointment ? { appointmentId: appointment.id } : { serviceId, ...(modality ? { modality } : {}) }) });
             setSlots(await teamRequest<Slots>(`${route}/schedule?${query}`));
         } catch (failure) {
             setError(failure instanceof Error ? failure.message : 'No pudimos consultar las horas.');
@@ -221,7 +221,7 @@ function ReceptionSchedule({ agenda, appointment, onSave, onClose }: {
                             </label>
                             {service?.isOnline && service.isPresential && (
                                 <label className="block text-sm font-medium">Modalidad
-                                    <select className="form-input mt-1" required value={modality} onChange={(event) => setModality(event.target.value)}>
+                                    <select className="form-input mt-1" required value={modality} onChange={(event) => { setModality(event.target.value); setSlots(null); setSelected(''); }}>
                                         <option value="">Selecciona</option><option value="online">Online</option><option value="presential">Presencial</option>
                                     </select>
                                 </label>

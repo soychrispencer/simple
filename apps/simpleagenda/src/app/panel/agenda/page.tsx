@@ -116,6 +116,13 @@ function defaultAppointmentModality(service: AgendaService | undefined): 'online
     return resolveBookingModality(service) ?? 'online';
 }
 
+/** Modalidad única del día según el horario semanal; null si se atiende de las dos formas. */
+function dayModalityOf(rules: Array<{ dayOfWeek: number; isActive?: boolean; modality?: string }>, date: string): 'online' | 'presential' | null {
+    const weekday = new Date(`${date}T12:00:00Z`).getUTCDay();
+    const modality = rules.find((rule) => rule.dayOfWeek === weekday && rule.isActive !== false)?.modality;
+    return modality === 'online' || modality === 'presential' ? modality : null;
+}
+
 function appointmentModalityOptions(service: AgendaService | undefined): Array<'online' | 'presential'> {
     if (!service) return ['online', 'presential'];
     const options: Array<'online' | 'presential'> = [];
@@ -334,6 +341,8 @@ export default function AgendaPage() {
         }
     }, [npsShareUrl]);
 
+    const [weekRules, setWeekRules] = useState<Array<{ dayOfWeek: number; isActive?: boolean; modality?: string }>>([]);
+
     // Create form
     const [form, setForm] = useState({
         clientId: '',
@@ -351,6 +360,15 @@ export default function AgendaPage() {
         recurrenceCount: 1,
         clientPackId: '',
     });
+
+    // Al elegir día o servicio, propone la modalidad que atiendes ese día. Después se puede cambiar.
+    const createDayModality = dayModalityOf(weekRules, splitDateTimeParts(form.startsAt).date);
+    useEffect(() => {
+        if (!createDayModality) return;
+        const selected = services.find((item) => item.id === form.serviceId);
+        if (!appointmentModalityOptions(selected).includes(createDayModality)) return;
+        setForm((prev) => (prev.modality === createDayModality ? prev : { ...prev, modality: createDayModality }));
+    }, [createDayModality, form.serviceId, form.startsAt, services]);
     const [activeClientPacks, setActiveClientPacks] = useState<AgendaClientPack[]>([]);
     const [creating, setCreating] = useState(false);
     const [showMoreOptions, setShowMoreOptions] = useState(false);
@@ -386,7 +404,10 @@ export default function AgendaPage() {
             ]);
             setAppointments(appts);
             setServices(svcs);
-            if (availability) setBlockedSlots(availability.blockedSlots);
+            if (availability) {
+                setBlockedSlots(availability.blockedSlots);
+                setWeekRules(availability.alwaysOpen ? [] : availability.rules);
+            }
             if (waiting) setWaitlist(waiting);
         } catch {
             setLoadError('Revisa tu conexión e inténtalo de nuevo.');
@@ -2287,6 +2308,12 @@ export default function AgendaPage() {
                         </div>
                             );
                         })()}
+
+                        {createDayModality && form.modality !== createDayModality ? (
+                            <p className="text-xs text-fg-muted">
+                                Según tu horario, ese día atiendes solo {createDayModality === 'online' ? 'online' : 'presencial'}. Puedes agendar igual si lo acordaron.
+                            </p>
+                        ) : null}
 
                         {/* Location (presential only) */}
                         {form.modality === 'presential' && (

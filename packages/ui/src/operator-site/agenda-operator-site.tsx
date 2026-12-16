@@ -55,6 +55,7 @@ import {
     type AgendaSiteExtras,
     type OperatorSiteLayout,
     agendaNoShowPolicySentence,
+    operatorSiteDayModalityLabel,
 } from '@simple/utils';
 import { OperatorSiteThemeShell, useOperatorSiteTheme, type OperatorSiteAccentFallback } from './operator-site-theme-shell.js';
 import { OperatorSiteReveal } from './operator-site-reveal.js';
@@ -992,7 +993,10 @@ function ScheduleCard({ schedule }: { schedule: OperatorSiteSchedule }) {
                 <ul className="sp-schedule__list">
                     {days.map((day) => (
                         <li key={day.dayOfWeek} className={`sp-schedule__row${day.dayOfWeek === today ? ' sp-schedule__row--today' : ''}${day.isActive ? '' : ' sp-schedule__row--off'}`}>
-                            <span>{day.dayLabel}{day.dayOfWeek === today ? <em> · hoy</em> : null}</span>
+                            <span>
+                                {day.dayLabel}{day.dayOfWeek === today ? <em> · hoy</em> : null}
+                                {operatorSiteDayModalityLabel(schedule.days, day) ? <small className="sp-schedule__modality">{operatorSiteDayModalityLabel(schedule.days, day)}</small> : null}
+                            </span>
                             <span>
                                 {day.isActive
                                     ? day.breakStart && day.breakEnd

@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { IconLoader2, IconAlertCircle } from '@tabler/icons-react';
 import {
@@ -89,8 +90,8 @@ export function AgendaScheduleContent() {
         reason: '',
     });
     const [businessTimezone, setBusinessTimezone] = useState(DEFAULT_TIMEZONE);
-    // La modalidad por día solo tiene sentido si atiendes de las dos formas.
-    const [mixedModality, setMixedModality] = useState(false);
+    // Cómo se puede atender según los servicios activos (sin servicios, según «Dónde atiendes»).
+    const [offered, setOffered] = useState({ online: false, presential: false });
 
     const load = async () => {
         setLoading(true);
@@ -101,9 +102,10 @@ export function AgendaScheduleContent() {
                 fetchAgendaProfile().catch(() => null),
                 fetchAgendaServices().catch(() => []),
             ]);
-            const online = Boolean(profile?.servesOnline) || services.some((service) => service.isOnline);
-            const presential = Boolean(profile?.servesPresential) || services.some((service) => service.isPresential);
-            setMixedModality((online && presential) || data.rules.some((rule) => (rule.modality ?? 'both') !== 'both'));
+            const active = services.filter((service) => service.isActive !== false);
+            setOffered(active.length > 0
+                ? { online: active.some((service) => service.isOnline), presential: active.some((service) => service.isPresential) }
+                : { online: Boolean(profile?.servesOnline), presential: Boolean(profile?.servesPresential) });
             if (profile?.timezone) setBusinessTimezone(profile.timezone);
             const nextRules = rulesFromAvailability(data.rules);
             const breakConfig = deriveCommonWeeklyBreak(data.rules);
@@ -289,6 +291,18 @@ export function AgendaScheduleContent() {
         [rules],
     );
 
+    const unbookable = (['online', 'presential'] as const).flatMap((value) => {
+        // Sin ninguna modalidad conocida no hay nada que comparar.
+        if (alwaysOpen || offered[value] || !(offered.online || offered.presential)) return [];
+        const names = scheduleDays
+            .filter((day) => day.isActive && rules.find((rule) => rule.dayOfWeek === day.dayOfWeek)?.modality === value)
+            .map((day) => day.dayLabel.toLowerCase());
+        return names.length > 0 ? [{ value, names: names.join(', ') }] : [];
+    });
+
+    // Se elige por día solo si hay servicios de las dos formas, o para corregir un día que quedó sin reservas.
+    const mixedModality = (offered.online && offered.presential) || unbookable.length > 0;
+
     if (loading) {
         return (
             <div className="flex items-center gap-2 text-sm text-fg-muted">
@@ -321,6 +335,16 @@ export function AgendaScheduleContent() {
                     {defaultError}
                 </div>
             ) : null}
+
+            {unbookable.map((item) => (
+                <div key={item.value} role="status" className="flex items-start gap-2 rounded-2xl border border-(--color-warning-border) bg-(--color-warning-bg) px-4 py-3 text-sm text-fg">
+                    <IconAlertCircle size={16} className="mt-0.5 shrink-0" />
+                    <p>
+                        No recibirás reservas el {item.names}: está como solo {item.value === 'online' ? 'online' : 'presencial'} y
+                        ninguno de tus servicios activos se atiende así. <Link href="/panel/mis-servicios" className="underline underline-offset-2">Revisar servicios</Link>
+                    </p>
+                </div>
+            ))}
 
             <div id="agenda-availability" className="scroll-mt-24">
             <BusinessSchedulePanel

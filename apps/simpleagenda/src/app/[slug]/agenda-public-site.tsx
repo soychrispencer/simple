@@ -216,7 +216,10 @@ export function AgendaPublicSite({ profile, previewMode = false }: { profile: Ag
         ? {
             alwaysOpen: profile.schedule.alwaysOpen,
             scheduleNote: profile.schedule.scheduleNote,
-            days: buildOperatorSiteScheduleDays(profile.schedule.rules, {
+            // La modalidad por día solo se anuncia si hay servicios de las dos formas.
+            days: buildOperatorSiteScheduleDays(profile.services.some((service) => service.isOnline) && profile.services.some((service) => service.isPresential)
+                ? profile.schedule.rules
+                : profile.schedule.rules.map((rule) => ({ ...rule, modality: undefined })), {
                 alwaysOpen: profile.schedule.alwaysOpen,
             }),
         }
