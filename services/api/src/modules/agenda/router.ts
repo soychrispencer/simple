@@ -539,6 +539,7 @@ function mapPublicAgendaProfile(
                 breakStart: rule.breakStart ?? null,
                 breakEnd: rule.breakEnd ?? null,
                 isActive: rule.isActive !== false,
+                modality: ruleModality(rule.modality),
             })),
         },
         services,
