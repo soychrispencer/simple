@@ -125,6 +125,8 @@ export type AgendaPublicProfile = AgendaOperatorSiteProfile & {
         id: string;
         name: string;
         description?: string | null;
+        kind?: string;
+        sessions?: Array<{ startsAt: string; seatsLeft: number }>;
         durationMinutes: number;
         price: string | null;
         currency: string;
@@ -274,7 +276,8 @@ export function AgendaPublicSite({ profile, previewMode = false }: { profile: Ag
     };
 
     // Próxima hora libre del servicio principal, para mostrarla en la portada.
-    const primaryService = profile.services[0] ?? null;
+    // Las sesiones grupales tienen sus propias fechas; la "próxima hora" es de las citas.
+    const primaryService = profile.services.find((service) => service.kind !== 'group_event') ?? null;
     const [nextDay, setNextDay] = useState<PublicAvailableDay | null>(null);
     useEffect(() => {
         if (previewMode || !primaryService) return;

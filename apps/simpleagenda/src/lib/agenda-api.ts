@@ -369,6 +369,10 @@ export type AgendaService = {
     kind?: AgendaServiceKind;
     capacity?: number | null;
     startsAt?: string | null;
+    sessionDates?: string[] | null;
+    sessionRepeatWeekly?: boolean;
+    /** Próxima fecha de una sesión grupal (solo en el listado del panel). */
+    nextSessionAt?: string | null;
     location?: string | null;
     meetingUrl?: string | null;
     sessionStatus?: AgendaGroupSessionStatus | null;
@@ -387,10 +391,18 @@ export async function fetchAgendaServices(): Promise<AgendaService[]> {
     return data.services ?? [];
 }
 
-export async function fetchAgendaService(id: string): Promise<{ service: AgendaService; attendees: AgendaGroupAttendee[] } | null> {
+/** Una fecha de una sesión grupal: quienes reservaron en línea y quienes se anotaron a mano. */
+export type AgendaGroupSession = {
+    startsAt: string;
+    past: boolean;
+    bookings: Array<{ id: string; clientName: string | null; clientEmail: string | null; clientPhone: string | null; status: string; paymentStatus: string }>;
+    attendees: AgendaGroupAttendee[];
+};
+
+export async function fetchAgendaService(id: string): Promise<{ service: AgendaService; attendees: AgendaGroupAttendee[]; sessions: AgendaGroupSession[] } | null> {
     try {
-        const data = await apiFetch<{ ok: boolean; service: AgendaService; attendees: AgendaGroupAttendee[] }>(`/api/agenda/services/${id}`);
-        return { service: data.service, attendees: data.attendees ?? [] };
+        const data = await apiFetch<{ ok: boolean; service: AgendaService; attendees: AgendaGroupAttendee[]; sessions?: AgendaGroupSession[] }>(`/api/agenda/services/${id}`);
+        return { service: data.service, attendees: data.attendees ?? [], sessions: data.sessions ?? [] };
     } catch {
         return null;
     }
@@ -1875,6 +1887,8 @@ export type AgendaGroupAttendee = {
     registeredAt: string;
     createdAt: string;
     updatedAt: string;
+    /** Fecha a la que se inscribió; las antiguas no la guardaban. */
+    sessionStartsAt?: string | null;
 };
 
 export type GroupAttendeeInput = {
@@ -1884,6 +1898,7 @@ export type GroupAttendeeInput = {
     clientPhone?: string | null;
     pricePaid?: number | null;
     notes?: string | null;
+    sessionStartsAt?: string;
 };
 
 export async function addServiceAttendee(serviceId: string, body: GroupAttendeeInput): Promise<{ ok: boolean; error?: string; attendee?: AgendaGroupAttendee }> {

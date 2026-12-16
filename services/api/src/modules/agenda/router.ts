@@ -1,3 +1,4 @@
+import { MAX_SESSION_DATES, bookedForSession, normalizeSessionDates, sessionStarts } from './group-sessions.js';
 import { Hono } from 'hono';
 import { bookingEmailPolicies } from '../../lib/booking-email.js';
 import { applyMinNotice, parseMinNoticeHours } from './min-notice.js';
@@ -2472,23 +2473,53 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         const profile = await getCurrentAgendaProfile(user.id);
         if (!profile) return c.json({ ok: true, services: [] });
         const rows = await db.select().from(agendaServices).where(eq(agendaServices.professionalId, profile.id)).orderBy(asc(agendaServices.position), asc(agendaServices.createdAt));
-        const groupIds = rows.filter((row: { kind?: string }) => row.kind === 'group_event').map((row: { id: string }) => row.id);
-        let countsByService: Record<string, number> = {};
-        if (groupIds.length > 0) {
-            const counts = await db.select({ serviceId: agendaGroupAttendees.sessionId, count: sql<number>`count(*)::int` })
-                .from(agendaGroupAttendees)
-                .where(and(inArray(agendaGroupAttendees.sessionId, groupIds), sql`${agendaGroupAttendees.status} <> 'cancelled'`))
-                .groupBy(agendaGroupAttendees.sessionId);
-            countsByService = Object.fromEntries(counts.map((row: { serviceId: string; count: number }) => [row.serviceId, row.count]));
+        const timezone = profile.timezone ?? 'America/Santiago';
+        const groups = rows.filter((row: { kind?: string }) => row.kind === 'group_event');
+        const nextByService: Record<string, { startsAt: Date; booked: number } | null> = {};
+        for (const row of groups) {
+            const [next] = await panelGroupSessions(row, timezone);
+            nextByService[row.id as string] = next ? { startsAt: next.startsAt, booked: next.bookings.length + next.attendees.length } : null;
         }
         return c.json({
             ok: true,
-            services: rows.map((row: Record<string, unknown>) => ({
-                ...row,
-                attendeeCount: row.kind === 'group_event' ? (countsByService[row.id as string] ?? 0) : undefined,
-            })),
+            services: rows.map((row: Record<string, unknown>) => {
+                if (row.kind !== 'group_event') return row;
+                const next = nextByService[row.id as string] ?? null;
+                return { ...row, nextSessionAt: next?.startsAt ?? null, attendeeCount: next?.booked ?? 0 };
+            }),
         });
     });
+
+    /** Próximas fechas de una sesión grupal (y las pasadas con gente), con sus inscritos. */
+    async function panelGroupSessions(service: any, timezone: string) {
+        const [bookings, manual] = await Promise.all([
+            db.select().from(agendaAppointments).where(and(
+                eq(agendaAppointments.serviceId, service.id),
+                sql`${agendaAppointments.status} NOT IN ('cancelled','no_show')`,
+            )).orderBy(asc(agendaAppointments.createdAt)),
+            db.select().from(agendaGroupAttendees).where(and(
+                eq(agendaGroupAttendees.sessionId, service.id),
+                sql`${agendaGroupAttendees.status} <> 'cancelled'`,
+            )).orderBy(asc(agendaGroupAttendees.registeredAt)),
+        ]);
+        const now = Date.now();
+        const upcoming = sessionStarts(service, timezone, new Date(now), new Date(now + 366 * 86_400_000))
+            .slice(0, service.sessionRepeatWeekly ? 6 : MAX_SESSION_DATES);
+        const times = new Map<number, Date>(upcoming.map((date: Date) => [date.getTime(), date]));
+        for (const item of bookings) times.set(item.startsAt.getTime(), item.startsAt);
+        for (const item of manual) {
+            const date = item.sessionStartsAt ?? service.startsAt;
+            if (date) times.set(date.getTime(), date);
+        }
+        const sessions = [...times.values()].sort((x, y) => x.getTime() - y.getTime()).map((startsAt) => ({
+            startsAt,
+            past: startsAt.getTime() < now,
+            bookings: bookings.filter((item: { startsAt: Date }) => item.startsAt.getTime() === startsAt.getTime()),
+            attendees: manual.filter((item: any) => (item.sessionStartsAt ?? service.startsAt)?.getTime() === startsAt.getTime()),
+        }));
+        // Primero lo que viene; lo pasado queda al final.
+        return [...sessions.filter((item) => !item.past), ...sessions.filter((item) => item.past).reverse()];
+    }
 
     app.get('/services/:id', requireVerifiedSession, async (c) => {
         const user = await authUser(c);
@@ -2498,11 +2529,13 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         const id = c.req.param('id') ?? '';
         const service = await db.query.agendaServices.findFirst({ where: and(eq(agendaServices.id, id), eq(agendaServices.professionalId, profile.id)) });
         if (!service) return c.json({ ok: false, error: 'Servicio no encontrado' }, 404);
-        const attendees = service.kind === 'group_event'
+        const isGroup = service.kind === 'group_event';
+        const attendees = isGroup
             ? await db.select().from(agendaGroupAttendees).where(eq(agendaGroupAttendees.sessionId, id)).orderBy(asc(agendaGroupAttendees.registeredAt))
             : [];
-        const activeCount = attendees.filter((a: { status: string }) => a.status !== 'cancelled').length;
-        return c.json({ ok: true, service: { ...service, attendeeCount: activeCount }, attendees });
+        const sessions = isGroup ? await panelGroupSessions(service, profile.timezone ?? 'America/Santiago') : [];
+        const next = sessions.find((item) => !item.past);
+        return c.json({ ok: true, service: { ...service, attendeeCount: next ? next.bookings.length + next.attendees.length : 0 }, attendees, sessions });
     });
 
     app.post('/services', requireVerifiedSession, async (c) => {
@@ -2523,9 +2556,12 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         const isOnline = typeof body.isOnline === 'boolean' ? body.isOnline : true;
         const isPresential = body.isPresential === true;
         if (!isOnline && !isPresential) return c.json({ ok: false, error: 'Selecciona una modalidad.' }, 400);
+        let sessionDates: string[] | null = null;
         if (kind === 'group_event') {
-            if (!body.startsAt) return c.json({ ok: false, error: 'Indica fecha y hora de inicio.' }, 400);
-            startsAt = new Date(String(body.startsAt));
+            sessionDates = 'sessionDates' in body ? normalizeSessionDates(body.sessionDates) : null;
+            if ('sessionDates' in body && !sessionDates?.length) return c.json({ ok: false, error: 'Indica al menos una fecha válida.' }, 400);
+            if (!sessionDates && !body.startsAt) return c.json({ ok: false, error: 'Indica fecha y hora de inicio.' }, 400);
+            startsAt = parseDateTimeInTimezone(sessionDates ? sessionDates[0]! : String(body.startsAt), profile.timezone ?? 'America/Santiago');
             if (Number.isNaN(startsAt.getTime())) return c.json({ ok: false, error: 'Fecha inválida.' }, 400);
             const cap = parseOptionalNumber(body.capacity);
             if (cap === null || cap <= 0) return c.json({ ok: false, error: 'Cupo inválido.' }, 400);
@@ -2556,8 +2592,10 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
                 color: typeof body.color === 'string' ? body.color : null,
                 imageUrl: typeof body.imageUrl === 'string' && body.imageUrl.trim() ? body.imageUrl.trim() : null,
                 position: typeof body.position === 'number' ? body.position : 0,
-                preconsultFields: kind === 'appointment' ? normalizePreconsultFields(body.preconsultFields, randomUUID) : [],
-                consentText: kind === 'appointment' ? normalizeConsentText(body.consentText) : null,
+                preconsultFields: normalizePreconsultFields(body.preconsultFields, randomUUID),
+                consentText: normalizeConsentText(body.consentText),
+                sessionDates,
+                sessionRepeatWeekly: kind === 'group_event' && body.sessionRepeatWeekly === true,
                 kind,
                 capacity,
                 startsAt,
@@ -2620,15 +2658,22 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
                     patch.startsAt = d;
                 }
             }
+            if ('sessionDates' in body && nextKind === 'group_event') {
+                const dates = normalizeSessionDates(body.sessionDates);
+                if (!dates?.length) return { error: 'Indica al menos una fecha válida.', status: 400 };
+                patch.sessionDates = dates;
+                patch.startsAt = parseDateTimeInTimezone(dates[0]!, current.timezone ?? 'America/Santiago');
+            }
+            if ('sessionRepeatWeekly' in body) patch.sessionRepeatWeekly = body.sessionRepeatWeekly === true;
             const imageChanged = 'imageUrl' in body;
             const nextImageUrl = imageChanged
                 ? (typeof body.imageUrl === 'string' && body.imageUrl.trim() ? body.imageUrl.trim() : null)
                 : existing.imageUrl;
             if (imageChanged) patch.imageUrl = nextImageUrl;
-            if ('preconsultFields' in body && (existing.kind ?? 'appointment') === 'appointment') {
+            if ('preconsultFields' in body) {
                 patch.preconsultFields = normalizePreconsultFields(body.preconsultFields, randomUUID);
             }
-            if ('consentText' in body && (existing.kind ?? 'appointment') === 'appointment') {
+            if ('consentText' in body) {
                 patch.consentText = normalizeConsentText(body.consentText);
             }
             const nextOnline = 'isOnline' in patch ? patch.isOnline === true : existing.isOnline !== false;
@@ -5322,13 +5367,25 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
                 if (!clientPhone) clientPhone = cl.phone ?? '';
             }
             if (!clientName) return { error: 'Falta el nombre del asistente.', status: 400 as const };
-            const currentCount = await tx.select({ count: sql<number>`count(*)::int` }).from(agendaGroupAttendees).where(and(
-                eq(agendaGroupAttendees.sessionId, serviceId),
-                eq(agendaGroupAttendees.professionalId, current.id),
-                sql`${agendaGroupAttendees.status} <> 'cancelled'`,
-            ));
-            if (Number(currentCount[0]?.count ?? 0) >= (service.capacity ?? 0)) return { error: 'No hay cupos disponibles en esta sesión.', status: 409 as const };
-            const [created] = await tx.insert(agendaGroupAttendees).values({ sessionId: serviceId, professionalId: current.id, clientId, clientName, clientEmail: clientEmail || null, clientPhone: clientPhone || null, status: 'registered', pricePaid: pricePaid !== null ? String(pricePaid) : null, paidAt: pricePaid !== null ? new Date() : null, notes: typeof body.notes === 'string' ? body.notes : null }).returning();
+            const timezone = current.timezone ?? 'America/Santiago';
+            const requested = typeof body.sessionStartsAt === 'string' ? new Date(body.sessionStartsAt) : null;
+            const [nextStart] = sessionStarts(service, timezone, new Date(), new Date(Date.now() + 366 * 86_400_000));
+            const sessionStartsAt = requested && !Number.isNaN(requested.getTime()) ? requested : nextStart ?? service.startsAt;
+            if (!sessionStartsAt) return { error: 'Esta sesión no tiene fechas.', status: 400 as const };
+            const [bookings, manual] = await Promise.all([
+                tx.select({ startsAt: agendaAppointments.startsAt }).from(agendaAppointments).where(and(
+                    eq(agendaAppointments.serviceId, serviceId),
+                    eq(agendaAppointments.startsAt, sessionStartsAt),
+                    sql`${agendaAppointments.status} NOT IN ('cancelled','no_show')`,
+                )),
+                tx.select({ sessionStartsAt: agendaGroupAttendees.sessionStartsAt }).from(agendaGroupAttendees).where(and(
+                    eq(agendaGroupAttendees.sessionId, serviceId),
+                    eq(agendaGroupAttendees.professionalId, current.id),
+                    sql`${agendaGroupAttendees.status} <> 'cancelled'`,
+                )),
+            ]);
+            if (bookedForSession(sessionStartsAt, bookings, manual, service.startsAt) >= (service.capacity ?? 0)) return { error: 'No hay cupos disponibles en esta fecha.', status: 409 as const };
+            const [created] = await tx.insert(agendaGroupAttendees).values({ sessionId: serviceId, sessionStartsAt, professionalId: current.id, clientId, clientName, clientEmail: clientEmail || null, clientPhone: clientPhone || null, status: 'registered', pricePaid: pricePaid !== null ? String(pricePaid) : null, paidAt: pricePaid !== null ? new Date() : null, notes: typeof body.notes === 'string' ? body.notes : null }).returning();
             return { created };
         });
         if (!result) return c.json({ ok: false, error: 'El espacio activo cambió. Actualiza la página e inténtalo nuevamente.' }, 409);
@@ -6671,7 +6728,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
 
 export function createAgendaBookingSchedule(deps: Pick<AgendaRouterDeps, 'db' | 'sql' | 'tables' | 'dbHelpers' | 'generateSlots'>) {
     const { db, sql, generateSlots, dbHelpers: { eq, and, lt } } = deps;
-    const { agendaAvailabilityRules, agendaBlockedSlots, agendaAppointments } = deps.tables;
+    const { agendaAvailabilityRules, agendaBlockedSlots, agendaAppointments, agendaServices } = deps.tables;
 
     function localDateKey(date: Date, timezone: string): string {
         const parts = new Intl.DateTimeFormat('en-US', {
@@ -6787,7 +6844,15 @@ export function createAgendaBookingSchedule(deps: Pick<AgendaRouterDeps, 'db' | 
                 gt(agendaBlockedSlots.endsAt, dayStart),
             )),
         ]);
-        return applyMinNotice(generateSlots(expandedRules, durationMinutes, slotAnchor, existingAppointments, blockedSlots, timezone), profile.minNoticeHours);
+        const groupServices: any[] = agendaServices ? await queryable.select().from(agendaServices).where(and(
+            eq(agendaServices.professionalId, profile.id),
+            eq(agendaServices.kind, 'group_event'),
+            eq(agendaServices.isActive, true),
+        )) : [];
+        // Desde el día anterior: una sesión puede cruzar la medianoche.
+        const groupBusy = groupServices.flatMap((service) => sessionStarts(service, timezone, new Date(dayStart.getTime() - 86_400_000), dayEnd)
+            .map((startsAt) => ({ startsAt, endsAt: new Date(startsAt.getTime() + service.durationMinutes * 60_000) })));
+        return applyMinNotice(generateSlots(expandedRules, durationMinutes, slotAnchor, existingAppointments, groupBusy.length ? [...blockedSlots, ...groupBusy] : blockedSlots, timezone), profile.minNoticeHours);
     }
 
     return { localDateKey, nextLocalDateKey, getPublicBookingSlots };
@@ -6807,7 +6872,7 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
     const {
         agendaProfessionalProfiles, agendaServices, agendaAvailabilityRules, agendaBlockedSlots,
         agendaLocations, agendaClients, agendaAppointments, agendaPayments, agendaPromotions, agendaPacks, agendaNpsResponses, users,
-        pushSubscriptions, timelineEvents,
+        agendaGroupAttendees, pushSubscriptions, timelineEvents,
     } = tables;
 
     async function isOwnerSuspended(userId: string): Promise<boolean> {
@@ -6928,6 +6993,37 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
     }
 
     const { localDateKey, nextLocalDateKey, getPublicBookingSlots } = createAgendaBookingSchedule(deps);
+
+    /** Fechas que se pueden reservar de una sesión grupal, con sus cupos libres. */
+    async function openGroupSessions(profile: any, service: any, queryable: any = db): Promise<Array<{ startsAt: Date; seatsLeft: number }>> {
+        const timezone = profile.timezone ?? 'America/Santiago';
+        const from = new Date(Date.now() + (Number(profile.minNoticeHours) || 0) * 3_600_000);
+        // Una fecha puntual se muestra aunque falte mucho; las semanales, dentro de la ventana de reserva.
+        const days = service.sessionRepeatWeekly ? Math.max(28, profile.bookingWindowDays ?? 30) : 366;
+        const starts = sessionStarts(service, timezone, from, new Date(Date.now() + days * 86_400_000));
+        if (starts.length === 0) return [];
+        const [bookings, manual, blocked] = await Promise.all([
+            queryable.select({ startsAt: agendaAppointments.startsAt }).from(agendaAppointments).where(and(
+                eq(agendaAppointments.serviceId, service.id),
+                gte(agendaAppointments.startsAt, from),
+                sql`${agendaAppointments.status} NOT IN ('cancelled','no_show')`,
+            )),
+            queryable.select({ sessionStartsAt: agendaGroupAttendees.sessionStartsAt }).from(agendaGroupAttendees).where(and(
+                eq(agendaGroupAttendees.sessionId, service.id),
+                sql`${agendaGroupAttendees.status} <> 'cancelled'`,
+            )),
+            queryable.select().from(agendaBlockedSlots).where(and(
+                eq(agendaBlockedSlots.professionalId, profile.id),
+                gte(agendaBlockedSlots.endsAt, from),
+            )),
+        ]);
+        const duration = service.durationMinutes * 60_000;
+        // Un bloqueo sobre la sesión la saca de la página: así se salta una semana.
+        return starts
+            .filter((start) => !blocked.some((slot: { startsAt: Date; endsAt: Date }) => start < slot.endsAt && new Date(start.getTime() + duration) > slot.startsAt))
+            .slice(0, 12)
+            .map((startsAt) => ({ startsAt, seatsLeft: Math.max(0, (service.capacity ?? 0) - bookedForSession(startsAt, bookings, manual, service.startsAt)) }));
+    }
 
     const app = new Hono();
 
@@ -7165,7 +7261,7 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
         }
         const profile = access.profile;
         const [services, locations, rules, packRows, promotionRows, operationalTz, publicReviewRows, teamRows] = await Promise.all([
-            db.select().from(agendaServices).where(and(eq(agendaServices.professionalId, profile.id), eq(agendaServices.isActive, true), eq(agendaServices.kind, 'appointment'))).orderBy(asc(agendaServices.position)),
+            db.select().from(agendaServices).where(and(eq(agendaServices.professionalId, profile.id), eq(agendaServices.isActive, true))).orderBy(asc(agendaServices.position)),
             db.select().from(agendaLocations).where(and(eq(agendaLocations.professionalId, profile.id), eq(agendaLocations.isActive, true))).orderBy(asc(agendaLocations.position)),
             db.select().from(agendaAvailabilityRules).where(eq(agendaAvailabilityRules.professionalId, profile.id)).orderBy(asc(agendaAvailabilityRules.dayOfWeek)),
             db.select().from(agendaPacks).where(and(eq(agendaPacks.professionalId, profile.id), eq(agendaPacks.isActive, true))).orderBy(asc(agendaPacks.position), desc(agendaPacks.createdAt)),
@@ -7205,6 +7301,19 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
                     .orderBy(asc(agendaProfessionalProfiles.createdAt))
                 : Promise.resolve([]),
         ]);
+        const publicServices: any[] = [];
+        for (const row of services) {
+            // El enlace de la reunión nunca es público: llega al reservar.
+            const { meetingUrl: _meetingUrl, ...service } = row;
+            if (row.kind !== 'group_event') {
+                publicServices.push(service);
+                continue;
+            }
+            if (isFreePlan(profile)) continue;
+            const sessions = await openGroupSessions(profile, row);
+            if (sessions.length === 0) continue;
+            publicServices.push({ ...service, sessions: sessions.map((item) => ({ startsAt: item.startsAt.toISOString(), seatsLeft: item.seatsLeft })) });
+        }
         const operatingLocation = operatingLocationFromAgendaProfile(profile);
         const promotions = promotionRows.filter((promo: typeof promotionRows[number]) => isPublicAgendaPromotionVisible(promo));
         const reviews: Array<{
@@ -7231,7 +7340,7 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
             bookingPaused,
             bookingClosed: profile.acceptingBookings === false,
             ...mapPublicAgendaProfile(profile, {
-                services,
+                services: publicServices,
                 locations,
                 rules,
                 packs: packRows,
@@ -7472,6 +7581,13 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
         });
     });
 
+    async function isGroupAppointment(appointment: any, queryable: any = db): Promise<boolean> {
+        if (!appointment.serviceId) return false;
+        const [service] = await queryable.select({ kind: agendaServices.kind }).from(agendaServices)
+            .where(eq(agendaServices.id, appointment.serviceId)).limit(1);
+        return service?.kind === 'group_event';
+    }
+
     function rescheduleContext(profile: any, appointment: any) {
         const timezone = profile.timezone ?? 'America/Santiago';
         const now = Date.now();
@@ -7503,6 +7619,9 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
         if (!entry) return c.json({ ok: false, error: 'Cita no encontrada.' }, 404);
         const { profile, appointment } = entry;
         const { timezone, minimumDate, maximumDate, canChange } = rescheduleContext(profile, appointment);
+        if (await isGroupAppointment(appointment)) {
+            return c.json({ ok: false, error: 'Para cambiar de fecha, cancela este cupo y reserva otro.' }, 409);
+        }
         if (!canChange) {
             return c.json({ ok: false, error: 'Contacta al profesional para cambiar esta cita.' }, 409);
         }
@@ -7540,6 +7659,9 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
                 .limit(1).for('update');
             if (!appointment) return { ok: false as const, status: 404 as const, error: 'Cita no encontrada.' };
             const { timezone, minimumDate, maximumDate, canChange } = rescheduleContext(profile, appointment);
+            if (await isGroupAppointment(appointment, tx)) {
+                return { ok: false as const, status: 409 as const, error: 'Para cambiar de fecha, cancela este cupo y reserva otro.' };
+            }
             if (!canChange) {
                 return { ok: false as const, status: 409 as const, error: 'Contacta al profesional para cambiar esta cita.' };
             }
@@ -7804,11 +7926,12 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
                     eq(agendaServices.id, requestedServiceId),
                     eq(agendaServices.professionalId, currentProfile.id),
                     eq(agendaServices.isActive, true),
-                    eq(agendaServices.kind, 'appointment'),
                 )).limit(1).for('update');
-                if (!service) return { ok: false as const, status: 400 as const, error: 'Servicio no disponible.' };
+                if (!service || (service.kind === 'group_event' && isFreePlan(currentProfile))) return { ok: false as const, status: 400 as const, error: 'Servicio no disponible.' };
                 currentService = service;
             }
+            const isGroup = currentService?.kind === 'group_event';
+            if (isGroup && requestedFrequency) return { ok: false as const, status: 400 as const, error: 'Cada fecha de una sesión grupal se reserva por separado.' };
 
             const durationMinutes = currentService?.durationMinutes ?? 60;
             const endsAt = new Date(startsAt.getTime() + durationMinutes * 60_000);
@@ -7910,6 +8033,23 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
                         error: 'Los horarios recurrentes se superponen. Reduce la duración o elige otra frecuencia.',
                     };
                 }
+                if (isGroup) {
+                    const session = (await openGroupSessions(currentProfile, currentService, tx))
+                        .find((item) => item.startsAt.getTime() === occurrence.startsAt.getTime());
+                    if (!session) return { ok: false as const, status: 409 as const, error: 'Esa fecha ya no está disponible. Elige otra.' };
+                    if (session.seatsLeft <= 0) return { ok: false as const, status: 409 as const, error: 'No quedan cupos en esa fecha.' };
+                    if (bookingEmail) {
+                        const [repeated] = await tx.select({ id: agendaAppointments.id }).from(agendaAppointments).where(and(
+                            eq(agendaAppointments.serviceId, currentService.id),
+                            eq(agendaAppointments.startsAt, occurrence.startsAt),
+                            eq(agendaAppointments.clientEmail, bookingEmail),
+                            sql`${agendaAppointments.status} NOT IN ('cancelled','no_show')`,
+                        )).limit(1);
+                        if (repeated) return { ok: false as const, status: 409 as const, error: 'Ya tienes un cupo en esa fecha.' };
+                    }
+                    occurrences.push(occurrence);
+                    continue;
+                }
                 const occurrenceDate = localDateKey(occurrence.startsAt, timezone);
                 const availableSlots = await getPublicBookingSlots(currentProfile, occurrenceDate, durationMinutes, tx, undefined, currentService ? [bookingModality] : undefined);
                 const isAvailable = availableSlots.some((slot: { startsAt: string }) => (
@@ -7980,6 +8120,18 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
                 }
             }
 
+            // En una sesión grupal todos comparten el mismo enlace.
+            let groupMeetingUrl: string | null = isGroup ? currentService.meetingUrl ?? null : null;
+            if (isGroup && !groupMeetingUrl && bookingModality === 'online') {
+                const [sibling] = await tx.select({ meetingUrl: agendaAppointments.meetingUrl }).from(agendaAppointments).where(and(
+                    eq(agendaAppointments.serviceId, currentService.id),
+                    eq(agendaAppointments.startsAt, startsAt),
+                    sql`${agendaAppointments.meetingUrl} IS NOT NULL`,
+                )).limit(1);
+                groupMeetingUrl = sibling?.meetingUrl ?? null;
+            }
+            if (isGroup && bookingModality === 'presential' && currentService.location) resolvedLocationLabel = String(currentService.location).slice(0, 255);
+
             const insertedAppointments: Array<{ id: string; startsAt: Date; [key: string]: any }> = [];
             for (const occurrence of occurrences) {
                 const [inserted] = await tx.insert(agendaAppointments).values({
@@ -7996,7 +8148,7 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
                     endsAt: occurrence.endsAt,
                     durationMinutes,
                     modality: bookingModality,
-                    meetingUrl: bookingModality === 'online' ? (currentProfile.defaultMeetingUrl ?? null) : null,
+                    meetingUrl: bookingModality === 'online' ? (groupMeetingUrl ?? currentProfile.defaultMeetingUrl ?? null) : null,
                     location: resolvedLocationLabel,
                     status,
                     price,

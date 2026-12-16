@@ -123,6 +123,8 @@ export const agendaServices = pgTable('agenda_services', {
   location: text('location'),
   meetingUrl: text('meeting_url'),
   sessionStatus: varchar('session_status', { length: 20 }),
+  sessionDates: jsonb('session_dates').$type<string[]>(),
+  sessionRepeatWeekly: boolean('session_repeat_weekly').notNull().default(false),
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 }, (table) => ({
@@ -457,6 +459,7 @@ export const agendaGroupAttendees = pgTable('agenda_group_attendees', {
   clientName: varchar('client_name', { length: 200 }).notNull(),
   clientEmail: varchar('client_email', { length: 200 }),
   clientPhone: varchar('client_phone', { length: 40 }),
+  sessionStartsAt: timestamp('session_starts_at'),
   status: varchar('status', { length: 20 }).notNull().default('registered'),
   pricePaid: decimal('price_paid', { precision: 10, scale: 2 }),
   paidAt: timestamp('paid_at'),

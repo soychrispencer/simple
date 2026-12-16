@@ -470,6 +470,16 @@ export default function AgendaPage() {
         router.replace('/panel/agenda');
     }, [loading, searchParams, clients]);
 
+    useEffect(() => {
+        const match = searchParams.get('fecha')?.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (!match) return;
+        const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+        setDayDate(date);
+        setWeekStart(getWeekStart(date));
+        setMonthDate(date);
+        setView('day');
+    }, [searchParams]);
+
     // Open appointment detail if ?appt=<id> is in the URL
     useEffect(() => {
         const apptId = searchParams.get('appt');
@@ -570,8 +580,10 @@ export default function AgendaPage() {
     });
     const seriesCount = appointments.reduce((n, a) => n + (a.seriesId ? 1 : 0), 0);
     const filtersActive = !!normalizedQuery || statusFilter !== 'all';
+    const groupServiceIds = new Set(services.filter((s) => s.kind === 'group_event').map((s) => s.id));
     const byDay: AppointmentsByDay = {};
     for (const appt of visibleAppointments) {
+        if (!filtersActive && !onlySeries && appt.serviceId && groupServiceIds.has(appt.serviceId)) continue;
         const key = tzDateKey(appt.startsAt);
         if (!byDay[key]) byDay[key] = [];
         byDay[key].push(appt);
@@ -590,20 +602,35 @@ export default function AgendaPage() {
             wEnd.toISOString();
         const fromMs = new Date(from).getTime();
         const toMs = new Date(to).getTime();
-        return services.filter((s) => {
-            if (s.kind !== 'group_event' || !s.startsAt || s.sessionStatus === 'cancelled') return false;
-            const t = new Date(s.startsAt).getTime();
-            return t >= fromMs && t <= toMs;
-        });
-    }, [services, view, weekStart, monthDate, dayDate]);
+        // Una entrada por fecha: las semanales se repiten dentro del rango visible.
+        const timezone = profile?.timezone ?? 'America/Santiago';
+        const found: Array<{ service: AgendaService; startsAt: string }> = [];
+        for (const service of services) {
+            if (service.kind !== 'group_event' || service.sessionStatus === 'cancelled') continue;
+            const dates = service.sessionDates?.length ? service.sessionDates : service.startsAt ? [service.startsAt] : [];
+            for (const date of dates) {
+                const first = parseDateTimeInTimezone(date, timezone);
+                for (let week = 0; week < 520; week += 1) {
+                    const startsAt = addDays(first, week * 7);
+                    if (startsAt.getTime() > toMs) break;
+                    if (startsAt.getTime() >= fromMs) found.push({ service, startsAt: startsAt.toISOString() });
+                    if (!service.sessionRepeatWeekly) break;
+                }
+            }
+        }
+        return found;
+    }, [services, profile?.timezone, view, weekStart, monthDate, dayDate]);
 
-    const groupByDay: Record<string, AgendaService[]> = {};
-    for (const gs of groupEventsInView) {
-        if (!gs.startsAt) continue;
-        const key = tzDateKey(gs.startsAt);
+    const groupByDay: Record<string, typeof groupEventsInView> = {};
+    for (const entry of groupEventsInView) {
+        const key = tzDateKey(entry.startsAt);
         if (!groupByDay[key]) groupByDay[key] = [];
-        groupByDay[key].push(gs);
+        groupByDay[key].push(entry);
     }
+    const groupBookings = (serviceId: string, startsAt: string) => appointments.filter((a) => (
+        a.serviceId === serviceId && a.status !== 'cancelled' && a.status !== 'no_show'
+        && new Date(a.startsAt).getTime() === new Date(startsAt).getTime()
+    )).length;
 
     // Bloqueos de un día (un bloqueo puede abarcar varios días).
     const blocksForDay = (key: string) => blockedSlots.flatMap((slot) => {
@@ -952,7 +979,7 @@ export default function AgendaPage() {
     // Day view computations
     const dayKey = localKey(dayDate);
     const dayAppts = (byDay[dayKey] ?? []).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
-    const dayGroups = (groupByDay[dayKey] ?? []).sort((a, b) => (a.startsAt ?? '').localeCompare(b.startsAt ?? ''));
+    const dayGroups = (groupByDay[dayKey] ?? []).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
     const dayHours = Array.from({ length: DAY_VIEW_HOUR_END - DAY_VIEW_HOUR_START + 1 }, (_, i) => DAY_VIEW_HOUR_START + i);
     const isDayToday = dayKey === todayKey;
     const nowMinutes = isDayToday ? tzMinutes(new Date()) : null;
@@ -1269,15 +1296,15 @@ export default function AgendaPage() {
                         )}
 
                         {/* Group sessions */}
-                        {!loading && dayGroups.map((gs) => {
-                            const startMin = tzMinutes(gs.startsAt!);
+                        {!loading && dayGroups.map(({ service: gs, startsAt }) => {
+                            const startMin = tzMinutes(startsAt);
                             const top = ((startMin - DAY_VIEW_HOUR_START * 60) / 60) * DAY_VIEW_HOUR_HEIGHT;
                             const height = Math.max((gs.durationMinutes / 60) * DAY_VIEW_HOUR_HEIGHT - 2, 24);
                             if (top < -DAY_VIEW_HOUR_HEIGHT || top > dayHours.length * DAY_VIEW_HOUR_HEIGHT) return null;
                             return (
                                 <button
-                                    key={gs.id}
-                                    onClick={(e) => { e.stopPropagation(); router.push(`/panel/mis-servicios/${gs.id}`); }}
+                                    key={`${gs.id}-${startsAt}`}
+                                    onClick={(e) => { e.stopPropagation(); router.push(`/panel/mis-servicios/${gs.id}?fecha=${encodeURIComponent(startsAt)}`); }}
                                     className="absolute left-14 sm:left-16 right-2 rounded-lg px-2.5 py-1.5 text-left transition-opacity hover:opacity-90 z-20 overflow-hidden"
                                     style={{
                                         top,
@@ -1288,11 +1315,11 @@ export default function AgendaPage() {
                                     }}
                                 >
                                     <p className="text-xs font-semibold truncate flex items-center gap-1">
-                                        <IconUsersGroup size={11} /> {appointmentTime(gs.startsAt!)} · {gs.name}
+                                        <IconUsersGroup size={11} /> {appointmentTime(startsAt)} · {gs.name}
                                     </p>
                                     {height > 36 && (
                                         <p className="text-[10px] opacity-90 truncate">
-                                            {(gs.attendeeCount ?? 0)}/{gs.capacity} asistentes
+                                            {groupBookings(gs.id, startsAt)} en línea · cupo {gs.capacity}
                                         </p>
                                     )}
                                 </button>
@@ -1362,9 +1389,9 @@ export default function AgendaPage() {
                             const isToday = key === todayKey;
                             const isCurrentMonth = day.getMonth() === monthDate.getMonth();
                             const dayAppts = (byDay[key] ?? []).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
-                            const dayGroups = (groupByDay[key] ?? []).sort((a, b) => (a.startsAt ?? '').localeCompare(b.startsAt ?? ''));
+                            const dayGroups = (groupByDay[key] ?? []).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
                             const combined = [
-                                ...dayGroups.map((g) => ({ kind: 'group' as const, data: g, sortKey: g.startsAt ?? '' })),
+                                ...dayGroups.map((g) => ({ kind: 'group' as const, data: g, sortKey: g.startsAt })),
                                 ...dayAppts.map((a) => ({ kind: 'appt' as const, data: a, sortKey: a.startsAt })),
                             ].sort((a, b) => a.sortKey.localeCompare(b.sortKey));
                             return (
@@ -1386,13 +1413,13 @@ export default function AgendaPage() {
                                     </div>
                                     {loading ? null : combined.slice(0, 3).map((item) => item.kind === 'group' ? (
                                         <button
-                                            key={`g-${item.data.id}`}
-                                            onClick={(e) => { e.stopPropagation(); router.push(`/panel/mis-servicios/${item.data.id}`); }}
+                                            key={`g-${item.data.service.id}-${item.data.startsAt}`}
+                                            onClick={(e) => { e.stopPropagation(); router.push(`/panel/mis-servicios/${item.data.service.id}?fecha=${encodeURIComponent(item.data.startsAt)}`); }}
                                             className="w-full text-left px-1.5 py-0.5 rounded text-[10px] font-medium truncate mb-0.5 transition-opacity hover:opacity-80 flex items-center gap-1"
                                             style={{ background: 'var(--agenda-status-group)', color: '#fff' }}
                                         >
                                             <IconUsersGroup size={10} />
-                                            {profile ? formatTimeTz(item.data.startsAt!, profile.timezone) : formatTime(item.data.startsAt!)} {item.data.name}
+                                            {profile ? formatTimeTz(item.data.startsAt, profile.timezone) : formatTime(item.data.startsAt)} {item.data.service.name}
                                         </button>
                                     ) : (() => {
                                         const appt = item.data;
@@ -1448,7 +1475,7 @@ export default function AgendaPage() {
                     })}
                 </div>
 
-                {!loading && weekDays.every((day) => (byDay[localKey(day)] ?? []).length === 0) && (
+                {!loading && weekDays.every((day) => (byDay[localKey(day)] ?? []).length === 0 && !groupByDay[localKey(day)]) && (
                     <p className="agenda-panel-muted border-b px-4 py-2.5 text-center text-xs" style={{ borderColor: 'var(--border)' }}>
                         No hay citas esta semana. Haz clic en un día para agendar o bloquear un horario.
                     </p>
@@ -1479,6 +1506,18 @@ export default function AgendaPage() {
                                     >
                                         <p className="flex items-center gap-1 truncate font-semibold leading-tight"><IconBan size={10} aria-hidden /> {blockRangeLabel(startMin, endMin)}</p>
                                         <p className="truncate leading-tight opacity-80">{slot.reason ?? 'Bloqueado'}</p>
+                                    </button>
+                                ))}
+                                {!loading && (groupByDay[key] ?? []).map(({ service, startsAt }) => (
+                                    <button
+                                        key={`g-${service.id}-${startsAt}`}
+                                        type="button"
+                                        onClick={(e) => { e.stopPropagation(); router.push(`/panel/mis-servicios/${service.id}?fecha=${encodeURIComponent(startsAt)}`); }}
+                                        className="w-full rounded-lg bg-(--agenda-status-group) p-1.5 text-left text-xs text-white transition-opacity hover:opacity-80"
+                                    >
+                                        <p className="truncate font-semibold leading-tight">{appointmentTime(startsAt)}</p>
+                                        <p className="truncate leading-tight opacity-90">{service.name}</p>
+                                        <p className="truncate leading-tight opacity-90">{groupBookings(service.id, startsAt)}/{service.capacity} en línea</p>
                                     </button>
                                 ))}
                                 {!loading && dayAppts.map((appt) => (

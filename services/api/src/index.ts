@@ -1576,7 +1576,7 @@ const sendPushToUser = createAgendaPushSender({
     vapidPrivateKey: VAPID_PRIVATE_KEY,
 });
 
-const syncToGoogleCalendar = createAgendaGoogleCalendarSync({ db, agendaAppointments });
+const syncToGoogleCalendar = createAgendaGoogleCalendarSync({ db, agendaAppointments, agendaServices });
 const syncPropertyVisitToGoogleCalendar = createAgendaPropertyVisitCalendarSync({
     db,
     agendaProfessionalProfiles,

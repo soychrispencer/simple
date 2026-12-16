@@ -49,6 +49,9 @@ type Service = {
     preconsultFields?: PreconsultField[];
     /** Consentimiento informado que se firma al reservar (null = no se pide). */
     consentText?: string | null;
+    kind?: string;
+    /** Fechas publicadas de una sesión grupal. */
+    sessions?: Array<{ startsAt: string; seatsLeft: number }>;
 };
 
 export type BookingFlowHandle = {
@@ -354,7 +357,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
     }, []);
 
     useEffect(() => {
-        if (!selectedDate || !selectedService || step !== 'date') return;
+        if (!selectedDate || !selectedService || selectedService.kind === 'group_event' || step !== 'date') return;
         let active = true;
         const date = selectedDate;
         const cacheKey = `${selectedService.id}:${date}`;
@@ -387,7 +390,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
     // Disponibilidad real por día del mes visible. Al abrir, salta al primer día con horas
     // (avanzando hasta dos meses si el actual está lleno) y lo deja seleccionado.
     useEffect(() => {
-        if (!selectedService || step !== 'date' || isDemo) return;
+        if (!selectedService || selectedService.kind === 'group_event' || step !== 'date' || isDemo) return;
         let active = true;
         const serviceId = selectedService.id;
         const cacheKey = `${serviceId}:${viewYear}-${viewMonth}`;
@@ -543,6 +546,9 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
         },
     }), [openBooking, profile.services, profile.bookingClosed, nameInputId]);
 
+    // Cada fecha de una sesión grupal se reserva por separado.
+    const canRepeat = profile.allowsRecurrentBooking && selectedService?.kind !== 'group_event';
+
     const close = () => {
         if (submitting) return;
         if (returnedAppointmentId) {
@@ -557,7 +563,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
 
     const bookingStepTitle = (() => {
         switch (step) {
-            case 'date': return 'Elige día y hora';
+            case 'date': return selectedService?.kind === 'group_event' ? 'Elige tu fecha' : 'Elige día y hora';
             case 'info': return 'Tus datos';
             case 'preconsult': return 'Antes de tu cita';
             case 'consent': return 'Consentimiento informado';
@@ -971,7 +977,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
 
             <PanelScrollModal
                 onClose={close}
-                size={step === 'date' ? '3xl' : 'md'}
+                size={step === 'date' && selectedService?.kind !== 'group_event' ? '3xl' : 'md'}
                 zIndexClass="z-[80]"
                 overlayClassName="bg-black/40 backdrop-blur-[2px]"
                 panelClassName={hasCustomAccent ? 'booking-modal booking-modal--custom-accent' : 'booking-modal'}
@@ -1022,7 +1028,38 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                     </>
                 )}
             >
-                        {step === 'date' && (
+                        {step === 'date' && selectedService?.kind === 'group_event' && (
+                            <div className="flex flex-col gap-2">
+                                <p className="text-xs booking-muted">
+                                    {showDualTimezone ? `Horarios en tu zona (${timezoneLongName(clientTz)}).` : `Horarios en ${timezoneLongName(professionalTz)}.`}
+                                </p>
+                                {(selectedService.sessions ?? []).map((session) => {
+                                    const label = formatDate(session.startsAt, clientTz);
+                                    const full = session.seatsLeft <= 0;
+                                    return (
+                                        <button
+                                            key={session.startsAt}
+                                            type="button"
+                                            disabled={full}
+                                            onClick={() => handleSlotSelect({
+                                                startsAt: session.startsAt,
+                                                endsAt: new Date(new Date(session.startsAt).getTime() + selectedService.durationMinutes * 60_000).toISOString(),
+                                            })}
+                                            className="booking-slot agenda-time-option flex w-full items-center justify-between gap-3 rounded-button border px-3 py-3 text-left disabled:opacity-50"
+                                        >
+                                            <span className="text-sm font-medium">
+                                                {label.charAt(0).toUpperCase() + label.slice(1)} · <span className="tabular-nums">{formatTime(session.startsAt, clientTz)}</span>
+                                            </span>
+                                            <span className="shrink-0 text-xs booking-muted">
+                                                {full ? 'Sin cupos' : session.seatsLeft === 1 ? 'Queda 1 cupo' : `Quedan ${session.seatsLeft} cupos`}
+                                            </span>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        )}
+
+                        {step === 'date' && selectedService?.kind !== 'group_event' && (
                             <div className="flex flex-col gap-5">
                             {firstAvailable ? (
                                 <button
@@ -1168,7 +1205,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                             ) : null}
                                         </span>
                                         <button type="button" onClick={() => setStep('date')} className="ml-auto shrink-0 text-xs font-semibold underline underline-offset-4 booking-fg">
-                                            Cambiar hora
+                                            {selectedService?.kind === 'group_event' ? 'Cambiar fecha' : 'Cambiar hora'}
                                         </button>
                                     </div>
                                 )}
@@ -1301,7 +1338,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                     ) : null}
 
                                     {/* Opciones poco usadas (varias sesiones, cupón): plegadas para que el formulario sea corto. */}
-                                    {(profile.allowsRecurrentBooking || selectedService?.price) ? (
+                                    {(canRepeat || selectedService?.price) ? (
                                     <div>
                                         <button
                                             type="button"
@@ -1311,7 +1348,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                         >
                                             Más opciones
                                             <span className="min-w-0 flex-1 truncate font-normal booking-muted">
-                                                {[profile.allowsRecurrentBooking ? 'varias sesiones' : null, selectedService?.price ? 'cupón de descuento' : null].filter(Boolean).join(' · ')}
+                                                {[canRepeat ? 'varias sesiones' : null, selectedService?.price ? 'cupón de descuento' : null].filter(Boolean).join(' · ')}
                                             </span>
                                             <IconChevronDown
                                                 size={14}
@@ -1322,7 +1359,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                         {(moreOptionsOpen || isRecurring || appliedPromo) ? (
                                     <div className="mt-3 flex flex-col gap-4">
                                     {/* Recurrencia */}
-                                    {profile.allowsRecurrentBooking && (
+                                    {canRepeat && (
                                     <div className="rounded-xl border p-3 booking-subtle">
                                         <button
                                             type="button"

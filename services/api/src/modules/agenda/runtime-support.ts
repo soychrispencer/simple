@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, ne, sql } from 'drizzle-orm';
 import { google } from 'googleapis';
 import { getGoogleOAuth2Client } from '../../lib/google-auth.js';
 
@@ -52,8 +52,24 @@ export function createAgendaPushSender(deps: {
     };
 }
 
-export function createAgendaGoogleCalendarSync(deps: { db: any; agendaAppointments: any }) {
-    const { db, agendaAppointments } = deps;
+export function createAgendaGoogleCalendarSync(deps: { db: any; agendaAppointments: any; agendaServices?: any }) {
+    const { db, agendaAppointments, agendaServices } = deps;
+
+    /** Sesión grupal a la que pertenece la cita y otra inscripción activa de la misma fecha. */
+    async function groupContext(appointment: { id: string; serviceId?: string | null; startsAt: Date }) {
+        if (!agendaServices || !appointment.serviceId) return null;
+        const [service] = await db.select().from(agendaServices).where(eq(agendaServices.id, appointment.serviceId)).limit(1);
+        if (service?.kind !== 'group_event') return null;
+        const siblings = await db.select({ id: agendaAppointments.id, googleEventId: agendaAppointments.googleEventId })
+            .from(agendaAppointments)
+            .where(and(
+                eq(agendaAppointments.serviceId, service.id),
+                eq(agendaAppointments.startsAt, appointment.startsAt),
+                ne(agendaAppointments.id, appointment.id),
+                sql`${agendaAppointments.status} NOT IN ('cancelled','no_show')`,
+            ));
+        return { service, siblings: siblings as Array<{ id: string; googleEventId: string | null }> };
+    }
 
     return async function syncToGoogleCalendar(
         profile: {
@@ -72,6 +88,7 @@ export function createAgendaGoogleCalendarSync(deps: { db: any; agendaAppointmen
             internalNotes: string | null;
             googleEventId: string | null;
             modality: string | null;
+            serviceId?: string | null;
         },
         action: 'create' | 'update' | 'delete',
         options?: { persistMeetingUrl?: boolean },
@@ -85,13 +102,21 @@ export function createAgendaGoogleCalendarSync(deps: { db: any; agendaAppointmen
                 expiry_date: profile.googleTokenExpiry?.getTime(),
             });
             const calApi = google.calendar({ version: 'v3', auth: oauth2Client });
+            const group = await groupContext(appointment);
 
             if (action === 'delete') {
                 if (!appointment.googleEventId) return null;
+                // Si quedan inscritos, el evento de la sesión pasa a otro en vez de borrarse.
+                const heir = group?.siblings[0];
+                if (heir) {
+                    await db.update(agendaAppointments).set({ googleEventId: appointment.googleEventId }).where(eq(agendaAppointments.id, heir.id));
+                    return { eventId: null, meetingUrl: null };
+                }
                 await calApi.events.delete({ calendarId: profile.googleCalendarId, eventId: appointment.googleEventId }).catch(() => null);
                 return { eventId: null, meetingUrl: null };
             }
 
+            if (group && !appointment.googleEventId && group.siblings.some((item) => item.googleEventId)) return null;
             const isOnline = appointment.modality === 'online';
             const resource: Record<string, unknown> = {
                 summary: appointment.clientName ? `Sesión con ${appointment.clientName}` : 'Sesión',
@@ -101,7 +126,15 @@ export function createAgendaGoogleCalendarSync(deps: { db: any; agendaAppointmen
                 attendees: appointment.clientEmail ? [{ email: appointment.clientEmail }] : undefined,
             };
 
-            if (isOnline) {
+            if (group) {
+                resource.summary = `${group.service.name} (sesión grupal)`;
+                resource.description = undefined;
+                resource.attendees = undefined;
+            }
+            // Con enlace propio no se crea otro Meet.
+            const fixedMeetingUrl: string | null = group && isOnline ? group.service.meetingUrl ?? null : null;
+
+            if (isOnline && !fixedMeetingUrl) {
                 resource.conferenceData = {
                     createRequest: {
                         requestId: appointment.id,
@@ -133,6 +166,8 @@ export function createAgendaGoogleCalendarSync(deps: { db: any; agendaAppointmen
                 eventId = appointment.googleEventId;
                 meetingUrl = res.data.conferenceData?.entryPoints?.[0]?.uri ?? null;
             }
+
+            if (fixedMeetingUrl) meetingUrl = fixedMeetingUrl;
 
             if (isOnline && meetingUrl && options?.persistMeetingUrl !== false) {
                 await db.update(agendaAppointments).set({ meetingUrl }).where(eq(agendaAppointments.id, appointment.id));

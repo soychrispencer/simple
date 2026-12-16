@@ -189,6 +189,7 @@ export const POST_JOURNAL_TAGS = [
     '0226_agenda_demo_accounts',
     '0227_platform_news',
     '0228_agenda_rule_modality',
+    '0229_agenda_group_sessions',
     '0223_google_ads_channel',
 ] as const;
 

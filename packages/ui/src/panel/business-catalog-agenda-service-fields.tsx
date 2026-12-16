@@ -2,17 +2,20 @@
 
 import Link from 'next/link';
 import { useEffect, useRef } from 'react';
-import { IconCheck, IconMapPin, IconUser, IconUsersGroup } from '@tabler/icons-react';
+import { IconCheck, IconMapPin, IconPlus, IconUser, IconUsersGroup, IconX } from '@tabler/icons-react';
 import { ModernDateInput, ModernTimeSelect, buildTimeSlotOptions } from '../modern-datetime-input.js';
 import type { AgendaPreconsultField } from '@simple/utils';
 import { type AgendaServiceKind } from '@simple/utils';
 import { PanelField } from './panel-display.js';
+import { PanelSwitch } from './panel-primitives.js';
 import { PANEL_INPUT_CLASS } from './panel-form-classes.js';
 import { BusinessCatalogAgendaPreconsultFields } from './business-catalog-agenda-preconsult-fields.js';
 
 export type AgendaCatalogServiceExtraValues = {
     kind: AgendaServiceKind;
-    startsAt: string;
+    /** Fechas de la sesión grupal en hora local: "2026-12-20T18:00". */
+    sessionDates: string[];
+    repeatWeekly: boolean;
     capacity: string;
     location: string;
     meetingUrl: string;
@@ -74,7 +77,7 @@ export function AgendaServiceKindSelector({
         {
             id: 'group_event',
             title: 'Sesión grupal',
-            subtitle: 'Taller o clase con fecha fija y cupos.',
+            subtitle: 'Taller o clase con cupos, en las fechas que elijas.',
             icon: IconUsersGroup,
             proBadge: groupDisabled,
             disabled: isGroupLocked,
@@ -149,10 +152,17 @@ export function BusinessCatalogAgendaServiceFields({
     const isGroup = values.kind === 'group_event';
     const activeLocations = savedLocations.filter((loc) => Boolean(loc.addressLine?.trim()));
     const modality = values.isOnline && values.isPresential ? 'both' : values.isPresential ? 'presential' : 'online';
-    const [date = '', time = ''] = values.startsAt ? values.startsAt.split('T') : [];
-    const timeOptions = buildTimeSlotOptions(6, 23, 15);
-    if (time && !timeOptions.some((option) => option.value === time)) timeOptions.push({ value: time, label: time });
-    const setStartsAt = (nextDate: string, nextTime: string) => onChange('startsAt', nextDate ? `${nextDate}T${nextTime || '10:00'}` : '');
+    const sessionDates = values.sessionDates.length > 0 ? values.sessionDates : [''];
+    const timeOptionsFor = (time: string) => {
+        const options = buildTimeSlotOptions(6, 23, 15);
+        if (time && !options.some((option) => option.value === time)) options.push({ value: time, label: time });
+        return options;
+    };
+    // Elegir la hora antes que la fecha propone hoy; elegir la fecha propone las 10:00.
+    const setSession = (index: number, date: string, time: string) => {
+        const day = date || (time ? new Date().toLocaleDateString('en-CA') : '');
+        onChange('sessionDates', sessionDates.map((item, i) => (i === index ? (day ? `${day}T${time || '10:00'}` : '') : item)));
+    };
 
     // La dirección y el enlace ya guardados se rellenan una vez; después se pueden cambiar.
     const filled = useRef({ location: false, meetingUrl: false });
@@ -182,15 +192,47 @@ export function BusinessCatalogAgendaServiceFields({
             {isGroup ? (
                 <>
                     <p className="rounded-xl bg-bg-subtle px-3 py-2 text-xs text-fg-secondary md:col-span-2">
-                        Las sesiones grupales todavía no aparecen en tu página: tú inscribes a las personas desde «Gestionar asistentes».
+                        Se publica en tu página: cada persona reserva su cupo y la fecha se cierra cuando se llena.
                     </p>
-                    <div className="grid grid-cols-2 gap-3 md:col-span-2">
-                        <PanelField label="Fecha" required>
-                            <ModernDateInput value={date} onChange={(next) => setStartsAt(next, time)} ariaLabel="Fecha de la sesión" />
-                        </PanelField>
-                        <PanelField label="Hora" required>
-                            <ModernTimeSelect value={time} onChange={(next) => setStartsAt(date || new Date().toLocaleDateString('en-CA'), next)} options={timeOptions} ariaLabel="Hora de la sesión" />
-                        </PanelField>
+                    <div className="space-y-2 md:col-span-2">
+                        {sessionDates.map((value, index) => {
+                            const [date = '', time = ''] = value.split('T');
+                            return (
+                                <div key={index} className="flex items-end gap-2">
+                                    <div className="grid min-w-0 flex-1 grid-cols-2 gap-3">
+                                        <PanelField label={index === 0 ? 'Fecha' : `Fecha ${index + 1}`} required={index === 0}>
+                                            <ModernDateInput value={date} onChange={(next) => setSession(index, next, time)} ariaLabel={`Fecha ${index + 1} de la sesión`} />
+                                        </PanelField>
+                                        <PanelField label="Hora" required={index === 0}>
+                                            <ModernTimeSelect value={time} onChange={(next) => setSession(index, date, next)} options={timeOptionsFor(time)} ariaLabel={`Hora ${index + 1} de la sesión`} />
+                                        </PanelField>
+                                    </div>
+                                    {sessionDates.length > 1 ? (
+                                        <button
+                                            type="button"
+                                            className="flex size-10 shrink-0 items-center justify-center rounded-full text-fg-muted hover:bg-(--bg-muted) hover:text-fg"
+                                            aria-label={`Quitar la fecha ${index + 1}`}
+                                            onClick={() => onChange('sessionDates', sessionDates.filter((_, i) => i !== index))}
+                                        >
+                                            <IconX size={16} />
+                                        </button>
+                                    ) : null}
+                                </div>
+                            );
+                        })}
+                        {sessionDates.length < 30 ? (
+                            <button type="button" className="inline-flex items-center gap-1.5 text-sm font-medium text-accent-ink hover:underline" onClick={() => onChange('sessionDates', [...sessionDates, ''])}>
+                                <IconPlus size={15} />
+                                Agregar otra fecha
+                            </button>
+                        ) : null}
+                    </div>
+                    <div className="flex items-center justify-between gap-3 rounded-xl border border-border px-3 py-2.5 md:col-span-2">
+                        <div>
+                            <p className="text-sm font-medium">Se repite cada semana</p>
+                            <p className="text-xs text-fg-muted">Mismo día y hora. Para saltar una semana, bloquea ese horario en tu agenda.</p>
+                        </div>
+                        <PanelSwitch checked={values.repeatWeekly} onChange={(next) => onChange('repeatWeekly', next)} ariaLabel="Se repite cada semana" />
                     </div>
                     <PanelField label="Cupo máximo" required>
                         <input
