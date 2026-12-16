@@ -114,7 +114,7 @@ function CompactDayRow({
         <div
             className={`rounded-xl border border-border px-3 py-2.5 transition-opacity ${isActive ? '' : 'opacity-55'}`}
         >
-            <div className="grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-2 sm:grid-cols-[auto_minmax(5rem,1fr)_7.5rem_7.5rem] sm:gap-3">
+            <div className="grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-2 @md:grid-cols-[auto_minmax(5rem,1fr)_7.5rem_7.5rem] @md:gap-3">
                 <div className="flex items-center">
                     {day.toggling ? (
                         <IconLoader2 size={14} className="animate-spin text-fg-muted" />
@@ -243,8 +243,9 @@ export function BusinessSchedulePanel({
                 </div>
             </div>
 
-            <div className="grid gap-8 lg:grid-cols-5 lg:items-start">
-                <section className="space-y-6 lg:col-span-3">
+            <div className="@container">
+            <div className="grid gap-8 @3xl:grid-cols-5 @3xl:items-start">
+                <section className="@container min-w-0 space-y-6 @3xl:col-span-3">
                     <div className="space-y-2">
                         {days.map((day) => (
                             <CompactDayRow
@@ -327,7 +328,7 @@ export function BusinessSchedulePanel({
                     ) : null}
                 </section>
 
-                <section className="lg:col-span-2">
+                <section className="min-w-0 @3xl:col-span-2">
                     <BusinessBlockedDaysSection
                         title={BUSINESS_BLOCKED_DAYS_SECTION.title}
                         description={blockedDescription ?? BUSINESS_BLOCKED_DAYS_SECTION.description}
@@ -342,6 +343,7 @@ export function BusinessSchedulePanel({
                         deletingSlotId={deletingBlockedSlotId}
                     />
                 </section>
+            </div>
             </div>
             </PanelCard>
 
