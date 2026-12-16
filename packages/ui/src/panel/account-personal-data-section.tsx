@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { IconPencil } from '@tabler/icons-react';
 import type { StructuredLocation } from '@simple/types';
 import { API_BASE } from '@simple/config';
-import { resolveAccountAvatarUrl } from '@simple/utils';
+import { RAW_IMAGE_MAX_SIZE_KB, resolveAccountAvatarUrl } from '@simple/utils';
 import { AvatarUpload } from '../avatar-upload';
 import { PanelButton } from './panel-button.js';
 import { PanelCard } from './panel-card.js';
@@ -465,7 +465,7 @@ export function PanelAccountPersonalDataSection({
                             currentUrl={displayAvatarUrl}
                             variant="overlay"
                             config={{
-                                maxSize: 5120,
+                                maxSize: RAW_IMAGE_MAX_SIZE_KB,
                                 maxWidth: 512,
                                 maxHeight: 512,
                                 displaySize: 64,

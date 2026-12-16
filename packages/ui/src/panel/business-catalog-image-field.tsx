@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { IconLoader2, IconPhoto, IconTrash } from '@tabler/icons-react';
-import { resolveAppMediaUrl, uploadMediaFile } from '@simple/utils';
+import { RAW_IMAGE_MAX_SIZE_KB, resolveAppMediaUrl, uploadMediaFile } from '@simple/utils';
 import { AvatarUpload, type AvatarUploadHandle } from '../avatar-upload.js';
 import { PanelButton } from './panel-button.js';
 import { PanelField } from './panel-display.js';
@@ -55,7 +55,7 @@ export function BusinessCatalogImageField({
             hideTrigger
             currentUrl={resolvedUrl}
             config={{
-                maxSize: 8192,
+                maxSize: RAW_IMAGE_MAX_SIZE_KB,
                 maxWidth: 1200,
                 maxHeight: 900,
                 aspectRatio: 4 / 3,

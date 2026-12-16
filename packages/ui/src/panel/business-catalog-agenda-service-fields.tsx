@@ -1,12 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { IconMapPin, IconUser, IconUsersGroup } from '@tabler/icons-react';
+import { useEffect, useRef } from 'react';
+import { IconCheck, IconMapPin, IconUser, IconUsersGroup } from '@tabler/icons-react';
+import { ModernDateInput, ModernTimeSelect, buildTimeSlotOptions } from '../modern-datetime-input.js';
 import type { AgendaPreconsultField } from '@simple/utils';
 import { type AgendaServiceKind } from '@simple/utils';
 import { PanelField } from './panel-display.js';
 import { PANEL_INPUT_CLASS } from './panel-form-classes.js';
-import { BusinessCatalogModalityField } from './business-catalog-modality-field.js';
 import { BusinessCatalogAgendaPreconsultFields } from './business-catalog-agenda-preconsult-fields.js';
 
 export type AgendaCatalogServiceExtraValues = {
@@ -39,6 +40,8 @@ export type BusinessCatalogAgendaServiceFieldsProps = {
     groupDisabled?: boolean;
     /** Ubicaciones guardadas en Perfil para evitar re-escribir la dirección en sesiones grupales. */
     savedLocations?: AgendaSavedLocationOption[];
+    /** Enlace de reuniones del profesional, para no tener que pegarlo en cada sesión online. */
+    defaultMeetingUrl?: string | null;
 };
 
 const formatSavedLocationLabel = (loc: AgendaSavedLocationOption): string =>
@@ -89,22 +92,17 @@ export function AgendaServiceKindSelector({
                             key={option.id}
                             type="button"
                             disabled={option.disabled}
+                            aria-pressed={active}
                             onClick={() => onChange(option.id)}
                             className={[
-                                'flex items-start gap-3 rounded-xl border p-3 text-left transition',
+                                'relative flex items-start gap-3 rounded-xl border-2 p-3 text-left transition',
                                 active
-                                    ? 'border-(--signal,var(--accent)) bg-(--accent-soft)/45'
+                                    ? 'border-(--signal,var(--accent)) bg-[color-mix(in_srgb,var(--signal,var(--accent))_18%,transparent)]'
                                     : 'border-border bg-surface hover:border-(--fg-muted)/40',
                                 option.disabled ? 'cursor-not-allowed opacity-65' : '',
                             ].join(' ')}
                         >
-                            <span
-                                className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
-                                style={{
-                                    background: active ? 'var(--accent-soft)' : 'var(--bg-muted)',
-                                    color: active ? 'var(--accent-ink)' : 'var(--fg-muted)',
-                                }}
-                            >
+                            <span className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${active ? 'bg-(--signal,var(--accent)) text-[#101113]' : 'bg-(--bg-muted) text-fg-muted'}`}>
                                 <Icon size={16} />
                             </span>
                             <span className="min-w-0 flex-1">
@@ -117,6 +115,9 @@ export function AgendaServiceKindSelector({
                                     ) : null}
                                 </span>
                                 <span className="mt-0.5 block text-xs leading-snug text-fg-muted">{option.subtitle}</span>
+                            </span>
+                            <span className={`flex size-5 shrink-0 items-center justify-center rounded-full ${active ? 'bg-(--signal,var(--accent)) text-[#101113]' : 'border border-border'}`} aria-hidden>
+                                {active ? <IconCheck size={13} stroke={3} /> : null}
                             </span>
                         </button>
                     );
@@ -143,9 +144,30 @@ export function BusinessCatalogAgendaServiceFields({
     showPreconsult = true,
     groupDisabled = false,
     savedLocations = [],
+    defaultMeetingUrl,
 }: BusinessCatalogAgendaServiceFieldsProps) {
     const isGroup = values.kind === 'group_event';
     const activeLocations = savedLocations.filter((loc) => Boolean(loc.addressLine?.trim()));
+    const modality = values.isOnline && values.isPresential ? 'both' : values.isPresential ? 'presential' : 'online';
+    const [date = '', time = ''] = values.startsAt ? values.startsAt.split('T') : [];
+    const timeOptions = buildTimeSlotOptions(6, 23, 15);
+    if (time && !timeOptions.some((option) => option.value === time)) timeOptions.push({ value: time, label: time });
+    const setStartsAt = (nextDate: string, nextTime: string) => onChange('startsAt', nextDate ? `${nextDate}T${nextTime || '10:00'}` : '');
+
+    // La dirección y el enlace ya guardados se rellenan una vez; después se pueden cambiar.
+    const filled = useRef({ location: false, meetingUrl: false });
+    const firstLocation = activeLocations[0] ? formatSavedLocationLabel(activeLocations[0]) : '';
+    useEffect(() => {
+        if (!isGroup) return;
+        if (values.isPresential && firstLocation && !values.location && !filled.current.location) {
+            filled.current.location = true;
+            onChange('location', firstLocation);
+        }
+        if (values.isOnline && defaultMeetingUrl && !values.meetingUrl && !filled.current.meetingUrl) {
+            filled.current.meetingUrl = true;
+            onChange('meetingUrl', defaultMeetingUrl);
+        }
+    }, [isGroup, values.isPresential, values.isOnline, values.location, values.meetingUrl, firstLocation, defaultMeetingUrl, onChange]);
 
     return (
         <>
@@ -159,14 +181,17 @@ export function BusinessCatalogAgendaServiceFields({
 
             {isGroup ? (
                 <>
-                    <PanelField label="Fecha y hora" required className="md:col-span-2">
-                        <input
-                            type="datetime-local"
-                            className={PANEL_INPUT_CLASS}
-                            value={values.startsAt}
-                            onChange={(e) => onChange('startsAt', e.target.value)}
-                        />
-                    </PanelField>
+                    <p className="rounded-xl bg-bg-subtle px-3 py-2 text-xs text-fg-secondary md:col-span-2">
+                        Las sesiones grupales todavía no aparecen en tu página: tú inscribes a las personas desde «Gestionar asistentes».
+                    </p>
+                    <div className="grid grid-cols-2 gap-3 md:col-span-2">
+                        <PanelField label="Fecha" required>
+                            <ModernDateInput value={date} onChange={(next) => setStartsAt(next, time)} ariaLabel="Fecha de la sesión" />
+                        </PanelField>
+                        <PanelField label="Hora" required>
+                            <ModernTimeSelect value={time} onChange={(next) => setStartsAt(date || new Date().toLocaleDateString('en-CA'), next)} options={timeOptions} ariaLabel="Hora de la sesión" />
+                        </PanelField>
+                    </div>
                     <PanelField label="Cupo máximo" required>
                         <input
                             type="number"
@@ -179,11 +204,27 @@ export function BusinessCatalogAgendaServiceFields({
                 </>
             ) : null}
 
-            <BusinessCatalogModalityField
-                values={values}
-                onChange={onChange}
-                className={isGroup ? undefined : 'md:col-span-2'}
-            />
+            <PanelField label="Modalidad" className="md:col-span-2">
+                <div role="radiogroup" aria-label="Modalidad" className="grid grid-cols-3 gap-1 rounded-full border border-border p-1">
+                    {([['online', 'Online'], ['presential', 'Presencial'], ['both', 'Ambas']] as const).map(([value, label]) => (
+                        <button
+                            key={value}
+                            type="button"
+                            role="radio"
+                            aria-checked={modality === value}
+                            onClick={() => {
+                                onChange('isOnline', value !== 'presential');
+                                onChange('isPresential', value !== 'online');
+                            }}
+                            className={`h-9 rounded-full text-sm transition-colors ${modality === value
+                                ? 'bg-(--signal,var(--accent)) font-semibold text-[#101113]'
+                                : 'text-fg-muted hover:text-fg'}`}
+                        >
+                            {label}
+                        </button>
+                    ))}
+                </div>
+            </PanelField>
 
             {isGroup && values.isPresential ? (
                 <PanelField label="Dirección" required className="md:col-span-2">
@@ -222,7 +263,7 @@ export function BusinessCatalogAgendaServiceFields({
             ) : null}
 
             {isGroup && values.isOnline ? (
-                <PanelField label="Link de reunión" hint="Opcional." className="md:col-span-2">
+                <PanelField label="Link de reunión" hint={defaultMeetingUrl ? 'Usamos tu enlace de reuniones; puedes cambiarlo para esta sesión.' : 'Opcional.'} className="md:col-span-2">
                     <input
                         type="url"
                         className={PANEL_INPUT_CLASS}

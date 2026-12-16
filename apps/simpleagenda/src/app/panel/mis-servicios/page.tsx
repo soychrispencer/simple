@@ -360,6 +360,7 @@ function ServiciosConfigPageContent() {
                                         showPreconsult={false}
                                         groupDisabled={!hasFullAccess}
                                         savedLocations={activeSavedLocations}
+                                        defaultMeetingUrl={profile?.defaultMeetingUrl}
                                         values={{
                                             kind: form.kind,
                                             startsAt: form.startsAt,
