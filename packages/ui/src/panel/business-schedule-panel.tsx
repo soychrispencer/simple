@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { IconClock, IconLoader2 } from '@tabler/icons-react';
+import { IconClock, IconLoader2, IconMapPin, IconVideo } from '@tabler/icons-react';
 import { formatBusinessScheduleRange, scheduleCrossesMidnight } from '@simple/utils';
 import { PanelButton } from './panel-button.js';
 import { PanelSectionSaveFooter, panelSectionSaveLabel } from './panel-section-save-footer.js';
@@ -86,9 +86,9 @@ export type BusinessSchedulePanelProps = {
     dayModality?: Record<string, string>;
 };
 
-const MODALITY_SWITCHES = [
-    { value: 'online', label: 'Online' },
-    { value: 'presential', label: 'Presencial' },
+const MODALITY_OPTIONS = [
+    { value: 'online', label: 'Online', Icon: IconVideo },
+    { value: 'presential', label: 'Presencial', Icon: IconMapPin },
 ] as const;
 
 /** Un día abierto siempre atiende de alguna forma: apagar la única encendida pasa a la otra. */
@@ -120,25 +120,36 @@ function CompactDayRow({
     const isActive = day.isActive !== false;
     const rowDisabled = disabled || !isActive;
     const overnight = isActive && scheduleCrossesMidnight(day.startTime, day.endTime);
+    const daySwitch = (
+        <div className="flex items-center">
+            {day.toggling ? (
+                <IconLoader2 size={14} className="animate-spin text-fg-muted" />
+            ) : (
+                <PanelSwitch
+                    checked={isActive}
+                    onChange={onToggle}
+                    disabled={disabled}
+                    size="sm"
+                    ariaLabel={isActive ? `Cerrar ${day.dayLabel}` : `Abrir ${day.dayLabel}`}
+                />
+            )}
+        </div>
+    );
+
+    if (!isActive) {
+        return (
+            <div className="flex min-h-16 items-center gap-3 py-2.5">
+                {daySwitch}
+                <span className="min-w-0 flex-1 truncate text-sm font-medium text-fg-muted">{day.dayLabel}</span>
+                <span className="text-sm text-fg-muted">Cerrado</span>
+            </div>
+        );
+    }
 
     return (
-        <div
-            className={`rounded-xl border border-border px-3 py-2.5 transition-opacity ${isActive ? '' : 'opacity-55'}`}
-        >
-            <div className={`grid grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 @md:grid-cols-[auto_minmax(5rem,1fr)_7.5rem_7.5rem] @md:gap-3 ${onModalityChange ? '@[38rem]:grid-cols-[auto_minmax(4rem,1fr)_auto_7.5rem_7.5rem]' : ''}`}>
-                <div className="flex items-center">
-                    {day.toggling ? (
-                        <IconLoader2 size={14} className="animate-spin text-fg-muted" />
-                    ) : (
-                        <PanelSwitch
-                            checked={isActive}
-                            onChange={onToggle}
-                            disabled={disabled}
-                            size="sm"
-                            ariaLabel={isActive ? 'Cerrar día' : 'Abrir día'}
-                        />
-                    )}
-                </div>
+        <div className="py-2.5">
+            <div className={`grid min-h-11 grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 @md:grid-cols-[auto_minmax(5rem,1fr)_7.5rem_7.5rem] @md:gap-3 ${onModalityChange ? '@[38rem]:grid-cols-[auto_minmax(4rem,1fr)_auto_7.5rem_7.5rem]' : ''}`}>
+                {daySwitch}
                 <span className="col-span-2 truncate text-sm font-medium text-fg @md:col-span-1">{day.dayLabel}</span>
                 <div className="col-start-2 min-w-0 @md:col-start-auto">
                     <BusinessScheduleTimeSelect
@@ -155,28 +166,27 @@ function CompactDayRow({
                     aria-label={`Fin ${day.dayLabel}`}
                 />
                 {onModalityChange ? (
-                    isActive ? (
-                        <div className="col-span-3 col-start-2 flex flex-wrap items-center gap-x-5 gap-y-2 @[38rem]:col-span-1 @[38rem]:col-start-3 @[38rem]:row-start-1 @[38rem]:mr-3">
-                            {MODALITY_SWITCHES.map((option) => {
-                                const current = modality ?? 'both';
-                                const checked = current === 'both' || current === option.value;
-                                return (
-                                    <div key={option.value} className="flex items-center gap-2">
-                                        <PanelSwitch
-                                            checked={checked}
-                                            onChange={() => onModalityChange(nextModality(current, option.value))}
-                                            disabled={disabled}
-                                            size="sm"
-                                            ariaLabel={`${option.label} el ${day.dayLabel}`}
-                                        />
-                                        <span className={`text-sm ${checked ? 'text-fg' : 'text-fg-muted'}`}>{option.label}</span>
-                                    </div>
-                                );
-                            })}
-                        </div>
-                    ) : (
-                        <div className="hidden @[38rem]:col-start-3 @[38rem]:row-start-1 @[38rem]:block" />
-                    )
+                    <div role="group" aria-label={`Cómo atiendes el ${day.dayLabel}`} className="col-span-2 col-start-2 flex flex-wrap items-center gap-2 @[38rem]:col-span-1 @[38rem]:col-start-3 @[38rem]:row-start-1 @[38rem]:mr-2">
+                        {MODALITY_OPTIONS.map(({ value, label, Icon }) => {
+                            const current = modality ?? 'both';
+                            const selected = current === 'both' || current === value;
+                            return (
+                                <button
+                                    key={value}
+                                    type="button"
+                                    aria-pressed={selected}
+                                    disabled={disabled}
+                                    onClick={() => onModalityChange(nextModality(current, value))}
+                                    className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${selected
+                                        ? 'border-(--accent-border) bg-(--accent-subtle) font-medium text-fg'
+                                        : 'border-dashed border-border text-fg-muted hover:text-fg'}`}
+                                >
+                                    <Icon size={15} stroke={1.8} aria-hidden />
+                                    {label}
+                                </button>
+                            );
+                        })}
+                    </div>
                 ) : null}
             </div>
             {overnight ? (
@@ -269,7 +279,7 @@ export function BusinessSchedulePanel({
             <div className="@container">
             <div className="grid gap-8 @3xl:grid-cols-5 @3xl:items-start">
                 <section className="@container min-w-0 space-y-6 @3xl:col-span-3">
-                    <div className="space-y-2">
+                    <div className="divide-y divide-border">
                         {days.map((day) => (
                             <CompactDayRow
                                 key={day.key}
