@@ -177,11 +177,13 @@ function CompactDayRow({
                                     aria-pressed={selected}
                                     disabled={disabled}
                                     onClick={() => onModalityChange(nextModality(current, value))}
-                                    className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${selected
-                                        ? 'border-(--accent-border) bg-(--accent-subtle) font-medium text-fg'
+                                    className={`inline-flex h-9 items-center gap-2 rounded-full border pl-1 pr-3.5 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${selected
+                                        ? 'border-(--signal,var(--accent)) bg-[color-mix(in_srgb,var(--signal,var(--accent))_16%,transparent)] font-medium text-fg'
                                         : 'border-dashed border-border text-fg-muted hover:text-fg'}`}
                                 >
-                                    <Icon size={15} stroke={1.8} aria-hidden />
+                                    <span className={`flex size-7 items-center justify-center rounded-full ${selected ? 'bg-(--signal,var(--accent)) text-[#101113]' : 'bg-(--bg-subtle) text-fg-muted'}`}>
+                                        <Icon size={15} stroke={2} aria-hidden />
+                                    </span>
                                     {label}
                                 </button>
                             );
