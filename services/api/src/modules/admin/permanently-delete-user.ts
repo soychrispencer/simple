@@ -1,4 +1,5 @@
 import { and, eq, ne, or, sql, inArray } from 'drizzle-orm';
+import { deleteAgendaProfessionalData } from './delete-agenda-professional.js';
 export type PermanentlyDeleteUserDeps = {
     db: any;
     tables: Record<string, any>;
@@ -640,46 +641,7 @@ export function createPermanentlyDeleteUser(deps: PermanentlyDeleteUserDeps) {
 
             if (professionalIds.length > 0) {
                 for (const professionalId of professionalIds) {
-                    const clientRows = await tx
-                        .select({ id: agendaClients.id })
-                        .from(agendaClients)
-                        .where(eq(agendaClients.professionalId, professionalId));
-                    const clientIds = clientRows.map((r: { id: string }) => r.id);
-
-                    const packRows = await tx
-                        .select({ id: agendaPacks.id })
-                        .from(agendaPacks)
-                        .where(eq(agendaPacks.professionalId, professionalId));
-                    const packIds = packRows.map((r: { id: string }) => r.id);
-
-                    if (clientIds.length > 0) {
-                        await tx.delete(agendaClientTagAssignments).where(inArray(agendaClientTagAssignments.clientId, clientIds));
-                        await tx.delete(agendaClientAttachments).where(inArray(agendaClientAttachments.clientId, clientIds));
-                        await tx.delete(agendaClientPacks).where(inArray(agendaClientPacks.clientId, clientIds));
-                    }
-                    if (packIds.length > 0) {
-                        await tx.delete(agendaClientPacks).where(inArray(agendaClientPacks.packId, packIds));
-                    }
-                    await tx.delete(agendaGroupAttendees).where(eq(agendaGroupAttendees.professionalId, professionalId));
-
-                    await tx.delete(agendaNpsResponses).where(eq(agendaNpsResponses.professionalId, professionalId));
-                    await tx.delete(agendaSessionNotes).where(eq(agendaSessionNotes.professionalId, professionalId));
-                    await tx.delete(agendaPayments).where(eq(agendaPayments.professionalId, professionalId));
-                    await tx.delete(agendaAppointments).where(eq(agendaAppointments.professionalId, professionalId));
-                    await tx.delete(agendaReferrals).where(eq(agendaReferrals.professionalId, professionalId));
-                    await tx.delete(agendaPromotions).where(eq(agendaPromotions.professionalId, professionalId));
-                    await tx.delete(agendaPacks).where(eq(agendaPacks.professionalId, professionalId));
-                    await tx.delete(agendaClientTags).where(eq(agendaClientTags.professionalId, professionalId));
-                    if (clientIds.length > 0) {
-                        await tx.delete(agendaClients).where(inArray(agendaClients.id, clientIds));
-                    }
-                    await tx.delete(agendaBlockedSlots).where(eq(agendaBlockedSlots.professionalId, professionalId));
-                    await tx.delete(agendaAvailabilityRules).where(eq(agendaAvailabilityRules.professionalId, professionalId));
-                    await tx.delete(agendaLocations).where(eq(agendaLocations.professionalId, professionalId));
-                    await tx.delete(agendaServices).where(eq(agendaServices.professionalId, professionalId));
-                    await tx.delete(agendaAuditEvents).where(eq(agendaAuditEvents.professionalId, professionalId));
-                    await tx.delete(agendaNotificationEvents).where(eq(agendaNotificationEvents.professionalId, professionalId));
-                    await tx.delete(agendaProfessionalProfiles).where(eq(agendaProfessionalProfiles.id, professionalId));
+                    await deleteAgendaProfessionalData(tx, tables, professionalId);
                 }
             }
 

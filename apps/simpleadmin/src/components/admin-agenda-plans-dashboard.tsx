@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { IconCreditCard, IconExternalLink, IconRefresh, IconSearch, IconUsers } from '@tabler/icons-react';
+import { IconCreditCard, IconExternalLink, IconRefresh, IconSearch, IconTrash, IconUsers } from '@tabler/icons-react';
 import { AGENDA_PLAN_CATALOG, formatAgendaProMonthlyPrice, formatAgendaTeamsMonthlyPrice } from '@simple/utils';
 import { ModernSelect } from '@simple/ui';
 import {
@@ -19,6 +19,7 @@ import {
     SkeletonList,
 } from '@simple/ui/panel';
 import {
+    deleteAdminAgendaProfile,
     fetchAdminAgendaSubscriptions,
     type AdminAgendaSubscription,
     type AdminSessionUser,
@@ -73,6 +74,18 @@ export function AdminAgendaPlansDashboard({ user }: { user: AdminSessionUser }) 
     }, []);
 
     useEffect(() => { void load(); }, [load]);
+
+    const removeProfile = async (item: AdminAgendaSubscription) => {
+        const typed = window.prompt(`Se eliminará el perfil de ${item.displayName || item.userName} (${item.userEmail || "sin correo"}) con sus clientes, citas y servicios. No se puede deshacer.\n\nEscribe el enlace "${item.slug}" para confirmar:`);
+        if (typed === null) return;
+        setError("");
+        try {
+            await deleteAdminAgendaProfile(item.profileId, typed);
+            setSubscriptions((current) => current.filter((row) => row.profileId !== item.profileId));
+        } catch (err) {
+            setError(err instanceof Error ? err.message : "No se pudo eliminar el perfil.");
+        }
+    };
 
     const summary = useMemo(() => ({
         total: subscriptions.length,
@@ -201,12 +214,21 @@ export function AdminAgendaPlansDashboard({ user }: { user: AdminSessionUser }) 
                                 </a>
                             ) : 'Privado'}
                         </div>
-                        <Link
-                            href={`/?vertical=agenda&q=${encodeURIComponent(item.userEmail)}&user=${encodeURIComponent(item.userId)}&tab=subscriptions`}
-                            className="inline-flex h-9 items-center justify-center rounded-lg border border-[var(--border)] px-3 text-xs font-medium text-[var(--fg)] transition-colors hover:bg-[var(--bg-subtle)]"
-                        >
-                            Gestionar plan
-                        </Link>
+                        <div className="grid gap-1.5">
+                            <Link
+                                href={`/?vertical=agenda&q=${encodeURIComponent(item.userEmail)}&user=${encodeURIComponent(item.userId)}&tab=subscriptions`}
+                                className="inline-flex h-9 items-center justify-center rounded-lg border border-[var(--border)] px-3 text-xs font-medium text-[var(--fg)] transition-colors hover:bg-[var(--bg-subtle)]"
+                            >
+                                Gestionar plan
+                            </Link>
+                            <button
+                                type="button"
+                                onClick={() => void removeProfile(item)}
+                                className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-medium text-[var(--danger)] transition-colors hover:bg-[var(--bg-subtle)]"
+                            >
+                                <IconTrash size={13} /> Eliminar perfil
+                            </button>
+                        </div>
                     </PanelListRow>
                 ))}
             </PanelList>

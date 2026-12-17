@@ -3,6 +3,8 @@ import { z } from 'zod';
 import { AGENDA_PRICING, calculateAgendaTeamsMonthlyNetClp } from '@simple/utils';
 import type { SubscriptionPlanId, AppUser, VerticalType } from '../../lib/domain-types.js';
 import { accountUsers, accounts, agendaNotificationEvents, agendaProfessionalProfiles, listings, publicProfiles, serenataClients, serenataMusicians, serenataOwners } from '../../db/schema.js';
+import * as dbSchema from '../../db/schema.js';
+import { deleteAgendaProfessionalData } from './delete-agenda-professional.js';
 import { listingsById } from '../cache/domain-maps.js';
 import { formatAuthFromAddress, getAuthMailerTransporter } from '../../lib/auth-email.js';
 import { getEmailBrandProfileForVertical, type EmailBrandProfile, type EmailBrandVertical } from '../../lib/email-brand.js';
@@ -1973,6 +1975,41 @@ export function createAdminRouter(deps: AdminRouterDeps) {
         });
 
         return c.json({ ok: true, subscriptions: result });
+    });
+
+    /** Elimina un perfil de Agenda (y sus datos) sin tocar al usuario. Sirve para perfiles que quedaron de cuentas ya borradas. */
+    app.delete('/agenda/profiles/:profileId', async (c) => {
+        const admin = await deps.authUser(c);
+        if (!admin) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        if (admin.role !== 'superadmin') return c.json({ ok: false, error: 'Solo superadmin puede acceder' }, 403);
+
+        const profileId = c.req.param('profileId') ?? '';
+        const body = await c.req.json().catch(() => ({})) as { confirmSlug?: unknown };
+        const [profile] = await deps.db.select({
+            id: deps.tables.agendaProfessionalProfiles.id,
+            userId: deps.tables.agendaProfessionalProfiles.userId,
+            slug: deps.tables.agendaProfessionalProfiles.slug,
+        }).from(deps.tables.agendaProfessionalProfiles)
+            .where(deps.eq(deps.tables.agendaProfessionalProfiles.id, profileId))
+            .limit(1);
+        if (!profile) return c.json({ ok: false, error: 'Ese perfil ya no existe.' }, 404);
+        if (typeof body.confirmSlug !== 'string' || body.confirmSlug.trim() !== profile.slug) {
+            return c.json({ ok: false, error: 'Escribe el enlace del perfil para confirmar.' }, 400);
+        }
+        if (profile.userId === admin.id) {
+            return c.json({ ok: false, error: 'Este perfil es de tu propia cuenta. Elimínalo desde la cuenta, no desde aquí.' }, 400);
+        }
+
+        try {
+            await deps.db.transaction(async (tx: any) => {
+                await deleteAgendaProfessionalData(tx, dbSchema, profile.id);
+            });
+        } catch (error) {
+            console.error('[admin] delete agenda profile failed', { profileId, error });
+            return c.json({ ok: false, error: 'No se pudo eliminar el perfil: aún tiene datos vinculados.' }, 500);
+        }
+        console.info('[admin] agenda profile deleted', { profileId, slug: profile.slug, by: admin.id });
+        return c.json({ ok: true });
     });
 
     app.post('/agenda/set-plan', async (c) => {

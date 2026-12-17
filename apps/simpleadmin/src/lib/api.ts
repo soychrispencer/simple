@@ -199,6 +199,13 @@ export async function fetchAdminUsers(input: {
     };
 }
 
+export async function deleteAdminAgendaProfile(profileId: string, confirmSlug: string): Promise<void> {
+    await expectOk(`/api/admin/agenda/profiles/${encodeURIComponent(profileId)}`, {
+        method: 'DELETE',
+        body: JSON.stringify({ confirmSlug }),
+    });
+}
+
 export async function fetchAdminAgendaSubscriptions(): Promise<AdminAgendaSubscription[]> {
     const data = await expectOk<{ subscriptions?: AdminAgendaSubscription[] }>('/api/admin/agenda/subscriptions');
     return data.subscriptions ?? [];
