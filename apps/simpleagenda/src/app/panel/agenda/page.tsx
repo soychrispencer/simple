@@ -33,6 +33,7 @@ import {
     IconUsersGroup,
     IconChevronDown,
     IconHourglass,
+    IconMail,
 } from '@tabler/icons-react';
 import {
     fetchAgendaAppointments,
@@ -41,6 +42,7 @@ import {
     cancelAppointmentSeries,
     markAppointmentPaid,
     updateAgendaAppointment,
+    resendAppointmentReminderEmail,
     fetchAgendaServices,
     fetchAgendaClients,
     fetchAgendaLocations,
@@ -86,6 +88,37 @@ import {
 } from '@/lib/whatsapp-click';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
+
+function defaultManualPaymentMethod(profile: AgendaProfile | null): 'transfer' | 'link' | 'cash' {
+    if (profile?.acceptsTransfer && profile.bankTransferData) return 'transfer';
+    if (profile?.acceptsPaymentLink && profile.paymentLinkUrl) return 'link';
+    return 'cash';
+}
+
+function buildPendingPaymentWaInstructions(
+    appt: AgendaAppointment,
+    profile: AgendaProfile | null,
+): string | null {
+    if (appt.paymentStatus !== 'pending' || !(Number(appt.price ?? 0) > 0)) return null;
+    const amount = Number(appt.depositAmount ?? 0) > 0 ? Number(appt.depositAmount) : Number(appt.price);
+    const amountStr = fmtCLPExact(amount);
+    if (appt.bookingPaymentMethod === 'transfer' && profile?.acceptsTransfer && profile.bankTransferData) {
+        const bt = profile.bankTransferData;
+        return [
+            `Datos para transferir (${amountStr}):`,
+            bt.bank ? `Banco: ${bt.bank}` : null,
+            bt.accountType ? `Tipo: ${bt.accountType}` : null,
+            bt.accountNumber ? `Cuenta: ${bt.accountNumber}` : null,
+            bt.holderName ? `Titular: ${bt.holderName}` : null,
+            bt.holderRut ? `RUT: ${bt.holderRut}` : null,
+            bt.alias ? `Alias: ${bt.alias}` : null,
+        ].filter(Boolean).join('\n');
+    }
+    if (appt.bookingPaymentMethod === 'link' && profile?.acceptsPaymentLink && profile.paymentLinkUrl) {
+        return `Link de pago (${amountStr}): ${profile.paymentLinkUrl}`;
+    }
+    return null;
+}
 
 function formatTimeTz(iso: string, tz: string): string {
     return new Date(iso).toLocaleTimeString('es-CL', {
@@ -301,8 +334,22 @@ export default function AgendaPage() {
 
     // Edit appointment
     const [showEdit, setShowEdit] = useState(false);
-    const [editForm, setEditForm] = useState({ startsAt: '', durationMinutes: 60, price: '', internalNotes: '' });
+    const [editForm, setEditForm] = useState({
+        startsAt: '',
+        durationMinutes: 60,
+        price: '',
+        internalNotes: '',
+        clientEmail: '',
+        clientPhone: '',
+        bookingPaymentMethod: '' as '' | 'transfer' | 'link' | 'cash',
+    });
     const [editSaving, setEditSaving] = useState(false);
+
+    // Resend reminder (email)
+    const [resendingEmail, setResendingEmail] = useState(false);
+    const [resendEmailPromptOpen, setResendEmailPromptOpen] = useState(false);
+    const [resendEmailInput, setResendEmailInput] = useState('');
+    const [resendFeedback, setResendFeedback] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
 
     // Cancel confirmation
     const [confirmCancelId, setConfirmCancelId] = useState<string | null>(null);
@@ -316,6 +363,9 @@ export default function AgendaPage() {
     useEffect(() => {
         setNpsToken(null);
         setNpsCopied(false);
+        setResendEmailPromptOpen(false);
+        setResendEmailInput('');
+        setResendFeedback(null);
     }, [selectedAppt?.id]);
 
     const handleGenerateNpsLink = useCallback(async () => {
@@ -355,6 +405,7 @@ export default function AgendaPage() {
         modality: 'online',
         location: '',
         price: '',
+        bookingPaymentMethod: 'cash' as 'transfer' | 'link' | 'cash',
         internalNotes: '',
         recurrenceFrequency: 'none' as 'none' | 'weekly' | 'biweekly' | 'monthly',
         recurrenceCount: 1,
@@ -710,6 +761,7 @@ export default function AgendaPage() {
             modality: defaultAppointmentModality(defaultService),
             location: '',
             price: defaultService?.price ?? '',
+            bookingPaymentMethod: defaultManualPaymentMethod(profile),
             internalNotes: '',
             recurrenceFrequency: 'none',
             recurrenceCount: 1,
@@ -739,8 +791,9 @@ export default function AgendaPage() {
         setForm((prev) => ({
             ...prev,
             clientId,
-            clientName: client ? `${client.firstName} ${client.lastName ?? ''}`.trim() : prev.clientName,
-            clientEmail: client?.email ?? prev.clientEmail,
+            clientName: client ? `${client.firstName} ${client.lastName ?? ''}`.trim() : '',
+            clientEmail: client?.email ?? '',
+            clientPhone: client?.whatsapp ?? client?.phone ?? '',
             clientPackId: '',
         }));
         if (clientId) {
@@ -754,6 +807,11 @@ export default function AgendaPage() {
         setCreateError('');
         if (!form.clientName.trim() && !form.clientId) {
             setCreateError(`Indica el nombre del ${vocab.client} o selecciona uno existente.`);
+            return;
+        }
+        const trimmedEmail = form.clientEmail.trim();
+        if (trimmedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+            setCreateError('Ingresa un correo electrónico válido.');
             return;
         }
         if (!Number.isFinite(form.durationMinutes) || form.durationMinutes < 5) {
@@ -772,7 +830,8 @@ export default function AgendaPage() {
             if (!clientId && form.clientName.trim()) {
                 const [firstName = '', ...rest] = form.clientName.trim().split(/\s+/);
                 const phone = form.clientPhone.trim() || null;
-                const created = await createAgendaClient({ firstName, lastName: rest.join(' ') || null, phone, whatsapp: phone });
+                const email = trimmedEmail || null;
+                const created = await createAgendaClient({ firstName, lastName: rest.join(' ') || null, email, phone, whatsapp: phone });
                 if (!created.ok || !created.client) {
                     setCreateError(created.error ?? `No pudimos crear la ficha del ${vocab.client}.`);
                     return;
@@ -786,16 +845,20 @@ export default function AgendaPage() {
                 startsAt: startsAtIso,
                 clientId,
                 clientPhone: form.clientPhone.trim() || null,
-                clientName: form.clientName || null,
-                clientEmail: form.clientEmail || null,
+                clientName: form.clientName.trim() || null,
+                clientEmail: trimmedEmail || null,
                 serviceId: form.serviceId || null,
                 location: form.modality === 'presential' ? (form.location || null) : null,
                 price: form.clientPackId ? null : (form.price || null),
+                bookingPaymentMethod: form.clientPackId || !(Number(form.price) > 0) ? null : form.bookingPaymentMethod,
                 recurrenceFrequency: recurring ? recurrenceFrequency : undefined,
                 recurrenceCount: recurring ? Math.max(2, Math.min(52, recurrenceCount)) : undefined,
                 clientPackId: form.clientPackId || null,
             });
             if (!result.ok) { setCreateError(result.error ?? 'Error al crear la cita.'); return; }
+            if (clientId && trimmedEmail) {
+                setClients((prev) => prev.map((c) => (c.id === clientId && !c.email ? { ...c, email: trimmedEmail } : c)));
+            }
             if (bookingWaitlistId) {
                 const waitlistId = bookingWaitlistId;
                 setBookingWaitlistId(null);
@@ -858,6 +921,11 @@ export default function AgendaPage() {
             durationMinutes: selectedAppt.durationMinutes,
             price: selectedAppt.price ?? '',
             internalNotes: selectedAppt.internalNotes ?? '',
+            clientEmail: selectedAppt.clientEmail ?? selectedAppt.client?.email ?? '',
+            clientPhone: selectedAppt.clientPhone ?? selectedAppt.client?.whatsapp ?? selectedAppt.client?.phone ?? '',
+            bookingPaymentMethod: (selectedAppt.bookingPaymentMethod === 'transfer' || selectedAppt.bookingPaymentMethod === 'link' || selectedAppt.bookingPaymentMethod === 'cash')
+                ? selectedAppt.bookingPaymentMethod
+                : defaultManualPaymentMethod(profile),
         });
         setShowEdit(true);
     };
@@ -866,6 +934,11 @@ export default function AgendaPage() {
         if (!selectedAppt) return;
         if (!Number.isFinite(editForm.durationMinutes) || editForm.durationMinutes < 5) {
             setStatusError('La duración debe ser de al menos 5 minutos.');
+            return;
+        }
+        const trimmedEditEmail = editForm.clientEmail.trim();
+        if (trimmedEditEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEditEmail)) {
+            setStatusError('Ingresa un correo electrónico válido.');
             return;
         }
         setEditSaving(true);
@@ -879,9 +952,14 @@ export default function AgendaPage() {
                 durationMinutes: editForm.durationMinutes,
                 price: editForm.price || null,
                 internalNotes: editForm.internalNotes || null,
+                clientEmail: trimmedEditEmail || null,
+                clientPhone: editForm.clientPhone.trim() || null,
+                ...(selectedAppt.paymentStatus !== 'paid' && selectedAppt.paymentStatus !== 'partial' && Number(editForm.price) > 0 && editForm.bookingPaymentMethod
+                    ? { bookingPaymentMethod: editForm.bookingPaymentMethod }
+                    : {}),
             } as Partial<AgendaAppointment>);
             if (result.ok && result.appointment) {
-                setSelectedAppt(result.appointment);
+                setSelectedAppt((prev) => prev ? { ...prev, ...result.appointment } : result.appointment!);
                 setShowEdit(false);
                 await load();
             } else {
@@ -891,6 +969,44 @@ export default function AgendaPage() {
             setStatusError(err instanceof Error ? err.message : 'No se pudo guardar los cambios.');
         } finally {
             setEditSaving(false);
+        }
+    };
+
+    const handleResendReminderEmail = async (appt: AgendaAppointment, emailOverride?: string) => {
+        const candidateEmail = (emailOverride ?? appt.clientEmail ?? appt.client?.email ?? '').trim();
+        if (!candidateEmail) {
+            setResendEmailInput('');
+            setResendEmailPromptOpen(true);
+            setResendFeedback(null);
+            return;
+        }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(candidateEmail)) {
+            setResendFeedback({ kind: 'error', text: 'Ingresa un correo electrónico válido.' });
+            return;
+        }
+        setResendingEmail(true);
+        setResendFeedback(null);
+        try {
+            const res = await resendAppointmentReminderEmail(appt.id, emailOverride ? candidateEmail : null);
+            if (!res.ok) {
+                setResendFeedback({ kind: 'error', text: res.error ?? 'No pudimos enviar el recordatorio por correo.' });
+                return;
+            }
+            const savedEmail = res.email ?? candidateEmail;
+            if (res.appointment) {
+                setSelectedAppt((prev) => prev && prev.id === appt.id ? { ...prev, ...res.appointment, clientEmail: savedEmail } : prev);
+                setAppointments((prev) => prev.map((a) => (a.id === appt.id ? { ...a, ...res.appointment, clientEmail: savedEmail } : a)));
+            }
+            if (appt.clientId && savedEmail) {
+                setClients((prev) => prev.map((c) => (c.id === appt.clientId && !c.email ? { ...c, email: savedEmail } : c)));
+            }
+            setResendEmailPromptOpen(false);
+            setResendEmailInput('');
+            setResendFeedback({ kind: 'success', text: `Recordatorio enviado por correo a ${savedEmail}.` });
+        } catch (err) {
+            setResendFeedback({ kind: 'error', text: err instanceof Error ? err.message : 'No pudimos enviar el recordatorio por correo.' });
+        } finally {
+            setResendingEmail(false);
         }
     };
 
@@ -1594,10 +1710,14 @@ export default function AgendaPage() {
                     location: appt.location,
                     cancelUrl,
                 };
+                const apptEmail = (appt.clientEmail ?? appt.client?.email ?? '').trim() || null;
+                const reminderWaUrl = buildWhatsAppClickUrl(waPhone, buildAppointmentReminderWaMessage({
+                    ...baseMsg,
+                    paymentInstructions: buildPendingPaymentWaInstructions(appt, profile),
+                }));
                 const waItems = waPhone ? [
                     ...(isOpenStatus ? [
                         { label: 'Confirmar por WhatsApp', message: buildAppointmentConfirmationWaMessage(baseMsg) },
-                        { label: 'Recordar por WhatsApp', message: buildAppointmentReminderWaMessage(baseMsg) },
                     ] : []),
                     ...(appt.status !== 'cancelled' ? [{
                         label: 'Avisar cancelación por WhatsApp',
@@ -1715,6 +1835,33 @@ export default function AgendaPage() {
                                             <button type="button" role="menuitem" className={menuItemClass} disabled={!!markingPaidMethod} onClick={() => { closeMenu(); void handleMarkPaid(appt, 'transfer'); }}>
                                                 <IconBuildingBank size={16} /> {appt.paymentStatus === 'pending' && appt.depositAmount ? 'Abono recibido por transferencia' : appt.paymentStatus === 'partial' ? 'Saldo pagado por transferencia' : 'Marcar pagada por transferencia'}
                                             </button>
+                                        </>
+                                    )}
+
+                                    {isOpenStatus && (
+                                        <>
+                                            <div className="my-1 border-t" style={{ borderColor: 'var(--border)' }} />
+                                            <button
+                                                type="button"
+                                                role="menuitem"
+                                                disabled={resendingEmail}
+                                                className={menuItemClass}
+                                                onClick={() => { closeMenu(); void handleResendReminderEmail(appt); }}
+                                            >
+                                                {resendingEmail ? <IconLoader2 size={16} className="animate-spin" /> : <IconMail size={16} />}
+                                                Reenviar recordatorio por correo
+                                            </button>
+                                            <a
+                                                role="menuitem"
+                                                href={reminderWaUrl}
+                                                target="_blank"
+                                                rel="noreferrer"
+                                                className={menuItemClass}
+                                                onClick={closeMenu}
+                                            >
+                                                <IconBrandWhatsapp size={16} style={{ color: 'var(--brand-whatsapp)' }} />
+                                                Reenviar recordatorio por WhatsApp
+                                            </a>
                                         </>
                                     )}
 
@@ -1884,11 +2031,85 @@ export default function AgendaPage() {
                             </div>
                         )}
 
-                        {/* WhatsApp: una sola línea de estado; los envíos manuales están en "Más acciones". */}
-                        <p className="flex items-center gap-2 border-t pt-4 text-sm agenda-panel-border" style={{ color: 'var(--fg-muted)' }}>
-                            <IconBrandWhatsapp size={16} style={{ color: 'var(--brand-whatsapp)' }} className="shrink-0" />
-                            {waStatus}
-                        </p>
+                        {/* Avisos al paciente: correo (gratis por defecto) y WhatsApp */}
+                        <div className="flex flex-col gap-2.5 border-t pt-4 agenda-panel-border">
+                            <div className="flex flex-col gap-1.5 text-sm" style={{ color: 'var(--fg-muted)' }}>
+                                <p className="flex items-center gap-2">
+                                    <IconMail size={16} className="shrink-0" />
+                                    <span className="truncate">
+                                        {apptEmail
+                                            ? `Correo: ${apptEmail}`
+                                            : `Sin correo: agrégalo para enviar avisos gratis`}
+                                    </span>
+                                </p>
+                                <p className="flex items-center gap-2">
+                                    <IconBrandWhatsapp size={16} style={{ color: 'var(--brand-whatsapp)' }} className="shrink-0" />
+                                    <span>{waStatus}</span>
+                                </p>
+                            </div>
+
+                            {isOpenStatus && (
+                                <div className="flex flex-wrap gap-2">
+                                    <button
+                                        type="button"
+                                        disabled={resendingEmail}
+                                        onClick={() => void handleResendReminderEmail(appt)}
+                                        className="agenda-panel-btn-outline inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-button border px-3 text-xs font-medium transition-colors hover:bg-(--bg-subtle) disabled:opacity-60"
+                                    >
+                                        {resendingEmail ? <IconLoader2 size={14} className="animate-spin" /> : <IconMail size={14} />}
+                                        {resendingEmail ? 'Enviando...' : 'Reenviar por correo'}
+                                    </button>
+                                    <a
+                                        href={reminderWaUrl}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="agenda-panel-btn-outline inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-button border px-3 text-xs font-medium transition-colors hover:bg-(--bg-subtle)"
+                                    >
+                                        <IconBrandWhatsapp size={14} style={{ color: 'var(--brand-whatsapp)' }} />
+                                        Reenviar por WhatsApp
+                                    </a>
+                                </div>
+                            )}
+
+                            {resendEmailPromptOpen && isOpenStatus && (
+                                <div className="flex flex-col gap-2 rounded-xl border p-3" style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)' }}>
+                                    <p className="text-xs font-medium agenda-panel-fg">
+                                        Ingresa el correo del {vocab.client} para enviarle el recordatorio gratis:
+                                    </p>
+                                    <div className="flex flex-col gap-2 sm:flex-row">
+                                        <input
+                                            type="email"
+                                            value={resendEmailInput}
+                                            onChange={(e) => setResendEmailInput(e.target.value)}
+                                            placeholder="correo@ejemplo.com"
+                                            className="field-input flex-1"
+                                            autoComplete="off"
+                                        />
+                                        <button
+                                            type="button"
+                                            disabled={resendingEmail || !resendEmailInput.trim()}
+                                            onClick={() => void handleResendReminderEmail(appt, resendEmailInput)}
+                                            className="agenda-panel-btn-accent inline-flex h-10 items-center justify-center gap-1.5 rounded-button px-3.5 text-xs font-semibold disabled:opacity-60"
+                                        >
+                                            {resendingEmail && <IconLoader2 size={13} className="animate-spin" />}
+                                            Enviar
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
+
+                            {resendFeedback && (
+                                <div
+                                    role={resendFeedback.kind === 'error' ? 'alert' : 'status'}
+                                    className="rounded-xl border px-3 py-2 text-xs"
+                                    style={resendFeedback.kind === 'error'
+                                        ? { borderColor: 'var(--color-error-border)', background: 'var(--color-error-bg)', color: 'var(--color-error)' }
+                                        : { borderColor: 'var(--border)', background: 'var(--bg-subtle)', color: 'var(--accent-ink)' }}
+                                >
+                                    {resendFeedback.text}
+                                </div>
+                            )}
+                        </div>
 
                         {/* Nota de sesión */}
                         <div>
@@ -2111,6 +2332,30 @@ export default function AgendaPage() {
                                     </div>
                                 </div>
                             </div>
+                        <div className="grid gap-3 sm:grid-cols-2">
+                            <div className="flex flex-col gap-1.5">
+                                <label className="text-xs font-medium">Correo electrónico</label>
+                                <input
+                                    type="email"
+                                    placeholder="Para avisos gratis"
+                                    value={editForm.clientEmail}
+                                    onChange={(e) => setEditForm((p) => ({ ...p, clientEmail: e.target.value }))}
+                                    className="field-input"
+                                    autoComplete="off"
+                                />
+                            </div>
+                            <div className="flex flex-col gap-1.5">
+                                <label className="text-xs font-medium">Teléfono / WhatsApp</label>
+                                <input
+                                    type="tel"
+                                    placeholder="Opcional"
+                                    value={editForm.clientPhone}
+                                    onChange={(e) => setEditForm((p) => ({ ...p, clientPhone: e.target.value }))}
+                                    className="field-input"
+                                    autoComplete="off"
+                                />
+                            </div>
+                        </div>
                         <div className="flex flex-col gap-1.5">
                             <label className="text-xs font-medium">Precio (CLP)</label>
                             <input
@@ -2122,6 +2367,29 @@ export default function AgendaPage() {
                                 className="field-input"
                             />
                         </div>
+                        {Number(editForm.price) > 0 && selectedAppt.paymentStatus !== 'paid' && selectedAppt.paymentStatus !== 'partial' && (() => {
+                            const hasTransfer = Boolean(profile?.acceptsTransfer && profile?.bankTransferData);
+                            const hasLink = Boolean(profile?.acceptsPaymentLink && profile?.paymentLinkUrl);
+                            return (
+                                <div className="flex flex-col gap-1.5">
+                                    <label className="text-xs font-medium">Método de pago</label>
+                                    <select
+                                        value={editForm.bookingPaymentMethod}
+                                        onChange={(e) => setEditForm((p) => ({ ...p, bookingPaymentMethod: e.target.value as '' | 'transfer' | 'link' | 'cash' }))}
+                                        className="field-input"
+                                    >
+                                        {hasTransfer && <option value="transfer">Transferencia bancaria</option>}
+                                        {hasLink && <option value="link">Link de pago</option>}
+                                        <option value="cash">Efectivo / en consulta</option>
+                                    </select>
+                                    {editForm.bookingPaymentMethod === 'transfer' && (
+                                        <p className="text-xs agenda-panel-muted">
+                                            Quedará pendiente de pago e incluirá tus datos de transferencia al reenviar el recordatorio.
+                                        </p>
+                                    )}
+                                </div>
+                            );
+                        })()}
                         <div className="flex flex-col gap-1.5">
                             <label className="text-xs font-medium">Notas internas</label>
                             <textarea
@@ -2229,25 +2497,62 @@ export default function AgendaPage() {
                                     )}
                                 </div>
                             ) : null}
-                            {!form.clientId && (
+                            {form.clientId ? (() => {
+                                const existingClient = clients.find((c) => c.id === form.clientId);
+                                if (existingClient?.email) {
+                                    return (
+                                        <p className="flex items-center gap-1.5 text-xs agenda-panel-muted">
+                                            <IconMail size={13} className="shrink-0" />
+                                            Confirmación y recordatorios gratis a <span className="font-medium agenda-panel-fg">{existingClient.email}</span>
+                                        </p>
+                                    );
+                                }
+                                return (
+                                    <div className="flex flex-col gap-1.5">
+                                        <input
+                                            type="email"
+                                            placeholder="Correo electrónico (para aviso gratis)"
+                                            value={form.clientEmail}
+                                            onChange={(e) => setForm((p) => ({ ...p, clientEmail: e.target.value }))}
+                                            className="field-input"
+                                            autoComplete="off"
+                                        />
+                                        <p className="text-xs agenda-panel-muted">
+                                            Este {vocab.client} no tiene correo guardado. Agrégalo para enviarle confirmación y recordatorios gratis.
+                                        </p>
+                                    </div>
+                                );
+                            })() : (
                                 <div className="grid gap-2 sm:grid-cols-2">
                                     <input
                                         type="text"
                                         placeholder={`Nombre del ${vocab.client} *`}
                                         value={form.clientName}
                                         onChange={(e) => setForm((p) => ({ ...p, clientName: e.target.value }))}
+                                        className="field-input sm:col-span-2"
+                                        autoComplete="off"
+                                    />
+                                    <input
+                                        type="email"
+                                        placeholder="Correo electrónico (aviso gratis)"
+                                        value={form.clientEmail}
+                                        onChange={(e) => setForm((p) => ({ ...p, clientEmail: e.target.value }))}
                                         className="field-input"
                                         autoComplete="off"
                                     />
                                     <input
                                         type="tel"
-                                        placeholder="Teléfono / WhatsApp"
+                                        placeholder="Teléfono / WhatsApp (opcional)"
                                         value={form.clientPhone}
                                         onChange={(e) => setForm((p) => ({ ...p, clientPhone: e.target.value }))}
                                         className="field-input"
                                         autoComplete="off"
                                     />
-                                    <p className="text-xs agenda-panel-muted sm:col-span-2">Si es nuevo, creamos su ficha al guardar la cita.</p>
+                                    <p className="text-xs agenda-panel-muted sm:col-span-2">
+                                        {form.clientEmail.trim()
+                                            ? 'Le enviaremos confirmación y recordatorios gratis a este correo. Si es nuevo, creamos su ficha al guardar.'
+                                            : 'Agrega su correo para enviarle confirmación y recordatorios gratis (opcional: también puedes sumar teléfono/WhatsApp).'}
+                                    </p>
                                 </div>
                             )}
                         </div>
@@ -2289,6 +2594,42 @@ export default function AgendaPage() {
                                 />
                             </div>
                         </div>
+
+                        {/* Método de pago (cuando la cita tiene precio y no usa bono) */}
+                        {!form.clientPackId && Number(form.price) > 0 && (() => {
+                            const hasTransfer = Boolean(profile?.acceptsTransfer && profile?.bankTransferData);
+                            const hasLink = Boolean(profile?.acceptsPaymentLink && profile?.paymentLinkUrl);
+                            return (
+                                <div className="flex flex-col gap-1.5">
+                                    <label className="text-xs font-medium">Método de pago</label>
+                                    <select
+                                        value={form.bookingPaymentMethod}
+                                        onChange={(e) => setForm((p) => ({ ...p, bookingPaymentMethod: e.target.value as 'transfer' | 'link' | 'cash' }))}
+                                        className="field-input"
+                                    >
+                                        {hasTransfer && <option value="transfer">Transferencia bancaria</option>}
+                                        {hasLink && <option value="link">Link de pago</option>}
+                                        <option value="cash">Efectivo / en consulta</option>
+                                    </select>
+                                    {form.bookingPaymentMethod === 'transfer' ? (
+                                        <p className="text-xs agenda-panel-muted">
+                                            Enviaremos tus datos de transferencia en el correo de la cita y quedará pendiente en Cobros.
+                                        </p>
+                                    ) : form.bookingPaymentMethod === 'link' ? (
+                                        <p className="text-xs agenda-panel-muted">
+                                            Enviaremos tu link de pago en el correo de la cita y quedará pendiente en Cobros.
+                                        </p>
+                                    ) : !hasTransfer ? (
+                                        <p className="text-xs agenda-panel-muted">
+                                            ¿Quieres cobrar por transferencia?{' '}
+                                            <Link href="/panel/cobros/como-te-pagan" className="underline">
+                                                Configura tus datos en Cómo te pagan
+                                            </Link>.
+                                        </p>
+                                    ) : null}
+                                </div>
+                            );
+                        })()}
 
                         {/* Más opciones: ya vienen llenas según el servicio. */}
                         <div className="rounded-xl border" style={{ borderColor: 'var(--border)' }}>

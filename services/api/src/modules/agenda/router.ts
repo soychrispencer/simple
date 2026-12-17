@@ -4341,17 +4341,64 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             else if (freq === 'monthly') d.setMonth(d.getMonth() + idx);
             return d;
         };
+        const rawClientEmail = typeof body.clientEmail === 'string' ? body.clientEmail.trim() : '';
+        if (rawClientEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawClientEmail)) {
+            return c.json({ ok: false, error: 'Ingresa un correo electrónico válido.' }, 400);
+        }
+        const rawClientPhone = typeof body.clientPhone === 'string' ? body.clientPhone.trim() : '';
+        const rawClientName = typeof body.clientName === 'string' ? body.clientName.trim() : '';
+        const rawPaymentMethod = typeof body.bookingPaymentMethod === 'string' ? body.bookingPaymentMethod.trim() : '';
+        const requestedPaymentMethod: 'transfer' | 'link' | 'cash' | null =
+            rawPaymentMethod === 'transfer' || rawPaymentMethod === 'link' || rawPaymentMethod === 'cash'
+                ? rawPaymentMethod
+                : null;
+        if (rawPaymentMethod && !requestedPaymentMethod) {
+            return c.json({ ok: false, error: 'Método de pago no válido.' }, 400);
+        }
+        if (requestedPaymentMethod === 'transfer' && !(profile.acceptsTransfer && profile.bankTransferData)) {
+            return c.json({ ok: false, error: 'Configura tus datos de transferencia en Cobros → Cómo te pagan antes de elegir este método.' }, 400);
+        }
+        if (requestedPaymentMethod === 'link' && !(profile.acceptsPaymentLink && profile.paymentLinkUrl)) {
+            return c.json({ ok: false, error: 'Configura tu link de pago en Cobros → Cómo te pagan antes de elegir este método.' }, 400);
+        }
         const creation = await withCurrentAgendaProfileWrite(user.id, profile, async (tx, current) => {
             if (isFreePlan(current)) {
                 const limitError = await checkAppointmentLimit(current.id, totalOccurrences);
                 if (limitError) return { kind: 'limit' as const, error: limitError };
             }
+            let currentClient: {
+                id: string;
+                firstName: string;
+                lastName: string | null;
+                email: string | null;
+                phone: string | null;
+                whatsapp: string | null;
+            } | null = null;
             if (appointmentClientId) {
-                const [currentClient] = await tx.select({ id: agendaClients.id }).from(agendaClients).where(and(
+                const [foundClient] = await tx.select({
+                    id: agendaClients.id,
+                    firstName: agendaClients.firstName,
+                    lastName: agendaClients.lastName,
+                    email: agendaClients.email,
+                    phone: agendaClients.phone,
+                    whatsapp: agendaClients.whatsapp,
+                }).from(agendaClients).where(and(
                     eq(agendaClients.id, appointmentClientId),
                     eq(agendaClients.professionalId, current.id),
                 )).limit(1).for('update');
-                if (!currentClient) return { kind: 'client_missing' as const };
+                if (!foundClient) return { kind: 'client_missing' as const };
+                currentClient = foundClient;
+                const clientPatch: Record<string, unknown> = {};
+                if (rawClientEmail && !foundClient.email) clientPatch.email = rawClientEmail;
+                if (rawClientPhone && !foundClient.phone) clientPatch.phone = rawClientPhone;
+                if (rawClientPhone && !foundClient.whatsapp) clientPatch.whatsapp = rawClientPhone;
+                if (Object.keys(clientPatch).length > 0) {
+                    clientPatch.updatedAt = new Date();
+                    await tx.update(agendaClients).set(clientPatch).where(and(
+                        eq(agendaClients.id, foundClient.id),
+                        eq(agendaClients.professionalId, current.id),
+                    ));
+                }
             }
             let currentPack: any = null;
             if (clientPackId) {
@@ -4384,6 +4431,16 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
                 currentBookingModality = resolved;
             }
 
+            const resolvedClientName = rawClientName || (currentClient ? `${currentClient.firstName} ${currentClient.lastName ?? ''}`.trim() : null) || null;
+            const resolvedClientEmail = rawClientEmail || currentClient?.email?.trim() || null;
+            const resolvedClientPhone = rawClientPhone || currentClient?.whatsapp?.trim() || currentClient?.phone?.trim() || null;
+            const resolvedPrice = currentPack ? null : (typeof body.price === 'string' && body.price ? body.price : null);
+            const hasBillablePrice = Boolean(resolvedPrice && Number(resolvedPrice) > 0);
+            const resolvedPaymentMethod = hasBillablePrice ? requestedPaymentMethod : null;
+            const resolvedPaymentStatus = hasBillablePrice && (resolvedPaymentMethod === 'transfer' || resolvedPaymentMethod === 'link')
+                ? 'pending'
+                : 'not_required';
+
             const appointments: any[] = [];
             for (let i = 0; i < totalOccurrences; i++) {
                 const occStart = addOffset(startsAt, i, effectiveFrequency);
@@ -4392,9 +4449,9 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
                     professionalId: current.id,
                     serviceId: panelServiceId,
                     clientId: appointmentClientId,
-                    clientName: typeof body.clientName === 'string' ? body.clientName || null : null,
-                    clientEmail: typeof body.clientEmail === 'string' ? body.clientEmail || null : null,
-                    clientPhone: typeof body.clientPhone === 'string' ? body.clientPhone || null : null,
+                    clientName: resolvedClientName,
+                    clientEmail: resolvedClientEmail,
+                    clientPhone: resolvedClientPhone,
                     startsAt: occStart,
                     endsAt: occEnd,
                     durationMinutes,
@@ -4402,8 +4459,10 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
                     meetingUrl: currentBookingModality === 'online' ? (current.defaultMeetingUrl ?? null) : null,
                     location: typeof body.location === 'string' ? body.location || null : null,
                     status: 'confirmed',
-                    price: currentPack ? null : (typeof body.price === 'string' && body.price ? body.price : null),
+                    price: resolvedPrice,
                     currency: current.currency,
+                    paymentStatus: resolvedPaymentStatus,
+                    bookingPaymentMethod: resolvedPaymentMethod,
                     internalNotes: typeof body.internalNotes === 'string' ? body.internalNotes || null : null,
                     seriesId,
                     recurrenceFrequency: seriesId ? effectiveFrequency : null,
@@ -4470,7 +4529,14 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             const agendaAppUrl = asString(process.env.AGENDA_APP_URL) || 'https://simpleagenda.app';
             let svcName: string|null = null;
             if (firstAppt.serviceId) { const svc = await db.query.agendaServices.findFirst({ where: eq(agendaServices.id, firstAppt.serviceId) }); svcName = svc?.name ?? null; }
-            void sendBookingConfirmationEmail(firstAppt.clientEmail, { appointmentId: firstAppt.id, clientName: firstAppt.clientName ?? 'Paciente', professionalName: profile.displayName ?? 'el profesional', slug: profile.slug, serviceName: svcName, startsAt: firstAppt.startsAt, endsAt: firstAppt.endsAt, durationMinutes: firstAppt.durationMinutes, modality: firstAppt.modality, price: firstAppt.price, currency: firstAppt.currency, timezone: tz, status: 'confirmed', seriesDates: seriesId ? appointmentsList.map((a: any) => a.startsAt) : null, seriesFrequency: seriesId ? effectiveFrequency : null, paymentMethods: null, policies: bookingEmailPolicies(profile, agendaAppUrl, firstAppt), cancelUrl: `${agendaAppUrl}/mi-cita?appt=${firstAppt.id}&slug=${profile.slug}`, appUrl: agendaAppUrl }).catch((err: any) => console.error('[agenda] Failed to send confirmation email:', err));
+            const manualPaymentMethods = firstAppt.paymentStatus === 'pending' ? {
+                requiresAdvancePayment: true,
+                mpConnected: false,
+                paymentLinkUrl: firstAppt.bookingPaymentMethod === 'link' && profile.acceptsPaymentLink ? (profile.paymentLinkUrl ?? null) : null,
+                bankTransferData: firstAppt.bookingPaymentMethod === 'transfer' && profile.acceptsTransfer ? ((profile.bankTransferData ?? null) as Record<string, string> | null) : null,
+                instructions: profile.advancePaymentInstructions ?? null,
+            } : null;
+            void sendBookingConfirmationEmail(firstAppt.clientEmail, { appointmentId: firstAppt.id, clientName: firstAppt.clientName ?? 'Paciente', professionalName: profile.displayName ?? 'el profesional', slug: profile.slug, serviceName: svcName, startsAt: firstAppt.startsAt, endsAt: firstAppt.endsAt, durationMinutes: firstAppt.durationMinutes, modality: firstAppt.modality, price: firstAppt.price, currency: firstAppt.currency, meetingUrl: firstAppt.meetingUrl, location: firstAppt.location, timezone: tz, status: 'confirmed', paymentStatus: firstAppt.paymentStatus, seriesDates: seriesId ? appointmentsList.map((a: any) => a.startsAt) : null, seriesFrequency: seriesId ? effectiveFrequency : null, paymentMethods: manualPaymentMethods, policies: bookingEmailPolicies(profile, agendaAppUrl, firstAppt), cancelUrl: `${agendaAppUrl}/mi-cita?appt=${firstAppt.id}&slug=${profile.slug}`, appUrl: agendaAppUrl }).catch((err: any) => console.error('[agenda] Failed to send confirmation email:', err));
         }
         const { insertPlatformNotifications } = await import('../platform/notifications-service.js');
         void insertPlatformNotifications({
@@ -4544,6 +4610,22 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             } else return c.json({ ok: false, error: 'Servicio inválido' }, 400);
         }
         for (const key of ['clientName','clientEmail','clientPhone','modality','price','internalNotes'] as const) { if (key in body) patch[key] = body[key] === '' ? null : body[key]; }
+        if ('bookingPaymentMethod' in body) {
+            const rawPm = typeof body.bookingPaymentMethod === 'string' ? body.bookingPaymentMethod.trim() : '';
+            if (!rawPm) {
+                patch.bookingPaymentMethod = null;
+            } else if (rawPm === 'transfer' || rawPm === 'link' || rawPm === 'cash') {
+                if (rawPm === 'transfer' && !(profile.acceptsTransfer && profile.bankTransferData)) {
+                    return c.json({ ok: false, error: 'Configura tus datos de transferencia en Cobros → Cómo te pagan antes de elegir este método.' }, 400);
+                }
+                if (rawPm === 'link' && !(profile.acceptsPaymentLink && profile.paymentLinkUrl)) {
+                    return c.json({ ok: false, error: 'Configura tu link de pago en Cobros → Cómo te pagan antes de elegir este método.' }, 400);
+                }
+                patch.bookingPaymentMethod = rawPm;
+            } else {
+                return c.json({ ok: false, error: 'Método de pago no válido.' }, 400);
+            }
+        }
         const result = await withCurrentAgendaProfileWrite(user.id, profile, async (tx, current) => {
             if (typeof patch.clientId === 'string') {
                 const [client] = await tx.select({ id: agendaClients.id }).from(agendaClients).where(and(
@@ -4560,6 +4642,22 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
                 )).limit(1);
                 if (!service) return { kind: 'service_missing' as const };
             }
+            if ('bookingPaymentMethod' in patch) {
+                const [existing] = await tx.select({
+                    price: agendaAppointments.price,
+                    paymentStatus: agendaAppointments.paymentStatus,
+                }).from(agendaAppointments).where(and(
+                    eq(agendaAppointments.id, id),
+                    eq(agendaAppointments.professionalId, current.id),
+                )).limit(1);
+                if (!existing) return { kind: 'appointment_missing' as const };
+                const effectivePrice = Number(('price' in patch ? patch.price : existing.price) ?? 0);
+                if (existing.paymentStatus !== 'paid' && existing.paymentStatus !== 'partial') {
+                    patch.paymentStatus = effectivePrice > 0 && (patch.bookingPaymentMethod === 'transfer' || patch.bookingPaymentMethod === 'link')
+                        ? 'pending'
+                        : 'not_required';
+                }
+            }
             const [updated] = await tx.update(agendaAppointments).set(patch).where(and(
                 eq(agendaAppointments.id, id),
                 eq(agendaAppointments.professionalId, current.id),
@@ -4572,6 +4670,136 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         if (result.kind === 'appointment_missing') return c.json({ ok: false, error: 'Cita no encontrada' }, 404);
         void syncToGoogleCalendar(profile, result.appointment, 'update');
         return c.json({ ok: true, appointment: result.appointment });
+    });
+
+    app.post('/appointments/:id/resend-reminder', requireVerifiedSession, async (c) => {
+        const user = await authUser(c);
+        if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        const profile = await getCurrentAgendaProfile(user.id);
+        if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
+        const id = c.req.param('id') ?? '';
+        const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
+        const providedEmail = typeof body.email === 'string' ? body.email.trim() : '';
+        if (providedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(providedEmail)) {
+            return c.json({ ok: false, error: 'Ingresa un correo electrónico válido.' }, 400);
+        }
+
+        const [appointment] = await db.select().from(agendaAppointments).where(and(
+            eq(agendaAppointments.id, id),
+            eq(agendaAppointments.professionalId, profile.id),
+        )).limit(1);
+        if (!appointment) return c.json({ ok: false, error: 'Cita no encontrada' }, 404);
+        if (!['pending', 'confirmed'].includes(appointment.status)) {
+            return c.json({ ok: false, error: 'Solo puedes reenviar recordatorios de citas pendientes o confirmadas.' }, 400);
+        }
+
+        let linkedClient: { id: string; email: string | null } | null = null;
+        if (appointment.clientId) {
+            const [found] = await db.select({
+                id: agendaClients.id,
+                email: agendaClients.email,
+            }).from(agendaClients).where(and(
+                eq(agendaClients.id, appointment.clientId),
+                eq(agendaClients.professionalId, profile.id),
+            )).limit(1);
+            linkedClient = found ?? null;
+        }
+
+        const targetEmail = providedEmail || appointment.clientEmail?.trim() || linkedClient?.email?.trim() || '';
+        if (!targetEmail) {
+            return c.json({ ok: false, error: 'Agrega un correo electrónico para enviar el recordatorio.' }, 400);
+        }
+
+        let updatedAppointment = appointment;
+        if (targetEmail !== (appointment.clientEmail ?? '')) {
+            const [updated] = await db.update(agendaAppointments).set({
+                clientEmail: targetEmail,
+                updatedAt: new Date(),
+            }).where(and(
+                eq(agendaAppointments.id, appointment.id),
+                eq(agendaAppointments.professionalId, profile.id),
+            )).returning();
+            if (updated) updatedAppointment = updated;
+        }
+        if (linkedClient && !linkedClient.email) {
+            await db.update(agendaClients).set({
+                email: targetEmail,
+                updatedAt: new Date(),
+            }).where(and(
+                eq(agendaClients.id, linkedClient.id),
+                eq(agendaClients.professionalId, profile.id),
+            ));
+        }
+
+        const tz = profile.timezone ?? 'America/Santiago';
+        const datePart = updatedAppointment.startsAt.toLocaleDateString('es-CL', {
+            weekday: 'long',
+            day: 'numeric',
+            month: 'long',
+            timeZone: tz,
+        });
+        const timePart = updatedAppointment.startsAt.toLocaleTimeString('es-CL', {
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false,
+            timeZone: tz,
+        });
+        const dateLabel = `${datePart} a las ${timePart}`;
+        const agendaAppUrl = asString(process.env.AGENDA_APP_URL) || 'https://simpleagenda.app';
+        const cancelUrl = `${agendaAppUrl}/mi-cita?appt=${encodeURIComponent(updatedAppointment.id)}&slug=${encodeURIComponent(profile.slug)}`;
+        const hasPendingTransferOrLink = updatedAppointment.paymentStatus === 'pending'
+            && Number(updatedAppointment.price ?? 0) > 0
+            && (updatedAppointment.bookingPaymentMethod === 'transfer' || updatedAppointment.bookingPaymentMethod === 'link');
+        const reminderPaymentMethods = hasPendingTransferOrLink ? {
+            requiresAdvancePayment: true,
+            mpConnected: false,
+            paymentLinkUrl: updatedAppointment.bookingPaymentMethod === 'link' && profile.acceptsPaymentLink ? (profile.paymentLinkUrl ?? null) : null,
+            bankTransferData: updatedAppointment.bookingPaymentMethod === 'transfer' && profile.acceptsTransfer ? ((profile.bankTransferData ?? null) as Record<string, string> | null) : null,
+            instructions: profile.advancePaymentInstructions ?? null,
+        } : null;
+
+        try {
+            const delivered = await sendAppointmentReminderEmail(targetEmail, {
+                clientName: updatedAppointment.clientName ?? 'Paciente',
+                professionalName: profile.displayName ?? 'el profesional',
+                dateLabel,
+                modality: updatedAppointment.modality,
+                meetingUrl: updatedAppointment.meetingUrl,
+                location: updatedAppointment.location,
+                cancelUrl,
+                appUrl: agendaAppUrl,
+                kind: 'manual',
+                policies: bookingEmailPolicies(profile, agendaAppUrl, updatedAppointment),
+                price: updatedAppointment.price,
+                currency: updatedAppointment.currency,
+                depositAmount: updatedAppointment.depositAmount ?? null,
+                paymentMethods: reminderPaymentMethods,
+            });
+            await logNotification({
+                professionalId: profile.id,
+                appointmentId: updatedAppointment.id,
+                clientId: updatedAppointment.clientId,
+                channel: 'email',
+                eventType: 'reminder_manual',
+                recipient: targetEmail,
+                status: delivered ? 'sent' : 'skipped',
+            });
+            return c.json({ ok: true, email: targetEmail, delivered, appointment: updatedAppointment });
+        } catch (err) {
+            const errorMessage = err instanceof Error ? err.message : String(err);
+            await logNotification({
+                professionalId: profile.id,
+                appointmentId: updatedAppointment.id,
+                clientId: updatedAppointment.clientId,
+                channel: 'email',
+                eventType: 'reminder_manual',
+                recipient: targetEmail,
+                status: 'failed',
+                errorMessage,
+            });
+            console.error('[agenda] Manual reminder email failed for', updatedAppointment.id, ':', err);
+            return c.json({ ok: false, error: 'No pudimos enviar el correo recordatorio. Intenta nuevamente.' }, 502);
+        }
     });
 
     app.patch('/appointments/:id/status', requireVerifiedSession, async (c) => {

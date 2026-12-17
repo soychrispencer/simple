@@ -1127,6 +1127,16 @@ export async function updateAgendaAppointment(id: string, body: Partial<AgendaAp
     return apiFetch(`/api/agenda/appointments/${id}`, { method: 'PUT', body: JSON.stringify(body) });
 }
 
+export async function resendAppointmentReminderEmail(
+    id: string,
+    email?: string | null,
+): Promise<{ ok: boolean; email?: string; delivered?: boolean; appointment?: AgendaAppointment; error?: string }> {
+    return apiFetch(`/api/agenda/appointments/${id}/resend-reminder`, {
+        method: 'POST',
+        body: JSON.stringify(email ? { email } : {}),
+    });
+}
+
 // ── Google Calendar ───────────────────────────────────────────────────────────
 
 export async function fetchGoogleCalendarStatus(): Promise<{ connected: boolean; calendarId: string | null }> {
@@ -1145,7 +1155,7 @@ export async function disconnectGoogleCalendar(): Promise<{ ok: boolean }> {
 export type NotificationEvent = {
     id: string;
     channel: 'email' | 'whatsapp' | 'push' | 'sms';
-    eventType: 'confirmation' | 'reminder_24h' | 'reminder_30min' | 'cancellation' | 'test' | 'professional_new_booking' | 'reschedule'
+    eventType: 'confirmation' | 'reminder_24h' | 'reminder_30min' | 'reminder_manual' | 'cancellation' | 'test' | 'professional_new_booking' | 'reschedule'
         | 'survey' | 'auto_birthday' | 'auto_winback' | 'auto_packEnding';
     recipient: string | null;
     status: 'sent' | 'failed' | 'skipped';
