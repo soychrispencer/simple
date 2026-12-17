@@ -34,6 +34,8 @@ FROM deps AS builder
 # API URL inyectada en Coolify para que next.config.ts la lea durante `next build`.
 ARG API_INTERNAL_URL=http://localhost:4000
 ENV API_INTERNAL_URL=${API_INTERNAL_URL}
+ARG NEXT_PUBLIC_RECAPTCHA_SITE_KEY=
+ENV NEXT_PUBLIC_RECAPTCHA_SITE_KEY=${NEXT_PUBLIC_RECAPTCHA_SITE_KEY}
 
 RUN pnpm --filter=@simple/types run build
 RUN pnpm --filter=@simple/config run build
