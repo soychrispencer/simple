@@ -15,6 +15,9 @@ export async function deleteAgendaProfessionalData(
         agendaClientTagAssignments,
         agendaClientAttachments,
         agendaClientPacks,
+        agendaConsentSignatures,
+        agendaWaitlistEntries,
+        agendaAutoMessageSends,
         agendaGroupAttendees,
         agendaNpsResponses,
         agendaSessionNotes,
@@ -44,6 +47,15 @@ export async function deleteAgendaProfessionalData(
         .where(eq(agendaPacks.professionalId, professionalId));
     const packIds = packRows.map((r: { id: string }) => r.id);
 
+    if (agendaConsentSignatures) {
+        await tx.delete(agendaConsentSignatures).where(eq(agendaConsentSignatures.professionalId, professionalId));
+    }
+    if (agendaWaitlistEntries) {
+        await tx.delete(agendaWaitlistEntries).where(eq(agendaWaitlistEntries.professionalId, professionalId));
+    }
+    if (agendaAutoMessageSends) {
+        await tx.delete(agendaAutoMessageSends).where(eq(agendaAutoMessageSends.professionalId, professionalId));
+    }
     if (clientIds.length > 0) {
         await tx.delete(agendaClientTagAssignments).where(inArray(agendaClientTagAssignments.clientId, clientIds));
         await tx.delete(agendaClientAttachments).where(inArray(agendaClientAttachments.clientId, clientIds));

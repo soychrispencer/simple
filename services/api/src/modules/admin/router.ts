@@ -1996,9 +1996,6 @@ export function createAdminRouter(deps: AdminRouterDeps) {
         if (typeof body.confirmSlug !== 'string' || body.confirmSlug.trim() !== profile.slug) {
             return c.json({ ok: false, error: 'Escribe el enlace del perfil para confirmar.' }, 400);
         }
-        if (profile.userId === admin.id) {
-            return c.json({ ok: false, error: 'Este perfil es de tu propia cuenta. Elimínalo desde la cuenta, no desde aquí.' }, 400);
-        }
 
         try {
             await deps.db.transaction(async (tx: any) => {
