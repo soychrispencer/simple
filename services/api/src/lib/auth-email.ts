@@ -438,6 +438,30 @@ async function sendBookingConfirmationEmail(clientEmail: string, data: BookingEm
     const seriesLines = seriesCount > 0 && data.seriesDates
         ? ['', `Citas agendadas (${seriesCount}):`, ...data.seriesDates.map((d, i) => `  ${i + 1}. ${fmtBookingDateTime(d, data.timezone)}`)]
         : [];
+    const paymentTextLines: string[] = [];
+    if (bookingState === 'payment_pending' && data.paymentMethods && data.price && parseFloat(data.price) > 0) {
+        const amount = data.depositAmount && parseFloat(data.depositAmount) > 0 ? parseFloat(data.depositAmount) : parseFloat(data.price);
+        const amountStr = new Intl.NumberFormat('es-CL', { style: 'currency', currency: data.currency || 'CLP', maximumFractionDigits: 0 }).format(amount);
+        if (data.paymentMethods.checkoutUrl) {
+            paymentTextLines.push('', `Pagar con Mercado Pago (${amountStr}): ${data.paymentMethods.checkoutUrl}`);
+        } else if (data.paymentMethods.bankTransferData) {
+            const bt = data.paymentMethods.bankTransferData;
+            paymentTextLines.push(
+                '',
+                `Pago por transferencia (${amountStr}):`,
+                ...(bt.bank ? [`Banco: ${bt.bank}`] : []),
+                ...(bt.accountType ? [`Tipo: ${bt.accountType}`] : []),
+                ...(bt.accountNumber ? [`N° cuenta: ${bt.accountNumber}`] : []),
+                ...(bt.holderName ? [`Titular: ${bt.holderName}`] : []),
+                ...(bt.holderRut ? [`RUT: ${bt.holderRut}`] : []),
+                ...(bt.alias ? [`Alias: ${bt.alias}`] : []),
+            );
+        } else if (data.paymentMethods.paymentLinkUrl) {
+            paymentTextLines.push('', `Link de pago (${amountStr}): ${data.paymentMethods.paymentLinkUrl}`);
+        } else if (data.paymentMethods.instructions) {
+            paymentTextLines.push('', `Instrucciones de pago (${amountStr}): ${data.paymentMethods.instructions}`);
+        }
+    }
     const textBody = [
         subject,
         '',
@@ -445,7 +469,8 @@ async function sendBookingConfirmationEmail(clientEmail: string, data: BookingEm
         data.serviceName ? `Servicio: ${data.serviceName}` : '',
         `Modalidad: ${['presential', 'presencial'].includes(data.modality) ? 'Presencial' : 'Online'}`,
         ...seriesLines,
-        bookingState === 'payment_pending' ? `Estado y opciones de pago: ${bookingEmailActionUrl(data)}` : '',
+        ...paymentTextLines,
+        bookingState === 'payment_pending' && paymentTextLines.length === 0 ? `Estado y opciones de pago: ${bookingEmailActionUrl(data)}` : '',
         ...(data.policies ? ['', 'Antes de tu cita:', ...bookingPolicyLines(data.policies, bookingPolicyExtra(data)).map((line) => `- ${line}`), ...(data.policies.policiesUrl ? [`Políticas completas: ${data.policies.policiesUrl}`] : [])] : []),
         '',
         `Para cambiar la hora o cancelar: ${data.cancelUrl}`,
@@ -507,7 +532,9 @@ async function sendAppointmentReminderEmail(clientEmail: string, data: {
     if (data.paymentMethods && data.price && parseFloat(data.price) > 0) {
         const amount = data.depositAmount && parseFloat(data.depositAmount) > 0 ? parseFloat(data.depositAmount) : parseFloat(data.price);
         const amountStr = new Intl.NumberFormat('es-CL', { style: 'currency', currency: data.currency || 'CLP', maximumFractionDigits: 0 }).format(amount);
-        if (data.paymentMethods.bankTransferData) {
+        if (data.paymentMethods.checkoutUrl) {
+            paymentTextLines.push('', `Pagar con Mercado Pago (${amountStr}): ${data.paymentMethods.checkoutUrl}`);
+        } else if (data.paymentMethods.bankTransferData) {
             const bt = data.paymentMethods.bankTransferData;
             paymentTextLines.push(
                 '',

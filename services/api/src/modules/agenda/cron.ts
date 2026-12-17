@@ -46,6 +46,15 @@ export async function releaseExpiredUnpaidMercadoPagoBookings(
             eq(agendaAppointments.paymentStatus, 'pending'),
             inArray(agendaAppointments.status, ['pending', 'confirmed']),
             lt(agendaAppointments.createdAt, cutoff),
+            // Las citas agendadas manualmente desde el panel no se auto-cancelan a los 30 min.
+            sql`NOT EXISTS (
+                SELECT 1
+                FROM timeline_events te
+                WHERE te.subject_kind = 'agenda_appointment'
+                  AND te.subject_id = ${agendaAppointments.id}::text
+                  AND te.type = 'booking.confirmed'
+                  AND te.payload->>'source' = 'panel'
+            )`,
         ))
         .limit(100);
 

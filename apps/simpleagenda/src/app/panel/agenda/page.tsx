@@ -89,10 +89,18 @@ import {
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
-function defaultManualPaymentMethod(profile: AgendaProfile | null): 'transfer' | 'link' | 'cash' {
+type ManualPaymentMethod = 'mp' | 'transfer' | 'link' | 'cash';
+
+function defaultManualPaymentMethod(profile: AgendaProfile | null): ManualPaymentMethod {
+    if (profile?.acceptsMp && profile.mpConnected) return 'mp';
     if (profile?.acceptsTransfer && profile.bankTransferData) return 'transfer';
     if (profile?.acceptsPaymentLink && profile.paymentLinkUrl) return 'link';
     return 'cash';
+}
+
+function defaultPresentialLocation(locations: AgendaLocation[]): string {
+    const active = locations.find((l) => l.isActive);
+    return active?.addressLine || active?.name || '';
 }
 
 function buildPendingPaymentWaInstructions(
@@ -102,6 +110,9 @@ function buildPendingPaymentWaInstructions(
     if (appt.paymentStatus !== 'pending' || !(Number(appt.price ?? 0) > 0)) return null;
     const amount = Number(appt.depositAmount ?? 0) > 0 ? Number(appt.depositAmount) : Number(appt.price);
     const amountStr = fmtCLPExact(amount);
+    if (appt.bookingPaymentMethod === 'mp' && appt.mpCheckoutUrl) {
+        return `Link de pago Mercado Pago (${amountStr}): ${appt.mpCheckoutUrl}`;
+    }
     if (appt.bookingPaymentMethod === 'transfer' && profile?.acceptsTransfer && profile.bankTransferData) {
         const bt = profile.bankTransferData;
         return [
@@ -341,7 +352,7 @@ export default function AgendaPage() {
         internalNotes: '',
         clientEmail: '',
         clientPhone: '',
-        bookingPaymentMethod: '' as '' | 'transfer' | 'link' | 'cash',
+        bookingPaymentMethod: '' as '' | ManualPaymentMethod,
     });
     const [editSaving, setEditSaving] = useState(false);
 
@@ -405,12 +416,13 @@ export default function AgendaPage() {
         modality: 'online',
         location: '',
         price: '',
-        bookingPaymentMethod: 'cash' as 'transfer' | 'link' | 'cash',
+        bookingPaymentMethod: 'cash' as ManualPaymentMethod,
         internalNotes: '',
         recurrenceFrequency: 'none' as 'none' | 'weekly' | 'biweekly' | 'monthly',
         recurrenceCount: 1,
         clientPackId: '',
     });
+    const [clientMode, setClientMode] = useState<'existing' | 'new'>('existing');
 
     // Al elegir día o servicio, propone la modalidad que atiendes ese día. Después se puede cambiar.
     const createDayModality = dayModalityOf(weekRules, splitDateTimeParts(form.startsAt).date);
@@ -607,6 +619,7 @@ export default function AgendaPage() {
             clientPhone: entry.clientPhone ?? '',
             clientEmail: client?.email ?? '',
         }));
+        setClientMode(client ? 'existing' : 'new');
         if (client) handleClientChange(client.id);
         if (entry.serviceId) handleServiceChange(entry.serviceId);
         setBookingWaitlistId(entry.id);
@@ -750,6 +763,7 @@ export default function AgendaPage() {
         setCreateError('');
         setBookingWaitlistId(null);
         const defaultService = bookableServices[0];
+        const defaultMod = defaultAppointmentModality(defaultService);
         setForm({
             clientId: '',
             clientName: '',
@@ -758,8 +772,8 @@ export default function AgendaPage() {
             serviceId: defaultService?.id ?? '',
             startsAt: date ? isoDateInput(date) : isoDateInput(new Date()),
             durationMinutes: defaultService?.durationMinutes ?? 50,
-            modality: defaultAppointmentModality(defaultService),
-            location: '',
+            modality: defaultMod,
+            location: defaultMod === 'presential' ? defaultPresentialLocation(locations) : '',
             price: defaultService?.price ?? '',
             bookingPaymentMethod: defaultManualPaymentMethod(profile),
             internalNotes: '',
@@ -767,6 +781,7 @@ export default function AgendaPage() {
             recurrenceCount: 1,
             clientPackId: '',
         });
+        setClientMode(clients.length > 0 ? 'existing' : 'new');
         setActiveClientPacks([]);
         setClientSearch('');
         setClientDropOpen(false);
@@ -776,13 +791,16 @@ export default function AgendaPage() {
 
     const handleServiceChange = (serviceId: string) => {
         const svc = bookableServices.find((s) => s.id === serviceId);
+        const nextModality = svc ? defaultAppointmentModality(svc) : form.modality;
         setForm((prev) => ({
             ...prev,
             serviceId,
             durationMinutes: svc?.durationMinutes ?? prev.durationMinutes,
-            price: svc?.price ?? prev.price,
-            modality: defaultAppointmentModality(svc),
-            location: svc && !svc.isPresential ? '' : prev.location,
+            price: svc ? (svc.price ?? '') : '',
+            modality: nextModality,
+            location: nextModality === 'presential'
+                ? (prev.location || defaultPresentialLocation(locations))
+                : '',
         }));
     };
 
@@ -814,8 +832,8 @@ export default function AgendaPage() {
             setCreateError('Ingresa un correo electrónico válido.');
             return;
         }
-        if (!Number.isFinite(form.durationMinutes) || form.durationMinutes < 5) {
-            setCreateError('La duración debe ser de al menos 5 minutos.');
+        if (!Number.isFinite(form.durationMinutes) || form.durationMinutes < 15) {
+            setCreateError('La duración mínima es de 15 minutos.');
             return;
         }
         setCreating(true);
@@ -923,7 +941,7 @@ export default function AgendaPage() {
             internalNotes: selectedAppt.internalNotes ?? '',
             clientEmail: selectedAppt.clientEmail ?? selectedAppt.client?.email ?? '',
             clientPhone: selectedAppt.clientPhone ?? selectedAppt.client?.whatsapp ?? selectedAppt.client?.phone ?? '',
-            bookingPaymentMethod: (selectedAppt.bookingPaymentMethod === 'transfer' || selectedAppt.bookingPaymentMethod === 'link' || selectedAppt.bookingPaymentMethod === 'cash')
+            bookingPaymentMethod: (selectedAppt.bookingPaymentMethod === 'mp' || selectedAppt.bookingPaymentMethod === 'transfer' || selectedAppt.bookingPaymentMethod === 'link' || selectedAppt.bookingPaymentMethod === 'cash')
                 ? selectedAppt.bookingPaymentMethod
                 : defaultManualPaymentMethod(profile),
         });
@@ -932,8 +950,8 @@ export default function AgendaPage() {
 
     const handleSaveEdit = async () => {
         if (!selectedAppt) return;
-        if (!Number.isFinite(editForm.durationMinutes) || editForm.durationMinutes < 5) {
-            setStatusError('La duración debe ser de al menos 5 minutos.');
+        if (!Number.isFinite(editForm.durationMinutes) || editForm.durationMinutes < 15) {
+            setStatusError('La duración mínima es de 15 minutos.');
             return;
         }
         const trimmedEditEmail = editForm.clientEmail.trim();
@@ -2368,6 +2386,7 @@ export default function AgendaPage() {
                             />
                         </div>
                         {Number(editForm.price) > 0 && selectedAppt.paymentStatus !== 'paid' && selectedAppt.paymentStatus !== 'partial' && (() => {
+                            const hasMp = Boolean(profile?.acceptsMp && profile?.mpConnected);
                             const hasTransfer = Boolean(profile?.acceptsTransfer && profile?.bankTransferData);
                             const hasLink = Boolean(profile?.acceptsPaymentLink && profile?.paymentLinkUrl);
                             return (
@@ -2375,18 +2394,23 @@ export default function AgendaPage() {
                                     <label className="text-xs font-medium">Método de pago</label>
                                     <select
                                         value={editForm.bookingPaymentMethod}
-                                        onChange={(e) => setEditForm((p) => ({ ...p, bookingPaymentMethod: e.target.value as '' | 'transfer' | 'link' | 'cash' }))}
+                                        onChange={(e) => setEditForm((p) => ({ ...p, bookingPaymentMethod: e.target.value as '' | ManualPaymentMethod }))}
                                         className="field-input"
                                     >
+                                        {hasMp && <option value="mp">Mercado Pago</option>}
                                         {hasTransfer && <option value="transfer">Transferencia bancaria</option>}
                                         {hasLink && <option value="link">Link de pago</option>}
                                         <option value="cash">Efectivo / en consulta</option>
                                     </select>
-                                    {editForm.bookingPaymentMethod === 'transfer' && (
+                                    {editForm.bookingPaymentMethod === 'mp' ? (
+                                        <p className="text-xs agenda-panel-muted">
+                                            Quedará pendiente de pago y al reenviar el recordatorio incluirá el enlace de Mercado Pago.
+                                        </p>
+                                    ) : editForm.bookingPaymentMethod === 'transfer' ? (
                                         <p className="text-xs agenda-panel-muted">
                                             Quedará pendiente de pago e incluirá tus datos de transferencia al reenviar el recordatorio.
                                         </p>
-                                    )}
+                                    ) : null}
                                 </div>
                             );
                         })()}
@@ -2426,32 +2450,123 @@ export default function AgendaPage() {
                 const { date: createDate, time: createTime } = splitDateTimeParts(form.startsAt);
                 const createTimeOptions = getTimeSlotOptions(createTime);
                 const createPack = activeClientPacks.find((pack) => pack.id === form.clientPackId);
+                const selectedExistingClient = form.clientId ? clients.find((c) => c.id === form.clientId) : null;
+                const targetTz = profile?.timezone ?? 'America/Santiago';
+                const parsedCreateStart = parseDateTimeInTimezone(form.startsAt, targetTz);
+                const parsedCreateEnd = Number.isNaN(parsedCreateStart.getTime())
+                    ? null
+                    : new Date(parsedCreateStart.getTime() + Math.max(15, Number(form.durationMinutes) || 50) * 60_000);
+                const overlappingAppt = parsedCreateEnd
+                    ? appointments.find((a) => {
+                        if (a.status === 'cancelled') return false;
+                        const aStart = new Date(a.startsAt).getTime();
+                        const aEnd = new Date(a.endsAt).getTime();
+                        return aStart < parsedCreateEnd.getTime() && aEnd > parsedCreateStart.getTime();
+                    })
+                    : null;
+                const overlappingBlock = !overlappingAppt && parsedCreateEnd
+                    ? blockedSlots.find((b) => {
+                        const bStart = new Date(b.startsAt).getTime();
+                        const bEnd = new Date(b.endsAt).getTime();
+                        return bStart < parsedCreateEnd.getTime() && bEnd > parsedCreateStart.getTime();
+                    })
+                    : null;
+                const hasMp = Boolean(profile?.acceptsMp && profile?.mpConnected);
+                const hasTransfer = Boolean(profile?.acceptsTransfer && profile?.bankTransferData);
+                const hasLink = Boolean(profile?.acceptsPaymentLink && profile?.paymentLinkUrl);
                 const createOptionsSummary = [
                     `${form.durationMinutes} min`,
-                    form.modality === 'presential' ? 'Presencial' : 'Online',
-                    createPack ? 'Con bono' : form.price ? new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 }).format(Number(form.price)) : 'Sin precio',
+                    form.modality === 'presential' ? (form.location ? 'Presencial' : 'Presencial · sin lugar') : 'Online',
                     form.recurrenceFrequency !== 'none' ? `Se repite (${form.recurrenceCount})` : null,
-                    !createPack && form.clientId && activeClientPacks.length > 0 ? 'Tiene bono disponible' : null,
+                    form.internalNotes.trim() ? 'Con nota' : null,
                 ].filter(Boolean).join(' · ');
+                const createFooter = (
+                    <div className="flex gap-3">
+                        <button
+                            type="button"
+                            onClick={() => void handleCreate()}
+                            disabled={creating}
+                            className="flex-1 inline-flex items-center justify-center gap-2 disabled:opacity-60 agenda-panel-btn-accent h-10 rounded-button text-sm font-medium"
+                        >
+                            {creating && <IconLoader2 size={14} className="animate-spin" />}
+                            {creating ? 'Guardando...' : 'Crear cita'}
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => { setShowCreate(false); setClientSearch(''); setClientDropOpen(false); }}
+                            className="px-4 border transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline inline-flex items-center justify-center h-10 rounded-button text-sm font-medium"
+                        >
+                            Cancelar
+                        </button>
+                    </div>
+                );
                 return (
-                    <Modal title="Nueva cita" onClose={() => { setShowCreate(false); setClientSearch(''); setClientDropOpen(false); }}>
+                    <Modal
+                        title="Nueva cita"
+                        onClose={() => { setShowCreate(false); setClientSearch(''); setClientDropOpen(false); }}
+                        footer={createFooter}
+                    >
                         <div className="flex flex-col gap-4">
-                        {/* Client — searchable combobox */}
-                        <div className="flex flex-col gap-1.5">
-                            <label className="text-xs font-medium">{vocab.Client}</label>
-                            {clients.length > 0 ? (
-                                <div ref={clientDropRef} className="relative">
-                                    {/* Selected display or search input */}
-                                    {form.clientId ? (
-                                        <div className="field-input flex items-center justify-between gap-2">
-                                            <span className="text-sm truncate">
-                                                {clients.find((c) => c.id === form.clientId)?.firstName} {clients.find((c) => c.id === form.clientId)?.lastName ?? ''}
-                                            </span>
+                        {/* Client — modo Existente / Nuevo limpio sin campos duplicados */}
+                        <div className="flex flex-col gap-2">
+                            <div className="flex items-center justify-between gap-2">
+                                <label className="text-xs font-medium">{vocab.Client}</label>
+                                {clients.length > 0 && (
+                                    <div className="inline-flex rounded-lg border p-0.5 text-xs" style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)' }}>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setClientMode('existing');
+                                                setClientDropOpen(false);
+                                            }}
+                                            className="rounded-md px-2.5 py-1 font-medium transition-colors"
+                                            style={clientMode === 'existing'
+                                                ? { background: 'var(--surface)', color: 'var(--fg)', boxShadow: 'var(--shadow-sm)' }
+                                                : { color: 'var(--fg-muted)' }}
+                                        >
+                                            Existente
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                handleClientChange('');
+                                                setClientMode('new');
+                                                setClientDropOpen(false);
+                                                if (clientSearch.trim()) {
+                                                    setForm((p) => ({ ...p, clientName: clientSearch.trim() }));
+                                                }
+                                                setClientSearch('');
+                                            }}
+                                            className="rounded-md px-2.5 py-1 font-medium transition-colors"
+                                            style={clientMode === 'new'
+                                                ? { background: 'var(--surface)', color: 'var(--fg)', boxShadow: 'var(--shadow-sm)' }
+                                                : { color: 'var(--fg-muted)' }}
+                                        >
+                                            + Nuevo
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+
+                            {clientMode === 'existing' && clients.length > 0 ? (
+                                <div ref={clientDropRef} className="relative flex flex-col gap-2">
+                                    {selectedExistingClient ? (
+                                        <div className="rounded-xl border px-3 py-2.5 flex items-center justify-between gap-2" style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)' }}>
+                                            <div className="min-w-0">
+                                                <p className="text-sm font-medium truncate agenda-panel-fg">
+                                                    {selectedExistingClient.firstName} {selectedExistingClient.lastName ?? ''}
+                                                </p>
+                                                <p className="text-xs truncate agenda-panel-muted">
+                                                    {[selectedExistingClient.email, selectedExistingClient.whatsapp || selectedExistingClient.phone].filter(Boolean).join(' · ') || 'Sin datos de contacto'}
+                                                </p>
+                                            </div>
                                             <button
-                                                onClick={() => { handleClientChange(''); setClientSearch(''); }}
-                                                className="shrink-0 text-xs"
+                                                type="button"
+                                                aria-label={`Cambiar ${vocab.client}`}
+                                                onClick={() => { handleClientChange(''); setClientSearch(''); setClientDropOpen(true); }}
+                                                className="shrink-0 rounded-lg p-1 text-xs hover:bg-(--surface) transition-colors"
                                             >
-                                                <IconX size={13} />
+                                                <IconX size={14} />
                                             </button>
                                         </div>
                                     ) : (
@@ -2462,67 +2577,75 @@ export default function AgendaPage() {
                                                 value={clientSearch}
                                                 onChange={(e) => { setClientSearch(e.target.value); setClientDropOpen(true); }}
                                                 onFocus={() => setClientDropOpen(true)}
-                                                placeholder={`Buscar ${vocab.client} existente...`}
+                                                placeholder={`Buscar ${vocab.client} por nombre, correo o teléfono...`}
                                                 className="field-input field-input-with-leading-icon"
+                                                autoComplete="off"
                                             />
                                         </div>
                                     )}
-                                    {/* Dropdown list */}
+
                                     {clientDropOpen && !form.clientId && (
                                         <div
-                                            className="absolute top-full left-0 right-0 z-50 mt-1 rounded-xl border max-h-48 overflow-y-auto"
+                                            className="absolute top-full left-0 right-0 z-50 mt-1 rounded-xl border max-h-52 overflow-y-auto"
                                             style={{ background: 'var(--surface)', borderColor: 'var(--border)', boxShadow: 'var(--shadow-md)' }}
                                         >
                                             <button
-                                                onClick={() => { handleClientChange(''); setClientDropOpen(false); setClientSearch(''); }}
-                                                className="w-full text-left px-3 py-2 text-xs hover:bg-(--bg-subtle) transition-colors"
+                                                type="button"
+                                                onClick={() => {
+                                                    const typed = clientSearch.trim();
+                                                    handleClientChange('');
+                                                    setClientMode('new');
+                                                    setClientDropOpen(false);
+                                                    setClientSearch('');
+                                                    if (typed) setForm((p) => ({ ...p, clientName: typed }));
+                                                }}
+                                                className="w-full text-left px-3 py-2 text-xs font-medium hover:bg-(--bg-subtle) transition-colors border-b"
+                                                style={{ borderColor: 'var(--border)', color: 'var(--accent-ink)' }}
                                             >
-                                                + {vocab.Client} nuevo
+                                                {clientSearch.trim() ? `+ Crear "${clientSearch.trim()}" como ${vocab.client} nuevo` : `+ Crear ${vocab.client} nuevo`}
                                             </button>
                                             {filteredClients.length === 0 ? (
-                                                <p className="px-3 py-2 text-xs">Sin resultados</p>
+                                                <p className="px-3 py-2 text-xs agenda-panel-muted">Sin resultados</p>
                                             ) : filteredClients.map((c) => (
                                                 <button
                                                     key={c.id}
+                                                    type="button"
                                                     onClick={() => { handleClientChange(c.id); setClientDropOpen(false); setClientSearch(''); }}
-                                                    className="w-full text-left px-3 py-2 text-xs hover:bg-(--bg-subtle) transition-colors"
+                                                    className="w-full text-left px-3 py-2 text-xs hover:bg-(--bg-subtle) transition-colors flex items-center justify-between gap-2"
                                                 >
-                                                    <span className="font-medium">{c.firstName} {c.lastName ?? ''}</span>
+                                                    <span className="font-medium truncate">{c.firstName} {c.lastName ?? ''}</span>
                                                     {(c.email || c.phone) && (
-                                                        <span className="ml-1.5">{c.email ?? c.phone}</span>
+                                                        <span className="truncate agenda-panel-muted">{c.email ?? c.phone}</span>
                                                     )}
                                                 </button>
                                             ))}
                                         </div>
                                     )}
+
+                                    {selectedExistingClient && (
+                                        selectedExistingClient.email ? (
+                                            <p className="flex items-center gap-1.5 text-xs agenda-panel-muted">
+                                                <IconMail size={13} className="shrink-0" />
+                                                Confirmación y recordatorios gratis a <span className="font-medium agenda-panel-fg">{selectedExistingClient.email}</span>
+                                            </p>
+                                        ) : (
+                                            <div className="flex flex-col gap-1.5">
+                                                <input
+                                                    type="email"
+                                                    placeholder="Correo electrónico (para aviso gratis)"
+                                                    value={form.clientEmail}
+                                                    onChange={(e) => setForm((p) => ({ ...p, clientEmail: e.target.value }))}
+                                                    className="field-input"
+                                                    autoComplete="off"
+                                                />
+                                                <p className="text-xs agenda-panel-muted">
+                                                    Este {vocab.client} no tiene correo guardado. Agrégalo para enviarle confirmación y recordatorios gratis.
+                                                </p>
+                                            </div>
+                                        )
+                                    )}
                                 </div>
-                            ) : null}
-                            {form.clientId ? (() => {
-                                const existingClient = clients.find((c) => c.id === form.clientId);
-                                if (existingClient?.email) {
-                                    return (
-                                        <p className="flex items-center gap-1.5 text-xs agenda-panel-muted">
-                                            <IconMail size={13} className="shrink-0" />
-                                            Confirmación y recordatorios gratis a <span className="font-medium agenda-panel-fg">{existingClient.email}</span>
-                                        </p>
-                                    );
-                                }
-                                return (
-                                    <div className="flex flex-col gap-1.5">
-                                        <input
-                                            type="email"
-                                            placeholder="Correo electrónico (para aviso gratis)"
-                                            value={form.clientEmail}
-                                            onChange={(e) => setForm((p) => ({ ...p, clientEmail: e.target.value }))}
-                                            className="field-input"
-                                            autoComplete="off"
-                                        />
-                                        <p className="text-xs agenda-panel-muted">
-                                            Este {vocab.client} no tiene correo guardado. Agrégalo para enviarle confirmación y recordatorios gratis.
-                                        </p>
-                                    </div>
-                                );
-                            })() : (
+                            ) : (
                                 <div className="grid gap-2 sm:grid-cols-2">
                                     <input
                                         type="text"
@@ -2550,8 +2673,8 @@ export default function AgendaPage() {
                                     />
                                     <p className="text-xs agenda-panel-muted sm:col-span-2">
                                         {form.clientEmail.trim()
-                                            ? 'Le enviaremos confirmación y recordatorios gratis a este correo. Si es nuevo, creamos su ficha al guardar.'
-                                            : 'Agrega su correo para enviarle confirmación y recordatorios gratis (opcional: también puedes sumar teléfono/WhatsApp).'}
+                                            ? 'Le enviaremos confirmación y recordatorios gratis a este correo. Creamos su ficha automáticamente.'
+                                            : 'Agrega su correo para enviarle confirmación y recordatorios gratis (opcional: suma teléfono/WhatsApp).'}
                                     </p>
                                 </div>
                             )}
@@ -2571,47 +2694,103 @@ export default function AgendaPage() {
                         )}
 
                         {/* Fecha y hora */}
-                        <div className="grid grid-cols-2 gap-3">
-                            <div className="flex flex-col gap-1.5">
-                                <label className="text-xs font-medium">Fecha</label>
-                                <ModernDateInput
-                                    value={createDate}
-                                    onChange={(newDate) => {
-                                        setForm((p) => ({ ...p, startsAt: mergeDateTimeParts(newDate, createTime) }));
-                                    }}
-                                    placeholder="Seleccionar fecha"
-                                />
+                        <div className="flex flex-col gap-2">
+                            <div className="grid grid-cols-2 gap-3">
+                                <div className="flex flex-col gap-1.5">
+                                    <label className="text-xs font-medium">Fecha</label>
+                                    <ModernDateInput
+                                        value={createDate}
+                                        onChange={(newDate) => {
+                                            setForm((p) => ({ ...p, startsAt: mergeDateTimeParts(newDate, createTime) }));
+                                        }}
+                                        placeholder="Seleccionar fecha"
+                                    />
+                                </div>
+                                <div className="flex flex-col gap-1.5">
+                                    <label className="text-xs font-medium">Hora</label>
+                                    <ModernTimeSelect
+                                        value={createTime}
+                                        onChange={(newTime) => {
+                                            setForm((p) => ({ ...p, startsAt: mergeDateTimeParts(createDate, newTime) }));
+                                        }}
+                                        options={createTimeOptions}
+                                        placeholder="Seleccionar hora"
+                                    />
+                                </div>
                             </div>
-                            <div className="flex flex-col gap-1.5">
-                                <label className="text-xs font-medium">Hora</label>
-                                <ModernTimeSelect
-                                    value={createTime}
-                                    onChange={(newTime) => {
-                                        setForm((p) => ({ ...p, startsAt: mergeDateTimeParts(createDate, newTime) }));
-                                    }}
-                                    options={createTimeOptions}
-                                    placeholder="Seleccionar hora"
-                                />
-                            </div>
+                            {(overlappingAppt || overlappingBlock) && (
+                                <p className="rounded-xl border px-3 py-2 text-xs" style={{ borderColor: 'var(--color-warning, #d97706)', background: 'color-mix(in srgb, var(--color-warning, #d97706) 10%, transparent)', color: 'var(--fg)' }}>
+                                    {overlappingAppt
+                                        ? `Aviso: ya tienes una cita con ${overlappingAppt.clientName || vocab.client} en este horario. Puedes agendar igual si es sobrecupo.`
+                                        : 'Aviso: tienes un bloqueo en este horario. Puedes agendar igual si lo necesitas.'}
+                                </p>
+                            )}
                         </div>
 
-                        {/* Método de pago (cuando la cita tiene precio y no usa bono) */}
-                        {!form.clientPackId && Number(form.price) > 0 && (() => {
-                            const hasTransfer = Boolean(profile?.acceptsTransfer && profile?.bankTransferData);
-                            const hasLink = Boolean(profile?.acceptsPaymentLink && profile?.paymentLinkUrl);
-                            return (
-                                <div className="flex flex-col gap-1.5">
-                                    <label className="text-xs font-medium">Método de pago</label>
-                                    <select
-                                        value={form.bookingPaymentMethod}
-                                        onChange={(e) => setForm((p) => ({ ...p, bookingPaymentMethod: e.target.value as 'transfer' | 'link' | 'cash' }))}
-                                        className="field-input"
-                                    >
-                                        {hasTransfer && <option value="transfer">Transferencia bancaria</option>}
-                                        {hasLink && <option value="link">Link de pago</option>}
-                                        <option value="cash">Efectivo / en consulta</option>
-                                    </select>
-                                    {form.bookingPaymentMethod === 'transfer' ? (
+                        {/* Bono activo del paciente (visible directo para evitar cobrar por error) */}
+                        {form.clientId && activeClientPacks.length > 0 && (
+                            <div className="flex flex-col gap-1.5 rounded-xl border p-3" style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)' }}>
+                                <label className="text-xs font-medium">Usar bono del {vocab.client}</label>
+                                <select
+                                    value={form.clientPackId}
+                                    onChange={(e) => setForm((p) => ({ ...p, clientPackId: e.target.value }))}
+                                    className="field-input"
+                                >
+                                    <option value="">No usar bono</option>
+                                    {activeClientPacks.map((cp) => {
+                                        const remaining = cp.sessionsTotal - cp.sessionsUsed;
+                                        return (
+                                            <option key={cp.id} value={cp.id}>
+                                                {cp.name} — {remaining} sesión(es) disponibles
+                                            </option>
+                                        );
+                                    })}
+                                </select>
+                                {form.clientPackId && (
+                                    <p className="text-xs agenda-panel-muted">
+                                        Se descontará una sesión del bono{form.recurrenceFrequency !== 'none' ? ` por cada cita de la serie (${form.recurrenceCount} en total)` : ''}. No se cobrará precio.
+                                    </p>
+                                )}
+                            </div>
+                        )}
+
+                        {/* Precio + Método de pago (cuando no usa bono) */}
+                        {!form.clientPackId && (
+                            <div className="flex flex-col gap-1.5">
+                                <div className="grid gap-3 sm:grid-cols-2">
+                                    <div className="flex flex-col gap-1.5">
+                                        <label className="text-xs font-medium">Precio (CLP)</label>
+                                        <input
+                                            type="number"
+                                            min={0}
+                                            placeholder="Ej: 35000"
+                                            value={form.price}
+                                            onChange={(e) => setForm((p) => ({ ...p, price: e.target.value }))}
+                                            className="field-input"
+                                        />
+                                    </div>
+                                    {Number(form.price) > 0 && (
+                                        <div className="flex flex-col gap-1.5">
+                                            <label className="text-xs font-medium">Método de pago</label>
+                                            <select
+                                                value={form.bookingPaymentMethod}
+                                                onChange={(e) => setForm((p) => ({ ...p, bookingPaymentMethod: e.target.value as ManualPaymentMethod }))}
+                                                className="field-input"
+                                            >
+                                                {hasMp && <option value="mp">Mercado Pago</option>}
+                                                {hasTransfer && <option value="transfer">Transferencia bancaria</option>}
+                                                {hasLink && <option value="link">Link de pago</option>}
+                                                <option value="cash">Efectivo / en consulta</option>
+                                            </select>
+                                        </div>
+                                    )}
+                                </div>
+                                {Number(form.price) > 0 && (
+                                    form.bookingPaymentMethod === 'mp' ? (
+                                        <p className="text-xs agenda-panel-muted">
+                                            Generaremos el botón de pago de Mercado Pago en el correo de la cita y quedará pendiente en Cobros.
+                                        </p>
+                                    ) : form.bookingPaymentMethod === 'transfer' ? (
                                         <p className="text-xs agenda-panel-muted">
                                             Enviaremos tus datos de transferencia en el correo de la cita y quedará pendiente en Cobros.
                                         </p>
@@ -2619,19 +2798,19 @@ export default function AgendaPage() {
                                         <p className="text-xs agenda-panel-muted">
                                             Enviaremos tu link de pago en el correo de la cita y quedará pendiente en Cobros.
                                         </p>
-                                    ) : !hasTransfer ? (
+                                    ) : !hasTransfer && !hasMp ? (
                                         <p className="text-xs agenda-panel-muted">
-                                            ¿Quieres cobrar por transferencia?{' '}
+                                            ¿Quieres cobrar por transferencia o Mercado Pago?{' '}
                                             <Link href="/panel/cobros/como-te-pagan" className="underline">
-                                                Configura tus datos en Cómo te pagan
+                                                Configúralo en Cómo te pagan
                                             </Link>.
                                         </p>
-                                    ) : null}
-                                </div>
-                            );
-                        })()}
+                                    ) : null
+                                )}
+                            </div>
+                        )}
 
-                        {/* Más opciones: ya vienen llenas según el servicio. */}
+                        {/* Más opciones: duración, modalidad, ubicación, repetición y notas internas */}
                         <div className="rounded-xl border" style={{ borderColor: 'var(--border)' }}>
                             <button
                                 type="button"
@@ -2672,7 +2851,11 @@ export default function AgendaPage() {
                                     <button
                                         key={m}
                                         type="button"
-                                        onClick={() => setForm((p) => ({ ...p, modality: m }))}
+                                        onClick={() => setForm((p) => ({
+                                            ...p,
+                                            modality: m,
+                                            location: m === 'presential' ? (p.location || defaultPresentialLocation(locations)) : '',
+                                        }))}
                                         className="flex-1 py-2 rounded-xl border text-sm transition-colors"
                                         style={{
                                             borderColor: form.modality === m ? 'var(--signal)' : 'var(--border)',
@@ -2699,7 +2882,7 @@ export default function AgendaPage() {
                         {form.modality === 'presential' && (
                             <div className="flex flex-col gap-1.5">
                                 <label className="text-xs font-medium">Ubicación</label>
-                                {locations.length > 0 ? (
+                                {locations.filter((l) => l.isActive).length > 0 ? (
                                     <select
                                         value={form.location}
                                         onChange={(e) => setForm((p) => ({ ...p, location: e.target.value }))}
@@ -2707,7 +2890,7 @@ export default function AgendaPage() {
                                     >
                                         <option value="">— Sin especificar —</option>
                                         {locations.filter((l) => l.isActive).map((l) => (
-                                            <option key={l.id} value={l.addressLine}>
+                                            <option key={l.id} value={l.addressLine || l.name}>
                                                 {l.name}{l.addressLine ? ` — ${l.addressLine}` : ''}
                                             </option>
                                         ))}
@@ -2721,48 +2904,6 @@ export default function AgendaPage() {
                                         className="field-input"
                                     />
                                 )}
-                            </div>
-                        )}
-
-                        {/* Bono / pack del cliente */}
-                        {form.clientId && activeClientPacks.length > 0 && (
-                            <div className="flex flex-col gap-1.5">
-                                <label className="text-xs font-medium">Usar bono del {vocab.client}</label>
-                                <select
-                                    value={form.clientPackId}
-                                    onChange={(e) => setForm((p) => ({ ...p, clientPackId: e.target.value }))}
-                                    className="field-input"
-                                >
-                                    <option value="">No usar bono</option>
-                                    {activeClientPacks.map((cp) => {
-                                        const remaining = cp.sessionsTotal - cp.sessionsUsed;
-                                        return (
-                                            <option key={cp.id} value={cp.id}>
-                                                {cp.name} — {remaining} sesión(es) disponibles
-                                            </option>
-                                        );
-                                    })}
-                                </select>
-                                {form.clientPackId && (
-                                    <p className="text-xs">
-                                        Se descontará una sesión del bono{form.recurrenceFrequency !== 'none' ? ` por cada cita de la serie (${form.recurrenceCount} en total)` : ''}. No se cobrará precio.
-                                    </p>
-                                )}
-                            </div>
-                        )}
-
-                        {/* Price */}
-                        {!form.clientPackId && (
-                            <div className="flex flex-col gap-1.5">
-                                <label className="text-xs font-medium">Precio (CLP)</label>
-                                <input
-                                    type="number"
-                                    min={0}
-                                    placeholder="Opcional"
-                                    value={form.price}
-                                    onChange={(e) => setForm((p) => ({ ...p, price: e.target.value }))}
-                                    className="field-input"
-                                />
                             </div>
                         )}
 
@@ -2801,6 +2942,18 @@ export default function AgendaPage() {
                             </div>
                         </div>
 
+                        {/* Notas internas */}
+                        <div className="flex flex-col gap-1.5">
+                            <label className="text-xs font-medium">Notas internas</label>
+                            <textarea
+                                value={form.internalNotes}
+                                onChange={(e) => setForm((p) => ({ ...p, internalNotes: e.target.value }))}
+                                rows={2}
+                                placeholder="Solo visibles para ti (opcional)"
+                                className="field-input resize-none"
+                            />
+                        </div>
+
                         </div>
                             )}
                         </div>
@@ -2808,23 +2961,6 @@ export default function AgendaPage() {
                         {createError && (
                             <p className="text-sm" style={{ color: 'var(--color-error)' }}>{createError}</p>
                         )}
-
-                        <div className="flex gap-3 pt-2 border-t">
-                            <button
-                                onClick={() => void handleCreate()}
-                                disabled={creating}
-                                className="flex-1 inline-flex items-center justify-center gap-2 disabled:opacity-60 agenda-panel-btn-accent h-10 rounded-button text-sm font-medium"
-                            >
-                                {creating && <IconLoader2 size={14} className="animate-spin" />}
-                                {creating ? 'Guardando...' : 'Crear cita'}
-                            </button>
-                            <button
-                                onClick={() => { setShowCreate(false); setClientSearch(''); setClientDropOpen(false); }}
-                                className="px-4 border transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline inline-flex items-center justify-center h-10 rounded-button text-sm font-medium"
-                            >
-                                Cancelar
-                            </button>
-                        </div>
                     </div>
                 </Modal>
                 );

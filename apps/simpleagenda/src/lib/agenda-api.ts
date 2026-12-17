@@ -804,8 +804,10 @@ export type AgendaAppointment = {
     status: string;
     /** not_required | pending | partial (abono pagado) | paid | refunded | waived (no se cobra). */
     paymentStatus?: string | null;
-    /** Cómo eligió pagar al reservar: mp | link | transfer | manual. */
+    /** Cómo eligió pagar al reservar: mp | link | transfer | cash | manual. */
     bookingPaymentMethod?: string | null;
+    /** Enlace de checkout de Mercado Pago si aplica. */
+    mpCheckoutUrl?: string | null;
     /** Abono pedido al reservar, si se pidió solo una parte. */
     depositAmount?: string | null;
     price: string | null;

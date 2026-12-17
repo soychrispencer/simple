@@ -4348,12 +4348,15 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         const rawClientPhone = typeof body.clientPhone === 'string' ? body.clientPhone.trim() : '';
         const rawClientName = typeof body.clientName === 'string' ? body.clientName.trim() : '';
         const rawPaymentMethod = typeof body.bookingPaymentMethod === 'string' ? body.bookingPaymentMethod.trim() : '';
-        const requestedPaymentMethod: 'transfer' | 'link' | 'cash' | null =
-            rawPaymentMethod === 'transfer' || rawPaymentMethod === 'link' || rawPaymentMethod === 'cash'
+        const requestedPaymentMethod: 'mp' | 'transfer' | 'link' | 'cash' | null =
+            rawPaymentMethod === 'mp' || rawPaymentMethod === 'transfer' || rawPaymentMethod === 'link' || rawPaymentMethod === 'cash'
                 ? rawPaymentMethod
                 : null;
         if (rawPaymentMethod && !requestedPaymentMethod) {
             return c.json({ ok: false, error: 'Método de pago no válido.' }, 400);
+        }
+        if (requestedPaymentMethod === 'mp' && !(profile.acceptsMp && profile.mpAccessToken)) {
+            return c.json({ ok: false, error: 'Conecta y activa Mercado Pago en Cobros → Cómo te pagan antes de elegir este método.' }, 400);
         }
         if (requestedPaymentMethod === 'transfer' && !(profile.acceptsTransfer && profile.bankTransferData)) {
             return c.json({ ok: false, error: 'Configura tus datos de transferencia en Cobros → Cómo te pagan antes de elegir este método.' }, 400);
@@ -4434,10 +4437,13 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             const resolvedClientName = rawClientName || (currentClient ? `${currentClient.firstName} ${currentClient.lastName ?? ''}`.trim() : null) || null;
             const resolvedClientEmail = rawClientEmail || currentClient?.email?.trim() || null;
             const resolvedClientPhone = rawClientPhone || currentClient?.whatsapp?.trim() || currentClient?.phone?.trim() || null;
-            const resolvedPrice = currentPack ? null : (typeof body.price === 'string' && body.price ? body.price : null);
+            const rawPriceStr = typeof body.price === 'number' && Number.isFinite(body.price)
+                ? String(body.price)
+                : (typeof body.price === 'string' && body.price.trim() ? body.price.trim() : null);
+            const resolvedPrice = currentPack ? null : rawPriceStr;
             const hasBillablePrice = Boolean(resolvedPrice && Number(resolvedPrice) > 0);
             const resolvedPaymentMethod = hasBillablePrice ? requestedPaymentMethod : null;
-            const resolvedPaymentStatus = hasBillablePrice && (resolvedPaymentMethod === 'transfer' || resolvedPaymentMethod === 'link')
+            const resolvedPaymentStatus = hasBillablePrice && (resolvedPaymentMethod === 'mp' || resolvedPaymentMethod === 'transfer' || resolvedPaymentMethod === 'link')
                 ? 'pending'
                 : 'not_required';
 
@@ -4503,7 +4509,62 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         if (creation.kind === 'modality_unavailable') return c.json({ ok: false, error: 'Modalidad no disponible para este servicio.' }, 400);
         const appointmentsList = creation.appointments;
         const consumedPack = creation.consumedPack;
-        const firstAppt = appointmentsList[0];
+        let firstAppt = appointmentsList[0];
+        let manualMpCheckoutUrl: string | null = firstAppt.mpCheckoutUrl ?? null;
+        if (
+            firstAppt.bookingPaymentMethod === 'mp'
+            && firstAppt.paymentStatus === 'pending'
+            && !manualMpCheckoutUrl
+            && profile.acceptsMp
+            && profile.mpAccessToken
+            && Number(firstAppt.price ?? 0) > 0
+        ) {
+            try {
+                const apiUrl = process.env.API_BASE_URL ?? 'http://localhost:4000';
+                const { bookingUrl } = resolvePublicProfileUrls(profile);
+                const prefPayload = {
+                    externalReference: firstAppt.id,
+                    title: `Sesión con ${profile.displayName ?? 'el profesional'}`,
+                    amount: Number(firstAppt.price),
+                    currencyId: firstAppt.currency ?? profile.currency ?? 'CLP',
+                    payerEmail: firstAppt.clientEmail ?? 'paciente@simpleagenda.app',
+                    payerName: firstAppt.clientName ?? undefined,
+                    backUrls: {
+                        success: `${bookingUrl}?payment=success&appt=${firstAppt.id}`,
+                        failure: `${bookingUrl}?payment=failure&appt=${firstAppt.id}`,
+                        pending: `${bookingUrl}?payment=pending&appt=${firstAppt.id}`,
+                    },
+                    notificationUrl: `${apiUrl}/api/agenda/mercadopago/webhook?appointment=${firstAppt.id}`,
+                    accessToken: profile.mpAccessToken,
+                    signal: AbortSignal.timeout(8_000),
+                };
+                let pref: { initPoint: string | null; sandboxInitPoint?: string | null };
+                try {
+                    pref = await createCheckoutPreference(prefPayload);
+                } catch (err) {
+                    const refreshedToken = await refreshAgendaMpToken(db, agendaProfessionalProfiles, eq, profile);
+                    if (!refreshedToken) throw err;
+                    pref = await createCheckoutPreference({ ...prefPayload, accessToken: refreshedToken });
+                }
+                const resolvedInitPoint = pref.initPoint || pref.sandboxInitPoint || null;
+                if (resolvedInitPoint) {
+                    const [withCheckout] = await db.update(agendaAppointments).set({
+                        mpCheckoutUrl: resolvedInitPoint,
+                        updatedAt: new Date(),
+                    }).where(and(
+                        eq(agendaAppointments.id, firstAppt.id),
+                        eq(agendaAppointments.professionalId, profile.id),
+                    )).returning();
+                    manualMpCheckoutUrl = resolvedInitPoint;
+                    if (withCheckout) {
+                        firstAppt = withCheckout;
+                        appointmentsList[0] = withCheckout;
+                    }
+                }
+            } catch (err) {
+                console.error('[agenda] Failed to create manual MP checkout preference:', err);
+            }
+        }
         const calendarEvent = await syncToGoogleCalendar(profile, { ...firstAppt, googleEventId: null, modality: firstAppt.modality }, 'create');
         if (calendarEvent?.eventId) {
             await db.update(agendaAppointments).set({ googleEventId: calendarEvent.eventId }).where(and(
@@ -4531,7 +4592,8 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             if (firstAppt.serviceId) { const svc = await db.query.agendaServices.findFirst({ where: eq(agendaServices.id, firstAppt.serviceId) }); svcName = svc?.name ?? null; }
             const manualPaymentMethods = firstAppt.paymentStatus === 'pending' ? {
                 requiresAdvancePayment: true,
-                mpConnected: false,
+                mpConnected: Boolean(profile.acceptsMp && profile.mpAccessToken),
+                checkoutUrl: firstAppt.bookingPaymentMethod === 'mp' ? manualMpCheckoutUrl : null,
                 paymentLinkUrl: firstAppt.bookingPaymentMethod === 'link' && profile.acceptsPaymentLink ? (profile.paymentLinkUrl ?? null) : null,
                 bankTransferData: firstAppt.bookingPaymentMethod === 'transfer' && profile.acceptsTransfer ? ((profile.bankTransferData ?? null) as Record<string, string> | null) : null,
                 instructions: profile.advancePaymentInstructions ?? null,
@@ -4614,7 +4676,10 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             const rawPm = typeof body.bookingPaymentMethod === 'string' ? body.bookingPaymentMethod.trim() : '';
             if (!rawPm) {
                 patch.bookingPaymentMethod = null;
-            } else if (rawPm === 'transfer' || rawPm === 'link' || rawPm === 'cash') {
+            } else if (rawPm === 'mp' || rawPm === 'transfer' || rawPm === 'link' || rawPm === 'cash') {
+                if (rawPm === 'mp' && !(profile.acceptsMp && profile.mpAccessToken)) {
+                    return c.json({ ok: false, error: 'Conecta y activa Mercado Pago en Cobros → Cómo te pagan antes de elegir este método.' }, 400);
+                }
                 if (rawPm === 'transfer' && !(profile.acceptsTransfer && profile.bankTransferData)) {
                     return c.json({ ok: false, error: 'Configura tus datos de transferencia en Cobros → Cómo te pagan antes de elegir este método.' }, 400);
                 }
@@ -4653,7 +4718,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
                 if (!existing) return { kind: 'appointment_missing' as const };
                 const effectivePrice = Number(('price' in patch ? patch.price : existing.price) ?? 0);
                 if (existing.paymentStatus !== 'paid' && existing.paymentStatus !== 'partial') {
-                    patch.paymentStatus = effectivePrice > 0 && (patch.bookingPaymentMethod === 'transfer' || patch.bookingPaymentMethod === 'link')
+                    patch.paymentStatus = effectivePrice > 0 && (patch.bookingPaymentMethod === 'mp' || patch.bookingPaymentMethod === 'transfer' || patch.bookingPaymentMethod === 'link')
                         ? 'pending'
                         : 'not_required';
                 }
@@ -4747,12 +4812,69 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         const dateLabel = `${datePart} a las ${timePart}`;
         const agendaAppUrl = asString(process.env.AGENDA_APP_URL) || 'https://simpleagenda.app';
         const cancelUrl = `${agendaAppUrl}/mi-cita?appt=${encodeURIComponent(updatedAppointment.id)}&slug=${encodeURIComponent(profile.slug)}`;
-        const hasPendingTransferOrLink = updatedAppointment.paymentStatus === 'pending'
+        let reminderMpCheckoutUrl: string | null = updatedAppointment.mpCheckoutUrl ?? null;
+        if (
+            updatedAppointment.paymentStatus === 'pending'
+            && updatedAppointment.bookingPaymentMethod === 'mp'
+            && !reminderMpCheckoutUrl
+            && profile.acceptsMp
+            && profile.mpAccessToken
             && Number(updatedAppointment.price ?? 0) > 0
-            && (updatedAppointment.bookingPaymentMethod === 'transfer' || updatedAppointment.bookingPaymentMethod === 'link');
-        const reminderPaymentMethods = hasPendingTransferOrLink ? {
+        ) {
+            try {
+                const apiUrl = process.env.API_BASE_URL ?? 'http://localhost:4000';
+                const { bookingUrl } = resolvePublicProfileUrls(profile);
+                const isDeposit = updatedAppointment.depositAmount !== null && updatedAppointment.depositAmount !== undefined;
+                const amount = Number(isDeposit ? updatedAppointment.depositAmount : updatedAppointment.price);
+                const prefPayload = {
+                    externalReference: updatedAppointment.id,
+                    title: isDeposit
+                        ? `Abono · sesión con ${profile.displayName ?? 'el profesional'}`
+                        : `Sesión con ${profile.displayName ?? 'el profesional'}`,
+                    amount,
+                    currencyId: updatedAppointment.currency ?? profile.currency ?? 'CLP',
+                    payerEmail: targetEmail,
+                    payerName: updatedAppointment.clientName ?? undefined,
+                    backUrls: {
+                        success: `${bookingUrl}?payment=success&appt=${updatedAppointment.id}`,
+                        failure: `${bookingUrl}?payment=failure&appt=${updatedAppointment.id}`,
+                        pending: `${bookingUrl}?payment=pending&appt=${updatedAppointment.id}`,
+                    },
+                    notificationUrl: `${apiUrl}/api/agenda/mercadopago/webhook?appointment=${updatedAppointment.id}`,
+                    accessToken: profile.mpAccessToken,
+                    signal: AbortSignal.timeout(8_000),
+                };
+                let pref: { initPoint: string | null; sandboxInitPoint?: string | null };
+                try {
+                    pref = await createCheckoutPreference(prefPayload);
+                } catch (err) {
+                    const refreshedToken = await refreshAgendaMpToken(db, agendaProfessionalProfiles, eq, profile);
+                    if (!refreshedToken) throw err;
+                    pref = await createCheckoutPreference({ ...prefPayload, accessToken: refreshedToken });
+                }
+                const resolvedInitPoint = pref.initPoint || pref.sandboxInitPoint || null;
+                if (resolvedInitPoint) {
+                    const [withCheckout] = await db.update(agendaAppointments).set({
+                        mpCheckoutUrl: resolvedInitPoint,
+                        updatedAt: new Date(),
+                    }).where(and(
+                        eq(agendaAppointments.id, updatedAppointment.id),
+                        eq(agendaAppointments.professionalId, profile.id),
+                    )).returning();
+                    reminderMpCheckoutUrl = resolvedInitPoint;
+                    if (withCheckout) updatedAppointment = withCheckout;
+                }
+            } catch (err) {
+                console.error('[agenda] Failed to create MP checkout preference on manual reminder:', err);
+            }
+        }
+        const hasPendingOnlinePayment = updatedAppointment.paymentStatus === 'pending'
+            && Number(updatedAppointment.price ?? 0) > 0
+            && (updatedAppointment.bookingPaymentMethod === 'mp' || updatedAppointment.bookingPaymentMethod === 'transfer' || updatedAppointment.bookingPaymentMethod === 'link');
+        const reminderPaymentMethods = hasPendingOnlinePayment ? {
             requiresAdvancePayment: true,
-            mpConnected: false,
+            mpConnected: Boolean(profile.acceptsMp && profile.mpAccessToken),
+            checkoutUrl: updatedAppointment.bookingPaymentMethod === 'mp' ? reminderMpCheckoutUrl : null,
             paymentLinkUrl: updatedAppointment.bookingPaymentMethod === 'link' && profile.acceptsPaymentLink ? (profile.paymentLinkUrl ?? null) : null,
             bankTransferData: updatedAppointment.bookingPaymentMethod === 'transfer' && profile.acceptsTransfer ? ((profile.bankTransferData ?? null) as Record<string, string> | null) : null,
             instructions: profile.advancePaymentInstructions ?? null,
