@@ -7066,6 +7066,7 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
                 headline: agendaProfessionalProfiles.headline,
                 bio: agendaProfessionalProfiles.bio,
                 avatarUrl: agendaProfessionalProfiles.avatarUrl,
+                coverUrl: agendaProfessionalProfiles.coverUrl,
                 city: agendaProfessionalProfiles.city,
                 region: agendaProfessionalProfiles.region,
                 countryCode: agendaProfessionalProfiles.countryCode,

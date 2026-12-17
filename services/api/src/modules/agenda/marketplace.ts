@@ -7,6 +7,7 @@ type AgendaMarketplaceRow = {
     headline: string | null;
     bio: string | null;
     avatarUrl: string | null;
+    coverUrl?: string | null;
     city: string | null;
     region: string | null;
     countryCode: string | null;
@@ -45,6 +46,7 @@ export function mapAgendaProfileToMarketplaceItem(row: AgendaMarketplaceRow) {
         headline: row.headline,
         bio: row.bio,
         avatarUrl: row.avatarUrl,
+        coverUrl: row.coverUrl ?? null,
         countryCode: row.countryCode ?? 'CL',
         region: row.region,
         regionId: row.regionId,
