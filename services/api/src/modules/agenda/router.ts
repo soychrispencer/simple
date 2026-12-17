@@ -6877,7 +6877,8 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
 
     async function isOwnerSuspended(userId: string): Promise<boolean> {
         const owner = await db.query.users?.findFirst({ where: eq(deps.tables.users.id, userId), columns: { status: true } });
-        return owner?.status === 'suspended';
+        // Un dueño que ya no existe (cuenta eliminada) tampoco puede tener página pública.
+        return !owner || owner.status === 'suspended';
     }
 
     async function requirePublicBookingProfile(slug: string) {
@@ -7081,7 +7082,7 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
             .where(and(
                 eq(agendaProfessionalProfiles.isPublished, true),
                 eq(agendaProfessionalProfiles.listedInDirectory, true),
-                sql`not exists (select 1 from users where users.id = ${agendaProfessionalProfiles.userId} and users.status = 'suspended')`,
+                sql`exists (select 1 from users where users.id = ${agendaProfessionalProfiles.userId} and users.status <> 'suspended')`,
             ))
             .orderBy(asc(agendaProfessionalProfiles.displayName));
 
