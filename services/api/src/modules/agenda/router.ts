@@ -7,7 +7,7 @@ import { clientRequiresAdvancePayment, parseClientAdvancePayment } from './clien
 import type { Context } from 'hono';
 import { canManageAccountRole } from '../accounts/permissions.js';
 import { runAccountManagerWrite, runAccountMemberWrite } from '../accounts/write-access.js';
-import { gt, ilike, isNotNull, type SQL } from 'drizzle-orm';
+import { gt, ilike, isNotNull, ne, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import { cleanupReplacedMediaUrl, isOwnedStorageUrl, toProtectedMediaUrl, unwrapProtectedMediaUrl } from '../media/stored-object.js';
 import { getPaymentById, verifyMercadoPagoWebhookSignature } from '../mercadopago/service.js';
@@ -4213,8 +4213,37 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         const profile = await getCurrentAgendaProfile(user.id);
         if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
         const appointmentId = c.req.param('appointmentId') ?? '';
-        const note = await db.query.agendaSessionNotes.findFirst({ where: and(eq(agendaSessionNotes.appointmentId, appointmentId), eq(agendaSessionNotes.professionalId, profile.id)) });
-        return c.json({ ok: true, note: note ?? null });
+        const [note, apptRows] = await Promise.all([
+            db.query.agendaSessionNotes.findFirst({
+                where: and(eq(agendaSessionNotes.appointmentId, appointmentId), eq(agendaSessionNotes.professionalId, profile.id)),
+            }),
+            db.select({
+                clientId: agendaAppointments.clientId,
+                startsAt: agendaAppointments.startsAt,
+            }).from(agendaAppointments).where(and(
+                eq(agendaAppointments.id, appointmentId),
+                eq(agendaAppointments.professionalId, profile.id),
+            )).limit(1),
+        ]);
+        const appt = apptRows[0] ?? null;
+        let previousNotes: Array<{ appointmentId: string; startsAt: Date; content: string }> = [];
+        if (appt?.clientId) {
+            previousNotes = await db.select({
+                appointmentId: agendaSessionNotes.appointmentId,
+                startsAt: agendaAppointments.startsAt,
+                content: agendaSessionNotes.content,
+            })
+                .from(agendaSessionNotes)
+                .innerJoin(agendaAppointments, eq(agendaSessionNotes.appointmentId, agendaAppointments.id))
+                .where(and(
+                    eq(agendaSessionNotes.professionalId, profile.id),
+                    eq(agendaAppointments.clientId, appt.clientId),
+                    ne(agendaSessionNotes.appointmentId, appointmentId),
+                ))
+                .orderBy(desc(agendaAppointments.startsAt))
+                .limit(3);
+        }
+        return c.json({ ok: true, note: note ?? null, previousNotes });
     });
 
     app.post('/notes', requireVerifiedSession, async (c) => {
@@ -8007,6 +8036,9 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
             : null;
         return c.json({
             ok: true,
+            status: appointment.status,
+            clientConfirmedAt: appointment.clientConfirmedAt ?? null,
+            clientConfirmedVia: appointment.clientConfirmedVia ?? null,
             startsAt: appointment.startsAt,
             endsAt: appointment.endsAt,
             durationMinutes: appointment.durationMinutes,
@@ -8120,6 +8152,89 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
             }
         }
         return c.json({ ok: true, startsAt: updated.startsAt, timezone });
+    });
+
+    app.post('/:slug/bookings/:id/confirm', publicCancelLimit, async (c) => {
+        const id = bookingIdSchema.safeParse(c.req.param('id'));
+        if (!id.success) return c.json({ ok: false, error: 'Cita no encontrada.' }, 404);
+        const [entry] = await db.select({
+            profile: agendaProfessionalProfiles,
+            appointment: agendaAppointments,
+        }).from(agendaAppointments)
+            .innerJoin(agendaProfessionalProfiles, eq(agendaAppointments.professionalId, agendaProfessionalProfiles.id))
+            .where(and(eq(agendaAppointments.id, id.data), eq(agendaProfessionalProfiles.slug, c.req.param('slug'))))
+            .limit(1);
+        if (!entry) return c.json({ ok: false, error: 'Cita no encontrada.' }, 404);
+        const { profile, appointment } = entry;
+        if (!['pending', 'confirmed'].includes(appointment.status)) {
+            return c.json({ ok: false, error: 'Esta cita ya no se puede confirmar.' }, 400);
+        }
+        if (appointment.clientConfirmedAt) {
+            return c.json({ ok: true, alreadyConfirmed: true, clientConfirmedAt: appointment.clientConfirmedAt });
+        }
+        const confirmedAt = new Date();
+        await db.update(agendaAppointments).set({
+            clientConfirmedAt: confirmedAt,
+            clientConfirmedVia: 'web',
+            updatedAt: confirmedAt,
+        }).where(eq(agendaAppointments.id, appointment.id));
+
+        const tz = profile.timezone ?? 'America/Santiago';
+        const dateLabel = `${appointment.startsAt.toLocaleDateString('es-CL', { weekday: 'short', day: 'numeric', month: 'short', timeZone: tz })} · ${appointment.startsAt.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: tz })}`;
+        const clientLabel = appointment.clientName ?? 'Tu paciente';
+        void insertPlatformNotifications({
+            userId: profile.userId,
+            vertical: 'agenda',
+            type: 'appointment.confirmed_by_client',
+            title: 'Asistencia confirmada',
+            body: `${clientLabel} confirmó su asistencia (${dateLabel}).`,
+            actionUrl: '/panel/agenda',
+            entityType: 'appointment',
+            entityId: appointment.id,
+        }).catch(() => {});
+        void sendPushToUser(profile.userId, {
+            title: 'Asistencia confirmada',
+            body: `${clientLabel} confirmó su cita (${dateLabel}).`,
+            url: '/panel/agenda',
+        });
+        return c.json({ ok: true, clientConfirmedAt: confirmedAt });
+    });
+
+    app.post('/:slug/bookings/:id/notify-transfer', publicCancelLimit, async (c) => {
+        const id = bookingIdSchema.safeParse(c.req.param('id'));
+        if (!id.success) return c.json({ ok: false, error: 'Cita no encontrada.' }, 404);
+        const [entry] = await db.select({
+            profile: agendaProfessionalProfiles,
+            appointment: agendaAppointments,
+        }).from(agendaAppointments)
+            .innerJoin(agendaProfessionalProfiles, eq(agendaAppointments.professionalId, agendaProfessionalProfiles.id))
+            .where(and(eq(agendaAppointments.id, id.data), eq(agendaProfessionalProfiles.slug, c.req.param('slug'))))
+            .limit(1);
+        if (!entry) return c.json({ ok: false, error: 'Cita no encontrada.' }, 404);
+        const { profile, appointment } = entry;
+        if (appointment.paymentStatus !== 'pending' || appointment.bookingPaymentMethod !== 'transfer') {
+            return c.json({ ok: false, error: 'Esta cita no tiene un pago pendiente por transferencia.' }, 400);
+        }
+
+        const tz = profile.timezone ?? 'America/Santiago';
+        const dateLabel = `${appointment.startsAt.toLocaleDateString('es-CL', { weekday: 'short', day: 'numeric', month: 'short', timeZone: tz })} · ${appointment.startsAt.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: tz })}`;
+        const clientLabel = appointment.clientName ?? 'Tu paciente';
+        void insertPlatformNotifications({
+            userId: profile.userId,
+            vertical: 'agenda',
+            type: 'payment.transfer_reported',
+            title: 'Aviso de transferencia',
+            body: `${clientLabel} avisó que ya realizó la transferencia para su cita (${dateLabel}).`,
+            actionUrl: '/panel/cobros',
+            entityType: 'appointment',
+            entityId: appointment.id,
+        }).catch(() => {});
+        void sendPushToUser(profile.userId, {
+            title: 'Aviso de transferencia',
+            body: `${clientLabel} avisó que ya transfirió (${dateLabel}).`,
+            url: '/panel/cobros',
+        });
+        return c.json({ ok: true });
     });
 
     app.post('/appointments/:id/cancel', publicCancelLimit, async (c) => {

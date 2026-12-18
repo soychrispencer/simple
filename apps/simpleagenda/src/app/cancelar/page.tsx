@@ -4,7 +4,9 @@ import { useEffect, useState, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import {
     cancelPublicAppointment,
+    confirmPublicAppointment,
     fetchPublicRescheduleAvailability,
+    notifyPublicTransferSent,
     reschedulePublicAppointment,
     type PublicRescheduleAvailability,
     type TimeSlot,
@@ -88,6 +90,11 @@ function CancelPage() {
 
     const [appointmentPreview, setAppointmentPreview] = useState<PublicRescheduleAvailability | null>(null);
     const [copiedTransfer, setCopiedTransfer] = useState(false);
+    const [confirming, setConfirming] = useState(false);
+    const [confirmError, setConfirmError] = useState('');
+    const [notifyingTransfer, setNotifyingTransfer] = useState(false);
+    const [transferNotified, setTransferNotified] = useState(false);
+    const [transferNotifyError, setTransferNotifyError] = useState('');
 
     useEffect(() => {
         if (!slug || !appointmentId) return;
@@ -320,6 +327,42 @@ function CancelPage() {
                         }
                     };
 
+                    const handleConfirmAttendance = async () => {
+                        if (!slug || !appointmentId) return;
+                        setConfirming(true);
+                        setConfirmError('');
+                        try {
+                            const res = await confirmPublicAppointment(slug, appointmentId);
+                            if (!res.ok) throw new Error(res.error ?? 'No pudimos confirmar tu asistencia.');
+                            setAppointmentPreview((prev) => prev
+                                ? { ...prev, clientConfirmedAt: res.clientConfirmedAt ?? new Date().toISOString(), clientConfirmedVia: 'web' }
+                                : prev);
+                        } catch (err) {
+                            setConfirmError(err instanceof Error ? err.message : 'No pudimos confirmar tu asistencia.');
+                        } finally {
+                            setConfirming(false);
+                        }
+                    };
+
+                    const handleNotifyTransfer = async () => {
+                        if (!slug || !appointmentId) return;
+                        setNotifyingTransfer(true);
+                        setTransferNotifyError('');
+                        try {
+                            const res = await notifyPublicTransferSent(slug, appointmentId);
+                            if (!res.ok) throw new Error(res.error ?? 'No pudimos enviar el aviso.');
+                            setTransferNotified(true);
+                        } catch (err) {
+                            setTransferNotifyError(err instanceof Error ? err.message : 'No pudimos enviar el aviso.');
+                        } finally {
+                            setNotifyingTransfer(false);
+                        }
+                    };
+
+                    const canConfirmAttendance = !appointmentPreview.clientConfirmedAt
+                        && (!appointmentPreview.status || appointmentPreview.status === 'pending' || appointmentPreview.status === 'confirmed')
+                        && Boolean(slug);
+
                     return (
                         <div className="mb-5 flex flex-col gap-3">
                             <div className="rounded-xl border p-3.5 text-center text-sm" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
@@ -333,6 +376,28 @@ function CancelPage() {
                                     {' · '}
                                     {new Date(appointmentPreview.startsAt).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: tz })}
                                 </p>
+                                {appointmentPreview.clientConfirmedAt ? (
+                                    <div className="mt-2.5 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold" style={{ background: 'var(--color-success-subtle)', color: 'var(--color-success)' }}>
+                                        <IconCheck size={13} aria-hidden="true" />
+                                        Asistencia confirmada
+                                    </div>
+                                ) : canConfirmAttendance ? (
+                                    <div className="mt-3">
+                                        <button
+                                            type="button"
+                                            disabled={confirming}
+                                            onClick={() => void handleConfirmAttendance()}
+                                            className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-opacity hover:opacity-90 disabled:opacity-60"
+                                            style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                                        >
+                                            {confirming ? <IconLoader2 size={13} className="animate-spin" /> : <IconCheck size={13} aria-hidden="true" />}
+                                            {confirming ? 'Confirmando...' : 'Confirmar asistencia'}
+                                        </button>
+                                        {confirmError ? (
+                                            <p className="mt-1.5 text-xs text-(--color-error)" role="alert">{confirmError}</p>
+                                        ) : null}
+                                    </div>
+                                ) : null}
                                 <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
                                     <a
                                         href={gcalHref}
@@ -390,6 +455,26 @@ function CancelPage() {
                                         {copiedTransfer ? <IconCheck size={14} /> : <IconCopy size={14} />}
                                         {copiedTransfer ? '¡Datos copiados!' : 'Copiar datos de transferencia'}
                                     </button>
+                                    {transferNotified ? (
+                                        <p className="mt-2.5 flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-medium" style={{ background: 'var(--color-success-subtle)', color: 'var(--color-success)' }} role="status">
+                                            <IconCheck size={13} className="shrink-0" aria-hidden="true" />
+                                            ¡Listo! Avisamos al profesional para que verifique tu transferencia.
+                                        </p>
+                                    ) : (
+                                        <button
+                                            type="button"
+                                            disabled={notifyingTransfer}
+                                            onClick={() => void handleNotifyTransfer()}
+                                            className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-opacity hover:opacity-90 disabled:opacity-60"
+                                            style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                                        >
+                                            {notifyingTransfer ? <IconLoader2 size={13} className="animate-spin" /> : <IconCheck size={13} aria-hidden="true" />}
+                                            {notifyingTransfer ? 'Avisando...' : 'Ya transferí — avisar al profesional'}
+                                        </button>
+                                    )}
+                                    {transferNotifyError ? (
+                                        <p className="mt-1.5 text-xs text-(--color-error)" role="alert">{transferNotifyError}</p>
+                                    ) : null}
                                 </div>
                             )}
 

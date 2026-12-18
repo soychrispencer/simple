@@ -46,7 +46,7 @@ import {
     fetchAgendaServices,
     fetchAgendaClients,
     fetchAgendaLocations,
-    fetchAgendaNote,
+    fetchAgendaNoteWithHistory,
     saveAgendaNote,
     fetchAgendaProfile,
     createNpsTokenForAppointment,
@@ -58,6 +58,7 @@ import {
     updateWaitlistEntry,
     type WaitlistEntry,
     type AgendaAppointment,
+    type AgendaPreviousNote,
     type BlockedSlot,
     type AgendaService,
     type AgendaClient,
@@ -342,6 +343,8 @@ export default function AgendaPage() {
     const [noteLoading, setNoteLoading] = useState(false);
     const [noteSaving, setNoteSaving] = useState(false);
     const [noteSaved, setNoteSaved] = useState(false);
+    const [previousNotes, setPreviousNotes] = useState<AgendaPreviousNote[]>([]);
+    const [showPreviousNotes, setShowPreviousNotes] = useState(false);
 
     // Edit appointment
     const [showEdit, setShowEdit] = useState(false);
@@ -902,14 +905,17 @@ export default function AgendaPage() {
         setNoteContent('');
         setNoteOriginal('');
         setNoteSaved(false);
+        setPreviousNotes([]);
+        setShowPreviousNotes(false);
         setStatusError(null);
         setConfirmCancelId(null);
         setNoteLoading(true);
         try {
-            const note = await fetchAgendaNote(appt.id);
+            const { note, previousNotes: history } = await fetchAgendaNoteWithHistory(appt.id);
             const content = note?.content ?? '';
             setNoteContent(content);
             setNoteOriginal(content);
+            setPreviousNotes(history);
         } catch {
             // Mantener nota vacía si falla la carga sin bloquear el modal
         } finally {
@@ -2178,6 +2184,39 @@ export default function AgendaPage() {
                                     placeholder="Observaciones clínicas, evolución, temas tratados..."
                                     className="field-input resize-none"
                                 />
+                            )}
+                            {previousNotes.length > 0 && (
+                                <div className="mt-2.5 rounded-xl border" style={{ borderColor: 'var(--border)' }}>
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowPreviousNotes((open) => !open)}
+                                        aria-expanded={showPreviousNotes}
+                                        className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs font-medium transition-colors hover:bg-(--bg-subtle)"
+                                    >
+                                        <span>Sesiones anteriores ({previousNotes.length})</span>
+                                        <IconChevronDown size={14} className={`shrink-0 transition-transform ${showPreviousNotes ? 'rotate-180' : ''}`} aria-hidden />
+                                    </button>
+                                    {showPreviousNotes && (
+                                        <div className="flex flex-col gap-2 border-t p-2.5" style={{ borderColor: 'var(--border)' }}>
+                                            {previousNotes.map((prev) => (
+                                                <div key={prev.appointmentId} className="rounded-lg p-2.5" style={{ background: 'var(--bg-subtle)' }}>
+                                                    <p className="mb-1 text-[11px] font-semibold capitalize" style={{ color: 'var(--fg-muted)' }}>
+                                                        {new Date(prev.startsAt).toLocaleDateString('es-CL', {
+                                                            weekday: 'short',
+                                                            day: 'numeric',
+                                                            month: 'short',
+                                                            year: 'numeric',
+                                                            timeZone: profile?.timezone ?? 'America/Santiago',
+                                                        })}
+                                                    </p>
+                                                    <p className="whitespace-pre-wrap text-xs" style={{ color: 'var(--fg)' }}>
+                                                        {prev.content}
+                                                    </p>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
                             )}
                         </div>
 

@@ -1014,9 +1014,29 @@ export type AgendaSessionNote = {
     updatedAt: string;
 };
 
+export type AgendaPreviousNote = {
+    appointmentId: string;
+    startsAt: string;
+    content: string;
+};
+
 export async function fetchAgendaNote(appointmentId: string): Promise<AgendaSessionNote | null> {
     const data = await apiFetch<{ ok: boolean; note: AgendaSessionNote | null }>(`/api/agenda/notes/${appointmentId}`);
     return data.note;
+}
+
+export async function fetchAgendaNoteWithHistory(
+    appointmentId: string,
+): Promise<{ note: AgendaSessionNote | null; previousNotes: AgendaPreviousNote[] }> {
+    const data = await apiFetch<{
+        ok: boolean;
+        note: AgendaSessionNote | null;
+        previousNotes?: AgendaPreviousNote[];
+    }>(`/api/agenda/notes/${appointmentId}`);
+    return {
+        note: data.note ?? null,
+        previousNotes: data.previousNotes ?? [],
+    };
 }
 
 export async function saveAgendaNote(appointmentId: string, content: string): Promise<{ ok: boolean; note?: AgendaSessionNote; error?: string }> {
@@ -1273,6 +1293,9 @@ export async function fetchPublicAvailableDays(
 
 export type PublicRescheduleAvailability = {
     ok: boolean;
+    status?: string;
+    clientConfirmedAt?: string | null;
+    clientConfirmedVia?: string | null;
     startsAt?: string;
     endsAt?: string;
     durationMinutes?: number;
@@ -1310,6 +1333,26 @@ export async function reschedulePublicAppointment(slug: string, appointmentId: s
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ expectedStartsAt, startsAt }),
     });
+}
+
+export async function confirmPublicAppointment(
+    slug: string,
+    appointmentId: string,
+): Promise<{ ok: boolean; clientConfirmedAt?: string; error?: string }> {
+    return publicFetchJson(
+        `${API_BASE}/api/public/agenda/${encodeURIComponent(slug)}/bookings/${encodeURIComponent(appointmentId)}/confirm`,
+        { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' },
+    );
+}
+
+export async function notifyPublicTransferSent(
+    slug: string,
+    appointmentId: string,
+): Promise<{ ok: boolean; error?: string }> {
+    return publicFetchJson(
+        `${API_BASE}/api/public/agenda/${encodeURIComponent(slug)}/bookings/${encodeURIComponent(appointmentId)}/notify-transfer`,
+        { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' },
+    );
 }
 
 // ── Notifications ─────────────────────────────────────────────────────────────
