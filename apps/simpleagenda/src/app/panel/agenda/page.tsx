@@ -34,6 +34,7 @@ import {
     IconChevronDown,
     IconHourglass,
     IconMail,
+    IconFileText,
 } from '@tabler/icons-react';
 import {
     fetchAgendaAppointments,
@@ -77,6 +78,7 @@ import { AgendaSetupTip } from '@/components/panel/agenda-setup-tip';
 import { AgendaBlockSlotModal } from '@/components/panel/agenda/agenda-block-slot-modal';
 import { AgendaWaitlistModal, waitlistEntryMatchesSlot, type FreedSlot } from '@/components/panel/agenda/agenda-waitlist-modal';
 import { NoteTemplatePicker } from '@/components/panel/agenda/note-template-picker';
+import { SessionDocumentModal } from '@/components/panel/agenda/session-document-modal';
 import { meetingProviderLabel } from '@/lib/meeting-url';
 import {
     buildAppointmentCancellationWaMessage,
@@ -345,6 +347,7 @@ export default function AgendaPage() {
     const [noteSaved, setNoteSaved] = useState(false);
     const [previousNotes, setPreviousNotes] = useState<AgendaPreviousNote[]>([]);
     const [showPreviousNotes, setShowPreviousNotes] = useState(false);
+    const [sessionDocOpen, setSessionDocOpen] = useState(false);
 
     // Edit appointment
     const [showEdit, setShowEdit] = useState(false);
@@ -380,6 +383,7 @@ export default function AgendaPage() {
         setResendEmailPromptOpen(false);
         setResendEmailInput('');
         setResendFeedback(null);
+        setSessionDocOpen(false);
     }, [selectedAppt?.id]);
 
     const handleGenerateNpsLink = useCallback(async () => {
@@ -2156,6 +2160,16 @@ export default function AgendaPage() {
                                     <IconNotes size={13} /> Nota de sesión
                                 </p>
                                 <div className="flex items-center gap-1.5">
+                                <button
+                                    type="button"
+                                    onClick={() => setSessionDocOpen(true)}
+                                    title="Generar indicaciones o certificado PDF"
+                                    className="inline-flex items-center gap-1 border px-2.5 transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline justify-center h-9 rounded-button text-xs font-medium"
+                                    style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
+                                >
+                                    <IconFileText size={13} />
+                                    PDF
+                                </button>
                                 <NoteTemplatePicker
                                     value={noteContent}
                                     onApply={(next) => { setNoteContent(next); setNoteSaved(false); }}
@@ -2359,6 +2373,17 @@ export default function AgendaPage() {
                 </Modal>
                 );
             })()}
+
+            {selectedAppt && (
+                <SessionDocumentModal
+                    open={sessionDocOpen}
+                    onClose={() => setSessionDocOpen(false)}
+                    appointment={selectedAppt}
+                    profile={profile}
+                    noteContent={noteContent}
+                    serviceName={selectedAppt.serviceId ? (services.find((s) => s.id === selectedAppt.serviceId)?.name ?? null) : null}
+                />
+            )}
 
             {/* Edit appointment modal */}
             {showEdit && selectedAppt && (() => {

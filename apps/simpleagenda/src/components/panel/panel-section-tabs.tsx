@@ -3,15 +3,17 @@ import { ACCOUNT_HELP_TAB, ACCOUNT_PLATFORMS_TAB, type PanelSectionTabItem } fro
 
 export type AgendaPanelTab = PanelSectionTabItem;
 
-/** Mi página: todo lo que ven tus clientes. */
+/** Mi página: todo lo que ven tus clientes y cómo te promocionas. */
 export const myPageTabs: PanelSectionTabItem[] = [
     { key: 'contenido', label: 'Contenido', href: '/panel/mi-pagina' },
     { key: 'diseno', label: 'Diseño', href: '/panel/mi-pagina/diseno' },
     { key: 'compartir', label: 'Compartir', href: '/panel/mi-pagina/compartir' },
+    { key: 'publicidad', label: 'Publicidad', href: '/panel/publicidad' },
 ];
 
-/** Disponibilidad: cuándo, dónde y cómo te pueden reservar. */
+/** Servicios y horarios: qué ofreces, cuándo, dónde y cómo te pueden reservar. */
 export const availabilityTabs: PanelSectionTabItem[] = [
+    { key: 'servicios', label: 'Servicios', href: '/panel/mis-servicios' },
     { key: 'horarios', label: 'Horarios', href: '/panel/disponibilidad' },
     { key: 'atencion', label: 'Dónde atiendes', href: '/panel/disponibilidad/atencion' },
     { key: 'reservas', label: 'Reglas de reserva', href: '/panel/disponibilidad/reservas' },
