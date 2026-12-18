@@ -417,6 +417,7 @@ export default function AgendaPage() {
         location: '',
         price: '',
         bookingPaymentMethod: 'cash' as ManualPaymentMethod,
+        whatsappReminderOptIn: false,
         internalNotes: '',
         recurrenceFrequency: 'none' as 'none' | 'weekly' | 'biweekly' | 'monthly',
         recurrenceCount: 1,
@@ -776,6 +777,7 @@ export default function AgendaPage() {
             location: defaultMod === 'presential' ? defaultPresentialLocation(locations) : '',
             price: defaultService?.price ?? '',
             bookingPaymentMethod: defaultManualPaymentMethod(profile),
+            whatsappReminderOptIn: Boolean(profile?.whatsappRemindersEnabled !== false && (profile?.whatsappQuota?.remaining ?? 0) > 0),
             internalNotes: '',
             recurrenceFrequency: 'none',
             recurrenceCount: 1,
@@ -869,6 +871,7 @@ export default function AgendaPage() {
                 location: form.modality === 'presential' ? (form.location || null) : null,
                 price: form.clientPackId ? null : (form.price || null),
                 bookingPaymentMethod: form.clientPackId || !(Number(form.price) > 0) ? null : form.bookingPaymentMethod,
+                whatsappReminderOptIn: Boolean(form.whatsappReminderOptIn && form.clientPhone.trim()),
                 recurrenceFrequency: recurring ? recurrenceFrequency : undefined,
                 recurrenceCount: recurring ? Math.max(2, Math.min(52, recurrenceCount)) : undefined,
                 clientPackId: form.clientPackId || null,
@@ -1480,11 +1483,12 @@ export default function AgendaPage() {
                                         boxShadow: '0 1px 2px rgba(0,0,0,0.08)',
                                     }}
                                 >
-                                    <p className="text-xs font-semibold truncate">
+                                    <p className="text-xs font-semibold flex items-center gap-1 truncate">
+                                        {appt.clientConfirmedAt && <IconCheck size={11} className="shrink-0" title="Confirmó asistencia" aria-label="Confirmó asistencia" />}
                                         <span className="agenda-calendar-time" data-status={appt.status}>
                                             {appointmentTime(appt.startsAt)}
                                         </span>
-                                        {' · '}{appt.clientName ?? `${vocab.client} sin nombre`}
+                                        <span className="truncate">{' · '}{appt.clientName ?? `${vocab.client} sin nombre`}</span>
                                     </p>
                                     {height > 36 && (() => {
                                         const svc = services.find((s) => s.id === appt.serviceId);
@@ -1564,10 +1568,13 @@ export default function AgendaPage() {
                                             className="w-full text-left px-1.5 py-0.5 rounded text-[10px] font-medium truncate mb-0.5 transition-opacity hover:opacity-80"
                                             style={{ background: STATUS_COLORS[appt.status] ?? 'var(--agenda-status-confirmed)', color: '#fff' }}
                                         >
-                                            <span className="agenda-calendar-time" data-status={appt.status}>
-                                                {appointmentTime(appt.startsAt)}
+                                            <span className="inline-flex items-center gap-1 max-w-full">
+                                                {appt.clientConfirmedAt && <IconCheck size={10} className="shrink-0" title="Confirmó asistencia" aria-label="Confirmó asistencia" />}
+                                                <span className="agenda-calendar-time" data-status={appt.status}>
+                                                    {appointmentTime(appt.startsAt)}
+                                                </span>
+                                                <span className="truncate">{appt.clientName ?? appt.client?.firstName ?? '—'}</span>
                                             </span>
-                                            {' '}{appt.clientName ?? appt.client?.firstName ?? '—'}
                                         </button>
                                         );
                                     })())}
@@ -1664,8 +1671,9 @@ export default function AgendaPage() {
                                             color: '#fff',
                                         }}
                                     >
-                                        <p className="agenda-calendar-time font-semibold leading-tight truncate" data-status={appt.status}>
-                                            {appointmentTime(appt.startsAt)}
+                                        <p className="agenda-calendar-time font-semibold leading-tight flex items-center gap-1 truncate" data-status={appt.status}>
+                                            {appt.clientConfirmedAt && <IconCheck size={11} className="shrink-0" title="Confirmó asistencia" aria-label="Confirmó asistencia" />}
+                                            <span className="truncate">{appointmentTime(appt.startsAt)}</span>
                                         </p>
                                         <p className="leading-tight truncate opacity-90">
                                             {appt.clientName ?? appt.client?.firstName ?? '—'}
@@ -1856,7 +1864,9 @@ export default function AgendaPage() {
                                         </>
                                     )}
 
-                                    {isOpenStatus && (
+                                    {isOpenStatus && (() => {
+                                        const hasPendingPaymentAction = appt.paymentStatus === 'pending' && Number(appt.price ?? 0) > 0;
+                                        return (
                                         <>
                                             <div className="my-1 border-t" style={{ borderColor: 'var(--border)' }} />
                                             <button
@@ -1867,7 +1877,7 @@ export default function AgendaPage() {
                                                 onClick={() => { closeMenu(); void handleResendReminderEmail(appt); }}
                                             >
                                                 {resendingEmail ? <IconLoader2 size={16} className="animate-spin" /> : <IconMail size={16} />}
-                                                Reenviar recordatorio por correo
+                                                {hasPendingPaymentAction ? 'Enviar cobro y recordatorio por correo' : 'Reenviar recordatorio por correo'}
                                             </button>
                                             <a
                                                 role="menuitem"
@@ -1878,10 +1888,11 @@ export default function AgendaPage() {
                                                 onClick={closeMenu}
                                             >
                                                 <IconBrandWhatsapp size={16} style={{ color: 'var(--brand-whatsapp)' }} />
-                                                Reenviar recordatorio por WhatsApp
+                                                {hasPendingPaymentAction ? 'Enviar cobro por WhatsApp' : 'Reenviar recordatorio por WhatsApp'}
                                             </a>
                                         </>
-                                    )}
+                                        );
+                                    })()}
 
                                     {waItems.length > 0 && (
                                         <>
@@ -2066,7 +2077,9 @@ export default function AgendaPage() {
                                 </p>
                             </div>
 
-                            {isOpenStatus && (
+                            {isOpenStatus && (() => {
+                                const hasPendingPaymentAction = appt.paymentStatus === 'pending' && Number(appt.price ?? 0) > 0;
+                                return (
                                 <div className="flex flex-wrap gap-2">
                                     <button
                                         type="button"
@@ -2075,7 +2088,7 @@ export default function AgendaPage() {
                                         className="agenda-panel-btn-outline inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-button border px-3 text-xs font-medium transition-colors hover:bg-(--bg-subtle) disabled:opacity-60"
                                     >
                                         {resendingEmail ? <IconLoader2 size={14} className="animate-spin" /> : <IconMail size={14} />}
-                                        {resendingEmail ? 'Enviando...' : 'Reenviar por correo'}
+                                        {resendingEmail ? 'Enviando...' : hasPendingPaymentAction ? 'Enviar cobro por correo' : 'Reenviar por correo'}
                                     </button>
                                     <a
                                         href={reminderWaUrl}
@@ -2084,10 +2097,11 @@ export default function AgendaPage() {
                                         className="agenda-panel-btn-outline inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-button border px-3 text-xs font-medium transition-colors hover:bg-(--bg-subtle)"
                                     >
                                         <IconBrandWhatsapp size={14} style={{ color: 'var(--brand-whatsapp)' }} />
-                                        Reenviar por WhatsApp
+                                        {hasPendingPaymentAction ? 'Enviar cobro por WhatsApp' : 'Reenviar por WhatsApp'}
                                     </a>
                                 </div>
-                            )}
+                                );
+                            })()}
 
                             {resendEmailPromptOpen && isOpenStatus && (
                                 <div className="flex flex-col gap-2 rounded-xl border p-3" style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)' }}>
@@ -2678,6 +2692,26 @@ export default function AgendaPage() {
                                     </p>
                                 </div>
                             )}
+                            {Boolean(form.clientPhone.trim() || selectedExistingClient?.whatsapp || selectedExistingClient?.phone) && profile?.whatsappRemindersEnabled !== false && (() => {
+                                const hasWaCredits = (profile?.whatsappQuota?.remaining ?? 0) > 0;
+                                return (
+                                    <label className="flex items-start gap-2 rounded-xl border px-3 py-2 text-xs cursor-pointer" style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)' }}>
+                                        <input
+                                            type="checkbox"
+                                            checked={hasWaCredits ? form.whatsappReminderOptIn : false}
+                                            disabled={!hasWaCredits}
+                                            onChange={(e) => setForm((p) => ({ ...p, whatsappReminderOptIn: e.target.checked }))}
+                                            className="mt-0.5 rounded"
+                                        />
+                                        <span className="leading-snug agenda-panel-fg">
+                                            Enviar recordatorio automático por WhatsApp 24 h antes
+                                            {!hasWaCredits && (
+                                                <span className="block agenda-panel-muted">Sin créditos de WhatsApp disponibles este mes.</span>
+                                            )}
+                                        </span>
+                                    </label>
+                                );
+                            })()}
                         </div>
 
                         {/* Service */}
@@ -2725,6 +2759,26 @@ export default function AgendaPage() {
                                         : 'Aviso: tienes un bloqueo en este horario. Puedes agendar igual si lo necesitas.'}
                                 </p>
                             )}
+                            {Boolean(form.clientPhone.trim() || selectedExistingClient?.whatsapp || selectedExistingClient?.phone) && profile?.whatsappRemindersEnabled !== false && (() => {
+                                const hasWaCredits = (profile?.whatsappQuota?.remaining ?? 0) > 0;
+                                return (
+                                    <label className="flex items-start gap-2 rounded-xl border px-3 py-2 text-xs cursor-pointer" style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)' }}>
+                                        <input
+                                            type="checkbox"
+                                            checked={hasWaCredits ? form.whatsappReminderOptIn : false}
+                                            disabled={!hasWaCredits}
+                                            onChange={(e) => setForm((p) => ({ ...p, whatsappReminderOptIn: e.target.checked }))}
+                                            className="mt-0.5 rounded"
+                                        />
+                                        <span className="leading-snug agenda-panel-fg">
+                                            Enviar recordatorio automático por WhatsApp 24 h antes
+                                            {!hasWaCredits && (
+                                                <span className="block agenda-panel-muted">Sin créditos de WhatsApp disponibles este mes.</span>
+                                            )}
+                                        </span>
+                                    </label>
+                                );
+                            })()}
                         </div>
 
                         {/* Bono activo del paciente (visible directo para evitar cobrar por error) */}
@@ -2956,6 +3010,26 @@ export default function AgendaPage() {
 
                         </div>
                             )}
+                            {Boolean(form.clientPhone.trim() || selectedExistingClient?.whatsapp || selectedExistingClient?.phone) && profile?.whatsappRemindersEnabled !== false && (() => {
+                                const hasWaCredits = (profile?.whatsappQuota?.remaining ?? 0) > 0;
+                                return (
+                                    <label className="flex items-start gap-2 rounded-xl border px-3 py-2 text-xs cursor-pointer" style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)' }}>
+                                        <input
+                                            type="checkbox"
+                                            checked={hasWaCredits ? form.whatsappReminderOptIn : false}
+                                            disabled={!hasWaCredits}
+                                            onChange={(e) => setForm((p) => ({ ...p, whatsappReminderOptIn: e.target.checked }))}
+                                            className="mt-0.5 rounded"
+                                        />
+                                        <span className="leading-snug agenda-panel-fg">
+                                            Enviar recordatorio automático por WhatsApp 24 h antes
+                                            {!hasWaCredits && (
+                                                <span className="block agenda-panel-muted">Sin créditos de WhatsApp disponibles este mes.</span>
+                                            )}
+                                        </span>
+                                    </label>
+                                );
+                            })()}
                         </div>
 
                         {createError && (

@@ -114,4 +114,10 @@ describe('condiciones en el correo de la reserva', () => {
         expect(html).toContain('12345678');
         expect(html).toContain('$35.000');
     });
+
+    it('el correo de confirmación incluye enlace para agregar a Google Calendar', () => {
+        const { html } = buildBookingEmailPackage({ ...booking, paymentStatus: 'not_required' });
+        expect(html).toContain('calendar.google.com/calendar/render');
+        expect(html).toContain('Agregar a Google Calendar');
+    });
 });

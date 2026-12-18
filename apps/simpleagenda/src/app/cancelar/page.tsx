@@ -9,7 +9,73 @@ import {
     type PublicRescheduleAvailability,
     type TimeSlot,
 } from '@/lib/agenda-api';
-import { IconCheck, IconLoader2, IconAlertCircle, IconCalendarEvent } from '@tabler/icons-react';
+import { IconCheck, IconLoader2, IconAlertCircle, IconCalendarEvent, IconCopy, IconCreditCard, IconDownload } from '@tabler/icons-react';
+
+function toCalendarStamp(date: Date): string {
+    return date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+}
+
+function buildGoogleCalendarUrl(input: {
+    title: string;
+    startsAt: string;
+    endsAt?: string;
+    durationMinutes?: number;
+    location?: string | null;
+    details?: string | null;
+}): string {
+    const start = new Date(input.startsAt);
+    const end = input.endsAt
+        ? new Date(input.endsAt)
+        : new Date(start.getTime() + (input.durationMinutes ?? 50) * 60_000);
+    const params = new URLSearchParams({
+        action: 'TEMPLATE',
+        text: input.title,
+        dates: `${toCalendarStamp(start)}/${toCalendarStamp(end)}`,
+    });
+    if (input.location?.trim()) params.set('location', input.location.trim());
+    if (input.details?.trim()) params.set('details', input.details.trim());
+    return `https://calendar.google.com/calendar/render?${params.toString()}`;
+}
+
+function downloadIcsFile(input: {
+    uid: string;
+    title: string;
+    startsAt: string;
+    endsAt?: string;
+    durationMinutes?: number;
+    location?: string | null;
+    description?: string | null;
+}) {
+    const start = new Date(input.startsAt);
+    const end = input.endsAt
+        ? new Date(input.endsAt)
+        : new Date(start.getTime() + (input.durationMinutes ?? 50) * 60_000);
+    const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
+    const lines = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//SimpleAgenda//ES',
+        'BEGIN:VEVENT',
+        `UID:${input.uid}@simpleagenda.app`,
+        `DTSTAMP:${toCalendarStamp(new Date())}`,
+        `DTSTART:${toCalendarStamp(start)}`,
+        `DTEND:${toCalendarStamp(end)}`,
+        `SUMMARY:${esc(input.title)}`,
+        ...(input.location?.trim() ? [`LOCATION:${esc(input.location.trim())}`] : []),
+        ...(input.description?.trim() ? [`DESCRIPTION:${esc(input.description.trim())}`] : []),
+        'END:VEVENT',
+        'END:VCALENDAR',
+    ];
+    const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'cita-simpleagenda.ics';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+}
 
 function CancelPage() {
     const params = useSearchParams();
@@ -20,10 +86,8 @@ function CancelPage() {
     const [reason, setReason] = useState('');
     const [errorMsg, setErrorMsg] = useState('');
 
-    const [appointmentPreview, setAppointmentPreview] = useState<{
-        startsAt: string;
-        timezone: string;
-    } | null>(null);
+    const [appointmentPreview, setAppointmentPreview] = useState<PublicRescheduleAvailability | null>(null);
+    const [copiedTransfer, setCopiedTransfer] = useState(false);
 
     useEffect(() => {
         if (!slug || !appointmentId) return;
@@ -31,10 +95,7 @@ function CancelPage() {
         void fetchPublicRescheduleAvailability(slug, appointmentId)
             .then((data) => {
                 if (!active || !data.ok || !data.startsAt) return;
-                setAppointmentPreview({
-                    startsAt: data.startsAt,
-                    timezone: data.timezone ?? 'America/Santiago',
-                });
+                setAppointmentPreview(data);
             })
             .catch(() => {});
         return () => { active = false; };
@@ -211,15 +272,142 @@ function CancelPage() {
                     Puedes cambiarla a otra fecha o cancelarla.
                 </p>
 
-                {appointmentPreview ? (
-                    <div className="mb-5 rounded-xl border p-3.5 text-center text-sm" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
-                        <p className="text-xs font-medium capitalize" style={{ color: 'var(--fg)' }}>
-                            {new Date(appointmentPreview.startsAt).toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long', timeZone: appointmentPreview.timezone })}
-                            {' · '}
-                            {new Date(appointmentPreview.startsAt).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: appointmentPreview.timezone })}
-                        </p>
-                    </div>
-                ) : null}
+                {appointmentPreview?.startsAt ? (() => {
+                    const tz = appointmentPreview.timezone ?? 'America/Santiago';
+                    const title = appointmentPreview.professionalName
+                        ? `Cita con ${appointmentPreview.professionalName}`
+                        : 'Cita en SimpleAgenda';
+                    const calLocation = appointmentPreview.modality === 'online'
+                        ? (appointmentPreview.meetingUrl || 'Online')
+                        : (appointmentPreview.location || 'Presencial');
+                    const gcalHref = buildGoogleCalendarUrl({
+                        title,
+                        startsAt: appointmentPreview.startsAt,
+                        endsAt: appointmentPreview.endsAt,
+                        durationMinutes: appointmentPreview.durationMinutes,
+                        location: calLocation,
+                    });
+                    const pendingAmount = Number(appointmentPreview.depositAmount ?? 0) > 0
+                        ? Number(appointmentPreview.depositAmount)
+                        : Number(appointmentPreview.price ?? 0);
+                    const amountLabel = pendingAmount > 0
+                        ? new Intl.NumberFormat('es-CL', {
+                            style: 'currency',
+                            currency: appointmentPreview.currency || 'CLP',
+                            maximumFractionDigits: 0,
+                        }).format(pendingAmount)
+                        : null;
+                    const bt = appointmentPreview.bankTransferData;
+                    const payUrl = appointmentPreview.mpCheckoutUrl || appointmentPreview.paymentLinkUrl || null;
+
+                    const copyTransfer = async () => {
+                        if (!bt) return;
+                        const text = [
+                            bt.holderName,
+                            bt.holderRut,
+                            bt.bank,
+                            bt.accountType,
+                            bt.accountNumber,
+                            bt.holderEmail,
+                            amountLabel ? `Monto: ${amountLabel}` : null,
+                        ].filter(Boolean).join('\n');
+                        try {
+                            await navigator.clipboard.writeText(text);
+                            setCopiedTransfer(true);
+                            setTimeout(() => setCopiedTransfer(false), 2500);
+                        } catch {
+                            /* noop */
+                        }
+                    };
+
+                    return (
+                        <div className="mb-5 flex flex-col gap-3">
+                            <div className="rounded-xl border p-3.5 text-center text-sm" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
+                                {appointmentPreview.professionalName ? (
+                                    <p className="mb-1 text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>
+                                        {appointmentPreview.professionalName}
+                                    </p>
+                                ) : null}
+                                <p className="text-sm font-semibold capitalize" style={{ color: 'var(--fg)' }}>
+                                    {new Date(appointmentPreview.startsAt).toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long', timeZone: tz })}
+                                    {' · '}
+                                    {new Date(appointmentPreview.startsAt).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: tz })}
+                                </p>
+                                <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+                                    <a
+                                        href={gcalHref}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors hover:bg-(--bg-subtle)"
+                                        style={{ borderColor: 'var(--border)', color: 'var(--fg)' }}
+                                    >
+                                        <IconCalendarEvent size={13} aria-hidden="true" />
+                                        Google Calendar
+                                    </a>
+                                    <button
+                                        type="button"
+                                        onClick={() => downloadIcsFile({
+                                            uid: appointmentId,
+                                            title,
+                                            startsAt: appointmentPreview.startsAt!,
+                                            endsAt: appointmentPreview.endsAt,
+                                            durationMinutes: appointmentPreview.durationMinutes,
+                                            location: calLocation,
+                                        })}
+                                        className="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors hover:bg-(--bg-subtle)"
+                                        style={{ borderColor: 'var(--border)', color: 'var(--fg)' }}
+                                    >
+                                        <IconDownload size={13} aria-hidden="true" />
+                                        Descargar .ics
+                                    </button>
+                                </div>
+                            </div>
+
+                            {appointmentPreview.paymentStatus === 'pending' && bt && (
+                                <div className="rounded-xl border p-3.5 text-xs" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
+                                    <div className="mb-2 flex items-center justify-between gap-2">
+                                        <span className="font-semibold" style={{ color: 'var(--fg)' }}>
+                                            Pago pendiente por transferencia
+                                        </span>
+                                        {amountLabel ? (
+                                            <span className="font-bold" style={{ color: 'var(--fg)' }}>{amountLabel}</span>
+                                        ) : null}
+                                    </div>
+                                    <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs" style={{ color: 'var(--fg-muted)' }}>
+                                        <dt>Banco:</dt><dd className="font-medium" style={{ color: 'var(--fg)' }}>{bt.bank}</dd>
+                                        <dt>Tipo:</dt><dd className="font-medium" style={{ color: 'var(--fg)' }}>{bt.accountType}</dd>
+                                        <dt>N° cuenta:</dt><dd className="font-mono font-medium" style={{ color: 'var(--fg)' }}>{bt.accountNumber}</dd>
+                                        <dt>Titular:</dt><dd className="font-medium" style={{ color: 'var(--fg)' }}>{bt.holderName}</dd>
+                                        <dt>RUT:</dt><dd className="font-mono font-medium" style={{ color: 'var(--fg)' }}>{bt.holderRut}</dd>
+                                        {bt.alias ? (<><dt>Alias:</dt><dd className="font-medium" style={{ color: 'var(--fg)' }}>{bt.alias}</dd></>) : null}
+                                    </dl>
+                                    <button
+                                        type="button"
+                                        onClick={() => void copyTransfer()}
+                                        className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors hover:bg-(--bg-subtle)"
+                                        style={{ borderColor: 'var(--border)', color: 'var(--fg)' }}
+                                    >
+                                        {copiedTransfer ? <IconCheck size={14} /> : <IconCopy size={14} />}
+                                        {copiedTransfer ? '¡Datos copiados!' : 'Copiar datos de transferencia'}
+                                    </button>
+                                </div>
+                            )}
+
+                            {appointmentPreview.paymentStatus === 'pending' && !bt && payUrl && (
+                                <a
+                                    href={payUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-opacity hover:opacity-90"
+                                    style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                                >
+                                    <IconCreditCard size={16} aria-hidden="true" />
+                                    {amountLabel ? `Pagar ahora (${amountLabel})` : 'Pagar ahora'}
+                                </a>
+                            )}
+                        </div>
+                    );
+                })() : null}
 
                 {state === 'error' && (
                     <div role="alert" className="mb-4 rounded-button border border-(--color-error-border) bg-(--color-error-subtle) p-3 text-sm text-(--color-error)">

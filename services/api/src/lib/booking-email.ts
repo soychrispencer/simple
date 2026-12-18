@@ -187,6 +187,27 @@ function buildPaymentInstructionsBoxHtml(
     return '';
 }
 
+function toGcalTimestamp(d: Date): string {
+    return d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+}
+
+export function buildGoogleCalendarAddUrl(data: {
+    title: string;
+    startsAt: Date;
+    endsAt: Date;
+    location?: string | null;
+    details?: string | null;
+}): string {
+    const params = new URLSearchParams({
+        action: 'TEMPLATE',
+        text: data.title,
+        dates: `${toGcalTimestamp(data.startsAt)}/${toGcalTimestamp(data.endsAt)}`,
+    });
+    if (data.location?.trim()) params.set('location', data.location.trim());
+    if (data.details?.trim()) params.set('details', data.details.trim());
+    return `https://calendar.google.com/calendar/render?${params.toString()}`;
+}
+
 export function buildBookingEmailPackage(
     data: BookingEmailData & { cancelUrl: string; appUrl: string },
 ): ActionEmailPackage {
@@ -262,7 +283,14 @@ export function buildBookingEmailPackage(
         extraHtml += buildPoliciesBoxHtml(data.policies, brand.accent, bookingPolicyExtra(data));
     }
 
-    extraHtml += `<p style="margin:20px 0 0;font-size:13px;color:#64748b;"><a href="${escapeHtml(data.cancelUrl)}" style="color:${brand.accent};font-weight:600;">Gestionar mi cita (cambiar hora o cancelar)</a></p>`;
+    const gcalUrl = buildGoogleCalendarAddUrl({
+        title: data.serviceName ? `${data.serviceName} con ${data.professionalName}` : `Cita con ${data.professionalName}`,
+        startsAt: data.startsAt,
+        endsAt: data.endsAt,
+        location: isInPerson ? (data.location ?? null) : (data.meetingUrl ?? 'Online'),
+        details: data.cancelUrl ? `Gestionar mi cita: ${data.cancelUrl}` : null,
+    });
+    extraHtml += `<p style="margin:20px 0 0;font-size:13px;color:#64748b;"><a href="${escapeHtml(gcalUrl)}" style="color:${brand.accent};font-weight:600;">Agregar a Google Calendar</a> &nbsp;·&nbsp; <a href="${escapeHtml(data.cancelUrl)}" style="color:${brand.accent};font-weight:600;">Gestionar mi cita (cambiar hora o cancelar)</a></p>`;
 
     return buildActionEmailPackage({
         brand,

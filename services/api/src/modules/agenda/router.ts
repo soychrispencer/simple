@@ -4446,6 +4446,9 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             const resolvedPaymentStatus = hasBillablePrice && (resolvedPaymentMethod === 'mp' || resolvedPaymentMethod === 'transfer' || resolvedPaymentMethod === 'link')
                 ? 'pending'
                 : 'not_required';
+            const wantsWaReminder = body.whatsappReminderOptIn === true
+                && Boolean(normalizeWhatsAppRecipient(resolvedClientPhone));
+            const waOptInAt = wantsWaReminder ? new Date() : null;
 
             const appointments: any[] = [];
             for (let i = 0; i < totalOccurrences; i++) {
@@ -4469,6 +4472,8 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
                     currency: current.currency,
                     paymentStatus: resolvedPaymentStatus,
                     bookingPaymentMethod: resolvedPaymentMethod,
+                    whatsappReminderOptIn: wantsWaReminder,
+                    whatsappReminderOptInAt: waOptInAt,
                     internalNotes: typeof body.internalNotes === 'string' ? body.internalNotes || null : null,
                     seriesId,
                     recurrenceFrequency: seriesId ? effectiveFrequency : null,
@@ -4571,6 +4576,12 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
                 eq(agendaAppointments.id, firstAppt.id),
                 eq(agendaAppointments.professionalId, profile.id),
             ));
+            firstAppt = { ...firstAppt, googleEventId: calendarEvent.eventId };
+            appointmentsList[0] = firstAppt;
+        }
+        if (calendarEvent?.meetingUrl && !firstAppt.meetingUrl) {
+            firstAppt = { ...firstAppt, meetingUrl: calendarEvent.meetingUrl };
+            appointmentsList[0] = firstAppt;
         }
         if (consumedPack) {
             emitTimelineEvent(db, timelineEvents, {
@@ -7980,9 +7991,37 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
         const slots = date && date >= minimumDate && date <= maximumDate
             ? await getPublicBookingSlots(profile, date, appointment.durationMinutes, db, appointment.id, appointment.modality ? [appointment.modality] : undefined)
             : [];
+        const pendingTransferData = appointment.paymentStatus === 'pending'
+            && appointment.bookingPaymentMethod === 'transfer'
+            && profile.acceptsTransfer
+            ? ((profile.bankTransferData ?? null) as Record<string, string> | null)
+            : null;
+        const pendingPaymentLink = appointment.paymentStatus === 'pending'
+            && appointment.bookingPaymentMethod === 'link'
+            && profile.acceptsPaymentLink
+            ? (profile.paymentLinkUrl ?? null)
+            : null;
+        const pendingMpCheckoutUrl = appointment.paymentStatus === 'pending'
+            && appointment.bookingPaymentMethod === 'mp'
+            ? (appointment.mpCheckoutUrl ?? null)
+            : null;
         return c.json({
             ok: true,
             startsAt: appointment.startsAt,
+            endsAt: appointment.endsAt,
+            durationMinutes: appointment.durationMinutes,
+            professionalName: profile.displayName ?? null,
+            modality: appointment.modality,
+            location: appointment.location,
+            meetingUrl: appointment.meetingUrl,
+            paymentStatus: appointment.paymentStatus,
+            bookingPaymentMethod: appointment.bookingPaymentMethod,
+            price: appointment.price,
+            currency: appointment.currency,
+            depositAmount: appointment.depositAmount ?? null,
+            bankTransferData: pendingTransferData,
+            paymentLinkUrl: pendingPaymentLink,
+            mpCheckoutUrl: pendingMpCheckoutUrl,
             timezone,
             minimumDate,
             maximumDate,

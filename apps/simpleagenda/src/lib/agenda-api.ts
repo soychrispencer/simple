@@ -818,6 +818,7 @@ export type AgendaAppointment = {
     cancelledBy: string | null;
     cancellationReason: string | null;
     whatsappReminderSentAt?: string | null;
+    whatsappReminderOptIn?: boolean;
     clientConfirmedAt?: string | null;
     clientConfirmedVia?: string | null;
     seriesId: string | null;
@@ -1273,6 +1274,20 @@ export async function fetchPublicAvailableDays(
 export type PublicRescheduleAvailability = {
     ok: boolean;
     startsAt?: string;
+    endsAt?: string;
+    durationMinutes?: number;
+    professionalName?: string | null;
+    modality?: string | null;
+    location?: string | null;
+    meetingUrl?: string | null;
+    paymentStatus?: string | null;
+    bookingPaymentMethod?: string | null;
+    price?: string | null;
+    currency?: string;
+    depositAmount?: string | null;
+    bankTransferData?: BankTransferData | null;
+    paymentLinkUrl?: string | null;
+    mpCheckoutUrl?: string | null;
     timezone?: string;
     minimumDate?: string;
     maximumDate?: string;
