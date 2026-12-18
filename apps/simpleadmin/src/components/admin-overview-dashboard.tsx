@@ -85,8 +85,8 @@ export function AdminOverviewDashboard() {
                         <PanelCard size="lg" className="space-y-3">
                             <div className="flex items-center justify-between">
                                 <h2 className="text-sm font-semibold text-[var(--fg)]">Próximos vencimientos (14 días)</h2>
-                                <Link href="/planes" className="text-xs font-medium text-[var(--fg-muted)] hover:text-[var(--fg)]">
-                                    Ver planes →
+                                <Link href="/cuentas/agenda" className="text-xs font-medium text-[var(--fg-muted)] hover:text-[var(--fg)]">
+                                    Ver perfiles →
                                 </Link>
                             </div>
                             {data.expiringSoon.length === 0 ? (
@@ -102,7 +102,7 @@ export function AdminOverviewDashboard() {
                                                 </p>
                                             </div>
                                             <Link
-                                                href={`/?q=${encodeURIComponent(item.email)}&user=${encodeURIComponent(item.id)}`}
+                                                href={`/cuentas?q=${encodeURIComponent(item.email)}&user=${encodeURIComponent(item.id)}`}
                                                 className="shrink-0 rounded-lg border border-[var(--border)] px-2.5 py-1 text-xs font-medium hover:bg-[var(--bg-subtle)]"
                                             >
                                                 Abrir ficha
@@ -116,7 +116,7 @@ export function AdminOverviewDashboard() {
                         <PanelCard size="lg" className="space-y-3">
                             <div className="flex items-center justify-between">
                                 <h2 className="text-sm font-semibold text-[var(--fg)]">Registros recientes</h2>
-                                <Link href="/" className="text-xs font-medium text-[var(--fg-muted)] hover:text-[var(--fg)]">
+                                <Link href="/cuentas" className="text-xs font-medium text-[var(--fg-muted)] hover:text-[var(--fg)]">
                                     Ver todos →
                                 </Link>
                             </div>
@@ -135,7 +135,7 @@ export function AdminOverviewDashboard() {
                                                 </p>
                                             </div>
                                             <Link
-                                                href={`/?q=${encodeURIComponent(user.email)}&user=${encodeURIComponent(user.id)}`}
+                                                href={`/cuentas?q=${encodeURIComponent(user.email)}&user=${encodeURIComponent(user.id)}`}
                                                 className="shrink-0 rounded-lg border border-[var(--border)] px-2.5 py-1 text-xs font-medium hover:bg-[var(--bg-subtle)]"
                                             >
                                                 Abrir ficha

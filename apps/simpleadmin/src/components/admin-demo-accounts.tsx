@@ -49,7 +49,7 @@ export function AdminDemoAccounts() {
     };
 
     return (
-        <div className="space-y-6">
+        <div className="container-app panel-page space-y-6 py-6">
             <PanelPageHeader title="Cuentas demo" description="Para presentaciones: una agenda completa, con datos inventados del rubro que elijas." />
 
             <section className="space-y-4 rounded-2xl border border-border bg-surface p-5">

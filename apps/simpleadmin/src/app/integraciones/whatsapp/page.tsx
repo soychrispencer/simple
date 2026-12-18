@@ -1,12 +1,5 @@
-'use client';
+import { redirect } from 'next/navigation';
 
-import { AdminProtectedPage } from '@/components/admin-protected-page';
-import { AdminWhatsAppSetup } from '@/components/admin-whatsapp-setup';
-
-export default function AdminWhatsAppPage() {
-    return (
-        <AdminProtectedPage>
-            {(user) => <AdminWhatsAppSetup user={user} />}
-        </AdminProtectedPage>
-    );
+export default function LegacyWhatsAppPage() {
+    redirect('/configuracion');
 }

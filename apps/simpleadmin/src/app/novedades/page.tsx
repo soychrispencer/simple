@@ -1,12 +1,5 @@
-'use client';
+import { redirect } from 'next/navigation';
 
-import { AdminProtectedPage } from '@/components/admin-protected-page';
-import { AdminNews } from '@/components/admin-news';
-
-export default function AdminNewsPage() {
-    return (
-        <AdminProtectedPage>
-            {() => <AdminNews />}
-        </AdminProtectedPage>
-    );
+export default function LegacyNovedadesPage() {
+    redirect('/crecimiento/novedades');
 }

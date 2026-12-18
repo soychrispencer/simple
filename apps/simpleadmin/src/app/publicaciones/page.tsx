@@ -1,12 +1,5 @@
-'use client';
+import { redirect } from 'next/navigation';
 
-import { AdminProtectedPage } from '@/components/admin-protected-page';
-import { AdminListingsDashboard } from '@/components/admin-listings-dashboard';
-
-export default function AdminListingsPage() {
-    return (
-        <AdminProtectedPage>
-            {(user) => <AdminListingsDashboard currentUser={user} />}
-        </AdminProtectedPage>
-    );
+export default function LegacyPublicacionesPage() {
+    redirect('/operacion/publicaciones');
 }

@@ -757,3 +757,27 @@ export async function setAdminFansProfileStatus(
         body: JSON.stringify(input),
     });
 }
+
+export type AdminSystemStatusResponse = {
+    status: Record<string, unknown>;
+};
+
+export async function fetchAdminSystemStatus(): Promise<Record<string, unknown>> {
+    const res = await expectOk<AdminSystemStatusResponse>('/api/admin/system-status');
+    return res.status ?? {};
+}
+
+export type AdminGlobalAuditLogItem = {
+    id: string;
+    actorUserId: string | null;
+    action: string;
+    entityType: string | null;
+    entityId: string | null;
+    payload: Record<string, unknown>;
+    createdAt: string | null;
+};
+
+export async function fetchAdminGlobalAuditLogs(limit = 40): Promise<AdminGlobalAuditLogItem[]> {
+    const res = await expectOk<{ items?: AdminGlobalAuditLogItem[] }>(`/api/admin/audit-logs?limit=${limit}`);
+    return res.items ?? [];
+}

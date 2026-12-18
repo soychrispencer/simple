@@ -1,12 +1,5 @@
-'use client';
+import { redirect } from 'next/navigation';
 
-import { AdminProtectedPage } from '@/components/admin-protected-page';
-import { AdminConversationsDashboard } from '@/components/admin-conversations-dashboard';
-
-export default function AdminConversacionesPage() {
-    return (
-        <AdminProtectedPage>
-            {() => <AdminConversationsDashboard />}
-        </AdminProtectedPage>
-    );
+export default function LegacyConversacionesPage() {
+    redirect('/operacion');
 }

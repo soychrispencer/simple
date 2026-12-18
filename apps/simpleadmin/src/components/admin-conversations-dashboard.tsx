@@ -113,7 +113,7 @@ export function AdminConversationsDashboard() {
                                 <p className="mt-0.5 break-words text-xs text-[var(--fg-muted)]">{item.email ? <a className="break-all underline underline-offset-2" href={`mailto:${encodeURIComponent(item.email)}`}>{item.email}</a> : item.phone || 'Sin teléfono'}</p>
                                 {(item.email || item.phone) ? (
                                     <Link
-                                        href={`/?q=${encodeURIComponent(item.email || item.phone || '')}`}
+                                        href={`/cuentas?q=${encodeURIComponent(item.email || item.phone || '')}`}
                                         className="mt-1.5 inline-flex items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--bg-subtle)] px-2 py-0.5 text-[11px] font-medium text-[var(--fg)] transition-colors hover:bg-[var(--surface)]"
                                     >
                                         <IconUserSearch size={12} /> Abrir en Usuarios
