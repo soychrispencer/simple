@@ -8,6 +8,7 @@ import {
     IconListDetails,
     IconClock,
     IconSettings,
+    IconSpeakerphone,
     type Icon,
 } from '@tabler/icons-react';
 
@@ -39,6 +40,7 @@ function buildBaseItems(clientsLabel: string): PanelNavItem[] {
         { href: '/panel/mis-servicios', label: 'Servicios', icon: IconListDetails, section: BUSINESS },
         { href: '/panel/disponibilidad', label: 'Disponibilidad', icon: IconClock, section: BUSINESS },
         { href: '/panel/mi-pagina', label: 'Mi página', icon: IconWorld, section: BUSINESS },
+        { href: '/panel/publicidad', label: 'Publicidad', icon: IconSpeakerphone, section: BUSINESS, badge: 'Nuevo' },
         { href: '/panel/configuracion', label: 'Configuración', icon: IconSettings, section: SETTINGS, sectionHidden: true },
     ];
 }
@@ -80,9 +82,6 @@ function matches(pathname: string, path: string): boolean {
 
 export function isPanelNavActive(pathname: string, href: string): boolean {
     if (href === '/panel') return pathname === '/panel' || matches(pathname, '/panel/analytics');
-    if (href === '/panel/mi-pagina') {
-        return matches(pathname, '/panel/mi-pagina') || matches(pathname, '/panel/publicidad');
-    }
     if (href === '/panel/configuracion') {
         return matches(pathname, '/panel/configuracion')
             || matches(pathname, '/panel/mi-negocio')

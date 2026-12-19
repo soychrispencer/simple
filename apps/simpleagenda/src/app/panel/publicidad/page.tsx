@@ -32,7 +32,6 @@ import {
 } from '@simple/ui/panel';
 import { confirmCheckout } from '@/lib/payments';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
-import { PanelSectionTabs, myPageTabs } from '@/components/panel/panel-section-tabs';
 import { fmtCLP, fmtDateShort } from '@/lib/format';
 import {
     createMetaAdCampaign,
@@ -1277,14 +1276,11 @@ function PublicidadPage() {
     return (
         <div className="container-app panel-page flex flex-col gap-5 py-4 lg:py-8">
             {!creating ? (
-                <>
-                    <PanelPageHeader
-                        title="Publicidad"
-                        description={`Creamos y gestionamos tus anuncios para traerte más ${vocab.clients}.`}
-                        actions={canCreate && hasHistory ? <PanelButton variant="primary" className="whitespace-nowrap" onClick={() => startCreating()}><IconPlus size={16} /> Nueva campaña</PanelButton> : null}
-                    />
-                    <PanelSectionTabs items={myPageTabs} activeKey="publicidad" ariaLabel="Secciones de Mi página" />
-                </>
+                <PanelPageHeader
+                    title="Publicidad"
+                    description={`Creamos y gestionamos tus anuncios para traerte más ${vocab.clients}.`}
+                    actions={canCreate && hasHistory ? <PanelButton variant="primary" className="whitespace-nowrap" onClick={() => startCreating()}><IconPlus size={16} /> Nueva campaña</PanelButton> : null}
+                />
             ) : null}
 
             {message ? <PanelNotice tone="success">{message}</PanelNotice> : null}
