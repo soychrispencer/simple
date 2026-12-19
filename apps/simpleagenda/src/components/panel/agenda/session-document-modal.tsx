@@ -1,22 +1,17 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { IconCheck, IconCopy, IconFileText, IconNotes, IconPrinter } from '@tabler/icons-react';
+import { IconCertificate, IconCheck, IconCopy, IconFileText, IconNotes, IconPrinter } from '@tabler/icons-react';
 import { AgendaScrollModal } from '@/components/panel/agenda-scroll-modal';
 import type { AgendaAppointment, AgendaProfile } from '@/lib/agenda-api';
 
-type DocumentKind = 'indicaciones' | 'certificado' | 'resumen';
+type DocumentKind = 'indicaciones' | 'resumen';
 
 const DOCUMENT_KIND_META: Record<DocumentKind, { label: string; defaultTitle: string; placeholder: string }> = {
     indicaciones: {
         label: 'Indicaciones',
         defaultTitle: 'Indicaciones de sesión',
         placeholder: 'Escribe las indicaciones, ejercicios, recomendaciones o próximos pasos para el paciente...',
-    },
-    certificado: {
-        label: 'Certificado de asistencia',
-        defaultTitle: 'Certificado de asistencia',
-        placeholder: 'Texto del certificado de asistencia...',
     },
     resumen: {
         label: 'Resumen de atención',
@@ -50,25 +45,6 @@ function formatSessionDate(iso: string, timeZone: string): { dateLong: string; t
         timeZone,
     }).format(start);
     return { dateLong, timeRange };
-}
-
-function buildDefaultBody(
-    kind: DocumentKind,
-    clientName: string,
-    serviceName: string,
-    dateLong: string,
-    timeStr: string,
-    modality: string,
-): string {
-    if (kind === 'certificado') {
-        const modText = modality === 'online' ? 'en modalidad online' : 'en modalidad presencial';
-        return [
-            `Por medio del presente documento, certifico que ${clientName || 'el/la paciente'} asistió a su atención de ${serviceName || 'consulta profesional'} ${modText}, realizada el día ${dateLong} a las ${timeStr} hrs.`,
-            '',
-            'Se extiende el presente certificado a solicitud del/de la interesado/a para los fines que estime convenientes.',
-        ].join('\n');
-    }
-    return '';
 }
 
 type Props = {
@@ -115,11 +91,6 @@ export function SessionDocumentModal({
     const handleSelectKind = (next: DocumentKind) => {
         setKind(next);
         setTitle(DOCUMENT_KIND_META[next].defaultTitle);
-        if (next === 'certificado') {
-            setBody(buildDefaultBody('certificado', patientName, resolvedService, dateLong, timeRange, appointment.modality));
-        } else if (kind === 'certificado') {
-            setBody('');
-        }
     };
 
     const handleCopyText = async () => {
@@ -344,7 +315,7 @@ export function SessionDocumentModal({
                         Tipo de documento
                     </p>
                     <div className="flex flex-wrap gap-1.5">
-                        {(['indicaciones', 'certificado', 'resumen'] as DocumentKind[]).map((item) => {
+                        {(['indicaciones', 'resumen'] as DocumentKind[]).map((item) => {
                             const active = kind === item;
                             return (
                                 <button
@@ -438,6 +409,19 @@ export function SessionDocumentModal({
                 <p className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
                     Se abrirá la vista lista para imprimir o guardar como PDF con tu nombre, especialidad y espacio de firma.
                 </p>
+
+                {appointment.status !== 'cancelled' && (
+                    <a
+                        href={`/certificado/${encodeURIComponent(appointment.id)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 self-start text-xs font-medium hover:underline"
+                        style={{ color: 'var(--accent-ink)' }}
+                    >
+                        <IconCertificate size={14} />
+                        ¿Necesitas un certificado oficial de atención con RUT? Abrir certificado
+                    </a>
+                )}
             </div>
         </AgendaScrollModal>
     );

@@ -4794,8 +4794,11 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             eq(agendaAppointments.professionalId, profile.id),
         )).limit(1);
         if (!appointment) return c.json({ ok: false, error: 'Cita no encontrada' }, 404);
-        if (!['pending', 'confirmed'].includes(appointment.status)) {
-            return c.json({ ok: false, error: 'Solo puedes reenviar recordatorios de citas pendientes o confirmadas.' }, 400);
+        const canRemindCompletedUnpaid = appointment.status === 'completed'
+            && appointment.paymentStatus !== 'paid'
+            && Number(appointment.price ?? 0) > 0;
+        if (!['pending', 'confirmed'].includes(appointment.status) && !canRemindCompletedUnpaid) {
+            return c.json({ ok: false, error: 'Solo puedes reenviar recordatorios de citas pendientes, confirmadas o atendidas con pago pendiente.' }, 400);
         }
 
         let linkedClient: { id: string; email: string | null } | null = null;
@@ -4911,12 +4914,22 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         const hasPendingOnlinePayment = updatedAppointment.paymentStatus === 'pending'
             && Number(updatedAppointment.price ?? 0) > 0
             && (updatedAppointment.bookingPaymentMethod === 'mp' || updatedAppointment.bookingPaymentMethod === 'transfer' || updatedAppointment.bookingPaymentMethod === 'link');
+        const hasCompletedUnpaidBalance = updatedAppointment.status === 'completed'
+            && updatedAppointment.paymentStatus !== 'paid'
+            && Number(updatedAppointment.price ?? 0) > 0;
         const reminderPaymentMethods = hasPendingOnlinePayment ? {
             requiresAdvancePayment: true,
             mpConnected: Boolean(profile.acceptsMp && profile.mpAccessToken),
             checkoutUrl: updatedAppointment.bookingPaymentMethod === 'mp' ? reminderMpCheckoutUrl : null,
             paymentLinkUrl: updatedAppointment.bookingPaymentMethod === 'link' && profile.acceptsPaymentLink ? (profile.paymentLinkUrl ?? null) : null,
             bankTransferData: updatedAppointment.bookingPaymentMethod === 'transfer' && profile.acceptsTransfer ? ((profile.bankTransferData ?? null) as Record<string, string> | null) : null,
+            instructions: profile.advancePaymentInstructions ?? null,
+        } : hasCompletedUnpaidBalance && (profile.acceptsTransfer || profile.acceptsPaymentLink || (profile.acceptsMp && reminderMpCheckoutUrl)) ? {
+            requiresAdvancePayment: true,
+            mpConnected: Boolean(profile.acceptsMp && profile.mpAccessToken),
+            checkoutUrl: reminderMpCheckoutUrl,
+            paymentLinkUrl: profile.acceptsPaymentLink ? (profile.paymentLinkUrl ?? null) : null,
+            bankTransferData: profile.acceptsTransfer ? ((profile.bankTransferData ?? null) as Record<string, string> | null) : null,
             instructions: profile.advancePaymentInstructions ?? null,
         } : null;
 
@@ -6342,6 +6355,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             clientLastName: agendaClients.lastName,
             clientPhone: agendaClients.phone,
             clientWhatsapp: agendaClients.whatsapp,
+            clientEmail: agendaClients.email,
         }).from(agendaAppointments)
             .leftJoin(agendaServices, eq(agendaAppointments.serviceId, agendaServices.id))
             .leftJoin(agendaClients, eq(agendaAppointments.clientId, agendaClients.id))
@@ -6368,6 +6382,25 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
                 .groupBy(agendaPayments.appointmentId)
             : [];
         const paidByAppointment = new Map<string, number>(paidRows.map((row: any) => [row.appointmentId, Number(row.total)]));
+        const transferNotifiedRows = appointmentIds.length > 0
+            ? await db.select({
+                entityId: agendaAuditEvents.entityId,
+                createdAt: agendaAuditEvents.createdAt,
+            }).from(agendaAuditEvents)
+                .where(and(
+                    eq(agendaAuditEvents.professionalId, profile.id),
+                    eq(agendaAuditEvents.entityType, 'appointment'),
+                    eq(agendaAuditEvents.action, 'transfer_notified'),
+                    inArray(agendaAuditEvents.entityId, appointmentIds),
+                ))
+                .orderBy(desc(agendaAuditEvents.createdAt))
+            : [];
+        const transferNotifiedByAppointment = new Map<string, Date>();
+        for (const ev of transferNotifiedRows) {
+            if (!transferNotifiedByAppointment.has(ev.entityId)) {
+                transferNotifiedByAppointment.set(ev.entityId, ev.createdAt);
+            }
+        }
         const items: Array<Record<string, unknown>> = [];
         for (const row of rows) {
             const appt = row.appointment;
@@ -6395,6 +6428,8 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
                 clientId: appt.clientId ?? null,
                 clientName,
                 clientPhone: row.clientWhatsapp || row.clientPhone || appt.clientPhone || null,
+                clientEmail: (appt.clientEmail ?? row.clientEmail ?? '').trim() || null,
+                transferNotifiedAt: transferNotifiedByAppointment.get(appt.id) ?? null,
                 serviceName: row.serviceName ?? null,
                 startsAt: appt.startsAt,
                 status: appt.status,
@@ -6415,6 +6450,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             clientLastName: agendaClients.lastName,
             clientPhone: agendaClients.phone,
             clientWhatsapp: agendaClients.whatsapp,
+            clientEmail: agendaClients.email,
         }).from(agendaPayments)
             .leftJoin(agendaClients, eq(agendaPayments.clientId, agendaClients.id))
             .where(and(eq(agendaPayments.professionalId, profile.id), eq(agendaPayments.status, 'pending')))
@@ -6430,6 +6466,8 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
                 clientId: pay.clientId ?? null,
                 clientName: [row.clientFirstName, row.clientLastName].filter(Boolean).join(' ').trim() || null,
                 clientPhone: row.clientWhatsapp || row.clientPhone || null,
+                clientEmail: (row.clientEmail ?? '').trim() || null,
+                transferNotifiedAt: null,
                 serviceName: pay.notes ?? null,
                 startsAt: null,
                 status: null,
@@ -8215,6 +8253,15 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
         if (appointment.paymentStatus !== 'pending' || appointment.bookingPaymentMethod !== 'transfer') {
             return c.json({ ok: false, error: 'Esta cita no tiene un pago pendiente por transferencia.' }, 400);
         }
+
+        await logAudit({
+            professionalId: profile.id,
+            entityType: 'appointment',
+            entityId: appointment.id,
+            action: 'transfer_notified',
+            metadata: { source: 'mi_cita' },
+            ctx: c,
+        });
 
         const tz = profile.timezone ?? 'America/Santiago';
         const dateLabel = `${appointment.startsAt.toLocaleDateString('es-CL', { weekday: 'short', day: 'numeric', month: 'short', timeZone: tz })} · ${appointment.startsAt.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: tz })}`;

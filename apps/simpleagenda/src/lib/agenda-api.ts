@@ -968,6 +968,8 @@ export type AgendaReceivable = {
     clientId: string | null;
     clientName: string | null;
     clientPhone: string | null;
+    clientEmail?: string | null;
+    transferNotifiedAt?: string | null;
     serviceName: string | null;
     startsAt: string | null;
     status: string | null;
