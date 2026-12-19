@@ -6,7 +6,7 @@ import { PanelCard } from './panel-card';
 import { PanelNotice, PanelStatusBadge } from './panel-primitives';
 import type { PanelSectionTabItem } from './panel-section-tabs';
 
-export type SimplePlatformKey = 'agenda' | 'autos' | 'propiedades' | 'serenatas';
+export type SimplePlatformKey = 'agenda' | 'autos' | 'propiedades' | 'serenatas' | 'tickets' | 'tiendas';
 
 type MyPlatform = {
     vertical: SimplePlatformKey;
@@ -16,6 +16,8 @@ type MyPlatform = {
 };
 
 const PLATFORM_INFO: Record<SimplePlatformKey, { name: string; url: string; pitch: string }> = {
+    tiendas: { name: 'SimpleTiendas', url: 'https://simpletiendas.app', pitch: 'Tu tienda online con cobro directo y 0% comisión.' },
+    tickets: { name: 'SimpleTickets', url: 'https://simpletickets.app', pitch: 'Vende entradas con QR y 0% comisión por ticket.' },
     agenda: { name: 'SimpleAgenda', url: 'https://simpleagenda.app', pitch: 'Tu página de reservas, agenda y cobros.' },
     autos: { name: 'SimpleAutos', url: 'https://simpleautos.app', pitch: 'Publica y vende autos.' },
     propiedades: { name: 'SimplePropiedades', url: 'https://simplepropiedades.app', pitch: 'Publica propiedades en venta o arriendo.' },
@@ -67,6 +69,7 @@ export function PanelAccountPlatforms({ current }: { current: SimplePlatformKey 
         <div className="grid gap-3 sm:grid-cols-2">
             {ordered.map((platform) => {
                 const info = PLATFORM_INFO[platform.vertical];
+                if (!info) return null;
                 const isCurrent = platform.vertical === current;
                 return (
                     <PanelCard key={platform.vertical} size="sm" className="flex flex-col gap-3">

@@ -1,0 +1,79 @@
+@import "tailwindcss";
+
+/* SimpleTickets — Minimalismo & Eventos · Ink #111111 · Paper #FFFFFF / #F2F2F2 · Accent #0E7490 */
+
+@source "../../../../packages/ui/src";
+@source "../../../../packages/auth/src";
+@source "../../../../packages/marketplace-header/src";
+@import "../../../../packages/ui/src/theme-base.css";
+@import "./tickets-landing.css";
+
+body.simpletickets-root :is(h1, h2, h3) {
+    font-family: var(--font-display, var(--font-sans));
+    letter-spacing: -0.02em;
+}
+
+@layer base {
+    :root {
+        color-scheme: light;
+        --bg: #ffffff;
+        --bg-subtle: #f2f2f2;
+        --surface: #ffffff;
+        --accent: #0E7490;
+        --accent-ink: #0E7490;
+        --accent-subtle: rgba(14, 116, 144, 0.10);
+        --accent-soft: rgba(14, 116, 144, 0.06);
+        --accent-border: rgba(14, 116, 144, 0.22);
+        --accent-contrast: #ffffff;
+        --accent-surface: #111111;
+        --accent-surface-fg: #ffffff;
+    }
+
+    .dark,
+    [data-theme="dark"] {
+        color-scheme: dark;
+        --bg: #0E0E10;
+        --bg-subtle: #161618;
+        --bg-muted: #222226;
+        --bg-elevated: #161618;
+        --surface: #161618;
+        --surface-hover: #222226;
+        --accent: #22D3EE;
+        --accent-ink: #22D3EE;
+        --accent-subtle: rgba(34, 211, 238, 0.14);
+        --accent-soft: rgba(34, 211, 238, 0.08);
+        --accent-border: rgba(34, 211, 238, 0.28);
+        --accent-contrast: #082026;
+        --accent-surface: #0E7490;
+        --accent-surface-fg: #ffffff;
+    }
+}
+
+@layer components {
+    .marketplace-header {
+        background-color: color-mix(in srgb, var(--bg) 96%, transparent);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+    }
+
+    .marketplace-header--scrolled {
+        background-color: var(--bg) !important;
+    }
+
+    select.form-input:not([multiple]):not([size]),
+    select.form-select:not([multiple]):not([size]) {
+        appearance: none !important;
+        -webkit-appearance: none !important;
+        -moz-appearance: none !important;
+        padding-right: 2.25rem !important;
+    }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
+.no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}

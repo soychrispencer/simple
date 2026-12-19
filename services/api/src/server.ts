@@ -11,6 +11,7 @@ import { registerMetaAdsCronJobs } from './modules/meta-ads/cron.js';
 import { registerRelationshipTaskReminderCron } from './modules/platform/relationship-task-reminders.js';
 import { registerSerenatasCronJobs } from './modules/serenatas/cron.js';
 import { registerFansCronJobs } from './modules/fans/cron.js';
+import { registerTicketsCronJobs } from './modules/tickets/cron.js';
 import { loadDataFromDB } from './index.js';
 import { refreshValuationFeeds } from './modules/valuation/index.js';
 import { refreshVehicleValuationFeeds } from './modules/vehicle-valuation/index.js';
@@ -65,6 +66,7 @@ void refreshVehicleValuationFeeds();
     registerSerenatasCronJobs();
     registerFansCronJobs();
     registerMetaAdsCronJobs();
+    registerTicketsCronJobs();
 
     try {
         await loadDataFromDB();

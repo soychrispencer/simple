@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import { API_BASE } from '@simple/config';
 
-export type PanelUsageVertical = 'agenda' | 'autos' | 'propiedades' | 'serenatas';
+export type PanelUsageVertical = 'agenda' | 'autos' | 'propiedades' | 'serenatas' | 'tickets' | 'tiendas';
 
 /**
  * Deja la ruta sin datos de nadie: los ids (uuid, números, tokens) pasan a

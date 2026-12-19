@@ -16,7 +16,7 @@ import {
     SkeletonList,
 } from '@simple/ui/panel';
 
-type Vertical = 'agenda' | 'autos' | 'propiedades' | 'serenatas';
+type Vertical = 'agenda' | 'autos' | 'propiedades' | 'serenatas' | 'tickets' | 'tiendas';
 
 type UsageSummary = {
     since: string;
@@ -27,6 +27,8 @@ type UsageSummary = {
 };
 
 const VERTICALS: Array<{ value: Vertical; label: string }> = [
+    { value: 'tiendas', label: 'SimpleTiendas' },
+    { value: 'tickets', label: 'SimpleTickets' },
     { value: 'agenda', label: 'SimpleAgenda' },
     { value: 'autos', label: 'SimpleAutos' },
     { value: 'propiedades', label: 'SimplePropiedades' },

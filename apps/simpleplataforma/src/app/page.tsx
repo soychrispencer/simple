@@ -10,7 +10,7 @@ import { IconArrowRight, IconMoon, IconSun } from '@tabler/icons-react';
 
 type AppInfo = {
     id: SimpleAppId;
-    key: 'agenda' | 'autos' | 'propiedades' | 'serenatas' | 'fans';
+    key: 'agenda' | 'autos' | 'propiedades' | 'serenatas' | 'fans' | 'tiendas';
     name: string;
     /** Completa la frase «Quiero …». */
     wish: string;
@@ -108,6 +108,23 @@ const APPS: AppInfo[] = [
             { title: 'Clase en vivo', detail: 'Hoy, 21:00', tag: 'En vivo' },
             { title: 'Publicación exclusiva', detail: 'Solo para suscriptores', tag: 'Nueva' },
             { title: 'Tu suscripción', detail: 'Se renueva el día 5', tag: 'Activa' },
+        ],
+    },
+    {
+        id: 'simpletiendas',
+        key: 'tiendas',
+        name: 'SimpleTiendas',
+        wish: 'vender sin comisiones',
+        chip: 'Tiendas',
+        headline: 'Compra y vende directo, 0% comisión.',
+        description: 'Vitrinas verificadas con pago directo a tu cuenta y suscripción fija mensual.',
+        action: 'Explorar tiendas',
+        summary: 'Marketplace con cobro directo y 0% comisión por venta.',
+        url: 'https://simpletiendas.app',
+        preview: [
+            { title: 'Andes Café & Hogar', detail: 'Tienda verificada · Providencia', tag: '0% com.' },
+            { title: 'Pedido ST-2026-1042', detail: 'Despacho confirmado', tag: 'En camino' },
+            { title: 'Transferencia directa', detail: '100% para el vendedor', tag: 'Aprobada' },
         ],
     },
 ];

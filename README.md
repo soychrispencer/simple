@@ -22,6 +22,8 @@ Monorepo de aplicaciones verticales de marketplace con frontend en Next.js, back
 | `@simple/serenatas` | 3005 | Marketplace de serenatas y eventos musicales |
 | `@simple/tickets` | 3006 | Entradas y eventos |
 | `@simple/resto` | 3007 | Vertical gastronómica (POS / carta / cocina) |
+| `@simple/fans` | 3008 | Comunidad y suscripciones de creadores |
+| `@simple/tiendas` | 3009 | Marketplace y vitrinas online 0% comisión (`simpletiendas.app`) |
 | `@simple/api` | 4000 | Backend API |
 
 ## Paquetes compartidos
@@ -61,6 +63,7 @@ pnpm run dev:propiedades      # Solo SimplePropiedades
 pnpm run dev:agenda           # Solo SimpleAgenda
 pnpm run dev:serenatas        # Solo SimpleSerenatas
 pnpm run dev:tickets          # Solo SimpleTickets
+pnpm run dev:tiendas          # Solo SimpleTiendas (:3009)
 pnpm run dev:resto            # Solo SimpleResto (:3007)
 pnpm run dev:ui:watch         # Recompila @simple/ui al editar el paquete compartido
 

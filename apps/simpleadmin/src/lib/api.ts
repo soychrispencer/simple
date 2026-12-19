@@ -781,3 +781,160 @@ export async function fetchAdminGlobalAuditLogs(limit = 40): Promise<AdminGlobal
     const res = await expectOk<{ items?: AdminGlobalAuditLogItem[] }>(`/api/admin/audit-logs?limit=${limit}`);
     return res.items ?? [];
 }
+
+export type AdminTicketsOverview = {
+    ok: true;
+    metrics: {
+        organizersCount: number;
+        mpConnectedCount: number;
+        eventsCount: number;
+        publishedEventsCount: number;
+        paidOrdersCount: number;
+        paidGrossAmount: number;
+        platformFeeAmount: number;
+        webhookIncidentsCount: number;
+        pendingRefundsCount: number;
+    };
+    organizers: Array<{
+        id: string;
+        accountId: string;
+        slug: string;
+        displayName: string;
+        contactEmail: string | null;
+        mpConnected: boolean;
+        mpUserId: string | null;
+        eventsCount: number;
+        paidOrdersCount: number;
+        paidGrossAmount: number;
+        createdAt: string;
+    }>;
+    events: Array<{
+        id: string;
+        slug: string;
+        title: string;
+        organizerName: string;
+        status: string;
+        startsAt: string;
+        venueName: string;
+        ticketsSold: number;
+        grossRevenue: number;
+    }>;
+    incidents: Array<{
+        id: string;
+        source: 'webhook' | 'order_review' | 'refund';
+        reference: string;
+        status: string;
+        detail: string | null;
+        createdAt: string;
+    }>;
+    auditLogs: Array<{
+        id: string;
+        accountId: string | null;
+        eventId: string | null;
+        entityType: string;
+        entityId: string;
+        action: string;
+        actorEmail: string | null;
+        createdAt: string;
+        metadata: Record<string, unknown>;
+    }>;
+    plans: Array<{
+        id: string;
+        planId: string;
+        name: string;
+        billingMode: string;
+        priceClp: number;
+        currency: string;
+        isHypothesis: boolean;
+        isActive: boolean;
+        limits: {
+            maxActiveEvents?: number | null;
+            maxStaffMembers?: number | null;
+        };
+    }>;
+};
+
+export async function fetchAdminTicketsOverview(): Promise<AdminTicketsOverview> {
+    return expectOk<AdminTicketsOverview>('/api/admin/tickets/overview');
+}
+
+export async function updateAdminTicketPlan(
+    planId: string,
+    input: { priceClp?: number; isActive?: boolean; isHypothesis?: boolean },
+): Promise<void> {
+    await expectOk(`/api/admin/tickets/plans/${encodeURIComponent(planId)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(input),
+    });
+}
+
+export async function grantAdminTicketOrganizerLicense(
+    accountId: string,
+    input: { planId: 'event' | 'pro' | 'producer'; durationDays?: number | null },
+): Promise<void> {
+    await expectOk(`/api/admin/tickets/organizers/${encodeURIComponent(accountId)}/grant-license`, {
+        method: 'POST',
+        body: JSON.stringify(input),
+    });
+}
+
+export type AdminTiendasOverview = {
+    stores: Array<{
+        id: string;
+        slug: string;
+        displayName: string;
+        legalName: string | null;
+        taxId: string | null;
+        isVerified: boolean;
+        verificationStatus: string;
+        isSuspended: boolean;
+        suspendedReason: string | null;
+        mpConnected: boolean;
+        completedOrdersCount: number;
+        ratingAvg: number;
+        createdAt: string;
+    }>;
+    reports: Array<{
+        id: string;
+        targetType: string;
+        storeId: string | null;
+        storeName: string | null;
+        productId: string | null;
+        orderId: string | null;
+        reporterEmail: string;
+        reason: string;
+        details: string | null;
+        status: string;
+        resolutionNotes: string | null;
+        createdAt: string;
+    }>;
+};
+
+export async function fetchAdminTiendasOverview(): Promise<AdminTiendasOverview> {
+    return expectOk<AdminTiendasOverview>('/api/admin/tiendas/overview');
+}
+
+export async function moderateAdminTiendaStoreRequest(
+    storeId: string,
+    input: {
+        isVerified?: boolean;
+        verificationStatus?: 'none' | 'pending' | 'verified' | 'rejected';
+        isSuspended?: boolean;
+        suspendedReason?: string | null;
+    },
+): Promise<void> {
+    await expectOk(`/api/admin/tiendas/stores/${encodeURIComponent(storeId)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(input),
+    });
+}
+
+export async function resolveAdminTiendaReportRequest(
+    reportId: string,
+    input: { status: 'resolved' | 'dismissed'; resolutionNotes?: string | null },
+): Promise<void> {
+    await expectOk(`/api/admin/tiendas/reports/${encodeURIComponent(reportId)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(input),
+    });
+}

@@ -14,7 +14,8 @@ type SimplePlatformApp =
     | 'simpleadmin'
     | 'simpletickets'
     | 'simpleresto'
-    | 'simplefans';
+    | 'simplefans'
+    | 'simpletiendas';
 
 type PlatformAccess = {
     app: SimplePlatformApp;
@@ -136,6 +137,7 @@ function resolveAppFromBrowser(): SimplePlatformApp | null {
     if (hostname.includes('simpletickets') || port === '3006') return 'simpletickets';
     if (hostname.includes('simpleresto') || port === '3007') return 'simpleresto';
     if (hostname.includes('simplefans') || port === '3008') return 'simplefans';
+    if (hostname.includes('simpletiendas') || port === '3009') return 'simpletiendas';
     if (hostname.includes('simpleadmin') || port === '3000') return 'simpleadmin';
     return null;
 }

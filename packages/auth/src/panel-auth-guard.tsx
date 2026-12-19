@@ -34,6 +34,14 @@ const ACCESS_COPY: Partial<Record<SimpleAppId, { title: string; description: str
         title: 'Tu comunidad, tus reglas, 0% comisión Simple',
         description: 'Publica en feed vertical, colabora con otros creadores y monetiza con suscripciones fijas.',
     },
+    simpletickets: {
+        title: 'Tus eventos, tus entradas, tu dinero',
+        description: 'Crea conciertos, vende entradas online sin comisiones por venta y controla el acceso con QR.',
+    },
+    simpletiendas: {
+        title: 'Tu tienda y tus compras, seguras y 0% comisión',
+        description: 'Compra con cuenta verificada o abre tu tienda online recibiendo el 100% de cada venta directo en tu cuenta.',
+    },
 };
 
 export function PanelAuthGuard({ children, appLabel, brandAppId, allowAnonymous = false, allowUnverifiedSuperadmin = false }: PanelAuthGuardProps) {

@@ -43,6 +43,8 @@ function resolveSectionHref(pathname: string): string {
         || pathname.startsWith('/conversaciones')
         || pathname.startsWith('/publicaciones')
         || pathname.startsWith('/fans')
+        || pathname.startsWith('/tickets')
+        || pathname.startsWith('/tiendas')
     ) {
         return '/operacion';
     }

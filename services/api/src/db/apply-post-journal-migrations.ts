@@ -172,6 +172,8 @@ export const POST_JOURNAL_TAGS = [
     '0205_agenda_deposit_receipts',
     '0206_agenda_auto_notices',
     '0207_agenda_boleta_honorarios',
+    '0208_simpletickets_foundation',
+    '0209_simpletickets_fase4',
     '0210_agenda_monthly_goal_weekly_summary',
     '0211_serenatas_optional_trial',
     '0212_simplefans_agencies',
@@ -181,6 +183,7 @@ export const POST_JOURNAL_TAGS = [
     '0216_fans_kyc_auto_checks',
     '0217_fans_neutral_default_perk',
     '0218_agenda_advance_payment_and_cash',
+    '0219_simpletickets_manual_transfer',
     '0220_meta_ad_campaigns',
     '0221_meta_ads_credits',
     '0222_meta_ads_vat',
@@ -191,6 +194,10 @@ export const POST_JOURNAL_TAGS = [
     '0228_agenda_rule_modality',
     '0229_agenda_group_sessions',
     '0223_google_ads_channel',
+    '0230_simpletiendas_foundation',
+    '0231_simpletiendas_phase2_ops',
+    '0232_simpletiendas_phase3_sii',
+    '0233_simpletiendas_search_alerts',
 ] as const;
 
 export type PostJournalTag = (typeof POST_JOURNAL_TAGS)[number];

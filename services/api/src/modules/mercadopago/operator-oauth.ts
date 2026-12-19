@@ -5,6 +5,7 @@ export type MercadoPagoOperatorTokens = {
     publicKey: string | null;
     userId: string | null;
     refreshToken: string | null;
+    expiresInSeconds?: number | null;
 };
 
 export class MercadoPagoOperatorOAuthError extends Error {
@@ -65,8 +66,14 @@ export function getMercadoPagoOperatorAppOrigin(vertical: MercadoPagoOperatorVer
     if (vertical === 'propiedades') {
         return asString(process.env.PROPIEDADES_APP_URL) || asString(process.env.MERCADO_PAGO_PUBLIC_ORIGIN_PROPIEDADES) || 'http://localhost:3003';
     }
+    if (vertical === 'tickets') {
+        return asString(process.env.TICKETS_APP_URL) || asString(process.env.MERCADO_PAGO_PUBLIC_ORIGIN_TICKETS) || 'http://localhost:3006';
+    }
     if (vertical === 'fans') {
         return asString(process.env.FANS_APP_URL) || asString(process.env.MERCADO_PAGO_PUBLIC_ORIGIN_FANS) || 'http://localhost:3008';
+    }
+    if (vertical === 'tiendas') {
+        return asString(process.env.TIENDAS_APP_URL) || asString(process.env.MERCADO_PAGO_PUBLIC_ORIGIN_TIENDAS) || 'http://localhost:3009';
     }
     return asString(process.env.SERENATAS_APP_URL) || asString(process.env.MERCADO_PAGO_PUBLIC_ORIGIN_SERENATAS) || 'http://localhost:3005';
 }
@@ -128,6 +135,7 @@ export async function exchangeMercadoPagoOperatorOAuthCode(code: string): Promis
         public_key?: string;
         refresh_token?: string;
         user_id?: number | string;
+        expires_in?: number;
     };
 
     const accessToken = asString(tokens.access_token);
@@ -140,6 +148,7 @@ export async function exchangeMercadoPagoOperatorOAuthCode(code: string): Promis
         publicKey: asString(tokens.public_key) || null,
         userId: tokens.user_id != null ? String(tokens.user_id) : null,
         refreshToken: asString(tokens.refresh_token) || null,
+        expiresInSeconds: typeof tokens.expires_in === 'number' && Number.isFinite(tokens.expires_in) ? tokens.expires_in : null,
     };
 }
 
@@ -169,6 +178,7 @@ export async function refreshMercadoPagoOperatorOAuthToken(
             public_key?: string;
             refresh_token?: string;
             user_id?: number | string;
+            expires_in?: number;
         };
         const accessToken = asString(tokens.access_token);
         if (!accessToken) return null;
@@ -177,6 +187,7 @@ export async function refreshMercadoPagoOperatorOAuthToken(
             publicKey: asString(tokens.public_key) || null,
             userId: tokens.user_id != null ? String(tokens.user_id) : null,
             refreshToken: asString(tokens.refresh_token) || refreshToken,
+            expiresInSeconds: typeof tokens.expires_in === 'number' && Number.isFinite(tokens.expires_in) ? tokens.expires_in : null,
         };
     } catch {
         return null;
