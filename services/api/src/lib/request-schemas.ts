@@ -6,6 +6,15 @@ export const loginSchema = z.object({
     password: z.string().min(1),
 });
 
+export const signupAttributionSchema = z.object({
+    utm_source: z.string().trim().max(120).optional(),
+    utm_medium: z.string().trim().max(120).optional(),
+    utm_campaign: z.string().trim().max(120).optional(),
+    utm_content: z.string().trim().max(120).optional(),
+    utm_term: z.string().trim().max(120).optional(),
+    landingPath: z.string().trim().max(180).optional(),
+}).optional();
+
 export const registerSchema = z.object({
     name: z.string().min(2).max(80),
     email: z.string().email(),
@@ -14,6 +23,7 @@ export const registerSchema = z.object({
     termsAccepted: z.boolean().optional(),
     captchaToken: z.string().trim().max(4096).nullable().optional(),
     returnTo: z.string().trim().max(2048).optional(),
+    attribution: signupAttributionSchema,
 });
 
 export const updateProfileSchema = z.object({

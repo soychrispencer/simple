@@ -416,8 +416,33 @@ body.simpleagenda-root :is(h1, h2, h3) {
 }
 
 @media (max-width: 639px) {
-    /* Sobre el botón fijo de registro del celular. */
+    /* Barra compacta sobre el botón fijo de registro del celular para no tapar el hero. */
     .agenda-cookie-banner {
-        bottom: calc(5.25rem + env(safe-area-inset-bottom));
+        left: 0.75rem;
+        right: 0.75rem;
+        bottom: calc(4.75rem + env(safe-area-inset-bottom));
+        flex-direction: row;
+        align-items: center;
+        gap: 0.65rem;
+        max-width: none;
+        padding: 0.65rem 0.75rem;
+    }
+
+    .agenda-cookie-banner__text {
+        flex: 1 1 auto;
+        font-size: 0.75rem;
+        line-height: 1.35;
+    }
+
+    .agenda-cookie-banner__actions {
+        flex: 0 0 auto;
+        flex-direction: column;
+        gap: 0.35rem;
+    }
+
+    .agenda-cookie-banner__actions .agenda-button {
+        min-height: 2rem;
+        padding-inline: 0.7rem;
+        font-size: 0.75rem;
     }
 }

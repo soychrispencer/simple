@@ -233,8 +233,12 @@ export function createAuthRouter(deps: AuthRouterDeps) {
         provider: 'local' | 'google';
         origin: string | null;
         source: SignupSource;
+        attribution?: Record<string, string | undefined>;
     }): Promise<void> {
         try {
+            const attribution = input.attribution && Object.keys(input.attribution).length > 0
+                ? input.attribution
+                : undefined;
             await deps.db.execute(deps.sql`
                 INSERT INTO admin_audit_logs (actor_user_id, action, entity_type, entity_id, payload)
                 VALUES (
@@ -248,6 +252,7 @@ export function createAuthRouter(deps: AuthRouterDeps) {
                         origin: input.origin,
                         signupApp: input.source.app,
                         primaryVertical: input.source.primaryVertical,
+                        ...(attribution ? { attribution } : {}),
                     })}::jsonb
                 )
             `);
@@ -676,6 +681,7 @@ export function createAuthRouter(deps: AuthRouterDeps) {
             provider: 'local',
             origin,
             source: signupSource,
+            attribution: parsed.data.attribution,
         });
         await upsertPlatformAccess({
             userId: newUser.id,
