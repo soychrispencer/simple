@@ -77,6 +77,7 @@ import {
     addChileVat,
     formatRut,
     validateRut,
+    parseClpDigits,
     normalizeAgendaSiteExtras,
     validateAgendaNoShowPolicy,
     type OperatorSiteLandingBrief,
@@ -2585,7 +2586,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
                 name: String(body.name),
                 description: typeof body.description === 'string' ? body.description : null,
                 durationMinutes,
-                price: typeof body.price === 'string' && body.price ? body.price : (typeof body.price === 'number' ? String(body.price) : null),
+                price: parseClpDigits(body.price as string | number | null | undefined) || null,
                 currency: typeof body.currency === 'string' ? body.currency : current.currency,
                 isOnline,
                 isPresential,
@@ -2631,6 +2632,9 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
                 if (!(key in body)) continue;
                 if (key === 'isOnline' || key === 'isPresential' || key === 'isActive') {
                     patch[key] = body[key] === true;
+                } else if (key === 'price') {
+                    const digits = parseClpDigits(body[key] as string | number | null | undefined);
+                    patch[key] = digits || null;
                 } else {
                     patch[key] = body[key] === '' ? null : body[key];
                 }
@@ -5496,8 +5500,9 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         if (!name) return c.json({ ok: false, error: 'Falta el nombre del pack.' }, 400);
         const sessionsCount = parseOptionalNumber(body.sessionsCount);
         if (sessionsCount === null || sessionsCount <= 0) return c.json({ ok: false, error: 'Indica cuántas sesiones incluye el pack.' }, 400);
-        const price = parseOptionalNumber(body.price);
-        if (price === null || price < 0) return c.json({ ok: false, error: 'El precio del pack es inválido.' }, 400);
+        const rawPackPrice = parseClpDigits(body.price as string | number | null | undefined);
+        const price = rawPackPrice ? Number(rawPackPrice) : NaN;
+        if (!Number.isFinite(price) || price < 0) return c.json({ ok: false, error: 'El precio del pack es inválido.' }, 400);
         const appliesTo = typeof body.appliesTo === 'string' && PACK_APPLIES_TO.has(body.appliesTo) ? body.appliesTo : 'all';
         const serviceIds: string[] = Array.isArray(body.serviceIds) ? body.serviceIds.filter((x): x is string => typeof x === 'string') : [];
         if (!await areProfileAppointmentServices(profile.id, serviceIds)) return c.json({ ok: false, error: 'Uno o más servicios no pertenecen a este espacio.' }, 400);
@@ -5543,7 +5548,12 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         if (typeof body.name === 'string') { const n = body.name.trim(); if (!n) return c.json({ ok: false, error: 'El nombre no puede estar vacío.' }, 400); patch.name = n; }
         if ('description' in body) patch.description = typeof body.description === 'string' ? body.description : null;
         if ('sessionsCount' in body) { const v = parseOptionalNumber(body.sessionsCount); if (v === null || v <= 0) return c.json({ ok: false, error: 'Cantidad de sesiones inválida.' }, 400); patch.sessionsCount = Math.floor(v); }
-        if ('price' in body) { const v = parseOptionalNumber(body.price); if (v === null || v < 0) return c.json({ ok: false, error: 'Precio inválido.' }, 400); patch.price = String(v); }
+        if ('price' in body) {
+            const rawPackPrice = parseClpDigits(body.price as string | number | null | undefined);
+            const v = rawPackPrice ? Number(rawPackPrice) : NaN;
+            if (!Number.isFinite(v) || v < 0) return c.json({ ok: false, error: 'Precio inválido.' }, 400);
+            patch.price = String(v);
+        }
         if (typeof body.currency === 'string') patch.currency = body.currency;
         if (typeof body.appliesTo === 'string' && PACK_APPLIES_TO.has(body.appliesTo)) patch.appliesTo = body.appliesTo;
         if (Array.isArray(body.serviceIds)) {

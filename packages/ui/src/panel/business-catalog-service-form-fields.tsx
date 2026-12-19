@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, type ReactNode } from 'react';
-import type { OperatorServicePricingMode } from '@simple/utils';
+import { formatClpInput, parseClpDigits, type OperatorServicePricingMode } from '@simple/utils';
 import { BusinessCatalogCalendarColorField } from './business-catalog-calendar-color-field.js';
 import { BusinessCatalogImageField } from './business-catalog-image-field.js';
 import { BusinessCatalogModalityField } from './business-catalog-modality-field.js';
@@ -119,9 +119,10 @@ export function BusinessCatalogServiceFormFields({
     const parsedDuration = Number(values.durationMinutes);
 
     if (sections) {
+        const parsedPrice = Number(parseClpDigits(values.price));
         const previewMeta = [
             values.durationMinutes ? `${values.durationMinutes} min` : null,
-            Number(values.price) > 0 ? `$${Number(values.price).toLocaleString('es-CL')}` : null,
+            parsedPrice > 0 ? `$${parsedPrice.toLocaleString('es-CL')}` : null,
         ].filter(Boolean).join(' · ');
         const heading = (text: string) => <h3 className="border-t border-border pt-4 text-sm font-semibold text-fg md:col-span-2">{text}</h3>;
 
@@ -137,7 +138,14 @@ export function BusinessCatalogServiceFormFields({
                     <input className={PANEL_INPUT_CLASS} type="number" min={15} step={5} value={values.durationMinutes} onChange={(e) => onChange('durationMinutes', e.target.value)} placeholder="60" />
                 </PanelField>
                 <PanelField label={`Precio (CLP)${priceOptional ? ' (opcional)' : ''}`}>
-                    <input className={PANEL_INPUT_CLASS} type="number" min={0} step={1000} value={values.price} onChange={(e) => onChange('price', e.target.value)} placeholder="50000" />
+                    <input
+                        className={PANEL_INPUT_CLASS}
+                        type="text"
+                        inputMode="numeric"
+                        value={formatClpInput(values.price)}
+                        onChange={(e) => onChange('price', parseClpDigits(e.target.value))}
+                        placeholder="50.000"
+                    />
                 </PanelField>
                 {durationPresets?.length ? (
                     <div className="flex flex-wrap gap-1.5 md:col-span-2">
@@ -257,12 +265,11 @@ export function BusinessCatalogServiceFormFields({
                 <PanelField label={`Precio (CLP)${priceOptional ? ' (opcional)' : ''}`}>
                     <input
                         className={PANEL_INPUT_CLASS}
-                        type="number"
-                        min={0}
-                        step={1000}
-                        value={values.price}
-                        onChange={(e) => onChange('price', e.target.value)}
-                        placeholder="50000"
+                        type="text"
+                        inputMode="numeric"
+                        value={formatClpInput(values.price)}
+                        onChange={(e) => onChange('price', parseClpDigits(e.target.value))}
+                        placeholder="50.000"
                     />
                 </PanelField>
             )}
@@ -272,22 +279,20 @@ export function BusinessCatalogServiceFormFields({
                     <PanelField label="Precio (CLP)">
                         <input
                             className={PANEL_INPUT_CLASS}
-                            type="number"
-                            min={0}
-                            step={1000}
-                            value={values.price}
-                            onChange={(e) => onChange('price', e.target.value)}
-                            placeholder="15000"
+                            type="text"
+                            inputMode="numeric"
+                            value={formatClpInput(values.price)}
+                            onChange={(e) => onChange('price', parseClpDigits(e.target.value))}
+                            placeholder="15.000"
                         />
                     </PanelField>
                     <PanelField label="Precio oferta (CLP)" hint="Opcional. Debe ser menor al precio normal.">
                         <input
                             className={PANEL_INPUT_CLASS}
-                            type="number"
-                            min={0}
-                            step={1000}
-                            value={values.promoPrice}
-                            onChange={(e) => onChange('promoPrice', e.target.value)}
+                            type="text"
+                            inputMode="numeric"
+                            value={formatClpInput(values.promoPrice)}
+                            onChange={(e) => onChange('promoPrice', parseClpDigits(e.target.value))}
                             placeholder="Opcional"
                         />
                     </PanelField>
@@ -296,11 +301,10 @@ export function BusinessCatalogServiceFormFields({
                 <PanelField label="Precio oferta (CLP)" hint="Opcional. Debe ser menor al precio normal.">
                     <input
                         className={PANEL_INPUT_CLASS}
-                        type="number"
-                        min={0}
-                        step={1000}
-                        value={values.promoPrice}
-                        onChange={(e) => onChange('promoPrice', e.target.value)}
+                        type="text"
+                        inputMode="numeric"
+                        value={formatClpInput(values.promoPrice)}
+                        onChange={(e) => onChange('promoPrice', parseClpDigits(e.target.value))}
                         placeholder="Opcional"
                     />
                 </PanelField>

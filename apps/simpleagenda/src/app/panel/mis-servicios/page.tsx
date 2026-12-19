@@ -26,6 +26,7 @@ import {
     type AgendaServiceKind,
     type AgendaPreconsultField,
     mercadoPagoFeeEstimate,
+    parseClpDigits,
 } from '@simple/utils';
 import { fmtCLPExact } from '@/lib/format';
 import { AgendaMisServiciosShell } from '@/components/panel/agenda-mis-servicios-shell';
@@ -94,7 +95,7 @@ function serviceToForm(service: AgendaService): AgendaServiceForm {
         name: service.name,
         description: service.description ?? '',
         durationMinutes: String(service.durationMinutes),
-        price: service.price ?? '',
+        price: parseClpDigits(service.price),
         promoPrice: '',
         color: service.color ?? DEFAULT_BUSINESS_CALENDAR_COLOR,
         imageUrl: service.imageUrl ?? '',
@@ -119,7 +120,8 @@ function validateAgendaServiceForm(form: AgendaServiceForm): string | null {
         return 'La duración mínima es 15 minutos.';
     }
     if (form.price.trim()) {
-        const price = Number(form.price);
+        const digits = parseClpDigits(form.price);
+        const price = digits ? Number(digits) : NaN;
         if (!Number.isFinite(price) || price < 0) {
             return 'El precio debe ser un monto válido.';
         }
@@ -145,7 +147,7 @@ function buildAgendaServicePayload(form: AgendaServiceForm) {
         name: form.name.trim(),
         description: form.description || null,
         durationMinutes,
-        price: form.price || null,
+        price: parseClpDigits(form.price) || null,
         color: form.color,
         imageUrl: form.imageUrl.trim() || null,
         kind: form.kind,
