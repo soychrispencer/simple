@@ -11,9 +11,8 @@ export const myPageTabs: PanelSectionTabItem[] = [
     { key: 'publicidad', label: 'Publicidad', href: '/panel/publicidad' },
 ];
 
-/** Servicios y horarios: qué ofreces, cuándo, dónde y cómo te pueden reservar. */
+/** Disponibilidad: cuándo, dónde y cómo te pueden reservar. */
 export const availabilityTabs: PanelSectionTabItem[] = [
-    { key: 'servicios', label: 'Servicios', href: '/panel/mis-servicios' },
     { key: 'horarios', label: 'Horarios', href: '/panel/disponibilidad' },
     { key: 'atencion', label: 'Dónde atiendes', href: '/panel/disponibilidad/atencion' },
     { key: 'reservas', label: 'Reglas de reserva', href: '/panel/disponibilidad/reservas' },

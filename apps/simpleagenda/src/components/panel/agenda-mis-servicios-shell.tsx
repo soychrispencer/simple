@@ -5,16 +5,15 @@ import {
     PanelMiNegocioLoading,
     PanelMiNegocioShell,
 } from '@simple/ui/panel';
-import { availabilityTabs } from '@/components/panel/panel-section-tabs';
 
 type ShellProps = Omit<ComponentProps<typeof PanelMiNegocioShell>, 'publishToggle' | 'tabs' | 'activeKey'> & {
     activeKey?: string;
     headerActions?: ReactNode;
 };
 
-/** Servicios y horarios comparten sección en el sidebar; sus pestañas principales viven aquí. */
+/** Servicios es una sección propia: sus pestañas (Servicios · Packs · Promociones) van dentro. */
 export function AgendaMisServiciosShell({ activeKey = 'servicios', ...props }: ShellProps) {
-    return <PanelMiNegocioShell {...props} activeKey={activeKey} tabs={availabilityTabs} />;
+    return <PanelMiNegocioShell {...props} activeKey={activeKey} tabs={[]} />;
 }
 
 type LoadingProps = Omit<ComponentProps<typeof PanelMiNegocioLoading>, 'publishToggle' | 'tabs' | 'activeKey'> & {
@@ -22,5 +21,5 @@ type LoadingProps = Omit<ComponentProps<typeof PanelMiNegocioLoading>, 'publishT
 };
 
 export function AgendaMisServiciosLoading({ activeKey = 'servicios', ...props }: LoadingProps) {
-    return <PanelMiNegocioLoading {...props} activeKey={activeKey} tabs={availabilityTabs} />;
+    return <PanelMiNegocioLoading {...props} activeKey={activeKey} tabs={[]} />;
 }

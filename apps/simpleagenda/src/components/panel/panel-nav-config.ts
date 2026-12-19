@@ -6,6 +6,7 @@ import {
     IconCash,
     IconWorld,
     IconListDetails,
+    IconClock,
     IconSettings,
     type Icon,
 } from '@tabler/icons-react';
@@ -35,7 +36,8 @@ function buildBaseItems(clientsLabel: string): PanelNavItem[] {
         { href: '/panel/clientes', label: clientsLabel, icon: IconUsers },
         { href: '/panel/mensajes', label: 'Mensajes', icon: IconMessageCircle },
         { href: '/panel/cobros', label: 'Cobros', icon: IconCash },
-        { href: '/panel/mis-servicios', label: 'Servicios y horarios', icon: IconListDetails, section: BUSINESS },
+        { href: '/panel/mis-servicios', label: 'Servicios', icon: IconListDetails, section: BUSINESS },
+        { href: '/panel/disponibilidad', label: 'Disponibilidad', icon: IconClock, section: BUSINESS },
         { href: '/panel/mi-pagina', label: 'Mi página', icon: IconWorld, section: BUSINESS },
         { href: '/panel/configuracion', label: 'Configuración', icon: IconSettings, section: SETTINGS, sectionHidden: true },
     ];
@@ -78,9 +80,6 @@ function matches(pathname: string, path: string): boolean {
 
 export function isPanelNavActive(pathname: string, href: string): boolean {
     if (href === '/panel') return pathname === '/panel' || matches(pathname, '/panel/analytics');
-    if (href === '/panel/mis-servicios') {
-        return matches(pathname, '/panel/mis-servicios') || matches(pathname, '/panel/disponibilidad');
-    }
     if (href === '/panel/mi-pagina') {
         return matches(pathname, '/panel/mi-pagina') || matches(pathname, '/panel/publicidad');
     }
