@@ -38,6 +38,15 @@ function brandLogoIconWrapStyle(variant: BrandLogoVariant, appId: SimpleAppId): 
         };
     }
 
+    if (appId === 'simpletiendas' && variant === 'default') {
+        return {
+            background: 'var(--tiendas-logo-bg, #7C3AED)',
+            borderColor: 'var(--tiendas-logo-bg, #7C3AED)',
+            color: 'var(--tiendas-logo-fg, #FFFFFF)',
+            boxShadow: 'none',
+        };
+    }
+
     switch (variant) {
         case 'ghost':
             return {

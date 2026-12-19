@@ -18,6 +18,8 @@ const TAB_KEYWORDS: Record<string, string> = {
     seguridad: 'contrasena clave sesiones',
     notificaciones: 'alertas avisos correo',
     preferencias: 'tema claro oscuro',
+    plataformas: 'ecosistema simpletiendas simpleagenda simpleautos simplepropiedades',
+    ayuda: 'soporte whatsapp correo contacto',
 };
 
 function tabItems(

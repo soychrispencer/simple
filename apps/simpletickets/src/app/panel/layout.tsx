@@ -1,7 +1,7 @@
 'use client';
 
 import { PanelAuthGuard } from '@simple/auth';
-import { PanelConfirmProvider, PanelInstallAppProvider, PanelUndoProvider } from '@simple/ui/panel';
+import { PanelConfirmProvider, PanelInstallAppProvider, PanelUndoProvider, PanelUsageTracker } from '@simple/ui/panel';
 import { Header } from '@/components/layout/header';
 import { TicketsPanelShell } from '@/components/panel/tickets-panel-shell';
 import './panel-identity.css';
@@ -9,6 +9,7 @@ import './panel-identity.css';
 export default function PanelLayout({ children }: { children: React.ReactNode }) {
     return (
         <PanelAuthGuard appLabel="SimpleTickets" brandAppId="simpletickets">
+            <PanelUsageTracker vertical="tickets" />
             <PanelConfirmProvider>
                 <PanelUndoProvider>
                     <PanelInstallAppProvider>

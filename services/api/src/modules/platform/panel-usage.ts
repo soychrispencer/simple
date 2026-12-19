@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { db } from '../../db/index.js';
 import { panelUsageDaily, users } from '../../db/schema.js';
 
-export const PANEL_USAGE_VERTICALS = ['agenda', 'autos', 'propiedades', 'serenatas'] as const;
+export const PANEL_USAGE_VERTICALS = ['agenda', 'autos', 'propiedades', 'serenatas', 'tickets', 'tiendas'] as const;
 
 export const panelUsageVisitSchema = z.object({
     vertical: z.enum(PANEL_USAGE_VERTICALS),

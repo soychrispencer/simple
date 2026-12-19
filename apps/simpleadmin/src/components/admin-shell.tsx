@@ -11,6 +11,7 @@ import {
     IconCreditCard,
     IconLayoutDashboard,
     IconMessageCircle,
+    IconShoppingBag,
     IconSparkles,
     IconTicket,
     IconUsers,
@@ -26,6 +27,7 @@ const ADMIN_NAV_BASE = [
     { href: '/conversaciones', label: 'Conversaciones', icon: IconMessageCircle },
     { href: '/fans', label: 'SimpleFans', icon: IconSparkles },
     { href: '/tickets', label: 'SimpleTickets', icon: IconTicket },
+    { href: '/tiendas', label: 'SimpleTiendas', icon: IconShoppingBag },
 ];
 
 function adminRoleLabel(role: AdminSessionUser['role']) {

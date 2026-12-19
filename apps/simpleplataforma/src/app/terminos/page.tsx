@@ -39,6 +39,9 @@ export default function TerminosPage() {
                 <li>
                     <strong>SimpleTickets</strong> — creación, venta y validación de entradas (simpletickets.app).
                 </li>
+                <li>
+                    <strong>SimpleTiendas</strong> — marketplace y vitrinas online sin comisión por venta (simpletiendas.app).
+                </li>
             </ul>
             <p>
                 La API central (<strong>api.simpleplataforma.app</strong>) provee autenticación, almacenamiento, pagos e

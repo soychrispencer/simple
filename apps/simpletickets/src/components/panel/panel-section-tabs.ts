@@ -1,5 +1,5 @@
 export { PanelSectionTabs } from '@simple/ui/panel';
-import type { PanelSectionTabItem } from '@simple/ui/panel';
+import { ACCOUNT_HELP_TAB, ACCOUNT_PLATFORMS_TAB, type PanelSectionTabItem } from '@simple/ui/panel';
 
 /** Ventas y reportes comparten la vista operativa de ingresos. */
 export const salesTabs: PanelSectionTabItem[] = [
@@ -21,4 +21,6 @@ export const accountSectionTabs: PanelSectionTabItem[] = [
     { key: 'seguridad', label: 'Seguridad', href: '/panel/mi-cuenta/seguridad' },
     { key: 'notificaciones', label: 'Notificaciones', href: '/panel/mi-cuenta/notificaciones' },
     { key: 'preferencias', label: 'Preferencias', href: '/panel/mi-cuenta/preferencias' },
+    ACCOUNT_PLATFORMS_TAB,
+    ACCOUNT_HELP_TAB,
 ];

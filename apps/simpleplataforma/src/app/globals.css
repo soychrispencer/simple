@@ -18,6 +18,7 @@
     --brand-propiedades: #4F46E5;
     --brand-agenda: #0F766E;
     --brand-serenatas: #E11D48;
+    --brand-tiendas: #7C3AED;
 }
 
 .dark,
@@ -32,6 +33,7 @@
     --brand-propiedades: #6366F1;
     --brand-agenda: #14B8A6;
     --brand-serenatas: #F43F5E;
+    --brand-tiendas: #8B5CF6;
 }
 
 .plt-fg { color: var(--fg); }
@@ -67,6 +69,7 @@
 .plt-brand-dot--propiedades { background: var(--brand-propiedades); }
 .plt-brand-dot--agenda { background: var(--brand-agenda); }
 .plt-brand-dot--serenatas { background: var(--brand-serenatas); }
+.plt-brand-dot--tiendas { background: var(--brand-tiendas); }
 
 /* Hero gradient mesh */
 .plt-hero-mesh {

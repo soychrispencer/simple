@@ -84,6 +84,12 @@ const BRAND = {
         icon: brandSymbol('simpleserenatas'),
         url: 'https://simpleserenatas.app',
     },
+    tiendas: {
+        name: 'SimpleTiendas',
+        color: 'var(--brand-tiendas)',
+        icon: brandSymbol('simpletiendas'),
+        url: 'https://simpletiendas.app',
+    },
     admin: {
         name: 'SimpleAdmin',
         color: 'var(--fg)',
@@ -309,6 +315,7 @@ function VerticalCard({
                         {id === 'propiedades' && 'Encuentra tu hogar ideal'}
                         {id === 'agenda' && 'Gestión de citas y servicios'}
                         {id === 'serenatas' && 'Música en vivo para tus eventos'}
+                        {id === 'tiendas' && 'Compra y vende sin comisiones'}
                         {id === 'admin' && 'Panel de administración del ecosistema'}
                     </p>
                 </div>
@@ -404,6 +411,14 @@ export default function LandingPage() {
             { icon: IconBell, title: 'Invitaciones y agenda', desc: 'Gestiona invitaciones, rutas y eventos del equipo' },
             { icon: IconMessageCircle, title: 'Coordinación en app', desc: 'Estado del evento, pagos y comunicación centralizada' },
             { icon: IconSparkles, title: 'Perfiles dual', desc: 'Modo cliente o músico con un solo login Simple' },
+        ],
+        tiendas: [
+            { icon: IconCreditCard, title: '0% comisión por venta', desc: 'Suscripción fija mensual y pago 100% directo al Mercado Pago o banco de la tienda' },
+            { icon: IconShieldCheck, title: 'Compras antifraude', desc: 'Login verificado obligatorio y sello Tienda Verificada con validación de RUT' },
+            { icon: IconBolt, title: 'Publica en 60 segundos', desc: 'Sube fotos, precio y stock sin formularios interminables' },
+            { icon: IconBuilding, title: 'Tu propia vitrina', desc: 'Enlace compartible simpletiendas.app/tienda/tu-marca listo para redes' },
+            { icon: IconMapPin, title: 'Entrega flexible', desc: 'Despacho a todo Chile con seguimiento o retiro gratis en tienda' },
+            { icon: IconStar, title: 'Reseñas reales', desc: 'Solo compradores con pedido entregado pueden calificar' },
         ],
         admin: [
             { icon: IconShieldCheck, title: 'Usuarios y roles', desc: 'Gestión centralizada de cuentas del ecosistema Simple' },
@@ -916,7 +931,7 @@ export default function LandingPage() {
                         <div className="md:col-span-1">
                             <Logo />
                             <p className="mt-4 text-sm plt-muted">
-                                Ecosistema de marketplaces para Chile. Autos, propiedades, agenda y serenatas en una sola cuenta.
+                                Ecosistema de marketplaces para Chile. Autos, propiedades, tiendas, agenda y serenatas en una sola cuenta.
                             </p>
                         </div>
 

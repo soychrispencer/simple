@@ -184,6 +184,10 @@ export const POST_JOURNAL_TAGS = [
     '0217_fans_neutral_default_perk',
     '0218_agenda_advance_payment_and_cash',
     '0219_simpletickets_manual_transfer',
+    '0220_simpletiendas_foundation',
+    '0221_simpletiendas_phase2_ops',
+    '0222_simpletiendas_phase3_sii',
+    '0223_simpletiendas_search_alerts',
 ] as const;
 
 export type PostJournalTag = (typeof POST_JOURNAL_TAGS)[number];

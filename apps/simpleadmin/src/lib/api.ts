@@ -846,3 +846,64 @@ export async function grantAdminTicketOrganizerLicense(
         body: JSON.stringify(input),
     });
 }
+
+export type AdminTiendasOverview = {
+    stores: Array<{
+        id: string;
+        slug: string;
+        displayName: string;
+        legalName: string | null;
+        taxId: string | null;
+        isVerified: boolean;
+        verificationStatus: string;
+        isSuspended: boolean;
+        suspendedReason: string | null;
+        mpConnected: boolean;
+        completedOrdersCount: number;
+        ratingAvg: number;
+        createdAt: string;
+    }>;
+    reports: Array<{
+        id: string;
+        targetType: string;
+        storeId: string | null;
+        storeName: string | null;
+        productId: string | null;
+        orderId: string | null;
+        reporterEmail: string;
+        reason: string;
+        details: string | null;
+        status: string;
+        resolutionNotes: string | null;
+        createdAt: string;
+    }>;
+};
+
+export async function fetchAdminTiendasOverview(): Promise<AdminTiendasOverview> {
+    return expectOk<AdminTiendasOverview>('/api/admin/tiendas/overview');
+}
+
+export async function moderateAdminTiendaStoreRequest(
+    storeId: string,
+    input: {
+        isVerified?: boolean;
+        verificationStatus?: 'none' | 'pending' | 'verified' | 'rejected';
+        isSuspended?: boolean;
+        suspendedReason?: string | null;
+    },
+): Promise<void> {
+    await expectOk(`/api/admin/tiendas/stores/${encodeURIComponent(storeId)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(input),
+    });
+}
+
+export async function resolveAdminTiendaReportRequest(
+    reportId: string,
+    input: { status: 'resolved' | 'dismissed'; resolutionNotes?: string | null },
+): Promise<void> {
+    await expectOk(`/api/admin/tiendas/reports/${encodeURIComponent(reportId)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(input),
+    });
+}

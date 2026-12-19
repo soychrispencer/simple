@@ -105,7 +105,7 @@ function isPublicLinkActive(pathname: string, link: MarketplacePublicLink): bool
 }
 
 export type MarketplaceHeaderProps = {
-  brandAppId: 'simpleautos' | 'simplepropiedades' | 'simpleserenatas' | 'simpleadmin' | 'simpleagenda' | 'simpletickets' | 'simpleresto';
+  brandAppId: 'simpleautos' | 'simplepropiedades' | 'simpleserenatas' | 'simpleadmin' | 'simpleagenda' | 'simpletickets' | 'simpleresto' | 'simplefans' | 'simpletiendas';
   publicLinks: MarketplacePublicLink[];
   /** Ancho mínimo de la navegación completa cuando la página necesita más espacio. */
   desktopNavigationAt?: 'md' | 'lg' | 'xl';

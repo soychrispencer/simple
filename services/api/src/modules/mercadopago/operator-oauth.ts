@@ -72,6 +72,9 @@ export function getMercadoPagoOperatorAppOrigin(vertical: MercadoPagoOperatorVer
     if (vertical === 'fans') {
         return asString(process.env.FANS_APP_URL) || asString(process.env.MERCADO_PAGO_PUBLIC_ORIGIN_FANS) || 'http://localhost:3008';
     }
+    if (vertical === 'tiendas') {
+        return asString(process.env.TIENDAS_APP_URL) || asString(process.env.MERCADO_PAGO_PUBLIC_ORIGIN_TIENDAS) || 'http://localhost:3009';
+    }
     return asString(process.env.SERENATAS_APP_URL) || asString(process.env.MERCADO_PAGO_PUBLIC_ORIGIN_SERENATAS) || 'http://localhost:3005';
 }
 

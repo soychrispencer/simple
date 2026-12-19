@@ -96,13 +96,13 @@ export function createAuthRouter(deps: AuthRouterDeps) {
     // Store cleanup function for graceful shutdown
     (app as any).cleanup = () => clearInterval(cleanupInterval);
 
-    type SimpleUserApp = 'simpleagenda' | 'simpleautos' | 'simplepropiedades' | 'simpleserenatas' | 'simplefans';
+    type SimpleUserApp = 'simpleagenda' | 'simpleautos' | 'simplepropiedades' | 'simpleserenatas' | 'simplefans' | 'simpletiendas';
     type SignupSource = {
         app: 'simpleadmin' | 'simpleplataforma' | SimpleUserApp | 'unknown';
         primaryVertical: 'agenda' | 'autos' | 'propiedades' | null;
     };
 
-    const userFacingApps: SimpleUserApp[] = ['simpleagenda', 'simpleautos', 'simplepropiedades', 'simpleserenatas', 'simplefans'];
+    const userFacingApps: SimpleUserApp[] = ['simpleagenda', 'simpleautos', 'simplepropiedades', 'simpleserenatas', 'simplefans', 'simpletiendas'];
 
     const appLabels: Record<SimpleUserApp, string> = {
         simpleagenda: 'SimpleAgenda',
@@ -110,6 +110,7 @@ export function createAuthRouter(deps: AuthRouterDeps) {
         simplepropiedades: 'SimplePropiedades',
         simpleserenatas: 'SimpleSerenatas',
         simplefans: 'SimpleFans',
+        simpletiendas: 'SimpleTiendas',
     };
 
     // Product-access labels only; business permissions come from profiles and account memberships.
@@ -119,6 +120,7 @@ export function createAuthRouter(deps: AuthRouterDeps) {
         simplepropiedades: 'publisher',
         simpleserenatas: 'user',
         simplefans: 'user',
+        simpletiendas: 'user',
     };
 
     function resolveSignupSource(origin: string | null): SignupSource {
@@ -139,6 +141,7 @@ export function createAuthRouter(deps: AuthRouterDeps) {
         if (hostname.includes('simplepropiedades') || port === '3003') return { app: 'simplepropiedades', primaryVertical: 'propiedades' };
         if (hostname.includes('simpleserenatas') || port === '3005') return { app: 'simpleserenatas', primaryVertical: null };
         if (hostname.includes('simplefans') || port === '3008') return { app: 'simplefans', primaryVertical: null };
+        if (hostname.includes('simpletiendas') || port === '3009') return { app: 'simpletiendas', primaryVertical: null };
         if (hostname.includes('simpleplataforma') || port === '3001') return { app: 'simpleplataforma', primaryVertical: null };
         return { app: 'unknown', primaryVertical: null };
     }

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { IconCheck, IconLink, IconPlus, IconUnlink } from '@tabler/icons-react';
 import { useAuth } from '@simple/auth';
 import type { TicketOrganizerView } from '@simple/types';
-import { PanelAccountSwitcher, PanelButton, PanelCard, SkeletonCard, usePanelConfirm, useToast } from '@simple/ui/panel';
+import { PanelAccountSwitcher, PanelButton, PanelCard, PanelQrShareCard, SkeletonCard, usePanelConfirm, useToast } from '@simple/ui/panel';
 import { TicketsSettingsShell } from '@/components/panel/tickets-settings-shell';
 import {
     createOrganizerBrand,
@@ -354,6 +354,18 @@ export default function OrganizerSettingsPage() {
                     </div>
                 </form>
             </PanelCard>
+
+            {slug ? (
+                <PanelQrShareCard
+                    publicUrl={`${typeof window !== 'undefined' ? window.location.origin : 'https://simpletickets.app'}/organizador/${slug}`}
+                    displayName={displayName || 'Tu productora'}
+                    subtitle="Comparte tu cartelera pública o imprime el cartel QR para boletería, afiches o redes sociales."
+                    printPillLabel="SIMPLETICKETS · CARTELERA OFICIAL"
+                    printSubtitle="Escanea para ver nuestros próximos eventos y comprar entradas directas con 0% comisión."
+                    qrHexColor="0E7490"
+                    accentHex="#0E7490"
+                />
+            ) : null}
             </div>
             )}
         </TicketsSettingsShell>

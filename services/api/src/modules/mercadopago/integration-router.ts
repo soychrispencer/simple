@@ -69,7 +69,7 @@ export function createMercadoPagoIntegrationRouter(deps: MercadoPagoIntegrationR
         vertical: MercadoPagoOperatorVertical,
         accountId: string | null,
     ): Promise<boolean> {
-        if (vertical !== 'autos' && vertical !== 'propiedades' && vertical !== 'tickets') return true;
+        if (vertical !== 'autos' && vertical !== 'propiedades' && vertical !== 'tickets' && vertical !== 'tiendas') return true;
         if (!accountId) return false;
         const membership = deps.getAccountMembershipFromDb
             ? await deps.getAccountMembershipFromDb(user.id, accountId)
@@ -94,7 +94,9 @@ export function createMercadoPagoIntegrationRouter(deps: MercadoPagoIntegrationR
                 ? `${origin}/studio?tab=wallet`
                 : vertical === 'tickets'
                     ? `${origin}/panel/configuracion`
-                    : `${origin}/panel/mi-cuenta/integraciones`)
+                    : vertical === 'tiendas'
+                        ? `${origin}/panel/mi-tienda`
+                        : `${origin}/panel/mi-cuenta/integraciones`)
             : null;
         const status = await getMercadoPagoOperatorStatus(user.id, vertical, accountId);
         const eligible = await deps.userCanConnectMercadoPago(user, vertical, accountId);
@@ -159,7 +161,9 @@ export function createMercadoPagoIntegrationRouter(deps: MercadoPagoIntegrationR
             ? `${origin}/studio?tab=wallet`
             : vertical === 'tickets'
                 ? `${origin}/panel/configuracion`
-                : `${origin}/panel/mi-cuenta/integraciones`;
+                : vertical === 'tiendas'
+                    ? `${origin}/panel/mi-tienda`
+                    : `${origin}/panel/mi-cuenta/integraciones`;
         const returnTo = deps.sanitizeBrowserReturnUrl(
             deps.asString(c.req.query('returnTo')) || fallbackReturn,
             fallbackReturn,
@@ -210,7 +214,9 @@ export function createMercadoPagoIntegrationRouter(deps: MercadoPagoIntegrationR
                 ? '/studio?tab=wallet'
                 : vertical === 'tickets'
                     ? '/panel/configuracion'
-                    : '/panel/mi-cuenta/integraciones',
+                    : vertical === 'tiendas'
+                        ? '/panel/mi-tienda'
+                        : '/panel/mi-cuenta/integraciones',
             fallbackOrigin,
         ).toString();
         const returnTo = attempt?.returnTo ?? fallbackReturn;
