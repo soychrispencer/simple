@@ -26,7 +26,7 @@ export const AGENDA_PRICING = {
         monthlyWhatsappReminders: 50,
     },
     proPlus: {
-        monthlyWhatsappReminders: 80,
+        monthlyWhatsappReminders: 50,
     },
 } as const;
 
