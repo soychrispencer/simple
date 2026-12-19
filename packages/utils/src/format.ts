@@ -13,6 +13,40 @@ export function fmtCLPExact(amount: string | number): string {
     return new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 }).format(Math.round(Number(amount) || 0));
 }
 
+/**
+ * Normaliza un monto CLP escrito por el usuario (ej. "150.000", "$ 35.000", "150,000")
+ * o retornado por PostgreSQL numeric (ej. "150000.00") a dígitos enteros ("150000").
+ * Devuelve '' si está vacío o no contiene dígitos válidos.
+ */
+export function parseClpDigits(raw: string | number | null | undefined): string {
+    if (raw === null || raw === undefined) return '';
+    if (typeof raw === 'number') {
+        return Number.isFinite(raw) && raw >= 0 ? String(Math.round(raw)) : '';
+    }
+    const cleaned = raw.trim().replace(/\$/g, '').replace(/\s+/g, '');
+    if (!cleaned) return '';
+    // Formato decimal de DB o monto con 1–2 decimales (ej. "150000.00", "35000.50")
+    if (/^\d+\.\d{1,2}$/.test(cleaned)) {
+        const n = Number(cleaned);
+        return Number.isFinite(n) && n >= 0 ? String(Math.round(n)) : '';
+    }
+    // Separador de miles chileno o anglosajón (ej. "150.000", "1.250.000", "150,000")
+    if (/^\d{1,3}(\.\d{3})+$/.test(cleaned) || /^\d{1,3}(,\d{3})+$/.test(cleaned)) {
+        return cleaned.replace(/[.,]/g, '');
+    }
+    // Fallback: quedarse solo con los dígitos (ej. "150.000.-", "$35.000 CLP")
+    return cleaned.replace(/\D+/g, '');
+}
+
+/** Formatea dígitos CLP para mostrar dentro de un input (ej. "150000" → "150.000"). */
+export function formatClpInput(raw: string | number | null | undefined): string {
+    const digits = parseClpDigits(raw);
+    if (!digits) return '';
+    const n = Number(digits);
+    if (!Number.isFinite(n) || n < 0) return '';
+    return n.toLocaleString('es-CL');
+}
+
 /** Precio de publicación con separador chileno, respetando UF, USD o CLP. */
 export function formatListingPrice(price: string): string {
     const trimmed = price.trim();
