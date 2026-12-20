@@ -1671,25 +1671,65 @@ export default function AgendaPage() {
                                         <p className="truncate leading-tight opacity-90">{groupBookings(service.id, startsAt)}/{service.capacity} en línea</p>
                                     </button>
                                 ))}
-                                {!loading && dayAppts.map((appt) => (
+                                {!loading && dayAppts.map((appt) => {
+                                    const svcName = appt.service?.name ?? (appt.serviceId ? (services.find((s) => s.id === appt.serviceId)?.name ?? null) : null);
+                                    const hasPrice = Number(appt.price ?? 0) > 0;
+                                    const payLabel = !hasPrice
+                                        ? null
+                                        : appt.paymentStatus === 'paid'
+                                            ? 'Pagado'
+                                            : appt.paymentStatus === 'partial'
+                                                ? 'Abono'
+                                                : appt.paymentStatus === 'pending'
+                                                    ? 'Por pagar'
+                                                    : null;
+                                    return (
                                     <button
                                         key={appt.id}
                                         onClick={(e) => { e.stopPropagation(); void handleSelectAppt(appt); }}
-                                        className="w-full text-left p-1.5 rounded-lg text-xs transition-opacity hover:opacity-80"
+                                        className="w-full text-left p-2 rounded-lg text-xs transition-opacity hover:opacity-90 flex flex-col gap-0.5"
                                         style={{
                                             background: STATUS_COLORS[appt.status] ?? 'var(--agenda-status-confirmed)',
                                             color: '#fff',
                                         }}
                                     >
-                                        <p className="agenda-calendar-time font-semibold leading-tight flex items-center gap-1 truncate" data-status={appt.status}>
-                                            {appt.clientConfirmedAt && <IconCheck size={11} className="shrink-0" title="Confirmó asistencia" aria-label="Confirmó asistencia" />}
-                                            <span className="truncate">{appointmentTime(appt.startsAt)}</span>
-                                        </p>
-                                        <p className="leading-tight truncate opacity-90">
+                                        <div className="flex items-center justify-between gap-1 text-[11px] font-semibold leading-tight" style={{ color: '#fff' }}>
+                                            <span className="inline-flex items-center gap-1 min-w-0 truncate">
+                                                {appt.clientConfirmedAt && <IconCheck size={11} className="shrink-0" title="Confirmó asistencia" aria-label="Confirmó asistencia" />}
+                                                <span className="truncate">{appointmentTime(appt.startsAt)}</span>
+                                            </span>
+                                            <span className="inline-flex items-center gap-1 shrink-0 opacity-90">
+                                                {appt.modality === 'online' ? (
+                                                    <IconVideo size={11} title="Online" aria-label="Online" />
+                                                ) : appt.modality === 'presential' ? (
+                                                    <IconMapPin size={11} title="Presencial" aria-label="Presencial" />
+                                                ) : null}
+                                            </span>
+                                        </div>
+                                        <p className="font-semibold leading-tight truncate text-[12px]">
                                             {appt.clientName ?? appt.client?.firstName ?? '—'}
                                         </p>
+                                        {(svcName || payLabel) && (
+                                            <div className="flex items-center justify-between gap-1 text-[10px] leading-tight opacity-90">
+                                                <span className="truncate">{svcName ?? ''}</span>
+                                                {payLabel && (
+                                                    <span
+                                                        className="shrink-0 rounded px-1 py-0.5 text-[9px] font-semibold"
+                                                        style={{
+                                                            background: appt.paymentStatus === 'paid'
+                                                                ? 'rgba(255,255,255,0.22)'
+                                                                : 'rgba(0,0,0,0.28)',
+                                                            color: '#fff',
+                                                        }}
+                                                    >
+                                                        {payLabel}
+                                                    </span>
+                                                )}
+                                            </div>
+                                        )}
                                     </button>
-                                ))}
+                                    );
+                                })}
                                 {/* Pista al pasar el mouse: el día entero es clickeable para crear una cita. */}
                                 <span
                                     aria-hidden
