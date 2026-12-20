@@ -717,10 +717,18 @@ export default function AgendaPage() {
     const minutesLabel = (minutes: number) => `${String(Math.floor(minutes / 60) % 24).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
     const blockRangeLabel = (startMin: number, endMin: number) => (startMin === 0 && endMin >= 23 * 60 + 59 ? 'Todo el día' : `${minutesLabel(startMin)}–${minutesLabel(Math.min(endMin, 24 * 60 - 1))}`);
 
-    /** Tocar un espacio vacío: elegir entre nueva cita o bloquear. */
+    /** Tocar un espacio vacío: elegir entre nueva cita o bloquear (no en fechas pasadas). */
     const openSlotMenu = (date: Date, hour?: number) => {
         const at = new Date(date);
         at.setHours(hour ?? 10, 0, 0, 0);
+        const now = new Date();
+        if (hour !== undefined) {
+            if (at.getTime() < now.getTime()) return;
+        } else {
+            const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            const startOfClicked = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+            if (startOfClicked.getTime() < startOfToday.getTime()) return;
+        }
         setSlotMenuHasTime(hour !== undefined);
         setSlotMenuAt(at);
     };
@@ -843,6 +851,12 @@ export default function AgendaPage() {
         }
         if (!Number.isFinite(form.durationMinutes) || form.durationMinutes < 15) {
             setCreateError('La duración mínima es de 15 minutos.');
+            return;
+        }
+        const targetTzCheck = profile?.timezone ?? 'America/Santiago';
+        const startsAtCheck = parseDateTimeInTimezone(form.startsAt, targetTzCheck);
+        if (!Number.isNaN(startsAtCheck.getTime()) && startsAtCheck.getTime() < Date.now() - 60_000) {
+            setCreateError('No puedes agendar una cita en una fecha u hora que ya pasó.');
             return;
         }
         setCreating(true);
@@ -1789,13 +1803,15 @@ export default function AgendaPage() {
                                     </button>
                                     );
                                 })}
-                                {/* Pista al pasar el mouse: el día entero es clickeable para crear una cita. */}
-                                <span
-                                    aria-hidden
-                                    className="agenda-panel-muted mt-auto flex items-center justify-center gap-1 rounded-lg py-1.5 text-xs font-medium opacity-0 transition-opacity group-hover:opacity-100"
-                                >
-                                    <IconPlus size={12} /> Agendar
-                                </span>
+                                {/* Pista al pasar el mouse: solo en hoy o días futuros. */}
+                                {key >= todayKey && (
+                                    <span
+                                        aria-hidden
+                                        className="agenda-panel-muted mt-auto flex items-center justify-center gap-1 rounded-lg py-1.5 text-xs font-medium opacity-0 transition-opacity group-hover:opacity-100"
+                                    >
+                                        <IconPlus size={12} /> Agendar
+                                    </span>
+                                )}
                             </div>
                         );
                     })}
