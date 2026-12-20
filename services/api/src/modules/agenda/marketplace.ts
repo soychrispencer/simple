@@ -81,25 +81,31 @@ export function filterAgendaMarketplaceProfiles(
         if (modality === 'presential' && !row.servesPresential) return false;
 
         if (modality !== 'online') {
-            if (regionId && row.regionId && row.regionId !== regionId) return false;
-            if (region && row.region && row.region.toLowerCase() !== region.toLowerCase()) return false;
+            if (regionId) {
+                if (!row.regionId || row.regionId !== regionId) return false;
+            }
+            if (region) {
+                const regionNorm = normalizeSearchText(region);
+                if (!row.region || normalizeSearchText(row.region) !== regionNorm) return false;
+            }
 
             const coverage = row.serviceLocalities ?? [];
             if (locality || localityId) {
-                const matchesBase = locality
-                    ? row.city?.toLowerCase() === locality.toLowerCase()
+                const localityNorm = locality ? normalizeSearchText(locality) : '';
+                const matchesBase = localityNorm && row.city
+                    ? normalizeSearchText(row.city) === localityNorm
                     : false;
-                const matchesCoverage = locality
-                    ? coverage.some((item) => item.toLowerCase() === locality.toLowerCase())
+                const matchesCoverage = localityNorm
+                    ? coverage.some((item) => normalizeSearchText(item) === localityNorm)
                     : false;
-                if (locality && !matchesBase && !matchesCoverage && row.servesPresential) return false;
+                const matchesLocalityId = localityId ? row.localityId === localityId : false;
+                if (locality && !matchesBase && !matchesCoverage && !matchesLocalityId && row.servesPresential) return false;
             }
         }
 
-        if (profession && row.profession) {
-            if (!row.profession.toLowerCase().includes(profession.toLowerCase())) return false;
-        } else if (profession && !row.profession) {
-            return false;
+        if (profession) {
+            const profNorm = normalizeSearchText(profession);
+            if (!row.profession || !normalizeSearchText(row.profession).includes(profNorm)) return false;
         }
 
         if (qNormalized) {
