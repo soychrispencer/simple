@@ -425,6 +425,17 @@ function CancelPage() {
                                         <IconDownload size={13} aria-hidden="true" />
                                         Descargar .ics
                                     </button>
+                                    {appointmentPreview.modality === 'presential' && appointmentPreview.location?.trim() && (
+                                        <a
+                                            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(appointmentPreview.location.trim())}`}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors hover:bg-(--bg-subtle)"
+                                            style={{ borderColor: 'var(--border)', color: 'var(--fg)' }}
+                                        >
+                                            Cómo llegar
+                                        </a>
+                                    )}
                                 </div>
                             </div>
 

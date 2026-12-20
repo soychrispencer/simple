@@ -75,7 +75,7 @@ function RevenueTrend({ current, prev, loading }: { current: number; prev: numbe
 
 type AttentionItem = {
     key: string;
-    kind: 'confirm' | 'transfer' | 'review';
+    kind: 'confirm' | 'transfer' | 'review' | 'unpaid';
     title: string;
     detail: string;
     actionLabel: string;
@@ -194,6 +194,28 @@ export default function PanelHomePage() {
                 href: `/panel/agenda?appt=${appt.id}`,
             });
         }
+        if (
+            appt.status === 'completed'
+            && Number(appt.price ?? 0) > 0
+            && appt.paymentStatus !== 'paid'
+            && appt.paymentStatus !== 'not_required'
+            && now - new Date(appt.endsAt).getTime() > DAY_MS
+        ) {
+            attention.push({
+                key: `unpaid-${appt.id}`,
+                kind: 'unpaid',
+                title: `Atendida sin cobrar: ${appt.clientName || vocab.client}`,
+                detail: `${fmtCLP(Number(appt.price))} · ${dayLabel(appt.startsAt)}`,
+                actionLabel: 'Pagado',
+                action: {
+                    message: `Cita de ${appt.clientName || vocab.client} marcada pagada`,
+                    apply: () => replaceAppointment({ ...appt, paymentStatus: 'paid' }),
+                    revert: () => replaceAppointment(appt),
+                    commit: () => markAppointmentPaid(appt.id, { method: 'transfer' }),
+                },
+                href: '/panel/cobros',
+            });
+        }
     }
     for (const review of reviews) {
         if (!review.submittedAt || !review.publicConsent || !review.comment || review.isPublic) continue;
@@ -212,7 +234,7 @@ export default function PanelHomePage() {
             href: '/panel/mi-pagina',
         });
     }
-    const attentionIcon = { confirm: IconCalendarCheck, transfer: IconBuildingBank, review: IconStar } as const;
+    const attentionIcon = { confirm: IconCalendarCheck, transfer: IconBuildingBank, review: IconStar, unpaid: IconCash } as const;
 
     // ── Tu día ──
     const todayKey = dateKeyInTimezone(new Date(), activeTimezone);
@@ -442,6 +464,10 @@ export default function PanelHomePage() {
                                                         <button type="button" onClick={() => runAction(setStatus(appt, 'completed', `${appt.clientName || 'Cita'}: asistió`))} className="agenda-panel-btn-outline inline-flex h-8 items-center gap-1 rounded-button border border-(--border) px-2.5 text-xs font-medium agenda-home-fg hover:bg-(--bg-subtle)">
                                                             <IconCheck size={13} aria-hidden /> Asistió
                                                         </button>
+                                                    ) : appt.status === 'completed' ? (
+                                                        <Link href="/panel/agenda?new=1" className="agenda-panel-btn-outline inline-flex h-8 items-center gap-1 rounded-button border border-(--border) px-2.5 text-xs font-medium agenda-home-muted hover:bg-(--bg-subtle)">
+                                                            Re-agendar
+                                                        </Link>
                                                     ) : null}
                                                 </li>
                                             );
