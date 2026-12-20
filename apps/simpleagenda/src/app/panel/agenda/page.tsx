@@ -1480,11 +1480,22 @@ export default function AgendaPage() {
                             const height = Math.max((appt.durationMinutes / 60) * DAY_VIEW_HOUR_HEIGHT - 2, 24);
                             if (top < -DAY_VIEW_HOUR_HEIGHT || top > dayHours.length * DAY_VIEW_HOUR_HEIGHT) return null;
                             const color = STATUS_COLORS[appt.status] ?? 'var(--agenda-status-confirmed)';
+                            const svcName = appt.service?.name ?? (appt.serviceId ? (services.find((s) => s.id === appt.serviceId)?.name ?? null) : null);
+                            const hasPrice = Number(appt.price ?? 0) > 0;
+                            const payLabel = !hasPrice
+                                ? null
+                                : appt.paymentStatus === 'paid'
+                                    ? 'Pagado'
+                                    : appt.paymentStatus === 'partial'
+                                        ? 'Abono'
+                                        : appt.paymentStatus === 'pending'
+                                            ? 'Por pagar'
+                                            : null;
                             return (
                                 <button
                                     key={appt.id}
                                     onClick={() => void handleSelectAppt(appt)}
-                                    className="absolute left-14 sm:left-16 right-2 rounded-lg px-2.5 py-1.5 text-left transition-opacity hover:opacity-90 z-20 overflow-hidden"
+                                    className="absolute left-14 sm:left-16 right-2 rounded-lg px-2.5 py-1.5 text-left transition-opacity hover:opacity-90 z-20 overflow-hidden flex flex-col justify-center"
                                     style={{
                                         top,
                                         height,
@@ -1493,17 +1504,38 @@ export default function AgendaPage() {
                                         boxShadow: '0 1px 2px rgba(0,0,0,0.08)',
                                     }}
                                 >
-                                    <p className="text-xs font-semibold flex items-center gap-1 truncate">
-                                        {appt.clientConfirmedAt && <IconCheck size={11} className="shrink-0" title="Confirmó asistencia" aria-label="Confirmó asistencia" />}
-                                        <span className="agenda-calendar-time" data-status={appt.status}>
-                                            {appointmentTime(appt.startsAt)}
+                                    <div className="flex items-center justify-between gap-2 text-xs font-semibold" style={{ color: '#fff' }}>
+                                        <span className="inline-flex items-center gap-1 min-w-0 truncate">
+                                            {appt.clientConfirmedAt && <IconCheck size={11} className="shrink-0" title="Confirmó asistencia" aria-label="Confirmó asistencia" />}
+                                            <span className="shrink-0">{appointmentTime(appt.startsAt)}</span>
+                                            <span className="truncate">{' · '}{appt.clientName ?? `${vocab.client} sin nombre`}</span>
                                         </span>
-                                        <span className="truncate">{' · '}{appt.clientName ?? `${vocab.client} sin nombre`}</span>
-                                    </p>
-                                    {height > 36 && (() => {
-                                        const svc = services.find((s) => s.id === appt.serviceId);
-                                        return svc ? <p className="text-[10px] opacity-90 truncate">{svc.name}</p> : null;
-                                    })()}
+                                        <span className="inline-flex items-center gap-1.5 shrink-0">
+                                            {appt.modality === 'online' ? (
+                                                <IconVideo size={12} title="Online" aria-label="Online" className="opacity-90" />
+                                            ) : appt.modality === 'presential' ? (
+                                                <IconMapPin size={12} title="Presencial" aria-label="Presencial" className="opacity-90" />
+                                            ) : null}
+                                            {payLabel && (
+                                                <span
+                                                    className="rounded px-1.5 py-0.5 text-[10px] font-semibold leading-none"
+                                                    style={{
+                                                        background: appt.paymentStatus === 'paid'
+                                                            ? 'rgba(255,255,255,0.22)'
+                                                            : 'rgba(0,0,0,0.28)',
+                                                        color: '#fff',
+                                                    }}
+                                                >
+                                                    {payLabel}
+                                                </span>
+                                            )}
+                                        </span>
+                                    </div>
+                                    {height > 36 && (svcName || appt.durationMinutes) && (
+                                        <p className="text-[11px] opacity-90 truncate leading-tight mt-0.5">
+                                            {[svcName, appt.durationMinutes ? `${appt.durationMinutes} min` : null].filter(Boolean).join(' · ')}
+                                        </p>
+                                    )}
                                 </button>
                             );
                         })}
@@ -1571,19 +1603,46 @@ export default function AgendaPage() {
                                         </button>
                                     ) : (() => {
                                         const appt = item.data;
+                                        const svcName = appt.service?.name ?? (appt.serviceId ? (services.find((s) => s.id === appt.serviceId)?.name ?? null) : null);
+                                        const hasPrice = Number(appt.price ?? 0) > 0;
+                                        const payLabel = !hasPrice
+                                            ? null
+                                            : appt.paymentStatus === 'paid'
+                                                ? 'Pagado'
+                                                : appt.paymentStatus === 'partial'
+                                                    ? 'Abono'
+                                                    : appt.paymentStatus === 'pending'
+                                                        ? 'Por pagar'
+                                                        : null;
+                                        const tooltip = [
+                                            appointmentTime(appt.startsAt),
+                                            appt.clientName ?? appt.client?.firstName ?? '—',
+                                            svcName,
+                                            appt.modality === 'online' ? 'Online' : appt.modality === 'presential' ? 'Presencial' : null,
+                                            payLabel,
+                                        ].filter(Boolean).join(' · ');
                                         return (
                                         <button
                                             key={appt.id}
+                                            title={tooltip}
                                             onClick={(e) => { e.stopPropagation(); void handleSelectAppt(appt); }}
-                                            className="w-full text-left px-1.5 py-0.5 rounded text-[10px] font-medium truncate mb-0.5 transition-opacity hover:opacity-80"
+                                            className="w-full text-left px-1.5 py-0.5 rounded text-[10px] font-medium mb-0.5 transition-opacity hover:opacity-90 flex items-center justify-between gap-1"
                                             style={{ background: STATUS_COLORS[appt.status] ?? 'var(--agenda-status-confirmed)', color: '#fff' }}
                                         >
-                                            <span className="inline-flex items-center gap-1 max-w-full">
+                                            <span className="inline-flex items-center gap-1 min-w-0 truncate" style={{ color: '#fff' }}>
                                                 {appt.clientConfirmedAt && <IconCheck size={10} className="shrink-0" title="Confirmó asistencia" aria-label="Confirmó asistencia" />}
-                                                <span className="agenda-calendar-time" data-status={appt.status}>
-                                                    {appointmentTime(appt.startsAt)}
-                                                </span>
+                                                <span className="shrink-0 font-semibold">{appointmentTime(appt.startsAt)}</span>
                                                 <span className="truncate">{appt.clientName ?? appt.client?.firstName ?? '—'}</span>
+                                            </span>
+                                            <span className="inline-flex items-center gap-0.5 shrink-0 opacity-90">
+                                                {appt.modality === 'online' ? (
+                                                    <IconVideo size={10} aria-hidden />
+                                                ) : appt.modality === 'presential' ? (
+                                                    <IconMapPin size={10} aria-hidden />
+                                                ) : null}
+                                                {payLabel && appt.paymentStatus !== 'paid' && (
+                                                    <span className="h-1.5 w-1.5 rounded-full bg-amber-300" aria-label={payLabel} />
+                                                )}
                                             </span>
                                         </button>
                                         );
