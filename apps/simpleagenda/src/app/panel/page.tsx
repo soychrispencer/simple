@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
     IconTrendingUp, IconTrendingDown, IconMinus, IconChevronRight, IconChartBar, IconCalendarCheck, IconBuildingBank, IconStar,
-    IconCheck, IconVideo, IconCash,
+    IconCheck, IconVideo, IconCash, IconMapPin,
 } from '@tabler/icons-react';
 import Link from 'next/link';
 import {
@@ -218,11 +218,14 @@ export default function PanelHomePage() {
     const today = (appointments ?? [])
         .filter((appt) => appt.status !== 'cancelled' && dateKeyInTimezone(new Date(appt.startsAt), activeTimezone) === todayKey)
         .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
-    const upcomingWeek = (appointments ?? []).filter((appt) => {
-        const start = new Date(appt.startsAt).getTime();
-        return ['pending', 'confirmed'].includes(appt.status) && start > now && start < now + 7 * DAY_MS
-            && dateKeyInTimezone(new Date(appt.startsAt), activeTimezone) !== todayKey;
-    }).length;
+    const upcomingAppts = (appointments ?? [])
+        .filter((appt) => {
+            const start = new Date(appt.startsAt).getTime();
+            return ['pending', 'confirmed'].includes(appt.status) && start > now && start < now + 7 * DAY_MS
+                && dateKeyInTimezone(new Date(appt.startsAt), activeTimezone) !== todayKey;
+        })
+        .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+    const upcomingWeek = upcomingAppts.length;
 
     const statusChip: Record<string, string> = {
         pending: 'Por confirmar',
@@ -282,6 +285,9 @@ export default function PanelHomePage() {
                         </div>
                     )}
 
+                    {/* Layout 2 columnas en escritorio: izquierda operación del día, derecha métricas del mes */}
+                    <div className="grid gap-4 lg:grid-cols-3 lg:items-start">
+                        <div className="grid gap-4 lg:col-span-2 min-w-0">
                     {/* Requiere tu atención */}
                     {!loading && attention.length > 0 && (
                         <section className="agenda-home-surface min-w-0 rounded-2xl border p-4 sm:p-5" aria-labelledby="home-attention">
@@ -332,15 +338,49 @@ export default function PanelHomePage() {
                         ) : appointments === null ? (
                             <p className="py-3 text-sm agenda-home-muted">No pudimos cargar tus citas. Puedes consultarlas en Agenda.</p>
                         ) : today.length === 0 ? (
-                            <p className="py-3 text-sm agenda-home-muted">
-                                No tienes citas hoy.{upcomingWeek > 0 ? ` En los próximos 7 días tienes ${upcomingWeek} ${upcomingWeek === 1 ? 'cita' : 'citas'}.` : ''}
-                            </p>
+                            <div className="py-2">
+                                <p className="text-sm agenda-home-muted">
+                                    No tienes citas hoy.{upcomingWeek > 0 ? ` Próximas en los siguientes 7 días (${upcomingWeek}):` : ''}
+                                </p>
+                                {upcomingAppts.length > 0 && (
+                                    <ol className="mt-2">
+                                        {upcomingAppts.slice(0, 3).map((appt) => (
+                                            <li key={appt.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-(--border) py-2.5 first:border-t-0">
+                                                <div className="w-20 shrink-0">
+                                                    <p className="text-xs font-semibold capitalize agenda-home-fg">{dayLabel(appt.startsAt)}</p>
+                                                    <p className="text-xs font-bold tabular-nums agenda-home-accent">{timeLabel(appt.startsAt)}</p>
+                                                </div>
+                                                <Link href={`/panel/agenda?appt=${appt.id}`} className="min-w-0 flex-1">
+                                                    <p className="truncate text-sm font-semibold agenda-home-fg flex items-center gap-1">
+                                                        {appt.clientConfirmedAt && <IconCheck size={13} className="shrink-0 text-emerald-600 dark:text-emerald-400" title="Confirmó asistencia" aria-label="Confirmó asistencia" />}
+                                                        <span className="truncate">{appt.clientName || 'Cita'}</span>
+                                                    </p>
+                                                    <p className="truncate text-xs agenda-home-muted flex items-center gap-1">
+                                                        {appt.modality === 'online' ? <IconVideo size={12} aria-hidden /> : appt.modality === 'presential' ? <IconMapPin size={12} aria-hidden /> : null}
+                                                        <span className="truncate">{[appt.service?.name, statusChip[appt.status] ?? appt.status].filter(Boolean).join(' · ')}</span>
+                                                    </p>
+                                                </Link>
+                                            </li>
+                                        ))}
+                                    </ol>
+                                )}
+                            </div>
                         ) : (
                             <>
                                 <ol className="relative">
                                     {today.map((appt) => {
                                         const open = appt.status === 'pending' || appt.status === 'confirmed';
-                                        const unpaid = Boolean(appt.price) && Number(appt.price) > 0 && appt.paymentStatus !== 'paid' && appt.paymentStatus !== 'not_required';
+                                        const hasPrice = Boolean(appt.price) && Number(appt.price) > 0;
+                                        const unpaid = hasPrice && appt.paymentStatus !== 'paid' && appt.paymentStatus !== 'not_required';
+                                        const payChip = !hasPrice
+                                            ? null
+                                            : appt.paymentStatus === 'paid'
+                                                ? 'Pagado'
+                                                : appt.paymentStatus === 'partial'
+                                                    ? 'Abono'
+                                                    : unpaid
+                                                        ? 'Por pagar'
+                                                        : null;
                                         const startsAtMs = new Date(appt.startsAt).getTime();
                                         const isNow = open && startsAtMs <= now && new Date(appt.endsAt).getTime() > now;
                                         const videoReady = appt.modality === 'online' && appt.meetingUrl && open && startsAtMs - now < 30 * 60 * 1000;
@@ -348,9 +388,26 @@ export default function PanelHomePage() {
                                             <li key={appt.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-(--border) py-3 first:border-t-0">
                                                 <span className={`w-12 shrink-0 text-sm font-bold tabular-nums ${isNow ? 'agenda-home-accent' : 'agenda-home-fg'}`}>{timeLabel(appt.startsAt)}</span>
                                                 <Link href={`/panel/agenda?appt=${appt.id}`} className="min-w-0 flex-1">
-                                                    <p className="truncate text-sm font-semibold agenda-home-fg">{appt.clientName || 'Cita'}</p>
-                                                    <p className="truncate text-xs agenda-home-muted">
-                                                        {[appt.service?.name, statusChip[appt.status] ?? appt.status, isNow ? 'Ahora' : null].filter(Boolean).join(' · ')}
+                                                    <p className="truncate text-sm font-semibold agenda-home-fg flex items-center gap-1">
+                                                        {appt.clientConfirmedAt && <IconCheck size={13} className="shrink-0 text-emerald-600 dark:text-emerald-400" title="Confirmó asistencia" aria-label="Confirmó asistencia" />}
+                                                        <span className="truncate">{appt.clientName || 'Cita'}</span>
+                                                    </p>
+                                                    <p className="truncate text-xs agenda-home-muted flex items-center gap-1">
+                                                        {appt.modality === 'online' ? <IconVideo size={12} aria-hidden /> : appt.modality === 'presential' ? <IconMapPin size={12} aria-hidden /> : null}
+                                                        <span className="truncate">
+                                                            {[appt.service?.name, statusChip[appt.status] ?? appt.status, isNow ? 'Ahora' : null].filter(Boolean).join(' · ')}
+                                                        </span>
+                                                        {payChip && (
+                                                            <span
+                                                                className="ml-1 shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold"
+                                                                style={{
+                                                                    background: appt.paymentStatus === 'paid' ? 'var(--accent-soft)' : 'var(--color-warning-subtle)',
+                                                                    color: appt.paymentStatus === 'paid' ? 'var(--accent-ink)' : 'var(--color-warning)',
+                                                                }}
+                                                            >
+                                                                {payChip}
+                                                            </span>
+                                                        )}
                                                     </p>
                                                 </Link>
                                                 <span className="flex flex-wrap gap-1.5">
@@ -386,43 +443,54 @@ export default function PanelHomePage() {
                         )}
                     </section>
 
-                    {/* Tu mes */}
-                    <section className="agenda-home-surface min-w-0 rounded-2xl border p-4 sm:p-5" aria-labelledby="home-month">
-                        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-                            <h2 id="home-month" className="font-semibold agenda-home-fg">Tu mes</h2>
-                            <Link href="/panel/analytics" className="inline-flex items-center gap-1 text-sm font-semibold agenda-home-accent">
-                                <IconChartBar size={15} aria-hidden /> Ver estadísticas
-                            </Link>
                         </div>
-                        <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-                            <div>
-                                <dt className="text-xs agenda-home-muted">Citas</dt>
-                                <dd className="text-2xl font-bold tracking-tight agenda-home-fg">{loading ? '—' : (stats?.thisMonthAppointments ?? 0)}</dd>
+
+                        {/* Tu mes */}
+                        <section className="agenda-home-surface min-w-0 rounded-2xl border p-4 sm:p-5" aria-labelledby="home-month">
+                            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                                <h2 id="home-month" className="font-semibold agenda-home-fg">Tu mes</h2>
+                                <Link href="/panel/analytics" className="inline-flex items-center gap-1 text-xs font-semibold agenda-home-accent">
+                                    <IconChartBar size={14} aria-hidden /> Estadísticas
+                                </Link>
                             </div>
-                            <div>
-                                <dt className="text-xs agenda-home-muted">{vocab.Clients} activos</dt>
-                                <dd className="text-2xl font-bold tracking-tight agenda-home-fg">{loading ? '—' : (stats?.activeClients ?? 0)}</dd>
-                            </div>
-                            {hasProAccess && (
-                                <div className="col-span-2 sm:col-span-1">
-                                    <dt className="text-xs agenda-home-muted">Ingresos</dt>
-                                    <dd className="text-2xl font-bold tracking-tight agenda-home-fg break-words">{loading ? '—' : fmtCLP(stats?.thisMonthRevenue ?? 0)}</dd>
-                                    <dd className="mt-1"><RevenueTrend current={stats?.thisMonthRevenue ?? 0} prev={stats?.lastMonthRevenue ?? 0} loading={loading} /></dd>
+                            <dl className="grid grid-cols-2 gap-3">
+                                <div className="rounded-xl border border-(--border) p-3">
+                                    <dt className="text-xs agenda-home-muted">Citas</dt>
+                                    <dd className="text-2xl font-bold tracking-tight agenda-home-fg">{loading ? '—' : (stats?.thisMonthAppointments ?? 0)}</dd>
                                 </div>
-                            )}
-                        </dl>
-                        {hasProAccess && (stats?.pendingPayments ?? 0) > 0 && (
-                            <Link href="/panel/cobros" className="mt-3 inline-flex items-center gap-1 text-xs font-semibold agenda-home-accent">
-                                {fmtCLP(stats?.pendingPayments ?? 0)} por cobrar <IconChevronRight size={14} aria-hidden />
-                            </Link>
-                        )}
-                        <MonthGoalCard
-                            goal={stats?.monthGoal}
-                            hasProAccess={hasProAccess}
-                            loading={loading}
-                            onSaved={() => void fetchAgendaStats().then(setStats)}
-                        />
-                    </section>
+                                <div className="rounded-xl border border-(--border) p-3">
+                                    <dt className="text-xs agenda-home-muted">{vocab.Clients} activos</dt>
+                                    <dd className="text-2xl font-bold tracking-tight agenda-home-fg">{loading ? '—' : (stats?.activeClients ?? 0)}</dd>
+                                </div>
+                                {hasProAccess && (
+                                    <>
+                                        <div className="col-span-2 rounded-xl border border-(--border) p-3">
+                                            <dt className="text-xs agenda-home-muted">Ingresos</dt>
+                                            <dd className="text-2xl font-bold tracking-tight agenda-home-fg break-words">{loading ? '—' : fmtCLP(stats?.thisMonthRevenue ?? 0)}</dd>
+                                            <dd className="mt-1"><RevenueTrend current={stats?.thisMonthRevenue ?? 0} prev={stats?.lastMonthRevenue ?? 0} loading={loading} /></dd>
+                                        </div>
+                                        {(stats?.pendingPayments ?? 0) > 0 && (
+                                            <Link href="/panel/cobros" className="col-span-2 rounded-xl border border-(--color-warning-border) bg-(--color-warning-subtle) p-3 transition-opacity hover:opacity-90">
+                                                <dt className="text-xs font-medium agenda-home-muted flex items-center justify-between gap-1">
+                                                    <span>Por cobrar</span>
+                                                    <IconChevronRight size={14} className="agenda-home-accent" aria-hidden />
+                                                </dt>
+                                                <dd className="text-xl font-bold tracking-tight agenda-home-fg">{fmtCLP(stats?.pendingPayments ?? 0)}</dd>
+                                            </Link>
+                                        )}
+                                    </>
+                                )}
+                            </dl>
+                            <div className="mt-3">
+                                <MonthGoalCard
+                                    goal={stats?.monthGoal}
+                                    hasProAccess={hasProAccess}
+                                    loading={loading}
+                                    onSaved={() => void fetchAgendaStats().then(setStats)}
+                                />
+                            </div>
+                        </section>
+                    </div>
                 </div>
             )}
         </div>
