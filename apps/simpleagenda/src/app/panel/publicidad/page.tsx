@@ -1194,6 +1194,38 @@ function PublicidadPage() {
                                     </div>
                                 )}
                             />
+                            <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="text-[11px] font-medium text-fg-muted">Ángulo rápido:</span>
+                                {([
+                                    {
+                                        label: 'Primera sesión',
+                                        headline: serviceName ? `Agenda tu primera ${serviceName}` : 'Agenda tu primera sesión',
+                                        text: `¿Buscas ${serviceName ? serviceName.toLowerCase() : 'atención profesional'} con ${name}? Reserva tu primera hora online en menos de un minuto, sin llamadas ni esperas.`,
+                                    },
+                                    {
+                                        label: 'Horas esta semana',
+                                        headline: 'Horas disponibles esta semana',
+                                        text: `Ya abrimos nuevos cupos esta semana con ${name}${city.trim() ? ` en ${city.trim()}` : ''}. Elige tu día y horario directo en nuestra agenda online.`,
+                                    },
+                                    {
+                                        label: 'Servicio destacado',
+                                        headline: serviceName ? serviceName.slice(0, 40) : `${name}`.slice(0, 40),
+                                        text: `Conoce ${serviceName ? serviceName : `los servicios de ${name}`} y agenda tu cita online de forma rápida y segura. Atención personalizada.`,
+                                    },
+                                ] as const).map((preset) => (
+                                    <button
+                                        key={preset.label}
+                                        type="button"
+                                        onClick={() => {
+                                            setHeadline(preset.headline.slice(0, 40));
+                                            setPrimaryText(preset.text.slice(0, 300));
+                                        }}
+                                        className="rounded-full border border-border bg-bg-subtle px-2.5 py-1 text-[11px] font-medium text-fg-secondary transition-colors hover:border-(--accent) hover:text-fg"
+                                    >
+                                        {preset.label}
+                                    </button>
+                                ))}
+                            </div>
                             {advanced ? (
                                 <div className="flex flex-col gap-3">
                                     <PanelField label="Texto" hint={`${primaryText.length}/300`}>
