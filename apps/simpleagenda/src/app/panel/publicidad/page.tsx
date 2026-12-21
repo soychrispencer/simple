@@ -1131,62 +1131,63 @@ function PublicidadPage() {
             {wizardStep === 2 ? (
                 <div className="flex flex-wrap items-start gap-6">
                     <div className="flex min-w-0 flex-[999_1_380px] flex-col gap-4">
-                        <section className="flex flex-col gap-4 rounded-2xl border p-4 sm:p-5 border-border bg-surface">
-                            {overview.services.length > 0 ? (
-                                <PanelField label="¿A dónde llegan las personas?" hint="El botón «Reservar» del anuncio llevará a este destino.">
+                        {overview.services.length > 0 ? (
+                            <section className="flex flex-col gap-3 rounded-2xl border p-4 sm:p-5 border-border bg-surface">
+                                <PanelField label="1. ¿A dónde llegan las personas?" hint="El botón «Reservar» del anuncio llevará a este destino.">
                                     <PanelSelect value={serviceId} aria-label="Destino del anuncio" onChange={(event) => { setServiceId(event.target.value); void suggest(event.target.value); }}>
                                         <option value="">A mi página completa</option>
                                         {overview.services.map((item) => <option key={item.id} value={item.id}>Al servicio: {item.name}</option>)}
                                     </PanelSelect>
                                 </PanelField>
-                            ) : null}
-                            {withMeta ? (
-                                <div className="flex flex-col gap-2.5 border-t border-(--border) pt-4">
-                                    <p className="text-xs font-semibold text-fg">¿Qué mostramos en el anuncio?</p>
-                                    <div className="flex flex-wrap gap-2">
-                                        {([
-                                            { id: 'page', label: 'Imagen automática' },
-                                            { id: 'reel', label: 'Post, Reel o Carrusel de Instagram' },
-                                        ] as const).map((opt) => {
-                                            const active = creativeMode === opt.id;
-                                            return (
-                                                <button
-                                                    key={opt.id}
-                                                    type="button"
-                                                    aria-pressed={active}
-                                                    onClick={() => setCreativeMode(opt.id)}
-                                                    className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors"
-                                                    style={{
-                                                        borderColor: active ? 'var(--accent)' : 'var(--border)',
-                                                        background: active ? 'var(--accent-soft)' : 'var(--surface)',
-                                                        color: active ? 'var(--accent-ink)' : 'var(--fg-secondary)',
-                                                    }}
-                                                >
-                                                    {opt.id === 'reel' ? <IconBrandInstagram size={13} /> : <IconPhoto size={13} />}
-                                                    {opt.label}
-                                                </button>
-                                            );
-                                        })}
-                                    </div>
-                                    {creativeMode === 'reel' ? (
-                                        <PanelField label="Enlace de tu publicación, Reel o carrusel" hint="Pega un enlace /p/... o /reel/... de tu Instagram.">
-                                            <input
-                                                className="form-input"
-                                                type="url"
-                                                value={instagramReelUrl}
-                                                onChange={(event) => setInstagramReelUrl(event.target.value)}
-                                                placeholder="https://www.instagram.com/reel/... o /p/..."
-                                            />
-                                            <p className="mt-1.5 text-[11px] text-fg-muted">
-                                                Requiere cuenta <strong>Business/Creator</strong> con permisos de anuncios en Meta.
-                                            </p>
-                                        </PanelField>
-                                    ) : null}
+                            </section>
+                        ) : null}
+                        {withMeta ? (
+                            <section className="flex flex-col gap-3 rounded-2xl border p-4 sm:p-5 border-border bg-surface">
+                                <p className="text-sm font-semibold text-fg">2. ¿Qué mostramos en el anuncio?</p>
+                                <div className="flex flex-wrap gap-2">
+                                    {([
+                                        { id: 'page', label: 'Imagen automática' },
+                                        { id: 'reel', label: 'Post, Reel o Carrusel de Instagram' },
+                                    ] as const).map((opt) => {
+                                        const active = creativeMode === opt.id;
+                                        return (
+                                            <button
+                                                key={opt.id}
+                                                type="button"
+                                                aria-pressed={active}
+                                                onClick={() => setCreativeMode(opt.id)}
+                                                className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors"
+                                                style={{
+                                                    borderColor: active ? 'var(--accent)' : 'var(--border)',
+                                                    background: active ? 'var(--accent-soft)' : 'var(--surface)',
+                                                    color: active ? 'var(--accent-ink)' : 'var(--fg-secondary)',
+                                                }}
+                                            >
+                                                {opt.id === 'reel' ? <IconBrandInstagram size={13} /> : <IconPhoto size={13} />}
+                                                {opt.label}
+                                            </button>
+                                        );
+                                    })}
                                 </div>
-                            ) : null}
-                            <div className="flex flex-col gap-3 border-t border-(--border) pt-4">
+                                {creativeMode === 'reel' ? (
+                                    <PanelField label="Enlace de tu publicación, Reel o carrusel" hint="Pega un enlace /p/... o /reel/... de tu Instagram.">
+                                        <input
+                                            className="form-input"
+                                            type="url"
+                                            value={instagramReelUrl}
+                                            onChange={(event) => setInstagramReelUrl(event.target.value)}
+                                            placeholder="https://www.instagram.com/reel/... o /p/..."
+                                        />
+                                        <p className="mt-1.5 text-[11px] text-fg-muted">
+                                            Requiere cuenta <strong>Business/Creator</strong> con permisos de anuncios en Meta.
+                                        </p>
+                                    </PanelField>
+                                ) : null}
+                            </section>
+                        ) : null}
+                        <section className="flex flex-col gap-3 rounded-2xl border p-4 sm:p-5 border-border bg-surface">
                             <SectionTitle
-                                title="El anuncio"
+                                title={withMeta ? '3. Texto del anuncio' : 'El anuncio'}
                                 hint={suggesting ? <span className="flex items-center gap-1.5"><IconLoader2 size={12} className="animate-spin" /> Escribiendo tu anuncio…</span> : 'Escrito con tu página y tus servicios.'}
                                 action={(
                                     <div className="flex shrink-0 gap-1">
@@ -1195,7 +1196,6 @@ function PublicidadPage() {
                                     </div>
                                 )}
                             />
-                            </div>
                             <div className="flex flex-wrap items-center gap-1.5">
                                 <span className="text-[11px] font-medium text-fg-muted">Ángulo rápido:</span>
                                 {([
