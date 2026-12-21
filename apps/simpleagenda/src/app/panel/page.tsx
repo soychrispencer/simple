@@ -280,10 +280,11 @@ export default function PanelHomePage() {
                     <button
                         type="button"
                         onClick={() => void handleCopyPublicLink()}
+                        title="Copia tu enlace público para compartir con tus pacientes"
                         className="agenda-panel-btn-outline inline-flex h-9 items-center gap-1.5 rounded-button border border-(--border) px-3 text-xs font-medium hover:bg-(--bg-subtle)"
                     >
                         {copiedLink ? <IconCheck size={14} className="text-emerald-600 dark:text-emerald-400" /> : <IconCopy size={14} />}
-                        {copiedLink ? 'Link copiado' : 'Copiar link'}
+                        {copiedLink ? 'Link de reservas copiado' : 'Copiar link de reservas'}
                     </button>
                 ) : null}
             />
