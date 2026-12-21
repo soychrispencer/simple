@@ -4,6 +4,9 @@
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { publishOutboxBatch } from '../../platform/domain/outbox.js';
+import { PLATFORM_OUTBOX_HANDLERS } from '../runtime.js';
+import { restoTimelineHandler } from '../reactions/timeline.js';
 import { createRestoHarness, type RestoHarness, type RestoTestUser } from '../test-support.js';
 
 const databaseUrl = process.env.SIMPLE_TEST_DATABASE_URL;
@@ -33,7 +36,18 @@ describe.skipIf(!databaseUrl)('SimpleResto mesas y pedidos (Postgres)', () => {
             '0231_simpleresto_catalog',
             '0232_simpleresto_public_menu',
             '0233_simpleresto_tables_orders',
+            '0234_simpleresto_kitchen',
         ]);
+        // Tabla del Core que escribe el consumidor del timeline.
+        await harness.client.unsafe(`
+            CREATE TABLE timeline_events (
+                id uuid PRIMARY KEY DEFAULT gen_random_uuid(), idempotency_key varchar(255), type varchar(80) NOT NULL,
+                occurred_at timestamp NOT NULL DEFAULT now(), vertical varchar(20) NOT NULL, business_id uuid NOT NULL,
+                person_kind varchar(40), person_id varchar(80), subject_kind varchar(60) NOT NULL, subject_id varchar(80) NOT NULL,
+                actor varchar(40) NOT NULL, payload jsonb, created_at timestamp NOT NULL DEFAULT now()
+            );
+            CREATE UNIQUE INDEX ON timeline_events (idempotency_key) WHERE idempotency_key IS NOT NULL;
+        `);
         owner = await harness.createUser('owner');
         staff = await harness.createUser('agent', owner.accountId);
         outsider = await harness.createUser('owner');
@@ -185,6 +199,61 @@ describe.skipIf(!databaseUrl)('SimpleResto mesas y pedidos (Postgres)', () => {
         expect(freed.data).toMatchObject({ state: 'free', openOrders: 0 });
         const closedEvents = await harness.client`SELECT 1 FROM platform_outbox WHERE type = 'order.closed'`;
         expect(closedEvents).toHaveLength(1);
+    });
+
+    it('recorre el ciclo de cocina, permite corregir un "listo" y lo ven la mesa y el cliente', async () => {
+        const placed = (await json(await order(table.publicToken, { items: [{ productId: croissant.id, quantity: 1 }] }))).data;
+        const list = (await json(await harness.request('GET', `${base()}/orders`, staff))).data;
+        let current = list.find((item: any) => item.number === placed.number);
+        const act = async (action: string, user = staff) => {
+            const res = await harness.request('POST', `${base()}/orders/${current.id}/${action}`, user, { expectedVersion: current.version });
+            const body = await json(res);
+            if (res.ok) current = body.data;
+            return { status: res.status, body };
+        };
+        const tableState = async () => (await json(await harness.request('GET', `${base()}/tables`, staff))).data.find((item: any) => item.id === table.id).state;
+        const tracked = async () => (await json(await harness.request('GET', `/public/orders/${placed.trackingToken}`, null))).data.status;
+
+        expect((await act('recall')).status).toBe(409);
+        expect((await act('accept', outsider)).status).toBe(404);
+        expect((await act('accept')).body.data).toMatchObject({ status: 'preparing', readyAt: null });
+        expect((await act('ready')).body.data).toMatchObject({ status: 'ready', readyAt: expect.any(String) });
+        expect(await tableState()).toBe('ready');
+        expect(await tracked()).toBe('ready');
+
+        // Repetir la acción no cambia nada; volver atrás borra la hora de "listo".
+        const version = current.version;
+        expect((await act('ready')).body.data.version).toBe(version);
+        expect((await act('recall')).body.data).toMatchObject({ status: 'preparing', readyAt: null });
+        expect((await act('ready')).status).toBe(200);
+        expect((await act('serve')).body.data).toMatchObject({ status: 'served', servedAt: expect.any(String) });
+        expect(await tableState()).toBe('occupied');
+        expect((await act('ready')).status).toBe(409);
+        expect((await act('recall')).status).toBe(409);
+        expect((await act('close')).body.data.status).toBe('closed');
+        expect((await act('serve')).status).toBe(409);
+        expect(await tracked()).toBe('closed');
+
+        await publishOutboxBatch(harness.db, PLATFORM_OUTBOX_HANDLERS, { batchSize: 200 });
+        const history = await harness.client`
+            SELECT type, actor, person_id, payload->>'from' AS from_status, payload->>'to' AS to_status
+            FROM timeline_events WHERE subject_id = ${current.id} ORDER BY occurred_at`;
+        expect(history.map((row) => [row.type, row.actor, row.from_status, row.to_status])).toEqual([
+            ['order.created', 'client', null, null],
+            ['order.status_changed', 'team_member', 'received', 'preparing'],
+            ['order.status_changed', 'team_member', 'preparing', 'ready'],
+            ['order.status_changed', 'team_member', 'ready', 'preparing'],
+            ['order.status_changed', 'team_member', 'preparing', 'ready'],
+            ['order.status_changed', 'team_member', 'ready', 'served'],
+            ['order.status_changed', 'team_member', 'served', 'closed'],
+        ]);
+
+        // Una reentrega del mismo evento no duplica el historial.
+        const event: any = { id: randomUUID(), type: 'order.ready', vertical: 'resto', aggregateType: 'order', aggregateId: current.id, businessId: owner.accountId, locationId: location.id, occurredAt: new Date(), actor: { type: 'system' }, payload: { version: 9, from: 'preparing' } };
+        await restoTimelineHandler.handle(event, harness.db);
+        await restoTimelineHandler.handle(event, harness.db);
+        const repeated = await harness.client`SELECT 1 FROM timeline_events WHERE idempotency_key = ${`resto:${event.id}`}`;
+        expect(repeated).toHaveLength(1);
     });
 
     it('limita los pedidos sin tomar por mesa y regenera el QR', async () => {

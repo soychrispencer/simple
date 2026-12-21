@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, type ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { IconArmchair, IconHome, IconListDetails, IconReceipt, IconSettings } from '@tabler/icons-react';
+import { IconArmchair, IconChefHat, IconHome, IconListDetails, IconReceipt, IconSettings } from '@tabler/icons-react';
 import { MarketplaceHeader } from '@simple/marketplace-header';
 import { PanelButton, PanelNotice, PanelShell, SkeletonCard } from '@simple/ui/panel';
 import { LiveOrdersProvider, useOptionalLiveOrders } from '@/components/live-orders-context';
@@ -13,19 +13,27 @@ const ONBOARDING_PATH = '/panel/empezar';
 
 /**
  * Navegación por flags (ADR-021): cada módulo aparece solo si su flag está
- * activo en el local. Cocina y Caja se suman en fases siguientes.
+ * activo en el local; Cocina, además, si el dueño la encendió en Ajustes.
  */
-function buildNavItems(flags: Record<string, boolean>, newOrders: number) {
+function buildNavItems(flags: Record<string, boolean>, hasKitchen: boolean, newOrders: number) {
     return [
         { href: '/panel', label: 'Inicio', icon: IconHome },
         ...(flags.ordering ? [
             { href: '/panel/pedidos', label: 'Pedidos', icon: IconListDetails, badge: newOrders > 0 ? String(newOrders) : undefined },
+            ...(flags.kitchen && hasKitchen ? [{ href: '/panel/cocina', label: 'Cocina', icon: IconChefHat }] : []),
             { href: '/panel/mesas', label: 'Mesas', icon: IconArmchair },
         ] : []),
         ...(flags.catalog ? [{ href: '/panel/menu', label: 'Menú', icon: IconReceipt }] : []),
         { href: '/panel/ajustes', label: 'Ajustes', icon: IconSettings },
     ];
 }
+
+/** Flags que exige cada sección; sin ellos, su URL directa vuelve al inicio. */
+const SECTION_FLAGS: Array<{ path: string; flags: string[] }> = [
+    { path: '/panel/pedidos', flags: ['ordering'] },
+    { path: '/panel/mesas', flags: ['ordering'] },
+    { path: '/panel/cocina', flags: ['ordering', 'kitchen'] },
+];
 
 function Header() {
     return (
@@ -53,6 +61,12 @@ export function RestoPanelShell({ children }: { children: ReactNode }) {
         if (needsOnboarding && !onOnboarding) router.replace(ONBOARDING_PATH);
         if (!needsOnboarding && state.status === 'ready' && onOnboarding) router.replace('/panel');
     }, [needsOnboarding, onOnboarding, router, state.status]);
+
+    const section = SECTION_FLAGS.find((item) => pathname.startsWith(item.path));
+    const sectionOff = Boolean(activeLocation && section?.flags.some((flag) => !activeLocation.flags[flag]));
+    useEffect(() => {
+        if (sectionOff) router.replace('/panel');
+    }, [router, sectionOff]);
 
     if (state.status === 'loading') {
         return (
@@ -97,7 +111,7 @@ export function RestoPanelShell({ children }: { children: ReactNode }) {
     const { context } = state;
     const shell = (
         <ShellFrame userName={context.user.name?.trim() || context.business.name} role={context.role} drawerTitle={activeLocation?.name ?? 'SimpleResto'}>
-            {children}
+            {sectionOff ? null : children}
         </ShellFrame>
     );
     // Pedidos en vivo para todo el panel (badge, avisos), solo si el módulo está activo.
@@ -110,7 +124,8 @@ function ShellFrame({ userName, role, drawerTitle, children }: { userName: strin
     const { activeLocation } = useResto();
     const live = useOptionalLiveOrders();
     const newOrders = live?.newOrders ?? 0;
-    const navItems = useMemo(() => buildNavItems(activeLocation?.flags ?? {}, newOrders), [activeLocation?.flags, newOrders]);
+    const hasKitchen = activeLocation?.settings.capabilities.hasKitchen ?? false;
+    const navItems = useMemo(() => buildNavItems(activeLocation?.flags ?? {}, hasKitchen, newOrders), [activeLocation?.flags, hasKitchen, newOrders]);
     return (
         <div className="flex min-h-screen min-w-0 flex-col bg-(--bg) text-(--fg)">
             <div className="shrink-0">

@@ -50,7 +50,10 @@ import {
     listOrders,
     listTables,
     loadOrderingLocation,
+    markOrderReadyCommand,
+    recallOrderCommand,
     regenerateTableQrCommand,
+    serveOrderCommand,
     updateTableCommand,
 } from './ordering/service.js';
 import { subscribeLocationEvents } from './reactions/realtime.js';
@@ -452,6 +455,9 @@ export function createRestoRouter(deps: RestoRouterDeps) {
 
     const orderActions = [
         ['accept', 'AcceptOrder', orderVersionSchema, acceptOrderCommand],
+        ['ready', 'MarkOrderReady', orderVersionSchema, markOrderReadyCommand],
+        ['recall', 'RecallOrder', orderVersionSchema, recallOrderCommand],
+        ['serve', 'ServeOrder', orderVersionSchema, serveOrderCommand],
         ['close', 'CloseOrder', orderVersionSchema, closeOrderCommand],
         ['cancel', 'CancelOrder', cancelOrderSchema, cancelOrderCommand],
     ] as const;

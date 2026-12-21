@@ -50,7 +50,7 @@ export default function MesasPage() {
     const counts = {
         free: live.tables.filter((table) => table.state === 'free').length,
         new_order: live.tables.filter((table) => table.state === 'new_order').length,
-        occupied: live.tables.filter((table) => table.state === 'occupied').length,
+        ready: live.tables.filter((table) => table.state === 'ready').length,
     };
     const openTotal = live.tables.reduce((sum, table) => sum + table.openTotalMinor, 0);
 
@@ -145,9 +145,9 @@ export default function MesasPage() {
             ) : (
                 <>
                     <div className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
-                        <StatTile label="Libres" value={counts.free} hint={`de ${live.tables.length} mesas`} />
+                        <StatTile label="Ocupadas" value={live.tables.length - counts.free} hint={`de ${live.tables.length} mesas`} />
                         <StatTile label="Pedido nuevo" value={counts.new_order} hint="Esperan que alguien los tome" tone="accent" icon={counts.new_order > 0 ? <span className="ro-pulse" aria-hidden /> : undefined} />
-                        <StatTile label="Ocupadas" value={counts.occupied} hint="Con pedidos en curso" />
+                        <StatTile label="Listo para llevar" value={counts.ready} hint="La cocina ya terminó" />
                         <StatTile label="Abierto en salón" value={<span className="text-[1.5rem]">{money(openTotal)}</span>} hint="Suma de pedidos sin cerrar" />
                     </div>
 

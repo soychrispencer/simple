@@ -154,14 +154,14 @@ Todo exige el flag `ordering` en el local (si no, 404). Los commands piden `Idem
 
 | Método | Ruta | Permiso | Notas |
 |---|---|---|---|
-| GET | `/tables` | miembro | Estado derivado de los pedidos abiertos: `free`, `new_order` (alguno sin tomar) u `occupied` |
+| GET | `/tables` | miembro | Estado derivado de los pedidos abiertos: `free`, `ready` (algo listo para llevar), `new_order` (alguno sin tomar) u `occupied`; si coinciden, manda ese orden |
 | POST | `/tables` · `/tables/batch` | `location:manage` | El lote (1–50) omite los nombres que ya existen |
 | PATCH | `/tables/:tableId` | `location:manage` | Nombre, zona y personas |
 | POST | `/tables/:tableId/archive` | `location:manage` | 409 si tiene pedidos abiertos |
 | POST | `/tables/:tableId/regenerate-qr` | `location:manage` | Token nuevo; el QR impreso deja de servir |
 | POST | `/tables/:tableId/close` | `orders:write` | Libera la mesa: cierra todos sus pedidos abiertos |
 | GET | `/orders` | miembro | Abiertos + finalizados de las últimas 12 h (máx. 200) |
-| POST | `/orders/:orderId/accept` · `/close` | `orders:write` | `received → preparing`; `→ closed` |
+| POST | `/orders/:orderId/accept` · `/ready` · `/recall` · `/serve` · `/close` | `orders:write` | `received → preparing`; `→ ready`; `ready → preparing` (corrige un "listo"); `→ served`; `→ closed`. Se pueden saltar pasos hacia adelante; repetir la acción no cambia nada; una transición inválida → 409. Reglas en `ordering/lifecycle.ts` |
 | POST | `/orders/:orderId/cancel` | `orders:cancel` | Staff → 403 |
 | GET | `/stream` | miembro | SSE: `ready`, `domain` (solo metadatos) y `ping` cada 20 s |
 
@@ -202,7 +202,7 @@ Envelope común: `id, type, version, occurredAt, vertical, businessId, locationI
 | `product.modifiers_changed` | 1 | product | `groups`, `options` (cantidades), `version` |
 | `table.created` / `table.updated` / `table.archived` / `table.qr_regenerated` | 1 | table | datos del cambio, `version` (nunca el token) |
 | `order.placed` | 1 | order | `number, channel, tableId, itemCount, totalMinor, currency` — actor `public` |
-| `order.accepted` / `order.closed` | 1 | order | `version` |
+| `order.accepted` / `order.ready` / `order.recalled` / `order.served` / `order.closed` | 1 | order | `version`, `from?` (estado anterior) |
 | `order.cancelled` | 1 | order | `version, reason` |
 
 ### Handlers
@@ -210,6 +210,7 @@ Envelope común: `id, type, version, occurredAt, vertical, businessId, locationI
 | Handler | Acepta | Efecto |
 |---|---|---|
 | `resto.realtime_fanout` | eventos `resto` con `locationId` | Emite metadatos (tipo, agregado, versión; sin payload) a los suscriptores del local en proceso. Base para el tiempo real de cocina y POS. |
+| `resto.timeline` | eventos `resto` de `order` | Escribe `order.created` y `order.status_changed` (`from`, `to`, `locationId`) en `timeline_events` del Core, con `idempotency_key` por evento. Sin persona vinculada: quien pide desde el QR es anónimo. |
 
 ## 5. Esquema (migraciones `0230_simpleresto_foundation`, `0231_simpleresto_catalog`, `0232_simpleresto_public_menu` y `0233_simpleresto_tables_orders`)
 
@@ -225,7 +226,7 @@ Envelope común: `id, type, version, occurredAt, vertical, businessId, locationI
 - `resto_modifier_groups` — por producto (cascade), `name`, `min_select`, `max_select` (check `0 ≤ min ≤ max`, `max ≥ 1`), `position`.
 - `resto_modifier_options` — por grupo (cascade), `name`, `price_delta_minor` entero ≥ 0, `position`.
 - `resto_tables` (0233) — por local; `name` único entre activas, `zone`, `capacity`, `public_token` único, `position`, `status`, `version`.
-- `resto_orders` (0233) — `number` correlativo por local (se bloquea la fila del local para asignarlo), `status received|preparing|ready|served|closed|cancelled`, `tracking_token` único, montos enteros, copia de `table_name`, `currency` y `prices_include_tax`.
+- `resto_orders` (0233) — `number` correlativo por local (se bloquea la fila del local para asignarlo), `status received|preparing|ready|served|closed|cancelled`, `tracking_token` único, horas de cada paso (`ready_at` y `served_at` desde 0234), montos enteros, copia de `table_name`, `currency` y `prices_include_tax`.
 - `resto_order_items` (0233) — copia de nombre, precio y opciones al momento de pedir; check `line_total = unit × quantity`.
 
 **Por qué tablas nuevas de mesas y pedidos:** el Core no tiene mesas, y `payment_orders` representa una intención de pago de la plataforma que exige un usuario; quien pide desde el QR no tiene cuenta ni está pagando.
@@ -280,6 +281,7 @@ Cubren:
   - Reintentos del publicador sin doble procesamiento.
   - Menú público: slug generado y con sufijo si está tomado o reservado; slug inválido, reservado o ajeno → 400/409; solo fotos propias; modificadores guardados conservando ids, sube versión y emite evento; min > max, versión vieja e ids de otro producto rechazados; 404 hasta publicar, solo productos publicados, agotados marcados, 404 al apagar el flag y con slugs mal formados.
   - Mesas y pedidos: alta en lote sin duplicar; tokens únicos; QR inactivo sin la capability; precios, opciones e impuesto calculados en el servidor; reintento sin duplicar; agotado → 409; versión vieja → 409; Staff no anula; mesa con pedidos no se archiva; tope de pedidos sin tomar; QR renovado; el seguimiento no filtra el token; 4 pedidos simultáneos con números distintos.
+  - Ciclo de cocina: recorrido completo, corrección de "listo", transiciones inválidas → 409, estado visible en la mesa y en el seguimiento, historial en `timeline_events` sin duplicados ante una reentrega.
   - Catalog: flag apagado → 404; categoría duplicada → 409; Staff → 403; precio decimal o negativo → 400; moneda del local aunque el cliente mande otra; replay de CreateProduct; publicar y conflicto de versión con el producto actual; precio solo cambia si es distinto (from/to); precio y disponibilidad independientes por local; publicar sin precio en el local → 412; aislamiento entre negocios; categoría con productos → 412; nombre de archivado reutilizable.
 
 ## 9. Riesgo conocido: hash de migraciones y finales de línea

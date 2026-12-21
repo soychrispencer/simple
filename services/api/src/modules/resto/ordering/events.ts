@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { RESTO_ORDER_STATUSES } from '../../../db/schema/resto.js';
 import { defineEvent } from '../../platform/domain/events.js';
 
 /** Catálogo de eventos de mesas y pedidos. Ver docs/SIMPLERESTO_DOMAIN.md §4. */
@@ -17,6 +18,9 @@ export const tableArchivedV1 = defineEvent('table.archived', 1, 'table', z.objec
 /** Se cambió el token del QR: los QR impresos antes dejan de funcionar. */
 export const tableQrRegeneratedV1 = defineEvent('table.qr_regenerated', 1, 'table', z.object({ version }));
 
+/** Estado del que venía el pedido. Opcional: los eventos de la Fase 3 no lo traían. */
+const from = z.enum(RESTO_ORDER_STATUSES).optional();
+
 export const orderPlacedV1 = defineEvent('order.placed', 1, 'order', z.object({
     number: z.number().int().positive(),
     channel: z.enum(['table']),
@@ -27,12 +31,22 @@ export const orderPlacedV1 = defineEvent('order.placed', 1, 'order', z.object({
 }));
 
 /** El local tomó el pedido (pasa a preparación). */
-export const orderAcceptedV1 = defineEvent('order.accepted', 1, 'order', z.object({ version }));
+export const orderAcceptedV1 = defineEvent('order.accepted', 1, 'order', z.object({ version, from }));
+
+/** La cocina terminó el pedido. */
+export const orderReadyV1 = defineEvent('order.ready', 1, 'order', z.object({ version, from }));
+
+/** Se había marcado listo por error y vuelve a preparación. */
+export const orderRecalledV1 = defineEvent('order.recalled', 1, 'order', z.object({ version, from }));
+
+/** El pedido llegó a la mesa. */
+export const orderServedV1 = defineEvent('order.served', 1, 'order', z.object({ version, from }));
 
 /** Cerrado por el equipo; en Fase 3 el cobro ocurre fuera de SimpleResto. */
-export const orderClosedV1 = defineEvent('order.closed', 1, 'order', z.object({ version }));
+export const orderClosedV1 = defineEvent('order.closed', 1, 'order', z.object({ version, from }));
 
 export const orderCancelledV1 = defineEvent('order.cancelled', 1, 'order', z.object({
     version,
+    from,
     reason: z.string().nullable(),
 }));

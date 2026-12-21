@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useToast } from '@simple/ui/panel';
-import { OPEN_ORDER_STATUSES, restoOrderingApi, type RestoApiError, type RestoOrder, type RestoTable } from '@/lib/resto-api';
+import { OPEN_ORDER_STATUSES, restoOrderingApi, type RestoApiError, type RestoOrder, type RestoOrderStatus, type RestoTable } from '@/lib/resto-api';
 
 type Connection = 'connecting' | 'live' | 'polling';
 
@@ -12,6 +12,7 @@ type LiveOrdersValue = {
     tables: RestoTable[];
     orders: RestoOrder[];
     newOrders: number;
+    readyOrders: number;
     connection: Connection;
     refresh: () => Promise<void>;
     /** Aplica la respuesta de un command sin esperar al stream. */
@@ -37,7 +38,8 @@ export function LiveOrdersProvider({ locationId, children }: { locationId: strin
     const [status, setStatus] = useState<LiveOrdersValue['status']>('loading');
     const [error, setError] = useState<RestoApiError | null>(null);
     const [connection, setConnection] = useState<Connection>('connecting');
-    const knownOrderIds = useRef<Set<string> | null>(null);
+    /** Último estado visto de cada pedido, para avisar solo de lo que cambió en otro dispositivo. */
+    const knownStatus = useRef<Map<string, RestoOrderStatus> | null>(null);
     const inflight = useRef<Promise<void> | null>(null);
     const again = useRef(false);
 
@@ -53,15 +55,19 @@ export function LiveOrdersProvider({ locationId, children }: { locationId: strin
             return;
         }
         const fresh = ordersResult.data;
-        // Avisa de pedidos nuevos solo después de la primera carga.
-        if (knownOrderIds.current) {
+        // Avisa solo después de la primera carga.
+        const known = knownStatus.current;
+        if (known) {
             for (const order of fresh) {
-                if (!knownOrderIds.current.has(order.id) && order.status === 'received') {
-                    toast(`Nuevo pedido #${order.number}${order.table ? ` · ${order.table.name}` : ''}`, 'info');
-                }
+                const before = known.get(order.id);
+                if (before === order.status) continue;
+                const label = `#${order.number}${order.table ? ` · ${order.table.name}` : ''}`;
+                if (!before && order.status === 'received') toast(`Nuevo pedido ${label}`, 'info');
+                else if (before && order.status === 'ready') toast(`Listo para llevar: ${label}`, 'success');
+                else if (before && order.status === 'cancelled') toast(`Pedido anulado: ${label}`, 'error');
             }
         }
-        knownOrderIds.current = new Set(fresh.map((order) => order.id));
+        knownStatus.current = new Map(fresh.map((order) => [order.id, order.status]));
         setTables(tablesResult.data);
         setOrders(fresh);
         setError(null);
@@ -86,7 +92,7 @@ export function LiveOrdersProvider({ locationId, children }: { locationId: strin
     }, [fetchAll]);
 
     useEffect(() => {
-        knownOrderIds.current = null;
+        knownStatus.current = null;
         setStatus('loading');
         void refresh();
     }, [refresh]);
@@ -142,7 +148,7 @@ export function LiveOrdersProvider({ locationId, children }: { locationId: strin
     }, [locationId, refresh]);
 
     const upsertOrder = useCallback((order: RestoOrder) => {
-        knownOrderIds.current?.add(order.id);
+        knownStatus.current?.set(order.id, order.status);
         setOrders((current) => (current.some((item) => item.id === order.id)
             ? current.map((item) => (item.id === order.id ? order : item))
             : [order, ...current]));
@@ -166,6 +172,7 @@ export function LiveOrdersProvider({ locationId, children }: { locationId: strin
         tables,
         orders,
         newOrders: orders.filter((order) => order.status === 'received').length,
+        readyOrders: orders.filter((order) => order.status === 'ready').length,
         connection,
         refresh,
         upsertOrder,

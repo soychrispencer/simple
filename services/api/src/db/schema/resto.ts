@@ -202,6 +202,8 @@ export const restoOrders = pgTable('resto_orders', {
   version: integer('version').notNull().default(1),
   placedAt: timestamp('placed_at', { withTimezone: true }).notNull().defaultNow(),
   acceptedAt: timestamp('accepted_at', { withTimezone: true }),
+  readyAt: timestamp('ready_at', { withTimezone: true }),
+  servedAt: timestamp('served_at', { withTimezone: true }),
   closedAt: timestamp('closed_at', { withTimezone: true }),
   cancelledAt: timestamp('cancelled_at', { withTimezone: true }),
   cancelReason: varchar('cancel_reason', { length: 200 }),

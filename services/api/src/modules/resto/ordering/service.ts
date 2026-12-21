@@ -10,11 +10,15 @@ import {
     orderAcceptedV1,
     orderCancelledV1,
     orderClosedV1,
+    orderReadyV1,
+    orderRecalledV1,
+    orderServedV1,
     tableArchivedV1,
     tableCreatedV1,
     tableQrRegeneratedV1,
     tableUpdatedV1,
 } from './events.js';
+import { canTransition, isFinalStatus, transitionTimestamps } from './lifecycle.js';
 import type {
     CancelOrderInput,
     CreateTableInput,
@@ -30,7 +34,6 @@ type OrderItemRow = typeof restoOrderItems.$inferSelect;
 type CommandOutput<T> = { value: T; events: DomainEventEnvelope[] };
 
 export const OPEN_ORDER_STATUSES: readonly RestoOrderStatus[] = ['received', 'preparing', 'ready', 'served'];
-const FINAL_STATUSES: readonly RestoOrderStatus[] = ['closed', 'cancelled'];
 
 /** Token opaco de 24 caracteres (144 bits) para QR y seguimiento. */
 export function newPublicToken(): string {
@@ -48,8 +51,12 @@ function duplicateNameError(name: string): DomainError {
 
 // ── DTOs ─────────────────────────────────────────────────────────────────────
 
-/** `free`: sin pedidos abiertos · `new_order`: hay pedidos sin tomar · `occupied`: pedidos en curso. */
-export type TableState = 'free' | 'new_order' | 'occupied';
+/**
+ * `free`: sin pedidos abiertos · `ready`: hay algo listo para llevar ·
+ * `new_order`: hay pedidos sin tomar · `occupied`: pedidos en curso.
+ * Si coinciden varios manda ese orden: lo listo se enfría.
+ */
+export type TableState = 'free' | 'ready' | 'new_order' | 'occupied';
 
 export type TableDto = {
     id: string;
@@ -93,6 +100,8 @@ export type OrderDto = {
     version: number;
     placedAt: string;
     acceptedAt: string | null;
+    readyAt: string | null;
+    servedAt: string | null;
     closedAt: string | null;
     cancelledAt: string | null;
     cancelReason: string | null;
@@ -129,6 +138,8 @@ export function toOrderDto(row: OrderRow, items: OrderItemRow[]): OrderDto {
         version: row.version,
         placedAt: row.placedAt.toISOString(),
         acceptedAt: row.acceptedAt?.toISOString() ?? null,
+        readyAt: row.readyAt?.toISOString() ?? null,
+        servedAt: row.servedAt?.toISOString() ?? null,
         closedAt: row.closedAt?.toISOString() ?? null,
         cancelledAt: row.cancelledAt?.toISOString() ?? null,
         cancelReason: row.cancelReason,
@@ -177,10 +188,11 @@ export async function listTables(db: any, location: RestoLocationRow): Promise<T
     const tables: TableRow[] = await db.select().from(restoTables)
         .where(and(eq(restoTables.locationId, location.id), eq(restoTables.status, 'active')))
         .orderBy(asc(restoTables.position), asc(restoTables.createdAt));
-    const stats: Array<{ tableId: string; open: number; fresh: number; total: number; since: Date | string | null }> = await db.select({
+    const stats: Array<{ tableId: string; open: number; fresh: number; ready: number; total: number; since: Date | string | null }> = await db.select({
         tableId: restoOrders.tableId,
         open: sql<number>`count(*)::int`,
         fresh: sql<number>`count(*) filter (where ${restoOrders.status} = 'received')::int`,
+        ready: sql<number>`count(*) filter (where ${restoOrders.status} = 'ready')::int`,
         total: sql<number>`coalesce(sum(${restoOrders.totalMinor}), 0)::int`,
         since: sql<Date | string | null>`min(${restoOrders.placedAt})`,
     })
@@ -191,7 +203,7 @@ export async function listTables(db: any, location: RestoLocationRow): Promise<T
 
     return tables.map((table) => {
         const stat = byTable.get(table.id);
-        const state: TableState = !stat ? 'free' : stat.fresh > 0 ? 'new_order' : 'occupied';
+        const state: TableState = !stat ? 'free' : stat.ready > 0 ? 'ready' : stat.fresh > 0 ? 'new_order' : 'occupied';
         const since = stat?.since ? new Date(stat.since).toISOString() : null;
         return {
             id: table.id,
@@ -448,63 +460,64 @@ function finalStateError(row: OrderRow): DomainError {
     return new DomainError('conflict', `El pedido #${row.number} ya está ${label}.`);
 }
 
-export async function acceptOrderCommand(
+type OrderStatusEvent = typeof orderAcceptedV1 | typeof orderReadyV1 | typeof orderRecalledV1 | typeof orderServedV1 | typeof orderClosedV1;
+
+/** Único punto que cambia el estado de un pedido: valida, fija las horas y arma el evento. */
+async function transitionOrderRow(
     tx: any,
-    actor: RestoActor,
     context: CommandContext,
     location: RestoLocationRow,
-    orderId: string,
-    input: OrderVersionInput,
-): Promise<CommandOutput<OrderDto>> {
-    requirePermission(actor, 'orders:write');
-    const row = await loadOrderForUpdate(tx, location, orderId);
-    await assertOrderVersion(tx, row, input.expectedVersion);
-    if (FINAL_STATUSES.includes(row.status as RestoOrderStatus)) throw finalStateError(row);
-    if (row.status !== 'received') return { value: await orderView(tx, row), events: [] };
-
+    row: OrderRow,
+    to: RestoOrderStatus,
+    definition: OrderStatusEvent,
+): Promise<{ updated: OrderRow; event: DomainEventEnvelope }> {
+    const from = row.status as RestoOrderStatus;
+    if (isFinalStatus(from)) throw finalStateError(row);
+    if (!canTransition(from, to)) {
+        throw new DomainError('conflict', `El pedido #${row.number} ya avanzó y no puede volver a ese estado.`);
+    }
     const now = context.now ?? new Date();
-    const [updated] = await tx.update(restoOrders)
-        .set({ status: 'preparing', acceptedAt: now, version: row.version + 1, updatedAt: now })
+    const [updated]: OrderRow[] = await tx.update(restoOrders)
+        .set({ status: to, ...transitionTimestamps(row, to, now), version: row.version + 1, updatedAt: now })
         .where(eq(restoOrders.id, row.id))
         .returning();
-    const event = buildEvent(orderAcceptedV1, { ...context, locationId: location.id }, {
+    const event = buildEvent(definition, { ...context, locationId: location.id }, {
         aggregateId: row.id,
-        payload: { version: updated.version },
+        payload: { version: updated.version, from },
     });
-    await writeOutbox(tx, [event]);
-    return { value: await orderView(tx, updated), events: [event] };
+    return { updated, event };
 }
 
-async function closeOrderRow(tx: any, context: CommandContext, location: RestoLocationRow, row: OrderRow) {
-    const now = context.now ?? new Date();
-    const [updated] = await tx.update(restoOrders)
-        .set({ status: 'closed', closedAt: now, acceptedAt: row.acceptedAt ?? now, version: row.version + 1, updatedAt: now })
-        .where(eq(restoOrders.id, row.id))
-        .returning();
-    const event = buildEvent(orderClosedV1, { ...context, locationId: location.id }, {
-        aggregateId: row.id,
-        payload: { version: updated.version },
-    });
-    return { updated: updated as OrderRow, event };
+/** Command de estado: repetirlo sobre un pedido que ya está ahí no cambia nada. */
+function orderStatusCommand(to: RestoOrderStatus, definition: OrderStatusEvent, onlyFrom?: RestoOrderStatus) {
+    return async (
+        tx: any,
+        actor: RestoActor,
+        context: CommandContext,
+        location: RestoLocationRow,
+        orderId: string,
+        input: OrderVersionInput,
+    ): Promise<CommandOutput<OrderDto>> => {
+        requirePermission(actor, 'orders:write');
+        const row = await loadOrderForUpdate(tx, location, orderId);
+        await assertOrderVersion(tx, row, input.expectedVersion);
+        if (row.status === to) return { value: await orderView(tx, row), events: [] };
+        if (onlyFrom && row.status !== onlyFrom && !isFinalStatus(row.status as RestoOrderStatus)) {
+            throw new DomainError('conflict', `El pedido #${row.number} ya cambió de estado. Revisa los datos actualizados.`);
+        }
+        const { updated, event } = await transitionOrderRow(tx, context, location, row, to, definition);
+        await writeOutbox(tx, [event]);
+        return { value: await orderView(tx, updated), events: [event] };
+    };
 }
 
-export async function closeOrderCommand(
-    tx: any,
-    actor: RestoActor,
-    context: CommandContext,
-    location: RestoLocationRow,
-    orderId: string,
-    input: OrderVersionInput,
-): Promise<CommandOutput<OrderDto>> {
-    requirePermission(actor, 'orders:write');
-    const row = await loadOrderForUpdate(tx, location, orderId);
-    await assertOrderVersion(tx, row, input.expectedVersion);
-    if (row.status === 'closed') return { value: await orderView(tx, row), events: [] };
-    if (row.status === 'cancelled') throw finalStateError(row);
-    const { updated, event } = await closeOrderRow(tx, context, location, row);
-    await writeOutbox(tx, [event]);
-    return { value: await orderView(tx, updated), events: [event] };
-}
+/** Alguien del equipo (cocina o salón) toma el pedido nuevo. */
+export const acceptOrderCommand = orderStatusCommand('preparing', orderAcceptedV1, 'received');
+export const markOrderReadyCommand = orderStatusCommand('ready', orderReadyV1);
+/** Corrige un "listo" marcado por error. */
+export const recallOrderCommand = orderStatusCommand('preparing', orderRecalledV1, 'ready');
+export const serveOrderCommand = orderStatusCommand('served', orderServedV1);
+export const closeOrderCommand = orderStatusCommand('closed', orderClosedV1);
 
 /** Libera la mesa: cierra todos sus pedidos abiertos en una transacción. */
 export async function closeTableCommand(
@@ -521,7 +534,7 @@ export async function closeTableCommand(
         .for('update');
     const events: DomainEventEnvelope[] = [];
     for (const row of rows) {
-        const { event } = await closeOrderRow(tx, context, location, row);
+        const { event } = await transitionOrderRow(tx, context, location, row, 'closed', orderClosedV1);
         events.push(event);
     }
     if (events.length > 0) await writeOutbox(tx, events);
@@ -549,7 +562,7 @@ export async function cancelOrderCommand(
         .returning();
     const event = buildEvent(orderCancelledV1, { ...context, locationId: location.id }, {
         aggregateId: row.id,
-        payload: { version: updated.version, reason: input.reason ?? null },
+        payload: { version: updated.version, from: row.status as RestoOrderStatus, reason: input.reason ?? null },
     });
     await writeOutbox(tx, [event]);
     return { value: await orderView(tx, updated), events: [event] };

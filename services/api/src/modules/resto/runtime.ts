@@ -1,8 +1,9 @@
 import { startOutboxPublisher, type OutboxHandler, type OutboxPublisher } from '../platform/domain/outbox.js';
 import { restoRealtimeFanoutHandler } from './reactions/realtime.js';
+import { restoTimelineHandler } from './reactions/timeline.js';
 
 /** Consumidores registrados del outbox. Cada uno es idempotente por `name`. */
-export const PLATFORM_OUTBOX_HANDLERS: readonly OutboxHandler[] = [restoRealtimeFanoutHandler];
+export const PLATFORM_OUTBOX_HANDLERS: readonly OutboxHandler[] = [restoRealtimeFanoutHandler, restoTimelineHandler];
 
 let publisher: OutboxPublisher | null = null;
 

@@ -8,14 +8,14 @@ import { restoPublicApi, type PublicOrder, type RestoOrderStatus } from '@/lib/r
 import { readOrderTableToken } from './use-table-cart';
 
 const POLL_MS = 5_000;
-const STEPS = ['Enviado', 'En preparación', 'Cerrado'] as const;
+const STEPS = ['Enviado', 'Preparando', 'Listo', 'Entregado'] as const;
 
 const COPY: Record<RestoOrderStatus, { title: string; description: string; step: number }> = {
     received: { title: 'Pedido enviado', description: 'El local ya lo recibió. Te avisamos aquí cuando lo tomen.', step: 0 },
     preparing: { title: 'Lo están preparando', description: 'El local tomó tu pedido.', step: 1 },
-    ready: { title: 'Tu pedido está listo', description: 'En un momento llega a tu mesa.', step: 1 },
-    served: { title: 'Pedido entregado', description: 'Que lo disfrutes.', step: 1 },
-    closed: { title: '¡Gracias por tu visita!', description: 'Este pedido ya está cerrado.', step: 2 },
+    ready: { title: 'Tu pedido está listo', description: 'En un momento llega a tu mesa.', step: 2 },
+    served: { title: 'Pedido entregado', description: 'Que lo disfrutes.', step: 3 },
+    closed: { title: '¡Gracias por tu visita!', description: 'Este pedido ya está cerrado.', step: 3 },
     cancelled: { title: 'Pedido anulado', description: 'El local anuló este pedido. Si tienes dudas, consulta al personal.', step: -1 },
 };
 

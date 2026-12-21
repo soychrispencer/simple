@@ -102,7 +102,7 @@ Leyenda: **Hecho** (código + pruebas + demo) · **En curso** · **Pendiente** �
 | 1 | Dominio y vertical config | **Hecho** (T1–T2) | |
 | 2 | Menú público y carta completa | **Hecho** (falta verificar el panel en navegador con sesión) | Slug por local, `/[slug]` con categorías, fotos, opciones y agotados; foto y modificadores en el panel; tarjeta "Menú público" en Ajustes. Falta: reordenar arrastrando |
 | 3 | Mesas y pedido desde QR | **Hecho** | Mapa de mesas, QR descargable e imprimible, pedido sin cuenta, panel de pedidos en vivo y seguimiento. "Por cobrar" va con la caja (Fase 5) |
-| 4 | Cocina (KDS) y ciclo del pedido | Pendiente | Depende de la Fase 3 |
+| 4 | Cocina (KDS) y ciclo del pedido | **Hecho** | `/panel/cocina` en vivo con sonido; ciclo recibido → en preparación → listo → entregado → cerrado, visible en Pedidos, Mesas y el teléfono del cliente. Estado por plato: V2 |
 | 5 | Cobro (Mercado Pago) y caja | Pendiente | Reutilizar `modules/mercadopago` (OAuth por operador) y `payments` |
 | 6 | Delivery (Uber Direct) | Pendiente | Requiere credenciales sandbox de Uber Direct |
 | 7 | Configuración, reportes y suscripción | Pendiente | `billing` / `subscriptions` |
@@ -130,6 +130,17 @@ Leyenda: **Hecho** (código + pruebas + demo) · **En curso** · **Pendiente** �
 - **Navegador (local de prueba `cafe-mesa-qr`):** 6 mesas creadas; pedido hecho desde el QR en móvil visible en el panel en menos de 0,1 s; opción obligatoria exigida; producto agotado durante el envío avisado y quitado; tomar y liberar reflejados en el teléfono del cliente; QR renovado deja el anterior en 404; dirección antigua redirige.
 - **Sin probar:** escanear el QR con una cámara real e imprimir en papel.
 - **Flag:** `ordering` (apagado por defecto); en local, `RESTO_FLAGS_ENABLED=catalog,public_menu,ordering`. Además el dueño activa "Atención en mesa".
+
+**Fase 4 (2026-12-21).**
+
+- **Sin tablas nuevas:** la cocina es una vista del pedido. La migración `0234_simpleresto_kitchen` solo agrega `ready_at` y `served_at`.
+- **API:** commands `MarkOrderReady`, `RecallOrder` y `ServeOrder`; todas las transiciones menos la anulación pasan por un único punto (`transitionOrderRow`). Historial en el timeline del Core con el consumidor `resto.timeline`.
+- **Cocina (`/panel/cocina`):** tres columnas (Por preparar, Preparando, Listos), tarjetas sin precios con notas destacadas, minutos con aviso a los 10 y a los 20, vista a pantalla completa y pantalla siempre encendida donde el navegador lo permite. En teléfono, pestañas.
+- **Sonido:** al llegar un pedido y cada 30 s mientras quede alguno sin empezar; se puede apagar por dispositivo. Si el navegador bloquea el audio, la pantalla pide tocarla una vez.
+- **Otras pantallas:** Pedidos con En preparación y Listos; Mesas con "Listo para llevar"; seguimiento del cliente con cuatro pasos.
+- **Flag:** `kitchen` (requiere `ordering`) y la capability "Cocina con pantalla". Los cambios de estado dependen solo de `ordering`: un local sin pantalla también puede marcar listo o entregado desde Pedidos.
+- **Pruebas:** 52 pasan en `modules/resto`.
+- **Sin probar:** tablet real en una cocina (volumen, pantalla siempre encendida, pantalla completa del navegador).
 
 ## 8. Dependencias externas
 

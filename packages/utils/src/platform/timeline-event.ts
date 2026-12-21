@@ -86,6 +86,9 @@ export type TimelineEventType =
     | 'serenata.reviewed'
     | 'serenata.setlist_confirmed'
     | 'payout.musician_paid'
+    // SimpleResto
+    | 'order.created'
+    | 'order.status_changed'
     // Publications (Business-scoped; rare on Relationship timeline)
     | 'publication.status_changed';
 
@@ -109,7 +112,8 @@ export type TimelineSubjectKind =
     | 'relationship_note'
     | 'relationship_task'
     | 'account_property_visit'
-    | 'account_business_visit';
+    | 'account_business_visit'
+    | 'resto_order';
 
 /**
  * Stable business UUID for SimpleAdmin ops inbox (Relationship Engine).

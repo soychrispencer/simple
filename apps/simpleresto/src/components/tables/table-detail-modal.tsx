@@ -4,13 +4,14 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { IconCopy, IconDownload, IconExternalLink, IconRefresh, IconTrash } from '@tabler/icons-react';
 import { formatMoney, type CurrencyCode } from '@simple/utils';
 import { FormError, PanelButton, PanelField, PanelScrollModal, usePanelConfirm, useToast } from '@simple/ui/panel';
-import { ORDER_STATUS_LABEL } from '@/components/orders/order-card';
+import { ORDER_STATUS_LABEL, ORDER_STATUS_TONE } from '@/components/orders/order-card';
 import { clockLabel } from '@/components/orders/use-now';
 import { createIdempotencyKey, restoOrderingApi, type RestoOrder, type RestoTable } from '@/lib/resto-api';
 import { downloadTableQrPng, TableQr, tableOrderUrl } from './table-qr';
 
 export const TABLE_STATE_LABEL: Record<RestoTable['state'], string> = {
     free: 'Libre',
+    ready: 'Listo para llevar',
     new_order: 'Pedido nuevo',
     occupied: 'Ocupada',
 };
@@ -214,7 +215,7 @@ export function TableDetailModal({
                                         <div className="min-w-0 flex-1">
                                             <p className="flex items-center gap-2 text-sm font-semibold">
                                                 #{order.number}
-                                                <span className="ro-status" data-tone={order.status === 'received' ? 'accent' : 'info'}>{ORDER_STATUS_LABEL[order.status]}</span>
+                                                <span className="ro-status" data-tone={ORDER_STATUS_TONE[order.status]}>{ORDER_STATUS_LABEL[order.status]}</span>
                                                 <span className="text-xs font-normal text-fg-muted">{clockLabel(order.placedAt, timezone)}</span>
                                             </p>
                                             <p className="mt-0.5 truncate text-[13px] text-fg-secondary">

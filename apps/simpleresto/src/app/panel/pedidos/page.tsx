@@ -12,17 +12,19 @@ import { useResto } from '@/components/resto-context';
 import { RestoPageHeader } from '@/components/ui/resto-page-header';
 import { createIdempotencyKey, restoOrderingApi, type RestoApiError, type RestoOrder, type RestoResult } from '@/lib/resto-api';
 
-type Column = 'new' | 'active' | 'done';
+type Column = 'new' | 'preparing' | 'ready' | 'done';
 
-const COLUMNS: Array<{ id: Column; title: string; empty: string }> = [
-    { id: 'new', title: 'Nuevos', empty: 'Los pedidos que lleguen desde las mesas aparecen aquí.' },
-    { id: 'active', title: 'En curso', empty: 'Cuando tomes un pedido, pasa a esta columna.' },
-    { id: 'done', title: 'Cerrados hoy', empty: 'Aún no cierras pedidos hoy.' },
+const COLUMNS: Array<{ id: Column; title: string; short: string; empty: string }> = [
+    { id: 'new', title: 'Nuevos', short: 'Nuevos', empty: 'Los pedidos que lleguen desde las mesas aparecen aquí.' },
+    { id: 'preparing', title: 'En preparación', short: 'En curso', empty: 'Cuando tomes un pedido, pasa a esta columna.' },
+    { id: 'ready', title: 'Listos y entregados', short: 'Listos', empty: 'Lo que esté listo para llevar aparece aquí.' },
+    { id: 'done', title: 'Cerrados hoy', short: 'Cerrados', empty: 'Aún no cierras pedidos hoy.' },
 ];
 
 function columnOf(order: RestoOrder): Column {
     if (order.status === 'received') return 'new';
-    return isOpenOrder(order) ? 'active' : 'done';
+    if (!isOpenOrder(order)) return 'done';
+    return order.status === 'preparing' ? 'preparing' : 'ready';
 }
 
 export default function PedidosPage() {
@@ -35,11 +37,13 @@ export default function PedidosPage() {
     const [mobileColumn, setMobileColumn] = useState<Column>('new');
 
     const grouped = useMemo(() => {
-        const result: Record<Column, RestoOrder[]> = { new: [], active: [], done: [] };
+        const result: Record<Column, RestoOrder[]> = { new: [], preparing: [], ready: [], done: [] };
         for (const order of live.orders) result[columnOf(order)].push(order);
-        // Nuevos y en curso: el más antiguo primero (se atiende en orden de llegada).
+        // Abiertos: el más antiguo primero (se atiende en orden de llegada).
         result.new.sort((a, b) => a.placedAt.localeCompare(b.placedAt));
-        result.active.sort((a, b) => a.placedAt.localeCompare(b.placedAt));
+        result.preparing.sort((a, b) => a.placedAt.localeCompare(b.placedAt));
+        // Lo que falta llevar va antes que lo ya entregado.
+        result.ready.sort((a, b) => Number(a.status === 'served') - Number(b.status === 'served') || a.placedAt.localeCompare(b.placedAt));
         return result;
     }, [live.orders]);
 
@@ -61,6 +65,10 @@ export default function PedidosPage() {
         live.upsertOrder(result.data);
         toast(success, 'success');
     }
+
+    type StatusAction = 'acceptOrder' | 'markOrderReady' | 'recallOrder' | 'serveOrder';
+    const advance = (order: RestoOrder, action: StatusAction, success: string) =>
+        void run(order, () => restoOrderingApi[action](locationId, order.id, order.version, createIdempotencyKey(action)), success);
 
     async function handleClose(order: RestoOrder) {
         const accepted = await confirm({
@@ -146,7 +154,7 @@ export default function PedidosPage() {
                         className="ro-tab"
                         onClick={() => setMobileColumn(column.id)}
                     >
-                        {column.title.replace(' hoy', '')}
+                        {column.short}
                         <span className="ro-tab-count">{grouped[column.id].length}</span>
                     </button>
                 ))}
@@ -154,7 +162,7 @@ export default function PedidosPage() {
 
             <div className="mt-4 grid gap-5 lg:mt-8 lg:grid-cols-3">
                 {COLUMNS.map((column) => (
-                    <section key={column.id} className={`ro-column ${mobileColumn === column.id ? 'flex' : 'hidden lg:flex'}`} data-column={column.id} aria-label={column.title}>
+                    <section key={column.id} className={`ro-column ${column.id === 'done' ? 'lg:col-span-3 lg:mt-4' : ''} ${mobileColumn === column.id ? 'flex' : 'hidden lg:flex'}`} data-column={column.id} aria-label={column.title}>
                         <h2 className="hidden items-center justify-between px-1 lg:flex">
                             <span className="flex items-center gap-2 text-sm font-semibold">
                                 {column.id === 'new' && grouped.new.length > 0 ? <span className="ro-pulse" aria-hidden /> : null}
@@ -168,7 +176,7 @@ export default function PedidosPage() {
                                 <p>{column.empty}</p>
                             </div>
                         ) : (
-                            <div className="grid gap-3">
+                            <div className={`grid items-start gap-3 ${column.id === 'done' ? 'lg:grid-cols-3' : ''}`}>
                                 {grouped[column.id].map((order) => (
                                     <OrderCard
                                         key={order.id}
@@ -177,7 +185,10 @@ export default function PedidosPage() {
                                         timezone={activeLocation.timezone}
                                         busy={pendingId === order.id}
                                         canCancel={can('orders:cancel')}
-                                        onAccept={() => void run(order, () => restoOrderingApi.acceptOrder(locationId, order.id, order.version, createIdempotencyKey('accept-order')), `Pedido #${order.number} tomado.`)}
+                                        onAccept={() => advance(order, 'acceptOrder', `Pedido #${order.number} tomado.`)}
+                                        onReady={() => advance(order, 'markOrderReady', `Pedido #${order.number} listo.`)}
+                                        onRecall={() => advance(order, 'recallOrder', `Pedido #${order.number} de vuelta en preparación.`)}
+                                        onServe={() => advance(order, 'serveOrder', `Pedido #${order.number} entregado.`)}
                                         onClose={() => void handleClose(order)}
                                         onCancel={() => void handleCancel(order)}
                                     />

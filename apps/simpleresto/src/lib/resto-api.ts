@@ -271,7 +271,7 @@ export const restoCatalogApi = {
 
 // ── Mesas y pedidos (Fase 3) ────────────────────────────────────────────────
 
-export type RestoTableState = 'free' | 'new_order' | 'occupied';
+export type RestoTableState = 'free' | 'ready' | 'new_order' | 'occupied';
 
 export type RestoTable = {
     id: string;
@@ -317,6 +317,8 @@ export type RestoOrder = {
     version: number;
     placedAt: string;
     acceptedAt: string | null;
+    readyAt: string | null;
+    servedAt: string | null;
     closedAt: string | null;
     cancelledAt: string | null;
     cancelReason: string | null;
@@ -342,6 +344,13 @@ export const restoOrderingApi = {
     orders: (locationId: string) => request<RestoOrder[]>('GET', `${loc(locationId)}/orders`),
     acceptOrder: (locationId: string, orderId: string, expectedVersion: number, key: string) =>
         request<RestoOrder>('POST', `${loc(locationId)}/orders/${orderId}/accept`, { body: { expectedVersion }, idempotencyKey: key }),
+    markOrderReady: (locationId: string, orderId: string, expectedVersion: number, key: string) =>
+        request<RestoOrder>('POST', `${loc(locationId)}/orders/${orderId}/ready`, { body: { expectedVersion }, idempotencyKey: key }),
+    /** Corrige un "listo" por error: vuelve a preparación. */
+    recallOrder: (locationId: string, orderId: string, expectedVersion: number, key: string) =>
+        request<RestoOrder>('POST', `${loc(locationId)}/orders/${orderId}/recall`, { body: { expectedVersion }, idempotencyKey: key }),
+    serveOrder: (locationId: string, orderId: string, expectedVersion: number, key: string) =>
+        request<RestoOrder>('POST', `${loc(locationId)}/orders/${orderId}/serve`, { body: { expectedVersion }, idempotencyKey: key }),
     closeOrder: (locationId: string, orderId: string, expectedVersion: number, key: string) =>
         request<RestoOrder>('POST', `${loc(locationId)}/orders/${orderId}/close`, { body: { expectedVersion }, idempotencyKey: key }),
     cancelOrder: (locationId: string, orderId: string, expectedVersion: number, reason: string | null, key: string) =>

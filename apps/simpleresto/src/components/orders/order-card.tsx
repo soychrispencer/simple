@@ -1,6 +1,6 @@
 'use client';
 
-import { IconBan, IconCheck, IconClock, IconNote, IconUser } from '@tabler/icons-react';
+import { IconArrowBackUp, IconBan, IconCheck, IconClock, IconNote, IconUser } from '@tabler/icons-react';
 import { formatMoney, type CurrencyCode } from '@simple/utils';
 import { PanelButton } from '@simple/ui/panel';
 import { RowMenu } from '@/components/ui/row-menu';
@@ -16,11 +16,11 @@ export const ORDER_STATUS_LABEL: Record<RestoOrder['status'], string> = {
     cancelled: 'Anulado',
 };
 
-const STATUS_TONE: Record<RestoOrder['status'], string> = {
+export const ORDER_STATUS_TONE: Record<RestoOrder['status'], string> = {
     received: 'accent',
     preparing: 'info',
     ready: 'success',
-    served: 'success',
+    served: 'muted',
     closed: 'muted',
     cancelled: 'danger',
 };
@@ -32,6 +32,9 @@ export function OrderCard({
     busy,
     canCancel,
     onAccept,
+    onReady,
+    onRecall,
+    onServe,
     onClose,
     onCancel,
 }: {
@@ -41,11 +44,22 @@ export function OrderCard({
     busy: boolean;
     canCancel: boolean;
     onAccept?: () => void;
+    onReady?: () => void;
+    onRecall?: () => void;
+    onServe?: () => void;
     onClose?: () => void;
     onCancel?: () => void;
 }) {
     const money = (amountMinor: number) => formatMoney({ amountMinor, currency: order.currency as CurrencyCode });
-    const isNew = order.status === 'received';
+    /** Un solo botón principal: el siguiente paso natural del pedido. */
+    const next = {
+        received: { label: 'Tomar pedido', run: onAccept, primary: true },
+        preparing: { label: 'Marcar listo', run: onReady, primary: true },
+        ready: { label: 'Entregado', run: onServe, primary: true },
+        served: { label: 'Cerrar', run: onClose, primary: false },
+        closed: null,
+        cancelled: null,
+    }[order.status];
     const isFinal = order.status === 'closed' || order.status === 'cancelled';
     const minutesOpen = (now - new Date(order.placedAt).getTime()) / 60_000;
 
@@ -67,7 +81,7 @@ export function OrderCard({
                         ) : null}
                     </p>
                 </div>
-                <span className="ro-status" data-tone={STATUS_TONE[order.status]}>{ORDER_STATUS_LABEL[order.status]}</span>
+                <span className="ro-status" data-tone={ORDER_STATUS_TONE[order.status]}>{ORDER_STATUS_LABEL[order.status]}</span>
             </header>
 
             <ul className="ro-items mt-3 grid gap-2">
@@ -102,20 +116,17 @@ export function OrderCard({
                 </div>
                 {!isFinal ? (
                     <div className="flex items-center gap-1.5">
-                        {isNew && onAccept ? (
-                            <PanelButton variant="primary" className="h-10 px-4" onClick={onAccept} disabled={busy}>
-                                <IconCheck size={17} stroke={2.2} /> Tomar pedido
-                            </PanelButton>
-                        ) : onClose ? (
-                            <PanelButton variant="secondary" className="h-10 px-4" onClick={onClose} disabled={busy}>
-                                Cerrar
+                        {next?.run ? (
+                            <PanelButton variant={next.primary ? 'primary' : 'secondary'} className="h-10 px-4" onClick={next.run} disabled={busy}>
+                                {next.primary ? <IconCheck size={17} stroke={2.2} /> : null} {next.label}
                             </PanelButton>
                         ) : null}
                         <RowMenu
                             label={`Más acciones para el pedido ${order.number}`}
                             disabled={busy}
                             items={[
-                                ...(isNew && onClose ? [{ label: 'Cerrar pedido', icon: <IconCheck size={16} stroke={1.8} />, onSelect: onClose }] : []),
+                                ...(order.status === 'ready' && onRecall ? [{ label: 'Volver a preparación', icon: <IconArrowBackUp size={16} stroke={1.8} />, onSelect: onRecall }] : []),
+                                ...(order.status !== 'served' && onClose ? [{ label: 'Cerrar pedido', icon: <IconCheck size={16} stroke={1.8} />, onSelect: onClose }] : []),
                                 ...(canCancel && onCancel ? [{ label: 'Anular pedido', icon: <IconBan size={16} stroke={1.8} />, tone: 'danger' as const, onSelect: onCancel }] : []),
                             ]}
                         />
