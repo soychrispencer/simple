@@ -1030,33 +1030,51 @@ function PublicidadPage() {
                 <>
                     {creativeMode === 'reel' ? (() => {
                         const trimmedUrl = instagramReelUrl.trim();
-                        const isReel = /instagram\.com\/reel\//i.test(trimmedUrl);
+                        const match = trimmedUrl.match(/instagram\.com\/(reel|p)\/([A-Za-z0-9_-]+)/i);
+                        const isReel = match?.[1]?.toLowerCase() === 'reel';
+                        const embedUrl = match ? `https://www.instagram.com/${match[1].toLowerCase()}/${match[2]}/embed` : null;
                         const badgeLabel = isReel ? 'Reel de Instagram' : 'Publicación / Carrusel de Instagram';
                         return (
-                        <div className="mx-auto w-full max-w-[260px] overflow-hidden rounded-2xl border border-border bg-black text-white shadow-md">
-                            <div className="relative flex aspect-[9/16] flex-col justify-between p-4" style={{ background: 'linear-gradient(160deg, #1f2937 0%, #0f172a 60%, #020617 100%)' }}>
-                                <div className="flex items-center justify-between gap-2">
-                                    <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-semibold backdrop-blur">
-                                        <IconBrandInstagram size={13} /> {badgeLabel}
-                                    </span>
+                        <div className="mx-auto flex w-full max-w-[320px] flex-col gap-2">
+                            {embedUrl ? (
+                                <div className="overflow-hidden rounded-2xl border border-border bg-white shadow-md">
+                                    <iframe
+                                        src={embedUrl}
+                                        title={badgeLabel}
+                                        className="h-[460px] w-full border-0"
+                                        loading="lazy"
+                                        allow="encrypted-media"
+                                    />
                                 </div>
-                                <div className="my-auto flex flex-col items-center gap-2 text-center">
-                                    <span className="flex size-12 items-center justify-center rounded-full bg-white/15">
-                                        {isReel ? <IconPlayerPlay size={22} /> : <IconPhoto size={22} />}
-                                    </span>
-                                    <p className="text-sm font-semibold">{name}</p>
-                                    {trimmedUrl ? (
-                                        <p className="max-w-full truncate rounded-md bg-white/10 px-2 py-1 text-[11px] text-white/90">
-                                            {trimmedUrl}
+                            ) : (
+                                <div className="overflow-hidden rounded-2xl border border-border bg-black text-white shadow-md">
+                                    <div className="relative flex aspect-[9/16] flex-col justify-between p-4" style={{ background: 'linear-gradient(160deg, #1f2937 0%, #0f172a 60%, #020617 100%)' }}>
+                                        <span className="inline-flex w-fit items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-semibold backdrop-blur">
+                                            <IconBrandInstagram size={13} /> {badgeLabel}
+                                        </span>
+                                        <div className="my-auto flex flex-col items-center gap-2 text-center">
+                                            <span className="flex size-12 items-center justify-center rounded-full bg-white/15">
+                                                <IconPhoto size={22} />
+                                            </span>
+                                            <p className="text-sm font-semibold">{name}</p>
+                                            <p className="text-xs text-white/70">Pega el enlace de tu publicación, Reel o carrusel para ver la vista previa aquí.</p>
+                                        </div>
+                                        <p className="text-[10px] text-white/70">
+                                            Se promocionará tu contenido publicado conservando likes y comentarios.
                                         </p>
-                                    ) : (
-                                        <p className="text-xs text-white/70">Pega el enlace de tu publicación, Reel o carrusel para previsualizarlo aquí.</p>
-                                    )}
+                                    </div>
                                 </div>
-                                <p className="text-[10px] text-white/70">
-                                    Se promocionará tu contenido publicado conservando likes y comentarios.
-                                </p>
-                            </div>
+                            )}
+                            {embedUrl && (
+                                <a
+                                    href={trimmedUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-center text-xs font-medium text-fg-muted hover:underline"
+                                >
+                                    Abrir en Instagram
+                                </a>
+                            )}
                         </div>
                         );
                     })() : (
