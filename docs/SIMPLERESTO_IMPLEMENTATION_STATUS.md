@@ -3,7 +3,7 @@
 Fuente de verdad del avance real de SimpleResto. Si otro documento contradice este, manda
 este archivo y el código enlazado. Cada estado "Hecho" debe apuntar a código existente.
 
-**Última auditoría:** 2026-12-11 · rama `feat/simpleresto-fundacion` (con `main` 8d885f3 fusionado).
+**Última auditoría:** 2026-12-21 · rama `feat/simpleresto-fundacion` (con `main` 8d885f3 fusionado).
 
 > **Cambio de roadmap (2026-12-11):** el dueño definió `SimpleResto_Proyecto_Maestro.md` como roadmap. Sus fases
 > reemplazan a T4–T12 (ver §6). Decisiones tomadas al adoptarlo: la marca sigue en ámbar `#FAB42F` (no el
@@ -57,6 +57,7 @@ archivo pasa a registrar el estado real. La arquitectura aprobada no cambia.
 | Mercado Pago operador | `modules/mercadopago` | Fase posterior (cobro online) |
 | Suscripciones | `modules/billing`, `modules/subscriptions` | T12 (plan de lanzamiento) |
 | Media | `modules/media` (`/api/media/upload`) y `BusinessCatalogImageField` de `@simple/ui` | Fotos de productos (Fase 2) |
+| Límite de frecuencia | `lib/rate-limit.ts` | Pedido público desde la mesa (Fase 3) |
 | UI | `@simple/ui` (`PanelShell`, `PanelButton`, tema) | Toda la app |
 | Migraciones post-journal | `db/apply-post-journal-migrations.ts` | `0230`–`0232` (renumeradas desde 0202/0203 al fusionar `main`) |
 
@@ -77,7 +78,7 @@ Ver la sección 6 para el detalle por fase. Resumen:
 | Tema | Acción |
 |---|---|
 | `SIMPLETICKETS_PLAN.md` dice "implementada" sin código | Auditar y corregir con el mismo criterio |
-| Migraciones `0230`–`0232` | Antes del merge, confirmar que nadie más usó 0230+ (hoy hay trabajo local de SimpleTickets en 0208/0209/0219 y SimpleTiendas en 0220–0223) |
+| Migraciones `0230`–`0233` | **Renumerar antes del merge:** SimpleTiendas ya usa 0230–0233 en la copia principal (2026-12-21). No chocan al ejecutarse, porque se identifican por contenido, pero los números quedarían repetidos |
 | `RESTO_APP_URL` prohibido en `coolify-env-audit.mjs` | Cambiar a esperado solo cuando se compre el dominio (T12) |
 
 ## 6. Estado por fase
@@ -99,8 +100,8 @@ Leyenda: **Hecho** (código + pruebas + demo) · **En curso** · **Pendiente** �
 |---|---|---|---|
 | 0 | Setup de la app | **Hecho** (T0) | |
 | 1 | Dominio y vertical config | **Hecho** (T1–T2) | |
-| 2 | Menú público y carta completa | **Hecho** (falta verificar el panel en navegador con sesión) | Slug por local, `/[slug]` con categorías, fotos, opciones y agotados; foto y modificadores en el panel; tarjeta "Menú público" en Ajustes. Falta: reordenar arrastrando; QR (va con las mesas en la Fase 3) |
-| 3 | Mesas y pedido desde QR | Pendiente | Requiere Ordering (antes T4): pedido con precios fijados por el servidor |
+| 2 | Menú público y carta completa | **Hecho** (falta verificar el panel en navegador con sesión) | Slug por local, `/[slug]` con categorías, fotos, opciones y agotados; foto y modificadores en el panel; tarjeta "Menú público" en Ajustes. Falta: reordenar arrastrando |
+| 3 | Mesas y pedido desde QR | **Hecho** | Mapa de mesas, QR descargable e imprimible, pedido sin cuenta, panel de pedidos en vivo y seguimiento. "Por cobrar" va con la caja (Fase 5) |
 | 4 | Cocina (KDS) y ciclo del pedido | Pendiente | Depende de la Fase 3 |
 | 5 | Cobro (Mercado Pago) y caja | Pendiente | Reutilizar `modules/mercadopago` (OAuth por operador) y `payments` |
 | 6 | Delivery (Uber Direct) | Pendiente | Requiere credenciales sandbox de Uber Direct |
@@ -117,6 +118,18 @@ Leyenda: **Hecho** (código + pruebas + demo) · **En curso** · **Pendiente** �
 - **Navegador:** `/cafe-prueba-menu-41698c` en móvil, claro y oscuro, con el Latte marcado "Agotado hoy"; un local no publicado da 404. Con sesión (local de prueba `cafe-fase-dos`): producto creado con grupo de opciones desde el modal, foto subida y recortada desde el modal, menú publicado desde Ajustes, dirección guardada.
 - **Rediseño "producto premium" (2026-12-11, a pedido del dueño):** menú público con portada, búsqueda, categorías que siguen el scroll, tarjetas con foto y ficha del producto (hoja inferior en móvil). Panel: cabecera de página propia, métricas que filtran, carta con buscador, índice de categorías y menú ⋯ por fila; modal en dos columnas con vista previa "Así se verá"; Inicio con saludo, anillo de avance, siguiente paso y accesos rápidos; Ajustes en secciones de dos columnas con barra de guardado; bienvenida con tipos de negocio con ícono. Todo vive en `apps/simpleresto` (clases `rm-*` y `rp-*` en `globals.css`, piezas en `components/ui/`); el shell compartido de `@simple/ui` no se tocó. Revisado en claro y oscuro, escritorio y móvil, salvo la bienvenida (`/panel/empezar`), que solo compila: el usuario de prueba ya tiene local.
 - **Flag:** `public_menu` (además de `catalog`); en local, `RESTO_FLAGS_ENABLED=catalog,public_menu`.
+
+**Fase 3 (2026-12-21).**
+
+- **API:** módulo `modules/resto/ordering`, migración `0233_simpleresto_tables_orders`, 8 tipos de evento y stream SSE por local. Contratos en `SIMPLERESTO_DOMAIN.md` §3.
+- **Panel:** `/panel/pedidos` (Nuevos, En curso, Cerrados), `/panel/mesas` (mapa por zona, ficha con QR, liberar, renovar QR) y `/panel/mesas/imprimir`.
+- **Cliente:** `/{slug}/mesa/{token}` (carta, opciones, notas, carrito) y `/{slug}/pedido/{trackingToken}` (seguimiento cada 5 s).
+- **Dependencia nueva:** `qrcode` (aprobada por el dueño), solo en la app.
+- **Estilos:** se quitaron los `style` inline de toda la app; se usan clases del tema y `globals.css`.
+- **Pruebas:** 48 pasan en `modules/resto` (13 de Ordering). Lint y typecheck sin errores.
+- **Navegador (local de prueba `cafe-mesa-qr`):** 6 mesas creadas; pedido hecho desde el QR en móvil visible en el panel en menos de 0,1 s; opción obligatoria exigida; producto agotado durante el envío avisado y quitado; tomar y liberar reflejados en el teléfono del cliente; QR renovado deja el anterior en 404; dirección antigua redirige.
+- **Sin probar:** escanear el QR con una cámara real e imprimir en papel.
+- **Flag:** `ordering` (apagado por defecto); en local, `RESTO_FLAGS_ENABLED=catalog,public_menu,ordering`. Además el dueño activa "Atención en mesa".
 
 ## 8. Dependencias externas
 
@@ -135,6 +148,7 @@ Leyenda: **Hecho** (código + pruebas + demo) · **En curso** · **Pendiente** �
 | Volver a documentar como hecho algo inexistente | Cada estado "Hecho" enlaza código y pruebas |
 | Rama de SimpleFans en paralelo en la misma copia | Resto se desarrolla en un worktree aislado desde `main` |
 | Outbox nuevo en el Core afecta a otras verticales | Tablas y helpers nuevos, opt-in; nadie más los usa todavía |
+| Tiempo real con varias réplicas de la API | Hoy el aviso en vivo solo llega a los paneles conectados a la réplica que publica el evento. Con una sola réplica no afecta; antes de escalar, pasar el fanout a Redis o a `LISTEN/NOTIFY` |
 | Publicador del outbox en varias réplicas | `FOR UPDATE SKIP LOCKED` + `platform_processed_events` |
 | Cron y publicador corriendo en dos APIs locales | Publicador idempotente; crons existentes ya están apagados fuera de producción |
 

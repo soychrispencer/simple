@@ -104,8 +104,8 @@ export default function EmpezarPage() {
             <div className="rp-onboarding-mark" aria-hidden><IconToolsKitchen2 size={26} stroke={1.7} /></div>
             <p className="rp-eyebrow mt-6">Paso 1 de 1 · Toma menos de un minuto</p>
             <h1 className="rp-title mt-2">Configura tu local</h1>
-            <p className="mt-3 text-[15px] leading-relaxed" style={{ color: 'var(--fg-secondary)' }}>
-                {businessName ? <>Lo crearemos dentro de <strong style={{ color: 'var(--fg)' }}>{businessName}</strong>. </> : null}
+            <p className="mt-3 text-[15px] leading-relaxed text-fg-secondary">
+                {businessName ? <>Lo crearemos dentro de <strong className="text-fg">{businessName}</strong>. </> : null}
                 Solo necesitamos lo básico; el resto lo ajustas cuando quieras.
             </p>
 

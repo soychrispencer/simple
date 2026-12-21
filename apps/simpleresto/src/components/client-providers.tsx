@@ -9,7 +9,7 @@ export function ClientProviders({ children }: { children: React.ReactNode }) {
         <AuthProvider appId="simpleresto">
             <NavigationProvider>
                 <ToastProvider>
-                    <div className="flex min-h-screen flex-col" style={{ background: 'var(--bg)', color: 'var(--fg)' }}>
+                    <div className="flex min-h-screen flex-col bg-(--bg) text-fg">
                         {children}
                     </div>
                     <AuthModal allowRegister />

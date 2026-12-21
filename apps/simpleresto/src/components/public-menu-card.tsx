@@ -106,9 +106,9 @@ export function PublicMenuCard({ location, canManage, onUpdated }: Props) {
             <div className="rp-link-card flex flex-col gap-4 p-4 sm:flex-row sm:items-center">
                 <span className="rp-quick-icon"><IconWorld size={20} stroke={1.8} /></span>
                 <div className="min-w-0 flex-1">
-                    <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Tu enlace</p>
+                    <p className="text-xs text-fg-muted">Tu enlace</p>
                     <p className="truncate text-[15px] font-medium">
-                        <span style={{ color: 'var(--fg-muted)' }}>{host}/</span>{location.slug}
+                        <span className="text-fg-muted">{host}/</span>{location.slug}
                     </p>
                 </div>
                 {published ? (
@@ -138,11 +138,11 @@ export function PublicMenuCard({ location, canManage, onUpdated }: Props) {
                 />
             </div>
 
-            <form onSubmit={saveSlug} noValidate className="mt-5 border-t pt-5" style={{ borderColor: 'var(--border)' }}>
+            <form onSubmit={saveSlug} noValidate className="mt-5 border-t pt-5 border-border">
                 <PanelField label="Dirección del menú" hint="Minúsculas, números y guiones. Si la cambias, el enlace anterior deja de funcionar.">
                     <div className="flex flex-col gap-2 sm:flex-row">
                         <div className="rp-search flex h-11 min-w-0 flex-1 items-center overflow-hidden">
-                            <span className="hidden shrink-0 pl-3.5 text-sm sm:inline" style={{ color: 'var(--fg-muted)' }}>{host}/</span>
+                            <span className="hidden shrink-0 pl-3.5 text-sm sm:inline text-fg-muted">{host}/</span>
                             <input
                                 className="h-full min-w-0 flex-1 bg-transparent px-3.5 text-sm outline-none sm:pl-0"
                                 value={slug}

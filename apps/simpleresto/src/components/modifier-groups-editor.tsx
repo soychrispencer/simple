@@ -116,8 +116,7 @@ export function ModifierGroupsEditor({ groups, currency, disabled = false, onCha
             {groups.map((group, groupIndex) => (
                 <fieldset
                     key={group.key}
-                    className="grid gap-3 rounded-xl border p-4"
-                    style={{ borderColor: 'var(--border)' }}
+                    className="grid gap-3 rounded-xl border p-4 border-border"
                     disabled={disabled}
                 >
                     <legend className="sr-only">Grupo {groupIndex + 1}</legend>
@@ -152,7 +151,7 @@ export function ModifierGroupsEditor({ groups, currency, disabled = false, onCha
                             <span>Obligatorio</span>
                         </label>
                         <label className="inline-flex items-center gap-2">
-                            <span style={{ color: 'var(--fg-secondary, var(--fg-muted))' }}>Puede elegir hasta</span>
+                            <span className="text-fg-secondary">Puede elegir hasta</span>
                             <input
                                 type="number"
                                 min={1}
@@ -177,7 +176,7 @@ export function ModifierGroupsEditor({ groups, currency, disabled = false, onCha
                                     aria-label={`Opción ${optionIndex + 1} de ${group.name || 'este grupo'}`}
                                 />
                                 <div className="relative w-28 shrink-0">
-                                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm" style={{ color: 'var(--fg-muted)' }}>+</span>
+                                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-fg-muted">+</span>
                                     <input
                                         className="form-input w-full pl-6"
                                         inputMode={decimal ? 'decimal' : 'numeric'}
@@ -202,8 +201,7 @@ export function ModifierGroupsEditor({ groups, currency, disabled = false, onCha
                     </ul>
                     <button
                         type="button"
-                        className="inline-flex w-fit items-center gap-1.5 text-sm font-medium"
-                        style={{ color: 'var(--accent-ink)' }}
+                        className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-accent-ink"
                         onClick={() => updateGroup(group.key, { options: [...group.options, { key: nextKey(), name: '', price: '' }] })}
                     >
                         <IconPlus size={16} stroke={2} /> Agregar opción

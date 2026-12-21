@@ -290,7 +290,7 @@ export default function MenuPage() {
                         />
                     </div>
                     {canEdit ? (
-                        <div className="border-t px-6 py-5" style={{ borderColor: 'var(--border)' }}>
+                        <div className="border-t px-6 py-5 border-border">
                             <p className="mb-2 text-sm font-medium">¿Prefieres partir por las categorías?</p>
                             <div className="max-w-sm">{categoryForm}</div>
                         </div>
@@ -315,7 +315,7 @@ export default function MenuPage() {
                                             <li key={category?.id ?? 'sin-categoria'}>
                                                 <a href={`#cat-${category?.id ?? 'sin-categoria'}`} className="rp-rail-link">
                                                     <span className="truncate">{category?.name ?? 'Sin categoría'}</span>
-                                                    <span className="tabular-nums" style={{ color: 'var(--fg-muted)' }}>{products.length}</span>
+                                                    <span className="tabular-nums text-fg-muted">{products.length}</span>
                                                 </a>
                                             </li>
                                         ))}
@@ -327,7 +327,7 @@ export default function MenuPage() {
 
                         <div className="min-w-0">
                             <label className="rp-search mb-6 flex h-11 items-center gap-2 px-3.5">
-                                <IconSearch size={18} stroke={1.8} style={{ color: 'var(--fg-muted)' }} aria-hidden />
+                                <IconSearch size={18} stroke={1.8} className="text-fg-muted" aria-hidden />
                                 <input
                                     type="search"
                                     value={query}
@@ -346,16 +346,16 @@ export default function MenuPage() {
                             {visibleSections.length === 0 ? (
                                 <div className="rp-surface px-6 py-12 text-center">
                                     <p className="font-semibold">Nada por aquí</p>
-                                    <p className="mt-1 text-sm" style={{ color: 'var(--fg-muted)' }}>Ningún producto coincide con la búsqueda o el filtro.</p>
+                                    <p className="mt-1 text-sm text-fg-muted">Ningún producto coincide con la búsqueda o el filtro.</p>
                                 </div>
                             ) : (
                                 <div className="grid gap-8">
                                     {visibleSections.map(({ category, products }) => (
                                         <section key={category?.id ?? 'sin-categoria'} id={`cat-${category?.id ?? 'sin-categoria'}`} className="scroll-mt-6" aria-label={category?.name ?? 'Sin categoría'}>
                                             <div className="mb-3 flex items-center justify-between gap-3">
-                                                <h2 className="flex items-baseline gap-2 text-lg font-semibold tracking-tight" style={{ fontFamily: 'var(--font-display)' }}>
+                                                <h2 className="flex items-baseline gap-2 text-lg font-semibold tracking-tight font-display">
                                                     {category?.name ?? 'Sin categoría'}
-                                                    <span className="text-sm font-normal tabular-nums" style={{ color: 'var(--fg-muted)' }}>{products.length}</span>
+                                                    <span className="text-sm font-normal tabular-nums text-fg-muted">{products.length}</span>
                                                 </h2>
                                                 {canEdit && category ? (
                                                     <div className="flex items-center gap-1">
@@ -370,7 +370,7 @@ export default function MenuPage() {
                                                 ) : null}
                                             </div>
                                             {products.length === 0 ? (
-                                                <div className="rp-surface rp-dashed px-5 py-6 text-sm" style={{ color: 'var(--fg-muted)' }}>
+                                                <div className="rp-surface rp-dashed px-5 py-6 text-sm text-fg-muted">
                                                     Sin productos todavía.
                                                 </div>
                                             ) : (
@@ -477,7 +477,7 @@ function ProductRow({
                         <span className="truncate text-[15px] font-medium">{product.name}</span>
                         <span className="rp-status" data-tone={status.tone}>{status.label}</span>
                     </span>
-                    {meta ? <span className="mt-0.5 line-clamp-1 block text-[13px]" style={{ color: 'var(--fg-muted)' }}>{meta}</span> : null}
+                    {meta ? <span className="mt-0.5 line-clamp-1 block text-[13px] text-fg-muted">{meta}</span> : null}
                 </span>
             </button>
             <div className="flex items-center justify-between gap-4 pl-16 sm:justify-end sm:pl-0">

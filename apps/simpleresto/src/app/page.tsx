@@ -24,27 +24,27 @@ export default function HomePage() {
             <header className="container-app flex items-center justify-between py-5">
                 <BrandLogo appId="simpleresto" size="md" />
                 {!authLoading && isLoggedIn ? (
-                    <Link href="/panel" className="text-sm font-medium" style={{ color: 'var(--accent-ink)' }}>Ir a mi panel</Link>
+                    <Link href="/panel" className="text-sm font-medium text-accent-ink">Ir a mi panel</Link>
                 ) : (
-                    <button type="button" onClick={() => openAuth('login')} className="text-sm font-medium" style={{ color: 'var(--fg-secondary, var(--fg))' }}>
+                    <button type="button" onClick={() => openAuth('login')} className="text-sm font-medium text-fg-secondary">
                         Iniciar sesión
                     </button>
                 )}
             </header>
 
             <section className="container-app flex flex-1 flex-col justify-center py-12 md:py-20">
-                <p className="mb-4 inline-flex w-fit items-center gap-2 rounded-full px-3 py-1 text-xs font-medium" style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}>
+                <p className="mb-4 inline-flex w-fit items-center gap-2 rounded-full px-3 py-1 text-xs font-medium bg-accent-soft text-accent-ink">
                     En construcción · acceso anticipado
                 </p>
-                <h1 className="max-w-3xl text-4xl font-semibold tracking-tight md:text-6xl" style={{ fontFamily: 'var(--font-display, inherit)' }}>
+                <h1 className="max-w-3xl text-4xl font-semibold tracking-tight md:text-6xl font-display">
                     El sistema operativo de tu negocio gastronómico
                 </h1>
-                <p className="mt-5 max-w-2xl text-base md:text-lg" style={{ color: 'var(--fg-secondary, var(--fg-muted))' }}>
+                <p className="mt-5 max-w-2xl text-base md:text-lg text-fg-secondary">
                     SimpleResto conecta la venta, la caja, la cocina y los resultados de restaurantes, cafeterías y food trucks en una sola app.
                 </p>
                 <div className="mt-8 flex flex-wrap gap-3">
                     {!authLoading && isLoggedIn ? (
-                        <Link href="/panel" className="inline-flex h-12 items-center rounded-xl px-6 text-sm font-semibold" style={{ background: 'var(--button-primary-bg)', color: 'var(--button-primary-color)' }}>
+                        <Link href="/panel" className="inline-flex h-12 items-center rounded-xl px-6 text-sm font-semibold bg-(--button-primary-bg) text-(--button-primary-color)">
                             Configurar mi local
                         </Link>
                     ) : (
@@ -57,12 +57,12 @@ export default function HomePage() {
 
                 <ul className="mt-16 grid gap-4 md:grid-cols-3">
                     {PILLARS.map(({ icon: Icon, title, description }) => (
-                        <li key={title} className="rounded-2xl border p-5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
-                            <span className="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-xl" style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}>
+                        <li key={title} className="rounded-2xl border p-5 border-border bg-surface">
+                            <span className="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-accent-soft text-accent-ink">
                                 <Icon size={20} stroke={1.8} />
                             </span>
                             <p className="font-semibold">{title}</p>
-                            <p className="mt-1 text-sm" style={{ color: 'var(--fg-muted)' }}>{description}</p>
+                            <p className="mt-1 text-sm text-fg-muted">{description}</p>
                         </li>
                     ))}
                 </ul>

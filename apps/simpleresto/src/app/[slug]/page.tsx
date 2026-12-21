@@ -72,10 +72,10 @@ export default async function PublicMenuPage({ params }: PageProps) {
                             {initials(title)}
                         </div>
                         <div className="min-w-0">
-                            <h1 className="text-[2rem] font-semibold leading-[1.05] tracking-[-0.03em] sm:text-5xl" style={{ fontFamily: 'var(--font-display)' }}>
+                            <h1 className="text-[2rem] font-semibold leading-[1.05] tracking-[-0.03em] sm:text-5xl font-display">
                                 {title}
                             </h1>
-                            {subtitle ? <p className="mt-1.5 text-base sm:text-lg" style={{ color: 'var(--fg-secondary)' }}>{subtitle}</p> : null}
+                            {subtitle ? <p className="mt-1.5 text-base sm:text-lg text-fg-secondary">{subtitle}</p> : null}
                         </div>
                     </div>
 
@@ -101,11 +101,11 @@ export default async function PublicMenuPage({ params }: PageProps) {
             <MenuBrowser menu={menu} />
 
             <footer className="rm-footer border-t">
-                <div className="mx-auto flex w-full max-w-5xl flex-col items-center gap-1.5 px-5 py-10 text-center text-xs sm:px-8" style={{ color: 'var(--fg-muted)' }}>
+                <div className="mx-auto flex w-full max-w-5xl flex-col items-center gap-1.5 px-5 py-10 text-center text-xs sm:px-8 text-fg-muted">
                     <p>Precios en {location.currency}{location.pricesIncludeTax ? ', impuestos incluidos' : ', sin impuestos'}.</p>
                     <p>
                         Menú creado con{' '}
-                        <Link href="/" className="font-semibold" style={{ color: 'var(--accent-ink)' }}>SimpleResto</Link>
+                        <Link href="/" className="font-semibold text-accent-ink">SimpleResto</Link>
                     </p>
                 </div>
             </footer>

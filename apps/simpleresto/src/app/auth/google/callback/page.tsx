@@ -58,11 +58,11 @@ export default function GoogleCallbackPage() {
         return (
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-[2px]">
                 <div className="w-full max-w-md mx-4 rounded-xl p-8 text-center border border-(--border) bg-(--surface)">
-                    <div className="w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-4" style={{ background: 'var(--color-error-subtle)', color: 'var(--color-error)' }}>
+                    <div className="w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-4 bg-(--color-error-subtle) text-(--color-error)">
                         <IconX size={22} />
                     </div>
                     <h2 className="text-xl font-semibold mb-2">Error de conexión</h2>
-                    <p className="text-sm mb-4" style={{ color: 'var(--fg-muted)' }}>{error}</p>
+                    <p className="text-sm mb-4 text-fg-muted">{error}</p>
                     <PanelButton type="button" variant="accent" onClick={() => window.location.replace('/')}>
                         Volver al inicio
                     </PanelButton>
@@ -75,11 +75,11 @@ export default function GoogleCallbackPage() {
         return (
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-[2px]">
                 <div className="w-full max-w-md mx-4 rounded-xl p-8 text-center border border-(--border) bg-(--surface)">
-                    <div className="w-14 h-14 rounded-full flex items-center justify-center mx-auto mb-4" style={{ background: 'var(--color-success-subtle)', color: 'var(--color-success)' }}>
+                    <div className="w-14 h-14 rounded-full flex items-center justify-center mx-auto mb-4 bg-(--color-success-subtle) text-(--color-success)">
                         <IconCheck size={28} strokeWidth={2.5} />
                     </div>
                     <h2 className="text-xl font-semibold mb-2">Bienvenido a SimpleResto</h2>
-                    <p className="text-sm" style={{ color: 'var(--fg-muted)' }}>Preparando tu local…</p>
+                    <p className="text-sm text-fg-muted">Preparando tu local…</p>
                 </div>
             </div>
         );
@@ -88,8 +88,8 @@ export default function GoogleCallbackPage() {
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-[2px]">
             <div className="w-full max-w-md mx-4 rounded-xl p-8 text-center border border-(--border) bg-(--surface)">
-                <div className="animate-spin rounded-full h-10 w-10 border-b-2 mx-auto mb-4" style={{ borderColor: 'var(--accent)' }} />
-                <p className="text-sm" style={{ color: 'var(--fg-muted)' }}>Conectando con Google…</p>
+                <div className="animate-spin rounded-full h-10 w-10 border-b-2 mx-auto mb-4 border-accent" />
+                <p className="text-sm text-fg-muted">Conectando con Google…</p>
             </div>
         </div>
     );

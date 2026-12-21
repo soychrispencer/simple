@@ -57,7 +57,7 @@ export default function ResetPasswordPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-[4px]">
             <div className="w-full max-w-md mx-4 rounded-xl p-6 border border-(--border) bg-(--surface)">
                 <h1 className="text-xl font-semibold mb-2">Restablecer contraseña</h1>
-                <p className="text-sm mb-4" style={{ color: 'var(--fg-muted)' }}>Elige una nueva contraseña para SimpleResto.</p>
+                <p className="text-sm mb-4 text-fg-muted">Elige una nueva contraseña para SimpleResto.</p>
                 {error ? <PanelNotice tone="error" className="mb-3">{error}</PanelNotice> : null}
                 {success ? <PanelNotice tone="success" className="mb-3">{success}</PanelNotice> : null}
                 <form onSubmit={handleSubmit} className="space-y-3">

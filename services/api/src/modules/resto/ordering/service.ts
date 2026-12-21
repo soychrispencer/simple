@@ -1,0 +1,556 @@
+import { randomBytes } from 'node:crypto';
+import { and, asc, desc, eq, gte, inArray, notInArray, or, sql } from 'drizzle-orm';
+import { restoOrderItems, restoOrders, restoTables, type RestoOrderItemModifier, type RestoOrderStatus } from '../../../db/schema/resto.js';
+import { DomainError } from '../../platform/domain/errors.js';
+import { buildEvent, type CommandContext, type DomainEventEnvelope } from '../../platform/domain/events.js';
+import { writeOutbox } from '../../platform/domain/outbox.js';
+import { isRestoFeatureEnabled, parseLocationSettings } from '../shared/flags.js';
+import { loadLocationForActor, requirePermission, type RestoActor, type RestoLocationRow } from '../tenant/service.js';
+import {
+    orderAcceptedV1,
+    orderCancelledV1,
+    orderClosedV1,
+    tableArchivedV1,
+    tableCreatedV1,
+    tableQrRegeneratedV1,
+    tableUpdatedV1,
+} from './events.js';
+import type {
+    CancelOrderInput,
+    CreateTableInput,
+    CreateTablesBatchInput,
+    OrderVersionInput,
+    TableVersionInput,
+    UpdateTableInput,
+} from './schemas.js';
+
+type TableRow = typeof restoTables.$inferSelect;
+type OrderRow = typeof restoOrders.$inferSelect;
+type OrderItemRow = typeof restoOrderItems.$inferSelect;
+type CommandOutput<T> = { value: T; events: DomainEventEnvelope[] };
+
+export const OPEN_ORDER_STATUSES: readonly RestoOrderStatus[] = ['received', 'preparing', 'ready', 'served'];
+const FINAL_STATUSES: readonly RestoOrderStatus[] = ['closed', 'cancelled'];
+
+/** Token opaco de 24 caracteres (144 bits) para QR y seguimiento. */
+export function newPublicToken(): string {
+    return randomBytes(18).toString('base64url');
+}
+
+function isUniqueViolation(error: unknown): boolean {
+    const candidate = error as { code?: string; cause?: { code?: string } };
+    return candidate?.code === '23505' || candidate?.cause?.code === '23505';
+}
+
+function duplicateNameError(name: string): DomainError {
+    return new DomainError('conflict', `Ya tienes una mesa llamada "${name}".`, { fieldErrors: { name: 'Ese nombre ya existe.' } });
+}
+
+// ── DTOs ─────────────────────────────────────────────────────────────────────
+
+/** `free`: sin pedidos abiertos · `new_order`: hay pedidos sin tomar · `occupied`: pedidos en curso. */
+export type TableState = 'free' | 'new_order' | 'occupied';
+
+export type TableDto = {
+    id: string;
+    name: string;
+    zone: string | null;
+    capacity: number | null;
+    position: number;
+    publicToken: string;
+    version: number;
+    state: TableState;
+    openOrders: number;
+    openTotalMinor: number;
+    /** Desde cuándo la mesa tiene pedidos abiertos (el más antiguo). */
+    openSince: string | null;
+};
+
+export type OrderItemDto = {
+    id: string;
+    name: string;
+    quantity: number;
+    unitPriceMinor: number;
+    lineTotalMinor: number;
+    modifiers: RestoOrderItemModifier[];
+    note: string | null;
+};
+
+export type OrderDto = {
+    id: string;
+    number: number;
+    channel: 'table';
+    status: RestoOrderStatus;
+    table: { id: string | null; name: string } | null;
+    customerName: string | null;
+    note: string | null;
+    currency: string;
+    pricesIncludeTax: boolean;
+    subtotalMinor: number;
+    taxMinor: number;
+    totalMinor: number;
+    itemCount: number;
+    version: number;
+    placedAt: string;
+    acceptedAt: string | null;
+    closedAt: string | null;
+    cancelledAt: string | null;
+    cancelReason: string | null;
+    items: OrderItemDto[];
+};
+
+export function toOrderItemDto(row: OrderItemRow): OrderItemDto {
+    return {
+        id: row.id,
+        name: row.name,
+        quantity: row.quantity,
+        unitPriceMinor: row.unitPriceMinor,
+        lineTotalMinor: row.lineTotalMinor,
+        modifiers: (row.modifiers ?? []) as RestoOrderItemModifier[],
+        note: row.note,
+    };
+}
+
+export function toOrderDto(row: OrderRow, items: OrderItemRow[]): OrderDto {
+    return {
+        id: row.id,
+        number: row.number,
+        channel: row.channel as 'table',
+        status: row.status as RestoOrderStatus,
+        table: row.tableName ? { id: row.tableId, name: row.tableName } : null,
+        customerName: row.customerName,
+        note: row.note,
+        currency: row.currency,
+        pricesIncludeTax: row.pricesIncludeTax,
+        subtotalMinor: row.subtotalMinor,
+        taxMinor: row.taxMinor,
+        totalMinor: row.totalMinor,
+        itemCount: row.itemCount,
+        version: row.version,
+        placedAt: row.placedAt.toISOString(),
+        acceptedAt: row.acceptedAt?.toISOString() ?? null,
+        closedAt: row.closedAt?.toISOString() ?? null,
+        cancelledAt: row.cancelledAt?.toISOString() ?? null,
+        cancelReason: row.cancelReason,
+        items: items.map(toOrderItemDto),
+    };
+}
+
+export async function loadOrderItems(dbOrTx: any, orderIds: string[]): Promise<Map<string, OrderItemRow[]>> {
+    const byOrder = new Map<string, OrderItemRow[]>();
+    if (orderIds.length === 0) return byOrder;
+    const rows: OrderItemRow[] = await dbOrTx.select().from(restoOrderItems)
+        .where(inArray(restoOrderItems.orderId, orderIds))
+        .orderBy(asc(restoOrderItems.position));
+    for (const row of rows) {
+        const list = byOrder.get(row.orderId) ?? [];
+        list.push(row);
+        byOrder.set(row.orderId, list);
+    }
+    return byOrder;
+}
+
+async function orderView(dbOrTx: any, row: OrderRow): Promise<OrderDto> {
+    const items = await loadOrderItems(dbOrTx, [row.id]);
+    return toOrderDto(row, items.get(row.id) ?? []);
+}
+
+// ── Local y gating ───────────────────────────────────────────────────────────
+
+/** Carga el local del actor y exige que el módulo de pedidos esté liberado en él. */
+export async function loadOrderingLocation(
+    dbOrTx: any,
+    actor: RestoActor,
+    locationId: string,
+    options: { forUpdate?: boolean } = {},
+): Promise<RestoLocationRow> {
+    const location = await loadLocationForActor(dbOrTx, actor, locationId, options);
+    if (!isRestoFeatureEnabled(parseLocationSettings(location.settings), 'ordering')) {
+        throw new DomainError('feature_disabled', 'Las mesas y pedidos aún no están disponibles para este local.');
+    }
+    return location;
+}
+
+// ── Mesas: lecturas ──────────────────────────────────────────────────────────
+
+export async function listTables(db: any, location: RestoLocationRow): Promise<TableDto[]> {
+    const tables: TableRow[] = await db.select().from(restoTables)
+        .where(and(eq(restoTables.locationId, location.id), eq(restoTables.status, 'active')))
+        .orderBy(asc(restoTables.position), asc(restoTables.createdAt));
+    const stats: Array<{ tableId: string; open: number; fresh: number; total: number; since: Date | string | null }> = await db.select({
+        tableId: restoOrders.tableId,
+        open: sql<number>`count(*)::int`,
+        fresh: sql<number>`count(*) filter (where ${restoOrders.status} = 'received')::int`,
+        total: sql<number>`coalesce(sum(${restoOrders.totalMinor}), 0)::int`,
+        since: sql<Date | string | null>`min(${restoOrders.placedAt})`,
+    })
+        .from(restoOrders)
+        .where(and(eq(restoOrders.locationId, location.id), inArray(restoOrders.status, [...OPEN_ORDER_STATUSES])))
+        .groupBy(restoOrders.tableId);
+    const byTable = new Map(stats.filter((row) => row.tableId).map((row) => [row.tableId, row]));
+
+    return tables.map((table) => {
+        const stat = byTable.get(table.id);
+        const state: TableState = !stat ? 'free' : stat.fresh > 0 ? 'new_order' : 'occupied';
+        const since = stat?.since ? new Date(stat.since).toISOString() : null;
+        return {
+            id: table.id,
+            name: table.name,
+            zone: table.zone,
+            capacity: table.capacity,
+            position: table.position,
+            publicToken: table.publicToken,
+            version: table.version,
+            state,
+            openOrders: stat?.open ?? 0,
+            openTotalMinor: stat?.total ?? 0,
+            openSince: since,
+        };
+    });
+}
+
+async function tableView(dbOrTx: any, location: RestoLocationRow, tableId: string): Promise<TableDto> {
+    const tables = await listTables(dbOrTx, location);
+    const match = tables.find((table) => table.id === tableId);
+    if (!match) throw new DomainError('not_found', 'No encontramos esa mesa.');
+    return match;
+}
+
+async function loadTableForUpdate(tx: any, location: RestoLocationRow, tableId: string): Promise<TableRow> {
+    const [row] = await tx.select().from(restoTables)
+        .where(and(eq(restoTables.id, tableId), eq(restoTables.locationId, location.id)))
+        .limit(1)
+        .for('update');
+    if (!row || row.status !== 'active') throw new DomainError('not_found', 'No encontramos esa mesa.');
+    return row;
+}
+
+async function assertTableVersion(tx: any, location: RestoLocationRow, row: TableRow, expectedVersion: number): Promise<void> {
+    if (row.version === expectedVersion) return;
+    throw new DomainError('version_conflict', 'La mesa cambió en otro dispositivo. Revisa los datos actualizados.', {
+        table: await tableView(tx, location, row.id),
+    });
+}
+
+// ── Mesas: commands ──────────────────────────────────────────────────────────
+
+async function nextTablePosition(tx: any, locationId: string): Promise<number> {
+    const [{ next }] = await tx.select({ next: sql<number>`coalesce(max(${restoTables.position}) + 1, 0)::int` })
+        .from(restoTables)
+        .where(and(eq(restoTables.locationId, locationId), eq(restoTables.status, 'active')));
+    return next;
+}
+
+export async function createTableCommand(
+    tx: any,
+    actor: RestoActor,
+    context: CommandContext,
+    location: RestoLocationRow,
+    input: CreateTableInput,
+): Promise<CommandOutput<TableDto>> {
+    requirePermission(actor, 'location:manage');
+    const position = await nextTablePosition(tx, location.id);
+    let row: TableRow;
+    try {
+        [row] = await tx.insert(restoTables).values({
+            accountId: actor.businessId,
+            locationId: location.id,
+            name: input.name,
+            zone: input.zone ?? null,
+            capacity: input.capacity ?? null,
+            publicToken: newPublicToken(),
+            position,
+        }).returning();
+    } catch (error) {
+        if (isUniqueViolation(error)) throw duplicateNameError(input.name);
+        throw error;
+    }
+    const event = buildEvent(tableCreatedV1, { ...context, locationId: location.id }, {
+        aggregateId: row.id,
+        payload: { name: row.name, zone: row.zone },
+    });
+    await writeOutbox(tx, [event]);
+    return { value: await tableView(tx, location, row.id), events: [event] };
+}
+
+/** Crea "Mesa 1…N" de una vez; omite los nombres que ya existen en el local. */
+export async function createTablesBatchCommand(
+    tx: any,
+    actor: RestoActor,
+    context: CommandContext,
+    location: RestoLocationRow,
+    input: CreateTablesBatchInput,
+): Promise<CommandOutput<TableDto[]>> {
+    requirePermission(actor, 'location:manage');
+    const names = Array.from({ length: input.count }, (_, index) => `${input.prefix} ${input.from + index}`);
+    const existing: Array<{ name: string }> = await tx.select({ name: restoTables.name }).from(restoTables)
+        .where(and(eq(restoTables.locationId, location.id), eq(restoTables.status, 'active')));
+    const taken = new Set(existing.map((row) => row.name.toLowerCase()));
+    const fresh = names.filter((name) => !taken.has(name.toLowerCase()));
+    if (fresh.length === 0) {
+        throw new DomainError('conflict', 'Esas mesas ya existen.', { fieldErrors: { from: 'Esas mesas ya existen.' } });
+    }
+    const start = await nextTablePosition(tx, location.id);
+    const rows: TableRow[] = await tx.insert(restoTables).values(fresh.map((name, index) => ({
+        accountId: actor.businessId,
+        locationId: location.id,
+        name,
+        zone: input.zone ?? null,
+        capacity: input.capacity ?? null,
+        publicToken: newPublicToken(),
+        position: start + index,
+    }))).returning();
+    const events = rows.map((row) => buildEvent(tableCreatedV1, { ...context, locationId: location.id }, {
+        aggregateId: row.id,
+        payload: { name: row.name, zone: row.zone },
+    }));
+    await writeOutbox(tx, events);
+    const created = new Set(rows.map((row) => row.id));
+    return { value: (await listTables(tx, location)).filter((table) => created.has(table.id)), events };
+}
+
+export async function updateTableCommand(
+    tx: any,
+    actor: RestoActor,
+    context: CommandContext,
+    location: RestoLocationRow,
+    tableId: string,
+    input: UpdateTableInput,
+): Promise<CommandOutput<TableDto>> {
+    requirePermission(actor, 'location:manage');
+    const row = await loadTableForUpdate(tx, location, tableId);
+    await assertTableVersion(tx, location, row, input.expectedVersion);
+
+    const changes: Record<string, { from: unknown; to: unknown }> = {};
+    const patch: Partial<TableRow> = {};
+    if (input.name !== undefined && input.name !== row.name) {
+        changes.name = { from: row.name, to: input.name };
+        patch.name = input.name;
+    }
+    if (input.zone !== undefined && input.zone !== row.zone) {
+        changes.zone = { from: row.zone, to: input.zone };
+        patch.zone = input.zone;
+    }
+    if (input.capacity !== undefined && input.capacity !== row.capacity) {
+        changes.capacity = { from: row.capacity, to: input.capacity };
+        patch.capacity = input.capacity;
+    }
+    if (Object.keys(changes).length === 0) return { value: await tableView(tx, location, row.id), events: [] };
+
+    try {
+        await tx.update(restoTables)
+            .set({ ...patch, version: row.version + 1, updatedAt: new Date() })
+            .where(eq(restoTables.id, row.id));
+    } catch (error) {
+        if (isUniqueViolation(error)) throw duplicateNameError(input.name ?? row.name);
+        throw error;
+    }
+    const event = buildEvent(tableUpdatedV1, { ...context, locationId: location.id }, {
+        aggregateId: row.id,
+        payload: { changes, version: row.version + 1 },
+    });
+    await writeOutbox(tx, [event]);
+    return { value: await tableView(tx, location, row.id), events: [event] };
+}
+
+async function countOpenOrders(tx: any, tableId: string): Promise<number> {
+    const [{ count }] = await tx.select({ count: sql<number>`count(*)::int` }).from(restoOrders)
+        .where(and(eq(restoOrders.tableId, tableId), inArray(restoOrders.status, [...OPEN_ORDER_STATUSES])));
+    return count;
+}
+
+export async function archiveTableCommand(
+    tx: any,
+    actor: RestoActor,
+    context: CommandContext,
+    location: RestoLocationRow,
+    tableId: string,
+    input: TableVersionInput,
+): Promise<CommandOutput<{ id: string }>> {
+    requirePermission(actor, 'location:manage');
+    const row = await loadTableForUpdate(tx, location, tableId);
+    await assertTableVersion(tx, location, row, input.expectedVersion);
+    if (await countOpenOrders(tx, row.id) > 0) {
+        throw new DomainError('conflict', 'La mesa tiene pedidos abiertos. Ciérralos antes de eliminarla.');
+    }
+    await tx.update(restoTables)
+        .set({ status: 'archived', version: row.version + 1, updatedAt: new Date() })
+        .where(eq(restoTables.id, row.id));
+    const event = buildEvent(tableArchivedV1, { ...context, locationId: location.id }, {
+        aggregateId: row.id,
+        payload: { version: row.version + 1 },
+    });
+    await writeOutbox(tx, [event]);
+    return { value: { id: row.id }, events: [event] };
+}
+
+export async function regenerateTableQrCommand(
+    tx: any,
+    actor: RestoActor,
+    context: CommandContext,
+    location: RestoLocationRow,
+    tableId: string,
+    input: TableVersionInput,
+): Promise<CommandOutput<TableDto>> {
+    requirePermission(actor, 'location:manage');
+    const row = await loadTableForUpdate(tx, location, tableId);
+    await assertTableVersion(tx, location, row, input.expectedVersion);
+    await tx.update(restoTables)
+        .set({ publicToken: newPublicToken(), version: row.version + 1, updatedAt: new Date() })
+        .where(eq(restoTables.id, row.id));
+    const event = buildEvent(tableQrRegeneratedV1, { ...context, locationId: location.id }, {
+        aggregateId: row.id,
+        payload: { version: row.version + 1 },
+    });
+    await writeOutbox(tx, [event]);
+    return { value: await tableView(tx, location, row.id), events: [event] };
+}
+
+// ── Pedidos: lecturas ────────────────────────────────────────────────────────
+
+/** Pedidos abiertos del local, más los cerrados o anulados en las últimas 12 horas. */
+export async function listOrders(db: any, location: RestoLocationRow): Promise<OrderDto[]> {
+    const since = new Date(Date.now() - 12 * 60 * 60 * 1000);
+    const rows: OrderRow[] = await db.select().from(restoOrders)
+        .where(and(
+            eq(restoOrders.locationId, location.id),
+            or(
+                inArray(restoOrders.status, [...OPEN_ORDER_STATUSES]),
+                and(notInArray(restoOrders.status, [...OPEN_ORDER_STATUSES]), gte(restoOrders.updatedAt, since)),
+            ),
+        ))
+        .orderBy(desc(restoOrders.placedAt))
+        .limit(200);
+    const items = await loadOrderItems(db, rows.map((row) => row.id));
+    return rows.map((row) => toOrderDto(row, items.get(row.id) ?? []));
+}
+
+// ── Pedidos: commands ────────────────────────────────────────────────────────
+
+async function loadOrderForUpdate(tx: any, location: RestoLocationRow, orderId: string): Promise<OrderRow> {
+    const [row] = await tx.select().from(restoOrders)
+        .where(and(eq(restoOrders.id, orderId), eq(restoOrders.locationId, location.id)))
+        .limit(1)
+        .for('update');
+    if (!row) throw new DomainError('not_found', 'No encontramos ese pedido.');
+    return row;
+}
+
+async function assertOrderVersion(tx: any, row: OrderRow, expectedVersion: number): Promise<void> {
+    if (row.version === expectedVersion) return;
+    throw new DomainError('version_conflict', 'El pedido cambió en otro dispositivo. Revisa los datos actualizados.', {
+        order: await orderView(tx, row),
+    });
+}
+
+function finalStateError(row: OrderRow): DomainError {
+    const label = row.status === 'cancelled' ? 'anulado' : 'cerrado';
+    return new DomainError('conflict', `El pedido #${row.number} ya está ${label}.`);
+}
+
+export async function acceptOrderCommand(
+    tx: any,
+    actor: RestoActor,
+    context: CommandContext,
+    location: RestoLocationRow,
+    orderId: string,
+    input: OrderVersionInput,
+): Promise<CommandOutput<OrderDto>> {
+    requirePermission(actor, 'orders:write');
+    const row = await loadOrderForUpdate(tx, location, orderId);
+    await assertOrderVersion(tx, row, input.expectedVersion);
+    if (FINAL_STATUSES.includes(row.status as RestoOrderStatus)) throw finalStateError(row);
+    if (row.status !== 'received') return { value: await orderView(tx, row), events: [] };
+
+    const now = context.now ?? new Date();
+    const [updated] = await tx.update(restoOrders)
+        .set({ status: 'preparing', acceptedAt: now, version: row.version + 1, updatedAt: now })
+        .where(eq(restoOrders.id, row.id))
+        .returning();
+    const event = buildEvent(orderAcceptedV1, { ...context, locationId: location.id }, {
+        aggregateId: row.id,
+        payload: { version: updated.version },
+    });
+    await writeOutbox(tx, [event]);
+    return { value: await orderView(tx, updated), events: [event] };
+}
+
+async function closeOrderRow(tx: any, context: CommandContext, location: RestoLocationRow, row: OrderRow) {
+    const now = context.now ?? new Date();
+    const [updated] = await tx.update(restoOrders)
+        .set({ status: 'closed', closedAt: now, acceptedAt: row.acceptedAt ?? now, version: row.version + 1, updatedAt: now })
+        .where(eq(restoOrders.id, row.id))
+        .returning();
+    const event = buildEvent(orderClosedV1, { ...context, locationId: location.id }, {
+        aggregateId: row.id,
+        payload: { version: updated.version },
+    });
+    return { updated: updated as OrderRow, event };
+}
+
+export async function closeOrderCommand(
+    tx: any,
+    actor: RestoActor,
+    context: CommandContext,
+    location: RestoLocationRow,
+    orderId: string,
+    input: OrderVersionInput,
+): Promise<CommandOutput<OrderDto>> {
+    requirePermission(actor, 'orders:write');
+    const row = await loadOrderForUpdate(tx, location, orderId);
+    await assertOrderVersion(tx, row, input.expectedVersion);
+    if (row.status === 'closed') return { value: await orderView(tx, row), events: [] };
+    if (row.status === 'cancelled') throw finalStateError(row);
+    const { updated, event } = await closeOrderRow(tx, context, location, row);
+    await writeOutbox(tx, [event]);
+    return { value: await orderView(tx, updated), events: [event] };
+}
+
+/** Libera la mesa: cierra todos sus pedidos abiertos en una transacción. */
+export async function closeTableCommand(
+    tx: any,
+    actor: RestoActor,
+    context: CommandContext,
+    location: RestoLocationRow,
+    tableId: string,
+): Promise<CommandOutput<TableDto>> {
+    requirePermission(actor, 'orders:write');
+    const table = await loadTableForUpdate(tx, location, tableId);
+    const rows: OrderRow[] = await tx.select().from(restoOrders)
+        .where(and(eq(restoOrders.tableId, table.id), inArray(restoOrders.status, [...OPEN_ORDER_STATUSES])))
+        .for('update');
+    const events: DomainEventEnvelope[] = [];
+    for (const row of rows) {
+        const { event } = await closeOrderRow(tx, context, location, row);
+        events.push(event);
+    }
+    if (events.length > 0) await writeOutbox(tx, events);
+    return { value: await tableView(tx, location, table.id), events };
+}
+
+export async function cancelOrderCommand(
+    tx: any,
+    actor: RestoActor,
+    context: CommandContext,
+    location: RestoLocationRow,
+    orderId: string,
+    input: CancelOrderInput,
+): Promise<CommandOutput<OrderDto>> {
+    requirePermission(actor, 'orders:cancel');
+    const row = await loadOrderForUpdate(tx, location, orderId);
+    await assertOrderVersion(tx, row, input.expectedVersion);
+    if (row.status === 'cancelled') return { value: await orderView(tx, row), events: [] };
+    if (row.status === 'closed') throw finalStateError(row);
+
+    const now = context.now ?? new Date();
+    const [updated] = await tx.update(restoOrders)
+        .set({ status: 'cancelled', cancelledAt: now, cancelReason: input.reason ?? null, version: row.version + 1, updatedAt: now })
+        .where(eq(restoOrders.id, row.id))
+        .returning();
+    const event = buildEvent(orderCancelledV1, { ...context, locationId: location.id }, {
+        aggregateId: row.id,
+        payload: { version: updated.version, reason: input.reason ?? null },
+    });
+    await writeOutbox(tx, [event]);
+    return { value: await orderView(tx, updated), events: [event] };
+}

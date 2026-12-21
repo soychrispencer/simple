@@ -1,0 +1,268 @@
+'use client';
+
+import { useEffect, useState, type FormEvent } from 'react';
+import { IconCopy, IconDownload, IconExternalLink, IconRefresh, IconTrash } from '@tabler/icons-react';
+import { formatMoney, type CurrencyCode } from '@simple/utils';
+import { FormError, PanelButton, PanelField, PanelScrollModal, usePanelConfirm, useToast } from '@simple/ui/panel';
+import { ORDER_STATUS_LABEL } from '@/components/orders/order-card';
+import { clockLabel } from '@/components/orders/use-now';
+import { createIdempotencyKey, restoOrderingApi, type RestoOrder, type RestoTable } from '@/lib/resto-api';
+import { downloadTableQrPng, TableQr, tableOrderUrl } from './table-qr';
+
+export const TABLE_STATE_LABEL: Record<RestoTable['state'], string> = {
+    free: 'Libre',
+    new_order: 'Pedido nuevo',
+    occupied: 'Ocupada',
+};
+
+export function TableDetailModal({
+    table,
+    orders,
+    locationId,
+    slug,
+    currency,
+    timezone,
+    canManage,
+    canOperate,
+    onClose,
+    onTableChanged,
+    onTableRemoved,
+    onOrdersChanged,
+}: {
+    table: RestoTable | null;
+    orders: RestoOrder[];
+    locationId: string;
+    slug: string;
+    currency: string;
+    timezone: string;
+    canManage: boolean;
+    canOperate: boolean;
+    onClose: () => void;
+    onTableChanged: (table: RestoTable) => void;
+    onTableRemoved: (tableId: string) => void;
+    onOrdersChanged: () => void;
+}) {
+    const { toast } = useToast();
+    const { confirm } = usePanelConfirm();
+    const [origin, setOrigin] = useState('');
+    const [busy, setBusy] = useState(false);
+    const [editing, setEditing] = useState(false);
+    const [name, setName] = useState('');
+    const [zone, setZone] = useState('');
+    const [capacity, setCapacity] = useState('');
+    const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+    useEffect(() => setOrigin(window.location.origin), []);
+    useEffect(() => {
+        if (!table) return;
+        setEditing(false);
+        setName(table.name);
+        setZone(table.zone ?? '');
+        setCapacity(table.capacity ? String(table.capacity) : '');
+        setFieldErrors({});
+    }, [table?.id]);
+
+    if (!table) return null;
+    const current = table;
+    const url = origin ? tableOrderUrl(origin, slug, current.publicToken) : '';
+    const money = (amountMinor: number) => formatMoney({ amountMinor, currency: currency as CurrencyCode });
+
+    async function copyLink() {
+        try {
+            await navigator.clipboard.writeText(url);
+            toast('Enlace de la mesa copiado.', 'success');
+        } catch {
+            toast('No pudimos copiar el enlace.', 'error');
+        }
+    }
+
+    async function freeTable() {
+        const accepted = await confirm({
+            title: `¿Liberar ${current.name}?`,
+            message: `Se cierran ${current.openOrders === 1 ? 'su pedido abierto' : `sus ${current.openOrders} pedidos abiertos`}. Úsalo cuando la mesa ya pagó y se fue.`,
+            confirmLabel: 'Liberar mesa',
+        });
+        if (!accepted) return;
+        setBusy(true);
+        const result = await restoOrderingApi.closeTable(locationId, current.id, createIdempotencyKey('close-table'));
+        setBusy(false);
+        if (!result.ok) {
+            toast(result.error.message, 'error');
+            return;
+        }
+        onTableChanged(result.data);
+        onOrdersChanged();
+        toast(`${current.name} quedó libre.`, 'success');
+    }
+
+    async function regenerate() {
+        const accepted = await confirm({
+            title: '¿Generar un QR nuevo?',
+            message: 'El QR impreso de esta mesa dejará de funcionar. Úsalo si se perdió o alguien lo copió.',
+            confirmLabel: 'Generar QR nuevo',
+            tone: 'danger',
+        });
+        if (!accepted) return;
+        setBusy(true);
+        const result = await restoOrderingApi.regenerateQr(locationId, current.id, current.version, createIdempotencyKey('regenerate-qr'));
+        setBusy(false);
+        if (!result.ok) {
+            toast(result.error.code === 'version_conflict' ? 'La mesa cambió en otro dispositivo. Vuelve a intentarlo.' : result.error.message, 'error');
+            onOrdersChanged();
+            return;
+        }
+        onTableChanged(result.data);
+        toast('QR nuevo listo. Imprímelo de nuevo.', 'success');
+    }
+
+    async function archive() {
+        const accepted = await confirm({
+            title: `¿Eliminar ${current.name}?`,
+            message: 'La mesa sale del mapa y su QR deja de funcionar. Los pedidos pasados se conservan.',
+            confirmLabel: 'Eliminar',
+            tone: 'danger',
+        });
+        if (!accepted) return;
+        setBusy(true);
+        const result = await restoOrderingApi.archiveTable(locationId, current.id, current.version, createIdempotencyKey('archive-table'));
+        setBusy(false);
+        if (!result.ok) {
+            toast(result.error.message, 'error');
+            return;
+        }
+        onTableRemoved(current.id);
+        toast(`${current.name} eliminada.`, 'success');
+    }
+
+    async function saveEdit(event: FormEvent) {
+        event.preventDefault();
+        const capacityValue = capacity.trim() ? Number(capacity) : null;
+        if (capacityValue !== null && (!Number.isInteger(capacityValue) || capacityValue < 1 || capacityValue > 99)) {
+            setFieldErrors({ capacity: 'Usa un número entre 1 y 99.' });
+            return;
+        }
+        setBusy(true);
+        setFieldErrors({});
+        const result = await restoOrderingApi.updateTable(locationId, current.id, {
+            expectedVersion: current.version,
+            name: name.trim(),
+            zone: zone.trim() || null,
+            capacity: capacityValue,
+        }, createIdempotencyKey('update-table'));
+        setBusy(false);
+        if (!result.ok) {
+            setFieldErrors(result.error.details?.fieldErrors ?? { name: result.error.message });
+            return;
+        }
+        onTableChanged(result.data);
+        setEditing(false);
+        toast('Mesa actualizada.', 'success');
+    }
+
+    return (
+        <PanelScrollModal
+            open
+            onClose={() => (busy ? undefined : onClose())}
+            title={current.name}
+            size="3xl"
+        >
+            {/* En el teléfono los pedidos van primero; el QR queda debajo. */}
+            <div className="grid gap-8 sm:grid-cols-[220px_minmax(0,1fr)]">
+                <aside className="order-last mx-auto grid w-full max-w-[220px] content-start gap-4 sm:order-first">
+                    <div className="ro-qr-card">
+                        <TableQr value={url || current.publicToken} label={`Código QR de ${current.name}`} />
+                        <p className="mt-3 text-center text-sm font-semibold">{current.name}</p>
+                        <p className="text-center text-xs text-fg-muted">Escanea para ver el menú y pedir</p>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                        <PanelButton variant="secondary" className="h-10" onClick={() => void downloadTableQrPng(url, `qr-${slug}-${current.name.toLowerCase().replace(/\s+/g, '-')}.png`)} disabled={!url}>
+                            <IconDownload size={16} stroke={1.8} /> PNG
+                        </PanelButton>
+                        <PanelButton variant="secondary" className="h-10" onClick={() => void copyLink()} disabled={!url}>
+                            <IconCopy size={16} stroke={1.8} /> Enlace
+                        </PanelButton>
+                    </div>
+                    <a href={url || '#'} target="_blank" rel="noopener noreferrer" className="rp-ghost-link h-10! justify-center text-sm">
+                        <IconExternalLink size={16} stroke={1.8} /> Probar como cliente
+                    </a>
+                </aside>
+
+                <div className="grid min-w-0 content-start gap-6">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex items-center gap-2">
+                            <span className="ro-table-state" data-state={current.state}>{TABLE_STATE_LABEL[current.state]}</span>
+                            {current.zone ? <span className="text-sm text-fg-muted">{current.zone}</span> : null}
+                            {current.capacity ? <span className="text-sm text-fg-muted">· {current.capacity} personas</span> : null}
+                        </div>
+                        {canOperate && current.openOrders > 0 ? (
+                            <PanelButton variant="primary" className="h-10 px-4" onClick={() => void freeTable()} disabled={busy}>
+                                Liberar mesa · {money(current.openTotalMinor)}
+                            </PanelButton>
+                        ) : null}
+                    </div>
+
+                    <section>
+                        <h3 className="rp-eyebrow mb-2">Pedidos abiertos</h3>
+                        {orders.length === 0 ? (
+                            <p className="rp-surface rp-dashed px-4 py-5 text-sm text-fg-muted">
+                                Sin pedidos abiertos. Cuando alguien escanee el QR y pida, aparece aquí al instante.
+                            </p>
+                        ) : (
+                            <ul className="rp-surface rp-list">
+                                {orders.map((order) => (
+                                    <li key={order.id} className="rp-row">
+                                        <div className="min-w-0 flex-1">
+                                            <p className="flex items-center gap-2 text-sm font-semibold">
+                                                #{order.number}
+                                                <span className="ro-status" data-tone={order.status === 'received' ? 'accent' : 'info'}>{ORDER_STATUS_LABEL[order.status]}</span>
+                                                <span className="text-xs font-normal text-fg-muted">{clockLabel(order.placedAt, timezone)}</span>
+                                            </p>
+                                            <p className="mt-0.5 truncate text-[13px] text-fg-secondary">
+                                                {order.items.map((item) => `${item.quantity}× ${item.name}`).join(', ')}
+                                            </p>
+                                        </div>
+                                        <span className="text-sm font-semibold tabular-nums">{money(order.totalMinor)}</span>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </section>
+
+                    {canManage ? (
+                        <section className="border-t pt-6 border-border">
+                            {editing ? (
+                                <form onSubmit={saveEdit} noValidate className="grid gap-4 sm:grid-cols-3">
+                                    <PanelField label="Nombre" required>
+                                        <input className="form-input" value={name} onChange={(event) => setName(event.target.value)} maxLength={40} aria-invalid={Boolean(fieldErrors.name)} />
+                                        {fieldErrors.name ? <FormError className="mt-1.5">{fieldErrors.name}</FormError> : null}
+                                    </PanelField>
+                                    <PanelField label="Zona">
+                                        <input className="form-input" value={zone} onChange={(event) => setZone(event.target.value)} maxLength={40} />
+                                    </PanelField>
+                                    <PanelField label="Personas">
+                                        <input className="form-input tabular-nums" inputMode="numeric" value={capacity} onChange={(event) => setCapacity(event.target.value.replace(/\D/g, ''))} aria-invalid={Boolean(fieldErrors.capacity)} />
+                                        {fieldErrors.capacity ? <FormError className="mt-1.5">{fieldErrors.capacity}</FormError> : null}
+                                    </PanelField>
+                                    <div className="flex gap-2 sm:col-span-3 sm:justify-end">
+                                        <PanelButton variant="secondary" className="h-10" onClick={() => setEditing(false)} disabled={busy}>Cancelar</PanelButton>
+                                        <PanelButton type="submit" variant="primary" className="h-10 px-5" loading={busy}>Guardar</PanelButton>
+                                    </div>
+                                </form>
+                            ) : (
+                                <div className="flex flex-wrap gap-2">
+                                    <PanelButton variant="secondary" className="h-10" onClick={() => setEditing(true)} disabled={busy}>Editar mesa</PanelButton>
+                                    <PanelButton variant="secondary" className="h-10" onClick={() => void regenerate()} disabled={busy}>
+                                        <IconRefresh size={16} stroke={1.8} /> QR nuevo
+                                    </PanelButton>
+                                    <button type="button" className="rp-text-button ml-auto text-[#DC2626]!" onClick={() => void archive()} disabled={busy}>
+                                        <IconTrash size={16} stroke={1.8} /> Eliminar
+                                    </button>
+                                </div>
+                            )}
+                        </section>
+                    ) : null}
+                </div>
+            </div>
+        </PanelScrollModal>
+    );
+}

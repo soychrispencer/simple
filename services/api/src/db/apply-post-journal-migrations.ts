@@ -184,6 +184,7 @@ export const POST_JOURNAL_TAGS = [
     '0230_simpleresto_foundation',
     '0231_simpleresto_catalog',
     '0232_simpleresto_public_menu',
+    '0233_simpleresto_tables_orders',
 ] as const;
 
 export type PostJournalTag = (typeof POST_JOURNAL_TAGS)[number];

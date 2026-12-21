@@ -24,6 +24,8 @@ export function RowMenu({ label, items, disabled = false }: { label: string; ite
         };
     }, [open]);
 
+    if (items.length === 0) return null;
+
     return (
         <div ref={rootRef} className="relative">
             <button

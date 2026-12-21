@@ -149,7 +149,9 @@ async function request<T>(method: string, path: string, options: { body?: unknow
         ok: false,
         error: {
             code: payload?.error?.code ?? 'internal',
-            message: payload?.error?.message ?? 'Algo salió mal. Inténtalo de nuevo.',
+            message: payload?.error?.message
+                // El límite de frecuencia de la plataforma responde `error` como texto.
+                ?? (response.status === 429 ? 'Hay muchos intentos seguidos. Espera un minuto y vuelve a probar.' : 'Algo salió mal. Inténtalo de nuevo.'),
             status: response.status,
             details: payload?.error?.details,
         },
@@ -265,4 +267,115 @@ export const restoCatalogApi = {
         request<RestoProduct>('PUT', `${loc(locationId)}/products/${encodeURIComponent(productId)}/availability`, { body: { available }, idempotencyKey: key }),
     setModifiers: (locationId: string, productId: string, input: SetModifiersInput, key: string) =>
         request<RestoProduct>('PUT', `${loc(locationId)}/products/${encodeURIComponent(productId)}/modifiers`, { body: input, idempotencyKey: key }),
+};
+
+// ── Mesas y pedidos (Fase 3) ────────────────────────────────────────────────
+
+export type RestoTableState = 'free' | 'new_order' | 'occupied';
+
+export type RestoTable = {
+    id: string;
+    name: string;
+    zone: string | null;
+    capacity: number | null;
+    position: number;
+    /** Va en el QR: `/{slug}/mesa/{publicToken}`. */
+    publicToken: string;
+    version: number;
+    state: RestoTableState;
+    openOrders: number;
+    openTotalMinor: number;
+    openSince: string | null;
+};
+
+export type RestoOrderStatus = 'received' | 'preparing' | 'ready' | 'served' | 'closed' | 'cancelled';
+
+export type RestoOrderItem = {
+    id: string;
+    name: string;
+    quantity: number;
+    unitPriceMinor: number;
+    lineTotalMinor: number;
+    modifiers: Array<{ group: string; option: string; priceDeltaMinor: number }>;
+    note: string | null;
+};
+
+export type RestoOrder = {
+    id: string;
+    number: number;
+    channel: 'table';
+    status: RestoOrderStatus;
+    table: { id: string | null; name: string } | null;
+    customerName: string | null;
+    note: string | null;
+    currency: string;
+    pricesIncludeTax: boolean;
+    subtotalMinor: number;
+    taxMinor: number;
+    totalMinor: number;
+    itemCount: number;
+    version: number;
+    placedAt: string;
+    acceptedAt: string | null;
+    closedAt: string | null;
+    cancelledAt: string | null;
+    cancelReason: string | null;
+    items: RestoOrderItem[];
+};
+
+export const OPEN_ORDER_STATUSES: readonly RestoOrderStatus[] = ['received', 'preparing', 'ready', 'served'];
+
+export const restoOrderingApi = {
+    tables: (locationId: string) => request<RestoTable[]>('GET', `${loc(locationId)}/tables`),
+    createTable: (locationId: string, input: { name: string; zone?: string | null; capacity?: number | null }, key: string) =>
+        request<RestoTable>('POST', `${loc(locationId)}/tables`, { body: input, idempotencyKey: key }),
+    createTablesBatch: (locationId: string, input: { prefix: string; from: number; count: number; zone?: string | null; capacity?: number | null }, key: string) =>
+        request<RestoTable[]>('POST', `${loc(locationId)}/tables/batch`, { body: input, idempotencyKey: key }),
+    updateTable: (locationId: string, tableId: string, input: { expectedVersion: number; name?: string; zone?: string | null; capacity?: number | null }, key: string) =>
+        request<RestoTable>('PATCH', `${loc(locationId)}/tables/${tableId}`, { body: input, idempotencyKey: key }),
+    archiveTable: (locationId: string, tableId: string, expectedVersion: number, key: string) =>
+        request<{ id: string }>('POST', `${loc(locationId)}/tables/${tableId}/archive`, { body: { expectedVersion }, idempotencyKey: key }),
+    regenerateQr: (locationId: string, tableId: string, expectedVersion: number, key: string) =>
+        request<RestoTable>('POST', `${loc(locationId)}/tables/${tableId}/regenerate-qr`, { body: { expectedVersion }, idempotencyKey: key }),
+    closeTable: (locationId: string, tableId: string, key: string) =>
+        request<RestoTable>('POST', `${loc(locationId)}/tables/${tableId}/close`, { body: {}, idempotencyKey: key }),
+    orders: (locationId: string) => request<RestoOrder[]>('GET', `${loc(locationId)}/orders`),
+    acceptOrder: (locationId: string, orderId: string, expectedVersion: number, key: string) =>
+        request<RestoOrder>('POST', `${loc(locationId)}/orders/${orderId}/accept`, { body: { expectedVersion }, idempotencyKey: key }),
+    closeOrder: (locationId: string, orderId: string, expectedVersion: number, key: string) =>
+        request<RestoOrder>('POST', `${loc(locationId)}/orders/${orderId}/close`, { body: { expectedVersion }, idempotencyKey: key }),
+    cancelOrder: (locationId: string, orderId: string, expectedVersion: number, reason: string | null, key: string) =>
+        request<RestoOrder>('POST', `${loc(locationId)}/orders/${orderId}/cancel`, { body: { expectedVersion, reason }, idempotencyKey: key }),
+    streamUrl: (locationId: string) => `${BASE}${loc(locationId)}/stream`,
+};
+
+/** Pedido visto por el cliente, sin sesión: lo identifica su token de seguimiento. */
+export type PublicOrder = {
+    trackingToken: string;
+    number: number;
+    status: RestoOrderStatus;
+    tableName: string | null;
+    location: { name: string; slug: string };
+    customerName: string | null;
+    note: string | null;
+    currency: string;
+    pricesIncludeTax: boolean;
+    subtotalMinor: number;
+    taxMinor: number;
+    totalMinor: number;
+    placedAt: string;
+    items: RestoOrderItem[];
+};
+
+/** Solo qué se pide: los precios y totales los calcula el servidor. */
+export type PlaceTableOrderInput = {
+    items: Array<{ productId: string; quantity: number; optionIds: string[]; note: string | null }>;
+    customerName: string | null;
+    note: string | null;
+};
+
+export const restoPublicApi = {
+    placeTableOrder: (tableToken: string, input: PlaceTableOrderInput, key: string) =>
+        request<PublicOrder>('POST', `/public/tables/${encodeURIComponent(tableToken)}/orders`, { body: input, idempotencyKey: key }),
+    order: (trackingToken: string) => request<PublicOrder>('GET', `/public/orders/${encodeURIComponent(trackingToken)}`),
 };

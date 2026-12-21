@@ -207,12 +207,12 @@ export default function AjustesPage() {
                                 <input className="form-input" type="tel" value={form.phone} onChange={(event) => update('phone', event.target.value)} maxLength={40} placeholder="+56 9 1234 5678" />
                             </PanelField>
                         </fieldset>
-                        <dl className="rp-facts mt-6 grid grid-cols-3 gap-3 border-t pt-5" style={{ borderColor: 'var(--border)' }}>
+                        <dl className="rp-facts mt-6 grid grid-cols-3 gap-3 border-t pt-5 border-border">
                             <div><dt>País</dt><dd>{location.countryCode}</dd></div>
                             <div><dt>Moneda</dt><dd>{location.currency}</dd></div>
                             <div><dt>Zona horaria</dt><dd className="truncate">{location.timezone.replace(/_/g, ' ')}</dd></div>
                         </dl>
-                        <p className="mt-3 text-xs" style={{ color: 'var(--fg-muted)' }}>La moneda no se puede cambiar una vez creado el local.</p>
+                        <p className="mt-3 text-xs text-fg-muted">La moneda no se puede cambiar una vez creado el local.</p>
                     </SettingsSection>
 
                     <SettingsSection

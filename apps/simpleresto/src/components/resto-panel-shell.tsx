@@ -2,9 +2,10 @@
 
 import { useEffect, useMemo, type ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { IconHome, IconReceipt, IconSettings } from '@tabler/icons-react';
+import { IconArmchair, IconHome, IconListDetails, IconReceipt, IconSettings } from '@tabler/icons-react';
 import { MarketplaceHeader } from '@simple/marketplace-header';
 import { PanelButton, PanelNotice, PanelShell, SkeletonCard } from '@simple/ui/panel';
+import { LiveOrdersProvider, useOptionalLiveOrders } from '@/components/live-orders-context';
 import { useResto } from '@/components/resto-context';
 
 const ROLE_LABEL = { owner: 'Dueño', staff: 'Equipo' } as const;
@@ -12,11 +13,15 @@ const ONBOARDING_PATH = '/panel/empezar';
 
 /**
  * Navegación por flags (ADR-021): cada módulo aparece solo si su flag está
- * activo en el local. Vender, Pedidos y Cocina se suman en fases siguientes.
+ * activo en el local. Cocina y Caja se suman en fases siguientes.
  */
-function buildNavItems(flags: Record<string, boolean>) {
+function buildNavItems(flags: Record<string, boolean>, newOrders: number) {
     return [
         { href: '/panel', label: 'Inicio', icon: IconHome },
+        ...(flags.ordering ? [
+            { href: '/panel/pedidos', label: 'Pedidos', icon: IconListDetails, badge: newOrders > 0 ? String(newOrders) : undefined },
+            { href: '/panel/mesas', label: 'Mesas', icon: IconArmchair },
+        ] : []),
         ...(flags.catalog ? [{ href: '/panel/menu', label: 'Menú', icon: IconReceipt }] : []),
         { href: '/panel/ajustes', label: 'Ajustes', icon: IconSettings },
     ];
@@ -41,7 +46,6 @@ export function RestoPanelShell({ children }: { children: ReactNode }) {
     const router = useRouter();
     const { state, activeLocation, reload } = useResto();
 
-    const navItems = useMemo(() => buildNavItems(activeLocation?.flags ?? {}), [activeLocation?.flags]);
     const needsOnboarding = state.status === 'ready' && state.context.locations.length === 0;
     const onOnboarding = pathname.startsWith(ONBOARDING_PATH);
 
@@ -91,6 +95,22 @@ export function RestoPanelShell({ children }: { children: ReactNode }) {
     }
 
     const { context } = state;
+    const shell = (
+        <ShellFrame userName={context.user.name?.trim() || context.business.name} role={context.role} drawerTitle={activeLocation?.name ?? 'SimpleResto'}>
+            {children}
+        </ShellFrame>
+    );
+    // Pedidos en vivo para todo el panel (badge, avisos), solo si el módulo está activo.
+    return activeLocation?.flags.ordering
+        ? <LiveOrdersProvider key={activeLocation.id} locationId={activeLocation.id}>{shell}</LiveOrdersProvider>
+        : shell;
+}
+
+function ShellFrame({ userName, role, drawerTitle, children }: { userName: string; role: keyof typeof ROLE_LABEL; drawerTitle: string; children: ReactNode }) {
+    const { activeLocation } = useResto();
+    const live = useOptionalLiveOrders();
+    const newOrders = live?.newOrders ?? 0;
+    const navItems = useMemo(() => buildNavItems(activeLocation?.flags ?? {}, newOrders), [activeLocation?.flags, newOrders]);
     return (
         <div className="flex min-h-screen min-w-0 flex-col bg-(--bg) text-(--fg)">
             <div className="shrink-0">
@@ -98,10 +118,10 @@ export function RestoPanelShell({ children }: { children: ReactNode }) {
             </div>
             <PanelShell
                 navItems={navItems}
-                user={{ name: context.user.name?.trim() || context.business.name, role: ROLE_LABEL[context.role] }}
-                roleLabel={ROLE_LABEL[context.role]}
+                user={{ name: userName, role: ROLE_LABEL[role] }}
+                roleLabel={ROLE_LABEL[role]}
                 collapsedStorageKey="simpleresto:panel:collapsed"
-                mobileDrawerTitle={activeLocation?.name ?? 'SimpleResto'}
+                mobileDrawerTitle={drawerTitle}
             >
                 {children}
             </PanelShell>

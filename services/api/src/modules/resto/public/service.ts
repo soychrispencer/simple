@@ -54,6 +54,14 @@ export async function getPublicMenu(db: any, slug: string): Promise<PublicMenuDt
         throw notFound();
     }
 
+    return buildLocationMenu(db, location);
+}
+
+type LocationRow = typeof restoLocations.$inferSelect;
+
+/** Carta visible de un local: productos publicados con precio en él, por categoría. */
+export async function buildLocationMenu(db: any, location: LocationRow): Promise<PublicMenuDto> {
+    const settings = parseLocationSettings(location.settings);
     const [business] = await db.select({ name: accounts.name }).from(accounts).where(eq(accounts.id, location.accountId)).limit(1);
 
     const rows = await db.select({

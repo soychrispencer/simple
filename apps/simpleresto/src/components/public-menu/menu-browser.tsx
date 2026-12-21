@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { IconSearch, IconX } from '@tabler/icons-react';
 import { formatMoney, type CurrencyCode } from '@simple/utils';
 import type { PublicMenu, PublicMenuProduct, PublicModifierGroup } from '@/lib/public-menu';
+import { SheetFrame } from './sheet-frame';
 
 /**
  * Navegación del menú público: búsqueda, categorías fijas que siguen el scroll
@@ -11,11 +12,11 @@ import type { PublicMenu, PublicMenuProduct, PublicModifierGroup } from '@/lib/p
  */
 type Section = PublicMenu['categories'][number] & { anchor: string };
 
-function money(amountMinor: number, currency: string): string {
+export function money(amountMinor: number, currency: string): string {
     return formatMoney({ amountMinor, currency: currency as CurrencyCode });
 }
 
-function groupRule(group: PublicModifierGroup): string {
+export function groupRule(group: PublicModifierGroup): string {
     if (group.minSelect > 0 && group.minSelect === group.maxSelect) return group.minSelect === 1 ? 'Elige 1' : `Elige ${group.minSelect}`;
     if (group.minSelect > 0) return `Elige de ${group.minSelect} a ${group.maxSelect}`;
     return group.maxSelect > 1 ? `Opcional · hasta ${group.maxSelect}` : 'Opcional';
@@ -25,7 +26,17 @@ function normalize(value: string): string {
     return value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 }
 
-export function MenuBrowser({ menu }: { menu: PublicMenu }) {
+export function MenuBrowser({
+    menu,
+    quantities,
+    renderSheet,
+}: {
+    menu: PublicMenu;
+    /** Unidades ya agregadas al pedido, por producto (solo al pedir desde la mesa). */
+    quantities?: Map<string, number>;
+    /** Reemplaza la ficha de solo lectura; la usa el pedido desde la mesa. */
+    renderSheet?: (product: PublicMenuProduct, close: () => void) => ReactNode;
+}) {
     const sections: Section[] = useMemo(
         () => menu.categories.map((category, index) => ({ ...category, anchor: `seccion-${index + 1}` })),
         [menu.categories],
@@ -66,18 +77,6 @@ export function MenuBrowser({ menu }: { menu: PublicMenu }) {
         chip?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
     }, [active]);
 
-    useEffect(() => {
-        if (!selected) return;
-        const onKey = (event: KeyboardEvent) => event.key === 'Escape' && setSelected(null);
-        document.addEventListener('keydown', onKey);
-        const previous = document.body.style.overflow;
-        document.body.style.overflow = 'hidden';
-        return () => {
-            document.removeEventListener('keydown', onKey);
-            document.body.style.overflow = previous;
-        };
-    }, [selected]);
-
     const total = sections.reduce((sum, section) => sum + section.products.length, 0);
 
     return (
@@ -86,7 +85,7 @@ export function MenuBrowser({ menu }: { menu: PublicMenu }) {
                 <div className="mx-auto w-full max-w-5xl px-5 sm:px-8">
                     <div className="flex items-center gap-3 py-3">
                         <label className="rm-search group relative flex h-11 min-w-0 flex-1 items-center sm:max-w-xs">
-                            <IconSearch size={18} stroke={1.8} className="pointer-events-none absolute left-3.5" style={{ color: 'var(--fg-muted)' }} aria-hidden />
+                            <IconSearch size={18} stroke={1.8} className="pointer-events-none absolute left-3.5 text-fg-muted" aria-hidden />
                             <input
                                 type="search"
                                 value={query}
@@ -128,7 +127,7 @@ export function MenuBrowser({ menu }: { menu: PublicMenu }) {
                 {filtered.length === 0 ? (
                     <div className="rm-empty mt-10 rounded-3xl px-6 py-14 text-center">
                         <p className="text-base font-semibold">{query ? 'Sin resultados' : 'El menú se está preparando'}</p>
-                        <p className="mx-auto mt-1 max-w-xs text-sm" style={{ color: 'var(--fg-muted)' }}>
+                        <p className="mx-auto mt-1 max-w-xs text-sm text-fg-muted">
                             {query ? `No encontramos productos con “${query}”.` : 'Este local todavía no publica sus productos. Vuelve pronto.'}
                         </p>
                     </div>
@@ -136,15 +135,15 @@ export function MenuBrowser({ menu }: { menu: PublicMenu }) {
                     filtered.map((section) => (
                         <section key={section.anchor} id={section.anchor} className="scroll-mt-36 pt-10">
                             <div className="mb-4 flex items-baseline justify-between gap-4">
-                                <h2 className="text-[1.375rem] font-semibold tracking-tight" style={{ fontFamily: 'var(--font-display)' }}>{section.name}</h2>
-                                <span className="text-sm tabular-nums" style={{ color: 'var(--fg-muted)' }}>
+                                <h2 className="text-[1.375rem] font-semibold tracking-tight font-display">{section.name}</h2>
+                                <span className="text-sm tabular-nums text-fg-muted">
                                     {section.products.length} {section.products.length === 1 ? 'producto' : 'productos'}
                                 </span>
                             </div>
                             <ul className="grid gap-3 md:grid-cols-2">
                                 {section.products.map((product) => (
                                     <li key={product.id}>
-                                        <ProductCard product={product} onOpen={() => setSelected(product)} />
+                                        <ProductCard product={product} quantity={quantities?.get(product.id) ?? 0} onOpen={() => setSelected(product)} />
                                     </li>
                                 ))}
                             </ul>
@@ -153,21 +152,26 @@ export function MenuBrowser({ menu }: { menu: PublicMenu }) {
                 )}
             </div>
 
-            {selected ? <ProductSheet product={selected} onClose={() => setSelected(null)} /> : null}
+            {selected ? (
+                renderSheet
+                    ? renderSheet(selected, () => setSelected(null))
+                    : <ProductSheet product={selected} onClose={() => setSelected(null)} />
+            ) : null}
         </>
     );
 }
 
-function ProductCard({ product, onOpen }: { product: PublicMenuProduct; onOpen: () => void }) {
+function ProductCard({ product, quantity, onOpen }: { product: PublicMenuProduct; quantity: number; onOpen: () => void }) {
     const soldOut = !product.available;
     return (
         <button type="button" onClick={onOpen} className="rm-card group flex h-full w-full gap-4 rounded-3xl p-4 text-left" data-soldout={soldOut}>
             <div className="flex min-w-0 flex-1 flex-col">
                 <div className="flex items-start gap-2">
                     <h3 className="text-[15px] font-semibold leading-snug">{product.name}</h3>
+                    {quantity > 0 ? <span className="rm-count" aria-label={`${quantity} en tu pedido`}>{quantity}</span> : null}
                 </div>
                 {product.description ? (
-                    <p className="mt-1 line-clamp-2 text-sm leading-relaxed" style={{ color: 'var(--fg-secondary)' }}>{product.description}</p>
+                    <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-fg-secondary">{product.description}</p>
                 ) : null}
                 <div className="mt-auto flex flex-wrap items-center gap-2 pt-3">
                     <span className="text-[15px] font-semibold tabular-nums">
@@ -190,24 +194,19 @@ function ProductCard({ product, onOpen }: { product: PublicMenuProduct; onOpen: 
 function ProductSheet({ product, onClose }: { product: PublicMenuProduct; onClose: () => void }) {
     const soldOut = !product.available;
     return (
-        <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-label={product.name}>
-            <button type="button" className="rm-backdrop absolute inset-0" onClick={onClose} aria-label="Cerrar" />
-            <div className="rm-sheet relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-[28px] sm:max-w-lg sm:rounded-[28px]">
-                <button type="button" onClick={onClose} className="rm-sheet-close absolute right-4 top-4 z-10 inline-flex h-9 w-9 items-center justify-center rounded-full" aria-label="Cerrar">
-                    <IconX size={18} stroke={2} />
-                </button>
+        <SheetFrame label={product.name} onClose={onClose}>
                 <div className="overflow-y-auto">
                     {product.imageUrl ? (
                         <img src={product.imageUrl} alt="" className="aspect-[4/3] w-full object-cover" />
                     ) : <div className="h-14" />}
                     <div className="px-6 pb-8 pt-5">
-                        <h2 className="pr-10 text-2xl font-semibold tracking-tight" style={{ fontFamily: 'var(--font-display)' }}>{product.name}</h2>
+                        <h2 className="pr-10 text-2xl font-semibold tracking-tight font-display">{product.name}</h2>
                         <div className="mt-2 flex items-center gap-2">
                             <span className="text-lg font-semibold tabular-nums">{money(product.price.amountMinor, product.price.currency)}</span>
                             {soldOut ? <span className="rm-tag rm-tag-muted">Agotado hoy</span> : null}
                         </div>
                         {product.description ? (
-                            <p className="mt-3 text-[15px] leading-relaxed" style={{ color: 'var(--fg-secondary)' }}>{product.description}</p>
+                            <p className="mt-3 text-[15px] leading-relaxed text-fg-secondary">{product.description}</p>
                         ) : null}
                         {product.modifierGroups.map((group) => (
                             <div key={group.id} className="mt-6">
@@ -219,7 +218,7 @@ function ProductSheet({ product, onClose }: { product: PublicMenuProduct; onClos
                                     {group.options.map((option) => (
                                         <li key={option.id} className="flex items-center justify-between gap-3 px-4 py-3 text-[15px]">
                                             <span>{option.name}</span>
-                                            <span className="tabular-nums" style={{ color: 'var(--fg-secondary)' }}>
+                                            <span className="tabular-nums text-fg-secondary">
                                                 {option.priceDeltaMinor > 0 ? `+${money(option.priceDeltaMinor, product.price.currency)}` : 'Incluido'}
                                             </span>
                                         </li>
@@ -227,10 +226,9 @@ function ProductSheet({ product, onClose }: { product: PublicMenuProduct; onClos
                                 </ul>
                             </div>
                         ))}
-                        <p className="mt-8 text-center text-xs" style={{ color: 'var(--fg-muted)' }}>Pide este producto directamente en el local.</p>
+                        <p className="mt-8 text-center text-xs text-fg-muted">Pide este producto directamente en el local.</p>
                     </div>
                 </div>
-            </div>
-        </div>
+        </SheetFrame>
     );
 }

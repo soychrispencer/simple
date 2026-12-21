@@ -1,3 +1,5 @@
+import type { PublicOrder } from './resto-api';
+
 /** Menú público de un local, tal como lo entrega `GET /api/resto/v1/public/menus/:slug`. */
 export type PublicModifierGroup = {
     id: string;
@@ -46,3 +48,22 @@ export async function fetchPublicMenu(slug: string): Promise<PublicMenu | null> 
     const body = await response.json() as { ok: boolean; data: PublicMenu };
     return body.data;
 }
+
+export type PublicTable = { table: { name: string; zone: string | null }; menu: PublicMenu };
+
+const TOKEN_RE = /^[A-Za-z0-9_-]{16,40}$/;
+
+async function fetchByToken<T>(path: string, token: string): Promise<T | null> {
+    if (!TOKEN_RE.test(token)) return null;
+    const response = await fetch(`${API_BASE}/api/resto/v1/public/${path}/${token}`, {
+        headers: { 'X-Simple-App': 'simpleresto' },
+        cache: 'no-store',
+    });
+    if (response.status === 404) return null;
+    if (!response.ok) throw new Error(`No se pudo cargar la página (${response.status}).`);
+    return (await response.json() as { ok: boolean; data: T }).data;
+}
+
+/** null = el QR no está activo. Sin caché: el agotado debe verse al momento. */
+export const fetchPublicTable = (token: string) => fetchByToken<PublicTable>('tables', token);
+export const fetchPublicOrder = (trackingToken: string) => fetchByToken<PublicOrder>('orders', trackingToken);

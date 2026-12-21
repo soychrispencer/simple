@@ -133,16 +133,16 @@ export default function PanelHomePage() {
                         <ProgressRing value={progress} />
                         <div>
                             <p className="rp-eyebrow">Puesta en marcha</p>
-                            <p className="mt-1 text-xl font-semibold tracking-tight" style={{ fontFamily: 'var(--font-display)' }}>
+                            <p className="mt-1 text-xl font-semibold tracking-tight font-display">
                                 {next ? `${done} de ${actionable.length} pasos listos` : 'Tu local está listo'}
                             </p>
                         </div>
                     </div>
                     {next ? (
                         <div>
-                            <p className="text-sm" style={{ color: 'var(--fg-secondary)' }}>Siguiente paso</p>
-                            <p className="mt-1 text-2xl font-semibold tracking-tight" style={{ fontFamily: 'var(--font-display)' }}>{next.title}</p>
-                            <p className="mt-1 text-sm" style={{ color: 'var(--fg-secondary)' }}>{next.description}</p>
+                            <p className="text-sm text-fg-secondary">Siguiente paso</p>
+                            <p className="mt-1 text-2xl font-semibold tracking-tight font-display">{next.title}</p>
+                            <p className="mt-1 text-sm text-fg-secondary">{next.description}</p>
                             {next.href ? (
                                 <Link href={next.href} className="rp-cta mt-5">
                                     {next.cta} <IconArrowRight size={18} stroke={2} />
@@ -150,11 +150,11 @@ export default function PanelHomePage() {
                             ) : null}
                         </div>
                     ) : (
-                        <p className="text-sm" style={{ color: 'var(--fg-secondary)' }}>Completaste todo lo disponible por ahora. Te avisaremos cuando lleguen pedidos y caja.</p>
+                        <p className="text-sm text-fg-secondary">Completaste todo lo disponible por ahora. Te avisaremos cuando lleguen pedidos y caja.</p>
                     )}
                 </div>
 
-                <ol className="rp-steps border-t p-3 sm:p-4 lg:border-l lg:border-t-0" style={{ borderColor: 'var(--border)' }}>
+                <ol className="rp-steps border-t p-3 sm:p-4 lg:border-l lg:border-t-0 border-border">
                     {steps.map((step, index) => {
                         const content = (
                             <>
@@ -166,7 +166,7 @@ export default function PanelHomePage() {
                                         {step.title}
                                         {step.state === 'soon' ? <span className="rp-status">Próximamente</span> : null}
                                     </span>
-                                    <span className="mt-0.5 block text-[13px]" style={{ color: 'var(--fg-muted)' }}>{step.description}</span>
+                                    <span className="mt-0.5 block text-[13px] text-fg-muted">{step.description}</span>
                                 </span>
                                 {step.href && step.state !== 'soon' ? <IconArrowRight size={16} stroke={1.8} className="rp-step-arrow shrink-0" /> : null}
                             </>
@@ -229,7 +229,7 @@ function ProgressRing({ value }: { value: number }) {
     return (
         <span className="relative inline-flex h-16 w-16 shrink-0 items-center justify-center">
             <svg viewBox="0 0 64 64" className="h-16 w-16 -rotate-90" aria-hidden>
-                <circle cx="32" cy="32" r={radius} fill="none" strokeWidth="6" style={{ stroke: 'var(--bg-muted)' }} />
+                <circle cx="32" cy="32" r={radius} fill="none" strokeWidth="6" className="stroke-bg-muted" />
                 <circle
                     cx="32"
                     cy="32"
@@ -239,7 +239,7 @@ function ProgressRing({ value }: { value: number }) {
                     strokeLinecap="round"
                     strokeDasharray={circumference}
                     strokeDashoffset={circumference * (1 - value)}
-                    style={{ stroke: 'var(--accent)', transition: 'stroke-dashoffset 600ms cubic-bezier(0.2, 0.8, 0.2, 1)' }}
+                    className="rp-ring-value"
                 />
             </svg>
             <span className="absolute text-sm font-semibold tabular-nums">{Math.round(value * 100)}%</span>
@@ -253,7 +253,7 @@ function QuickAction({ href, icon, title, description, external = false }: { hre
             <span className="rp-quick-icon">{icon}</span>
             <span className="min-w-0 flex-1">
                 <span className="block text-[15px] font-medium">{title}</span>
-                <span className="block text-[13px]" style={{ color: 'var(--fg-muted)' }}>{description}</span>
+                <span className="block text-[13px] text-fg-muted">{description}</span>
             </span>
             <IconArrowRight size={16} stroke={1.8} className="rp-step-arrow shrink-0" />
         </Link>

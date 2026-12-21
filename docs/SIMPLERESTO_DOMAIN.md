@@ -148,6 +148,40 @@ Devuelve `{ location: { slug, name, businessName, businessType, addressLine, pho
 
 Slug del local (`UpdateLocationSettings { slug?, publicMenu? }`): minúsculas, números y guiones, 3–60 caracteres, único en toda la plataforma (409 con `fieldErrors.slug`). Se genera al crear el local a partir del nombre (`Café Ñuñoa` → `cafe-nunoa`); si está tomado o es una ruta reservada de la app (`panel`, `auth`, `api`…), se agrega un sufijo aleatorio de 6 caracteres. La app lo sirve en `/{slug}`.
 
+### Mesas y pedidos (Fase 3) — con sesión, `/locations/:locationId/...`
+
+Todo exige el flag `ordering` en el local (si no, 404). Los commands piden `Idempotency-Key`; los que cambian algo existente, `expectedVersion`.
+
+| Método | Ruta | Permiso | Notas |
+|---|---|---|---|
+| GET | `/tables` | miembro | Estado derivado de los pedidos abiertos: `free`, `new_order` (alguno sin tomar) u `occupied` |
+| POST | `/tables` · `/tables/batch` | `location:manage` | El lote (1–50) omite los nombres que ya existen |
+| PATCH | `/tables/:tableId` | `location:manage` | Nombre, zona y personas |
+| POST | `/tables/:tableId/archive` | `location:manage` | 409 si tiene pedidos abiertos |
+| POST | `/tables/:tableId/regenerate-qr` | `location:manage` | Token nuevo; el QR impreso deja de servir |
+| POST | `/tables/:tableId/close` | `orders:write` | Libera la mesa: cierra todos sus pedidos abiertos |
+| GET | `/orders` | miembro | Abiertos + finalizados de las últimas 12 h (máx. 200) |
+| POST | `/orders/:orderId/accept` · `/close` | `orders:write` | `received → preparing`; `→ closed` |
+| POST | `/orders/:orderId/cancel` | `orders:cancel` | Staff → 403 |
+| GET | `/stream` | miembro | SSE: `ready`, `domain` (solo metadatos) y `ping` cada 20 s |
+
+Cerrar un pedido **no registra un pago**: el cobro llega en la Fase 5. Por eso tampoco existe todavía el estado de mesa "por cobrar".
+
+### Pedido desde el QR (Fase 3) — sin sesión
+
+| Método | Ruta | Notas |
+|---|---|---|
+| GET | `/public/tables/:token` | `{ table: { name, zone }, menu }`. 404 si el local, los flags `catalog`/`ordering`, la capability `hasTables` o la mesa no están activos. `no-store` |
+| POST | `/public/tables/:token/orders` | `{ items: [{ productId, quantity, optionIds, note }], customerName, note }` → 201 con el pedido y su `trackingToken` |
+| GET | `/public/orders/:trackingToken` | Seguimiento del cliente |
+
+Reglas:
+- **El servidor fija los precios.** El cliente manda productos, opciones y cantidades; cualquier monto que envíe se descarta. El total que muestra el carrito es una estimación y así se rotula.
+- Producto fuera de carta o agotado → 409 con `details.unavailableProductIds`. Opciones inválidas → 400 con `fieldErrors['items.N']`.
+- El token del QR (24 caracteres aleatorios) es la credencial. El seguimiento **no** devuelve el token de la mesa: si lo hiciera, quien pidió con un QR filtrado obtendría el nuevo al renovarlo.
+- Frenos: máximo 5 pedidos sin tomar por mesa y 40 envíos por minuto por IP (holgado porque todo el salón comparte la IP del WiFi).
+- La app los sirve en `/{slug}/mesa/{token}` y `/{slug}/pedido/{trackingToken}`. Si el slug cambió, redirige: los QR impresos siguen sirviendo.
+
 ## 4. Catálogo de eventos
 
 Envelope común: `id, type, version, occurredAt, vertical, businessId, locationId, aggregateType, aggregateId, actor {type,id}, correlationId, causationId, payload`. Los tipos siguen `dominio.accion`. Un cambio incompatible crea una nueva versión (`v2`); nunca se modifica una existente.
@@ -166,6 +200,10 @@ Envelope común: `id, type, version, occurredAt, vertical, businessId, locationI
 | `offer.changed` | 1 | product | `from` (null si es el primero), `to`, `currency` — con `locationId` del local |
 | `availability.changed` | 1 | product | `available` — con `locationId` del local |
 | `product.modifiers_changed` | 1 | product | `groups`, `options` (cantidades), `version` |
+| `table.created` / `table.updated` / `table.archived` / `table.qr_regenerated` | 1 | table | datos del cambio, `version` (nunca el token) |
+| `order.placed` | 1 | order | `number, channel, tableId, itemCount, totalMinor, currency` — actor `public` |
+| `order.accepted` / `order.closed` | 1 | order | `version` |
+| `order.cancelled` | 1 | order | `version, reason` |
 
 ### Handlers
 
@@ -173,7 +211,7 @@ Envelope común: `id, type, version, occurredAt, vertical, businessId, locationI
 |---|---|---|
 | `resto.realtime_fanout` | eventos `resto` con `locationId` | Emite metadatos (tipo, agregado, versión; sin payload) a los suscriptores del local en proceso. Base para el tiempo real de cocina y POS. |
 
-## 5. Esquema (migraciones `0230_simpleresto_foundation`, `0231_simpleresto_catalog` y `0232_simpleresto_public_menu`)
+## 5. Esquema (migraciones `0230_simpleresto_foundation`, `0231_simpleresto_catalog`, `0232_simpleresto_public_menu` y `0233_simpleresto_tables_orders`)
 
 - `platform_outbox` — `seq` bigserial PK, `event_id` único, campos del envelope, `published_at`, `attempts`, `last_error`, `next_attempt_at`. Índices: pendientes (parcial), agregado, negocio.
 - `platform_processed_events` — PK (`event_id`, `handler_name`).
@@ -186,6 +224,11 @@ Envelope común: `id, type, version, occurredAt, vertical, businessId, locationI
 - 0232: `resto_locations.slug` (único sin distinguir mayúsculas; la migración lo genera para los locales existentes como `nombre-<6 primeros caracteres del id>`), `resto_products.image_url`.
 - `resto_modifier_groups` — por producto (cascade), `name`, `min_select`, `max_select` (check `0 ≤ min ≤ max`, `max ≥ 1`), `position`.
 - `resto_modifier_options` — por grupo (cascade), `name`, `price_delta_minor` entero ≥ 0, `position`.
+- `resto_tables` (0233) — por local; `name` único entre activas, `zone`, `capacity`, `public_token` único, `position`, `status`, `version`.
+- `resto_orders` (0233) — `number` correlativo por local (se bloquea la fila del local para asignarlo), `status received|preparing|ready|served|closed|cancelled`, `tracking_token` único, montos enteros, copia de `table_name`, `currency` y `prices_include_tax`.
+- `resto_order_items` (0233) — copia de nombre, precio y opciones al momento de pedir; check `line_total = unit × quantity`.
+
+**Por qué tablas nuevas de mesas y pedidos:** el Core no tiene mesas, y `payment_orders` representa una intención de pago de la plataforma que exige un usuario; quien pide desde el QR no tiene cuenta ni está pagando.
 
 **Por qué tablas nuevas y no `listings`:** `listings` son avisos de Autos y Propiedades (precio como texto, una vertical por fila, sin categorías ni precio por local). Ninguna vertical tiene modificadores: SimpleTiendas tiene variantes con stock propio, que es otro concepto (una variante es un SKU; un modificador es un agregado al ítem del pedido).
 
@@ -236,6 +279,7 @@ Cubren:
   - Aislamiento entre negocios → 404; conflicto de versión → 409; orden de eventos.
   - Reintentos del publicador sin doble procesamiento.
   - Menú público: slug generado y con sufijo si está tomado o reservado; slug inválido, reservado o ajeno → 400/409; solo fotos propias; modificadores guardados conservando ids, sube versión y emite evento; min > max, versión vieja e ids de otro producto rechazados; 404 hasta publicar, solo productos publicados, agotados marcados, 404 al apagar el flag y con slugs mal formados.
+  - Mesas y pedidos: alta en lote sin duplicar; tokens únicos; QR inactivo sin la capability; precios, opciones e impuesto calculados en el servidor; reintento sin duplicar; agotado → 409; versión vieja → 409; Staff no anula; mesa con pedidos no se archiva; tope de pedidos sin tomar; QR renovado; el seguimiento no filtra el token; 4 pedidos simultáneos con números distintos.
   - Catalog: flag apagado → 404; categoría duplicada → 409; Staff → 403; precio decimal o negativo → 400; moneda del local aunque el cliente mande otra; replay de CreateProduct; publicar y conflicto de versión con el producto actual; precio solo cambia si es distinto (from/to); precio y disponibilidad independientes por local; publicar sin precio en el local → 412; aislamiento entre negocios; categoría con productos → 412; nombre de archivado reutilizable.
 
 ## 9. Riesgo conocido: hash de migraciones y finales de línea

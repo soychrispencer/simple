@@ -28,6 +28,32 @@ import {
     updateProductCommand,
 } from './catalog/service.js';
 import { getPublicMenu } from './public/service.js';
+import { rateLimit } from '../../lib/rate-limit.js';
+import { getPublicOrder, getPublicTable, placeTableOrderCommand, PUBLIC_TOKEN_RE } from './ordering/public.js';
+import {
+    cancelOrderSchema,
+    createTableSchema,
+    createTablesBatchSchema,
+    orderVersionSchema,
+    placeTableOrderSchema,
+    tableVersionSchema,
+    updateTableSchema,
+} from './ordering/schemas.js';
+import {
+    acceptOrderCommand,
+    archiveTableCommand,
+    cancelOrderCommand,
+    closeOrderCommand,
+    closeTableCommand,
+    createTableCommand,
+    createTablesBatchCommand,
+    listOrders,
+    listTables,
+    loadOrderingLocation,
+    regenerateTableQrCommand,
+    updateTableCommand,
+} from './ordering/service.js';
+import { subscribeLocationEvents } from './reactions/realtime.js';
 import { RESTO_FLAGS } from './shared/flags.js';
 import { RESTO_PERMISSIONS } from './shared/permissions.js';
 import { createLocationSchema, setCapabilitySchema, updateLocationSettingsSchema } from './tenant/schemas.js';
@@ -146,6 +172,49 @@ export function createRestoRouter(deps: RestoRouterDeps) {
         const menu = await getPublicMenu(deps.db, slug.data);
         c.header('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
         return c.json({ ok: true, data: menu });
+    });
+
+    // Mesa por QR (Fase 3). Sin sesión: el token del QR es la credencial.
+    const tokenParam = (value: string | undefined, message: string) => {
+        if (!value || !PUBLIC_TOKEN_RE.test(value)) throw new DomainError('not_found', message);
+        return value;
+    };
+
+    app.get('/public/tables/:token', async (c) => {
+        const token = tokenParam(c.req.param('token'), 'Este código QR no está activo. Pide ayuda al personal.');
+        c.header('Cache-Control', 'no-store');
+        return c.json({ ok: true, data: await getPublicTable(deps.db, token) });
+    });
+
+    // Holgado a propósito: todo el salón comparte la IP del WiFi del local.
+    // El freno por mesa es MAX_PENDING_ORDERS_PER_TABLE.
+    app.post('/public/tables/:token/orders', rateLimit({ name: 'resto-table-order', limit: 40, windowMs: 60_000 }), async (c) => {
+        const token = tokenParam(c.req.param('token'), 'Este código QR no está activo. Pide ayuda al personal.');
+        const key = normalizeIdempotencyKey(c.req.header('idempotency-key'));
+        if (!key) throw new DomainError('validation', 'Falta Idempotency-Key.');
+        const input = parseBody(placeTableOrderSchema, await readJson(c));
+        let emitted = 0;
+        const outcome = await runIdempotentCommand(deps.db, {
+            scope: `resto:public:${token}:PlaceTableOrder`,
+            key,
+            request: input,
+        }, async (tx) => {
+            const result = await placeTableOrderCommand(tx, token, input, {
+                correlationId: c.get('correlationId' as never) as string,
+                causationId: resolveCausationId(c.req.header('x-causation-id')),
+            });
+            emitted = result.events.length;
+            return { status: 201, body: { ok: true as const, data: result.value } };
+        });
+        if (emitted > 0) deps.onEventsCommitted?.();
+        if (outcome.replayed) c.header('Idempotent-Replayed', 'true');
+        return c.json(outcome.body, outcome.status as 201);
+    });
+
+    app.get('/public/orders/:trackingToken', async (c) => {
+        const token = tokenParam(c.req.param('trackingToken'), 'No encontramos este pedido.');
+        c.header('Cache-Control', 'no-store');
+        return c.json({ ok: true, data: await getPublicOrder(deps.db, token) });
     });
 
     // ── Lecturas ──────────────────────────────────────────────────────────────
@@ -307,6 +376,131 @@ export function createRestoRouter(deps: RestoRouterDeps) {
         return runCommand(c, { scope: `SetModifiers:${productId}`, request: input }, async (tx, actor) => {
             const location = await loadCatalogLocation(tx, actor, locationId);
             return setModifiersCommand(tx, actor, commandContext(c, actor, locationId), location, productId, input);
+        });
+    });
+
+    // ── Mesas y pedidos (Fase 3) ──────────────────────────────────────────────
+
+    async function readOrderingLocation(c: Context) {
+        const user = await requireUser(c);
+        const actor = await resolveRestoActor(deps.db, user.id);
+        return loadOrderingLocation(deps.db, actor, parseUuid(c.req.param('locationId'), 'Local'));
+    }
+
+    app.get('/locations/:locationId/tables', async (c) => {
+        const location = await readOrderingLocation(c);
+        return c.json({ ok: true, data: await listTables(deps.db, location) });
+    });
+
+    app.post('/locations/:locationId/tables', async (c) => {
+        const locationId = parseUuid(c.req.param('locationId'), 'Local');
+        const input = parseBody(createTableSchema, await readJson(c));
+        return runCommand(c, { scope: `CreateTable:${locationId}`, request: input, status: 201 }, async (tx, actor) => {
+            const location = await loadOrderingLocation(tx, actor, locationId);
+            return createTableCommand(tx, actor, commandContext(c, actor, locationId), location, input);
+        });
+    });
+
+    app.post('/locations/:locationId/tables/batch', async (c) => {
+        const locationId = parseUuid(c.req.param('locationId'), 'Local');
+        const input = parseBody(createTablesBatchSchema, await readJson(c));
+        return runCommand(c, { scope: `CreateTablesBatch:${locationId}`, request: input, status: 201 }, async (tx, actor) => {
+            const location = await loadOrderingLocation(tx, actor, locationId);
+            return createTablesBatchCommand(tx, actor, commandContext(c, actor, locationId), location, input);
+        });
+    });
+
+    app.patch('/locations/:locationId/tables/:tableId', async (c) => {
+        const locationId = parseUuid(c.req.param('locationId'), 'Local');
+        const tableId = parseUuid(c.req.param('tableId'), 'Mesa');
+        const input = parseBody(updateTableSchema, await readJson(c));
+        return runCommand(c, { scope: `UpdateTable:${tableId}`, request: input }, async (tx, actor) => {
+            const location = await loadOrderingLocation(tx, actor, locationId);
+            return updateTableCommand(tx, actor, commandContext(c, actor, locationId), location, tableId, input);
+        });
+    });
+
+    const tableActions = [
+        ['archive', 'ArchiveTable', archiveTableCommand],
+        ['regenerate-qr', 'RegenerateTableQr', regenerateTableQrCommand],
+    ] as const;
+    for (const [path, scope, command] of tableActions) {
+        app.post(`/locations/:locationId/tables/:tableId/${path}`, async (c) => {
+            const locationId = parseUuid(c.req.param('locationId'), 'Local');
+            const tableId = parseUuid(c.req.param('tableId'), 'Mesa');
+            const input = parseBody(tableVersionSchema, await readJson(c));
+            return runCommand(c, { scope: `${scope}:${tableId}`, request: input }, async (tx, actor) => {
+                const location = await loadOrderingLocation(tx, actor, locationId);
+                return (command as typeof regenerateTableQrCommand)(tx, actor, commandContext(c, actor, locationId), location, tableId, input) as any;
+            });
+        });
+    }
+
+    app.post('/locations/:locationId/tables/:tableId/close', async (c) => {
+        const locationId = parseUuid(c.req.param('locationId'), 'Local');
+        const tableId = parseUuid(c.req.param('tableId'), 'Mesa');
+        return runCommand(c, { scope: `CloseTable:${tableId}`, request: { tableId } }, async (tx, actor) => {
+            const location = await loadOrderingLocation(tx, actor, locationId);
+            return closeTableCommand(tx, actor, commandContext(c, actor, locationId), location, tableId);
+        });
+    });
+
+    app.get('/locations/:locationId/orders', async (c) => {
+        const location = await readOrderingLocation(c);
+        return c.json({ ok: true, data: await listOrders(deps.db, location) });
+    });
+
+    const orderActions = [
+        ['accept', 'AcceptOrder', orderVersionSchema, acceptOrderCommand],
+        ['close', 'CloseOrder', orderVersionSchema, closeOrderCommand],
+        ['cancel', 'CancelOrder', cancelOrderSchema, cancelOrderCommand],
+    ] as const;
+    for (const [path, scope, schema, command] of orderActions) {
+        app.post(`/locations/:locationId/orders/:orderId/${path}`, async (c) => {
+            const locationId = parseUuid(c.req.param('locationId'), 'Local');
+            const orderId = parseUuid(c.req.param('orderId'), 'Pedido');
+            const input = parseBody(schema, await readJson(c));
+            return runCommand(c, { scope: `${scope}:${orderId}`, request: input }, async (tx, actor) => {
+                const location = await loadOrderingLocation(tx, actor, locationId);
+                return (command as typeof cancelOrderCommand)(tx, actor, commandContext(c, actor, locationId), location, orderId, input as any);
+            });
+        });
+    }
+
+    /**
+     * Tiempo real (ADR-018): SSE con solo metadatos del evento; el panel vuelve a
+     * leer por la API con sus permisos. Ping cada 20 s para mantener la conexión.
+     */
+    app.get('/locations/:locationId/stream', async (c) => {
+        const location = await readOrderingLocation(c);
+        const encoder = new TextEncoder();
+        let cleanup: (() => void) | null = null;
+        let timer: ReturnType<typeof setInterval> | null = null;
+        const stream = new ReadableStream({
+            start(controller) {
+                const send = (event: string, data: unknown) => {
+                    try {
+                        controller.enqueue(encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`));
+                    } catch {
+                        cleanup?.();
+                    }
+                };
+                send('ready', { locationId: location.id });
+                cleanup = subscribeLocationEvents(location.id, (message) => send('domain', message));
+                timer = setInterval(() => send('ping', { ts: Date.now() }), 20_000);
+            },
+            cancel() {
+                cleanup?.();
+                if (timer) clearInterval(timer);
+            },
+        });
+        return new Response(stream, {
+            headers: {
+                'Content-Type': 'text/event-stream; charset=utf-8',
+                'Cache-Control': 'no-cache, no-transform',
+                Connection: 'keep-alive',
+                'X-Accel-Buffering': 'no',
+            },
         });
     });
 
