@@ -720,6 +720,7 @@ function PublicidadPage() {
     const [ageMin, setAgeMin] = useState(18);
     const [ageMax, setAgeMax] = useState(65);
     const [customImageUrl, setCustomImageUrl] = useState<string | null>(null);
+    const [creativeMode, setCreativeMode] = useState<'page' | 'reel'>('page');
     const [instagramReelUrl, setInstagramReelUrl] = useState('');
     const [uploadingImage, setUploadingImage] = useState(false);
     const [previewFormat, setPreviewFormat] = useState<'feed' | 'story'>('feed');
@@ -904,7 +905,7 @@ function PublicidadPage() {
             dailyBudgetClp: daily,
             durationDays: days,
             imageUrl: customImageUrl,
-            instagramReelUrl: instagramReelUrl.trim() || null,
+            instagramReelUrl: creativeMode === 'reel' ? (instagramReelUrl.trim() || null) : null,
             serviceId: serviceId || null,
             offerPercent: offerPercent || null,
             audience: { mode: audienceMode, city: city.trim() || null, radiusKm, ageMin, ageMax },
@@ -1027,13 +1028,41 @@ function PublicidadPage() {
                 </>
             ) : (
                 <>
-                    <AdPreview name={name} imageUrl={imageUrl} headline={headline} primaryText={previewText} format={previewFormat} />
-                    <div className="flex justify-center">
-                        <div className="flex rounded-lg p-0.5 text-xs bg-bg-subtle">
-                            {(['feed', 'story'] as const).map((format) => (
-                                <button
-                                    key={format}
-                                    type="button"
+                    {creativeMode === 'reel' ? (
+                        <div className="mx-auto w-full max-w-[260px] overflow-hidden rounded-2xl border border-border bg-black text-white shadow-md">
+                            <div className="relative flex aspect-[9/16] flex-col justify-between p-4" style={{ background: 'linear-gradient(160deg, #1f2937 0%, #0f172a 60%, #020617 100%)' }}>
+                                <div className="flex items-center justify-between gap-2">
+                                    <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-semibold backdrop-blur">
+                                        <IconBrandInstagram size={13} /> Reel de Instagram
+                                    </span>
+                                </div>
+                                <div className="my-auto flex flex-col items-center gap-2 text-center">
+                                    <span className="flex size-12 items-center justify-center rounded-full bg-white/15">
+                                        <IconPlayerPlay size={22} />
+                                    </span>
+                                    <p className="text-sm font-semibold">{name}</p>
+                                    {instagramReelUrl.trim() ? (
+                                        <p className="max-w-full truncate rounded-md bg-white/10 px-2 py-1 text-[11px] text-white/90">
+                                            {instagramReelUrl.trim()}
+                                        </p>
+                                    ) : (
+                                        <p className="text-xs text-white/70">Pega el enlace de tu Reel para previsualizarlo aquí.</p>
+                                    )}
+                                </div>
+                                <p className="text-[10px] text-white/70">
+                                    Se promocionará tu Reel publicado conservando likes y comentarios.
+                                </p>
+                            </div>
+                        </div>
+                    ) : (
+                        <>
+                            <AdPreview name={name} imageUrl={imageUrl} headline={headline} primaryText={previewText} format={previewFormat} />
+                            <div className="flex justify-center">
+                                <div className="flex rounded-lg p-0.5 text-xs bg-bg-subtle">
+                                    {(['feed', 'story'] as const).map((format) => (
+                                        <button
+                                            key={format}
+                                            type="button"
                                     onClick={() => setPreviewFormat(format)}
                                     className={`rounded-md px-3 py-1 font-medium ${previewFormat === format ? 'bg-surface text-fg' : 'text-fg-muted'}`}
                                 >
@@ -1042,6 +1071,8 @@ function PublicidadPage() {
                             ))}
                         </div>
                     </div>
+                        </>
+                    )}
                 </>
             )}
         </div>
@@ -1086,6 +1117,47 @@ function PublicidadPage() {
                                     </PanelSelect>
                                 </PanelField>
                             ) : null}
+                            {withMeta ? (
+                                <div className="flex flex-col gap-2">
+                                    <p className="text-xs font-medium text-fg-secondary">Formato creativo</p>
+                                    <div className="flex flex-wrap gap-2">
+                                        {([
+                                            { id: 'page', label: 'Imagen de página / servicio' },
+                                            { id: 'reel', label: 'Usar un Reel de Instagram' },
+                                        ] as const).map((opt) => {
+                                            const active = creativeMode === opt.id;
+                                            return (
+                                                <button
+                                                    key={opt.id}
+                                                    type="button"
+                                                    aria-pressed={active}
+                                                    onClick={() => setCreativeMode(opt.id)}
+                                                    className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors"
+                                                    style={{
+                                                        borderColor: active ? 'var(--accent)' : 'var(--border)',
+                                                        background: active ? 'var(--accent-soft)' : 'var(--surface)',
+                                                        color: active ? 'var(--accent-ink)' : 'var(--fg-secondary)',
+                                                    }}
+                                                >
+                                                    {opt.id === 'reel' ? <IconBrandInstagram size={13} /> : <IconPhoto size={13} />}
+                                                    {opt.label}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                    {creativeMode === 'reel' ? (
+                                        <PanelField label="Enlace del Reel de Instagram" hint="Pega la URL de tu Reel ya publicado. No ocupa espacio en nuestro servidor.">
+                                            <input
+                                                className="form-input"
+                                                type="url"
+                                                value={instagramReelUrl}
+                                                onChange={(event) => setInstagramReelUrl(event.target.value)}
+                                                placeholder="https://www.instagram.com/reel/..."
+                                            />
+                                        </PanelField>
+                                    ) : null}
+                                </div>
+                            ) : null}
                             <SectionTitle
                                 title="El anuncio"
                                 hint={suggesting ? <span className="flex items-center gap-1.5"><IconLoader2 size={12} className="animate-spin" /> Escribiendo tu anuncio…</span> : 'Escrito con tu página y tus servicios.'}
@@ -1114,15 +1186,6 @@ function PublicidadPage() {
                                                     </PanelButton>
                                                     {customImageUrl ? <PanelButton size="sm" variant="ghost" onClick={() => setCustomImageUrl(null)}>Usar mi portada</PanelButton> : null}
                                                 </div>
-                                            </PanelField>
-                                            <PanelField label="Reel de Instagram (opcional)" hint="Pega el enlace de tu Reel ya publicado. No ocupa espacio ni se vuelve a subir.">
-                                                <input
-                                                    className="form-input"
-                                                    type="url"
-                                                    value={instagramReelUrl}
-                                                    onChange={(event) => setInstagramReelUrl(event.target.value)}
-                                                    placeholder="https://www.instagram.com/reel/..."
-                                                />
                                             </PanelField>
                                         </>
                                     ) : null}
