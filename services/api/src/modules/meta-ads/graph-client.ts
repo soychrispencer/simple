@@ -62,6 +62,7 @@ export type MetaCampaignSpec = {
     headline: string;
     primaryText: string;
     imageUrl: string | null;
+    sourceInstagramMediaId?: string | null;
     callToAction: string;
     geo: MetaAudience;
 };
@@ -199,27 +200,35 @@ export async function launchMetaCampaign(config: MetaAdsConfig, spec: MetaCampai
     }, fetchImpl);
 
     let imageHash: string | null = null;
-    if (spec.imageUrl) {
+    if (!spec.sourceInstagramMediaId && spec.imageUrl) {
         // Se envía como JPG: las imágenes de Simple se guardan en WebP y Meta prefiere JPG/PNG.
         const bytes = await imageAsJpegBase64(spec.imageUrl, fetchImpl);
         const image = await graph<{ images?: Record<string, { hash: string }> }>(config, 'POST', `${account}/adimages`, bytes ? { bytes } : { url: spec.imageUrl }, fetchImpl);
         imageHash = Object.values(image.images ?? {})[0]?.hash ?? null;
     }
 
-    const creative = await graph<{ id: string }>(config, 'POST', `${account}/adcreatives`, {
-        name: spec.name,
-        object_story_spec: {
-            page_id: config.pageId,
+    const creativePayload = spec.sourceInstagramMediaId
+        ? {
+            name: spec.name,
+            source_instagram_media_id: spec.sourceInstagramMediaId,
             ...(config.instagramUserId ? { instagram_user_id: config.instagramUserId } : {}),
-            link_data: {
-                link: spec.destinationUrl,
-                message: spec.primaryText,
-                name: spec.headline,
-                ...(imageHash ? { image_hash: imageHash } : {}),
-                call_to_action: { type: spec.callToAction, value: { link: spec.destinationUrl } },
+        }
+        : {
+            name: spec.name,
+            object_story_spec: {
+                page_id: config.pageId,
+                ...(config.instagramUserId ? { instagram_user_id: config.instagramUserId } : {}),
+                link_data: {
+                    link: spec.destinationUrl,
+                    message: spec.primaryText,
+                    name: spec.headline,
+                    ...(imageHash ? { image_hash: imageHash } : {}),
+                    call_to_action: { type: spec.callToAction, value: { link: spec.destinationUrl } },
+                },
             },
-        },
-    }, fetchImpl);
+        };
+
+    const creative = await graph<{ id: string }>(config, 'POST', `${account}/adcreatives`, creativePayload, fetchImpl);
 
     const ad = await graph<{ id: string }>(config, 'POST', `${account}/ads`, {
         name: spec.name,
