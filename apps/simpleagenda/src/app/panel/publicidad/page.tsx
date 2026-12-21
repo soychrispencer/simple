@@ -1141,8 +1141,8 @@ function PublicidadPage() {
                                 </PanelField>
                             ) : null}
                             {withMeta ? (
-                                <div className="flex flex-col gap-2">
-                                    <p className="text-xs font-medium text-fg-secondary">¿Qué mostramos en el anuncio?</p>
+                                <div className="flex flex-col gap-2.5 border-t border-(--border) pt-4">
+                                    <p className="text-xs font-semibold text-fg">¿Qué mostramos en el anuncio?</p>
                                     <div className="flex flex-wrap gap-2">
                                         {([
                                             { id: 'page', label: 'Imagen automática' },
@@ -1184,6 +1184,7 @@ function PublicidadPage() {
                                     ) : null}
                                 </div>
                             ) : null}
+                            <div className="flex flex-col gap-3 border-t border-(--border) pt-4">
                             <SectionTitle
                                 title="El anuncio"
                                 hint={suggesting ? <span className="flex items-center gap-1.5"><IconLoader2 size={12} className="animate-spin" /> Escribiendo tu anuncio…</span> : 'Escrito con tu página y tus servicios.'}
@@ -1194,6 +1195,7 @@ function PublicidadPage() {
                                     </div>
                                 )}
                             />
+                            </div>
                             <div className="flex flex-wrap items-center gap-1.5">
                                 <span className="text-[11px] font-medium text-fg-muted">Ángulo rápido:</span>
                                 {([
