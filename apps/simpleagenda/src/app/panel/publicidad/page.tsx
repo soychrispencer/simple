@@ -1169,7 +1169,7 @@ function PublicidadPage() {
                                         })}
                                     </div>
                                     {creativeMode === 'reel' ? (
-                                        <PanelField label="Enlace de tu publicación, Reel o carrusel" hint="Acepta enlaces instagram.com/p/... y instagram.com/reel/... sin subir archivos.">
+                                        <PanelField label="Enlace de tu publicación, Reel o carrusel" hint="Acepta enlaces instagram.com/p/... y instagram.com/reel/... sin subir archivos. Requiere cuenta profesional (Business/Creator) con permisos de anuncios en Meta.">
                                             <input
                                                 className="form-input"
                                                 type="url"
