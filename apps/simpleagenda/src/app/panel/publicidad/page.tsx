@@ -1169,7 +1169,7 @@ function PublicidadPage() {
                                         })}
                                     </div>
                                     {creativeMode === 'reel' ? (
-                                        <PanelField label="Enlace de tu publicación, Reel o carrusel" hint="Acepta enlaces instagram.com/p/... y instagram.com/reel/... sin subir archivos. Requiere cuenta profesional (Business/Creator) con permisos de anuncios en Meta.">
+                                        <PanelField label="Enlace de tu publicación, Reel o carrusel" hint="Pega un enlace /p/... o /reel/... de tu Instagram.">
                                             <input
                                                 className="form-input"
                                                 type="url"
@@ -1177,6 +1177,9 @@ function PublicidadPage() {
                                                 onChange={(event) => setInstagramReelUrl(event.target.value)}
                                                 placeholder="https://www.instagram.com/reel/... o /p/..."
                                             />
+                                            <p className="mt-1.5 text-[11px] text-fg-muted">
+                                                Requiere cuenta <strong>Business/Creator</strong> con permisos de anuncios en Meta.
+                                            </p>
                                         </PanelField>
                                     ) : null}
                                 </div>
