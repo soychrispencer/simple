@@ -1286,7 +1286,7 @@ function PublicidadPage() {
             {message ? <PanelNotice tone="success">{message}</PanelNotice> : null}
             {error ? <PanelNotice tone="error">{error}</PanelNotice> : null}
             {needsPlan ? (
-                <PanelNotice tone="warning">La publicidad está disponible en los planes Pro y Negocios. <Link href="/panel/mi-cuenta/suscripcion" className="underline">Ver planes</Link></PanelNotice>
+                <PanelNotice tone="warning">La publicidad está disponible en los planes Pro y Negocios. <Link href="/panel/configuracion/plan" className="underline">Ver planes</Link></PanelNotice>
             ) : !overview.canPromote ? (
                 <PanelNotice tone="warning">Para promocionarte, primero publica tu página en <Link href="/panel/mi-pagina" className="underline">Mi página</Link>.</PanelNotice>
             ) : null}
@@ -1356,10 +1356,10 @@ function PublicidadPage() {
                     <section className="flex flex-col items-center gap-6 rounded-3xl border px-5 py-10 text-center sm:py-14 border-border bg-surface">
                         <div className="flex max-w-xl flex-col gap-3">
                             <h2 className="text-3xl font-semibold tracking-tight text-fg sm:text-4xl">¿Te gustaría que tu agenda se llene sola?</h2>
-                            <p className="text-base text-fg-muted">Mostramos tu anuncio en Instagram, Facebook o Google y tus {vocab.clients} reservan en tu página.</p>
+                            <p className="text-base text-fg-muted">Promociona tu página o un servicio específico en Instagram, Facebook o Google y tus {vocab.clients} reservan directo contigo.</p>
                         </div>
                         {needsPlan ? (
-                            <Link href="/panel/mi-cuenta/suscripcion"><PanelButton variant="primary">Activar Pro para anunciar <IconArrowRight size={16} /></PanelButton></Link>
+                            <Link href="/panel/configuracion/plan"><PanelButton variant="primary">Activar Pro para anunciar <IconArrowRight size={16} /></PanelButton></Link>
                         ) : (
                             <PanelButton variant="primary" disabled={!canCreate} onClick={() => startCreating()}>Crear mi anuncio <IconArrowRight size={16} /></PanelButton>
                         )}
@@ -1371,7 +1371,8 @@ function PublicidadPage() {
                                 </li>
                             ))}
                         </ol>
-                        <p className="text-xs text-fg-muted">Desde {fmtCLP(pricing?.minDailyClp ?? 3000)} al día · Pago único con Mercado Pago</p>
+                        <p className="text-xs text-fg-muted">Desde {fmtCLP(pricing?.minDailyClp ?? 3000)} al día · Pago único con Mercado Pago · Sin permanencia · Si no se aprueba, te queda el saldo a favor</p>
+                        <p className="text-[11px] text-fg-muted">Tras pagar, Meta o Google revisan tu anuncio (generalmente 24–48 h) antes de empezar a mostrarse.</p>
                     </section>
                     <details className="group text-center text-sm">
                         <summary className="cursor-pointer list-none text-xs text-fg-muted underline">Ver ejemplo de resultados</summary>
