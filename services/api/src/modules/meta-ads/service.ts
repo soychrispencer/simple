@@ -133,6 +133,7 @@ export async function createMetaAdDraft(input: {
     audience: unknown;
     /** Imagen propia subida por el profesional; si no viene, se usa su portada. */
     imageUrl?: string | null;
+    instagramReelUrl?: string | null;
     /** Tarifa de servicio según el plan (la resuelve cada vertical). */
     feePercent: number;
     /** Servicio puntual a promocionar (validado por la vertical). */
@@ -157,7 +158,23 @@ export async function createMetaAdDraft(input: {
     const quote = quoteMetaAds(budget.daily, budget.days, input.feePercent);
     const destination = new URL(input.target.destinationUrl);
     if (input.service) destination.searchParams.set('servicio', input.service.id);
-    const geo = withRubroInterests(normalizeMetaAudience(input.audience, input.target.city), input.target.profession);
+    const rawReelUrl = typeof input.instagramReelUrl === 'string' ? input.instagramReelUrl.trim() : '';
+    let validatedReelUrl: string | null = null;
+    if (rawReelUrl) {
+        try {
+            const parsed = new URL(rawReelUrl);
+            if (!/(^|\.)instagram\.com$/i.test(parsed.hostname)) {
+                return { ok: false, error: 'Ingresa un enlace válido de Instagram (instagram.com/reel/...).' };
+            }
+            validatedReelUrl = parsed.toString();
+        } catch {
+            return { ok: false, error: 'Ingresa un enlace válido de Instagram.' };
+        }
+    }
+    const geo = {
+        ...withRubroInterests(normalizeMetaAudience(input.audience, input.target.city), input.target.profession),
+        ...(validatedReelUrl ? { instagramReelUrl: validatedReelUrl } : {}),
+    };
     const imageUrl = input.imageUrl === undefined || input.imageUrl === null ? input.target.imageUrl : input.imageUrl;
     if (input.imageUrl && !isAllowedMetaAdImageUrl(input.imageUrl)) return { ok: false, error: 'La imagen debe subirse desde Simple.' };
 

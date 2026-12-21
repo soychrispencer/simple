@@ -720,6 +720,7 @@ function PublicidadPage() {
     const [ageMin, setAgeMin] = useState(18);
     const [ageMax, setAgeMax] = useState(65);
     const [customImageUrl, setCustomImageUrl] = useState<string | null>(null);
+    const [instagramReelUrl, setInstagramReelUrl] = useState('');
     const [uploadingImage, setUploadingImage] = useState(false);
     const [previewFormat, setPreviewFormat] = useState<'feed' | 'story'>('feed');
     const [estimate, setEstimate] = useState<MetaAdsEstimate | null>(null);
@@ -903,6 +904,7 @@ function PublicidadPage() {
             dailyBudgetClp: daily,
             durationDays: days,
             imageUrl: customImageUrl,
+            instagramReelUrl: instagramReelUrl.trim() || null,
             serviceId: serviceId || null,
             offerPercent: offerPercent || null,
             audience: { mode: audienceMode, city: city.trim() || null, radiusKm, ageMin, ageMax },
@@ -1112,6 +1114,15 @@ function PublicidadPage() {
                                                     </PanelButton>
                                                     {customImageUrl ? <PanelButton size="sm" variant="ghost" onClick={() => setCustomImageUrl(null)}>Usar mi portada</PanelButton> : null}
                                                 </div>
+                                            </PanelField>
+                                            <PanelField label="Reel de Instagram (opcional)" hint="Pega el enlace de tu Reel ya publicado. No ocupa espacio ni se vuelve a subir.">
+                                                <input
+                                                    className="form-input"
+                                                    type="url"
+                                                    value={instagramReelUrl}
+                                                    onChange={(event) => setInstagramReelUrl(event.target.value)}
+                                                    placeholder="https://www.instagram.com/reel/..."
+                                                />
                                             </PanelField>
                                         </>
                                     ) : null}
