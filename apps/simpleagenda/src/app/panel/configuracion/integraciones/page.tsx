@@ -5,6 +5,7 @@ import { IconBrandWhatsapp, IconChevronRight, IconCreditCard } from '@tabler/ico
 import { PanelBlockHeader, PanelCard } from '@simple/ui/panel';
 import { AgendaSettingsShell } from '@/components/panel/agenda-settings-shell';
 import { AgendaGoogleCalendarIntegrationCard } from '@/components/panel/agenda-google-calendar-integration-card';
+import { AgendaInstagramIntegrationCard } from '@/components/panel/agenda-instagram-integration-card';
 
 function IntegrationLink({ href, icon, title, description }: {
     href: string;
@@ -39,6 +40,7 @@ export default function ConfiguracionIntegracionesPage() {
         >
             <div className="grid min-w-0 gap-6">
                 <AgendaGoogleCalendarIntegrationCard />
+                <AgendaInstagramIntegrationCard />
                 <PanelCard size="lg" className="space-y-3">
                     <PanelBlockHeader title="Otras conexiones" className="mb-1" />
                     <IntegrationLink
