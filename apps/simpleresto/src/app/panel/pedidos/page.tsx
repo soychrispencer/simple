@@ -6,6 +6,7 @@ import { IconArmchair, IconInbox } from '@tabler/icons-react';
 import { PanelButton, PanelNotice, PanelPageFrame, SkeletonList, usePanelConfirm, useToast } from '@simple/ui/panel';
 import { isOpenOrder, useLiveOrders } from '@/components/live-orders-context';
 import { LiveIndicator } from '@/components/orders/live-indicator';
+import { CheckoutModal } from '@/components/till/checkout-modal';
 import { OrderCard } from '@/components/orders/order-card';
 import { useNow } from '@/components/orders/use-now';
 import { useResto } from '@/components/resto-context';
@@ -34,6 +35,7 @@ export default function PedidosPage() {
     const { confirm } = usePanelConfirm();
     const now = useNow();
     const [pendingId, setPendingId] = useState<string | null>(null);
+    const [chargingId, setChargingId] = useState<string | null>(null);
     const [mobileColumn, setMobileColumn] = useState<Column>('new');
 
     const grouped = useMemo(() => {
@@ -50,6 +52,8 @@ export default function PedidosPage() {
     if (!activeLocation) return null;
     const locationId = activeLocation.id;
     const hasTables = activeLocation.settings.capabilities.hasTables;
+    const settles = activeLocation.flags.settlement;
+    const needsPayment = (order: RestoOrder) => settles && !order.paidAt && order.totalMinor > 0;
 
     async function run(order: RestoOrder, action: () => Promise<RestoResult<RestoOrder>>, success: string) {
         if (pendingId) return;
@@ -71,13 +75,19 @@ export default function PedidosPage() {
         void run(order, () => restoOrderingApi[action](locationId, order.id, order.version, createIdempotencyKey(action)), success);
 
     async function handleClose(order: RestoOrder) {
-        const accepted = await confirm({
+        const unpaid = needsPayment(order);
+        const accepted = await confirm(unpaid ? {
+            title: `¿Cerrar el pedido #${order.number} sin cobrar?`,
+            message: 'No queda ningún cobro registrado por este pedido y la caja no lo suma.',
+            confirmLabel: 'Cerrar sin cobrar',
+            tone: 'danger',
+        } : {
             title: `¿Cerrar el pedido #${order.number}?`,
-            message: 'Úsalo cuando ya se entregó y se cobró. El cobro dentro de SimpleResto llega en una próxima etapa.',
+            message: settles ? 'Ya está pagado. Al cerrarlo sale de la lista de abiertos.' : 'Úsalo cuando ya se entregó y se cobró.',
             confirmLabel: 'Cerrar pedido',
         });
         if (!accepted) return;
-        await run(order, () => restoOrderingApi.closeOrder(locationId, order.id, order.version, createIdempotencyKey('close-order')), `Pedido #${order.number} cerrado.`);
+        await run(order, () => restoOrderingApi.closeOrder(locationId, order.id, order.version, unpaid, createIdempotencyKey('close-order')), `Pedido #${order.number} cerrado.`);
     }
 
     async function handleCancel(order: RestoOrder) {
@@ -189,7 +199,9 @@ export default function PedidosPage() {
                                         onReady={() => advance(order, 'markOrderReady', `Pedido #${order.number} listo.`)}
                                         onRecall={() => advance(order, 'recallOrder', `Pedido #${order.number} de vuelta en preparación.`)}
                                         onServe={() => advance(order, 'serveOrder', `Pedido #${order.number} entregado.`)}
-                                        onClose={() => void handleClose(order)}
+                                        onCharge={needsPayment(order) && can('payments:capture') ? () => setChargingId(order.id) : undefined}
+                                        // Cerrar sin cobrar es dar la venta por perdida: solo quien administra.
+                                        onClose={!needsPayment(order) || can('location:manage') ? () => void handleClose(order) : undefined}
                                         onCancel={() => void handleCancel(order)}
                                     />
                                 ))}
@@ -198,6 +210,13 @@ export default function PedidosPage() {
                     </section>
                 ))}
             </div>
+
+            <CheckoutModal
+                open={chargingId !== null}
+                location={activeLocation}
+                orders={live.orders.filter((order) => order.id === chargingId)}
+                onClose={() => setChargingId(null)}
+            />
         </PanelPageFrame>
     );
 }

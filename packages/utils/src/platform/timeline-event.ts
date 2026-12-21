@@ -113,7 +113,8 @@ export type TimelineSubjectKind =
     | 'relationship_task'
     | 'account_property_visit'
     | 'account_business_visit'
-    | 'resto_order';
+    | 'resto_order'
+    | 'resto_payment';
 
 /**
  * Stable business UUID for SimpleAdmin ops inbox (Relationship Engine).

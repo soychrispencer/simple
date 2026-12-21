@@ -53,6 +53,9 @@ export function OrderTracking({ initialOrder }: { initialOrder: PublicOrder }) {
 
     const copy = COPY[order.status];
     const cancelled = order.status === 'cancelled';
+    const paid = order.payment?.status === 'paid';
+    const checkoutUrl = !cancelled ? order.payment?.checkoutUrl ?? null : null;
+    const checkoutAmount = order.payment?.checkoutAmountMinor ?? order.totalMinor;
 
     return (
         <div className="mx-auto w-full max-w-lg px-5 pb-16 sm:px-8">
@@ -71,12 +74,23 @@ export function OrderTracking({ initialOrder }: { initialOrder: PublicOrder }) {
                     ))}
                 </ol>
             ) : null}
+            {checkoutUrl ? (
+                <section className="rm-ticket mt-8 text-center">
+                    <p className="text-sm text-fg-secondary">{checkoutAmount === order.totalMinor ? 'Total a pagar' : 'Cuenta de la mesa'}</p>
+                    <p className="mt-1 font-display text-4xl font-semibold tracking-tight tabular-nums">{money(checkoutAmount, order.currency)}</p>
+                    <a href={checkoutUrl} className="rm-cta mt-5 w-full">Pagar con Mercado Pago</a>
+                    <p className="mt-3 text-xs text-fg-muted">Pagas en Mercado Pago y vuelves a esta página.</p>
+                </section>
+            ) : null}
             {offline ? <p role="status" className="mt-4 text-center text-sm text-fg-muted">Sin conexión. Seguimos intentando actualizar.</p> : null}
 
             <section className="rm-ticket mt-8">
                 <div className="flex items-baseline justify-between gap-4">
                     <h2 className="font-display text-xl font-semibold tracking-tight tabular-nums">Pedido #{order.number}</h2>
-                    {order.tableName ? <span className="text-sm text-fg-secondary">{order.tableName}</span> : null}
+                    <span className="flex items-center gap-2 text-sm text-fg-secondary">
+                        {paid ? <span className="ro-status" data-tone="success">Pagado</span> : null}
+                        {order.tableName}
+                    </span>
                 </div>
                 <ul className="mt-5 grid gap-4">
                     {order.items.map((item) => (
@@ -101,7 +115,7 @@ export function OrderTracking({ initialOrder }: { initialOrder: PublicOrder }) {
                     ) : null}
                     <div className="flex items-baseline justify-between text-base font-semibold"><dt>Total</dt><dd className="text-lg tabular-nums">{money(order.totalMinor, order.currency)}</dd></div>
                 </dl>
-                <p className="mt-3 text-xs text-fg-muted">Pagas en el local. Este resumen no es una boleta.</p>
+                <p className="mt-3 text-xs text-fg-muted">{paid ? 'Tu pago quedó registrado.' : checkoutUrl ? 'También puedes pagar en el local.' : 'Pagas en el local.'} Este resumen no es una boleta.</p>
             </section>
 
             {tableToken ? (

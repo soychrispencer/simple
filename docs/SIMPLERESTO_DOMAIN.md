@@ -165,7 +165,35 @@ Todo exige el flag `ordering` en el local (si no, 404). Los commands piden `Idem
 | POST | `/orders/:orderId/cancel` | `orders:cancel` | Staff → 403 |
 | GET | `/stream` | miembro | SSE: `ready`, `domain` (solo metadatos) y `ping` cada 20 s |
 
-Cerrar un pedido **no registra un pago**: el cobro llega en la Fase 5. Por eso tampoco existe todavía el estado de mesa "por cobrar".
+Cerrar un pedido **no registra un pago**, y pagar no cambia el estado del pedido (ADR-017). Con el flag `settlement` activo:
+- la mesa suma dos estados: `to_collect` ("Por cobrar": todo entregado y falta pagar) y `paid` ("Pagada"), y `unpaidTotalMinor`;
+- `/orders/:orderId/close` y `/tables/:tableId/close` con algo sin pagar → 412 `reason: 'unpaid'`. `allowUnpaid: true` lo permite solo con `location:manage`;
+- anular un pedido pagado → 409 `reason: 'paid'`: primero se anula el cobro.
+
+### Caja y cobros (Fase 5) — con sesión, `/locations/:locationId/...`
+
+Exige los flags `ordering` y `settlement`. Todos los POST piden `Idempotency-Key`, salvo `sync`.
+
+| Método | Ruta | Permiso | Notas |
+|---|---|---|---|
+| GET | `/till` | `payments:capture` | Turno abierto con sus totales, cobros, movimientos y si hay Mercado Pago conectado |
+| GET | `/shifts` | `sales:read` | Últimos 30 turnos cerrados |
+| POST | `/shifts/open` · `/shifts/:shiftId/close` | `shift:manage` | Un solo turno abierto por local. El cierre guarda lo esperado, lo contado y la diferencia |
+| POST | `/cash-movements` | `shift:manage` | Entrada o retiro de efectivo con motivo |
+| POST | `/payments` | `payments:capture` | `{ orderIds, method: cash \| card_manual \| other, receivedMinor? }`. Exige caja abierta (412 `shift_closed`) |
+| POST | `/payments/link` | `payments:capture` | Cobro de Mercado Pago (QR o enlace) con la cuenta del restaurante; vence en 60 min |
+| POST | `/payments/:paymentId/sync` | `payments:capture` | Pregunta a Mercado Pago si ya se pagó |
+| POST | `/payments/:paymentId/refund` | `orders:cancel` | Anula un cobro manual. Los de Mercado Pago se devuelven en Mercado Pago (409 aquí) |
+
+Reglas:
+- **El monto lo calcula el servidor** con los pedidos elegidos; el navegador nunca manda un total.
+- `card_manual` y `other` son **solo un registro**: el restaurante cobró en su propia máquina o recibió una transferencia. La única integración de pago es Mercado Pago.
+- Un pago de Mercado Pago se confirma consultando a Mercado Pago (webhook firmado o `sync`) y solo si calzan referencia, monto y moneda. Se registra aunque la caja esté cerrada.
+- Cobrar de otra forma cancela el enlace pendiente. Si igual alguien lo paga, el dinero queda registrado con `needsReview` y la caja lo avisa.
+- Dos cajeros a la vez: se bloquean pedidos → cobros → turno, siempre en ese orden; el segundo recibe 409 `already_paid`.
+- **Dividir la cuenta:** se cobra eligiendo pedidos. Como cada teléfono hace su propio pedido, cada persona paga lo suyo sin un modo nuevo de checkout. No se puede dividir un mismo pedido en partes.
+- No se manejan propinas ni devoluciones parciales de Mercado Pago.
+- El registro no es una boleta.
 
 ### Pedido desde el QR (Fase 3) — sin sesión
 
@@ -173,7 +201,7 @@ Cerrar un pedido **no registra un pago**: el cobro llega en la Fase 5. Por eso t
 |---|---|---|
 | GET | `/public/tables/:token` | `{ table: { name, zone }, menu }`. 404 si el local, los flags `catalog`/`ordering`, la capability `hasTables` o la mesa no están activos. `no-store` |
 | POST | `/public/tables/:token/orders` | `{ items: [{ productId, quantity, optionIds, note }], customerName, note }` → 201 con el pedido y su `trackingToken` |
-| GET | `/public/orders/:trackingToken` | Seguimiento del cliente |
+| GET | `/public/orders/:trackingToken` | Seguimiento del cliente. Con la caja activa incluye `payment: { status, checkoutUrl, checkoutAmountMinor }` |
 
 Reglas:
 - **El servidor fija los precios.** El cliente manda productos, opciones y cantidades; cualquier monto que envíe se descarta. El total que muestra el carrito es una estimación y así se rotula.
@@ -204,15 +232,17 @@ Envelope común: `id, type, version, occurredAt, vertical, businessId, locationI
 | `order.placed` | 1 | order | `number, channel, tableId, itemCount, totalMinor, currency` — actor `public` |
 | `order.accepted` / `order.ready` / `order.recalled` / `order.served` / `order.closed` | 1 | order | `version`, `from?` (estado anterior) |
 | `order.cancelled` | 1 | order | `version, reason` |
+| `shift.opened` / `shift.closed` / `cash_movement.recorded` | 1 | shift | montos del turno o del movimiento |
+| `payment.requested` / `payment.captured` / `payment.refunded` / `payment.link_cancelled` | 1 | payment | pedidos, medio y monto (nunca el enlace ni credenciales) |
 
 ### Handlers
 
 | Handler | Acepta | Efecto |
 |---|---|---|
 | `resto.realtime_fanout` | eventos `resto` con `locationId` | Emite metadatos (tipo, agregado, versión; sin payload) a los suscriptores del local en proceso. Base para el tiempo real de cocina y POS. |
-| `resto.timeline` | eventos `resto` de `order` | Escribe `order.created` y `order.status_changed` (`from`, `to`, `locationId`) en `timeline_events` del Core, con `idempotency_key` por evento. Sin persona vinculada: quien pide desde el QR es anónimo. |
+| `resto.timeline` | eventos `resto` de `order` y `payment` | Escribe `order.created`, `order.status_changed` (`from`, `to`, `locationId`), `payment.paid` y `payment.refunded` en `timeline_events` del Core, con `idempotency_key` por evento. Sin persona vinculada: quien pide desde el QR es anónimo. |
 
-## 5. Esquema (migraciones `0230_simpleresto_foundation`, `0231_simpleresto_catalog`, `0232_simpleresto_public_menu` y `0233_simpleresto_tables_orders`)
+## 5. Esquema (migraciones `0230_simpleresto_foundation`, `0231_simpleresto_catalog`, `0232_simpleresto_public_menu`, `0233_simpleresto_tables_orders`, `0234_simpleresto_kitchen` y `0235_simpleresto_settlement`)
 
 - `platform_outbox` — `seq` bigserial PK, `event_id` único, campos del envelope, `published_at`, `attempts`, `last_error`, `next_attempt_at`. Índices: pendientes (parcial), agregado, negocio.
 - `platform_processed_events` — PK (`event_id`, `handler_name`).
@@ -228,6 +258,15 @@ Envelope común: `id, type, version, occurredAt, vertical, businessId, locationI
 - `resto_tables` (0233) — por local; `name` único entre activas, `zone`, `capacity`, `public_token` único, `position`, `status`, `version`.
 - `resto_orders` (0233) — `number` correlativo por local (se bloquea la fila del local para asignarlo), `status received|preparing|ready|served|closed|cancelled`, `tracking_token` único, horas de cada paso (`ready_at` y `served_at` desde 0234), montos enteros, copia de `table_name`, `currency` y `prices_include_tax`.
 - `resto_order_items` (0233) — copia de nombre, precio y opciones al momento de pedir; check `line_total = unit × quantity`.
+
+- `resto_mercadopago_accounts` (0235) — credenciales de Mercado Pago, una por negocio. Aparte de `resto_locations` para que nunca viajen al leer un local.
+- `resto_shifts` (0235) — turno de caja; uno abierto por local (índice único parcial).
+- `resto_payments` (0235) — `method cash|card_manual|mercadopago|other`, `status pending|captured|refunded|failed|cancelled`, monto entero, turno en que se cobró y turno en que se anuló.
+- `resto_payment_orders` (0235) — qué pedidos cubre cada cobro (una cuenta de mesa son varios).
+- `resto_cash_movements` (0235) — entradas y retiros de efectivo que no son ventas.
+- `resto_orders.paid_at` (0235) — derivado de los cobros vigentes.
+
+**Por qué tablas nuevas de cobro:** `payment_orders` exige un usuario y registra lo que un negocio le paga a Simple; aquí paga un comensal anónimo al restaurante. `agenda_payments` depende de una cita y no admite varios pedidos, turno ni efectivo. La integración con Mercado Pago (OAuth, preferencias, firma del webhook) sí es la del Core.
 
 **Por qué tablas nuevas de mesas y pedidos:** el Core no tiene mesas, y `payment_orders` representa una intención de pago de la plataforma que exige un usuario; quien pide desde el QR no tiene cuenta ni está pagando.
 
@@ -262,6 +301,7 @@ La navegación del panel solo muestra módulos con su flag activo.
 | `PLATFORM_OUTBOX_PUBLISHER` | API | activo | `false` desactiva el publicador (p. ej. réplicas que no deben publicar) |
 | `PLATFORM_OUTBOX_INTERVAL_MS` | API | 1000 | Intervalo de polling del outbox |
 | `SIMPLE_TEST_DATABASE_URL` | tests | — | Habilita los tests de integración (crean y borran un esquema temporal `resto_test_*`) |
+| `RESTO_APP_URL` / `MERCADO_PAGO_PUBLIC_ORIGIN_RESTO` | API | `http://localhost:3007` | Origen al que vuelve la conexión de Mercado Pago |
 | `API_INTERNAL_URL` | app | `http://127.0.0.1:4000` | Destino del rewrite `/api/*` de `apps/simpleresto` |
 | `NEXT_PUBLIC_SITE_URL` | app | `http://localhost:3007` | URL pública de la app |
 
@@ -282,6 +322,7 @@ Cubren:
   - Menú público: slug generado y con sufijo si está tomado o reservado; slug inválido, reservado o ajeno → 400/409; solo fotos propias; modificadores guardados conservando ids, sube versión y emite evento; min > max, versión vieja e ids de otro producto rechazados; 404 hasta publicar, solo productos publicados, agotados marcados, 404 al apagar el flag y con slugs mal formados.
   - Mesas y pedidos: alta en lote sin duplicar; tokens únicos; QR inactivo sin la capability; precios, opciones e impuesto calculados en el servidor; reintento sin duplicar; agotado → 409; versión vieja → 409; Staff no anula; mesa con pedidos no se archiva; tope de pedidos sin tomar; QR renovado; el seguimiento no filtra el token; 4 pedidos simultáneos con números distintos.
   - Ciclo de cocina: recorrido completo, corrección de "listo", transiciones inválidas → 409, estado visible en la mesa y en el seguimiento, historial en `timeline_events` sin duplicados ante una reentrega.
+  - Caja y cobros (Mercado Pago simulado): un solo turno abierto; efectivo con vuelto; reintento sin duplicar; dos cajeros a la vez; cobro sin pagar y anulación solo de quien administra; webhook firmado procesado una vez; monto, moneda o referencia que no calzan se ignoran; pago tardío marcado para revisar; token renovado; Mercado Pago caído; cuadre al cerrar; historial.
   - Catalog: flag apagado → 404; categoría duplicada → 409; Staff → 403; precio decimal o negativo → 400; moneda del local aunque el cliente mande otra; replay de CreateProduct; publicar y conflicto de versión con el producto actual; precio solo cambia si es distinto (from/to); precio y disponibilidad independientes por local; publicar sin precio en el local → 412; aislamiento entre negocios; categoría con productos → 412; nombre de archivado reutilizable.
 
 ## 9. Riesgo conocido: hash de migraciones y finales de línea

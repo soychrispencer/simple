@@ -271,7 +271,7 @@ export const restoCatalogApi = {
 
 // ── Mesas y pedidos (Fase 3) ────────────────────────────────────────────────
 
-export type RestoTableState = 'free' | 'ready' | 'new_order' | 'occupied';
+export type RestoTableState = 'free' | 'ready' | 'new_order' | 'occupied' | 'to_collect' | 'paid';
 
 export type RestoTable = {
     id: string;
@@ -285,6 +285,8 @@ export type RestoTable = {
     state: RestoTableState;
     openOrders: number;
     openTotalMinor: number;
+    /** Lo que falta cobrar de los pedidos abiertos. */
+    unpaidTotalMinor: number;
     openSince: string | null;
 };
 
@@ -319,6 +321,7 @@ export type RestoOrder = {
     acceptedAt: string | null;
     readyAt: string | null;
     servedAt: string | null;
+    paidAt: string | null;
     closedAt: string | null;
     cancelledAt: string | null;
     cancelReason: string | null;
@@ -339,8 +342,9 @@ export const restoOrderingApi = {
         request<{ id: string }>('POST', `${loc(locationId)}/tables/${tableId}/archive`, { body: { expectedVersion }, idempotencyKey: key }),
     regenerateQr: (locationId: string, tableId: string, expectedVersion: number, key: string) =>
         request<RestoTable>('POST', `${loc(locationId)}/tables/${tableId}/regenerate-qr`, { body: { expectedVersion }, idempotencyKey: key }),
-    closeTable: (locationId: string, tableId: string, key: string) =>
-        request<RestoTable>('POST', `${loc(locationId)}/tables/${tableId}/close`, { body: {}, idempotencyKey: key }),
+    /** `allowUnpaid`: liberar aunque falte cobrar (solo quien administra el local). */
+    closeTable: (locationId: string, tableId: string, allowUnpaid: boolean, key: string) =>
+        request<RestoTable>('POST', `${loc(locationId)}/tables/${tableId}/close`, { body: { allowUnpaid }, idempotencyKey: key }),
     orders: (locationId: string) => request<RestoOrder[]>('GET', `${loc(locationId)}/orders`),
     acceptOrder: (locationId: string, orderId: string, expectedVersion: number, key: string) =>
         request<RestoOrder>('POST', `${loc(locationId)}/orders/${orderId}/accept`, { body: { expectedVersion }, idempotencyKey: key }),
@@ -351,11 +355,84 @@ export const restoOrderingApi = {
         request<RestoOrder>('POST', `${loc(locationId)}/orders/${orderId}/recall`, { body: { expectedVersion }, idempotencyKey: key }),
     serveOrder: (locationId: string, orderId: string, expectedVersion: number, key: string) =>
         request<RestoOrder>('POST', `${loc(locationId)}/orders/${orderId}/serve`, { body: { expectedVersion }, idempotencyKey: key }),
-    closeOrder: (locationId: string, orderId: string, expectedVersion: number, key: string) =>
-        request<RestoOrder>('POST', `${loc(locationId)}/orders/${orderId}/close`, { body: { expectedVersion }, idempotencyKey: key }),
+    closeOrder: (locationId: string, orderId: string, expectedVersion: number, allowUnpaid: boolean, key: string) =>
+        request<RestoOrder>('POST', `${loc(locationId)}/orders/${orderId}/close`, { body: { expectedVersion, allowUnpaid }, idempotencyKey: key }),
     cancelOrder: (locationId: string, orderId: string, expectedVersion: number, reason: string | null, key: string) =>
         request<RestoOrder>('POST', `${loc(locationId)}/orders/${orderId}/cancel`, { body: { expectedVersion, reason }, idempotencyKey: key }),
     streamUrl: (locationId: string) => `${BASE}${loc(locationId)}/stream`,
+};
+
+// ── Caja y cobros (Fase 5) ──────────────────────────────────────────────────
+
+export type RestoPaymentMethod = 'cash' | 'card_manual' | 'mercadopago' | 'other';
+
+export type RestoShift = {
+    id: string;
+    status: 'open' | 'closed';
+    currency: string;
+    openingFloatMinor: number;
+    openedAt: string;
+    openedBy: string | null;
+    closedAt: string | null;
+    closedBy: string | null;
+    closingNote: string | null;
+    salesMinor: number;
+    byMethod: Record<RestoPaymentMethod, number>;
+    paymentCount: number;
+    cashInMinor: number;
+    cashOutMinor: number;
+    expectedCashMinor: number;
+    countedCashMinor: number | null;
+    differenceMinor: number | null;
+};
+
+export type RestoPayment = {
+    id: string;
+    method: RestoPaymentMethod;
+    status: 'pending' | 'captured' | 'refunded' | 'failed' | 'cancelled';
+    amountMinor: number;
+    currency: string;
+    receivedMinor: number | null;
+    changeMinor: number | null;
+    tableName: string | null;
+    orders: Array<{ id: string; number: number }>;
+    createdBy: string | null;
+    createdAt: string;
+    capturedAt: string | null;
+    refundedAt: string | null;
+    refundReason: string | null;
+    /** Entró dinero por algo que ya estaba pagado o anulado. */
+    needsReview: boolean;
+    checkoutUrl: string | null;
+    expiresAt: string | null;
+};
+
+export type RestoCashMovement = { id: string; kind: 'in' | 'out'; amountMinor: number; reason: string; createdBy: string | null; createdAt: string };
+
+export type RestoTill = {
+    shift: RestoShift | null;
+    payments: RestoPayment[];
+    movements: RestoCashMovement[];
+    mercadoPagoConnected: boolean;
+};
+
+export const restoTillApi = {
+    till: (locationId: string) => request<RestoTill>('GET', `${loc(locationId)}/till`),
+    closedShifts: (locationId: string) => request<RestoShift[]>('GET', `${loc(locationId)}/shifts`),
+    openShift: (locationId: string, openingFloatMinor: number, key: string) =>
+        request<RestoShift>('POST', `${loc(locationId)}/shifts/open`, { body: { openingFloatMinor }, idempotencyKey: key }),
+    closeShift: (locationId: string, shiftId: string, input: { countedCashMinor: number; note: string | null }, key: string) =>
+        request<RestoShift>('POST', `${loc(locationId)}/shifts/${shiftId}/close`, { body: input, idempotencyKey: key }),
+    recordCashMovement: (locationId: string, input: { kind: 'in' | 'out'; amountMinor: number; reason: string }, key: string) =>
+        request<RestoShift>('POST', `${loc(locationId)}/cash-movements`, { body: input, idempotencyKey: key }),
+    capture: (locationId: string, input: { orderIds: string[]; method: 'cash' | 'card_manual' | 'other'; receivedMinor: number | null }, key: string) =>
+        request<RestoPayment>('POST', `${loc(locationId)}/payments`, { body: input, idempotencyKey: key }),
+    paymentLink: (locationId: string, orderIds: string[], key: string) =>
+        request<RestoPayment>('POST', `${loc(locationId)}/payments/link`, { body: { orderIds }, idempotencyKey: key }),
+    syncPayment: (locationId: string, paymentId: string) =>
+        request<RestoPayment>('POST', `${loc(locationId)}/payments/${paymentId}/sync`, { body: {} }),
+    refund: (locationId: string, paymentId: string, key: string) =>
+        request<RestoPayment>('POST', `${loc(locationId)}/payments/${paymentId}/refund`, { body: { reason: null }, idempotencyKey: key }),
 };
 
 /** Pedido visto por el cliente, sin sesión: lo identifica su token de seguimiento. */
@@ -373,6 +450,8 @@ export type PublicOrder = {
     taxMinor: number;
     totalMinor: number;
     placedAt: string;
+    /** null si el local no cobra con SimpleResto. El enlace puede cubrir toda la mesa. */
+    payment: { status: 'unpaid' | 'paid'; checkoutUrl: string | null; checkoutAmountMinor: number | null } | null;
     items: RestoOrderItem[];
 };
 

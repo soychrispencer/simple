@@ -13,6 +13,12 @@ import {
     requireSocialIntegrationAccountId,
     SocialIntegrationAccessError,
 } from '../integrations/social-write-access.js';
+import {
+    deleteRestoMercadoPagoAccount,
+    getRestoMercadoPagoAccount,
+    restoAccountHasLocation,
+    saveRestoMercadoPagoAccount,
+} from '../resto/settlement/mercadopago-account.js';
 import type { MercadoPagoOperatorVertical } from './oauth-state.js';
 import type { MercadoPagoOperatorTokens } from './operator-oauth.js';
 
@@ -139,6 +145,7 @@ export async function userHasMercadoPagoOperatorTarget(
         const profile = await resolveFansProfileForOperator(userId, accountId);
         return Boolean(profile);
     }
+    if (vertical === 'resto') return accountId ? restoAccountHasLocation(db, accountId) : false;
     const group = await resolveSerenataProviderGroup(userId);
     return Boolean(group);
 }
@@ -172,6 +179,11 @@ export async function getMercadoPagoOperatorStatus(
         };
     }
 
+    if (vertical === 'resto') {
+        const row = accountId ? await getRestoMercadoPagoAccount(db, accountId) : null;
+        return { connected: Boolean(row), userId: row?.mpUserId ?? null };
+    }
+
     const group = await resolveSerenataProviderGroup(userId);
     return {
         connected: Boolean(group?.mpAccessToken),
@@ -200,6 +212,10 @@ export async function getMercadoPagoOperatorAccessToken(
     if (vertical === 'fans') {
         const profile = await resolveFansProfileForOperator(userId, accountId);
         return profile?.mpAccessToken ?? null;
+    }
+
+    if (vertical === 'resto') {
+        return accountId ? (await getRestoMercadoPagoAccount(db, accountId))?.mpAccessToken ?? null : null;
     }
 
     const group = await resolveSerenataProviderGroup(userId);
@@ -280,6 +296,15 @@ export async function saveMercadoPagoOperatorTokens(
         return;
     }
 
+    if (vertical === 'resto') {
+        const workspaceId = requireSocialIntegrationAccountId(accountId);
+        await db.transaction(async (tx: any) => {
+            await lockSocialIntegrationWriteAccess(tx, { userId, accountId: workspaceId });
+            await saveRestoMercadoPagoAccount(tx, workspaceId, userId, tokens);
+        });
+        return;
+    }
+
     const group = await resolveSerenataProviderGroup(userId);
     if (!group) throw new Error('Crea tu perfil de mariachi antes de conectar MercadoPago.');
     await db.update(serenataProviderGroups).set(patch).where(eq(serenataProviderGroups.id, group.id));
@@ -352,6 +377,15 @@ export async function disconnectMercadoPagoOperator(
         await db.update(fansCreatorProfiles)
             .set({ ...MP_NULL_FIELDS, mpConnectedAt: null, updatedAt: now })
             .where(eq(fansCreatorProfiles.id, profile.id));
+        return;
+    }
+
+    if (vertical === 'resto') {
+        const workspaceId = requireSocialIntegrationAccountId(accountId);
+        await db.transaction(async (tx: any) => {
+            await lockSocialIntegrationWriteAccess(tx, { userId, accountId: workspaceId });
+            await deleteRestoMercadoPagoAccount(tx, workspaceId);
+        });
         return;
     }
 

@@ -12,11 +12,12 @@ import {
     IconReceipt,
     IconSettings,
 } from '@tabler/icons-react';
+import { formatMoney, type CurrencyCode } from '@simple/utils';
 import { PanelPageFrame } from '@simple/ui/panel';
 import { useResto } from '@/components/resto-context';
 import { RestoPageHeader } from '@/components/ui/resto-page-header';
 import { StatTile } from '@/components/ui/stat-tile';
-import { RESTO_BUSINESS_TYPES, RESTO_COUNTRIES, restoCatalogApi } from '@/lib/resto-api';
+import { RESTO_BUSINESS_TYPES, RESTO_COUNTRIES, restoCatalogApi, restoTillApi, type RestoShift } from '@/lib/resto-api';
 
 type Step = { id: string; title: string; description: string; state: 'done' | 'todo' | 'soon'; href?: string; cta?: string };
 type MenuCounts = { total: number; sellable: number; categories: number };
@@ -39,6 +40,25 @@ export default function PanelHomePage() {
     const locationId = activeLocation?.id ?? null;
     /** Datos reales de la carta en este local; null mientras carga o si la carta no está activa. */
     const [menuCounts, setMenuCounts] = useState<MenuCounts | null>(null);
+
+    const tillEnabled = Boolean(activeLocation?.flags.settlement && activeLocation.flags.ordering);
+    /** undefined mientras carga; null = caja cerrada. */
+    const [shift, setShift] = useState<RestoShift | null | undefined>(undefined);
+    const [hasSold, setHasSold] = useState(false);
+
+    useEffect(() => {
+        if (!tillEnabled || !locationId) return;
+        let cancelled = false;
+        void Promise.all([restoTillApi.till(locationId), restoTillApi.closedShifts(locationId)]).then(([till, closed]) => {
+            if (cancelled || !till.ok) return;
+            setShift(till.data.shift);
+            // Sin permiso para ver el historial basta con el turno actual.
+            setHasSold((till.data.shift?.paymentCount ?? 0) > 0 || (closed.ok && closed.data.some((item) => item.paymentCount > 0)));
+        });
+        return () => {
+            cancelled = true;
+        };
+    }, [locationId, tillEnabled]);
 
     useEffect(() => {
         if (!catalogEnabled || !locationId) return;
@@ -106,12 +126,16 @@ export default function PanelHomePage() {
                 cta: 'Publicar menú',
             } satisfies Step]
             : []),
-        {
-            id: 'sell',
-            title: 'Haz tu primera venta',
-            description: 'Pedidos y cobro en caja llegan en una próxima etapa.',
-            state: 'soon',
-        },
+        tillEnabled
+            ? {
+                id: 'sell',
+                title: 'Haz tu primera venta',
+                description: hasSold ? 'Ya cobraste tu primera cuenta.' : 'Abre la caja y cobra una cuenta del salón.',
+                state: hasSold ? 'done' : 'todo',
+                href: '/panel/caja',
+                cta: 'Ir a la caja',
+            }
+            : { id: 'sell', title: 'Haz tu primera venta', description: 'Pedidos y cobro en caja llegan en una próxima etapa.', state: 'soon' },
     ];
 
     const actionable = steps.filter((step) => step.state !== 'soon');
@@ -150,7 +174,7 @@ export default function PanelHomePage() {
                             ) : null}
                         </div>
                     ) : (
-                        <p className="text-sm text-fg-secondary">Completaste todo lo disponible por ahora. Te avisaremos cuando lleguen pedidos y caja.</p>
+                        <p className="text-sm text-fg-secondary">{tillEnabled ? 'Tu carta, tus mesas y tu caja ya están funcionando.' : 'Completaste todo lo disponible por ahora. Te avisaremos cuando lleguen pedidos y caja.'}</p>
                     )}
                 </div>
 
@@ -201,9 +225,9 @@ export default function PanelHomePage() {
                     hint={publicMenuOn ? `/${activeLocation.slug}` : 'Actívalo en Ajustes'}
                 />
                 <StatTile
-                    label="Ventas de hoy"
-                    value="–"
-                    hint="Disponible cuando llegue la caja"
+                    label="Cobrado en el turno"
+                    value={shift ? <span className="text-[1.375rem]">{formatMoney({ amountMinor: shift.salesMinor, currency: shift.currency as CurrencyCode })}</span> : '–'}
+                    hint={!tillEnabled ? 'Disponible cuando llegue la caja' : shift ? `${shift.paymentCount} ${shift.paymentCount === 1 ? 'cobro' : 'cobros'}` : shift === null ? 'La caja está cerrada' : 'Cargando…'}
                     icon={<IconClock size={16} stroke={2} />}
                 />
             </div>

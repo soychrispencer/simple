@@ -14,6 +14,10 @@ type LiveOrdersValue = {
     newOrders: number;
     readyOrders: number;
     connection: Connection;
+    /** Cambia con cada lectura; quien muestre la caja la usa para volver a leer. */
+    revision: number;
+    /** Pantalla de cobro abierta por estos pedidos: ella avisa del pago, no un toast. */
+    watchPayment: (orderIds: string[]) => () => void;
     refresh: () => Promise<void>;
     /** Aplica la respuesta de un command sin esperar al stream. */
     upsertOrder: (order: RestoOrder) => void;
@@ -40,6 +44,9 @@ export function LiveOrdersProvider({ locationId, children }: { locationId: strin
     const [connection, setConnection] = useState<Connection>('connecting');
     /** Último estado visto de cada pedido, para avisar solo de lo que cambió en otro dispositivo. */
     const knownStatus = useRef<Map<string, RestoOrderStatus> | null>(null);
+    const knownPaid = useRef<Set<string>>(new Set());
+    const watched = useRef<string[][]>([]);
+    const [revision, setRevision] = useState(0);
     const inflight = useRef<Promise<void> | null>(null);
     const again = useRef(false);
 
@@ -68,10 +75,12 @@ export function LiveOrdersProvider({ locationId, children }: { locationId: strin
             }
         }
         knownStatus.current = new Map(fresh.map((order) => [order.id, order.status]));
+        knownPaid.current = new Set(fresh.filter((order) => order.paidAt).map((order) => order.id));
         setTables(tablesResult.data);
         setOrders(fresh);
         setError(null);
         setStatus('ready');
+        setRevision((current) => current + 1);
     }, [locationId, toast]);
 
     /** Junta ráfagas de eventos: como máximo una lectura en curso y una pendiente. */
@@ -126,7 +135,7 @@ export function LiveOrdersProvider({ locationId, children }: { locationId: strin
             source.addEventListener('domain', (event) => {
                 try {
                     const message = JSON.parse((event as MessageEvent).data) as { aggregateType?: string };
-                    if (message.aggregateType === 'order' || message.aggregateType === 'table') void refresh();
+                    if (['order', 'table', 'payment', 'shift'].includes(message.aggregateType ?? '')) void refresh();
                 } catch {
                     void refresh();
                 }
@@ -166,6 +175,13 @@ export function LiveOrdersProvider({ locationId, children }: { locationId: strin
         setTables((current) => current.filter((item) => item.id !== tableId));
     }, []);
 
+    const watchPayment = useCallback((orderIds: string[]) => {
+        watched.current.push(orderIds);
+        return () => {
+            watched.current = watched.current.filter((ids) => ids !== orderIds);
+        };
+    }, []);
+
     const value = useMemo<LiveOrdersValue>(() => ({
         status,
         error,
@@ -174,11 +190,13 @@ export function LiveOrdersProvider({ locationId, children }: { locationId: strin
         newOrders: orders.filter((order) => order.status === 'received').length,
         readyOrders: orders.filter((order) => order.status === 'ready').length,
         connection,
+        revision,
+        watchPayment,
         refresh,
         upsertOrder,
         upsertTable,
         removeTable,
-    }), [connection, error, orders, refresh, removeTable, status, tables, upsertOrder, upsertTable]);
+    }), [connection, error, orders, refresh, removeTable, revision, status, tables, upsertOrder, upsertTable, watchPayment]);
 
     return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -20,7 +20,7 @@ function timelineActor(event: DomainEventEnvelope): TimelineActor {
     return event.actor.type === 'user' ? 'team_member' : 'system';
 }
 
-/** Traduce un evento del pedido al timeline del Core. null = no es un hecho visible. */
+/** Traduce un evento del pedido o del cobro al timeline del Core. null = no es un hecho visible. */
 export function toTimelineEvent(event: DomainEventEnvelope): TimelineEventInput | null {
     const base = {
         idempotencyKey: `resto:${event.id}`,
@@ -45,6 +45,21 @@ export function toTimelineEvent(event: DomainEventEnvelope): TimelineEventInput 
             },
         };
     }
+    const paymentType = event.type === 'payment.captured' ? 'payment.paid' : event.type === 'payment.refunded' ? 'payment.refunded' : null;
+    if (paymentType) {
+        return {
+            ...base,
+            type: paymentType,
+            subject: { kind: 'resto_payment', id: event.aggregateId },
+            payload: {
+                locationId: event.locationId,
+                orderIds: payload.orderIds,
+                method: payload.method,
+                amountMinor: payload.amountMinor,
+                currency: payload.currency,
+            },
+        };
+    }
     const to = STATUS_BY_EVENT[event.type];
     if (!to) return null;
     return { ...base, type: 'order.status_changed', payload: { locationId: event.locationId, from: payload.from ?? null, to } };
@@ -56,7 +71,7 @@ export function toTimelineEvent(event: DomainEventEnvelope): TimelineEventInput 
  */
 export const restoTimelineHandler: OutboxHandler = {
     name: 'resto.timeline',
-    accepts: (event) => event.vertical === 'resto' && event.aggregateType === 'order',
+    accepts: (event) => event.vertical === 'resto' && (event.aggregateType === 'order' || event.aggregateType === 'payment'),
     async handle(event, tx) {
         const input = toTimelineEvent(event);
         if (input) await recordTimelineEvent(tx, timelineEvents, input);

@@ -204,6 +204,8 @@ export const restoOrders = pgTable('resto_orders', {
   acceptedAt: timestamp('accepted_at', { withTimezone: true }),
   readyAt: timestamp('ready_at', { withTimezone: true }),
   servedAt: timestamp('served_at', { withTimezone: true }),
+  /** Lo fija el cobro. Pagar no cambia el estado del pedido (ADR-017). */
+  paidAt: timestamp('paid_at', { withTimezone: true }),
   closedAt: timestamp('closed_at', { withTimezone: true }),
   cancelledAt: timestamp('cancelled_at', { withTimezone: true }),
   cancelReason: varchar('cancel_reason', { length: 200 }),
@@ -237,4 +239,110 @@ export const restoOrderItems = pgTable('resto_order_items', {
   orderIdx: index('resto_order_items_order_idx').on(table.orderId, table.position),
   quantityCheck: check('resto_order_items_quantity_check', sql`${table.quantity} >= 1 AND ${table.quantity} <= 50`),
   amountsCheck: check('resto_order_items_amounts_check', sql`${table.basePriceMinor} >= 0 AND ${table.unitPriceMinor} >= ${table.basePriceMinor} AND ${table.lineTotalMinor} = ${table.unitPriceMinor} * ${table.quantity}`),
+}));
+
+/**
+ * Fase 5 — cuenta de Mercado Pago del negocio (una por `accounts`). Tabla aparte
+ * para que las credenciales no viajen al leer un local. Nunca salen en un DTO.
+ */
+export const restoMercadopagoAccounts = pgTable('resto_mercadopago_accounts', {
+  accountId: uuid('account_id').primaryKey().references(() => accounts.id, { onDelete: 'cascade' }),
+  mpAccessToken: text('mp_access_token').notNull(),
+  mpPublicKey: text('mp_public_key'),
+  mpUserId: varchar('mp_user_id', { length: 80 }),
+  mpRefreshToken: text('mp_refresh_token'),
+  connectedByUserId: uuid('connected_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+  connectedAt: timestamp('connected_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Turno de caja. A lo más uno abierto por local (índice único parcial). */
+export const restoShifts = pgTable('resto_shifts', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'cascade' }).notNull(),
+  locationId: uuid('location_id').references(() => restoLocations.id, { onDelete: 'cascade' }).notNull(),
+  status: varchar('status', { length: 20 }).notNull().default('open'),
+  currency: varchar('currency', { length: 3 }).notNull(),
+  openingFloatMinor: integer('opening_float_minor').notNull(),
+  /** Se congelan al cerrar: el arqueo no cambia aunque después se anule un cobro. */
+  expectedCashMinor: integer('expected_cash_minor'),
+  countedCashMinor: integer('counted_cash_minor'),
+  closingNote: varchar('closing_note', { length: 280 }),
+  openedByUserId: uuid('opened_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+  openedAt: timestamp('opened_at', { withTimezone: true }).notNull().defaultNow(),
+  closedByUserId: uuid('closed_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+  closedAt: timestamp('closed_at', { withTimezone: true }),
+}, (table) => ({
+  oneOpenIdx: uniqueIndex('resto_shifts_one_open_idx').on(table.locationId).where(sql`${table.status} = 'open'`),
+  locationIdx: index('resto_shifts_location_idx').on(table.locationId, table.openedAt),
+  statusCheck: check('resto_shifts_status_check', sql`${table.status} IN ('open', 'closed')`),
+}));
+
+export const RESTO_PAYMENT_METHODS = ['cash', 'card_manual', 'mercadopago', 'other'] as const;
+export type RestoPaymentMethod = (typeof RESTO_PAYMENT_METHODS)[number];
+export const RESTO_PAYMENT_STATUSES = ['pending', 'captured', 'refunded', 'failed', 'cancelled'] as const;
+export type RestoPaymentStatus = (typeof RESTO_PAYMENT_STATUSES)[number];
+
+/**
+ * Cobro de uno o varios pedidos. `card_manual` y `other` solo dejan registro de un
+ * pago hecho fuera de Simple; `mercadopago` nace `pending` y lo confirma Mercado Pago.
+ * `needsReview`: llegó dinero por algo que ya estaba pagado o anulado.
+ */
+export const restoPayments = pgTable('resto_payments', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'cascade' }).notNull(),
+  locationId: uuid('location_id').references(() => restoLocations.id, { onDelete: 'cascade' }).notNull(),
+  shiftId: uuid('shift_id').references(() => restoShifts.id, { onDelete: 'set null' }),
+  refundShiftId: uuid('refund_shift_id').references(() => restoShifts.id, { onDelete: 'set null' }),
+  tableName: varchar('table_name', { length: 40 }),
+  method: varchar('method', { length: 20 }).notNull(),
+  status: varchar('status', { length: 20 }).notNull(),
+  amountMinor: integer('amount_minor').notNull(),
+  currency: varchar('currency', { length: 3 }).notNull(),
+  /** Efectivo entregado por el cliente; el vuelto es la diferencia. */
+  receivedMinor: integer('received_minor'),
+  /** Id del pago en Mercado Pago. */
+  providerRef: varchar('provider_ref', { length: 80 }),
+  preferenceId: varchar('preference_id', { length: 120 }),
+  checkoutUrl: text('checkout_url'),
+  expiresAt: timestamp('expires_at', { withTimezone: true }),
+  needsReview: boolean('needs_review').notNull().default(false),
+  createdByUserId: uuid('created_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+  capturedAt: timestamp('captured_at', { withTimezone: true }),
+  refundedByUserId: uuid('refunded_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+  refundedAt: timestamp('refunded_at', { withTimezone: true }),
+  refundReason: varchar('refund_reason', { length: 200 }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => ({
+  providerRefIdx: uniqueIndex('resto_payments_provider_ref_idx').on(table.method, table.providerRef).where(sql`${table.providerRef} IS NOT NULL`),
+  shiftIdx: index('resto_payments_shift_idx').on(table.shiftId),
+  refundShiftIdx: index('resto_payments_refund_shift_idx').on(table.refundShiftId).where(sql`${table.refundShiftId} IS NOT NULL`),
+  locationIdx: index('resto_payments_location_idx').on(table.locationId, table.status, table.createdAt),
+  methodCheck: check('resto_payments_method_check', sql`${table.method} IN ('cash', 'card_manual', 'mercadopago', 'other')`),
+  statusCheck: check('resto_payments_status_check', sql`${table.status} IN ('pending', 'captured', 'refunded', 'failed', 'cancelled')`),
+}));
+
+export const restoPaymentOrders = pgTable('resto_payment_orders', {
+  paymentId: uuid('payment_id').references(() => restoPayments.id, { onDelete: 'cascade' }).notNull(),
+  orderId: uuid('order_id').references(() => restoOrders.id, { onDelete: 'cascade' }).notNull(),
+  amountMinor: integer('amount_minor').notNull(),
+}, (table) => ({
+  pk: primaryKey({ columns: [table.paymentId, table.orderId] }),
+  orderIdx: index('resto_payment_orders_order_idx').on(table.orderId),
+}));
+
+/** Entrada (`in`) o retiro (`out`) de efectivo que no es una venta. */
+export const restoCashMovements = pgTable('resto_cash_movements', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'cascade' }).notNull(),
+  locationId: uuid('location_id').references(() => restoLocations.id, { onDelete: 'cascade' }).notNull(),
+  shiftId: uuid('shift_id').references(() => restoShifts.id, { onDelete: 'cascade' }).notNull(),
+  kind: varchar('kind', { length: 10 }).$type<'in' | 'out'>().notNull(),
+  amountMinor: integer('amount_minor').notNull(),
+  reason: varchar('reason', { length: 120 }).notNull(),
+  createdByUserId: uuid('created_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => ({
+  shiftIdx: index('resto_cash_movements_shift_idx').on(table.shiftId, table.createdAt),
 }));

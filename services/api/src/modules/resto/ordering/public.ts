@@ -18,6 +18,7 @@ import { RESTO_VERTICAL } from '../tenant/service.js';
 import { orderPlacedV1 } from './events.js';
 import { computeTotals, MAX_ORDER_TOTAL_MINOR, priceLine, type PricedLine } from './pricing.js';
 import type { PlaceTableOrderInput } from './schemas.js';
+import { pendingLinksFor } from '../settlement/ledger.js';
 import { newPublicToken, toOrderItemDto, type OrderItemDto } from './service.js';
 
 type LocationRow = typeof restoLocations.$inferSelect;
@@ -84,10 +85,33 @@ export type PublicOrderDto = {
     taxMinor: number;
     totalMinor: number;
     placedAt: string;
+    /** null si el local no cobra con SimpleResto. */
+    payment: PublicOrderPaymentDto | null;
     items: OrderItemDto[];
 };
 
-function toPublicOrderDto(order: OrderRow, items: Array<typeof restoOrderItems.$inferSelect>, location: LocationRow): PublicOrderDto {
+/** `checkoutUrl` existe solo si el equipo creó un enlace para esta cuenta y sigue vigente. */
+export type PublicOrderPaymentDto = {
+    status: 'unpaid' | 'paid';
+    checkoutUrl: string | null;
+    /** Lo que cobra el enlace: puede ser la cuenta completa de la mesa. */
+    checkoutAmountMinor: number | null;
+};
+
+async function publicPayment(db: any, order: OrderRow, location: LocationRow): Promise<PublicOrderPaymentDto | null> {
+    if (!isRestoFeatureEnabled(parseLocationSettings(location.settings), 'settlement')) return null;
+    if (order.paidAt) return { status: 'paid', checkoutUrl: null, checkoutAmountMinor: null };
+    const now = Date.now();
+    const link = (await pendingLinksFor(db, [order.id])).find((item) => item.checkoutUrl && item.expiresAt && item.expiresAt.getTime() > now);
+    return { status: 'unpaid', checkoutUrl: link?.checkoutUrl ?? null, checkoutAmountMinor: link?.amountMinor ?? null };
+}
+
+function toPublicOrderDto(
+    order: OrderRow,
+    items: Array<typeof restoOrderItems.$inferSelect>,
+    location: LocationRow,
+    payment: PublicOrderPaymentDto | null,
+): PublicOrderDto {
     return {
         trackingToken: order.trackingToken,
         number: order.number,
@@ -102,6 +126,7 @@ function toPublicOrderDto(order: OrderRow, items: Array<typeof restoOrderItems.$
         taxMinor: order.taxMinor,
         totalMinor: order.totalMinor,
         placedAt: order.placedAt.toISOString(),
+        payment,
         items: items.map(toOrderItemDto),
     };
 }
@@ -119,7 +144,7 @@ export async function getPublicOrder(db: any, trackingToken: string): Promise<Pu
     const [location] = await db.select().from(restoLocations).where(eq(restoLocations.id, order.locationId)).limit(1);
     if (!location) throw notFound();
     const items = await db.select().from(restoOrderItems).where(eq(restoOrderItems.orderId, order.id)).orderBy(restoOrderItems.position);
-    return toPublicOrderDto(order, items, location);
+    return toPublicOrderDto(order, items, location, await publicPayment(db, order, location));
 }
 
 /**
@@ -257,6 +282,6 @@ export async function placeTableOrderCommand(
         },
     });
     await writeOutbox(tx, [event]);
-    return { value: toPublicOrderDto(order, items, location), events: [event] };
+    return { value: toPublicOrderDto(order, items, location, await publicPayment(tx, order, location)), events: [event] };
 }
 

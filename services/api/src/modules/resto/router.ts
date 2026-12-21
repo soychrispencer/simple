@@ -1,8 +1,9 @@
 import { Hono, type Context } from 'hono';
+import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import type { AppUser } from '../../lib/domain-types.js';
 import { DomainError, resolveErrorResponse } from '../platform/domain/errors.js';
-import { resolveCausationId, resolveCorrelationId, type CommandContext } from '../platform/domain/events.js';
+import { resolveCausationId, resolveCorrelationId, type CommandContext, type DomainEventEnvelope } from '../platform/domain/events.js';
 import { normalizeIdempotencyKey, runIdempotentCommand } from '../platform/domain/idempotency.js';
 import {
     createCategorySchema,
@@ -32,6 +33,8 @@ import { rateLimit } from '../../lib/rate-limit.js';
 import { getPublicOrder, getPublicTable, placeTableOrderCommand, PUBLIC_TOKEN_RE } from './ordering/public.js';
 import {
     cancelOrderSchema,
+    closeOrderSchema,
+    closeTableSchema,
     createTableSchema,
     createTablesBatchSchema,
     orderVersionSchema,
@@ -56,6 +59,37 @@ import {
     serveOrderCommand,
     updateTableCommand,
 } from './ordering/service.js';
+import {
+    ensureCheckoutUrl,
+    expireCancelledLinks,
+    handleProviderNotification,
+    mercadoPagoGateway,
+    requestPaymentLinkCommand,
+    syncPayment,
+    syncPendingLinks,
+    type MercadoPagoGateway,
+} from './settlement/mercadopago.js';
+import {
+    capturePaymentSchema,
+    cashMovementSchema,
+    closeShiftSchema,
+    openShiftSchema,
+    paymentLinkSchema,
+    refundPaymentSchema,
+} from './settlement/schemas.js';
+import {
+    capturePaymentCommand,
+    closeShiftCommand,
+    getTill,
+    listClosedShifts,
+    loadSettlementLocation,
+    openShiftCommand,
+    paymentView,
+    recordCashMovementCommand,
+    refundPaymentCommand,
+} from './settlement/service.js';
+import { restoPayments } from '../../db/schema/resto.js';
+import { verifyMercadoPagoWebhookSignature } from '../mercadopago/service.js';
 import { subscribeLocationEvents } from './reactions/realtime.js';
 import { RESTO_FLAGS } from './shared/flags.js';
 import { RESTO_PERMISSIONS } from './shared/permissions.js';
@@ -65,6 +99,7 @@ import {
     createLocationCommand,
     listLocations,
     loadLocationForActor,
+    requirePermission,
     resolveRestoActor,
     setLocationCapabilityCommand,
     toLocationDto,
@@ -77,6 +112,8 @@ export type RestoRouterDeps = {
     authUser: (c: Context) => Promise<AppUser | null>;
     /** Avisado tras cada commit con eventos para publicar sin esperar el intervalo. */
     onEventsCommitted?: () => void;
+    /** Solo para pruebas; por defecto, la integración del Core. */
+    mercadoPago?: MercadoPagoGateway;
 };
 
 const uuidSchema = z.string().uuid();
@@ -121,6 +158,7 @@ function commandContext(c: Context, actor: RestoActor, locationId: string | null
 
 export function createRestoRouter(deps: RestoRouterDeps) {
     const app = new Hono();
+    const gateway = deps.mercadoPago ?? mercadoPagoGateway;
 
     app.use('*', async (c, next) => {
         const correlationId = resolveCorrelationId(c.req.header('x-correlation-id'));
@@ -141,15 +179,37 @@ export function createRestoRouter(deps: RestoRouterDeps) {
         return user;
     }
 
+    /** Tras el commit: publica los eventos y vence en Mercado Pago los enlaces anulados. */
+    function afterCommit(events: Array<{ type: string; aggregateId: string }>): void {
+        if (events.length === 0) return;
+        deps.onEventsCommitted?.();
+        const cancelled = events.filter((event) => event.type === 'payment.link_cancelled').map((event) => event.aggregateId);
+        if (cancelled.length > 0) void expireCancelledLinks(deps.db, gateway, cancelled);
+    }
+
+    /** Mover dinero sin clave permitiría cobrar dos veces al reintentar. */
+    function requireIdempotencyKey(c: Context): void {
+        if (!normalizeIdempotencyKey(c.req.header('idempotency-key'))) throw new DomainError('validation', 'Falta Idempotency-Key.');
+    }
+
     /** Ejecuta un command con idempotencia opcional y actor bloqueado en la transacción. */
     async function runCommand<T>(
         c: Context,
         input: { scope: string; request: unknown; status?: number },
-        execute: (tx: any, actor: RestoActor) => Promise<{ value: T; events: unknown[] }>,
+        execute: (tx: any, actor: RestoActor) => Promise<{ value: T; events: DomainEventEnvelope[] }>,
+    ) {
+        const outcome = await executeCommand(c, input, execute);
+        return c.json(outcome.body, outcome.status as 200);
+    }
+
+    async function executeCommand<T>(
+        c: Context,
+        input: { scope: string; request: unknown; status?: number },
+        execute: (tx: any, actor: RestoActor) => Promise<{ value: T; events: DomainEventEnvelope[] }>,
     ) {
         const user = await requireUser(c);
         const key = normalizeIdempotencyKey(c.req.header('idempotency-key'));
-        let emitted = 0;
+        let events: DomainEventEnvelope[] = [];
         const outcome = await runIdempotentCommand(deps.db, {
             scope: `resto:${user.id}:${input.scope}`,
             key,
@@ -157,12 +217,12 @@ export function createRestoRouter(deps: RestoRouterDeps) {
         }, async (tx) => {
             const actor = await resolveRestoActor(tx, user.id, { lock: true });
             const result = await execute(tx, actor);
-            emitted = result.events.length;
+            events = result.events;
             return { status: input.status ?? 200, body: { ok: true as const, data: result.value } };
         });
-        if (emitted > 0) deps.onEventsCommitted?.();
+        afterCommit(events);
         if (outcome.replayed) c.header('Idempotent-Replayed', 'true');
-        return c.json(outcome.body, outcome.status as 200);
+        return outcome;
     }
 
     // ── Público (sin sesión) ──────────────────────────────────────────────────
@@ -442,9 +502,10 @@ export function createRestoRouter(deps: RestoRouterDeps) {
     app.post('/locations/:locationId/tables/:tableId/close', async (c) => {
         const locationId = parseUuid(c.req.param('locationId'), 'Local');
         const tableId = parseUuid(c.req.param('tableId'), 'Mesa');
-        return runCommand(c, { scope: `CloseTable:${tableId}`, request: { tableId } }, async (tx, actor) => {
+        const input = parseBody(closeTableSchema, await readJson(c));
+        return runCommand(c, { scope: `CloseTable:${tableId}`, request: input }, async (tx, actor) => {
             const location = await loadOrderingLocation(tx, actor, locationId);
-            return closeTableCommand(tx, actor, commandContext(c, actor, locationId), location, tableId);
+            return closeTableCommand(tx, actor, commandContext(c, actor, locationId), location, tableId, input);
         });
     });
 
@@ -458,7 +519,7 @@ export function createRestoRouter(deps: RestoRouterDeps) {
         ['ready', 'MarkOrderReady', orderVersionSchema, markOrderReadyCommand],
         ['recall', 'RecallOrder', orderVersionSchema, recallOrderCommand],
         ['serve', 'ServeOrder', orderVersionSchema, serveOrderCommand],
-        ['close', 'CloseOrder', orderVersionSchema, closeOrderCommand],
+        ['close', 'CloseOrder', closeOrderSchema, closeOrderCommand],
         ['cancel', 'CancelOrder', cancelOrderSchema, cancelOrderCommand],
     ] as const;
     for (const [path, scope, schema, command] of orderActions) {
@@ -472,6 +533,133 @@ export function createRestoRouter(deps: RestoRouterDeps) {
             });
         });
     }
+
+    // ── Caja y cobros (Fase 5) ────────────────────────────────────────────────
+
+    async function readSettlement(c: Context) {
+        const user = await requireUser(c);
+        const actor = await resolveRestoActor(deps.db, user.id);
+        const location = await loadSettlementLocation(deps.db, actor, parseUuid(c.req.param('locationId'), 'Local'));
+        return { actor, location };
+    }
+
+    const correlationOf = (c: Context) => c.get('correlationId' as never) as string;
+
+    app.get('/locations/:locationId/till', async (c) => {
+        const { actor, location } = await readSettlement(c);
+        c.header('Cache-Control', 'no-store');
+        return c.json({ ok: true, data: await getTill(deps.db, actor, location) });
+    });
+
+    app.get('/locations/:locationId/shifts', async (c) => {
+        const { actor, location } = await readSettlement(c);
+        return c.json({ ok: true, data: await listClosedShifts(deps.db, actor, location) });
+    });
+
+    app.post('/locations/:locationId/shifts/open', async (c) => {
+        const locationId = parseUuid(c.req.param('locationId'), 'Local');
+        requireIdempotencyKey(c);
+        const input = parseBody(openShiftSchema, await readJson(c));
+        return runCommand(c, { scope: `OpenShift:${locationId}`, request: input, status: 201 }, async (tx, actor) => {
+            const location = await loadSettlementLocation(tx, actor, locationId);
+            return openShiftCommand(tx, actor, commandContext(c, actor, locationId), location, input);
+        });
+    });
+
+    app.post('/locations/:locationId/shifts/:shiftId/close', async (c) => {
+        const locationId = parseUuid(c.req.param('locationId'), 'Local');
+        const shiftId = parseUuid(c.req.param('shiftId'), 'Turno');
+        requireIdempotencyKey(c);
+        const input = parseBody(closeShiftSchema, await readJson(c));
+        return runCommand(c, { scope: `CloseShift:${shiftId}`, request: input }, async (tx, actor) => {
+            const location = await loadSettlementLocation(tx, actor, locationId);
+            return closeShiftCommand(tx, actor, commandContext(c, actor, locationId), location, shiftId, input);
+        });
+    });
+
+    app.post('/locations/:locationId/cash-movements', async (c) => {
+        const locationId = parseUuid(c.req.param('locationId'), 'Local');
+        requireIdempotencyKey(c);
+        const input = parseBody(cashMovementSchema, await readJson(c));
+        return runCommand(c, { scope: `RecordCashMovement:${locationId}`, request: input, status: 201 }, async (tx, actor) => {
+            const location = await loadSettlementLocation(tx, actor, locationId);
+            return recordCashMovementCommand(tx, actor, commandContext(c, actor, locationId), location, input);
+        });
+    });
+
+    app.post('/locations/:locationId/payments', async (c) => {
+        const locationId = parseUuid(c.req.param('locationId'), 'Local');
+        requireIdempotencyKey(c);
+        const input = parseBody(capturePaymentSchema, await readJson(c));
+        const { location: current } = await readSettlement(c);
+        // Si alguien acaba de pagar el enlace, el command verá el pedido ya pagado.
+        afterCommit(await syncPendingLinks(deps.db, gateway, current.id, input.orderIds, correlationOf(c)));
+        return runCommand(c, { scope: `CapturePayment:${locationId}`, request: input, status: 201 }, async (tx, actor) => {
+            const location = await loadSettlementLocation(tx, actor, locationId);
+            return capturePaymentCommand(tx, actor, commandContext(c, actor, locationId), location, input);
+        });
+    });
+
+    /** Enlace o QR de Mercado Pago, con la cuenta del restaurante. */
+    app.post('/locations/:locationId/payments/link', async (c) => {
+        const locationId = parseUuid(c.req.param('locationId'), 'Local');
+        requireIdempotencyKey(c);
+        const input = parseBody(paymentLinkSchema, await readJson(c));
+        const { location: current } = await readSettlement(c);
+        afterCommit(await syncPendingLinks(deps.db, gateway, current.id, input.orderIds, correlationOf(c)));
+        const outcome = await executeCommand(c, { scope: `RequestPaymentLink:${locationId}`, request: input, status: 201 }, async (tx, actor) => {
+            const location = await loadSettlementLocation(tx, actor, locationId);
+            return requestPaymentLinkCommand(tx, actor, commandContext(c, actor, locationId), location, input);
+        });
+        const { paymentId } = outcome.body.data;
+        await ensureCheckoutUrl(deps.db, gateway, paymentId);
+        return c.json({ ok: true, data: await paymentView(deps.db, paymentId) }, 201);
+    });
+
+    app.post('/locations/:locationId/payments/:paymentId/sync', async (c) => {
+        const { actor, location } = await readSettlement(c);
+        requirePermission(actor, 'payments:capture');
+        const paymentId = parseUuid(c.req.param('paymentId'), 'Cobro');
+        const [owned] = await deps.db.select({ id: restoPayments.id }).from(restoPayments)
+            .where(and(eq(restoPayments.id, paymentId), eq(restoPayments.locationId, location.id))).limit(1);
+        if (!owned) throw new DomainError('not_found', 'No encontramos ese cobro.');
+        try {
+            afterCommit(await syncPayment(deps.db, gateway, paymentId, correlationOf(c)));
+        } catch (error) {
+            // La consulta se repite sola; un fallo pasajero no debe interrumpir al cajero.
+            console.warn('[resto] no se pudo consultar el cobro en Mercado Pago', paymentId, error);
+        }
+        return c.json({ ok: true, data: await paymentView(deps.db, paymentId) });
+    });
+
+    app.post('/locations/:locationId/payments/:paymentId/refund', async (c) => {
+        const locationId = parseUuid(c.req.param('locationId'), 'Local');
+        const paymentId = parseUuid(c.req.param('paymentId'), 'Cobro');
+        requireIdempotencyKey(c);
+        const input = parseBody(refundPaymentSchema, await readJson(c));
+        return runCommand(c, { scope: `RefundPayment:${paymentId}`, request: input }, async (tx, actor) => {
+            const location = await loadSettlementLocation(tx, actor, locationId);
+            return refundPaymentCommand(tx, actor, commandContext(c, actor, locationId), location, paymentId, input);
+        });
+    });
+
+    /** Notificación de Mercado Pago. No se confía en su contenido: solo avisa qué pago volver a leer. */
+    app.post('/public/mercadopago/webhook', async (c) => {
+        const body = await c.req.json().catch(() => ({})) as { type?: unknown; data?: { id?: unknown } };
+        const topic = String(c.req.query('type') ?? c.req.query('topic') ?? body.type ?? '');
+        const providerPaymentId = String(c.req.query('data.id') ?? body.data?.id ?? c.req.query('id') ?? '');
+        const signature = verifyMercadoPagoWebhookSignature({
+            xSignature: c.req.header('x-signature'),
+            xRequestId: c.req.header('x-request-id'),
+            dataId: providerPaymentId || null,
+        });
+        if (signature === false) throw new DomainError('unauthenticated', 'Firma de webhook inválida o ausente.');
+        const paymentId = uuidSchema.safeParse(c.req.query('payment'));
+        if (topic !== 'payment' || !providerPaymentId || !paymentId.success) return c.json({ ok: true });
+        // Si falla la lectura responde 500 y Mercado Pago reintenta.
+        afterCommit(await handleProviderNotification(deps.db, gateway, { paymentId: paymentId.data, providerPaymentId, correlationId: correlationOf(c) }));
+        return c.json({ ok: true });
+    });
 
     /**
      * Tiempo real (ADR-018): SSE con solo metadatos del evento; el panel vuelve a

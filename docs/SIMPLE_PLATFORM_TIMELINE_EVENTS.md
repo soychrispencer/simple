@@ -124,13 +124,14 @@ conversation.message_sent
 order.created
 order.status_changed          # payload: { from, to, locationId }
 payment.paid                  # cobro POS / MP (mismo tipo Core)
+payment.refunded              # cobro anulado o devuelto
 delivery.status_changed       # Uber Direct / aggregators
 stock.adjusted                # inventario liviano (opcional)
 ```
 
-**Implementado (Fase 4):** `order.created` y `order.status_changed`, escritos por el consumidor `resto.timeline` del outbox. `from` es `null` en eventos anteriores a la Fase 4. El resto es objetivo.
+**Implementado (Fases 4 y 5):** `order.created`, `order.status_changed`, `payment.paid` y `payment.refunded`, escritos por el consumidor `resto.timeline` del outbox. `from` es `null` en eventos anteriores a la Fase 4. El resto es objetivo.
 
-Subject kinds: `resto_order`, `resto_location`, `resto_delivery`.  
+Subject kinds: `resto_order`, `resto_payment`, `resto_location`, `resto_delivery`.  
 Vertical timeline: `resto`.
 
 ---

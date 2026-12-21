@@ -1,0 +1,383 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { IconCash, IconCheck, IconCopy, IconCreditCard, IconDots, IconExternalLink, IconQrcode } from '@tabler/icons-react';
+import { formatMoney, type CurrencyCode } from '@simple/utils';
+import { FormError, PanelButton, PanelNotice, PanelScrollModal, SkeletonCard, useToast } from '@simple/ui/panel';
+import { useLiveOrders } from '@/components/live-orders-context';
+import { TableQr } from '@/components/tables/table-qr';
+import {
+    createIdempotencyKey,
+    restoOrderingApi,
+    restoTillApi,
+    type RestoLocation,
+    type RestoOrder,
+    type RestoPayment,
+    type RestoPaymentMethod,
+    type RestoTable,
+    type RestoTill,
+} from '@/lib/resto-api';
+import { useIdempotentKey } from '@/lib/use-idempotent-key';
+import { amountText, MoneyInput, parseAmount } from './money-input';
+import { OpenShiftForm } from './open-shift-form';
+
+const SYNC_MS = 4_000;
+
+const METHODS: Array<{ id: RestoPaymentMethod; label: string; icon: typeof IconCash }> = [
+    { id: 'cash', label: 'Efectivo', icon: IconCash },
+    { id: 'mercadopago', label: 'Mercado Pago', icon: IconQrcode },
+    { id: 'card_manual', label: 'Tarjeta', icon: IconCreditCard },
+    { id: 'other', label: 'Otro', icon: IconDots },
+];
+
+/** Billetes con los que se suele pagar, por encima del total. */
+function cashSuggestions(totalMinor: number, currency: string): number[] {
+    const steps = currency === 'CLP' ? [1000, 5000, 10_000, 20_000]
+        : currency === 'COP' ? [500_000, 1_000_000, 5_000_000, 10_000_000]
+            : currency === 'ARS' ? [100_000, 500_000, 1_000_000, 2_000_000]
+                : [500, 1000, 2000, 5000, 10_000];
+    const rounded = steps.map((step) => Math.ceil(totalMinor / step) * step).filter((value) => value > totalMinor);
+    return [...new Set(rounded)].sort((a, b) => a - b).slice(0, 3);
+}
+
+/**
+ * Cobro de una cuenta. Los pedidos llegan sin pagar; el monto que manda es siempre
+ * el que calcula el servidor con los pedidos elegidos.
+ */
+export function CheckoutModal({ open, location, orders, table, initialMethod = 'cash', onClose, onTableFreed }: {
+    open: boolean;
+    location: RestoLocation;
+    orders: RestoOrder[];
+    table?: RestoTable | null;
+    initialMethod?: RestoPaymentMethod;
+    onClose: () => void;
+    onTableFreed?: (table: RestoTable) => void;
+}) {
+    const live = useLiveOrders();
+    const { toast } = useToast();
+    const captureKey = useIdempotentKey('capture-payment');
+    const [till, setTill] = useState<RestoTill | null>(null);
+    const [loadError, setLoadError] = useState<string | null>(null);
+    const [excluded, setExcluded] = useState<Set<string>>(new Set());
+    const [method, setMethod] = useState<RestoPaymentMethod>(initialMethod);
+    const [received, setReceived] = useState('');
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const [link, setLink] = useState<RestoPayment | null>(null);
+    const [done, setDone] = useState<RestoPayment | null>(null);
+
+    const locationId = location.id;
+    const currency = location.currency;
+    const money = (amountMinor: number) => formatMoney({ amountMinor, currency: currency as CurrencyCode });
+
+    const loadTill = useCallback(async () => {
+        const result = await restoTillApi.till(locationId);
+        if (result.ok) {
+            setTill(result.data);
+            setLoadError(null);
+        } else setLoadError(result.error.message);
+    }, [locationId]);
+
+    useEffect(() => {
+        if (!open) return;
+        setTill(null);
+        setExcluded(new Set());
+        setMethod(initialMethod);
+        setReceived('');
+        setError(null);
+        setLink(null);
+        setDone(null);
+        captureKey.reset();
+        void loadTill();
+    }, [captureKey.reset, initialMethod, loadTill, open]);
+
+    const unpaid = useMemo(() => orders.filter((order) => !order.paidAt && order.status !== 'cancelled' && order.totalMinor > 0).sort((a, b) => a.number - b.number), [orders]);
+    const chosen = unpaid.filter((order) => !excluded.has(order.id));
+    const total = chosen.reduce((sum, order) => sum + order.totalMinor, 0);
+    const chosenIds = chosen.map((order) => order.id).sort().join();
+    const watchedIds = link ? link.orders.map((order) => order.id).join() : chosenIds;
+
+    // Mientras esta pantalla está abierta, ella muestra el pago.
+    const { watchPayment, refresh, revision } = live;
+    useEffect(() => (open && watchedIds ? watchPayment(watchedIds.split(',')) : undefined), [open, watchPayment, watchedIds]);
+
+    const finish = useCallback((payment: RestoPayment) => {
+        setDone(payment);
+        setLink(null);
+        void refresh();
+    }, [refresh]);
+
+    // La notificación de Mercado Pago llega por el tiempo real; esto cubre que se pierda.
+    const linkId = link?.id ?? null;
+    useEffect(() => {
+        if (!linkId || !open) return;
+        let cancelled = false;
+        let running = false;
+        const check = async () => {
+            if (running) return;
+            running = true;
+            const result = await restoTillApi.syncPayment(locationId, linkId);
+            running = false;
+            if (cancelled || !result.ok) return;
+            if (result.data.status === 'captured') finish(result.data);
+            else if (result.data.status !== 'pending') {
+                setLink(null);
+                setError('Este cobro con Mercado Pago ya no está vigente. Crea otro.');
+            }
+        };
+        void check();
+        const timer = window.setInterval(() => void check(), SYNC_MS);
+        return () => {
+            cancelled = true;
+            window.clearInterval(timer);
+        };
+    }, [finish, linkId, locationId, open, revision]);
+
+    if (!open) return null;
+
+    const receivedMinor = received.trim() ? parseAmount(received, currency) : null;
+    const missing = method === 'cash' && receivedMinor !== null && receivedMinor < total;
+    const change = method === 'cash' && receivedMinor !== null && receivedMinor >= total ? receivedMinor - total : null;
+    const title = table?.name ?? orders[0]?.table?.name ?? done?.tableName ?? 'Cuenta';
+
+    async function capture() {
+        if (busy || chosen.length === 0 || method === 'mercadopago') return;
+        if (missing) {
+            setError('El efectivo recibido no alcanza para el total.');
+            return;
+        }
+        setBusy(true);
+        setError(null);
+        const body = { orderIds: chosenIds.split(','), method, receivedMinor: method === 'cash' ? receivedMinor : null };
+        const result = await restoTillApi.capture(locationId, body, captureKey.keyFor(body));
+        setBusy(false);
+        if (!result.ok) {
+            setError(result.error.message);
+            // Alguien más cobró o cerró la caja: se vuelve a leer lo que hay.
+            void loadTill();
+            void refresh();
+            return;
+        }
+        captureKey.reset();
+        finish(result.data);
+    }
+
+    async function createLink() {
+        if (busy || chosen.length === 0) return;
+        setBusy(true);
+        setError(null);
+        const result = await restoTillApi.paymentLink(locationId, chosenIds.split(','), createIdempotencyKey('payment-link'));
+        setBusy(false);
+        if (!result.ok) {
+            setError(result.error.message);
+            void refresh();
+            return;
+        }
+        if (result.data.status === 'captured') finish(result.data);
+        else setLink(result.data);
+    }
+
+    async function copyLink(url: string) {
+        try {
+            await navigator.clipboard.writeText(url);
+            toast('Enlace de pago copiado.', 'success');
+        } catch {
+            toast('No pudimos copiar el enlace.', 'error');
+        }
+    }
+
+    async function freeTable(target: RestoTable) {
+        setBusy(true);
+        const result = await restoOrderingApi.closeTable(locationId, target.id, false, createIdempotencyKey('close-table'));
+        setBusy(false);
+        if (!result.ok) {
+            setError(result.error.message);
+            void refresh();
+            return;
+        }
+        void refresh();
+        toast(`${target.name} quedó libre.`, 'success');
+        if (onTableFreed) onTableFreed(result.data);
+        else onClose();
+    }
+
+    if (done) {
+        const liveTable = table ? live.tables.find((item) => item.id === table.id) ?? table : null;
+        const canFree = liveTable?.state === 'paid';
+        return (
+            <PanelScrollModal open onClose={onClose} title={title} size="md">
+                <div className="grid justify-items-center gap-1 py-4 text-center" role="status">
+                    <span className="rt-done" aria-hidden><IconCheck size={32} stroke={2.4} /></span>
+                    <p className="mt-4 text-sm text-fg-secondary">Cobrado</p>
+                    <p className="rt-total">{money(done.amountMinor)}</p>
+                    {done.changeMinor ? (
+                        <p className="rt-change mt-4">Vuelto <strong>{money(done.changeMinor)}</strong></p>
+                    ) : null}
+                    <p className="mt-4 text-[13px] text-fg-muted">Este registro no es una boleta.</p>
+                </div>
+                {error ? <PanelNotice tone="error" className="mb-4">{error}</PanelNotice> : null}
+                <div className="grid gap-2">
+                    {canFree && liveTable ? (
+                        <PanelButton variant="primary" className="h-12 w-full" loading={busy} onClick={() => void freeTable(liveTable)}>Liberar {liveTable.name}</PanelButton>
+                    ) : null}
+                    <PanelButton variant={canFree ? 'secondary' : 'primary'} className="h-12 w-full" disabled={busy} onClick={onClose}>
+                        {canFree ? 'Dejar la mesa ocupada' : 'Listo'}
+                    </PanelButton>
+                </div>
+            </PanelScrollModal>
+        );
+    }
+
+    if (link?.checkoutUrl) {
+        const url = link.checkoutUrl;
+        return (
+            <PanelScrollModal open onClose={onClose} title={`${title} · Mercado Pago`} size="md">
+                <div className="grid justify-items-center gap-1 text-center">
+                    <p className="text-sm text-fg-secondary">Total a pagar</p>
+                    <p className="rt-total">{money(link.amountMinor)}</p>
+                    <div className="ro-qr-card mt-4 w-full max-w-60">
+                        <TableQr value={url} label="Código QR para pagar con Mercado Pago" />
+                    </div>
+                    <p className="mt-4 max-w-xs text-sm text-fg-secondary">
+                        El cliente lo escanea y paga en su teléfono. También le aparece el botón de pago en el seguimiento de su pedido.
+                    </p>
+                    <p className="rt-waiting mt-3" role="status"><span className="ro-pulse" aria-hidden /> Esperando el pago</p>
+                </div>
+                <div className="mt-6 grid grid-cols-2 gap-2">
+                    <PanelButton variant="secondary" className="h-11" onClick={() => void copyLink(url)}><IconCopy size={16} stroke={1.8} /> Copiar enlace</PanelButton>
+                    <a href={url} target="_blank" rel="noopener noreferrer" className="rp-ghost-link h-11! justify-center"><IconExternalLink size={16} stroke={1.8} /> Abrir</a>
+                </div>
+                <div className="mt-3 text-center"><button type="button" className="rp-text-button" onClick={() => setLink(null)}>Cobrar de otra forma</button></div>
+            </PanelScrollModal>
+        );
+    }
+
+    return (
+        <PanelScrollModal
+            open
+            onClose={() => (busy ? undefined : onClose())}
+            title={`Cobrar ${title}`}
+            size="md"
+            footer={till?.shift && unpaid.length > 0 ? (
+                <PanelButton
+                    variant="primary"
+                    className="h-13 w-full text-base"
+                    loading={busy}
+                    disabled={chosen.length === 0 || missing || (method === 'mercadopago' && !till.mercadoPagoConnected)}
+                    onClick={() => void (method === 'mercadopago' ? createLink() : capture())}
+                >
+                    {chosen.length === 0 ? 'Elige qué cobrar' : method === 'mercadopago' ? 'Crear cobro con QR' : `Cobrar ${money(total)}`}
+                </PanelButton>
+            ) : undefined}
+        >
+            {loadError ? (
+                <div>
+                    <PanelNotice tone="error">{loadError}</PanelNotice>
+                    <PanelButton className="mt-4" variant="secondary" onClick={() => void loadTill()}>Reintentar</PanelButton>
+                </div>
+            ) : !till ? (
+                <div role="status"><span className="sr-only">Cargando la caja…</span><SkeletonCard /></div>
+            ) : !till.shift ? (
+                <div className="grid gap-5">
+                    <div>
+                        <p className="font-display text-xl font-semibold tracking-tight">Primero abre la caja</p>
+                        <p className="mt-1 text-sm text-fg-secondary">Así cada cobro queda en el turno y al final puedes cuadrar el efectivo.</p>
+                    </div>
+                    <OpenShiftForm location={location} onOpened={() => void loadTill()} />
+                </div>
+            ) : unpaid.length === 0 ? (
+                <div className="grid gap-4">
+                    <PanelNotice tone="neutral">Esta cuenta ya está pagada.</PanelNotice>
+                    <PanelButton variant="secondary" className="h-11" onClick={onClose}>Volver</PanelButton>
+                </div>
+            ) : (
+                <div className="grid gap-6">
+                    <div className="text-center">
+                        <p className="text-sm text-fg-secondary">Total a cobrar</p>
+                        <p className="rt-total" aria-live="polite">{money(total)}</p>
+                    </div>
+
+                    <ul className="rp-surface rp-list" aria-label="Pedidos de la cuenta">
+                        {unpaid.map((order) => {
+                            const summary = (
+                                <>
+                                    <span className="min-w-0 flex-1">
+                                        <span className="block text-sm font-semibold">#{order.number}{order.customerName ? ` · ${order.customerName}` : ''}</span>
+                                        <span className="block truncate text-[13px] text-fg-secondary">{order.items.map((item) => `${item.quantity}× ${item.name}`).join(', ')}</span>
+                                    </span>
+                                    <span className="text-sm font-semibold tabular-nums">{money(order.totalMinor)}</span>
+                                </>
+                            );
+                            // Con varios pedidos se puede cobrar a cada persona lo suyo.
+                            return (
+                                <li key={order.id}>
+                                    {unpaid.length > 1 ? (
+                                        <label className="rp-row rt-row cursor-pointer">
+                                            <input
+                                                type="checkbox"
+                                                className="rt-check"
+                                                checked={!excluded.has(order.id)}
+                                                disabled={busy}
+                                                onChange={(event) => setExcluded((current) => {
+                                                    const next = new Set(current);
+                                                    if (event.target.checked) next.delete(order.id);
+                                                    else next.add(order.id);
+                                                    return next;
+                                                })}
+                                            />
+                                            {summary}
+                                        </label>
+                                    ) : <div className="rp-row rt-row">{summary}</div>}
+                                </li>
+                            );
+                        })}
+                    </ul>
+
+                    <div className="rt-methods" role="radiogroup" aria-label="Medio de pago">
+                        {METHODS.map(({ id, label, icon: Icon }) => (
+                            <button key={id} type="button" role="radio" aria-checked={method === id} className="rt-method" disabled={busy} onClick={() => { setMethod(id); setError(null); }}>
+                                <Icon size={22} stroke={1.7} aria-hidden />
+                                {label}
+                            </button>
+                        ))}
+                    </div>
+
+                    {method === 'cash' ? (
+                        <div className="grid gap-3">
+                            <div>
+                                <p className="mb-2 text-sm font-medium">¿Con cuánto paga?</p>
+                                <MoneyInput value={received} currency={currency} onChange={setReceived} label="Efectivo recibido" invalid={missing} disabled={busy} />
+                                {missing ? <FormError className="mt-1.5">Faltan {money(total - (receivedMinor ?? 0))}.</FormError> : null}
+                            </div>
+                            <div className="flex flex-wrap gap-2">
+                                <button type="button" className="rt-chip" disabled={busy} onClick={() => setReceived(amountText(total, currency))}>Justo</button>
+                                {cashSuggestions(total, currency).map((value) => (
+                                    <button key={value} type="button" className="rt-chip" disabled={busy} onClick={() => setReceived(amountText(value, currency))}>{money(value)}</button>
+                                ))}
+                            </div>
+                            {change ? <p className="rt-change">Vuelto <strong>{money(change)}</strong></p> : null}
+                        </div>
+                    ) : method === 'mercadopago' ? (
+                        till.mercadoPagoConnected ? (
+                            <p className="text-sm text-fg-secondary">Se crea un QR y un enlace por este monto. El dinero llega directo a tu cuenta de Mercado Pago.</p>
+                        ) : (
+                            <PanelNotice tone="neutral">
+                                <p>Conecta tu cuenta de Mercado Pago para cobrar con QR o enlace.</p>
+                                <Link href="/panel/ajustes#mercadopago" className="mt-2 inline-block font-semibold underline underline-offset-4">Ir a Ajustes</Link>
+                            </PanelNotice>
+                        )
+                    ) : (
+                        <p className="text-sm text-fg-secondary">
+                            {method === 'card_manual'
+                                ? 'Pasa la tarjeta en tu máquina y confirma aquí cuando el pago esté aprobado. SimpleResto solo deja el registro.'
+                                : 'Por ejemplo, una transferencia. Confirma aquí cuando hayas recibido el pago.'}
+                        </p>
+                    )}
+
+                    {error ? <PanelNotice tone="error">{error}</PanelNotice> : null}
+                </div>
+            )}
+        </PanelScrollModal>
+    );
+}

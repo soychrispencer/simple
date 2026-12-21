@@ -4,6 +4,7 @@ import { restoOrderItems, restoOrders, restoTables, type RestoOrderItemModifier,
 import { DomainError } from '../../platform/domain/errors.js';
 import { buildEvent, type CommandContext, type DomainEventEnvelope } from '../../platform/domain/events.js';
 import { writeOutbox } from '../../platform/domain/outbox.js';
+import { cancelPendingLinks } from '../settlement/ledger.js';
 import { isRestoFeatureEnabled, parseLocationSettings } from '../shared/flags.js';
 import { loadLocationForActor, requirePermission, type RestoActor, type RestoLocationRow } from '../tenant/service.js';
 import {
@@ -21,6 +22,8 @@ import {
 import { canTransition, isFinalStatus, transitionTimestamps } from './lifecycle.js';
 import type {
     CancelOrderInput,
+    CloseOrderInput,
+    CloseTableInput,
     CreateTableInput,
     CreateTablesBatchInput,
     OrderVersionInput,
@@ -53,10 +56,12 @@ function duplicateNameError(name: string): DomainError {
 
 /**
  * `free`: sin pedidos abiertos · `ready`: hay algo listo para llevar ·
- * `new_order`: hay pedidos sin tomar · `occupied`: pedidos en curso.
- * Si coinciden varios manda ese orden: lo listo se enfría.
+ * `new_order`: hay pedidos sin tomar · `occupied`: pedidos en curso ·
+ * `to_collect`: todo servido y falta cobrar · `paid`: todo servido y pagado.
+ * Si coinciden varios manda ese orden: lo listo se enfría. Los dos últimos solo
+ * existen con la caja activa (`settlement`).
  */
-export type TableState = 'free' | 'ready' | 'new_order' | 'occupied';
+export type TableState = 'free' | 'ready' | 'new_order' | 'occupied' | 'to_collect' | 'paid';
 
 export type TableDto = {
     id: string;
@@ -69,6 +74,8 @@ export type TableDto = {
     state: TableState;
     openOrders: number;
     openTotalMinor: number;
+    /** De los pedidos abiertos, lo que falta cobrar. */
+    unpaidTotalMinor: number;
     /** Desde cuándo la mesa tiene pedidos abiertos (el más antiguo). */
     openSince: string | null;
 };
@@ -102,6 +109,7 @@ export type OrderDto = {
     acceptedAt: string | null;
     readyAt: string | null;
     servedAt: string | null;
+    paidAt: string | null;
     closedAt: string | null;
     cancelledAt: string | null;
     cancelReason: string | null;
@@ -140,6 +148,7 @@ export function toOrderDto(row: OrderRow, items: OrderItemRow[]): OrderDto {
         acceptedAt: row.acceptedAt?.toISOString() ?? null,
         readyAt: row.readyAt?.toISOString() ?? null,
         servedAt: row.servedAt?.toISOString() ?? null,
+        paidAt: row.paidAt?.toISOString() ?? null,
         closedAt: row.closedAt?.toISOString() ?? null,
         cancelledAt: row.cancelledAt?.toISOString() ?? null,
         cancelReason: row.cancelReason,
@@ -188,12 +197,14 @@ export async function listTables(db: any, location: RestoLocationRow): Promise<T
     const tables: TableRow[] = await db.select().from(restoTables)
         .where(and(eq(restoTables.locationId, location.id), eq(restoTables.status, 'active')))
         .orderBy(asc(restoTables.position), asc(restoTables.createdAt));
-    const stats: Array<{ tableId: string; open: number; fresh: number; ready: number; total: number; since: Date | string | null }> = await db.select({
+    const stats: Array<{ tableId: string; open: number; fresh: number; ready: number; pending: number; total: number; unpaid: number; since: Date | string | null }> = await db.select({
         tableId: restoOrders.tableId,
         open: sql<number>`count(*)::int`,
         fresh: sql<number>`count(*) filter (where ${restoOrders.status} = 'received')::int`,
         ready: sql<number>`count(*) filter (where ${restoOrders.status} = 'ready')::int`,
+        pending: sql<number>`count(*) filter (where ${restoOrders.status} <> 'served')::int`,
         total: sql<number>`coalesce(sum(${restoOrders.totalMinor}), 0)::int`,
+        unpaid: sql<number>`coalesce(sum(${restoOrders.totalMinor}) filter (where ${restoOrders.paidAt} is null), 0)::int`,
         since: sql<Date | string | null>`min(${restoOrders.placedAt})`,
     })
         .from(restoOrders)
@@ -201,9 +212,14 @@ export async function listTables(db: any, location: RestoLocationRow): Promise<T
         .groupBy(restoOrders.tableId);
     const byTable = new Map(stats.filter((row) => row.tableId).map((row) => [row.tableId, row]));
 
+    const settles = isRestoFeatureEnabled(parseLocationSettings(location.settings), 'settlement');
     return tables.map((table) => {
         const stat = byTable.get(table.id);
-        const state: TableState = !stat ? 'free' : stat.ready > 0 ? 'ready' : stat.fresh > 0 ? 'new_order' : 'occupied';
+        const state: TableState = !stat ? 'free'
+            : stat.ready > 0 ? 'ready'
+                : stat.fresh > 0 ? 'new_order'
+                    : !settles || stat.pending > 0 ? 'occupied'
+                        : stat.unpaid > 0 ? 'to_collect' : 'paid';
         const since = stat?.since ? new Date(stat.since).toISOString() : null;
         return {
             id: table.id,
@@ -216,6 +232,7 @@ export async function listTables(db: any, location: RestoLocationRow): Promise<T
             state,
             openOrders: stat?.open ?? 0,
             openTotalMinor: stat?.total ?? 0,
+            unpaidTotalMinor: stat?.unpaid ?? 0,
             openSince: since,
         };
     });
@@ -488,6 +505,21 @@ async function transitionOrderRow(
     return { updated, event };
 }
 
+/**
+ * Con la caja activa, cerrar un pedido sin cobrar es dar la venta por perdida: lo
+ * decide quien administra el local, no el equipo, y hay que pedirlo a propósito.
+ */
+function assertCanClose(actor: RestoActor, location: RestoLocationRow, rows: OrderRow[], allowUnpaid: boolean): void {
+    if (!isRestoFeatureEnabled(parseLocationSettings(location.settings), 'settlement')) return;
+    const unpaidTotalMinor = rows.reduce((sum, row) => sum + (row.paidAt ? 0 : row.totalMinor), 0);
+    if (unpaidTotalMinor === 0) return;
+    if (allowUnpaid) {
+        requirePermission(actor, 'location:manage');
+        return;
+    }
+    throw new DomainError('precondition_failed', 'Falta cobrar esta cuenta. Cóbrala antes de cerrarla.', { reason: 'unpaid', unpaidTotalMinor });
+}
+
 /** Command de estado: repetirlo sobre un pedido que ya está ahí no cambia nada. */
 function orderStatusCommand(to: RestoOrderStatus, definition: OrderStatusEvent, onlyFrom?: RestoOrderStatus) {
     return async (
@@ -517,7 +549,26 @@ export const markOrderReadyCommand = orderStatusCommand('ready', orderReadyV1);
 /** Corrige un "listo" marcado por error. */
 export const recallOrderCommand = orderStatusCommand('preparing', orderRecalledV1, 'ready');
 export const serveOrderCommand = orderStatusCommand('served', orderServedV1);
-export const closeOrderCommand = orderStatusCommand('closed', orderClosedV1);
+
+export async function closeOrderCommand(
+    tx: any,
+    actor: RestoActor,
+    context: CommandContext,
+    location: RestoLocationRow,
+    orderId: string,
+    input: CloseOrderInput,
+): Promise<CommandOutput<OrderDto>> {
+    requirePermission(actor, 'orders:write');
+    const row = await loadOrderForUpdate(tx, location, orderId);
+    await assertOrderVersion(tx, row, input.expectedVersion);
+    if (row.status === 'closed') return { value: await orderView(tx, row), events: [] };
+    if (isFinalStatus(row.status as RestoOrderStatus)) throw finalStateError(row);
+    assertCanClose(actor, location, [row], input.allowUnpaid);
+    const { updated, event } = await transitionOrderRow(tx, context, location, row, 'closed', orderClosedV1);
+    const events = [event, ...await cancelPendingLinks(tx, { ...context, locationId: location.id }, [row.id])];
+    await writeOutbox(tx, events);
+    return { value: await orderView(tx, updated), events };
+}
 
 /** Libera la mesa: cierra todos sus pedidos abiertos en una transacción. */
 export async function closeTableCommand(
@@ -526,17 +577,21 @@ export async function closeTableCommand(
     context: CommandContext,
     location: RestoLocationRow,
     tableId: string,
+    input: CloseTableInput,
 ): Promise<CommandOutput<TableDto>> {
     requirePermission(actor, 'orders:write');
     const table = await loadTableForUpdate(tx, location, tableId);
     const rows: OrderRow[] = await tx.select().from(restoOrders)
         .where(and(eq(restoOrders.tableId, table.id), inArray(restoOrders.status, [...OPEN_ORDER_STATUSES])))
+        .orderBy(asc(restoOrders.id))
         .for('update');
+    assertCanClose(actor, location, rows, input.allowUnpaid);
     const events: DomainEventEnvelope[] = [];
     for (const row of rows) {
         const { event } = await transitionOrderRow(tx, context, location, row, 'closed', orderClosedV1);
         events.push(event);
     }
+    events.push(...await cancelPendingLinks(tx, { ...context, locationId: location.id }, rows.map((row) => row.id)));
     if (events.length > 0) await writeOutbox(tx, events);
     return { value: await tableView(tx, location, table.id), events };
 }
@@ -554,6 +609,9 @@ export async function cancelOrderCommand(
     await assertOrderVersion(tx, row, input.expectedVersion);
     if (row.status === 'cancelled') return { value: await orderView(tx, row), events: [] };
     if (row.status === 'closed') throw finalStateError(row);
+    if (row.paidAt) {
+        throw new DomainError('conflict', `El pedido #${row.number} está pagado. Anula primero el cobro en Caja.`, { reason: 'paid' });
+    }
 
     const now = context.now ?? new Date();
     const [updated] = await tx.update(restoOrders)
@@ -564,6 +622,7 @@ export async function cancelOrderCommand(
         aggregateId: row.id,
         payload: { version: updated.version, from: row.status as RestoOrderStatus, reason: input.reason ?? null },
     });
-    await writeOutbox(tx, [event]);
-    return { value: await orderView(tx, updated), events: [event] };
+    const events = [event, ...await cancelPendingLinks(tx, { ...context, locationId: location.id }, [row.id])];
+    await writeOutbox(tx, events);
+    return { value: await orderView(tx, updated), events };
 }

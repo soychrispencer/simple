@@ -134,7 +134,8 @@ export async function createCheckoutPreference(input: {
     description?: string;
     amount: number;
     currencyId: string;
-    payerEmail: string;
+    /** Opcional: quien paga puede ser anónimo (p. ej. la cuenta de una mesa). */
+    payerEmail?: string;
     payerName?: string;
     backUrls: {
         success: string;
@@ -146,6 +147,10 @@ export async function createCheckoutPreference(input: {
     /** URL que Mercado Pago notifica cuando cambia el estado del pago (IPN). Debe ser HTTPS en producción. */
     notificationUrl?: string;
     signal?: AbortSignal;
+    /** El enlace deja de aceptar pagos en este momento. */
+    expiresAt?: Date;
+    /** Volver solo al sitio tras pagar. Mercado Pago lo rechaza si la URL no es HTTPS. */
+    autoReturn?: boolean;
 }): Promise<{ id: string; initPoint: string | null; sandboxInitPoint: string | null }> {
     const idempotencyKey = input.externalReference;
     const headers: HeadersInit = input.accessToken
@@ -166,15 +171,13 @@ export async function createCheckoutPreference(input: {
                     unit_price: input.amount,
                 },
             ],
-            payer: {
-                email: input.payerEmail,
-                name: input.payerName,
-            },
+            ...(input.payerEmail ? { payer: { email: input.payerEmail, name: input.payerName } } : {}),
             back_urls: input.backUrls,
-            auto_return: 'approved',
+            ...(input.autoReturn === false ? {} : { auto_return: 'approved' }),
             external_reference: input.externalReference,
             metadata: input.metadata ?? {},
             ...(input.notificationUrl ? { notification_url: input.notificationUrl } : {}),
+            ...(input.expiresAt ? { expires: true, expiration_date_to: input.expiresAt.toISOString() } : {}),
         }),
     });
 
@@ -198,6 +201,28 @@ export async function getPaymentById(
     return requestMercadoPago<MercadoPagoPaymentResponse>(`/v1/payments/${encodeURIComponent(paymentId)}`, {
         method: 'GET',
         accessToken: options?.accessToken,
+    });
+}
+
+/** Pagos hechos con una referencia propia, del más nuevo al más antiguo. */
+export async function searchPaymentsByExternalReference(
+    externalReference: string,
+    options?: { accessToken?: string },
+): Promise<MercadoPagoPaymentResponse[]> {
+    const query = new URLSearchParams({ external_reference: externalReference, sort: 'date_created', criteria: 'desc' });
+    const payload = await requestMercadoPago<{ results?: MercadoPagoPaymentResponse[] }>(`/v1/payments/search?${query}`, {
+        method: 'GET',
+        accessToken: options?.accessToken,
+    });
+    return Array.isArray(payload.results) ? payload.results : [];
+}
+
+/** Vence un enlace de pago ya creado para que nadie más pueda pagarlo. */
+export async function expireCheckoutPreference(preferenceId: string, options?: { accessToken?: string }): Promise<void> {
+    await requestMercadoPago(`/checkout/preferences/${encodeURIComponent(preferenceId)}`, {
+        method: 'PUT',
+        accessToken: options?.accessToken,
+        body: { expires: true, expiration_date_to: new Date().toISOString() },
     });
 }
 

@@ -33,6 +33,13 @@ export type TableVersionInput = z.infer<typeof tableVersionSchema>;
 export const orderVersionSchema = z.object({ expectedVersion });
 export type OrderVersionInput = z.infer<typeof orderVersionSchema>;
 
+/** `allowUnpaid`: cerrar aunque falte cobrar (solo quien administra el local). */
+const allowUnpaid = z.boolean().default(false);
+export const closeOrderSchema = z.object({ expectedVersion, allowUnpaid });
+export type CloseOrderInput = z.infer<typeof closeOrderSchema>;
+export const closeTableSchema = z.object({ allowUnpaid });
+export type CloseTableInput = z.infer<typeof closeTableSchema>;
+
 export const cancelOrderSchema = z.object({
     expectedVersion,
     reason: z.string().trim().max(200).nullable().optional().transform((value) => (value ? value : null)),

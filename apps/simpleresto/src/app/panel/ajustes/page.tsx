@@ -11,6 +11,7 @@ import {
     PanelSwitch,
     useToast,
 } from '@simple/ui/panel';
+import { MercadoPagoIntegrationCard } from '@simple/ui/integrations';
 import { PublicMenuCard } from '@/components/public-menu-card';
 import { useResto } from '@/components/resto-context';
 import { RestoPageHeader } from '@/components/ui/resto-page-header';
@@ -82,6 +83,13 @@ export default function AjustesPage() {
             setBaseVersion(activeLocation.version);
         }
     }, [activeLocation, baseVersion, form]);
+
+    // Los datos llegan después de cargar la página, así que el navegador no alcanza a bajar solo a la sección del enlace.
+    const ready = Boolean(activeLocation && form);
+    useEffect(() => {
+        const target = ready && window.location.hash ? document.getElementById(window.location.hash.slice(1)) : null;
+        target?.scrollIntoView({ block: 'start' });
+    }, [ready]);
 
     if (!activeLocation || !form) return null;
     const location = activeLocation;
@@ -267,6 +275,16 @@ export default function AjustesPage() {
                             setBaseVersion(fresh.version);
                         }}
                     />
+                ) : null}
+
+                {location.flags.settlement ? (
+                    <SettingsSection
+                        id="mercadopago"
+                        title="Cobros con Mercado Pago"
+                        description="Conecta la cuenta de tu negocio para cobrar con QR o enlace desde la caja. El dinero llega directo a tu cuenta; Simple no lo retiene."
+                    >
+                        <MercadoPagoIntegrationCard embedded vertical="resto" description="Se usa en todos tus locales." />
+                    </SettingsSection>
                 ) : null}
 
                 <SettingsSection

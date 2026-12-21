@@ -973,3 +973,70 @@ a.rp-step:hover .rp-step-arrow, .rp-quick:hover .rp-step-arrow { transform: tran
     .ro-tab-count { min-width: 20px; padding-inline: 5px; }
 }
 @media (max-width: 480px) { .rk-ticket { padding: 16px; } .rk-table { font-size: 1.5rem; } .rk-screen[data-immersive='true'] { padding: 16px; } }
+
+/* ── Caja y cobro ─────────────────────────────────────────────────────────── */
+.ro-table[data-state='to_collect'] { border-color: color-mix(in srgb, var(--accent) 60%, var(--border)); }
+.ro-table[data-state='paid'] { border-color: color-mix(in srgb, #16A34A 45%, var(--border)); }
+.ro-table-state[data-state='to_collect'] { background: var(--accent-soft); color: var(--accent-ink); }
+.rt-total { font-family: var(--font-display); font-size: 2.75rem; font-weight: 600; letter-spacing: -0.035em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.rt-money {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 60px;
+    padding: 0 18px;
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    font-family: var(--font-display);
+    font-size: 1.625rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+}
+.rt-money > span { color: var(--fg-muted); }
+.rt-money input { width: 100%; min-width: 0; border: 0; background: transparent; color: inherit; font: inherit; letter-spacing: inherit; font-variant-numeric: tabular-nums; outline: none; }
+.rt-money input::placeholder { color: var(--fg-muted); opacity: 0.6; }
+.rt-money:focus-within { border-color: var(--fg); box-shadow: 0 0 0 1px var(--fg); }
+.rt-money[data-invalid='true'] { border-color: var(--color-error); box-shadow: 0 0 0 1px var(--color-error); }
+.rt-methods { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.rt-method {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 76px;
+    padding: 8px 4px;
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.15;
+    color: var(--fg-secondary);
+    transition: border-color 150ms ease, background 150ms ease, color 150ms ease;
+}
+.rt-method:hover { border-color: var(--border-strong); }
+.rt-method[aria-checked='true'] { border-color: var(--accent); background: var(--accent-soft); color: var(--fg); font-weight: 600; box-shadow: 0 0 0 1px var(--accent); }
+.rt-method:focus-visible, .rt-chip:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.rt-chip { height: 40px; padding: 0 16px; border-radius: 9999px; border: 1px solid var(--border); background: var(--surface); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.rt-chip:hover { border-color: var(--border-strong); }
+.rt-change { display: flex; width: 100%; align-items: baseline; justify-content: space-between; gap: 16px; padding: 14px 18px; border-radius: 16px; background: var(--bg-muted); font-size: 15px; }
+.rt-change strong { font-family: var(--font-display); font-size: 1.625rem; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.rt-check { width: 20px; height: 20px; flex-shrink: 0; accent-color: var(--accent); }
+.rt-done { display: inline-flex; width: 72px; height: 72px; align-items: center; justify-content: center; border-radius: 9999px; background: #15803D; color: #FFFFFF; animation: ro-enter 260ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.rt-waiting { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; }
+.rt-diff { padding: 12px 16px; border-radius: 14px; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.rt-diff[data-tone='ok'] { background: rgba(22, 163, 74, 0.1); color: #15803D; }
+.rt-diff[data-tone='off'] { background: rgba(220, 38, 38, 0.08); color: #B91C1C; }
+.dark .rt-diff[data-tone='ok'] { background: rgba(74, 222, 128, 0.12); color: #86EFAC; }
+.dark .rt-diff[data-tone='off'] { background: rgba(248, 113, 113, 0.12); color: #FCA5A5; }
+.rt-account { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 16px 18px; }
+.rt-account[data-ready='true'] { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); }
+.rt-entry-icon { display: inline-flex; width: 38px; height: 38px; flex-shrink: 0; align-items: center; justify-content: center; border-radius: 12px; background: var(--bg-muted); color: var(--fg-secondary); }
+/* Filas con monto: el monto queda siempre a la derecha, también en el teléfono. */
+.rt-row { flex-direction: row; align-items: center; }
+/* El menú de acciones de una fila se sale de la lista. */
+.rt-entries { overflow: visible; }
+@media (max-width: 420px) { .rt-methods { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rt-method { min-height: 60px; } }
+@media (prefers-reduced-motion: reduce) { .rt-done { animation: none; } }

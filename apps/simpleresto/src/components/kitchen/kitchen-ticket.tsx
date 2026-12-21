@@ -36,7 +36,7 @@ export function KitchenTicket({
                 <div className="min-w-0">
                     <h3 className="rk-table">{order.table?.name ?? 'Sin mesa'}</h3>
                     <p className="text-[15px] text-fg-secondary">
-                        #{order.number}{order.customerName ? ` · ${order.customerName}` : ''}
+                        #{order.number}{order.customerName ? ` · ${order.customerName}` : ''}{order.paidAt ? ' · Pagado' : ''}
                     </p>
                 </div>
                 <span className="rk-time" data-pace={pace}>{minutes} min</span>

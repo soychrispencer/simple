@@ -1,6 +1,6 @@
 'use client';
 
-import { IconArrowBackUp, IconBan, IconCheck, IconClock, IconNote, IconUser } from '@tabler/icons-react';
+import { IconArrowBackUp, IconBan, IconCash, IconCheck, IconClock, IconNote, IconUser } from '@tabler/icons-react';
 import { formatMoney, type CurrencyCode } from '@simple/utils';
 import { PanelButton } from '@simple/ui/panel';
 import { RowMenu } from '@/components/ui/row-menu';
@@ -35,6 +35,7 @@ export function OrderCard({
     onReady,
     onRecall,
     onServe,
+    onCharge,
     onClose,
     onCancel,
 }: {
@@ -47,6 +48,8 @@ export function OrderCard({
     onReady?: () => void;
     onRecall?: () => void;
     onServe?: () => void;
+    /** Solo con la caja activa y si falta cobrar. */
+    onCharge?: () => void;
     onClose?: () => void;
     onCancel?: () => void;
 }) {
@@ -56,7 +59,7 @@ export function OrderCard({
         received: { label: 'Tomar pedido', run: onAccept, primary: true },
         preparing: { label: 'Marcar listo', run: onReady, primary: true },
         ready: { label: 'Entregado', run: onServe, primary: true },
-        served: { label: 'Cerrar', run: onClose, primary: false },
+        served: onCharge ? { label: 'Cobrar', run: onCharge, primary: true } : { label: 'Cerrar', run: onClose, primary: false },
         closed: null,
         cancelled: null,
     }[order.status];
@@ -81,7 +84,10 @@ export function OrderCard({
                         ) : null}
                     </p>
                 </div>
-                <span className="ro-status" data-tone={ORDER_STATUS_TONE[order.status]}>{ORDER_STATUS_LABEL[order.status]}</span>
+                <span className="flex shrink-0 flex-wrap justify-end gap-1.5">
+                    {order.paidAt ? <span className="ro-status" data-tone="success">Pagado</span> : null}
+                    <span className="ro-status" data-tone={ORDER_STATUS_TONE[order.status]}>{ORDER_STATUS_LABEL[order.status]}</span>
+                </span>
             </header>
 
             <ul className="ro-items mt-3 grid gap-2">
@@ -118,7 +124,7 @@ export function OrderCard({
                     <div className="flex items-center gap-1.5">
                         {next?.run ? (
                             <PanelButton variant={next.primary ? 'primary' : 'secondary'} className="h-10 px-4" onClick={next.run} disabled={busy}>
-                                {next.primary ? <IconCheck size={17} stroke={2.2} /> : null} {next.label}
+                                {next.primary && next.run !== onCharge ? <IconCheck size={17} stroke={2.2} /> : null} {next.label}
                             </PanelButton>
                         ) : null}
                         <RowMenu
@@ -126,8 +132,9 @@ export function OrderCard({
                             disabled={busy}
                             items={[
                                 ...(order.status === 'ready' && onRecall ? [{ label: 'Volver a preparación', icon: <IconArrowBackUp size={16} stroke={1.8} />, onSelect: onRecall }] : []),
-                                ...(order.status !== 'served' && onClose ? [{ label: 'Cerrar pedido', icon: <IconCheck size={16} stroke={1.8} />, onSelect: onClose }] : []),
-                                ...(canCancel && onCancel ? [{ label: 'Anular pedido', icon: <IconBan size={16} stroke={1.8} />, tone: 'danger' as const, onSelect: onCancel }] : []),
+                                ...(order.status !== 'served' && onCharge ? [{ label: 'Cobrar ahora', icon: <IconCash size={16} stroke={1.8} />, onSelect: onCharge }] : []),
+                                ...((order.status !== 'served' || onCharge) && onClose ? [{ label: onCharge ? 'Cerrar sin cobrar' : 'Cerrar pedido', icon: <IconCheck size={16} stroke={1.8} />, onSelect: onClose }] : []),
+                                ...(canCancel && onCancel && !order.paidAt ? [{ label: 'Anular pedido', icon: <IconBan size={16} stroke={1.8} />, tone: 'danger' as const, onSelect: onCancel }] : []),
                             ]}
                         />
                     </div>

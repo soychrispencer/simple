@@ -6,7 +6,8 @@ import { formatMoney, type CurrencyCode } from '@simple/utils';
 import { FormError, PanelButton, PanelField, PanelScrollModal, usePanelConfirm, useToast } from '@simple/ui/panel';
 import { ORDER_STATUS_LABEL, ORDER_STATUS_TONE } from '@/components/orders/order-card';
 import { clockLabel } from '@/components/orders/use-now';
-import { createIdempotencyKey, restoOrderingApi, type RestoOrder, type RestoTable } from '@/lib/resto-api';
+import { createIdempotencyKey, restoOrderingApi, type RestoLocation, type RestoOrder, type RestoTable } from '@/lib/resto-api';
+import { CheckoutModal } from '@/components/till/checkout-modal';
 import { downloadTableQrPng, TableQr, tableOrderUrl } from './table-qr';
 
 export const TABLE_STATE_LABEL: Record<RestoTable['state'], string> = {
@@ -14,15 +15,15 @@ export const TABLE_STATE_LABEL: Record<RestoTable['state'], string> = {
     ready: 'Listo para llevar',
     new_order: 'Pedido nuevo',
     occupied: 'Ocupada',
+    to_collect: 'Por cobrar',
+    paid: 'Pagada',
 };
 
 export function TableDetailModal({
     table,
     orders,
-    locationId,
-    slug,
-    currency,
-    timezone,
+    location,
+    canCharge,
     canManage,
     canOperate,
     onClose,
@@ -32,10 +33,8 @@ export function TableDetailModal({
 }: {
     table: RestoTable | null;
     orders: RestoOrder[];
-    locationId: string;
-    slug: string;
-    currency: string;
-    timezone: string;
+    location: RestoLocation;
+    canCharge: boolean;
     canManage: boolean;
     canOperate: boolean;
     onClose: () => void;
@@ -47,6 +46,7 @@ export function TableDetailModal({
     const { confirm } = usePanelConfirm();
     const [origin, setOrigin] = useState('');
     const [busy, setBusy] = useState(false);
+    const [charging, setCharging] = useState(false);
     const [editing, setEditing] = useState(false);
     const [name, setName] = useState('');
     const [zone, setZone] = useState('');
@@ -57,6 +57,7 @@ export function TableDetailModal({
     useEffect(() => {
         if (!table) return;
         setEditing(false);
+        setCharging(false);
         setName(table.name);
         setZone(table.zone ?? '');
         setCapacity(table.capacity ? String(table.capacity) : '');
@@ -65,6 +66,9 @@ export function TableDetailModal({
 
     if (!table) return null;
     const current = table;
+    const { id: locationId, slug, currency, timezone } = location;
+    /** Falta cobrar y la caja está activa. */
+    const owes = location.flags.settlement && current.unpaidTotalMinor > 0;
     const url = origin ? tableOrderUrl(origin, slug, current.publicToken) : '';
     const money = (amountMinor: number) => formatMoney({ amountMinor, currency: currency as CurrencyCode });
 
@@ -78,14 +82,19 @@ export function TableDetailModal({
     }
 
     async function freeTable() {
-        const accepted = await confirm({
+        const accepted = await confirm(owes ? {
+            title: `¿Liberar ${current.name} sin cobrar?`,
+            message: `Quedan ${money(current.unpaidTotalMinor)} sin cobrar. No se registra ningún cobro y la caja no lo suma.`,
+            confirmLabel: 'Liberar sin cobrar',
+            tone: 'danger',
+        } : {
             title: `¿Liberar ${current.name}?`,
             message: `Se cierran ${current.openOrders === 1 ? 'su pedido abierto' : `sus ${current.openOrders} pedidos abiertos`}. Úsalo cuando la mesa ya pagó y se fue.`,
             confirmLabel: 'Liberar mesa',
         });
         if (!accepted) return;
         setBusy(true);
-        const result = await restoOrderingApi.closeTable(locationId, current.id, createIdempotencyKey('close-table'));
+        const result = await restoOrderingApi.closeTable(locationId, current.id, owes, createIdempotencyKey('close-table'));
         setBusy(false);
         if (!result.ok) {
             toast(result.error.message, 'error');
@@ -160,6 +169,22 @@ export function TableDetailModal({
         toast('Mesa actualizada.', 'success');
     }
 
+    if (charging) {
+        return (
+            <CheckoutModal
+                open
+                location={location}
+                orders={orders}
+                table={current}
+                onClose={() => setCharging(false)}
+                onTableFreed={(freed) => {
+                    onTableChanged(freed);
+                    onClose();
+                }}
+            />
+        );
+    }
+
     return (
         <PanelScrollModal
             open
@@ -195,9 +220,13 @@ export function TableDetailModal({
                             {current.zone ? <span className="text-sm text-fg-muted">{current.zone}</span> : null}
                             {current.capacity ? <span className="text-sm text-fg-muted">· {current.capacity} personas</span> : null}
                         </div>
-                        {canOperate && current.openOrders > 0 ? (
-                            <PanelButton variant="primary" className="h-10 px-4" onClick={() => void freeTable()} disabled={busy}>
-                                Liberar mesa · {money(current.openTotalMinor)}
+                        {owes && canCharge ? (
+                            <PanelButton variant="primary" className="h-11 px-5" onClick={() => setCharging(true)} disabled={busy}>
+                                Cobrar {money(current.unpaidTotalMinor)}
+                            </PanelButton>
+                        ) : canOperate && current.openOrders > 0 && !owes ? (
+                            <PanelButton variant="primary" className="h-11 px-5" onClick={() => void freeTable()} disabled={busy}>
+                                {location.flags.settlement ? 'Liberar mesa' : `Liberar mesa · ${money(current.openTotalMinor)}`}
                             </PanelButton>
                         ) : null}
                     </div>
@@ -216,6 +245,7 @@ export function TableDetailModal({
                                             <p className="flex items-center gap-2 text-sm font-semibold">
                                                 #{order.number}
                                                 <span className="ro-status" data-tone={ORDER_STATUS_TONE[order.status]}>{ORDER_STATUS_LABEL[order.status]}</span>
+                                                {order.paidAt ? <span className="ro-status" data-tone="success">Pagado</span> : null}
                                                 <span className="text-xs font-normal text-fg-muted">{clockLabel(order.placedAt, timezone)}</span>
                                             </p>
                                             <p className="mt-0.5 truncate text-[13px] text-fg-secondary">
@@ -227,6 +257,11 @@ export function TableDetailModal({
                                 ))}
                             </ul>
                         )}
+                        {owes && canManage ? (
+                            <button type="button" className="rp-text-button mt-2 text-fg-secondary!" onClick={() => void freeTable()} disabled={busy}>
+                                Liberar sin cobrar
+                            </button>
+                        ) : null}
                     </section>
 
                     {canManage ? (

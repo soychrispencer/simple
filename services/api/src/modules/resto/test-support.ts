@@ -10,6 +10,7 @@ import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 import * as schema from '../../db/schema.js';
 import { createRestoRouter } from './router.js';
+import type { MercadoPagoGateway } from './settlement/mercadopago.js';
 
 export type RestoTestUser = { userId: string; accountId: string };
 
@@ -38,7 +39,7 @@ const CORE_TABLES = `
     );
 `;
 
-export async function createRestoHarness(databaseUrl: string, migrations: string[]): Promise<RestoHarness> {
+export async function createRestoHarness(databaseUrl: string, migrations: string[], options: { mercadoPago?: MercadoPagoGateway } = {}): Promise<RestoHarness> {
     const schemaName = `resto_test_${randomUUID().replace(/-/g, '').slice(0, 12)}`;
     const admin = postgres(databaseUrl, { max: 1, onnotice: () => {} });
     await admin.unsafe(`CREATE SCHEMA "${schemaName}"`);
@@ -70,6 +71,7 @@ export async function createRestoHarness(databaseUrl: string, migrations: string
     const db = drizzle(client, { schema });
     const app = createRestoRouter({
         db,
+        mercadoPago: options.mercadoPago,
         authUser: async (c: any) => {
             const id = c.req.header('x-test-user');
             return id ? ({ id, email: `${id}@test.local`, name: 'Prueba' } as any) : null;

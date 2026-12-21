@@ -51,8 +51,10 @@ export default function MesasPage() {
         free: live.tables.filter((table) => table.state === 'free').length,
         new_order: live.tables.filter((table) => table.state === 'new_order').length,
         ready: live.tables.filter((table) => table.state === 'ready').length,
+        to_collect: live.tables.filter((table) => table.state === 'to_collect').length,
     };
-    const openTotal = live.tables.reduce((sum, table) => sum + table.openTotalMinor, 0);
+    const settles = location.flags.settlement;
+    const openTotal = live.tables.reduce((sum, table) => sum + (settles ? table.unpaidTotalMinor : table.openTotalMinor), 0);
 
     async function enableTables() {
         if (enabling) return;
@@ -148,7 +150,11 @@ export default function MesasPage() {
                         <StatTile label="Ocupadas" value={live.tables.length - counts.free} hint={`de ${live.tables.length} mesas`} />
                         <StatTile label="Pedido nuevo" value={counts.new_order} hint="Esperan que alguien los tome" tone="accent" icon={counts.new_order > 0 ? <span className="ro-pulse" aria-hidden /> : undefined} />
                         <StatTile label="Listo para llevar" value={counts.ready} hint="La cocina ya terminó" />
-                        <StatTile label="Abierto en salón" value={<span className="text-[1.5rem]">{money(openTotal)}</span>} hint="Suma de pedidos sin cerrar" />
+                        <StatTile
+                            label={settles ? 'Falta cobrar' : 'Abierto en salón'}
+                            value={<span className="text-[1.5rem]">{money(openTotal)}</span>}
+                            hint={!settles ? 'Suma de pedidos sin cerrar' : counts.to_collect === 0 ? 'En pedidos abiertos' : `${counts.to_collect} ${counts.to_collect === 1 ? 'mesa lista' : 'mesas listas'} para pagar`}
+                        />
                     </div>
 
                     <div className="mt-8 grid gap-8">
@@ -180,7 +186,7 @@ export default function MesasPage() {
                                                                 <IconClock size={14} stroke={1.8} />
                                                                 {table.openSince ? elapsedLabel(table.openSince, now) : ''}
                                                             </span>
-                                                            <span className="font-semibold tabular-nums text-fg">{money(table.openTotalMinor)}</span>
+                                                            <span className="font-semibold tabular-nums text-fg">{money(settles && table.state !== 'paid' ? table.unpaidTotalMinor : table.openTotalMinor)}</span>
                                                         </>
                                                     )}
                                                 </span>
@@ -191,9 +197,6 @@ export default function MesasPage() {
                             </section>
                         ))}
                     </div>
-                    <p className="mt-6 text-[13px] text-fg-muted">
-                        &quot;Por cobrar&quot; y el cobro desde la mesa llegan con la caja, en una próxima etapa. Por ahora libera la mesa cuando ya pagó.
-                    </p>
                 </>
             )}
 
@@ -212,10 +215,8 @@ export default function MesasPage() {
             <TableDetailModal
                 table={selected}
                 orders={selected ? live.orders.filter((order) => order.table?.id === selected.id && isOpenOrder(order)) : []}
-                locationId={location.id}
-                slug={location.slug}
-                currency={location.currency}
-                timezone={location.timezone}
+                location={location}
+                canCharge={settles && can('payments:capture')}
                 canManage={canManage}
                 canOperate={canOperate}
                 onClose={() => setSelectedId(null)}

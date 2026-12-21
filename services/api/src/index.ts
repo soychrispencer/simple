@@ -255,7 +255,7 @@ import {
 } from './modules/agenda/business-plan.js';
 import { createAdminRouter, listAdminUsersSnapshot, listAdminListingsSnapshot } from './modules/admin/index.js';
 import { createAdminFansRouter, createFansRouter } from './modules/fans/index.js';
-import { createRestoRouter, kickPlatformOutbox } from './modules/resto/index.js';
+import { createRestoRouter, kickPlatformOutbox, restoAccountHasLocation } from './modules/resto/index.js';
 import { createPermanentlyDeleteUser } from './modules/admin/permanently-delete-user.js';
 import {
     adCampaignToResponse,
@@ -3015,6 +3015,8 @@ async function userCanConnectMercadoPagoOperator(
         });
         return Boolean(profile);
     }
+    // SimpleResto aún no tiene planes: basta con tener un local.
+    if (vertical === 'resto') return accountId ? restoAccountHasLocation(db, accountId) : false;
     const plan = await resolveActiveSerenataBillingPlan(user.id);
     if (plan === 'pro') return true;
     const owner = await db.query.serenataOwners.findFirst({
@@ -3048,6 +3050,7 @@ async function getMercadoPagoOperatorPlanId(
         });
         return profile?.saasPlan ?? 'free';
     }
+    if (vertical === 'resto') return 'free';
     return await resolveActiveSerenataBillingPlan(user.id);
 }
 
