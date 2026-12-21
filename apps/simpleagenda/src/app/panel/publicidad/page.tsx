@@ -1028,33 +1028,38 @@ function PublicidadPage() {
                 </>
             ) : (
                 <>
-                    {creativeMode === 'reel' ? (
+                    {creativeMode === 'reel' ? (() => {
+                        const trimmedUrl = instagramReelUrl.trim();
+                        const isReel = /instagram\.com\/reel\//i.test(trimmedUrl);
+                        const badgeLabel = isReel ? 'Reel de Instagram' : 'Publicación / Carrusel de Instagram';
+                        return (
                         <div className="mx-auto w-full max-w-[260px] overflow-hidden rounded-2xl border border-border bg-black text-white shadow-md">
                             <div className="relative flex aspect-[9/16] flex-col justify-between p-4" style={{ background: 'linear-gradient(160deg, #1f2937 0%, #0f172a 60%, #020617 100%)' }}>
                                 <div className="flex items-center justify-between gap-2">
                                     <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-semibold backdrop-blur">
-                                        <IconBrandInstagram size={13} /> Reel de Instagram
+                                        <IconBrandInstagram size={13} /> {badgeLabel}
                                     </span>
                                 </div>
                                 <div className="my-auto flex flex-col items-center gap-2 text-center">
                                     <span className="flex size-12 items-center justify-center rounded-full bg-white/15">
-                                        <IconPlayerPlay size={22} />
+                                        {isReel ? <IconPlayerPlay size={22} /> : <IconPhoto size={22} />}
                                     </span>
                                     <p className="text-sm font-semibold">{name}</p>
-                                    {instagramReelUrl.trim() ? (
+                                    {trimmedUrl ? (
                                         <p className="max-w-full truncate rounded-md bg-white/10 px-2 py-1 text-[11px] text-white/90">
-                                            {instagramReelUrl.trim()}
+                                            {trimmedUrl}
                                         </p>
                                     ) : (
-                                        <p className="text-xs text-white/70">Pega el enlace de tu Reel para previsualizarlo aquí.</p>
+                                        <p className="text-xs text-white/70">Pega el enlace de tu publicación, Reel o carrusel para previsualizarlo aquí.</p>
                                     )}
                                 </div>
                                 <p className="text-[10px] text-white/70">
-                                    Se promocionará tu Reel publicado conservando likes y comentarios.
+                                    Se promocionará tu contenido publicado conservando likes y comentarios.
                                 </p>
                             </div>
                         </div>
-                    ) : (
+                        );
+                    })() : (
                         <>
                             <AdPreview name={name} imageUrl={imageUrl} headline={headline} primaryText={previewText} format={previewFormat} />
                             <div className="flex justify-center">
@@ -1110,20 +1115,20 @@ function PublicidadPage() {
                     <div className="flex min-w-0 flex-[999_1_380px] flex-col gap-4">
                         <section className="flex flex-col gap-4 rounded-2xl border p-4 sm:p-5 border-border bg-surface">
                             {overview.services.length > 0 ? (
-                                <PanelField label="¿Qué quieres promocionar?" hint="Con un servicio, el anuncio lleva directo a reservarlo.">
-                                    <PanelSelect value={serviceId} aria-label="Qué promocionar" onChange={(event) => { setServiceId(event.target.value); void suggest(event.target.value); }}>
-                                        <option value="">Mi página completa</option>
-                                        {overview.services.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                                <PanelField label="¿A dónde llegan las personas?" hint="El botón «Reservar» del anuncio llevará a este destino.">
+                                    <PanelSelect value={serviceId} aria-label="Destino del anuncio" onChange={(event) => { setServiceId(event.target.value); void suggest(event.target.value); }}>
+                                        <option value="">A mi página completa</option>
+                                        {overview.services.map((item) => <option key={item.id} value={item.id}>Al servicio: {item.name}</option>)}
                                     </PanelSelect>
                                 </PanelField>
                             ) : null}
                             {withMeta ? (
                                 <div className="flex flex-col gap-2">
-                                    <p className="text-xs font-medium text-fg-secondary">Formato creativo</p>
+                                    <p className="text-xs font-medium text-fg-secondary">¿Qué mostramos en el anuncio?</p>
                                     <div className="flex flex-wrap gap-2">
                                         {([
-                                            { id: 'page', label: 'Imagen de página / servicio' },
-                                            { id: 'reel', label: 'Usar un Reel de Instagram' },
+                                            { id: 'page', label: 'Imagen automática' },
+                                            { id: 'reel', label: 'Post, Reel o Carrusel de Instagram' },
                                         ] as const).map((opt) => {
                                             const active = creativeMode === opt.id;
                                             return (
@@ -1146,13 +1151,13 @@ function PublicidadPage() {
                                         })}
                                     </div>
                                     {creativeMode === 'reel' ? (
-                                        <PanelField label="Enlace del Reel de Instagram" hint="Pega la URL de tu Reel ya publicado. No ocupa espacio en nuestro servidor.">
+                                        <PanelField label="Enlace de tu publicación, Reel o carrusel" hint="Acepta enlaces instagram.com/p/... y instagram.com/reel/... sin subir archivos.">
                                             <input
                                                 className="form-input"
                                                 type="url"
                                                 value={instagramReelUrl}
                                                 onChange={(event) => setInstagramReelUrl(event.target.value)}
-                                                placeholder="https://www.instagram.com/reel/..."
+                                                placeholder="https://www.instagram.com/reel/... o /p/..."
                                             />
                                         </PanelField>
                                     ) : null}
