@@ -98,13 +98,13 @@ describe.skipIf(!databaseUrl)('SimpleResto delivery (Postgres)', () => {
         vi.stubEnv('API_BASE_URL', 'https://api.ejemplo.test');
         vi.spyOn(console, 'error').mockImplementation(() => {});
         harness = await createRestoHarness(databaseUrl as string, [
-            '0230_simpleresto_foundation',
-            '0231_simpleresto_catalog',
-            '0232_simpleresto_public_menu',
-            '0233_simpleresto_tables_orders',
-            '0234_simpleresto_kitchen',
-            '0235_simpleresto_settlement',
-            '0236_simpleresto_delivery',
+            '0240_simpleresto_foundation',
+            '0241_simpleresto_catalog',
+            '0242_simpleresto_public_menu',
+            '0243_simpleresto_tables_orders',
+            '0244_simpleresto_kitchen',
+            '0245_simpleresto_settlement',
+            '0246_simpleresto_delivery',
         ], { mercadoPago: mercadoPago as any, uberDirect: uber as any });
         await harness.client.unsafe(`
             CREATE TABLE timeline_events (

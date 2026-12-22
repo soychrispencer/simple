@@ -32,13 +32,13 @@ describe.skipIf(!databaseUrl)('SimpleResto mesas y pedidos (Postgres)', () => {
 
     beforeAll(async () => {
         harness = await createRestoHarness(databaseUrl as string, [
-            '0230_simpleresto_foundation',
-            '0231_simpleresto_catalog',
-            '0232_simpleresto_public_menu',
-            '0233_simpleresto_tables_orders',
-            '0234_simpleresto_kitchen',
-            '0235_simpleresto_settlement',
-            '0236_simpleresto_delivery',
+            '0240_simpleresto_foundation',
+            '0241_simpleresto_catalog',
+            '0242_simpleresto_public_menu',
+            '0243_simpleresto_tables_orders',
+            '0244_simpleresto_kitchen',
+            '0245_simpleresto_settlement',
+            '0246_simpleresto_delivery',
         ]);
         // Tabla del Core que escribe el consumidor del timeline.
         await harness.client.unsafe(`

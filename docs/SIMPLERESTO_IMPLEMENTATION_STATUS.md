@@ -59,7 +59,7 @@ archivo pasa a registrar el estado real. La arquitectura aprobada no cambia.
 | Media | `modules/media` (`/api/media/upload`) y `BusinessCatalogImageField` de `@simple/ui` | Fotos de productos (Fase 2) |
 | Límite de frecuencia | `lib/rate-limit.ts` | Pedido público desde la mesa (Fase 3) |
 | UI | `@simple/ui` (`PanelShell`, `PanelButton`, tema) | Toda la app |
-| Migraciones post-journal | `db/apply-post-journal-migrations.ts` | `0230`–`0232` (renumeradas desde 0202/0203 al fusionar `main`) |
+| Migraciones post-journal | `db/apply-post-journal-migrations.ts` | `0240`–`0246` (renumeradas desde 0230–0236 porque SimpleTiendas usa 0230–0233) |
 
 ## 4. Qué se construyó en esta rama
 
@@ -78,7 +78,6 @@ Ver la sección 6 para el detalle por fase. Resumen:
 | Tema | Acción |
 |---|---|
 | `SIMPLETICKETS_PLAN.md` dice "implementada" sin código | Auditar y corregir con el mismo criterio |
-| Migraciones `0230`–`0233` | **Renumerar antes del merge:** SimpleTiendas ya usa 0230–0233 en la copia principal (2026-12-21). No chocan al ejecutarse, porque se identifican por contenido, pero los números quedarían repetidos |
 | `RESTO_APP_URL` prohibido en `coolify-env-audit.mjs` | Cambiar a esperado solo cuando se compre el dominio (T12) |
 
 ## 6. Estado por fase
@@ -112,7 +111,7 @@ Leyenda: **Hecho** (código + pruebas + demo) · **En curso** · **Pendiente** �
 
 **Fase 2 (2026-12-11).**
 
-- **API:** migración `0232_simpleresto_public_menu`; slug del local (generado, editable, reservado, único); `publicMenu` en settings; `imageUrl` solo de nuestro storage; command **SetModifiers** con evento `product.modifiers_changed`; `GET /public/menus/:slug` sin sesión (`modules/resto/public`).
+- **API:** migración `0242_simpleresto_public_menu`; slug del local (generado, editable, reservado, único); `publicMenu` en settings; `imageUrl` solo de nuestro storage; command **SetModifiers** con evento `product.modifiers_changed`; `GET /public/menus/:slug` sin sesión (`modules/resto/public`).
 - **App:** `/[slug]` renderizado en el servidor (categorías con navegación fija, fotos, opciones con precio extra, agotados, 404 propio); foto (`BusinessCatalogImageField`) y editor de extras en el modal del producto; miniatura y cantidad de grupos en la carta; tarjeta "Menú público" en Ajustes (publicar, editar la dirección, ver y copiar el enlace).
 - **Pruebas:** 55 pasan (8 nuevas de menú público contra Postgres). Lint y typecheck de la app y del módulo sin errores.
 - **Navegador:** `/cafe-prueba-menu-41698c` en móvil, claro y oscuro, con el Latte marcado "Agotado hoy"; un local no publicado da 404. Con sesión (local de prueba `cafe-fase-dos`): producto creado con grupo de opciones desde el modal, foto subida y recortada desde el modal, menú publicado desde Ajustes, dirección guardada.
@@ -121,7 +120,7 @@ Leyenda: **Hecho** (código + pruebas + demo) · **En curso** · **Pendiente** �
 
 **Fase 3 (2026-12-21).**
 
-- **API:** módulo `modules/resto/ordering`, migración `0233_simpleresto_tables_orders`, 8 tipos de evento y stream SSE por local. Contratos en `SIMPLERESTO_DOMAIN.md` §3.
+- **API:** módulo `modules/resto/ordering`, migración `0243_simpleresto_tables_orders`, 8 tipos de evento y stream SSE por local. Contratos en `SIMPLERESTO_DOMAIN.md` §3.
 - **Panel:** `/panel/pedidos` (Nuevos, En curso, Cerrados), `/panel/mesas` (mapa por zona, ficha con QR, liberar, renovar QR) y `/panel/mesas/imprimir`.
 - **Cliente:** `/{slug}/mesa/{token}` (carta, opciones, notas, carrito) y `/{slug}/pedido/{trackingToken}` (seguimiento cada 5 s).
 - **Dependencia nueva:** `qrcode` (aprobada por el dueño), solo en la app.
@@ -133,7 +132,7 @@ Leyenda: **Hecho** (código + pruebas + demo) · **En curso** · **Pendiente** �
 
 **Fase 4 (2026-12-21).**
 
-- **Sin tablas nuevas:** la cocina es una vista del pedido. La migración `0234_simpleresto_kitchen` solo agrega `ready_at` y `served_at`.
+- **Sin tablas nuevas:** la cocina es una vista del pedido. La migración `0244_simpleresto_kitchen` solo agrega `ready_at` y `served_at`.
 - **API:** commands `MarkOrderReady`, `RecallOrder` y `ServeOrder`; todas las transiciones menos la anulación pasan por un único punto (`transitionOrderRow`). Historial en el timeline del Core con el consumidor `resto.timeline`.
 - **Cocina (`/panel/cocina`):** tres columnas (Por preparar, Preparando, Listos), tarjetas sin precios con notas destacadas, minutos con aviso a los 10 y a los 20, vista a pantalla completa y pantalla siempre encendida donde el navegador lo permite. En teléfono, pestañas.
 - **Sonido:** al llegar un pedido y cada 30 s mientras quede alguno sin empezar; se puede apagar por dispositivo. Si el navegador bloquea el audio, la pantalla pide tocarla una vez.
@@ -144,7 +143,7 @@ Leyenda: **Hecho** (código + pruebas + demo) · **En curso** · **Pendiente** �
 
 **Fase 5 (2026-12-21).**
 
-- **API:** módulo `modules/resto/settlement` y migración `0235_simpleresto_settlement`. Contratos y justificación de tablas en `SIMPLERESTO_DOMAIN.md` §3 y §5.
+- **API:** módulo `modules/resto/settlement` y migración `0245_simpleresto_settlement`. Contratos y justificación de tablas en `SIMPLERESTO_DOMAIN.md` §3 y §5.
 - **Core reutilizado:** `modules/mercadopago` (conexión por operador, preferencias, firma del webhook). Se le agregó la app `resto`, vencimiento del enlace y búsqueda por referencia; los cambios son opcionales y las otras apps no los usan.
 - **Caja (`/panel/caja`):** abrir con efectivo inicial, cuentas por cobrar por mesa, cobros y movimientos del turno, retiros y entradas, cierre con diferencia y cierres anteriores.
 - **Cobro:** un solo modal desde Caja, Mesas y Pedidos: elegir pedidos, efectivo con vuelto, tarjeta u otro medio (solo registro) y Mercado Pago con QR. Al terminar ofrece liberar la mesa.
@@ -157,7 +156,7 @@ Leyenda: **Hecho** (código + pruebas + demo) · **En curso** · **Pendiente** �
 
 **Fase 6 (2026-12-21).**
 
-- **API:** módulos `modules/uber-direct` (cliente y firma del webhook) y `modules/resto/delivery`, migración `0236_simpleresto_delivery`. Contratos y justificación de tablas en `SIMPLERESTO_DOMAIN.md` §3 y §5.
+- **API:** módulos `modules/uber-direct` (cliente y firma del webhook) y `modules/resto/delivery`, migración `0246_simpleresto_delivery`. Contratos y justificación de tablas en `SIMPLERESTO_DOMAIN.md` §3 y §5.
 - **Panel (`/panel/delivery`):** pasos de configuración, conexión de la cuenta, punto de retiro, y despachos por enviar, en reparto y entregados.
 - **Cliente:** en `/{slug}`, carrito → dirección → costo → confirmar; seguimiento con estado del reparto, repartidor, mapa y pago con Mercado Pago.
 - **Otras pantallas:** "Delivery" en Pedidos, Cocina y Caja. Lo listo se despacha desde Delivery.
@@ -218,7 +217,6 @@ Leyenda: **Hecho** (código + pruebas + demo) · **En curso** · **Pendiente** �
 | Tiempo real con varias réplicas de la API | Hoy el aviso en vivo solo llega a los paneles conectados a la réplica que publica el evento. Con una sola réplica no afecta; antes de escalar, pasar el fanout a Redis o a `LISTEN/NOTIFY` |
 | Montos de Uber Direct en pesos chilenos sin ejemplo oficial | Conversión en un solo lugar, con rechazo de montos inverosímiles. Confirmar con la primera cotización de prueba |
 | Credenciales de Uber Direct y Mercado Pago guardadas sin cifrar en la base | Tablas aparte y nunca en las respuestas. No hay cifrado en el Core; agregarlo antes de abrir a clientes |
-| Migraciones 0230–0236 chocan en número con las de SimpleTiendas | Renumerar antes de fusionar |
 | Publicador del outbox en varias réplicas | `FOR UPDATE SKIP LOCKED` + `platform_processed_events` |
 | Cron y publicador corriendo en dos APIs locales | Publicador idempotente; crons existentes ya están apagados fuera de producción |
 
@@ -234,7 +232,7 @@ Leyenda: **Hecho** (código + pruebas + demo) · **En curso** · **Pendiente** �
 
 ### T3 — Catalog mínimo (2026-12-06)
 
-- API: 11 rutas bajo `/locations/:locationId` (ver [SIMPLERESTO_DOMAIN.md §3](./SIMPLERESTO_DOMAIN.md)), migración `0231_simpleresto_catalog`, 9 tipos de evento v1.
+- API: 11 rutas bajo `/locations/:locationId` (ver [SIMPLERESTO_DOMAIN.md §3](./SIMPLERESTO_DOMAIN.md)), migración `0241_simpleresto_catalog`, 9 tipos de evento v1.
 - Tests: 5 archivos, 44 tests OK (11 nuevos de Catalog contra Postgres). El entorno de pruebas se extrajo a `modules/resto/test-support.ts` y lo usan Tenant y Catalog.
 - Navegador (API :4010 con `RESTO_FLAGS_ENABLED=catalog`, app :3007): carta vacía → crear categoría → crear "Latte" a $3.500 en Cafés → marcar agotado (pasa a "0 a la venta") → editar precio a $3.900 y descripción. Verificado en claro (ancho tablet) y oscuro (1280 px). La DB coincide y los eventos quedaron publicados.
 - Corregido durante la verificación: el modal decía "Producto actualizado" sin cambios; crear categoría con la carta vacía no daba confirmación; Inicio decía "Agrega tus productos" aunque ya existieran.

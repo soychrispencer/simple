@@ -181,13 +181,13 @@ export const POST_JOURNAL_TAGS = [
     '0216_fans_kyc_auto_checks',
     '0217_fans_neutral_default_perk',
     '0218_agenda_advance_payment_and_cash',
-    '0230_simpleresto_foundation',
-    '0231_simpleresto_catalog',
-    '0232_simpleresto_public_menu',
-    '0233_simpleresto_tables_orders',
-    '0234_simpleresto_kitchen',
-    '0235_simpleresto_settlement',
-    '0236_simpleresto_delivery',
+    '0240_simpleresto_foundation',
+    '0241_simpleresto_catalog',
+    '0242_simpleresto_public_menu',
+    '0243_simpleresto_tables_orders',
+    '0244_simpleresto_kitchen',
+    '0245_simpleresto_settlement',
+    '0246_simpleresto_delivery',
 ] as const;
 
 export type PostJournalTag = (typeof POST_JOURNAL_TAGS)[number];

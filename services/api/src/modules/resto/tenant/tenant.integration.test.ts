@@ -1,7 +1,7 @@
 /**
  * Pruebas de integración contra PostgreSQL real. Se activan con
  * `SIMPLE_TEST_DATABASE_URL`; crean un esquema temporal, aplican la migración
- * 0230 sobre tablas Core mínimas y lo eliminan al terminar.
+ * 0240 sobre tablas Core mínimas y lo eliminan al terminar.
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -33,7 +33,7 @@ describe.skipIf(!databaseUrl)('SimpleResto Tenant + Core de dominio (Postgres)',
     };
 
     beforeAll(async () => {
-        harness = await createRestoHarness(databaseUrl as string, ['0230_simpleresto_foundation', '0231_simpleresto_catalog', '0232_simpleresto_public_menu']);
+        harness = await createRestoHarness(databaseUrl as string, ['0240_simpleresto_foundation', '0241_simpleresto_catalog', '0242_simpleresto_public_menu']);
         ({ client, db } = harness);
         owner = await harness.createUser('owner');
         staff = await harness.createUser('agent', owner.accountId);

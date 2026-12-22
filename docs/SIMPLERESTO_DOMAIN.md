@@ -299,7 +299,7 @@ Envelope común: `id, type, version, occurredAt, vertical, businessId, locationI
 | `resto.realtime_fanout` | eventos `resto` con `locationId` | Emite metadatos (tipo, agregado, versión; sin payload) a los suscriptores del local en proceso. Base para el tiempo real de cocina y POS. |
 | `resto.timeline` | eventos `resto` de `order`, `payment` y `delivery` | Escribe `order.created`, `order.status_changed` (`from`, `to`, `locationId`), `payment.paid`, `payment.refunded` y `delivery.status_changed` en `timeline_events` del Core, con `idempotency_key` por evento. Sin persona vinculada: quien pide desde el QR es anónimo. |
 
-## 5. Esquema (migraciones `0230_simpleresto_foundation`, `0231_simpleresto_catalog`, `0232_simpleresto_public_menu`, `0233_simpleresto_tables_orders`, `0234_simpleresto_kitchen`, `0235_simpleresto_settlement` y `0236_simpleresto_delivery`)
+## 5. Esquema (migraciones `0240_simpleresto_foundation`, `0241_simpleresto_catalog`, `0242_simpleresto_public_menu`, `0243_simpleresto_tables_orders`, `0244_simpleresto_kitchen`, `0245_simpleresto_settlement` y `0246_simpleresto_delivery`)
 
 - `platform_outbox` — `seq` bigserial PK, `event_id` único, campos del envelope, `published_at`, `attempts`, `last_error`, `next_attempt_at`. Índices: pendientes (parcial), agregado, negocio.
 - `platform_processed_events` — PK (`event_id`, `handler_name`).
@@ -309,22 +309,22 @@ Envelope común: `id, type, version, occurredAt, vertical, businessId, locationI
 - `resto_products` — por Business; `category_id` (set null), `description` ≤ 500, `status draft|published|archived`, `version`; nombre único entre no archivados.
 - `resto_offers` — precio por (`product_id`, `location_id`) único; `amount_minor` entero ≥ 0, `currency` del local.
 - `resto_product_availability` — PK (`product_id`, `location_id`), `available`. Sin fila = disponible.
-- 0232: `resto_locations.slug` (único sin distinguir mayúsculas; la migración lo genera para los locales existentes como `nombre-<6 primeros caracteres del id>`), `resto_products.image_url`.
+- 0242: `resto_locations.slug` (único sin distinguir mayúsculas; la migración lo genera para los locales existentes como `nombre-<6 primeros caracteres del id>`), `resto_products.image_url`.
 - `resto_modifier_groups` — por producto (cascade), `name`, `min_select`, `max_select` (check `0 ≤ min ≤ max`, `max ≥ 1`), `position`.
 - `resto_modifier_options` — por grupo (cascade), `name`, `price_delta_minor` entero ≥ 0, `position`.
-- `resto_tables` (0233) — por local; `name` único entre activas, `zone`, `capacity`, `public_token` único, `position`, `status`, `version`.
-- `resto_orders` (0233) — `number` correlativo por local (se bloquea la fila del local para asignarlo), `status received|preparing|ready|served|closed|cancelled`, `tracking_token` único, horas de cada paso (`ready_at` y `served_at` desde 0234), montos enteros, copia de `table_name`, `currency` y `prices_include_tax`.
-- `resto_order_items` (0233) — copia de nombre, precio y opciones al momento de pedir; check `line_total = unit × quantity`.
+- `resto_tables` (0243) — por local; `name` único entre activas, `zone`, `capacity`, `public_token` único, `position`, `status`, `version`.
+- `resto_orders` (0243) — `number` correlativo por local (se bloquea la fila del local para asignarlo), `status received|preparing|ready|served|closed|cancelled`, `tracking_token` único, horas de cada paso (`ready_at` y `served_at` desde 0244), montos enteros, copia de `table_name`, `currency` y `prices_include_tax`.
+- `resto_order_items` (0243) — copia de nombre, precio y opciones al momento de pedir; check `line_total = unit × quantity`.
 
-- `resto_mercadopago_accounts` (0235) — credenciales de Mercado Pago, una por negocio. Aparte de `resto_locations` para que nunca viajen al leer un local.
-- `resto_shifts` (0235) — turno de caja; uno abierto por local (índice único parcial).
-- `resto_payments` (0235) — `method cash|card_manual|mercadopago|other`, `status pending|captured|refunded|failed|cancelled`, monto entero, turno en que se cobró y turno en que se anuló.
-- `resto_payment_orders` (0235) — qué pedidos cubre cada cobro (una cuenta de mesa son varios).
-- `resto_cash_movements` (0235) — entradas y retiros de efectivo que no son ventas.
-- `resto_orders.paid_at` (0235) — derivado de los cobros vigentes.
-- `resto_uber_direct_accounts` (0236) — credenciales de Uber Direct, una por negocio.
-- `resto_delivery_dispatch` (0236) — cotización y luego despacho de un pedido: destinatario, dirección, costo, estado y seguimiento.
-- `resto_orders.delivery_fee_minor` y canal `delivery` (0236).
+- `resto_mercadopago_accounts` (0245) — credenciales de Mercado Pago, una por negocio. Aparte de `resto_locations` para que nunca viajen al leer un local.
+- `resto_shifts` (0245) — turno de caja; uno abierto por local (índice único parcial).
+- `resto_payments` (0245) — `method cash|card_manual|mercadopago|other`, `status pending|captured|refunded|failed|cancelled`, monto entero, turno en que se cobró y turno en que se anuló.
+- `resto_payment_orders` (0245) — qué pedidos cubre cada cobro (una cuenta de mesa son varios).
+- `resto_cash_movements` (0245) — entradas y retiros de efectivo que no son ventas.
+- `resto_orders.paid_at` (0245) — derivado de los cobros vigentes.
+- `resto_uber_direct_accounts` (0246) — credenciales de Uber Direct, una por negocio.
+- `resto_delivery_dispatch` (0246) — cotización y luego despacho de un pedido: destinatario, dirección, costo, estado y seguimiento.
+- `resto_orders.delivery_fee_minor` y canal `delivery` (0246).
 
 **Por qué tablas nuevas de delivery:** el Core no tiene cuentas de reparto ni despachos. Las credenciales van aparte del local para que nunca viajen al leerlo, y no comparten fila con Mercado Pago porque son de otro tipo (sin renovación OAuth). La dirección y el teléfono viven en el despacho porque solo existen con delivery.
 
