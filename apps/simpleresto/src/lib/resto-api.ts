@@ -90,6 +90,8 @@ export type RestoLocation = {
         capabilities: Record<RestoCapability, boolean>;
         pricesIncludeTax: boolean;
         taxRateBasisPoints: number;
+        /** Propina que se sugiere; 0 = no sugerir. */
+        tipSuggestionPercent: number;
         publicMenu: boolean;
         deliveryPickup: RestoDeliveryPickup | null;
         openingHours: OpeningPeriod[] | null;
@@ -192,6 +194,7 @@ export type UpdateLocationSettingsInput = {
     phone?: string | null;
     pricesIncludeTax?: boolean;
     taxRateBasisPoints?: number;
+    tipSuggestionPercent?: number;
     slug?: string;
     publicMenu?: boolean;
     deliveryPickup?: RestoDeliveryPickup;
@@ -320,10 +323,13 @@ export type RestoOrderItem = {
     note: string | null;
 };
 
+/** `counter`: para comer en el local, sin mesa · `takeaway`: para llevar. */
+export type RestoOrderChannel = 'table' | 'delivery' | 'counter' | 'takeaway';
+
 export type RestoOrder = {
     id: string;
     number: number;
-    channel: 'table' | 'delivery';
+    channel: RestoOrderChannel;
     status: RestoOrderStatus;
     table: { id: string | null; name: string } | null;
     customerName: string | null;
@@ -333,8 +339,15 @@ export type RestoOrder = {
     subtotalMinor: number;
     taxMinor: number;
     deliveryFeeMinor: number;
-    /** Productos más despacho. */
+    discountMinor: number;
+    discountReason: string | null;
+    /** Productos menos descuento, más despacho. */
     totalMinor: number;
+    paidMinor: number;
+    /** Lo que falta cobrar. */
+    dueMinor: number;
+    /** Quién del equipo lo tomó; null si pidió el cliente. */
+    takenBy: string | null;
     itemCount: number;
     version: number;
     placedAt: string;
@@ -346,8 +359,11 @@ export type RestoOrder = {
     cancelledAt: string | null;
     cancelReason: string | null;
     delivery: RestoDelivery | null;
-    items: RestoOrderItem[];
+    /** `paidQuantity`: unidades ya pagadas al dividir por productos. */
+    items: Array<RestoOrderItem & { paidQuantity: number }>;
 };
+
+export type DiscountInput = { orderIds: string[]; kind: 'percent' | 'amount' | 'none'; value: number; reason: string };
 
 export const OPEN_ORDER_STATUSES: readonly RestoOrderStatus[] = ['received', 'preparing', 'ready', 'served'];
 
@@ -366,6 +382,13 @@ export const restoOrderingApi = {
     /** `allowUnpaid`: liberar aunque falte cobrar (solo quien administra el local). */
     closeTable: (locationId: string, tableId: string, allowUnpaid: boolean, key: string) =>
         request<RestoTable>('POST', `${loc(locationId)}/tables/${tableId}/close`, { body: { allowUnpaid }, idempotencyKey: key }),
+    placeOrder: (locationId: string, input: PlaceStaffOrderInput, key: string) =>
+        request<RestoOrder>('POST', `${loc(locationId)}/orders`, { body: input, idempotencyKey: key }),
+    /** Pasa lo abierto a otra mesa; si está ocupada, une las cuentas. Devuelve la mesa de destino. */
+    moveTable: (locationId: string, tableId: string, targetTableId: string, key: string) =>
+        request<RestoTable>('POST', `${loc(locationId)}/tables/${tableId}/move`, { body: { targetTableId }, idempotencyKey: key }),
+    discount: (locationId: string, input: DiscountInput, key: string) =>
+        request<RestoOrder[]>('POST', `${loc(locationId)}/orders/discount`, { body: input, idempotencyKey: key }),
     orders: (locationId: string) => request<RestoOrder[]>('GET', `${loc(locationId)}/orders`),
     acceptOrder: (locationId: string, orderId: string, expectedVersion: number, key: string) =>
         request<RestoOrder>('POST', `${loc(locationId)}/orders/${orderId}/accept`, { body: { expectedVersion }, idempotencyKey: key }),
@@ -400,6 +423,11 @@ export type RestoShift = {
     salesMinor: number;
     byMethod: Record<RestoPaymentMethod, number>;
     paymentCount: number;
+    /** Propinas del turno, aparte de la venta. */
+    tipsMinor: number;
+    /** Las que están en billetes: ya cuentan en `expectedCashMinor`. */
+    cashTipsMinor: number;
+    tipsByPerson: Array<{ name: string | null; totalMinor: number }>;
     cashInMinor: number;
     cashOutMinor: number;
     expectedCashMinor: number;
@@ -411,7 +439,10 @@ export type RestoPayment = {
     id: string;
     method: RestoPaymentMethod;
     status: 'pending' | 'captured' | 'refunded' | 'failed' | 'cancelled';
+    /** Venta cobrada, sin la propina. */
     amountMinor: number;
+    tipMinor: number;
+    tipFor: string | null;
     currency: string;
     receivedMinor: number | null;
     changeMinor: number | null;
@@ -427,6 +458,14 @@ export type RestoPayment = {
     checkoutUrl: string | null;
     expiresAt: string | null;
 };
+
+/** Sin `split` se cobra todo lo que falta. */
+export type RestoSplit =
+    | { kind: 'people'; parts: number }
+    | { kind: 'amount'; amountMinor: number }
+    | { kind: 'items'; items: Array<{ itemId: string; quantity: number }> };
+
+export type ChargeInput = { orderIds: string[]; split: RestoSplit | null; tipMinor: number; expectedAmountMinor: number };
 
 export type RestoCashMovement = { id: string; kind: 'in' | 'out'; amountMinor: number; reason: string; createdBy: string | null; createdAt: string };
 
@@ -446,10 +485,10 @@ export const restoTillApi = {
         request<RestoShift>('POST', `${loc(locationId)}/shifts/${shiftId}/close`, { body: input, idempotencyKey: key }),
     recordCashMovement: (locationId: string, input: { kind: 'in' | 'out'; amountMinor: number; reason: string }, key: string) =>
         request<RestoShift>('POST', `${loc(locationId)}/cash-movements`, { body: input, idempotencyKey: key }),
-    capture: (locationId: string, input: { orderIds: string[]; method: 'cash' | 'card_manual' | 'other'; receivedMinor: number | null }, key: string) =>
+    capture: (locationId: string, input: ChargeInput & { method: 'cash' | 'card_manual' | 'other'; receivedMinor: number | null }, key: string) =>
         request<RestoPayment>('POST', `${loc(locationId)}/payments`, { body: input, idempotencyKey: key }),
-    paymentLink: (locationId: string, orderIds: string[], key: string) =>
-        request<RestoPayment>('POST', `${loc(locationId)}/payments/link`, { body: { orderIds }, idempotencyKey: key }),
+    paymentLink: (locationId: string, input: ChargeInput, key: string) =>
+        request<RestoPayment>('POST', `${loc(locationId)}/payments/link`, { body: input, idempotencyKey: key }),
     syncPayment: (locationId: string, paymentId: string) =>
         request<RestoPayment>('POST', `${loc(locationId)}/payments/${paymentId}/sync`, { body: {} }),
     refund: (locationId: string, paymentId: string, key: string) =>
@@ -461,7 +500,8 @@ export const restoTillApi = {
 export type RestoSalesReport = {
     range: { from: string; to: string; timezone: string; days: number };
     currency: string;
-    sales: { totalMinor: number; paymentCount: number; averageMinor: number | null; deliveryFeeMinor: number };
+    sales: { totalMinor: number; paymentCount: number; averageMinor: number | null; deliveryFeeMinor: number; discountMinor: number };
+    tipsMinor: number;
     /** `partial`: el período sigue en curso y se compara hasta la misma hora. */
     previous: { from: string; to: string; totalMinor: number; partial: boolean };
     byMethod: Array<{ method: RestoPaymentMethod; totalMinor: number; count: number }>;
@@ -539,7 +579,7 @@ export type PublicOrder = {
     trackingToken: string;
     number: number;
     status: RestoOrderStatus;
-    channel: 'table' | 'delivery';
+    channel: RestoOrderChannel;
     tableName: string | null;
     location: { name: string; slug: string };
     customerName: string | null;
@@ -549,7 +589,9 @@ export type PublicOrder = {
     subtotalMinor: number;
     taxMinor: number;
     deliveryFeeMinor: number;
+    discountMinor: number;
     totalMinor: number;
+    paidMinor: number;
     placedAt: string;
     /** null si el local no cobra con SimpleResto. El enlace puede cubrir toda la mesa. */
     payment: { status: 'unpaid' | 'paid'; checkoutUrl: string | null; checkoutAmountMinor: number | null; canPayOnline: boolean } | null;
@@ -563,6 +605,8 @@ export type PlaceTableOrderInput = {
     customerName: string | null;
     note: string | null;
 };
+
+export type PlaceStaffOrderInput = PlaceTableOrderInput & { channel: 'table' | 'counter' | 'takeaway'; tableId: string | null };
 
 export type DeliveryRecipient = { name: string; phone: string; street: string; unit: string | null; city: string; notes: string | null };
 export type DeliveryQuote = { quoteId: string; feeMinor: number; currency: string; etaMinutes: number | null; expiresAt: string };

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { IconCheck, IconMapPin, IconPlus, IconX } from '@tabler/icons-react';
 import { money } from '@/components/public-menu/menu-browser';
+import { CHANNEL_LABEL } from '@/components/orders/order-place';
 import { restoPublicApi, type PublicOrder, type RestoOrderStatus } from '@/lib/resto-api';
 import { readOrderTableToken } from './use-order-cart';
 
@@ -70,12 +71,14 @@ export function OrderTracking({ initialOrder }: { initialOrder: PublicOrder }) {
     }, [final, initialOrder.trackingToken]);
 
     const cancelled = order.status === 'cancelled';
+    /** Lo que falta: la cuenta puede estar pagándose por partes. */
+    const due = Math.max(0, order.totalMinor - order.paidMinor);
     const isDelivery = order.channel === 'delivery';
     const copy = isDelivery && !cancelled ? deliveryCopy(order) : COPY[order.status];
     const steps = isDelivery ? DELIVERY_STEPS : STEPS;
     const canPay = isDelivery && !cancelled && !paid && Boolean(order.payment?.canPayOnline);
     const checkoutUrl = !cancelled && !isDelivery ? order.payment?.checkoutUrl ?? null : null;
-    const checkoutAmount = order.payment?.checkoutAmountMinor ?? order.totalMinor;
+    const checkoutAmount = order.payment?.checkoutAmountMinor ?? due;
 
     /** El enlace se pide al tocar: así siempre está vigente y, si ya pagó, se descubre aquí. */
     async function payOnline() {
@@ -116,7 +119,7 @@ export function OrderTracking({ initialOrder }: { initialOrder: PublicOrder }) {
             {canPay ? (
                 <section className="rm-ticket mt-8 text-center">
                     <p className="text-sm text-fg-secondary">Total a pagar</p>
-                    <p className="mt-1 font-display text-4xl font-semibold tracking-tight tabular-nums">{money(order.totalMinor, order.currency)}</p>
+                    <p className="mt-1 font-display text-4xl font-semibold tracking-tight tabular-nums">{money(due, order.currency)}</p>
                     <button type="button" className="rm-cta mt-5 w-full justify-center" onClick={() => void payOnline()} disabled={paying} aria-busy={paying}>{paying ? 'Abriendo Mercado Pago…' : 'Pagar con Mercado Pago'}</button>
                     {payError ? <p role="alert" className="mt-3 text-sm font-medium text-(--color-error)">{payError}</p> : null}
                     <p className="mt-3 text-xs text-fg-muted">El despacho sale cuando el pago está confirmado.</p>
@@ -140,7 +143,7 @@ export function OrderTracking({ initialOrder }: { initialOrder: PublicOrder }) {
             ) : null}
             {checkoutUrl ? (
                 <section className="rm-ticket mt-8 text-center">
-                    <p className="text-sm text-fg-secondary">{checkoutAmount === order.totalMinor ? 'Total a pagar' : 'Cuenta de la mesa'}</p>
+                    <p className="text-sm text-fg-secondary">{checkoutAmount === due ? 'Total a pagar' : 'Lo que cobra este enlace'}</p>
                     <p className="mt-1 font-display text-4xl font-semibold tracking-tight tabular-nums">{money(checkoutAmount, order.currency)}</p>
                     <a href={checkoutUrl} className="rm-cta mt-5 w-full">Pagar con Mercado Pago</a>
                     <p className="mt-3 text-xs text-fg-muted">Pagas en Mercado Pago y vuelves a esta página.</p>
@@ -153,7 +156,7 @@ export function OrderTracking({ initialOrder }: { initialOrder: PublicOrder }) {
                     <h2 className="font-display text-xl font-semibold tracking-tight tabular-nums">Pedido #{order.number}</h2>
                     <span className="flex items-center gap-2 text-sm text-fg-secondary">
                         {paid ? <span className="ro-status" data-tone="success">Pagado</span> : null}
-                        {isDelivery ? 'A domicilio' : order.tableName}
+                        {isDelivery ? 'A domicilio' : order.tableName ?? CHANNEL_LABEL[order.channel]}
                     </span>
                 </div>
                 <ul className="mt-5 grid gap-4">
@@ -179,11 +182,13 @@ export function OrderTracking({ initialOrder }: { initialOrder: PublicOrder }) {
                     ) : null}
                     {isDelivery ? (
                         <>
-                            {order.pricesIncludeTax ? <div className="flex justify-between text-fg-secondary"><dt>Productos</dt><dd className="tabular-nums">{money(order.totalMinor - order.deliveryFeeMinor, order.currency)}</dd></div> : null}
+                            {order.pricesIncludeTax ? <div className="flex justify-between text-fg-secondary"><dt>Productos</dt><dd className="tabular-nums">{money(order.subtotalMinor, order.currency)}</dd></div> : null}
                             <div className="flex justify-between text-fg-secondary"><dt>Despacho</dt><dd className="tabular-nums">{money(order.deliveryFeeMinor, order.currency)}</dd></div>
                         </>
                     ) : null}
+                    {order.discountMinor > 0 ? <div className="flex justify-between text-fg-secondary"><dt>Descuento</dt><dd className="tabular-nums">−{money(order.discountMinor, order.currency)}</dd></div> : null}
                     <div className="flex items-baseline justify-between text-base font-semibold"><dt>Total</dt><dd className="text-lg tabular-nums">{money(order.totalMinor, order.currency)}</dd></div>
+                    {order.paidMinor > 0 && due > 0 ? <div className="flex justify-between text-fg-secondary"><dt>Falta pagar</dt><dd className="tabular-nums">{money(due, order.currency)}</dd></div> : null}
                 </dl>
                 <p className="mt-3 text-xs text-fg-muted">{payHint} Este resumen no es una boleta.</p>
             </section>

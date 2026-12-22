@@ -1,19 +1,20 @@
-import { and, asc, desc, eq, gte, inArray, isNull, ne, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, gte, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import {
     restoCashMovements,
     restoOrders,
+    restoPaymentItems,
     restoPaymentOrders,
     restoPayments,
     restoShifts,
     type RestoPaymentMethod,
     type RestoPaymentStatus,
 } from '../../../db/schema/resto.js';
-import { users } from '../../../db/schema/users.js';
 import { DomainError } from '../../platform/domain/errors.js';
 import { buildEvent, type CommandContext, type DomainEventEnvelope } from '../../platform/domain/events.js';
 import { writeOutbox } from '../../platform/domain/outbox.js';
-import { loadOrderingLocation } from '../ordering/service.js';
+import { closeSettledCounterOrders, loadOrderingLocation, loadOrderItems } from '../ordering/service.js';
 import { isRestoFeatureEnabled, parseLocationSettings } from '../shared/flags.js';
+import { nameOf, userNames } from '../shared/users.js';
 import { requirePermission, type RestoActor, type RestoLocationRow } from '../tenant/service.js';
 import {
     cashMovementRecordedV1,
@@ -22,9 +23,10 @@ import {
     shiftClosedV1,
     shiftOpenedV1,
 } from './events.js';
-import { cancelPendingLinks, orderIdsOf, refreshPaidAt, type PaymentRow } from './ledger.js';
+import { cancelPendingLinks, orderIdsOf, paidQuantities, refreshPaid, type PaymentRow } from './ledger.js';
 import { getRestoMercadoPagoAccount } from './mercadopago-account.js';
-import type { CapturePaymentInput, CashMovementInput, CloseShiftInput, OpenShiftInput, RefundPaymentInput } from './schemas.js';
+import type { CapturePaymentInput, CashMovementInput, ChargeInput, CloseShiftInput, OpenShiftInput, RefundPaymentInput } from './schemas.js';
+import { planPayment, type PaymentPlan } from './split.js';
 
 type ShiftRow = typeof restoShifts.$inferSelect;
 type OrderRow = typeof restoOrders.$inferSelect;
@@ -48,9 +50,14 @@ export type ShiftDto = {
     salesMinor: number;
     byMethod: MethodTotals;
     paymentCount: number;
+    /** Propinas del turno, aparte de la venta. */
+    tipsMinor: number;
+    /** Lo que está en la caja en billetes: ya cuenta en `expectedCashMinor`. */
+    cashTipsMinor: number;
+    tipsByPerson: Array<{ name: string | null; totalMinor: number }>;
     cashInMinor: number;
     cashOutMinor: number;
-    /** Fondo + efectivo cobrado − efectivo devuelto + entradas − retiros. */
+    /** Fondo + efectivo cobrado y sus propinas − efectivo devuelto + entradas − retiros. */
     expectedCashMinor: number;
     countedCashMinor: number | null;
     differenceMinor: number | null;
@@ -60,7 +67,10 @@ export type PaymentDto = {
     id: string;
     method: RestoPaymentMethod;
     status: RestoPaymentStatus;
+    /** Venta cobrada, sin la propina. */
     amountMinor: number;
+    tipMinor: number;
+    tipFor: string | null;
     currency: string;
     receivedMinor: number | null;
     changeMinor: number | null;
@@ -92,15 +102,6 @@ export type TillDto = {
     mercadoPagoConnected: boolean;
 };
 
-async function userNames(dbOrTx: any, ids: Array<string | null>): Promise<Map<string, string>> {
-    const unique = [...new Set(ids.filter((id): id is string => Boolean(id)))];
-    if (unique.length === 0) return new Map();
-    const rows: Array<{ id: string; name: string | null }> = await dbOrTx.select({ id: users.id, name: users.name }).from(users).where(inArray(users.id, unique));
-    return new Map(rows.map((row) => [row.id, row.name ?? '']));
-}
-
-const nameOf = (names: Map<string, string>, id: string | null): string | null => (id ? names.get(id) || null : null);
-
 async function toPaymentDtos(dbOrTx: any, rows: PaymentRow[]): Promise<PaymentDto[]> {
     if (rows.length === 0) return [];
     const links: Array<{ paymentId: string; id: string; number: number }> = await dbOrTx.select({
@@ -112,15 +113,17 @@ async function toPaymentDtos(dbOrTx: any, rows: PaymentRow[]): Promise<PaymentDt
         .innerJoin(restoOrders, eq(restoOrders.id, restoPaymentOrders.orderId))
         .where(inArray(restoPaymentOrders.paymentId, rows.map((row) => row.id)))
         .orderBy(asc(restoOrders.number));
-    const names = await userNames(dbOrTx, rows.map((row) => row.createdByUserId));
+    const names = await userNames(dbOrTx, rows.flatMap((row) => [row.createdByUserId, row.tipUserId]));
     return rows.map((row) => ({
         id: row.id,
         method: row.method as RestoPaymentMethod,
         status: row.status as RestoPaymentStatus,
         amountMinor: row.amountMinor,
+        tipMinor: row.tipMinor,
+        tipFor: row.tipMinor > 0 ? nameOf(names, row.tipUserId) : null,
         currency: row.currency,
         receivedMinor: row.receivedMinor,
-        changeMinor: row.receivedMinor === null ? null : row.receivedMinor - row.amountMinor,
+        changeMinor: row.receivedMinor === null ? null : row.receivedMinor - row.amountMinor - row.tipMinor,
         tableName: row.tableName,
         orders: links.filter((link) => link.paymentId === row.id).map(({ id, number }) => ({ id, number })),
         createdBy: nameOf(names, row.createdByUserId),
@@ -169,7 +172,19 @@ async function toShiftDtos(dbOrTx: any, rows: ShiftRow[]): Promise<ShiftDto[]> {
     }).from(restoCashMovements)
         .where(inArray(restoCashMovements.shiftId, ids))
         .groupBy(restoCashMovements.shiftId, restoCashMovements.kind);
-    const names = await userNames(dbOrTx, rows.flatMap((row) => [row.openedByUserId, row.closedByUserId]));
+    const tipTotals = (shiftColumn: typeof restoPayments.shiftId | typeof restoPayments.refundShiftId, statuses: RestoPaymentStatus[]): Promise<Array<{ shiftId: string; method: RestoPaymentMethod; userId: string | null; total: number }>> => dbOrTx.select({
+        shiftId: shiftColumn,
+        method: restoPayments.method,
+        userId: restoPayments.tipUserId,
+        total: sql<number>`sum(${restoPayments.tipMinor})::float8`,
+    }).from(restoPayments)
+        .where(and(inArray(shiftColumn, ids), inArray(restoPayments.status, statuses), gt(restoPayments.tipMinor, 0)))
+        .groupBy(shiftColumn, restoPayments.method, restoPayments.tipUserId);
+    const tips = [
+        ...await tipTotals(restoPayments.shiftId, ['captured', 'refunded']),
+        ...(await tipTotals(restoPayments.refundShiftId, ['refunded'])).map((entry) => ({ ...entry, total: -entry.total })),
+    ];
+    const names = await userNames(dbOrTx, [...rows.flatMap((row) => [row.openedByUserId, row.closedByUserId]), ...tips.map((entry) => entry.userId)]);
 
     return rows.map((row) => {
         const byMethod = emptyTotals();
@@ -183,7 +198,11 @@ async function toShiftDtos(dbOrTx: any, rows: ShiftRow[]): Promise<ShiftDto[]> {
         const movementTotal = (kind: 'in' | 'out') => movements.find((entry) => entry.shiftId === row.id && entry.kind === kind)?.total ?? 0;
         const cashInMinor = movementTotal('in');
         const cashOutMinor = movementTotal('out');
-        const expectedCashMinor = row.expectedCashMinor ?? row.openingFloatMinor + byMethod.cash + cashInMinor - cashOutMinor;
+        const own = tips.filter((entry) => entry.shiftId === row.id);
+        const cashTipsMinor = own.reduce((sum, entry) => sum + (entry.method === 'cash' ? entry.total : 0), 0);
+        const byPerson = new Map<string | null, number>();
+        for (const entry of own) byPerson.set(entry.userId, (byPerson.get(entry.userId) ?? 0) + entry.total);
+        const expectedCashMinor = row.expectedCashMinor ?? row.openingFloatMinor + byMethod.cash + cashTipsMinor + cashInMinor - cashOutMinor;
         return {
             id: row.id,
             status: row.status as 'open' | 'closed',
@@ -197,6 +216,11 @@ async function toShiftDtos(dbOrTx: any, rows: ShiftRow[]): Promise<ShiftDto[]> {
             salesMinor: Object.values(byMethod).reduce((sum, value) => sum + value, 0),
             byMethod,
             paymentCount,
+            tipsMinor: own.reduce((sum, entry) => sum + entry.total, 0),
+            cashTipsMinor,
+            tipsByPerson: [...byPerson].filter(([, totalMinor]) => totalMinor !== 0)
+                .map(([userId, totalMinor]) => ({ name: nameOf(names, userId), totalMinor }))
+                .sort((a, b) => b.totalMinor - a.totalMinor),
             cashInMinor,
             cashOutMinor,
             expectedCashMinor,
@@ -382,12 +406,22 @@ export async function recordCashMovementCommand(
 
 // ── Commands: cobros ─────────────────────────────────────────────────────────
 
-/** Bloquea los pedidos y verifica que se puedan cobrar juntos. */
+export type LockedCharge = PaymentPlan & {
+    orders: OrderRow[];
+    tableName: string | null;
+    tipMinor: number;
+    /** Quien atendió; si no fue una sola persona, quien cobra. */
+    tipUserId: string | null;
+};
+
+/** Bloquea los pedidos, verifica que se puedan cobrar juntos y calcula cuánto. */
 export async function lockChargeableOrders(
     tx: any,
     location: RestoLocationRow,
-    orderIds: string[],
-): Promise<{ orders: OrderRow[]; amountMinor: number; tableName: string | null }> {
+    input: ChargeInput,
+    userId: string | null,
+): Promise<LockedCharge> {
+    const { orderIds } = input;
     const orders: OrderRow[] = await tx.select().from(restoOrders)
         .where(and(inArray(restoOrders.id, orderIds), eq(restoOrders.locationId, location.id)))
         .orderBy(asc(restoOrders.id))
@@ -400,14 +434,35 @@ export async function lockChargeableOrders(
     if (orders.some((order) => order.currency !== orders[0].currency)) {
         throw new DomainError('conflict', 'Los pedidos tienen monedas distintas. Cóbralos por separado.');
     }
-    const amountMinor = orders.reduce((sum, order) => sum + order.totalMinor, 0);
-    if (amountMinor <= 0) throw new DomainError('validation', 'No hay nada que cobrar en estos pedidos.');
+    const byItems = input.split?.kind === 'items';
+    const items = byItems ? await loadOrderItems(tx, orderIds) : new Map();
+    const paidItems = byItems ? await paidQuantities(tx, orderIds) : new Map<string, number>();
+    const plan = planPayment(orders.map((order) => ({
+        ...order,
+        items: (items.get(order.id) ?? []).map((item: any) => ({ ...item, paidQuantity: paidItems.get(item.id) ?? 0 })),
+    })), input.split);
+    if (input.expectedAmountMinor !== null && input.expectedAmountMinor !== plan.amountMinor) {
+        throw new DomainError('conflict', 'La cuenta cambió mientras cobrabas. Revisa el nuevo monto.', { reason: 'amount_changed', amountMinor: plan.amountMinor });
+    }
+    if (input.tipMinor > plan.amountMinor) {
+        const message = 'La propina no puede superar lo que se cobra.';
+        throw new DomainError('validation', message, { fieldErrors: { tipMinor: message } });
+    }
     const tables = new Set(orders.map((order) => order.tableName));
-    return { orders, amountMinor, tableName: tables.size === 1 ? orders[0].tableName : null };
+    const attendedBy = new Set(orders.map((order) => order.createdByUserId).filter(Boolean));
+    return {
+        ...plan,
+        orders,
+        tableName: tables.size === 1 ? orders[0].tableName : null,
+        tipMinor: input.tipMinor,
+        tipUserId: input.tipMinor === 0 ? null : attendedBy.size === 1 ? [...attendedBy][0] : userId,
+    };
 }
 
-export async function insertPaymentOrders(tx: any, paymentId: string, orders: OrderRow[]): Promise<void> {
-    await tx.insert(restoPaymentOrders).values(orders.map((order) => ({ paymentId, orderId: order.id, amountMinor: order.totalMinor })));
+/** Deja escrito qué pedidos, y qué productos si se dividió así, cubre el cobro. */
+export async function insertPaymentLines(tx: any, paymentId: string, plan: PaymentPlan): Promise<void> {
+    await tx.insert(restoPaymentOrders).values(plan.allocations.map((item) => ({ paymentId, ...item })));
+    if (plan.items.length > 0) await tx.insert(restoPaymentItems).values(plan.items.map((item) => ({ paymentId, ...item })));
 }
 
 /** Efectivo, tarjeta en máquina propia u otro medio: alguien del equipo confirma que recibió el pago. */
@@ -419,14 +474,15 @@ export async function capturePaymentCommand(
     input: CapturePaymentInput,
 ): Promise<CommandOutput<PaymentDto>> {
     requirePermission(actor, 'payments:capture');
-    const { orders, amountMinor, tableName } = await lockChargeableOrders(tx, location, input.orderIds);
+    const charge = await lockChargeableOrders(tx, location, input, actor.userId);
+    const { orders, amountMinor, tipMinor, tableName } = charge;
     const received = input.method === 'cash' ? input.receivedMinor : null;
-    if (received !== null && received < amountMinor) {
+    if (received !== null && received < amountMinor + tipMinor) {
         throw new DomainError('validation', 'El efectivo recibido no alcanza para el total.', { fieldErrors: { receivedMinor: 'Falta efectivo para cubrir el total.' } });
     }
-    const orderIds = orders.map((order) => order.id);
+    const orderIds = charge.allocations.map((item) => item.orderId);
     // Si había un enlace de Mercado Pago por esta cuenta, ya no debe poder pagarse.
-    const cancelledLinks = await cancelPendingLinks(tx, { ...context, locationId: location.id }, orderIds);
+    const cancelledLinks = await cancelPendingLinks(tx, { ...context, locationId: location.id }, input.orderIds);
     const shift = await requireOpenShift(tx, location.id, 'share');
     const now = context.now ?? new Date();
     const [payment]: PaymentRow[] = await tx.insert(restoPayments).values({
@@ -437,6 +493,8 @@ export async function capturePaymentCommand(
         method: input.method,
         status: 'captured',
         amountMinor,
+        tipMinor,
+        tipUserId: charge.tipUserId,
         currency: orders[0].currency,
         receivedMinor: received,
         createdByUserId: actor.userId,
@@ -444,12 +502,12 @@ export async function capturePaymentCommand(
         createdAt: now,
         updatedAt: now,
     }).returning();
-    await insertPaymentOrders(tx, payment.id, orders);
-    await refreshPaidAt(tx, orderIds, now);
-    const events = [...cancelledLinks, buildEvent(paymentCapturedV1, { ...context, locationId: location.id }, {
+    await insertPaymentLines(tx, payment.id, charge);
+    await refreshPaid(tx, orderIds, now);
+    const events: DomainEventEnvelope[] = [...cancelledLinks, buildEvent(paymentCapturedV1, { ...context, locationId: location.id }, {
         aggregateId: payment.id,
-        payload: { orderIds, method: input.method, amountMinor, currency: payment.currency, shiftId: shift.id, needsReview: false },
-    })];
+        payload: { orderIds, method: input.method, amountMinor, tipMinor, currency: payment.currency, shiftId: shift.id, needsReview: false },
+    }), ...await closeSettledCounterOrders(tx, context, location, orderIds)];
     await writeOutbox(tx, events);
     return { value: await paymentView(tx, payment.id), events };
 }
@@ -510,13 +568,14 @@ export async function markRefunded(
         refundReason: input.reason,
         updatedAt: now,
     }).where(eq(restoPayments.id, payment.id));
-    await refreshPaidAt(tx, orderIds, now);
+    await refreshPaid(tx, orderIds, now);
     return buildEvent(paymentRefundedV1, { ...context, locationId: payment.locationId }, {
         aggregateId: payment.id,
         payload: {
             orderIds,
             method: payment.method as RestoPaymentMethod,
             amountMinor: payment.amountMinor,
+            tipMinor: payment.tipMinor,
             currency: payment.currency,
             reason: input.reason,
         },

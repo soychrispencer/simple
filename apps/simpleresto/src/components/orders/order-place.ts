@@ -1,8 +1,10 @@
-import type { RestoDelivery, RestoDeliveryStatus, RestoOrder } from '@/lib/resto-api';
+import type { RestoDelivery, RestoDeliveryStatus, RestoOrder, RestoOrderChannel } from '@/lib/resto-api';
 
-/** Dónde va el pedido: su mesa o a domicilio. */
+export const CHANNEL_LABEL: Record<RestoOrderChannel, string> = { table: 'En mesa', counter: 'En el local', takeaway: 'Para llevar', delivery: 'Delivery' };
+
+/** Dónde va el pedido: su mesa, el mostrador o a domicilio. */
 export function orderPlace(order: RestoOrder): string {
-    return order.channel === 'delivery' ? 'Delivery' : order.table?.name ?? 'Sin mesa';
+    return order.table?.name ?? (order.channel === 'table' ? 'Sin mesa' : CHANNEL_LABEL[order.channel]);
 }
 
 export function addressLabel({ address }: RestoDelivery): string {

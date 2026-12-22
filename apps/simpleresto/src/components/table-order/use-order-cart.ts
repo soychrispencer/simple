@@ -57,9 +57,9 @@ function write(storageKey: string, value: Stored) {
 
 const lineId = (productId: string, optionIds: string[], note: string | null) => JSON.stringify([productId, [...optionIds].sort(), note]);
 
-/** `tableToken` null: el pedido va a domicilio y el carrito es del local, no de una mesa. */
-export function useOrderCart(tableToken: string | null, menu: PublicMenu) {
-    const storageKey = tableToken ? `simpleresto:mesa:${tableToken}` : `simpleresto:delivery:${menu.location.slug}`;
+/** `tableToken` null: el pedido va a domicilio y el carrito es del local, no de una mesa. `scope` separa el carrito del equipo. */
+export function useOrderCart(tableToken: string | null, menu: PublicMenu, scope?: string) {
+    const storageKey = scope ? `simpleresto:${scope}:${menu.location.slug}` : tableToken ? `simpleresto:mesa:${tableToken}` : `simpleresto:delivery:${menu.location.slug}`;
     const [stored, setStored] = useState<Stored>(EMPTY);
     const [ready, setReady] = useState(false);
 
@@ -121,6 +121,22 @@ export function useOrderCart(tableToken: string | null, menu: PublicMenu) {
         }));
     }, []);
 
+    /** Cambia la nota de una línea; si queda igual a otra, se juntan. */
+    const setNote = useCallback((id: string, note: string | null) => {
+        setStored((current) => {
+            const line = current.lines.find((item) => item.id === id);
+            if (!line || line.note === note) return current;
+            const nextId = lineId(line.productId, line.optionIds, note);
+            const twin = current.lines.find((item) => item.id === nextId);
+            return {
+                ...current,
+                lines: twin
+                    ? current.lines.filter((item) => item.id !== id).map((item) => (item.id === nextId ? { ...item, quantity: Math.min(MAX_QUANTITY, item.quantity + line.quantity) } : item))
+                    : current.lines.map((item) => (item.id === id ? { ...item, id: nextId, note } : item)),
+            };
+        });
+    }, []);
+
     /** Misma clave mientras el pedido no cambie, aunque se recargue la página. */
     const keyFor = useCallback((body: unknown): string => {
         const serialized = JSON.stringify(body);
@@ -152,6 +168,7 @@ export function useOrderCart(tableToken: string | null, menu: PublicMenu) {
         lastOrder: stored.lastOrder,
         add,
         setQuantity,
+        setNote,
         keyFor,
         complete,
     };

@@ -256,7 +256,7 @@ export async function requestPublicPaymentCommand(
         correlationId: base.correlationId,
         causationId: base.causationId,
         now: base.now,
-    }, location, [order.id], null);
+    }, location, { orderIds: [order.id], split: null, tipMinor: 0, expectedAmountMinor: null }, null);
 }
 
 export async function loadPublicDeliveryOrder(dbOrTx: any, trackingToken: string): Promise<{ order: OrderRow; location: RestoLocationRow }> {

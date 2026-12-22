@@ -39,6 +39,7 @@ describe.skipIf(!databaseUrl)('SimpleResto mesas y pedidos (Postgres)', () => {
             '0244_simpleresto_kitchen',
             '0245_simpleresto_settlement',
             '0246_simpleresto_delivery',
+            '0247_simpleresto_sell',
         ]);
         // Tabla del Core que escribe el consumidor del timeline.
         await harness.client.unsafe(`

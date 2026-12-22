@@ -24,7 +24,7 @@ const PRESETS: Array<{ key: Preset; label: string }> = [
     { key: 'custom', label: 'Fechas' },
 ];
 const METHOD_LABEL: Record<RestoPaymentMethod, string> = { cash: 'Efectivo', card_manual: 'Tarjeta', mercadopago: 'Mercado Pago', other: 'Otro medio' };
-const CHANNEL_LABEL: Record<string, string> = { table: 'En el local', delivery: 'Delivery' };
+const CHANNEL_LABEL: Record<string, string> = { table: 'En mesa', counter: 'En el local', takeaway: 'Para llevar', delivery: 'Delivery' };
 
 const localToday = (timezone: string) => new Intl.DateTimeFormat('en-CA', { timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 const addDays = (date: string, days: number) => new Date(Date.parse(date) + days * 24 * 60 * 60_000).toISOString().slice(0, 10);
@@ -172,6 +172,8 @@ function ReportBody({ report }: { report: RestoSalesReport }) {
                             <section className="rp-surface p-5 sm:p-6">
                                 <h2 className="mb-5 text-base font-semibold tracking-tight">Dónde vendiste</h2>
                                 <RankedBars of={sales.totalMinor} items={report.byChannel.map((row) => ({ key: row.channel, label: CHANNEL_LABEL[row.channel] ?? row.channel, amount: row.totalMinor, hint: plural(row.count, 'pedido', 'pedidos'), value: money(row.totalMinor) }))} />
+                                {report.tipsMinor > 0 ? <p className="mt-4 text-[13px] text-fg-muted">Aparte de la venta, recibieron {money(report.tipsMinor)} en propinas.</p> : null}
+                                {sales.discountMinor > 0 ? <p className="mt-4 text-[13px] text-fg-muted">Diste {money(sales.discountMinor)} en descuentos y cortesías.</p> : null}
                                 {sales.deliveryFeeMinor > 0 ? <p className="mt-4 text-[13px] text-fg-muted">Incluye {money(sales.deliveryFeeMinor)} cobrados por despacho.</p> : null}
                             </section>
                         </div>

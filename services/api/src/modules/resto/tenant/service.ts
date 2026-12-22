@@ -91,7 +91,7 @@ export type RestoLocationDto = {
     phone: string | null;
     status: string;
     version: number;
-    settings: Pick<RestoLocationSettings, 'capabilities' | 'pricesIncludeTax' | 'taxRateBasisPoints' | 'publicMenu' | 'deliveryPickup' | 'openingHours'>;
+    settings: Pick<RestoLocationSettings, 'capabilities' | 'pricesIncludeTax' | 'taxRateBasisPoints' | 'tipSuggestionPercent' | 'publicMenu' | 'deliveryPickup' | 'openingHours'>;
     flags: Record<RestoFlag, boolean>;
     createdAt: string;
     updatedAt: string;
@@ -116,6 +116,7 @@ export function toLocationDto(row: RestoLocationRow): RestoLocationDto {
             capabilities: settings.capabilities,
             pricesIncludeTax: settings.pricesIncludeTax,
             taxRateBasisPoints: settings.taxRateBasisPoints,
+            tipSuggestionPercent: settings.tipSuggestionPercent,
             publicMenu: settings.publicMenu,
             deliveryPickup: settings.deliveryPickup,
             openingHours: settings.openingHours,
@@ -279,6 +280,10 @@ export async function updateLocationSettingsCommand(
     if (input.taxRateBasisPoints !== undefined && input.taxRateBasisPoints !== settings.taxRateBasisPoints) {
         changes.taxRateBasisPoints = { from: settings.taxRateBasisPoints, to: input.taxRateBasisPoints };
         nextSettings.taxRateBasisPoints = input.taxRateBasisPoints;
+    }
+    if (input.tipSuggestionPercent !== undefined && input.tipSuggestionPercent !== settings.tipSuggestionPercent) {
+        changes.tipSuggestionPercent = { from: settings.tipSuggestionPercent, to: input.tipSuggestionPercent };
+        nextSettings.tipSuggestionPercent = input.tipSuggestionPercent;
     }
     if (input.publicMenu !== undefined && input.publicMenu !== settings.publicMenu) {
         changes.publicMenu = { from: settings.publicMenu, to: input.publicMenu };

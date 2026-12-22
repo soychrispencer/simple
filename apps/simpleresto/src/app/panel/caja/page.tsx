@@ -6,6 +6,7 @@ import { formatMoney, type CurrencyCode } from '@simple/utils';
 import { PanelButton, PanelNotice, PanelPageFrame, SkeletonList, usePanelConfirm, useToast } from '@simple/ui/panel';
 import { isOpenOrder, useLiveOrders } from '@/components/live-orders-context';
 import { LiveIndicator } from '@/components/orders/live-indicator';
+import { orderPlace } from '@/components/orders/order-place';
 import { clockLabel, elapsedLabel, useNow } from '@/components/orders/use-now';
 import { useResto } from '@/components/resto-context';
 import { CheckoutModal } from '@/components/till/checkout-modal';
@@ -82,11 +83,11 @@ export default function CajaPage() {
     const accounts = useMemo<Account[]>(() => {
         const byKey = new Map<string, Account>();
         for (const order of live.orders) {
-            if (!isOpenOrder(order) || order.paidAt || order.totalMinor === 0) continue;
+            if (!isOpenOrder(order) || order.dueMinor === 0) continue;
             const key = order.table?.id ?? order.id;
-            const account = byKey.get(key) ?? { key, title: order.table?.name ?? `${order.channel === 'delivery' ? 'Delivery' : 'Pedido'} #${order.number}`, tableId: order.table?.id ?? null, orders: [], total: 0, since: order.placedAt, served: true };
+            const account = byKey.get(key) ?? { key, title: order.table?.name ?? `${orderPlace(order)} #${order.number}`, tableId: order.table?.id ?? null, orders: [], total: 0, since: order.placedAt, served: true };
             account.orders.push(order);
-            account.total += order.totalMinor;
+            account.total += order.dueMinor;
             account.served = account.served && order.status === 'served';
             if (order.placedAt < account.since) account.since = order.placedAt;
             byKey.set(key, account);
@@ -111,7 +112,7 @@ export default function CajaPage() {
 
     async function refund(payment: RestoPayment) {
         const accepted = await confirm({
-            title: `¿Anular el cobro de ${money(payment.amountMinor)}?`,
+            title: `¿Anular el cobro de ${money(payment.amountMinor + payment.tipMinor)}?`,
             message: payment.method === 'cash'
                 ? 'Devuelve el efectivo al cliente. El cobro queda anulado y la cuenta vuelve a estar por cobrar.'
                 : 'SimpleResto solo anula el registro: si hubo un pago, devuélvelo en tu máquina o tu banco.',
@@ -130,9 +131,14 @@ export default function CajaPage() {
         void live.refresh();
     }
 
+    const placeOf = (payment: RestoPayment) => {
+        const order = live.orders.find((item) => item.id === payment.orders[0]?.id);
+        return order ? orderPlace(order) : 'Cobro';
+    };
+
     function paymentActions(payment: RestoPayment): RowMenuItem[] {
         const orders = payment.orders.map(({ id }) => live.orders.find((order) => order.id === id));
-        const chargeable = orders.every((order) => order && !order.paidAt && order.status !== 'cancelled');
+        const chargeable = orders.every((order) => order && order.dueMinor > 0 && order.status !== 'cancelled');
         return [
             ...(payment.status === 'refunded' && chargeable && canCharge && shift ? [{
                 label: 'Cobrar de nuevo',
@@ -216,6 +222,14 @@ export default function CajaPage() {
                 </section>
             )}
 
+            {shift && shift.tipsMinor > 0 ? (
+                <section className="rp-surface mt-3 flex flex-wrap items-center gap-x-8 gap-y-2 px-5 py-4 text-sm" aria-label="Propinas del turno">
+                    <p className="font-semibold">Propinas <span className="ml-1 tabular-nums">{money(shift.tipsMinor)}</span></p>
+                    {shift.tipsByPerson.map((person) => <p key={person.name ?? 'sin-persona'} className="text-fg-secondary">{person.name ?? 'Sin asignar'} <span className="tabular-nums">{money(person.totalMinor)}</span></p>)}
+                    <p className="text-[13px] text-fg-muted">No se suman a la venta.</p>
+                </section>
+            ) : null}
+
             <div className="mt-8 grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
                 <section aria-labelledby="por-cobrar">
                     <h2 id="por-cobrar" className="mb-3 flex items-baseline justify-between gap-3 font-display text-lg font-semibold tracking-tight">
@@ -285,10 +299,10 @@ export default function CajaPage() {
                                         <span className="rt-entry-icon"><Icon size={18} stroke={1.8} aria-hidden /></span>
                                         <div className="min-w-0 flex-1">
                                             <p className="flex items-center gap-2 text-sm font-semibold">
-                                                <span className="truncate">{payment.tableName ?? (live.orders.find((order) => order.id === payment.orders[0]?.id)?.channel === 'delivery' ? 'Delivery' : 'Cobro')} · {payment.orders.map(({ number }) => `#${number}`).join(', ')}</span>
+                                                <span className="truncate">{payment.tableName ?? placeOf(payment)} · {payment.orders.map(({ number }) => `#${number}`).join(', ')}</span>
                                                 {refunded ? <span className="ro-status" data-tone="danger">Anulado</span> : payment.needsReview ? <span className="ro-status" data-tone="accent">Revisar</span> : null}
                                             </p>
-                                            <p className="truncate text-[13px] text-fg-muted">{METHOD_LABEL[payment.method]} · {clockLabel(at, location.timezone)}{payment.createdBy ? ` · ${payment.createdBy}` : ''}</p>
+                                            <p className="truncate text-[13px] text-fg-muted">{METHOD_LABEL[payment.method]} · {clockLabel(at, location.timezone)}{payment.createdBy ? ` · ${payment.createdBy}` : ''}{payment.tipMinor > 0 ? ` · propina ${money(payment.tipMinor)}` : ''}</p>
                                         </div>
                                         <span className={`text-sm font-semibold tabular-nums ${refunded ? 'text-fg-muted line-through' : ''}`}>{money(payment.amountMinor)}</span>
                                         <RowMenu label={`Más acciones para el cobro de ${money(payment.amountMinor)}`} disabled={pendingId !== null} items={actions} />

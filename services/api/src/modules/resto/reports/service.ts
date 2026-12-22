@@ -31,7 +31,9 @@ export type SalesReportDto = {
     range: ReportRange & { timezone: string; days: number };
     currency: string;
     /** Cobros vigentes: un cobro anulado deja de contar en el día en que se cobró. */
-    sales: { totalMinor: number; paymentCount: number; averageMinor: number | null; deliveryFeeMinor: number };
+    sales: { totalMinor: number; paymentCount: number; averageMinor: number | null; deliveryFeeMinor: number; discountMinor: number };
+    /** Propinas cobradas: son del equipo y no suman a la venta. */
+    tipsMinor: number;
     /** Período anterior del mismo largo; si el actual sigue en curso, hasta la misma hora. */
     previous: { from: string; to: string; totalMinor: number; partial: boolean };
     byMethod: Array<{ method: RestoPaymentMethod; totalMinor: number; count: number }>;
@@ -78,7 +80,7 @@ export async function getSalesReport(db: any, actor: RestoActor, location: Resto
     const quantity = sql<number>`sum(${restoOrderItems.quantity})::int`;
 
     const [byMethod, byChannel, series, [previous], [fees], topProducts, [preparation], [orders]] = await Promise.all([
-        db.select({ method: restoPayments.method, totalMinor: total, count }).from(restoPayments)
+        db.select({ method: restoPayments.method, totalMinor: total, tipsMinor: sql<number>`coalesce(sum(${restoPayments.tipMinor}), 0)::float8`, count }).from(restoPayments)
             .where(and(captured, within(restoPayments.capturedAt)))
             .groupBy(restoPayments.method).orderBy(desc(total)),
         db.select({
@@ -95,7 +97,10 @@ export async function getSalesReport(db: any, actor: RestoActor, location: Resto
             .groupBy(sql`1`).orderBy(sql`1`),
         db.select({ totalMinor: total }).from(restoPayments)
             .where(and(captured, gte(restoPayments.capturedAt, midnight(previousFrom)), lt(restoPayments.capturedAt, previousEnd))),
-        db.select({ totalMinor: sql<number>`coalesce(sum(${restoOrders.deliveryFeeMinor}), 0)::float8` }).from(restoOrders)
+        db.select({
+            totalMinor: sql<number>`coalesce(sum(${restoOrders.deliveryFeeMinor}), 0)::float8`,
+            discountMinor: sql<number>`coalesce(sum(${restoOrders.discountMinor}), 0)::float8`,
+        }).from(restoOrders)
             .where(and(eq(restoOrders.locationId, location.id), within(restoOrders.paidAt))),
         db.select({
             name: sql<string>`max(${restoOrderItems.name})`,
@@ -129,9 +134,10 @@ export async function getSalesReport(db: any, actor: RestoActor, location: Resto
     return {
         range: { ...range, timezone, days },
         currency: location.currency,
-        sales: { totalMinor, paymentCount, averageMinor: paymentCount ? Math.round(totalMinor / paymentCount) : null, deliveryFeeMinor: fees.totalMinor },
+        sales: { totalMinor, paymentCount, averageMinor: paymentCount ? Math.round(totalMinor / paymentCount) : null, deliveryFeeMinor: fees.totalMinor, discountMinor: fees.discountMinor },
+        tipsMinor: byMethod.reduce((sum: number, row: { tipsMinor: number }) => sum + row.tipsMinor, 0),
         previous: { from: previousFrom, to: addDays(range.from, -1), totalMinor: previous.totalMinor, partial },
-        byMethod,
+        byMethod: byMethod.map(({ method, totalMinor: amount, count: payments }: { method: RestoPaymentMethod; totalMinor: number; count: number }) => ({ method, totalMinor: amount, count: payments })),
         byChannel,
         granularity,
         series,

@@ -11,6 +11,7 @@ import { OrderCard } from '@/components/orders/order-card';
 import { useNow } from '@/components/orders/use-now';
 import { useResto } from '@/components/resto-context';
 import { RestoPageHeader } from '@/components/ui/resto-page-header';
+import { printKitchenTicket } from '@/lib/print-ticket';
 import { createIdempotencyKey, restoOrderingApi, type RestoApiError, type RestoOrder, type RestoResult } from '@/lib/resto-api';
 
 type Column = 'new' | 'preparing' | 'ready' | 'done';
@@ -54,7 +55,7 @@ export default function PedidosPage() {
     const hasTables = activeLocation.settings.capabilities.hasTables;
     const hasDelivery = activeLocation.flags.delivery && activeLocation.settings.capabilities.hasDelivery;
     const settles = activeLocation.flags.settlement;
-    const needsPayment = (order: RestoOrder) => settles && !order.paidAt && order.totalMinor > 0;
+    const needsPayment = (order: RestoOrder) => settles && order.dueMinor > 0;
 
     async function run(order: RestoOrder, action: () => Promise<RestoResult<RestoOrder>>, success: string) {
         if (pendingId) return;
@@ -136,7 +137,7 @@ export default function PedidosPage() {
         <PanelPageFrame>
             {header}
 
-            {(!hasTables || noTablesYet) && !hasDelivery ? (
+            {(!hasTables || noTablesYet) && !hasDelivery && !activeLocation.flags.pos ? (
                 <div className="rp-surface rp-setup-hero mt-8 flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex items-center gap-4">
                         <span className="rp-empty-icon h-12! w-12! rounded-2xl!"><IconArmchair size={22} stroke={1.7} /></span>
@@ -203,6 +204,7 @@ export default function PedidosPage() {
                                         onCharge={needsPayment(order) && can('payments:capture') ? () => setChargingId(order.id) : undefined}
                                         // Cerrar sin cobrar es dar la venta por perdida: solo quien administra.
                                         onClose={!needsPayment(order) || can('location:manage') ? () => void handleClose(order) : undefined}
+                                        onPrint={() => void printKitchenTicket(activeLocation, order)}
                                         onCancel={() => void handleCancel(order)}
                                     />
                                 ))}

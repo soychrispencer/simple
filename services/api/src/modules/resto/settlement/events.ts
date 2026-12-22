@@ -25,12 +25,14 @@ export const cashMovementRecordedV1 = defineEvent('cash_movement.recorded', 1, '
 }));
 
 /** Se creó un enlace de Mercado Pago; todavía no hay dinero. */
-export const paymentRequestedV1 = defineEvent('payment.requested', 1, 'payment', z.object({ orderIds, amountMinor: amount, currency }));
+export const paymentRequestedV1 = defineEvent('payment.requested', 1, 'payment', z.object({ orderIds, amountMinor: amount, tipMinor: amount.optional(), currency }));
 
 export const paymentCapturedV1 = defineEvent('payment.captured', 1, 'payment', z.object({
     orderIds,
     method,
     amountMinor: amount,
+    /** Opcional: los eventos de la Fase 5 no la traían. */
+    tipMinor: amount.optional(),
     currency,
     shiftId: z.string().nullable(),
     /** Llegó por algo ya pagado o anulado: hay que revisarlo. */
@@ -41,6 +43,7 @@ export const paymentRefundedV1 = defineEvent('payment.refunded', 1, 'payment', z
     orderIds,
     method,
     amountMinor: amount,
+    tipMinor: amount.optional(),
     currency,
     reason: z.string().nullable(),
 }));

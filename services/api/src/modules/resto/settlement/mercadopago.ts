@@ -1,6 +1,6 @@
 import { and, eq } from 'drizzle-orm';
 import { CURRENCY_MINOR_DIGITS, isCurrencyCode } from '@simple/utils';
-import { restoLocations, restoOrders, restoPayments } from '../../../db/schema/resto.js';
+import { restoLocations, restoOrders, restoPaymentOrders, restoPayments } from '../../../db/schema/resto.js';
 import { isLocalHostname, resolveMercadoPagoPreferenceCheckoutUrl } from '../../mercadopago/checkout-helpers.js';
 import { getMercadoPagoOperatorAppOrigin, refreshMercadoPagoOperatorOAuthToken } from '../../mercadopago/operator-oauth.js';
 import {
@@ -14,12 +14,14 @@ import { buildEvent, type CommandContext, type DomainEventEnvelope } from '../..
 import { writeOutbox } from '../../platform/domain/outbox.js';
 import { RESTO_VERTICAL, requirePermission, type RestoActor, type RestoLocationRow } from '../tenant/service.js';
 import { paymentCapturedV1, paymentRequestedV1 } from './events.js';
-import { cancelPendingLinks, orderIdsOf, pendingLinksFor, refreshPaidAt, type PaymentRow } from './ledger.js';
+import { cancelPendingLinks, orderIdsOf, pendingLinksFor, refreshPaid, type PaymentRow } from './ledger.js';
 import { getRestoMercadoPagoAccount, updateRestoMercadoPagoTokens } from './mercadopago-account.js';
-import type { PaymentLinkInput } from './schemas.js';
+import { closeSettledCounterOrders } from '../ordering/service.js';
+import type { ChargeInput, PaymentLinkInput } from './schemas.js';
+import { dueOf } from './split.js';
 import {
     findOpenShift,
-    insertPaymentOrders,
+    insertPaymentLines,
     lockChargeableOrders,
     lockOrders,
     markRefunded,
@@ -91,7 +93,7 @@ export async function requestPaymentLinkCommand(
     input: PaymentLinkInput,
 ): Promise<{ value: { paymentId: string }; events: DomainEventEnvelope[] }> {
     requirePermission(actor, 'payments:capture');
-    return createPaymentLink(tx, context, location, input.orderIds, actor.userId);
+    return createPaymentLink(tx, context, location, input, actor.userId);
 }
 
 /** `userId` null: lo pidió el propio cliente desde el seguimiento de su pedido. */
@@ -99,24 +101,25 @@ export async function createPaymentLink(
     tx: any,
     context: CommandContext,
     location: RestoLocationRow,
-    requestedOrderIds: string[],
+    input: ChargeInput,
     userId: string | null,
 ): Promise<{ value: { paymentId: string }; events: DomainEventEnvelope[] }> {
     if (!await getRestoMercadoPagoAccount(tx, location.accountId)) {
         throw new DomainError('precondition_failed', 'Conecta tu cuenta de Mercado Pago en Ajustes.', { reason: 'mercadopago_not_connected' });
     }
-    const { orders, amountMinor, tableName } = await lockChargeableOrders(tx, location, requestedOrderIds);
-    const orderIds = orders.map((order) => order.id);
+    const charge = await lockChargeableOrders(tx, location, input, userId);
+    const { orders, amountMinor, tipMinor, tableName } = charge;
+    const orderIds = charge.allocations.map((item) => item.orderId).sort();
     const now = context.now ?? new Date();
 
     // Si ya hay un enlace vigente por exactamente lo mismo, se reutiliza.
-    for (const link of await pendingLinksFor(tx, orderIds, { forUpdate: true })) {
+    for (const link of charge.items.length > 0 ? [] : await pendingLinksFor(tx, orderIds, { forUpdate: true })) {
         const same = (await orderIdsOf(tx, link.id)).join() === orderIds.join();
-        if (same && link.checkoutUrl && link.amountMinor === amountMinor && link.expiresAt && link.expiresAt.getTime() - now.getTime() > 5 * 60_000) {
+        if (same && link.checkoutUrl && link.amountMinor === amountMinor && link.tipMinor === tipMinor && link.expiresAt && link.expiresAt.getTime() - now.getTime() > 5 * 60_000) {
             return { value: { paymentId: link.id }, events: [] };
         }
     }
-    const cancelled = await cancelPendingLinks(tx, { ...context, locationId: location.id }, orderIds);
+    const cancelled = await cancelPendingLinks(tx, { ...context, locationId: location.id }, input.orderIds);
     const [payment]: PaymentRow[] = await tx.insert(restoPayments).values({
         accountId: location.accountId,
         locationId: location.id,
@@ -124,16 +127,18 @@ export async function createPaymentLink(
         method: 'mercadopago',
         status: 'pending',
         amountMinor,
+        tipMinor,
+        tipUserId: charge.tipUserId,
         currency: orders[0].currency,
         expiresAt: new Date(now.getTime() + PAYMENT_LINK_TTL_MS),
         createdByUserId: userId,
         createdAt: now,
         updatedAt: now,
     }).returning();
-    await insertPaymentOrders(tx, payment.id, orders);
+    await insertPaymentLines(tx, payment.id, charge);
     const events = [...cancelled, buildEvent(paymentRequestedV1, { ...context, locationId: location.id }, {
         aggregateId: payment.id,
-        payload: { orderIds, amountMinor, currency: payment.currency },
+        payload: { orderIds, amountMinor, tipMinor, currency: payment.currency },
     })];
     await writeOutbox(tx, events);
     return { value: { paymentId: payment.id }, events };
@@ -151,7 +156,7 @@ export async function ensureCheckoutUrl(db: any, gateway: MercadoPagoGateway, pa
         const preference = await withSellerToken(db, gateway, payment.accountId, (accessToken) => gateway.createCheckoutPreference({
             externalReference: payment.id,
             title: payment.tableName ? `${location.name} · ${payment.tableName}` : location.name,
-            amount: toMajor(payment.amountMinor, payment.currency),
+            amount: toMajor(payment.amountMinor + payment.tipMinor, payment.currency),
             currencyId: payment.currency,
             backUrls: { success: returnUrl, failure: returnUrl, pending: returnUrl },
             autoReturn: returnUrl.startsWith('https://'),
@@ -241,14 +246,17 @@ export async function applyProviderPayment(
             return [];
         }
         const received = toMinor(Number(provider.transaction_amount), payment.currency);
-        if (received !== payment.amountMinor || String(provider.currency_id ?? '') !== payment.currency) {
+        if (received !== payment.amountMinor + payment.tipMinor || String(provider.currency_id ?? '') !== payment.currency) {
             console.error('[resto] monto de Mercado Pago distinto al del cobro', { paymentId, providerRef });
             return [];
         }
 
         // El dinero ya entró: se registra siempre. Si la cuenta ya estaba pagada o
         // el pedido anulado, queda marcado para que el dueño lo revise.
-        const needsReview = orders.some((order) => order.paidAt || order.status === 'cancelled');
+        const allocated: Array<{ orderId: string; amountMinor: number }> = await tx.select({ orderId: restoPaymentOrders.orderId, amountMinor: restoPaymentOrders.amountMinor })
+            .from(restoPaymentOrders).where(eq(restoPaymentOrders.paymentId, paymentId));
+        const needsReview = orders.some((order) => order.paidAt || order.status === 'cancelled'
+            || (allocated.find((item) => item.orderId === order.id)?.amountMinor ?? 0) > dueOf(order));
         const shift = await findOpenShift(tx, payment.locationId, 'share');
         await tx.update(restoPayments).set({
             status: 'captured',
@@ -258,19 +266,21 @@ export async function applyProviderPayment(
             capturedAt: now,
             updatedAt: now,
         }).where(eq(restoPayments.id, paymentId));
-        await refreshPaidAt(tx, orderIds, now);
+        await refreshPaid(tx, orderIds, now);
         const others = await cancelPendingLinks(tx, context, orderIds);
-        const events = [...others, buildEvent(paymentCapturedV1, context, {
+        const [location]: RestoLocationRow[] = await tx.select().from(restoLocations).where(eq(restoLocations.id, payment.locationId)).limit(1);
+        const events: DomainEventEnvelope[] = [...others, buildEvent(paymentCapturedV1, context, {
             aggregateId: paymentId,
             payload: {
                 orderIds,
                 method: 'mercadopago',
                 amountMinor: payment.amountMinor,
+                tipMinor: payment.tipMinor,
                 currency: payment.currency,
                 shiftId: shift?.id ?? null,
                 needsReview,
             },
-        })];
+        }), ...await closeSettledCounterOrders(tx, context, location, orderIds)];
         await writeOutbox(tx, events);
         return events;
     });

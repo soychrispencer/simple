@@ -124,7 +124,7 @@ export function OrderProductSheet({
                     <>
                         <QuantityStepper value={quantity} label={product.name} onChange={setQuantity} />
                         <button type="button" className="rm-cta flex-1" onClick={handleAdd} disabled={cartFull}>
-                            {cartFull ? 'Tu pedido está completo' : <>Agregar <span className="tabular-nums">{money(estimate, product.price.currency)}</span></>}
+                            {cartFull ? 'El pedido llegó al máximo' : <>Agregar <span className="tabular-nums">{money(estimate, product.price.currency)}</span></>}
                         </button>
                     </>
                 ) : (

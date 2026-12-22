@@ -199,7 +199,15 @@ export const restoOrders = pgTable('resto_orders', {
   taxMinor: integer('tax_minor').notNull(),
   /** Reparto cobrado al cliente; `totalMinor` ya lo incluye. */
   deliveryFeeMinor: integer('delivery_fee_minor').notNull().default(0),
+  /** Rebaja o cortesía sobre los productos; `totalMinor` ya la descuenta. */
+  discountMinor: integer('discount_minor').notNull().default(0),
+  discountReason: varchar('discount_reason', { length: 120 }),
+  discountedByUserId: uuid('discounted_by_user_id').references(() => users.id, { onDelete: 'set null' }),
   totalMinor: integer('total_minor').notNull(),
+  /** Suma de los cobros vigentes. Solo la escribe `refreshPaid`. */
+  paidMinor: integer('paid_minor').notNull().default(0),
+  /** Quién del equipo lo tomó; null si lo hizo el cliente. */
+  createdByUserId: uuid('created_by_user_id').references(() => users.id, { onDelete: 'set null' }),
   itemCount: integer('item_count').notNull(),
   version: integer('version').notNull().default(1),
   placedAt: timestamp('placed_at', { withTimezone: true }).notNull().defaultNow(),
@@ -218,7 +226,8 @@ export const restoOrders = pgTable('resto_orders', {
   statusIdx: index('resto_orders_location_status_idx').on(table.locationId, table.status, table.placedAt),
   tableOpenIdx: index('resto_orders_table_open_idx').on(table.tableId).where(sql`${table.status} NOT IN ('closed', 'cancelled')`),
   statusCheck: check('resto_orders_status_check', sql`${table.status} IN ('received', 'preparing', 'ready', 'served', 'closed', 'cancelled')`),
-  channelCheck: check('resto_orders_channel_check', sql`${table.channel} IN ('table', 'delivery')`),
+  channelCheck: check('resto_orders_channel_check', sql`${table.channel} IN ('table', 'delivery', 'counter', 'takeaway')`),
+  discountCheck: check('resto_orders_discount_check', sql`${table.discountMinor} >= 0 AND ${table.discountMinor} <= ${table.subtotalMinor} AND ${table.paidMinor} >= 0`),
   deliveryFeeCheck: check('resto_orders_delivery_fee_check', sql`${table.deliveryFeeMinor} >= 0 AND (${table.channel} = 'delivery' OR ${table.deliveryFeeMinor} = 0)`),
   amountsCheck: check('resto_orders_amounts_check', sql`${table.subtotalMinor} >= 0 AND ${table.taxMinor} >= 0 AND ${table.totalMinor} >= 0 AND ${table.itemCount} >= 1`),
 }));
@@ -301,6 +310,9 @@ export const restoPayments = pgTable('resto_payments', {
   method: varchar('method', { length: 20 }).notNull(),
   status: varchar('status', { length: 20 }).notNull(),
   amountMinor: integer('amount_minor').notNull(),
+  /** Propina, aparte del monto de la venta, y para quién es. */
+  tipMinor: integer('tip_minor').notNull().default(0),
+  tipUserId: uuid('tip_user_id').references(() => users.id, { onDelete: 'set null' }),
   currency: varchar('currency', { length: 3 }).notNull(),
   /** Efectivo entregado por el cliente; el vuelto es la diferencia. */
   receivedMinor: integer('received_minor'),
@@ -323,6 +335,7 @@ export const restoPayments = pgTable('resto_payments', {
   refundShiftIdx: index('resto_payments_refund_shift_idx').on(table.refundShiftId).where(sql`${table.refundShiftId} IS NOT NULL`),
   locationIdx: index('resto_payments_location_idx').on(table.locationId, table.status, table.createdAt),
   methodCheck: check('resto_payments_method_check', sql`${table.method} IN ('cash', 'card_manual', 'mercadopago', 'other')`),
+  tipCheck: check('resto_payments_tip_check', sql`${table.tipMinor} >= 0`),
   statusCheck: check('resto_payments_status_check', sql`${table.status} IN ('pending', 'captured', 'refunded', 'failed', 'cancelled')`),
 }));
 
@@ -333,6 +346,17 @@ export const restoPaymentOrders = pgTable('resto_payment_orders', {
 }, (table) => ({
   pk: primaryKey({ columns: [table.paymentId, table.orderId] }),
   orderIdx: index('resto_payment_orders_order_idx').on(table.orderId),
+}));
+
+/** Fase 9 — productos que cubrió un cobro al dividir la cuenta por productos. */
+export const restoPaymentItems = pgTable('resto_payment_items', {
+  paymentId: uuid('payment_id').references(() => restoPayments.id, { onDelete: 'cascade' }).notNull(),
+  orderItemId: uuid('order_item_id').references(() => restoOrderItems.id, { onDelete: 'cascade' }).notNull(),
+  quantity: integer('quantity').notNull(),
+}, (table) => ({
+  pk: primaryKey({ columns: [table.paymentId, table.orderItemId] }),
+  itemIdx: index('resto_payment_items_item_idx').on(table.orderItemId),
+  quantityCheck: check('resto_payment_items_quantity_check', sql`${table.quantity} >= 1`),
 }));
 
 /** Entrada (`in`) o retiro (`out`) de efectivo que no es una venta. */

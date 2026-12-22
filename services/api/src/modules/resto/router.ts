@@ -30,6 +30,7 @@ import {
 } from './catalog/service.js';
 import { getPublicMenu } from './public/service.js';
 import { rateLimit } from '../../lib/rate-limit.js';
+import { placeStaffOrderCommand } from './ordering/staff.js';
 import { getPublicOrder, getPublicTable, placeTableOrderCommand, PUBLIC_TOKEN_RE } from './ordering/public.js';
 import {
     cancelOrderSchema,
@@ -37,8 +38,11 @@ import {
     closeTableSchema,
     createTableSchema,
     createTablesBatchSchema,
+    discountOrdersSchema,
+    moveTableSchema,
     orderVersionSchema,
     placeDeliveryOrderSchema,
+    placeStaffOrderSchema,
     placeTableOrderSchema,
     tableVersionSchema,
     updateTableSchema,
@@ -51,10 +55,12 @@ import {
     closeTableCommand,
     createTableCommand,
     createTablesBatchCommand,
+    discountOrdersCommand,
     listOrders,
     listTables,
     loadOrderingLocation,
     markOrderReadyCommand,
+    moveTableOrdersCommand,
     recallOrderCommand,
     regenerateTableQrCommand,
     serveOrderCommand,
@@ -612,6 +618,36 @@ export function createRestoRouter(deps: RestoRouterDeps) {
         return runCommand(c, { scope: `CloseTable:${tableId}`, request: input }, async (tx, actor) => {
             const location = await loadOrderingLocation(tx, actor, locationId);
             return closeTableCommand(tx, actor, commandContext(c, actor, locationId), location, tableId, input);
+        });
+    });
+
+    app.post('/locations/:locationId/tables/:tableId/move', async (c) => {
+        const locationId = parseUuid(c.req.param('locationId'), 'Local');
+        const tableId = parseUuid(c.req.param('tableId'), 'Mesa');
+        const input = parseBody(moveTableSchema, await readJson(c));
+        return runCommand(c, { scope: `MoveTableOrders:${tableId}`, request: input }, async (tx, actor) => {
+            const location = await loadOrderingLocation(tx, actor, locationId);
+            return moveTableOrdersCommand(tx, actor, commandContext(c, actor, locationId), location, tableId, input);
+        });
+    });
+
+    /** Pedido que toma el equipo, en mostrador o en la mesa. */
+    app.post('/locations/:locationId/orders', async (c) => {
+        const locationId = parseUuid(c.req.param('locationId'), 'Local');
+        requireIdempotencyKey(c);
+        const input = parseBody(placeStaffOrderSchema, await readJson(c));
+        return runCommand(c, { scope: `PlaceStaffOrder:${locationId}`, request: input, status: 201 }, async (tx, actor) => {
+            const location = await loadOrderingLocation(tx, actor, locationId, { forUpdate: true });
+            return placeStaffOrderCommand(tx, actor, commandContext(c, actor, locationId), location, input);
+        });
+    });
+
+    app.post('/locations/:locationId/orders/discount', async (c) => {
+        const locationId = parseUuid(c.req.param('locationId'), 'Local');
+        const input = parseBody(discountOrdersSchema, await readJson(c));
+        return runCommand(c, { scope: `DiscountOrders:${locationId}`, request: input }, async (tx, actor) => {
+            const location = await loadOrderingLocation(tx, actor, locationId);
+            return discountOrdersCommand(tx, actor, commandContext(c, actor, locationId), location, input);
         });
     });
 

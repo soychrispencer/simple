@@ -16,7 +16,7 @@ import { loadModifierGroups } from '../catalog/service.js';
 import { buildLocationMenu, type PublicMenuDto } from '../public/service.js';
 import { isRestoFeatureEnabled, parseLocationSettings } from '../shared/flags.js';
 import { RESTO_VERTICAL } from '../tenant/service.js';
-import { orderPlacedV1 } from './events.js';
+import { orderAcceptedV1, orderPlacedV1 } from './events.js';
 import { computeTotals, MAX_ORDER_TOTAL_MINOR, priceLine, type PricedLine } from './pricing.js';
 import type { PlaceTableOrderInput } from './schemas.js';
 import { pendingLinksFor } from '../settlement/ledger.js';
@@ -88,7 +88,10 @@ export type PublicOrderDto = {
     subtotalMinor: number;
     taxMinor: number;
     deliveryFeeMinor: number;
+    discountMinor: number;
     totalMinor: number;
+    /** Lo que ya se pagó, si la cuenta se está dividiendo. */
+    paidMinor: number;
     placedAt: string;
     /** null si el local no cobra con SimpleResto. */
     payment: PublicOrderPaymentDto | null;
@@ -110,7 +113,7 @@ export type PublicDeliveryDto = {
 export type PublicOrderPaymentDto = {
     status: 'unpaid' | 'paid';
     checkoutUrl: string | null;
-    /** Lo que cobra el enlace: puede ser la cuenta completa de la mesa. */
+    /** Lo que cobra el enlace, con propina: puede ser la cuenta completa de la mesa o una parte. */
     checkoutAmountMinor: number | null;
     /** El cliente puede pedir él mismo un enlace: solo delivery, que nadie le cobra en persona. */
     canPayOnline: boolean;
@@ -122,7 +125,7 @@ async function publicPayment(db: any, order: OrderRow, location: LocationRow): P
     const canPayOnline = order.channel === 'delivery' && order.status !== 'cancelled' && Boolean(await getRestoMercadoPagoAccount(db, order.accountId));
     const now = Date.now();
     const link = (await pendingLinksFor(db, [order.id])).find((item) => item.checkoutUrl && item.expiresAt && item.expiresAt.getTime() > now);
-    return { status: 'unpaid', checkoutUrl: link?.checkoutUrl ?? null, checkoutAmountMinor: link?.amountMinor ?? null, canPayOnline };
+    return { status: 'unpaid', checkoutUrl: link?.checkoutUrl ?? null, checkoutAmountMinor: link ? link.amountMinor + link.tipMinor : null, canPayOnline };
 }
 
 function toPublicDeliveryDto(row: DispatchRow): PublicDeliveryDto {
@@ -157,7 +160,9 @@ function toPublicOrderDto(
         subtotalMinor: order.subtotalMinor,
         taxMinor: order.taxMinor,
         deliveryFeeMinor: order.deliveryFeeMinor,
+        discountMinor: order.discountMinor,
         totalMinor: order.totalMinor,
+        paidMinor: order.paidMinor,
         placedAt: order.placedAt.toISOString(),
         payment,
         delivery: dispatch ? toPublicDeliveryDto(dispatch) : null,
@@ -192,6 +197,10 @@ type OrderOrigin = {
     table: { id: string; name: string } | null;
     customerName: string | null;
     deliveryFeeMinor: number;
+    /** Lo tomó alguien del equipo; sin esto, el cliente. */
+    staffUserId?: string;
+    /** Sin pantalla de cocina, lo que toma el equipo ya está en preparación. */
+    accepted?: boolean;
 };
 
 export type PublicCommandBase = { correlationId: string; causationId: string | null; now?: Date };
@@ -301,7 +310,9 @@ export async function insertOrder(
         tableName: origin.table?.name ?? null,
         number: next,
         channel: origin.channel,
-        status: 'received',
+        status: origin.accepted ? 'preparing' : 'received',
+        acceptedAt: origin.accepted ? now : null,
+        createdByUserId: origin.staffUserId ?? null,
         trackingToken: newPublicToken(),
         customerName: origin.customerName,
         note: input.note ?? null,
@@ -329,7 +340,7 @@ export async function insertOrder(
     }))).returning();
 
     const context: CommandContext = {
-        actor: { type: 'public' },
+        actor: origin.staffUserId ? { type: 'user', id: origin.staffUserId } : { type: 'public' },
         vertical: RESTO_VERTICAL,
         businessId: location.accountId,
         locationId: location.id,
@@ -337,7 +348,7 @@ export async function insertOrder(
         causationId: base.causationId,
         now,
     };
-    const event = buildEvent(orderPlacedV1, context, {
+    const events: DomainEventEnvelope[] = [buildEvent(orderPlacedV1, context, {
         aggregateId: order.id,
         payload: {
             number: order.number,
@@ -347,8 +358,9 @@ export async function insertOrder(
             totalMinor: order.totalMinor,
             currency: order.currency,
         },
-    });
-    await writeOutbox(tx, [event]);
-    return { order, items, events: [event] };
+    })];
+    if (origin.accepted) events.push(buildEvent(orderAcceptedV1, context, { aggregateId: order.id, payload: { version: order.version, from: 'received' } }));
+    await writeOutbox(tx, events);
+    return { order, items, events };
 }
 

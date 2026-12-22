@@ -6,6 +6,7 @@ import { IconCash, IconCheck, IconCopy, IconCreditCard, IconDots, IconExternalLi
 import { formatMoney, type CurrencyCode } from '@simple/utils';
 import { FormError, PanelButton, PanelNotice, PanelScrollModal, SkeletonCard, useToast } from '@simple/ui/panel';
 import { useLiveOrders } from '@/components/live-orders-context';
+import { CHANNEL_LABEL } from '@/components/orders/order-place';
 import { TableQr } from '@/components/tables/table-qr';
 import {
     createIdempotencyKey,
@@ -20,7 +21,12 @@ import {
 } from '@/lib/resto-api';
 import { useIdempotentKey } from '@/lib/use-idempotent-key';
 import { amountText, MoneyInput, parseAmount } from './money-input';
+import { accountDue, previewCharge } from '@/lib/account';
+import { useResto } from '@/components/resto-context';
+import { DiscountModal } from './discount-modal';
 import { OpenShiftForm } from './open-shift-form';
+import { draftToSplit, NO_SPLIT, SplitPicker, type SplitDraft } from './split-picker';
+import { NO_TIP, tipAmount, TipPicker, type TipChoice } from './tip-picker';
 
 const SYNC_MS = 4_000;
 
@@ -56,12 +62,16 @@ export function CheckoutModal({ open, location, orders, table, initialMethod = '
 }) {
     const live = useLiveOrders();
     const { toast } = useToast();
+    const { can } = useResto();
     const captureKey = useIdempotentKey('capture-payment');
     const [till, setTill] = useState<RestoTill | null>(null);
     const [loadError, setLoadError] = useState<string | null>(null);
     const [excluded, setExcluded] = useState<Set<string>>(new Set());
     const [method, setMethod] = useState<RestoPaymentMethod>(initialMethod);
     const [received, setReceived] = useState('');
+    const [split, setSplit] = useState<SplitDraft>(NO_SPLIT);
+    const [tip, setTip] = useState<TipChoice>(NO_TIP);
+    const [discounting, setDiscounting] = useState(false);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [link, setLink] = useState<RestoPayment | null>(null);
@@ -85,6 +95,9 @@ export function CheckoutModal({ open, location, orders, table, initialMethod = '
         setExcluded(new Set());
         setMethod(initialMethod);
         setReceived('');
+        setSplit(NO_SPLIT);
+        setTip(NO_TIP);
+        setDiscounting(false);
         setError(null);
         setLink(null);
         setDone(null);
@@ -92,9 +105,15 @@ export function CheckoutModal({ open, location, orders, table, initialMethod = '
         void loadTill();
     }, [captureKey.reset, initialMethod, loadTill, open]);
 
-    const unpaid = useMemo(() => orders.filter((order) => !order.paidAt && order.status !== 'cancelled' && order.totalMinor > 0).sort((a, b) => a.number - b.number), [orders]);
+    const unpaid = useMemo(() => orders.filter((order) => !order.paidAt && order.status !== 'cancelled' && order.dueMinor > 0).sort((a, b) => a.number - b.number), [orders]);
     const chosen = unpaid.filter((order) => !excluded.has(order.id));
-    const total = chosen.reduce((sum, order) => sum + order.totalMinor, 0);
+    const due = accountDue(chosen);
+    const charge = draftToSplit(split, chosen, due, currency);
+    /** Venta de este cobro, sin propina; `total` es lo que paga el cliente. */
+    const sale = charge === undefined ? 0 : previewCharge(chosen, charge);
+    const tipMinor = tipAmount(tip, sale, currency);
+    const total = sale + (tipMinor ?? 0);
+    const payable = sale > 0 && tipMinor !== null;
     const chosenIds = chosen.map((order) => order.id).sort().join();
     const watchedIds = link ? link.orders.map((order) => order.id).join() : chosenIds;
 
@@ -103,9 +122,13 @@ export function CheckoutModal({ open, location, orders, table, initialMethod = '
     useEffect(() => (open && watchedIds ? watchPayment(watchedIds.split(',')) : undefined), [open, watchPayment, watchedIds]);
 
     const finish = useCallback((payment: RestoPayment) => {
-        setDone(payment);
         setLink(null);
-        void refresh();
+        // Primero lo que quedó por pagar: la pantalla siguiente lo muestra.
+        setBusy(true);
+        void refresh().finally(() => {
+            setBusy(false);
+            setDone(payment);
+        });
     }, [refresh]);
 
     // La notificación de Mercado Pago llega por el tiempo real; esto cubre que se pierda.
@@ -139,17 +162,17 @@ export function CheckoutModal({ open, location, orders, table, initialMethod = '
     const receivedMinor = received.trim() ? parseAmount(received, currency) : null;
     const missing = method === 'cash' && receivedMinor !== null && receivedMinor < total;
     const change = method === 'cash' && receivedMinor !== null && receivedMinor >= total ? receivedMinor - total : null;
-    const title = table?.name ?? orders[0]?.table?.name ?? (orders[0]?.channel === 'delivery' ? `Delivery #${orders[0].number}` : null) ?? done?.tableName ?? 'Cuenta';
+    const title = table?.name ?? orders[0]?.table?.name ?? (orders[0] && orders[0].channel !== 'table' ? `${CHANNEL_LABEL[orders[0].channel]} #${orders[0].number}` : null) ?? done?.tableName ?? 'Cuenta';
 
     async function capture() {
-        if (busy || chosen.length === 0 || method === 'mercadopago') return;
+        if (busy || charge === undefined || !payable || method === 'mercadopago') return;
         if (missing) {
             setError('El efectivo recibido no alcanza para el total.');
             return;
         }
         setBusy(true);
         setError(null);
-        const body = { orderIds: chosenIds.split(','), method, receivedMinor: method === 'cash' ? receivedMinor : null };
+        const body = { orderIds: chosenIds.split(','), split: charge, tipMinor: tipMinor ?? 0, expectedAmountMinor: sale, method, receivedMinor: method === 'cash' ? receivedMinor : null };
         const result = await restoTillApi.capture(locationId, body, captureKey.keyFor(body));
         setBusy(false);
         if (!result.ok) {
@@ -164,10 +187,10 @@ export function CheckoutModal({ open, location, orders, table, initialMethod = '
     }
 
     async function createLink() {
-        if (busy || chosen.length === 0) return;
+        if (busy || charge === undefined || !payable) return;
         setBusy(true);
         setError(null);
-        const result = await restoTillApi.paymentLink(locationId, chosenIds.split(','), createIdempotencyKey('payment-link'));
+        const result = await restoTillApi.paymentLink(locationId, { orderIds: chosenIds.split(','), split: charge, tipMinor: tipMinor ?? 0, expectedAmountMinor: sale }, createIdempotencyKey('payment-link'));
         setBusy(false);
         if (!result.ok) {
             setError(result.error.message);
@@ -202,6 +225,34 @@ export function CheckoutModal({ open, location, orders, table, initialMethod = '
         else onClose();
     }
 
+    /** Deja la pantalla lista para la persona siguiente. */
+    function chargeNext() {
+        setDone(null);
+        setReceived('');
+        setTip(NO_TIP);
+        setError(null);
+        setExcluded(new Set());
+        setSplit((current) => ({ ...NO_SPLIT, mode: current.mode === 'people' && current.parts <= 2 ? 'all' : current.mode, parts: Math.max(2, current.parts - 1) }));
+    }
+
+    if (discounting) {
+        return (
+            <DiscountModal
+                location={location}
+                orders={unpaid}
+                title={title}
+                money={money}
+                onClose={() => setDiscounting(false)}
+                onApplied={() => {
+                    setDiscounting(false);
+                    toast('Descuento actualizado.', 'success');
+                    void refresh();
+                }}
+            />
+        );
+    }
+
+    const remaining = accountDue(unpaid);
     if (done) {
         const liveTable = table ? live.tables.find((item) => item.id === table.id) ?? table : null;
         const canFree = liveTable?.state === 'paid';
@@ -210,7 +261,9 @@ export function CheckoutModal({ open, location, orders, table, initialMethod = '
                 <div className="grid justify-items-center gap-1 py-4 text-center" role="status">
                     <span className="rt-done" aria-hidden><IconCheck size={32} stroke={2.4} /></span>
                     <p className="mt-4 text-sm text-fg-secondary">Cobrado</p>
-                    <p className="rt-total">{money(done.amountMinor)}</p>
+                    <p className="rt-total">{money(done.amountMinor + done.tipMinor)}</p>
+                    {done.tipMinor > 0 ? <p className="text-sm text-fg-secondary">Incluye {money(done.tipMinor)} de propina{done.tipFor ? ` para ${done.tipFor}` : ''}</p> : null}
+                    {remaining > 0 ? <p className="rt-change mt-4">Falta cobrar <strong>{money(remaining)}</strong></p> : null}
                     {done.changeMinor ? (
                         <p className="rt-change mt-4">Vuelto <strong>{money(done.changeMinor)}</strong></p>
                     ) : null}
@@ -218,11 +271,12 @@ export function CheckoutModal({ open, location, orders, table, initialMethod = '
                 </div>
                 {error ? <PanelNotice tone="error" className="mb-4">{error}</PanelNotice> : null}
                 <div className="grid gap-2">
+                    {remaining > 0 ? <PanelButton variant="primary" className="h-12 w-full" onClick={chargeNext}>Cobrar lo que falta</PanelButton> : null}
                     {canFree && liveTable ? (
                         <PanelButton variant="primary" className="h-12 w-full" loading={busy} onClick={() => void freeTable(liveTable)}>Liberar {liveTable.name}</PanelButton>
                     ) : null}
-                    <PanelButton variant={canFree ? 'secondary' : 'primary'} className="h-12 w-full" disabled={busy} onClick={onClose}>
-                        {canFree ? 'Dejar la mesa ocupada' : 'Listo'}
+                    <PanelButton variant={canFree || remaining > 0 ? 'secondary' : 'primary'} className="h-12 w-full" disabled={busy} onClick={onClose}>
+                        {canFree ? 'Dejar la mesa ocupada' : remaining > 0 ? 'Cobrar después' : 'Listo'}
                     </PanelButton>
                 </div>
             </PanelScrollModal>
@@ -235,7 +289,8 @@ export function CheckoutModal({ open, location, orders, table, initialMethod = '
             <PanelScrollModal open onClose={onClose} title={`${title} · Mercado Pago`} size="md">
                 <div className="grid justify-items-center gap-1 text-center">
                     <p className="text-sm text-fg-secondary">Total a pagar</p>
-                    <p className="rt-total">{money(link.amountMinor)}</p>
+                    <p className="rt-total">{money(link.amountMinor + link.tipMinor)}</p>
+                    {link.tipMinor > 0 ? <p className="text-sm text-fg-secondary">Incluye {money(link.tipMinor)} de propina</p> : null}
                     <div className="ro-qr-card mt-4 w-full max-w-60">
                         <TableQr value={url} label="Código QR para pagar con Mercado Pago" />
                     </div>
@@ -264,10 +319,10 @@ export function CheckoutModal({ open, location, orders, table, initialMethod = '
                     variant="primary"
                     className="h-13 w-full text-base"
                     loading={busy}
-                    disabled={chosen.length === 0 || missing || (method === 'mercadopago' && !till.mercadoPagoConnected)}
+                    disabled={!payable || missing || (method === 'mercadopago' && !till.mercadoPagoConnected)}
                     onClick={() => void (method === 'mercadopago' ? createLink() : capture())}
                 >
-                    {chosen.length === 0 ? 'Elige qué cobrar' : method === 'mercadopago' ? 'Crear cobro con QR' : `Cobrar ${money(total)}`}
+                    {!payable ? 'Elige qué cobrar' : method === 'mercadopago' ? `Crear QR por ${money(total)}` : `Cobrar ${money(total)}`}
                 </PanelButton>
             ) : undefined}
         >
@@ -296,9 +351,10 @@ export function CheckoutModal({ open, location, orders, table, initialMethod = '
                     <div className="text-center">
                         <p className="text-sm text-fg-secondary">Total a cobrar</p>
                         <p className="rt-total" aria-live="polite">{money(total)}</p>
+                        {tipMinor ? <p className="text-sm text-fg-secondary">{money(sale)} de consumo + {money(tipMinor)} de propina</p> : sale < due && sale > 0 ? <p className="text-sm text-fg-secondary">de {money(due)} que faltan</p> : null}
                     </div>
 
-                    <ul className="rp-surface rp-list" aria-label="Pedidos de la cuenta">
+                    {split.mode === 'items' ? null : <ul className="rp-surface rp-list" aria-label="Pedidos de la cuenta">
                         {unpaid.map((order) => {
                             const summary = (
                                 <>
@@ -306,7 +362,7 @@ export function CheckoutModal({ open, location, orders, table, initialMethod = '
                                         <span className="block text-sm font-semibold">#{order.number}{order.customerName ? ` · ${order.customerName}` : ''}</span>
                                         <span className="block truncate text-[13px] text-fg-secondary">{order.items.map((item) => `${item.quantity}× ${item.name}`).join(', ')}</span>
                                     </span>
-                                    <span className="text-sm font-semibold tabular-nums">{money(order.totalMinor)}</span>
+                                    <span className="text-sm font-semibold tabular-nums">{money(order.dueMinor)}</span>
                                 </>
                             );
                             // Con varios pedidos se puede cobrar a cada persona lo suyo.
@@ -332,7 +388,22 @@ export function CheckoutModal({ open, location, orders, table, initialMethod = '
                                 </li>
                             );
                         })}
-                    </ul>
+                    </ul>}
+
+                    {split.mode === 'all' ? null : (
+                        <SplitPicker draft={split} orders={chosen} dueMinor={due} currency={currency} money={money} disabled={busy} onChange={(draft) => { setSplit(draft); setError(null); }} />
+                    )}
+
+                    <div className="-my-2 -ml-2 flex flex-wrap">
+                    {split.mode === 'all' ? <button type="button" className="rp-text-button" disabled={busy} onClick={() => setSplit({ ...NO_SPLIT, mode: 'people' })}>Dividir la cuenta</button> : null}
+                    {can('discounts:apply') && unpaid.every((order) => order.paidMinor === 0) ? (
+                        <button type="button" className="rp-text-button" disabled={busy} onClick={() => setDiscounting(true)}>{unpaid.some((order) => order.discountMinor > 0) ? 'Cambiar descuento' : 'Descuento o cortesía'}</button>
+                    ) : null}
+                    </div>
+
+                    {orders[0]?.channel === 'delivery' ? null : (
+                        <TipPicker value={tip} baseMinor={sale} currency={currency} suggestedPercent={location.settings.tipSuggestionPercent} money={money} disabled={busy} onChange={setTip} />
+                    )}
 
                     <div className="rt-methods" role="radiogroup" aria-label="Medio de pago">
                         {METHODS.map(({ id, label, icon: Icon }) => (

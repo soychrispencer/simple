@@ -61,6 +61,7 @@ describe.skipIf(!databaseUrl)('SimpleResto administración (Postgres)', () => {
             '0244_simpleresto_kitchen',
             '0245_simpleresto_settlement',
             '0246_simpleresto_delivery',
+            '0247_simpleresto_sell',
         ], { loadSubscription: async () => subscription });
         owner = await harness.createUser('owner');
         staff = await harness.createUser('agent', owner.accountId);
@@ -92,7 +93,7 @@ describe.skipIf(!databaseUrl)('SimpleResto administración (Postgres)', () => {
 
     it('resume un día en la hora del local, sin anulados', async () => {
         const day = await report('2026-12-11', '2026-12-11', '2026-12-15T12:00:00-03:00');
-        expect(day.sales).toEqual({ totalMinor: 21_000, paymentCount: 4, averageMinor: 5250, deliveryFeeMinor: 3000 });
+        expect(day.sales).toEqual({ totalMinor: 21_000, paymentCount: 4, averageMinor: 5250, deliveryFeeMinor: 3000, discountMinor: 0 });
         expect(day.previous).toEqual({ from: '2026-12-10', to: '2026-12-10', totalMinor: 6000, partial: false });
         expect(day.granularity).toBe('hour');
         expect(day.series).toEqual([
@@ -118,7 +119,7 @@ describe.skipIf(!databaseUrl)('SimpleResto administración (Postgres)', () => {
         const morning = await report('2026-12-12', '2026-12-12', '2026-12-12T13:30:00-03:00');
         expect(morning.previous).toMatchObject({ partial: true, totalMinor: 11_000 });
         const empty = morning.sales;
-        expect(empty).toEqual({ totalMinor: 0, paymentCount: 0, averageMinor: null, deliveryFeeMinor: 0 });
+        expect(empty).toEqual({ totalMinor: 0, paymentCount: 0, averageMinor: null, deliveryFeeMinor: 0, discountMinor: 0 });
         expect(morning.preparation).toEqual({ averageSeconds: null, orderCount: 0 });
     });
 

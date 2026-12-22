@@ -5,13 +5,17 @@ import { DomainError } from '../../platform/domain/errors.js';
 import { buildEvent, type CommandContext, type DomainEventEnvelope } from '../../platform/domain/events.js';
 import { writeOutbox } from '../../platform/domain/outbox.js';
 import { ACTIVE_DELIVERY_STATUSES, loadDispatches, lockDispatchOf, toDeliveryDto, type DeliveryDto, type DispatchRow } from '../delivery/store.js';
-import { cancelPendingLinks } from '../settlement/ledger.js';
+import { cancelPendingLinks, paidQuantities } from '../settlement/ledger.js';
+import { dueOf, spreadDiscount } from '../settlement/split.js';
 import { isRestoFeatureEnabled, parseLocationSettings } from '../shared/flags.js';
+import { nameOf, userNames } from '../shared/users.js';
 import { loadLocationForActor, requirePermission, type RestoActor, type RestoLocationRow } from '../tenant/service.js';
 import {
     orderAcceptedV1,
     orderCancelledV1,
     orderClosedV1,
+    orderDiscountedV1,
+    orderMovedV1,
     orderReadyV1,
     orderRecalledV1,
     orderServedV1,
@@ -21,12 +25,15 @@ import {
     tableUpdatedV1,
 } from './events.js';
 import { canTransition, isFinalStatus, transitionTimestamps } from './lifecycle.js';
+import { computeTotals } from './pricing.js';
 import type {
     CancelOrderInput,
     CloseOrderInput,
     CloseTableInput,
     CreateTableInput,
     CreateTablesBatchInput,
+    DiscountOrdersInput,
+    MoveTableInput,
     OrderVersionInput,
     TableVersionInput,
     UpdateTableInput,
@@ -91,7 +98,8 @@ export type OrderItemDto = {
     note: string | null;
 };
 
-export type RestoOrderChannel = 'table' | 'delivery';
+/** `counter`: para comer en el local, sin mesa · `takeaway`: para llevar. */
+export type RestoOrderChannel = 'table' | 'delivery' | 'counter' | 'takeaway';
 
 export type OrderDto = {
     id: string;
@@ -106,8 +114,15 @@ export type OrderDto = {
     subtotalMinor: number;
     taxMinor: number;
     deliveryFeeMinor: number;
-    /** Productos más reparto. */
+    discountMinor: number;
+    discountReason: string | null;
+    /** Productos menos descuento, más reparto. */
     totalMinor: number;
+    paidMinor: number;
+    /** Lo que falta cobrar. */
+    dueMinor: number;
+    /** Quién del equipo lo tomó; null si pidió el cliente. */
+    takenBy: string | null;
     itemCount: number;
     version: number;
     placedAt: string;
@@ -120,8 +135,17 @@ export type OrderDto = {
     cancelReason: string | null;
     /** Solo en pedidos con despacho. */
     delivery: DeliveryDto | null;
-    items: OrderItemDto[];
+    items: Array<OrderItemDto & { paidQuantity: number }>;
 };
+
+/** Datos de otras tablas que acompañan a un pedido. */
+type OrderExtras = { names: Map<string, string>; paidItems: Map<string, number> };
+
+async function loadOrderExtras(dbOrTx: any, rows: OrderRow[]): Promise<OrderExtras> {
+    // Solo una cuenta a medio pagar puede tener productos ya pagados que mostrar.
+    const partial = rows.filter((row) => row.paidMinor > 0 && dueOf(row) > 0).map((row) => row.id);
+    return { names: await userNames(dbOrTx, rows.map((row) => row.createdByUserId)), paidItems: await paidQuantities(dbOrTx, partial) };
+}
 
 export function toOrderItemDto(row: OrderItemRow): OrderItemDto {
     return {
@@ -135,7 +159,7 @@ export function toOrderItemDto(row: OrderItemRow): OrderItemDto {
     };
 }
 
-export function toOrderDto(row: OrderRow, items: OrderItemRow[], dispatch: DispatchRow | null): OrderDto {
+function toOrderDto(row: OrderRow, items: OrderItemRow[], dispatch: DispatchRow | null, extras: OrderExtras): OrderDto {
     return {
         id: row.id,
         number: row.number,
@@ -149,7 +173,12 @@ export function toOrderDto(row: OrderRow, items: OrderItemRow[], dispatch: Dispa
         subtotalMinor: row.subtotalMinor,
         taxMinor: row.taxMinor,
         deliveryFeeMinor: row.deliveryFeeMinor,
+        discountMinor: row.discountMinor,
+        discountReason: row.discountReason,
         totalMinor: row.totalMinor,
+        paidMinor: row.paidMinor,
+        dueMinor: dueOf(row),
+        takenBy: nameOf(extras.names, row.createdByUserId),
         itemCount: row.itemCount,
         version: row.version,
         placedAt: row.placedAt.toISOString(),
@@ -161,7 +190,7 @@ export function toOrderDto(row: OrderRow, items: OrderItemRow[], dispatch: Dispa
         cancelledAt: row.cancelledAt?.toISOString() ?? null,
         cancelReason: row.cancelReason,
         delivery: dispatch ? toDeliveryDto(dispatch) : null,
-        items: items.map(toOrderItemDto),
+        items: items.map((item) => ({ ...toOrderItemDto(item), paidQuantity: extras.paidItems.get(item.id) ?? 0 })),
     };
 }
 
@@ -182,7 +211,7 @@ export async function loadOrderItems(dbOrTx: any, orderIds: string[]): Promise<M
 export async function orderView(dbOrTx: any, row: OrderRow): Promise<OrderDto> {
     const items = await loadOrderItems(dbOrTx, [row.id]);
     const dispatches = row.channel === 'delivery' ? await loadDispatches(dbOrTx, [row.id]) : null;
-    return toOrderDto(row, items.get(row.id) ?? [], dispatches?.get(row.id) ?? null);
+    return toOrderDto(row, items.get(row.id) ?? [], dispatches?.get(row.id) ?? null, await loadOrderExtras(dbOrTx, [row]));
 }
 
 // ── Local y gating ───────────────────────────────────────────────────────────
@@ -214,7 +243,7 @@ export async function listTables(db: any, location: RestoLocationRow): Promise<T
         ready: sql<number>`count(*) filter (where ${restoOrders.status} = 'ready')::int`,
         pending: sql<number>`count(*) filter (where ${restoOrders.status} <> 'served')::int`,
         total: sql<number>`coalesce(sum(${restoOrders.totalMinor}), 0)::int`,
-        unpaid: sql<number>`coalesce(sum(${restoOrders.totalMinor}) filter (where ${restoOrders.paidAt} is null), 0)::int`,
+        unpaid: sql<number>`coalesce(sum(greatest(${restoOrders.totalMinor} - ${restoOrders.paidMinor}, 0)), 0)::int`,
         since: sql<Date | string | null>`min(${restoOrders.placedAt})`,
     })
         .from(restoOrders)
@@ -462,7 +491,8 @@ export async function listOrders(db: any, location: RestoLocationRow): Promise<O
         .limit(200);
     const items = await loadOrderItems(db, rows.map((row) => row.id));
     const dispatches = await loadDispatches(db, rows.filter((row) => row.channel === 'delivery').map((row) => row.id));
-    return rows.map((row) => toOrderDto(row, items.get(row.id) ?? [], dispatches.get(row.id) ?? null));
+    const extras = await loadOrderExtras(db, rows);
+    return rows.map((row) => toOrderDto(row, items.get(row.id) ?? [], dispatches.get(row.id) ?? null, extras));
 }
 
 // ── Pedidos: commands ────────────────────────────────────────────────────────
@@ -522,13 +552,31 @@ export async function transitionOrderRow(
  */
 function assertCanClose(actor: RestoActor, location: RestoLocationRow, rows: OrderRow[], allowUnpaid: boolean): void {
     if (!isRestoFeatureEnabled(parseLocationSettings(location.settings), 'settlement')) return;
-    const unpaidTotalMinor = rows.reduce((sum, row) => sum + (row.paidAt ? 0 : row.totalMinor), 0);
+    const unpaidTotalMinor = rows.reduce((sum, row) => sum + dueOf(row), 0);
     if (unpaidTotalMinor === 0) return;
     if (allowUnpaid) {
         requirePermission(actor, 'location:manage');
         return;
     }
     throw new DomainError('precondition_failed', 'Falta cobrar esta cuenta. Cóbrala antes de cerrarla.', { reason: 'unpaid', unpaidTotalMinor });
+}
+
+/**
+ * Sin mesa que liberar, un pedido de mostrador o para llevar termina solo cuando
+ * está entregado y no debe nada. Quien llama ya bloqueó los pedidos y guarda los eventos.
+ */
+export async function closeSettledCounterOrders(tx: any, context: CommandContext, location: RestoLocationRow, orderIds: string[]): Promise<DomainEventEnvelope[]> {
+    if (orderIds.length === 0) return [];
+    const settles = isRestoFeatureEnabled(parseLocationSettings(location.settings), 'settlement');
+    const rows: OrderRow[] = await tx.select().from(restoOrders)
+        .where(and(inArray(restoOrders.id, orderIds), inArray(restoOrders.channel, ['counter', 'takeaway']), eq(restoOrders.status, 'served')))
+        .orderBy(asc(restoOrders.id));
+    const events: DomainEventEnvelope[] = [];
+    for (const row of rows) {
+        if (settles && dueOf(row) > 0) continue;
+        events.push((await transitionOrderRow(tx, context, location, row, 'closed', orderClosedV1)).event);
+    }
+    return events;
 }
 
 /** Command de estado: repetirlo sobre un pedido que ya está ahí no cambia nada. */
@@ -548,9 +596,12 @@ function orderStatusCommand(to: RestoOrderStatus, definition: OrderStatusEvent, 
         if (onlyFrom && row.status !== onlyFrom && !isFinalStatus(row.status as RestoOrderStatus)) {
             throw new DomainError('conflict', `El pedido #${row.number} ya cambió de estado. Revisa los datos actualizados.`);
         }
-        const { updated, event } = await transitionOrderRow(tx, context, location, row, to, definition);
-        await writeOutbox(tx, [event]);
-        return { value: await orderView(tx, updated), events: [event] };
+        const { event } = await transitionOrderRow(tx, context, location, row, to, definition);
+        const closed = to === 'served' ? await closeSettledCounterOrders(tx, context, location, [row.id]) : [];
+        const events = [event, ...closed];
+        await writeOutbox(tx, events);
+        const [current]: OrderRow[] = await tx.select().from(restoOrders).where(eq(restoOrders.id, row.id)).limit(1);
+        return { value: await orderView(tx, current), events };
     };
 }
 
@@ -607,6 +658,101 @@ export async function closeTableCommand(
     return { value: await tableView(tx, location, table.id), events };
 }
 
+/**
+ * Pasa todo lo abierto de una mesa a otra. Si la otra ya tiene pedidos, quedan
+ * unidas en una sola cuenta.
+ */
+export async function moveTableOrdersCommand(
+    tx: any,
+    actor: RestoActor,
+    context: CommandContext,
+    location: RestoLocationRow,
+    tableId: string,
+    input: MoveTableInput,
+): Promise<CommandOutput<TableDto>> {
+    requirePermission(actor, 'orders:write');
+    if (tableId === input.targetTableId) throw new DomainError('validation', 'Elige otra mesa.', { fieldErrors: { targetTableId: 'Elige otra mesa.' } });
+    // Siempre en el mismo orden, para que dos cambios cruzados no se traben.
+    for (const id of [tableId, input.targetTableId].sort()) await loadTableForUpdate(tx, location, id);
+    const [target]: TableRow[] = await tx.select().from(restoTables).where(eq(restoTables.id, input.targetTableId)).limit(1);
+    const rows: OrderRow[] = await tx.select().from(restoOrders)
+        .where(and(eq(restoOrders.tableId, tableId), inArray(restoOrders.status, [...OPEN_ORDER_STATUSES])))
+        .orderBy(asc(restoOrders.id))
+        .for('update');
+    if (rows.length === 0) throw new DomainError('conflict', 'Esta mesa no tiene pedidos abiertos.');
+    const now = context.now ?? new Date();
+    const events: DomainEventEnvelope[] = [];
+    for (const row of rows) {
+        await tx.update(restoOrders)
+            .set({ tableId: target.id, tableName: target.name, version: row.version + 1, updatedAt: now })
+            .where(eq(restoOrders.id, row.id));
+        events.push(buildEvent(orderMovedV1, { ...context, locationId: location.id }, {
+            aggregateId: row.id,
+            payload: { version: row.version + 1, fromTableId: tableId, toTableId: target.id },
+        }));
+    }
+    await writeOutbox(tx, events);
+    return { value: await tableView(tx, location, target.id), events };
+}
+
+/** Descuento o cortesía sobre una cuenta: reemplaza el que hubiera y recalcula el impuesto. */
+export async function discountOrdersCommand(
+    tx: any,
+    actor: RestoActor,
+    context: CommandContext,
+    location: RestoLocationRow,
+    input: DiscountOrdersInput,
+): Promise<CommandOutput<OrderDto[]>> {
+    requirePermission(actor, 'discounts:apply');
+    const rows: OrderRow[] = await tx.select().from(restoOrders)
+        .where(and(inArray(restoOrders.id, input.orderIds), eq(restoOrders.locationId, location.id)))
+        .orderBy(asc(restoOrders.id))
+        .for('update');
+    if (rows.length !== input.orderIds.length) throw new DomainError('not_found', 'No encontramos alguno de los pedidos.');
+    for (const row of rows) {
+        if (isFinalStatus(row.status as RestoOrderStatus)) throw finalStateError(row);
+        if (row.paidMinor > 0) {
+            throw new DomainError('conflict', `El pedido #${row.number} ya tiene un cobro. Anúlalo en Caja para cambiar el descuento.`, { reason: 'paid' });
+        }
+    }
+    const subtotals = rows.map((row) => row.subtotalMinor);
+    const accountSubtotal = subtotals.reduce((sum, value) => sum + value, 0);
+    if (input.kind === 'amount' && input.value > accountSubtotal) {
+        const message = 'El descuento supera el valor de los productos.';
+        throw new DomainError('validation', message, { fieldErrors: { value: message } });
+    }
+    const discountMinor = input.kind === 'none' ? 0 : input.kind === 'amount' ? input.value : Math.round((accountSubtotal * input.value) / 100);
+    const shares = spreadDiscount(subtotals, discountMinor);
+    const { taxRateBasisPoints } = parseLocationSettings(location.settings);
+    const now = context.now ?? new Date();
+    const events: DomainEventEnvelope[] = [];
+    const updated: OrderRow[] = [];
+    for (const [index, row] of rows.entries()) {
+        const totals = computeTotals(row.subtotalMinor - shares[index], taxRateBasisPoints, row.pricesIncludeTax);
+        const totalMinor = totals.totalMinor + row.deliveryFeeMinor;
+        const reason = shares[index] > 0 ? input.reason : null;
+        const [saved]: OrderRow[] = await tx.update(restoOrders).set({
+            discountMinor: shares[index],
+            discountReason: reason,
+            discountedByUserId: shares[index] > 0 ? actor.userId : null,
+            taxMinor: totals.taxMinor,
+            totalMinor,
+            version: row.version + 1,
+            updatedAt: now,
+        }).where(eq(restoOrders.id, row.id)).returning();
+        updated.push(saved);
+        events.push(buildEvent(orderDiscountedV1, { ...context, locationId: location.id }, {
+            aggregateId: row.id,
+            payload: { version: saved.version, discountMinor: shares[index], totalMinor, currency: row.currency, reason },
+        }));
+    }
+    // Un enlace por el monto anterior ya no debe poder pagarse.
+    events.push(...await cancelPendingLinks(tx, { ...context, locationId: location.id }, input.orderIds));
+    events.push(...await closeSettledCounterOrders(tx, context, location, input.orderIds));
+    await writeOutbox(tx, events);
+    return { value: await Promise.all(updated.map((row) => orderView(tx, row))), events };
+}
+
 export async function cancelOrderCommand(
     tx: any,
     actor: RestoActor,
@@ -620,8 +766,8 @@ export async function cancelOrderCommand(
     await assertOrderVersion(tx, row, input.expectedVersion);
     if (row.status === 'cancelled') return { value: await orderView(tx, row), events: [] };
     if (row.status === 'closed') throw finalStateError(row);
-    if (row.paidAt) {
-        throw new DomainError('conflict', `El pedido #${row.number} está pagado. Anula primero el cobro en Caja.`, { reason: 'paid' });
+    if (row.paidMinor > 0) {
+        throw new DomainError('conflict', `El pedido #${row.number} ya tiene un cobro. Anula primero el cobro en Caja.`, { reason: 'paid' });
     }
     const dispatch = row.channel === 'delivery' ? await lockDispatchOf(tx, row.id) : null;
     if (dispatch && ACTIVE_DELIVERY_STATUSES.includes(dispatch.status as RestoDeliveryStatus)) {

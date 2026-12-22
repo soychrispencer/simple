@@ -1,6 +1,6 @@
 'use client';
 
-import { IconArrowBackUp, IconBan, IconCash, IconCheck, IconClock, IconMoped, IconNote, IconUser } from '@tabler/icons-react';
+import { IconArrowBackUp, IconBan, IconCash, IconCheck, IconClock, IconMoped, IconNote, IconPrinter, IconUser } from '@tabler/icons-react';
 import { formatMoney, type CurrencyCode } from '@simple/utils';
 import Link from 'next/link';
 import { PanelButton } from '@simple/ui/panel';
@@ -40,6 +40,7 @@ export function OrderCard({
     onCharge,
     onClose,
     onCancel,
+    onPrint,
 }: {
     order: RestoOrder;
     now: number;
@@ -54,6 +55,7 @@ export function OrderCard({
     onCharge?: () => void;
     onClose?: () => void;
     onCancel?: () => void;
+    onPrint?: () => void;
 }) {
     const money = (amountMinor: number) => formatMoney({ amountMinor, currency: order.currency as CurrencyCode });
     /** Un solo botón principal: el siguiente paso natural del pedido. */
@@ -86,10 +88,11 @@ export function OrderCard({
                         {order.customerName ? (
                             <span className="inline-flex items-center gap-1"><IconUser size={14} stroke={1.8} />{order.customerName}</span>
                         ) : null}
+                        {order.takenBy ? <span>Tomó {order.takenBy}</span> : null}
                     </p>
                 </div>
                 <span className="flex shrink-0 flex-wrap justify-end gap-1.5">
-                    {order.paidAt ? <span className="ro-status" data-tone="success">Pagado</span> : null}
+                    {order.paidAt ? <span className="ro-status" data-tone="success">Pagado</span> : order.paidMinor > 0 ? <span className="ro-status" data-tone="info">Pago parcial</span> : null}
                     <span className="ro-status" data-tone={ORDER_STATUS_TONE[order.status]}>{ORDER_STATUS_LABEL[order.status]}</span>
                 </span>
             </header>
@@ -127,6 +130,7 @@ export function OrderCard({
                 <div>
                     <p className="text-[12px] text-fg-muted">{order.itemCount} {order.itemCount === 1 ? 'producto' : 'productos'}{order.deliveryFeeMinor > 0 ? ' + despacho' : ''}</p>
                     <p className="text-base font-semibold tabular-nums">{money(order.totalMinor)}</p>
+                    {order.discountMinor > 0 ? <p className="text-[12px] text-fg-muted">−{money(order.discountMinor)} · {order.discountReason}</p> : null}
                 </div>
                 {!isFinal ? (
                     <div className="flex items-center gap-1.5">
@@ -141,11 +145,12 @@ export function OrderCard({
                             label={`Más acciones para el pedido ${order.number}`}
                             disabled={busy}
                             items={[
+                                ...(onPrint ? [{ label: 'Imprimir comanda', icon: <IconPrinter size={16} stroke={1.8} />, onSelect: onPrint }] : []),
                                 ...(order.status === 'ready' && onRecall ? [{ label: 'Volver a preparación', icon: <IconArrowBackUp size={16} stroke={1.8} />, onSelect: onRecall }] : []),
                                 ...(dispatchable && onServe ? [{ label: 'Marcar entregado', icon: <IconCheck size={16} stroke={1.8} />, onSelect: onServe }] : []),
                                 ...(order.status !== 'served' && onCharge ? [{ label: 'Cobrar ahora', icon: <IconCash size={16} stroke={1.8} />, onSelect: onCharge }] : []),
                                 ...((order.status !== 'served' || onCharge) && onClose ? [{ label: onCharge ? 'Cerrar sin cobrar' : 'Cerrar pedido', icon: <IconCheck size={16} stroke={1.8} />, onSelect: onClose }] : []),
-                                ...(canCancel && onCancel && !order.paidAt ? [{ label: 'Anular pedido', icon: <IconBan size={16} stroke={1.8} />, tone: 'danger' as const, onSelect: onCancel }] : []),
+                                ...(canCancel && onCancel && order.paidMinor === 0 ? [{ label: 'Anular pedido', icon: <IconBan size={16} stroke={1.8} />, tone: 'danger' as const, onSelect: onCancel }] : []),
                             ]}
                         />
                     </div>

@@ -64,6 +64,30 @@ export const placeTableOrderSchema = z.object({
 });
 export type PlaceTableOrderInput = z.infer<typeof placeTableOrderSchema>;
 
+/** Pedido que toma el equipo: en una mesa, para comer en el local o para llevar. */
+export const placeStaffOrderSchema = placeTableOrderSchema.extend({
+    channel: z.enum(['table', 'counter', 'takeaway']),
+    tableId: z.string().uuid().nullable().optional().transform((value) => value ?? null),
+}).refine((value) => (value.channel === 'table') === (value.tableId !== null), { path: ['tableId'], message: 'Elige la mesa.' });
+export type PlaceStaffOrderInput = z.infer<typeof placeStaffOrderSchema>;
+
+/** Rebaja sobre los productos de una cuenta. `percent` 100 es una cortesía. */
+export const discountOrdersSchema = z.object({
+    orderIds: z.array(z.string().uuid()).min(1, 'Elige al menos un pedido.').max(50).transform((ids) => [...new Set(ids)].sort()),
+    kind: z.enum(['percent', 'amount', 'none']),
+    value: z.number().int('Usa un número entero.').min(0).max(2_000_000_000).default(0),
+    reason: z.string().trim().max(120, 'Usa hasta 120 caracteres.').default(''),
+}).superRefine((input, ctx) => {
+    if (input.kind === 'none') return;
+    if (input.value < 1) ctx.addIssue({ code: 'custom', path: ['value'], message: 'Escribe cuánto descontar.' });
+    if (input.kind === 'percent' && input.value > 100) ctx.addIssue({ code: 'custom', path: ['value'], message: 'Usa un porcentaje entre 1 y 100.' });
+    if (!input.reason) ctx.addIssue({ code: 'custom', path: ['reason'], message: 'Escribe el motivo.' });
+});
+export type DiscountOrdersInput = z.infer<typeof discountOrdersSchema>;
+
+export const moveTableSchema = z.object({ targetTableId: z.string().uuid() });
+export type MoveTableInput = z.infer<typeof moveTableSchema>;
+
 /** Pedido con despacho: `quoteId` identifica la cotización que guardó el servidor. */
 export const placeDeliveryOrderSchema = placeTableOrderSchema.omit({ customerName: true }).extend({ quoteId: z.string().uuid() });
 export type PlaceDeliveryOrderInput = z.infer<typeof placeDeliveryOrderSchema>;

@@ -62,6 +62,7 @@ export function CloseShiftModal({ open, location, shift, unpaidAccounts, onClose
     const lines: Array<[string, number]> = [
         ['Efectivo inicial', shift.openingFloatMinor],
         ['Cobrado en efectivo', shift.byMethod.cash],
+        ...(shift.cashTipsMinor ? [['Propinas en efectivo', shift.cashTipsMinor] as [string, number]] : []),
         ...(shift.cashInMinor ? [['Entradas', shift.cashInMinor] as [string, number]] : []),
         ...(shift.cashOutMinor ? [['Retiros', -shift.cashOutMinor] as [string, number]] : []),
     ];
@@ -80,6 +81,15 @@ export function CloseShiftModal({ open, location, shift, unpaidAccounts, onClose
                     ))}
                     <div className="mt-1 flex items-baseline justify-between gap-4 border-t border-border pt-3 font-semibold"><dt>Debería haber</dt><dd className="text-lg tabular-nums">{money(shift.expectedCashMinor)}</dd></div>
                 </dl>
+                {shift.tipsMinor > 0 ? (
+                    <section className="rounded-2xl bg-bg-muted px-4 py-3 text-sm" aria-label="Propinas por persona">
+                        <p className="flex justify-between gap-4 font-semibold"><span>Propinas por persona</span><span className="tabular-nums">{money(shift.tipsMinor)}</span></p>
+                        <ul className="mt-2 grid gap-1 text-fg-secondary">
+                            {shift.tipsByPerson.map((person) => <li key={person.name ?? 'sin-persona'} className="flex justify-between gap-4"><span>{person.name ?? 'Sin asignar'}</span><span className="tabular-nums">{money(person.totalMinor)}</span></li>)}
+                        </ul>
+                        {shift.cashTipsMinor > 0 ? <p className="mt-2 text-[13px] text-fg-muted">Si ya repartiste propinas desde la caja, regístralo antes como retiro en “Mover efectivo”.</p> : null}
+                    </section>
+                ) : null}
                 <div>
                     <p className="mb-2 text-sm font-medium">Efectivo contado</p>
                     <MoneyInput value={counted} currency={shift.currency} onChange={setCounted} label="Efectivo contado" invalid={Boolean(error)} disabled={saving} autoFocus />

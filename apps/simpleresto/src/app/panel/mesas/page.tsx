@@ -214,6 +214,7 @@ export default function MesasPage() {
 
             <TableDetailModal
                 table={selected}
+                tables={live.tables}
                 orders={selected ? live.orders.filter((order) => order.table?.id === selected.id && isOpenOrder(order)) : []}
                 location={location}
                 canCharge={settles && can('payments:capture')}

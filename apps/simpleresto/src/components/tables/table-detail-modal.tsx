@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
-import { IconCopy, IconDownload, IconExternalLink, IconRefresh, IconTrash } from '@tabler/icons-react';
+import Link from 'next/link';
+import { IconArrowsExchange, IconCopy, IconDownload, IconExternalLink, IconPlus, IconPrinter, IconRefresh, IconTrash } from '@tabler/icons-react';
 import { formatMoney, type CurrencyCode } from '@simple/utils';
 import { PanelButton, PanelField, PanelScrollModal, usePanelConfirm, useToast } from '@simple/ui/panel';
 import { FieldControl } from '@/components/ui/field-control';
@@ -9,6 +10,8 @@ import { ORDER_STATUS_LABEL, ORDER_STATUS_TONE } from '@/components/orders/order
 import { clockLabel } from '@/components/orders/use-now';
 import { createIdempotencyKey, restoOrderingApi, type RestoLocation, type RestoOrder, type RestoTable } from '@/lib/resto-api';
 import { CheckoutModal } from '@/components/till/checkout-modal';
+import { printBill } from '@/lib/print-ticket';
+import { MoveTableModal } from './move-table-modal';
 import { downloadTableQrPng, TableQr, tableOrderUrl } from './table-qr';
 
 export const TABLE_STATE_LABEL: Record<RestoTable['state'], string> = {
@@ -22,6 +25,7 @@ export const TABLE_STATE_LABEL: Record<RestoTable['state'], string> = {
 
 export function TableDetailModal({
     table,
+    tables,
     orders,
     location,
     canCharge,
@@ -33,6 +37,7 @@ export function TableDetailModal({
     onOrdersChanged,
 }: {
     table: RestoTable | null;
+    tables: RestoTable[];
     orders: RestoOrder[];
     location: RestoLocation;
     canCharge: boolean;
@@ -48,6 +53,7 @@ export function TableDetailModal({
     const [origin, setOrigin] = useState('');
     const [busy, setBusy] = useState(false);
     const [charging, setCharging] = useState(false);
+    const [moving, setMoving] = useState(false);
     const [editing, setEditing] = useState(false);
     const [name, setName] = useState('');
     const [zone, setZone] = useState('');
@@ -59,6 +65,7 @@ export function TableDetailModal({
         if (!table) return;
         setEditing(false);
         setCharging(false);
+        setMoving(false);
         setName(table.name);
         setZone(table.zone ?? '');
         setCapacity(table.capacity ? String(table.capacity) : '');
@@ -170,6 +177,23 @@ export function TableDetailModal({
         toast('Mesa actualizada.', 'success');
     }
 
+    if (moving) {
+        return (
+            <MoveTableModal
+                locationId={locationId}
+                table={current}
+                tables={tables}
+                onClose={() => setMoving(false)}
+                onMoved={(target, joined) => {
+                    onTableChanged(target);
+                    onOrdersChanged();
+                    toast(joined ? `Cuentas unidas en ${target.name}.` : `Ahora están en ${target.name}.`, 'success');
+                    onClose();
+                }}
+            />
+        );
+    }
+
     if (charging) {
         return (
             <CheckoutModal
@@ -232,6 +256,14 @@ export function TableDetailModal({
                         ) : null}
                     </div>
 
+                    {canOperate && (location.flags.pos || orders.length > 0) ? (
+                        <div className="flex flex-wrap gap-2">
+                            {location.flags.pos && location.flags.catalog ? <Link href={`/panel/vender?mesa=${current.id}`} className="rp-ghost-link"><IconPlus size={16} stroke={2} /> Agregar productos</Link> : null}
+                            {orders.length > 0 && tables.length > 1 ? <button type="button" className="rp-ghost-link" disabled={busy} onClick={() => setMoving(true)}><IconArrowsExchange size={16} stroke={1.8} /> Cambiar o unir</button> : null}
+                            {orders.length > 0 ? <button type="button" className="rp-ghost-link" onClick={() => void printBill(location, current.name, orders)}><IconPrinter size={16} stroke={1.8} /> Precuenta</button> : null}
+                        </div>
+                    ) : null}
+
                     <section>
                         <h3 className="rp-eyebrow mb-2">Pedidos abiertos</h3>
                         {orders.length === 0 ? (
@@ -253,7 +285,10 @@ export function TableDetailModal({
                                                 {order.items.map((item) => `${item.quantity}× ${item.name}`).join(', ')}
                                             </p>
                                         </div>
-                                        <span className="text-sm font-semibold tabular-nums">{money(order.totalMinor)}</span>
+                                        <span className="text-right text-sm font-semibold tabular-nums">
+                                            {money(order.totalMinor)}
+                                            {order.paidMinor > 0 && order.dueMinor > 0 ? <span className="block text-xs font-normal text-fg-muted">faltan {money(order.dueMinor)}</span> : order.discountMinor > 0 ? <span className="block text-xs font-normal text-fg-muted">con descuento</span> : null}
+                                        </span>
                                     </li>
                                 ))}
                             </ul>

@@ -105,6 +105,7 @@ describe.skipIf(!databaseUrl)('SimpleResto delivery (Postgres)', () => {
             '0244_simpleresto_kitchen',
             '0245_simpleresto_settlement',
             '0246_simpleresto_delivery',
+            '0247_simpleresto_sell',
         ], { mercadoPago: mercadoPago as any, uberDirect: uber as any });
         await harness.client.unsafe(`
             CREATE TABLE timeline_events (

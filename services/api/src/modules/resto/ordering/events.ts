@@ -23,7 +23,7 @@ const from = z.enum(RESTO_ORDER_STATUSES).optional();
 
 export const orderPlacedV1 = defineEvent('order.placed', 1, 'order', z.object({
     number: z.number().int().positive(),
-    channel: z.enum(['table', 'delivery']),
+    channel: z.enum(['table', 'delivery', 'counter', 'takeaway']),
     tableId: z.string().nullable(),
     itemCount: z.number().int().positive(),
     totalMinor: z.number().int().min(0),
@@ -44,6 +44,17 @@ export const orderServedV1 = defineEvent('order.served', 1, 'order', z.object({ 
 
 /** Cerrado por el equipo; en Fase 3 el cobro ocurre fuera de SimpleResto. */
 export const orderClosedV1 = defineEvent('order.closed', 1, 'order', z.object({ version, from }));
+
+export const orderDiscountedV1 = defineEvent('order.discounted', 1, 'order', z.object({
+    version,
+    discountMinor: z.number().int().min(0),
+    totalMinor: z.number().int().min(0),
+    currency: z.string().length(3),
+    reason: z.string().nullable(),
+}));
+
+/** El pedido pasó a otra mesa: cambio de lugar o mesas que se unen. */
+export const orderMovedV1 = defineEvent('order.moved', 1, 'order', z.object({ version, fromTableId: z.string(), toTableId: z.string() }));
 
 export const orderCancelledV1 = defineEvent('order.cancelled', 1, 'order', z.object({
     version,

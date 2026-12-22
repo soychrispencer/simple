@@ -63,6 +63,7 @@ export const updateLocationSettingsSchema = z.object({
     phone: z.string().trim().max(40).nullable().optional(),
     pricesIncludeTax: z.boolean().optional(),
     taxRateBasisPoints: z.number().int().min(0).max(5000).optional(),
+    tipSuggestionPercent: z.number().int('Usa un número entero.').min(0).max(30, 'Usa un porcentaje entre 0 y 30.').optional(),
     slug: restoSlugSchema.optional(),
     publicMenu: z.boolean().optional(),
     deliveryPickup: deliveryPickupSchema.optional(),

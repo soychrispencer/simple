@@ -39,6 +39,7 @@ type FormState = {
     phone: string;
     pricesIncludeTax: boolean;
     taxPercent: string;
+    tipPercent: string;
 };
 
 function formFromLocation(location: RestoLocation): FormState {
@@ -49,6 +50,7 @@ function formFromLocation(location: RestoLocation): FormState {
         phone: location.phone ?? '',
         pricesIncludeTax: location.settings.pricesIncludeTax,
         taxPercent: String(location.settings.taxRateBasisPoints / 100),
+        tipPercent: String(location.settings.tipSuggestionPercent),
     };
 }
 
@@ -103,7 +105,7 @@ export default function AjustesPage() {
         setForm((prev) => (prev ? { ...prev, [key]: value } : prev));
     }
 
-    function buildChanges(current: FormState): Omit<UpdateLocationSettingsInput, 'expectedVersion'> | { error: string } {
+    function buildChanges(current: FormState): Omit<UpdateLocationSettingsInput, 'expectedVersion'> | { field: string; error: string } {
         const base = formFromLocation(location);
         const changes: Omit<UpdateLocationSettingsInput, 'expectedVersion'> = {};
         if (current.name.trim() !== base.name) changes.name = current.name.trim();
@@ -112,8 +114,11 @@ export default function AjustesPage() {
         if (current.phone.trim() !== base.phone) changes.phone = current.phone.trim() || null;
         if (current.pricesIncludeTax !== base.pricesIncludeTax) changes.pricesIncludeTax = current.pricesIncludeTax;
         const taxBasisPoints = parseTaxPercent(current.taxPercent);
-        if (taxBasisPoints === null) return { error: 'Escribe un porcentaje entre 0 y 50, por ejemplo 19.' };
+        if (taxBasisPoints === null) return { field: 'taxRateBasisPoints', error: 'Escribe un porcentaje entre 0 y 50, por ejemplo 19.' };
         if (taxBasisPoints !== location.settings.taxRateBasisPoints) changes.taxRateBasisPoints = taxBasisPoints;
+        const tipPercent = /^\d{1,2}$/.test(current.tipPercent.trim()) ? Number(current.tipPercent) : null;
+        if (tipPercent === null || tipPercent > 30) return { field: 'tipSuggestionPercent', error: 'Escribe un número entre 0 y 30.' };
+        if (tipPercent !== location.settings.tipSuggestionPercent) changes.tipSuggestionPercent = tipPercent;
         return changes;
     }
 
@@ -128,7 +133,7 @@ export default function AjustesPage() {
         if (!form || saving) return;
         const changes = buildChanges(form);
         if ('error' in changes) {
-            setFieldErrors({ taxRateBasisPoints: changes.error });
+            setFieldErrors({ [changes.field]: changes.error });
             return;
         }
         if (Object.keys(changes).length === 0) {
@@ -247,6 +252,18 @@ export default function AjustesPage() {
                             </div>
                         </fieldset>
                     </SettingsSection>
+
+                    {location.flags.settlement ? (
+                        <SettingsSection title="Propina" description="Se sugiere al cobrar y en la precuenta. Siempre es voluntaria y va aparte de la venta. Con 0 no se sugiere.">
+                            <div className="max-w-48">
+                                <PanelField label="Propina sugerida (%)">
+                                    <FieldControl error={fieldErrors.tipSuggestionPercent}>
+                                        <input className="form-input tabular-nums" inputMode="numeric" maxLength={2} disabled={!canManage || saving} value={form.tipPercent} onChange={(event) => update('tipPercent', event.target.value.replace(/\D/g, ''))} aria-invalid={Boolean(fieldErrors.tipSuggestionPercent)} />
+                                    </FieldControl>
+                                </PanelField>
+                            </div>
+                        </SettingsSection>
+                    ) : null}
 
                     {error ? <PanelNotice tone="error" className="mb-6">{error}</PanelNotice> : null}
 

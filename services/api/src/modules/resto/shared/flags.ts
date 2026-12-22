@@ -40,6 +40,8 @@ export const restoLocationSettingsSchema = z.object({
     /** Precios con impuesto incluido (Chile: IVA incluido en el precio al público). */
     pricesIncludeTax: z.boolean().default(true),
     taxRateBasisPoints: z.number().int().min(0).max(5000).default(1900),
+    /** Propina que se sugiere en la precuenta y al cobrar; 0 = no sugerir. Siempre la decide el cliente. */
+    tipSuggestionPercent: z.number().int().min(0).max(30).default(10).catch(10),
     /** El dueño decide cuándo su menú queda visible en `/[slug]` (requiere el flag `public_menu`). */
     publicMenu: z.boolean().default(false),
     /** Dónde recoge el repartidor de Uber Direct. `catch`: un dato viejo no debe borrar los demás ajustes. */
