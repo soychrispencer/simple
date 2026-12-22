@@ -3,7 +3,7 @@ import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import type { AppUser } from '../../lib/domain-types.js';
 import { DomainError, resolveErrorResponse } from '../platform/domain/errors.js';
-import { resolveCausationId, resolveCorrelationId, type CommandContext, type DomainEventEnvelope } from '../platform/domain/events.js';
+import { resolveCausationId, resolveCorrelationId, type DomainEventEnvelope } from '../platform/domain/events.js';
 import { normalizeIdempotencyKey, runIdempotentCommand } from '../platform/domain/idempotency.js';
 import {
     createCategorySchema,
@@ -128,11 +128,13 @@ import { verifyMercadoPagoWebhookSignature } from '../mercadopago/service.js';
 import { getRestoPlan, type LoadRestoSubscription } from './billing/service.js';
 import { getSalesReport, localDate, reportRangeSchema } from './reports/service.js';
 import { subscribeLocationEvents } from './reactions/realtime.js';
+import { registerInventoryRoutes } from './inventory/routes.js';
+import { defaultRestoAi, type RestoAi } from './ai/runs.js';
 import { RESTO_FLAGS } from './shared/flags.js';
+import { commandContext, correlationOf, parseBody, parseUuid, readJson, requireIdempotencyKey, uuidSchema, type RestoRouteKit } from './shared/http.js';
 import { RESTO_PERMISSIONS } from './shared/permissions.js';
 import { createLocationSchema, setCapabilitySchema, updateLocationSettingsSchema } from './tenant/schemas.js';
 import {
-    RESTO_VERTICAL,
     createLocationCommand,
     listLocations,
     loadLocationForActor,
@@ -157,49 +159,11 @@ export type RestoRouterDeps = {
     openFactura?: OpenFacturaGateway;
     /** Correo del Core. Sin él, no se ofrece enviar boletas por correo. */
     sendMail?: SendReceiptMail;
+    /** Solo para pruebas; por defecto, la IA del Core si está configurada. `null` la apaga. */
+    ai?: RestoAi | null;
     /** Suscripción del negocio en el Core. */
     loadSubscription: LoadRestoSubscription;
 };
-
-const uuidSchema = z.string().uuid();
-
-function parseUuid(value: string | undefined, label: string): string {
-    const parsed = uuidSchema.safeParse(value);
-    if (!parsed.success) throw new DomainError('not_found', `${label} no encontrado.`);
-    return parsed.data;
-}
-
-async function readJson(c: Context): Promise<unknown> {
-    try {
-        return await c.req.json();
-    } catch {
-        throw new DomainError('validation', 'El cuerpo de la solicitud no es JSON válido.');
-    }
-}
-
-function parseBody<T extends z.ZodTypeAny>(schema: T, raw: unknown): z.output<T> {
-    const parsed = schema.safeParse(raw);
-    if (!parsed.success) {
-        const fieldErrors: Record<string, string> = {};
-        for (const issue of parsed.error.issues) {
-            const path = issue.path.join('.') || '_';
-            if (!fieldErrors[path]) fieldErrors[path] = issue.message;
-        }
-        throw new DomainError('validation', parsed.error.issues[0]?.message ?? 'Datos inválidos.', { fieldErrors });
-    }
-    return parsed.data;
-}
-
-function commandContext(c: Context, actor: RestoActor, locationId: string | null): CommandContext {
-    return {
-        actor: { type: 'user', id: actor.userId },
-        vertical: RESTO_VERTICAL,
-        businessId: actor.businessId,
-        locationId,
-        correlationId: c.get('correlationId' as never) as string,
-        causationId: resolveCausationId(c.req.header('x-causation-id')),
-    };
-}
 
 export function createRestoRouter(deps: RestoRouterDeps) {
     const app = new Hono();
@@ -234,11 +198,6 @@ export function createRestoRouter(deps: RestoRouterDeps) {
         if (cancelled.length > 0) void expireCancelledLinks(deps.db, gateway, cancelled);
     }
 
-    /** Mover dinero sin clave permitiría cobrar dos veces al reintentar. */
-    function requireIdempotencyKey(c: Context): void {
-        if (!normalizeIdempotencyKey(c.req.header('idempotency-key'))) throw new DomainError('validation', 'Falta Idempotency-Key.');
-    }
-
     /** Ejecuta un command con idempotencia opcional y actor bloqueado en la transacción. */
     async function runCommand<T>(
         c: Context,
@@ -271,6 +230,15 @@ export function createRestoRouter(deps: RestoRouterDeps) {
         if (outcome.replayed) c.header('Idempotent-Replayed', 'true');
         return outcome;
     }
+
+    const ai = deps.ai === undefined ? defaultRestoAi() : deps.ai;
+    const kit: RestoRouteKit = {
+        db: deps.db,
+        readActor: async (c) => resolveRestoActor(deps.db, (await requireUser(c)).id),
+        runCommand,
+        afterCommit,
+    };
+    registerInventoryRoutes(app, kit, ai);
 
     // ── Público (sin sesión) ──────────────────────────────────────────────────
 
@@ -752,7 +720,6 @@ export function createRestoRouter(deps: RestoRouterDeps) {
         return { actor, location };
     }
 
-    const correlationOf = (c: Context) => c.get('correlationId' as never) as string;
 
     app.get('/locations/:locationId/till', async (c) => {
         const { actor, location } = await readSettlement(c);

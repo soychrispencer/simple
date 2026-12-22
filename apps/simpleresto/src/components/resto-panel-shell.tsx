@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, type ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { IconArmchair, IconCashRegister, IconChartBar, IconChefHat, IconHome, IconListDetails, IconMoped, IconReceipt, IconSettings, IconShoppingBagPlus } from '@tabler/icons-react';
+import { IconArmchair, IconCashRegister, IconChartBar, IconChefHat, IconHome, IconListDetails, IconMoped, IconPackage, IconReceipt, IconSettings, IconShoppingBagPlus } from '@tabler/icons-react';
 import { MarketplaceHeader } from '@simple/marketplace-header';
 import { PanelButton, PanelNotice, PanelShell, SkeletonCard } from '@simple/ui/panel';
 import { LiveOrdersProvider, useOptionalLiveOrders } from '@/components/live-orders-context';
@@ -15,7 +15,7 @@ const ONBOARDING_PATH = '/panel/empezar';
  * Navegación por flags (ADR-021): cada módulo aparece solo si su flag está
  * activo en el local; Cocina, además, si el dueño la encendió en Ajustes.
  */
-function buildNavItems(flags: Record<string, boolean>, hasKitchen: boolean, seesSales: boolean, newOrders: number) {
+function buildNavItems(flags: Record<string, boolean>, hasKitchen: boolean, hasInventory: boolean, seesSales: boolean, newOrders: number) {
     return [
         { href: '/panel', label: 'Inicio', icon: IconHome },
         ...(flags.ordering ? [
@@ -28,6 +28,7 @@ function buildNavItems(flags: Record<string, boolean>, hasKitchen: boolean, sees
             ...(flags.settlement && seesSales ? [{ href: '/panel/reportes', label: 'Reportes', icon: IconChartBar }] : []),
         ] : []),
         ...(flags.catalog ? [{ href: '/panel/menu', label: 'Menú', icon: IconReceipt }] : []),
+        ...(flags.catalog && flags.inventory && hasInventory ? [{ href: '/panel/inventario', label: 'Inventario', icon: IconPackage }] : []),
         { href: '/panel/ajustes', label: 'Ajustes', icon: IconSettings },
     ];
 }
@@ -41,6 +42,7 @@ const SECTION_FLAGS: Array<{ path: string; flags: string[] }> = [
     { path: '/panel/caja', flags: ['ordering', 'settlement'] },
     { path: '/panel/reportes', flags: ['ordering', 'settlement'] },
     { path: '/panel/delivery', flags: ['ordering', 'delivery'] },
+    { path: '/panel/inventario', flags: ['catalog', 'inventory'] },
 ];
 
 function Header() {
@@ -134,7 +136,8 @@ function ShellFrame({ userName, role, drawerTitle, children }: { userName: strin
     const live = useOptionalLiveOrders();
     const newOrders = live?.newOrders ?? 0;
     const hasKitchen = activeLocation?.settings.capabilities.hasKitchen ?? false;
-    const navItems = useMemo(() => buildNavItems(activeLocation?.flags ?? {}, hasKitchen, seesSales, newOrders), [activeLocation?.flags, hasKitchen, newOrders, seesSales]);
+    const hasInventory = activeLocation?.settings.capabilities.hasInventory ?? false;
+    const navItems = useMemo(() => buildNavItems(activeLocation?.flags ?? {}, hasKitchen, hasInventory, seesSales, newOrders), [activeLocation?.flags, hasInventory, hasKitchen, newOrders, seesSales]);
     return (
         <div className="flex min-h-screen min-w-0 flex-col bg-(--bg) text-(--fg)">
             <div className="shrink-0">

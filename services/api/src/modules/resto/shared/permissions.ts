@@ -6,6 +6,7 @@ export const RESTO_PERMISSIONS = [
     'location:manage',
     'team:manage',
     'catalog:write',
+    'stock:write',
     'orders:write',
     'orders:cancel',
     'payments:capture',
@@ -20,8 +21,9 @@ export type RestoRole = 'owner' | 'staff';
 
 const OWNER_PERMISSIONS: readonly RestoPermission[] = RESTO_PERMISSIONS;
 
-/** Staff vende y opera la caja; no cambia la carta, no anula ni ve información sensible. */
+/** Staff vende, opera la caja y registra mermas y conteos; no cambia la carta, no anula ni ve información sensible. */
 const STAFF_PERMISSIONS: readonly RestoPermission[] = [
+    'stock:write',
     'orders:write',
     'payments:capture',
     'shift:manage',

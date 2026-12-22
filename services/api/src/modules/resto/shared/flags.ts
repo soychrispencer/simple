@@ -67,6 +67,10 @@ export const restoLocationSettingsSchema = z.object({
     /** Llamar al garzón o pedir la cuenta desde la mesa. */
     tableCalls: z.boolean().default(true).catch(true),
     menuLanguages: z.array(z.enum(MENU_LANGUAGES)).default([]).catch([]),
+    /** Marcar agotado lo que ya no alcanza, y reponerlo al ingresar una compra o un conteo. */
+    autoSoldOut: z.boolean().default(true).catch(true),
+    /** Tope de pedidos a la IA por mes en este local; 0 la apaga. */
+    aiMonthlyLimit: z.number().int().min(0).max(5000).default(200).catch(200),
     /** Horario de atención. null = sin publicar: el local se trata como abierto. */
     openingHours: openingHoursSchema.nullable().default(null).catch(null),
 });

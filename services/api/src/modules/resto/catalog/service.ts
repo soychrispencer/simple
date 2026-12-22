@@ -581,10 +581,10 @@ export async function setAvailabilityCommand(
     if ((current?.available ?? true) === input.available) return { value: await productView(tx, row, location), events: [] };
 
     await tx.insert(restoProductAvailability)
-        .values({ productId: row.id, locationId: location.id, available: input.available })
+        .values({ productId: row.id, locationId: location.id, available: input.available, byStock: false })
         .onConflictDoUpdate({
             target: [restoProductAvailability.productId, restoProductAvailability.locationId],
-            set: { available: input.available, updatedAt: new Date() },
+            set: { available: input.available, byStock: false, updatedAt: new Date() },
         });
     const event = buildEvent(availabilityChangedV1, { ...context, locationId: location.id }, {
         aggregateId: row.id,

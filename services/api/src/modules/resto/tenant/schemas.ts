@@ -76,6 +76,8 @@ export const updateLocationSettingsSchema = z.object({
     }).optional(),
     guestPayments: z.boolean().optional(),
     tableCalls: z.boolean().optional(),
+    autoSoldOut: z.boolean().optional(),
+    aiMonthlyLimit: z.number().int('Usa un número entero.').min(0).max(5000, 'El máximo es 5.000.').optional(),
     menuLanguages: z.array(z.enum(MENU_LANGUAGES)).transform((values) => MENU_LANGUAGES.filter((language) => values.includes(language))).optional(),
 }).refine(
     (value) => Object.keys(value).some((key) => key !== 'expectedVersion'),

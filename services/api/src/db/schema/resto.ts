@@ -4,6 +4,7 @@ import {
   check,
   index,
   integer,
+  numeric,
   jsonb,
   pgTable,
   primaryKey,
@@ -117,6 +118,8 @@ export const restoProductAvailability = pgTable('resto_product_availability', {
   productId: uuid('product_id').references(() => restoProducts.id, { onDelete: 'cascade' }).notNull(),
   locationId: uuid('location_id').references(() => restoLocations.id, { onDelete: 'cascade' }).notNull(),
   available: boolean('available').notNull().default(true),
+  /** Lo agotó el inventario, no una persona: también lo repone. */
+  byStock: boolean('by_stock').notNull().default(false),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => ({
   pk: primaryKey({ columns: [table.productId, table.locationId], name: 'resto_product_availability_pk' }),
@@ -555,4 +558,120 @@ export const restoFiscalDocuments = pgTable('resto_fiscal_documents', {
   tokenIdx: uniqueIndex('resto_fiscal_documents_token_idx').on(table.publicToken),
   dueIdx: index('resto_fiscal_documents_due_idx').on(table.nextAttemptAt).where(sql`${table.nextAttemptAt} IS NOT NULL`),
   locationIdx: index('resto_fiscal_documents_location_idx').on(table.locationId, table.createdAt),
+}));
+
+/**
+ * Fase 12 — inventario. Ingredientes del negocio, existencias por local. Las cantidades van en la
+ * unidad base y el costo en unidad mínima de moneda por unidad base (con decimales).
+ */
+export const RESTO_UNITS = ['g', 'ml', 'unit'] as const;
+export type RestoUnit = (typeof RESTO_UNITS)[number];
+export const RESTO_STOCK_KINDS = ['sale', 'sale_reversal', 'purchase', 'waste', 'count'] as const;
+export type RestoStockKind = (typeof RESTO_STOCK_KINDS)[number];
+
+const stockQuantity = (name: string) => numeric(name, { precision: 16, scale: 3, mode: 'number' });
+const unitCost = () => numeric('unit_cost_minor', { precision: 18, scale: 6, mode: 'number' });
+
+export const restoIngredients = pgTable('resto_ingredients', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'cascade' }).notNull(),
+  name: varchar('name', { length: 80 }).notNull(),
+  unit: varchar('unit', { length: 10 }).$type<RestoUnit>().notNull(),
+  status: varchar('status', { length: 20 }).notNull().default('active'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => ({
+  accountNameIdx: uniqueIndex('resto_ingredients_account_name_idx').on(table.accountId, sql`lower(${table.name})`).where(sql`${table.status} = 'active'`),
+  unitCheck: check('resto_ingredients_unit_check', sql`${table.unit} IN ('g', 'ml', 'unit')`),
+  statusCheck: check('resto_ingredients_status_check', sql`${table.status} IN ('active', 'archived')`),
+}));
+
+export const restoIngredientStock = pgTable('resto_ingredient_stock', {
+  ingredientId: uuid('ingredient_id').references(() => restoIngredients.id, { onDelete: 'cascade' }).notNull(),
+  locationId: uuid('location_id').references(() => restoLocations.id, { onDelete: 'cascade' }).notNull(),
+  /** Puede quedar negativo: se vendió más de lo registrado y falta un conteo o una compra. */
+  onHand: stockQuantity('on_hand').notNull().default(0),
+  /** Costo promedio ponderado, sin impuesto recuperable. null = todavía no se conoce. */
+  unitCostMinor: unitCost(),
+  minimum: stockQuantity('minimum').notNull().default(0),
+  countedAt: timestamp('counted_at', { withTimezone: true }),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => ({
+  pk: primaryKey({ columns: [table.ingredientId, table.locationId], name: 'resto_ingredient_stock_pk' }),
+  amountsCheck: check('resto_ingredient_stock_amounts_check', sql`${table.minimum} >= 0 AND (${table.unitCostMinor} IS NULL OR ${table.unitCostMinor} >= 0)`),
+}));
+
+export const restoRecipeItems = pgTable('resto_recipe_items', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  productId: uuid('product_id').references(() => restoProducts.id, { onDelete: 'cascade' }).notNull(),
+  /** null = siempre; si no, solo cuando el cliente elige esa opción. */
+  optionId: uuid('option_id').references(() => restoModifierOptions.id, { onDelete: 'cascade' }),
+  ingredientId: uuid('ingredient_id').references(() => restoIngredients.id, { onDelete: 'cascade' }).notNull(),
+  quantity: stockQuantity('quantity').notNull(),
+  position: integer('position').notNull().default(0),
+}, (table) => ({
+  productIdx: index('resto_recipe_items_product_idx').on(table.productId, table.position),
+  ingredientIdx: index('resto_recipe_items_ingredient_idx').on(table.ingredientId),
+  quantityCheck: check('resto_recipe_items_quantity_check', sql`${table.quantity} > 0`),
+}));
+
+export type RestoPurchaseLine = { ingredientId: string; name: string; unit: RestoUnit; quantity: number; totalMinor: number };
+
+export const restoPurchases = pgTable('resto_purchases', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'cascade' }).notNull(),
+  locationId: uuid('location_id').references(() => restoLocations.id, { onDelete: 'cascade' }).notNull(),
+  supplier: varchar('supplier', { length: 120 }),
+  documentNumber: varchar('document_number', { length: 40 }),
+  purchasedOn: varchar('purchased_on', { length: 10 }).notNull(),
+  totalMinor: integer('total_minor').notNull(),
+  lines: jsonb('lines').$type<RestoPurchaseLine[]>().notNull(),
+  createdByUserId: uuid('created_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => ({
+  locationIdx: index('resto_purchases_location_idx').on(table.locationId, table.purchasedOn),
+  documentIdx: uniqueIndex('resto_purchases_document_idx').on(table.locationId, sql`lower(${table.supplier})`, table.documentNumber)
+    .where(sql`${table.supplier} IS NOT NULL AND ${table.documentNumber} IS NOT NULL`),
+  totalCheck: check('resto_purchases_total_check', sql`${table.totalMinor} >= 0`),
+}));
+
+export const restoStockMovements = pgTable('resto_stock_movements', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  locationId: uuid('location_id').references(() => restoLocations.id, { onDelete: 'cascade' }).notNull(),
+  ingredientId: uuid('ingredient_id').references(() => restoIngredients.id, { onDelete: 'cascade' }).notNull(),
+  kind: varchar('kind', { length: 20 }).$type<RestoStockKind>().notNull(),
+  /** Con signo: negativo sale, positivo entra. */
+  quantity: stockQuantity('quantity').notNull(),
+  /** Existencia que quedó después del movimiento. */
+  balance: stockQuantity('balance').notNull(),
+  unitCostMinor: unitCost(),
+  orderId: uuid('order_id').references(() => restoOrders.id, { onDelete: 'cascade' }),
+  purchaseId: uuid('purchase_id').references(() => restoPurchases.id, { onDelete: 'cascade' }),
+  reason: varchar('reason', { length: 120 }),
+  createdByUserId: uuid('created_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => ({
+  locationIdx: index('resto_stock_movements_location_idx').on(table.locationId, table.createdAt),
+  ingredientIdx: index('resto_stock_movements_ingredient_idx').on(table.ingredientId, table.locationId, table.createdAt),
+  orderIdx: uniqueIndex('resto_stock_movements_order_idx').on(table.orderId, table.ingredientId, table.kind).where(sql`${table.orderId} IS NOT NULL`),
+  kindCheck: check('resto_stock_movements_kind_check', sql`${table.kind} IN ('sale', 'sale_reversal', 'purchase', 'waste', 'count')`),
+}));
+
+/** Propuestas de la IA y qué hizo el equipo con cada una. También mide el tope mensual. */
+export const RESTO_AI_STATUSES = ['running', 'suggested', 'accepted', 'edited', 'discarded', 'failed'] as const;
+export type RestoAiStatus = (typeof RESTO_AI_STATUSES)[number];
+
+export const restoAiRuns = pgTable('resto_ai_runs', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'cascade' }).notNull(),
+  locationId: uuid('location_id').references(() => restoLocations.id, { onDelete: 'cascade' }).notNull(),
+  feature: varchar('feature', { length: 40 }).notNull(),
+  status: varchar('status', { length: 20 }).$type<RestoAiStatus>().notNull().default('running'),
+  output: jsonb('output'),
+  createdByUserId: uuid('created_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  decidedAt: timestamp('decided_at', { withTimezone: true }),
+}, (table) => ({
+  locationIdx: index('resto_ai_runs_location_idx').on(table.locationId, table.createdAt),
+  statusCheck: check('resto_ai_runs_status_check', sql`${table.status} IN ('running', 'suggested', 'accepted', 'edited', 'discarded', 'failed')`),
 }));

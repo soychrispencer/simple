@@ -54,8 +54,8 @@ export const RESTO_CAPABILITY_COPY: Record<RestoCapability, { label: string; des
     },
     hasInventory: {
         label: 'Inventario',
-        description: 'Descuenta insumos con cada venta. Llegará en una fase posterior.',
-        available: false,
+        description: 'Cada venta descuenta los ingredientes de su receta.',
+        available: true,
     },
 };
 
@@ -100,6 +100,8 @@ export type RestoLocation = {
         guestPayments: boolean;
         tableCalls: boolean;
         menuLanguages: Array<'en' | 'pt'>;
+        autoSoldOut: boolean;
+        aiMonthlyLimit: number;
     };
     flags: Record<string, boolean>;
     createdAt: string;
@@ -137,7 +139,7 @@ export function createIdempotencyKey(scope: string): string {
     return `${scope}:${newId()}`.slice(0, 200);
 }
 
-async function request<T>(method: string, path: string, options: { body?: unknown; idempotencyKey?: string } = {}): Promise<RestoResult<T>> {
+export async function request<T>(method: string, path: string, options: { body?: unknown; idempotencyKey?: string } = {}): Promise<RestoResult<T>> {
     const headers: Record<string, string> = {
         Accept: 'application/json',
         'X-Simple-App': 'simpleresto',
@@ -210,6 +212,8 @@ export type UpdateLocationSettingsInput = {
     guestPayments?: boolean;
     tableCalls?: boolean;
     menuLanguages?: Array<'en' | 'pt'>;
+    autoSoldOut?: boolean;
+    aiMonthlyLimit?: number;
 };
 
 export const restoApi = {

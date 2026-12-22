@@ -14,6 +14,7 @@ import {
 import { MercadoPagoIntegrationCard } from '@simple/ui/integrations';
 import { FieldControl } from '@/components/ui/field-control';
 import { PublicMenuCard } from '@/components/public-menu-card';
+import { AiSettingsCard, InventorySettingsCard } from '@/components/settings/automation-cards';
 import { FiscalCard } from '@/components/settings/fiscal-card';
 import { GuestExperienceCard } from '@/components/settings/guest-experience-card';
 import { NotificationsCard } from '@/components/settings/notifications-card';
@@ -345,7 +346,7 @@ export default function AjustesPage() {
                     <ul className="rp-settings-list grid">
                         {(Object.keys(RESTO_CAPABILITY_COPY) as RestoCapability[]).map((capability) => {
                             const copy = RESTO_CAPABILITY_COPY[capability];
-                            const available = copy.available && (capability !== 'hasDelivery' || location.flags.delivery);
+                            const available = copy.available && (capability !== 'hasDelivery' || location.flags.delivery) && (capability !== 'hasInventory' || location.flags.inventory);
                             const enabled = location.settings.capabilities[capability];
                             return (
                                 <li key={capability}>
@@ -367,6 +368,9 @@ export default function AjustesPage() {
                         })}
                     </ul>
                 </SettingsSection>
+
+                {location.flags.inventory && location.settings.capabilities.hasInventory ? <InventorySettingsCard location={location} canManage={canManage} onUpdated={upsertLocation} /> : null}
+                {location.flags.ai ? <AiSettingsCard key={location.id} location={location} canManage={canManage} onUpdated={upsertLocation} /> : null}
 
                 {canManage ? <PlanCard /> : null}
             </div>

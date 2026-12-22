@@ -1176,3 +1176,9 @@ a.rp-step:hover .rp-step-arrow, .rp-quick:hover .rp-step-arrow { transform: tran
 .rm-filter { display: inline-flex; height: 44px; flex-shrink: 0; align-items: center; gap: 8px; padding: 0 16px; border: 1px solid var(--border); border-radius: 9999px; background: var(--surface); font-size: 14px; font-weight: 600; }
 .rm-filter[data-active='true'] { border-color: var(--accent); background: var(--accent-soft); }
 .ro-call { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: 9999px; background: var(--accent); color: var(--accent-contrast); font-size: 12px; font-weight: 700; }
+
+/* ── Inventario (Fase 12) ─────────────────────────────────────────────────── */
+.rt-money-compact .rt-money { height: 44px; padding: 0 14px; border-radius: 12px; font-size: 1rem; }
+/* El selector compartido recorta las letras con cola y sube la flecha dos veces. */
+button.form-input { line-height: 1.4; }
+button.form-input > span:last-child { translate: none; }
