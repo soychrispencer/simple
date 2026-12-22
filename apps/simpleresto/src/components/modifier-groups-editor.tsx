@@ -132,7 +132,7 @@ export function ModifierGroupsEditor({ groups, currency, disabled = false, onCha
                         <PanelButton
                             variant="ghost"
                             size="sm"
-                            className="h-11 w-11 shrink-0 px-0"
+                            className="h-11 w-11 shrink-0 p-0!"
                             aria-label={`Quitar el grupo ${group.name || groupIndex + 1}`}
                             onClick={() => onChange(groups.filter((item) => item.key !== group.key))}
                         >
@@ -189,7 +189,7 @@ export function ModifierGroupsEditor({ groups, currency, disabled = false, onCha
                                 <PanelButton
                                     variant="ghost"
                                     size="sm"
-                                    className="h-11 w-11 shrink-0 px-0"
+                                    className="h-11 w-11 shrink-0 p-0!"
                                     disabled={group.options.length === 1}
                                     aria-label={`Quitar ${option.name || `la opción ${optionIndex + 1}`}`}
                                     onClick={() => updateGroup(group.key, { options: group.options.filter((item) => item.key !== option.key) })}

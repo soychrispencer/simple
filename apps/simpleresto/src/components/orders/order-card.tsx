@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { PanelButton } from '@simple/ui/panel';
 import { RowMenu } from '@/components/ui/row-menu';
 import type { RestoOrder } from '@/lib/resto-api';
-import { DELIVERY_STATUS, orderPlace } from './order-place';
+import { DELIVERY_STATUS, needsCourier, orderPlace } from './order-place';
 import { clockLabel, elapsedLabel } from './use-now';
 
 export const ORDER_STATUS_LABEL: Record<RestoOrder['status'], string> = {
@@ -130,7 +130,9 @@ export function OrderCard({
                 </div>
                 {!isFinal ? (
                     <div className="flex items-center gap-1.5">
-                        {dispatchable ? <Link href="/panel/delivery" className="rp-cta h-10!"><IconMoped size={17} stroke={1.8} /> Despachar</Link> : next?.run ? (
+                        {dispatchable && order.delivery ? (
+                            <Link href="/panel/delivery" className={needsCourier(order.delivery) ? 'rp-cta h-10!' : 'rp-ghost-link'}><IconMoped size={17} stroke={1.8} /> {needsCourier(order.delivery) ? 'Despachar' : 'Ver reparto'}</Link>
+                        ) : next?.run ? (
                             <PanelButton variant={next.primary ? 'primary' : 'secondary'} className="h-10 px-4" onClick={next.run} disabled={busy}>
                                 {next.primary && next.run !== onCharge ? <IconCheck size={17} stroke={2.2} /> : null} {next.label}
                             </PanelButton>

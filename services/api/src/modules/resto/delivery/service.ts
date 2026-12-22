@@ -1,4 +1,4 @@
-import { and, eq, inArray, lt, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, lt, notInArray, sql } from 'drizzle-orm';
 import {
     restoDeliveryDispatch,
     restoLocations,
@@ -477,6 +477,24 @@ export async function syncDelivery(db: any, gateway: UberDirectGateway, location
     const account = await requireAccount(db, location.accountId);
     const delivery = await withUberDirect(db, gateway, account, (auth) => gateway.getDelivery(auth, dispatch.deliveryId as string));
     return applyProviderDelivery(db, dispatch.id, delivery, correlationId);
+}
+
+/**
+ * Respaldo del webhook: mientras el cliente mira su seguimiento, relee en Uber un reparto en curso
+ * sin novedades hace un minuto. El UPDATE reserva el turno, así muchas consultas piden una sola lectura.
+ */
+export async function refreshStaleDelivery(db: any, gateway: UberDirectGateway, trackingToken: string, correlationId: string): Promise<DomainEventEnvelope[]> {
+    const [claimed] = await db.update(restoDeliveryDispatch).set({ updatedAt: sql`now()` })
+        .where(and(
+            isNotNull(restoDeliveryDispatch.deliveryId),
+            notInArray(restoDeliveryDispatch.status, [...TERMINAL]),
+            lt(restoDeliveryDispatch.updatedAt, sql`now() - interval '1 minute'`),
+            inArray(restoDeliveryDispatch.orderId, db.select({ id: restoOrders.id }).from(restoOrders).where(eq(restoOrders.trackingToken, trackingToken))),
+        ))
+        .returning({ orderId: restoDeliveryDispatch.orderId, locationId: restoDeliveryDispatch.locationId });
+    if (!claimed) return [];
+    const [location]: RestoLocationRow[] = await db.select().from(restoLocations).where(eq(restoLocations.id, claimed.locationId)).limit(1);
+    return location ? syncDelivery(db, gateway, location, claimed.orderId, correlationId) : [];
 }
 
 /** Cancela en Uber y relee el resultado: puede cobrar la cancelación y puede llegar tarde. */

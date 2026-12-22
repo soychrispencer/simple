@@ -277,6 +277,25 @@ describe.skipIf(!databaseUrl)('SimpleResto delivery (Postgres)', () => {
         expect(rows.map((row) => row.to)).toEqual(['pending', 'pickup', 'dropoff', 'delivered']);
     });
 
+    it('sin webhook, el seguimiento del cliente relee el reparto una vez por minuto', async () => {
+        const order = await placeOrder();
+        await act(order.id, 'request', { allowUnpaid: true }, owner);
+        const id = await deliveryIdOf(order.id);
+        const [{ tracking_token: token }] = await harness.client`SELECT tracking_token FROM resto_orders WHERE id = ${order.id}`;
+        const track = async () => (await json(await harness.request('GET', `/public/orders/${token}`, null))).data;
+        advance(id, 'dropoff');
+        const reads = () => uber.getDelivery.mock.calls.filter((call: any[]) => call[1] === id).length;
+        const before = reads();
+        await track();
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        expect(reads()).toBe(before);
+
+        await harness.client`UPDATE resto_delivery_dispatch SET updated_at = now() - interval '2 minutes' WHERE order_id = ${order.id}`;
+        await Promise.all([track(), track(), track()]);
+        await vi.waitFor(async () => expect((await track()).delivery.status).toBe('dropoff'));
+        expect(reads()).toBe(before + 1);
+    });
+
     it('avisa si el despacho subió y solo sigue con el costo aceptado', async () => {
         const order = await placeOrder();
         await markPaid(order.id);

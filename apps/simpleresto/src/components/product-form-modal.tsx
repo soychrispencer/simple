@@ -17,6 +17,7 @@ import {
     type RestoCategory,
     type RestoProduct,
 } from '@/lib/resto-api';
+import { FieldControl } from '@/components/ui/field-control';
 import { useIdempotentKey } from '@/lib/use-idempotent-key';
 
 type Props = {
@@ -215,7 +216,8 @@ export function ProductFormModal({ open, locationId, currency, categories, produ
                             <p className="text-xs text-fg-muted">Nombre, precio en este local y dónde aparece en la carta.</p>
                         </div>
                         <PanelField label="Nombre" required>
-                            <input
+                            <FieldControl error={fieldErrors.name}>
+                                <input
                                 className="form-input"
                                 value={name}
                                 onChange={(event) => setName(event.target.value)}
@@ -224,12 +226,13 @@ export function ProductFormModal({ open, locationId, currency, categories, produ
                                 autoFocus
                                 aria-invalid={Boolean(fieldErrors.name)}
                             />
-                            {fieldErrors.name ? <FormError className="mt-1.5">{fieldErrors.name}</FormError> : null}
+                            </FieldControl>
                         </PanelField>
 
                         <div className="grid gap-5 sm:grid-cols-2">
                             <PanelField label={`Precio (${currency})`} required hint={parsedPrice ? formatMoney(parsedPrice) : 'Precio de venta en este local'}>
-                                <input
+                                <FieldControl error={fieldErrors.amountMinor}>
+                                    <input
                                     className="form-input text-base font-semibold tabular-nums"
                                     inputMode={(CURRENCY_MINOR_DIGITS[currency as CurrencyCode] ?? 0) === 0 ? 'numeric' : 'decimal'}
                                     value={price}
@@ -237,7 +240,7 @@ export function ProductFormModal({ open, locationId, currency, categories, produ
                                     placeholder="3500"
                                     aria-invalid={Boolean(fieldErrors.amountMinor)}
                                 />
-                                {fieldErrors.amountMinor ? <FormError className="mt-1.5">{fieldErrors.amountMinor}</FormError> : null}
+                                </FieldControl>
                             </PanelField>
                             <PanelField label="Categoría">
                                 <PanelSelect value={categoryId} onChange={(event) => setCategoryId(event.target.value)} aria-label="Categoría">

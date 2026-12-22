@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { IconSearch, IconX } from '@tabler/icons-react';
 import { formatMoney, type CurrencyCode } from '@simple/utils';
+import { openingLabel } from '@/lib/opening-hours';
 import type { PublicMenu, PublicMenuProduct, PublicModifierGroup } from '@/lib/public-menu';
 import { SheetFrame } from './sheet-frame';
 
@@ -155,7 +156,7 @@ export function MenuBrowser({
             {selected ? (
                 renderSheet
                     ? renderSheet(selected, () => setSelected(null))
-                    : <ProductSheet product={selected} onClose={() => setSelected(null)} />
+                    : <ProductSheet product={selected} hours={menu.location.hours} onClose={() => setSelected(null)} />
             ) : null}
         </>
     );
@@ -191,7 +192,7 @@ function ProductCard({ product, quantity, onOpen }: { product: PublicMenuProduct
     );
 }
 
-function ProductSheet({ product, onClose }: { product: PublicMenuProduct; onClose: () => void }) {
+function ProductSheet({ product, hours, onClose }: { product: PublicMenuProduct; hours: PublicMenu['location']['hours']; onClose: () => void }) {
     const soldOut = !product.available;
     return (
         <SheetFrame label={product.name} onClose={onClose}>
@@ -226,7 +227,7 @@ function ProductSheet({ product, onClose }: { product: PublicMenuProduct; onClos
                                 </ul>
                             </div>
                         ))}
-                        <p className="mt-8 text-center text-xs text-fg-muted">Pide este producto directamente en el local.</p>
+                        <p className="mt-8 text-center text-xs text-fg-muted">{hours?.open === false ? `${openingLabel(hours)}.` : 'Pide este producto directamente en el local.'}</p>
                     </div>
                 </div>
         </SheetFrame>

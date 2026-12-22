@@ -239,7 +239,7 @@ export default function MenuPage() {
                     placeholder="Nueva categoría"
                     aria-invalid={Boolean(categoryError)}
                 />
-                <PanelButton type="submit" variant="secondary" loading={creatingCategory} className="h-10 w-10 shrink-0 px-0" aria-label="Crear categoría">
+                <PanelButton type="submit" variant="secondary" loading={creatingCategory} className="h-10 w-10 shrink-0 p-0!" ariaLabel="Crear categoría">
                     <IconPlus size={18} />
                 </PanelButton>
             </div>

@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { formatMoney, type CurrencyCode } from '@simple/utils';
 import { FormError, PanelButton, PanelField, PanelNotice, PanelScrollModal } from '@simple/ui/panel';
+import { FieldControl } from '@/components/ui/field-control';
 import { restoTillApi, type RestoLocation, type RestoShift } from '@/lib/resto-api';
 import { useIdempotentKey } from '@/lib/use-idempotent-key';
 import { MoneyInput, parseAmount } from './money-input';
@@ -154,8 +155,9 @@ export function CashMovementModal({ open, location, onClose, onRecorded }: {
                     {errors.amountMinor ? <FormError className="mt-1.5">{errors.amountMinor}</FormError> : null}
                 </div>
                 <PanelField label="Motivo" required>
-                    <input className="form-input" value={reason} onChange={(event) => setReason(event.target.value)} maxLength={120} placeholder={kind === 'out' ? 'Compra de hielo' : 'Sencillo para vuelto'} disabled={saving} aria-invalid={Boolean(errors.reason)} />
-                    {errors.reason ? <FormError className="mt-1.5">{errors.reason}</FormError> : null}
+                    <FieldControl error={errors.reason}>
+                        <input className="form-input" value={reason} onChange={(event) => setReason(event.target.value)} maxLength={120} placeholder={kind === 'out' ? 'Compra de hielo' : 'Sencillo para vuelto'} disabled={saving} aria-invalid={Boolean(errors.reason)} />
+                    </FieldControl>
                 </PanelField>
                 <PanelButton type="submit" variant="primary" className="h-12 w-full" loading={saving}>{kind === 'out' ? 'Registrar retiro' : 'Registrar entrada'}</PanelButton>
             </form>

@@ -106,7 +106,7 @@ Leyenda: **Hecho** (código + pruebas + demo) · **En curso** · **Pendiente** �
 | 5 | Cobro (Mercado Pago) y caja | **Hecho** (falta un pago real de Mercado Pago) | `/panel/caja`, cobro desde Mesas y Pedidos, turno con cuadre, QR y enlace de Mercado Pago con la cuenta de cada restaurante |
 | 6 | Delivery (Uber Direct) | **En curso** (código listo; falta una cotización real o de prueba de Uber) | `/panel/delivery`, pedido a domicilio desde `/[slug]`, despacho y seguimiento. La salida esperada pide una cotización de Uber y requiere credenciales del dueño |
 | 7 | Configuración, reportes y suscripción | **Hecho** (solo plan gratis; los planes pagados esperan precios del dueño) | `/panel/reportes`; horario, Uber Direct y plan en `/panel/ajustes` |
-| 8 | Pulido visual y QA | Pendiente | Incluye dominio `simpleresto.app` y servicio Coolify |
+| 8 | Pulido visual y QA | **Hecho en local** (no publicado) | Portada nueva, tres flujos críticos probados de punta a punta con Uber simulado. Falta para mostrarlo fuera de este equipo: dominio `simpleresto.app` y servicio Coolify |
 
 ## 7. Detalle de la entrega actual
 
@@ -179,6 +179,21 @@ Leyenda: **Hecho** (código + pruebas + demo) · **En curso** · **Pendiente** �
 - **Pruebas:** 217 de 220 pasan en Resto y los módulos del Core relacionados. Las 3 que fallan son de `modules/boost/quota.test.ts` y son anteriores: esperan nombres de plan de Autos y Propiedades que el código ya no usa. Typecheck, lint y `next build` sin errores.
 - **Navegador (`cafe-mesa-qr`):** reportes con cobros de prueba, detalle por barra, tabla, período sin ventas y fechas; guardar un horario con turnos cruzados (rechazado) y corregido; menú público cerrado; plan. Escritorio, móvil y claro (reportes).
 - **Sin probar:** reportes con meses de ventas reales, y el pedido a domicilio bloqueado por horario en el navegador (sí en las pruebas automáticas).
+
+**Fase 8 (2026-12-21).**
+
+- **Portada (`/`):** rehecha. Recorre un pedido por mesa, cocina, caja y reportes con pantallas de ejemplo rotuladas como tales. Solo promete lo que existe: sin boletas del SII y con Uber Direct a cuenta del local.
+- **Mesa → cocina → caja: probado en el navegador.** Pedido desde el QR con opciones y nota, avance en cocina reflejado en el teléfono, cobro en efectivo con vuelto, mesa liberada y venta sumada en Reportes.
+- **Delivery → Uber Direct: probado en el navegador con Uber simulado.** Cotización, pedido, cocina, cobro con tarjeta, repartidor, seguimiento y entrega.
+- **Menú público en móvil: probado** a 390 px en claro y oscuro: búsqueda, categorías, ficha, pedido, y local cerrado (no deja pedir a domicilio).
+- **Corregido:**
+  - Sin webhook de Uber, el seguimiento del cliente quedaba detenido si nadie tenía abierto el panel. Ahora su propia pantalla hace releer el reparto, como máximo una vez por minuto.
+  - Páginas de error y de "no encontrada" en español. "Reintentar" vuelve a pedir los datos.
+  - Pedidos ofrecía "Despachar" con el reparto ya en camino. Textos contradictorios en el seguimiento y con el local cerrado.
+  - El menú público podía mostrar un horario viejo guardado en caché.
+  - 14 campos sin etiqueta para lectores de pantalla (`components/ui/field-control.tsx`) y contraste del número de pedidos atrasados en oscuro.
+- **Pruebas:** 218 de 221. Las 3 que fallan son las mismas de `modules/boost/quota.test.ts`, anteriores a esta rama. Typecheck, lint y `next build` sin errores.
+- **Sin probar:** un pago real de Mercado Pago, una llamada real a Uber Direct y teléfonos físicos (solo tamaño de pantalla emulado). `/panel/empezar` no se volvió a revisar a la vista en esta fase.
 
 ## 8. Dependencias externas
 

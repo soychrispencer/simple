@@ -34,7 +34,7 @@ type Charging = { orderIds: string[]; tableId: string | null; method: RestoPayme
 type Entry = { at: string; payment?: RestoPayment; movement?: RestoCashMovement };
 
 function dayLabel(iso: string, timezone: string): string {
-    return new Intl.DateTimeFormat('es-CL', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: timezone }).format(new Date(iso));
+    return new Intl.DateTimeFormat('es-CL', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: timezone }).format(new Date(iso));
 }
 
 export default function CajaPage() {
@@ -285,7 +285,7 @@ export default function CajaPage() {
                                         <span className="rt-entry-icon"><Icon size={18} stroke={1.8} aria-hidden /></span>
                                         <div className="min-w-0 flex-1">
                                             <p className="flex items-center gap-2 text-sm font-semibold">
-                                                <span className="truncate">{payment.tableName ?? 'Cobro'} · {payment.orders.map(({ number }) => `#${number}`).join(', ')}</span>
+                                                <span className="truncate">{payment.tableName ?? (live.orders.find((order) => order.id === payment.orders[0]?.id)?.channel === 'delivery' ? 'Delivery' : 'Cobro')} · {payment.orders.map(({ number }) => `#${number}`).join(', ')}</span>
                                                 {refunded ? <span className="ro-status" data-tone="danger">Anulado</span> : payment.needsReview ? <span className="ro-status" data-tone="accent">Revisar</span> : null}
                                             </p>
                                             <p className="truncate text-[13px] text-fg-muted">{METHOD_LABEL[payment.method]} · {clockLabel(at, location.timezone)}{payment.createdBy ? ` · ${payment.createdBy}` : ''}</p>

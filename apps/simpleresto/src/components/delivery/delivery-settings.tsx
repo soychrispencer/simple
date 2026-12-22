@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { IconCopy, IconPlugConnected } from '@tabler/icons-react';
 import { FormError, PanelButton, PanelField, PanelNotice, PanelSwitch, usePanelConfirm, useToast } from '@simple/ui/panel';
+import { FieldControl } from '@/components/ui/field-control';
 import { SettingsRow, SettingsSection } from '@/components/ui/settings-section';
 import { restoApi, restoDeliveryApi, type RestoDeliveryConnection, type RestoDeliveryPickup, type RestoLocation } from '@/lib/resto-api';
 import { useIdempotentKey } from '@/lib/use-idempotent-key';
@@ -87,7 +88,8 @@ export function UberConnectionSection({ location, connection, onChange }: { loca
 
     const field = (name: 'customerId' | 'clientId' | 'clientSecret', label: string) => (
         <PanelField label={label} required>
-            <input
+            <FieldControl error={fieldErrors[name]}>
+                <input
                 className="form-input"
                 type={name === 'clientSecret' ? 'password' : 'text'}
                 value={form[name]}
@@ -97,7 +99,7 @@ export function UberConnectionSection({ location, connection, onChange }: { loca
                 disabled={busy !== null}
                 aria-invalid={Boolean(fieldErrors[name])}
             />
-            {fieldErrors[name] ? <FormError className="mt-1.5">{fieldErrors[name]}</FormError> : null}
+            </FieldControl>
         </PanelField>
     );
 
@@ -130,17 +132,17 @@ export function UberConnectionSection({ location, connection, onChange }: { loca
                         {connection.webhookReady ? (
                             <p className="mt-1 text-[13px] text-fg-muted">Uber informa cada cambio del reparto al momento.</p>
                         ) : !connection.webhookUrl ? (
-                            <p className="mt-1 text-[13px] text-fg-muted">Se configuran cuando SimpleResto está publicado. Mientras tanto, el estado se actualiza con esta página abierta.</p>
+                            <p className="mt-1 text-[13px] text-fg-muted">Se configuran cuando SimpleResto está publicado. Por ahora, el estado se actualiza cuando alguien mira el reparto.</p>
                         ) : (
                             <form onSubmit={saveWebhookKey} noValidate className="mt-3 grid gap-4">
-                                <p className="text-[13px] text-fg-secondary">En Uber Direct, crea un webhook de estado de entregas con esta dirección y pega aquí la clave de firma que te entrega. Sin esto, el estado solo se actualiza con esta página abierta.</p>
+                                <p className="text-[13px] text-fg-secondary">En Uber Direct, crea un webhook de estado de entregas con esta dirección y pega aquí la clave de firma que te entrega. Sin esto, el estado solo se actualiza mientras alguien mira el reparto.</p>
                                 <div className="flex items-center gap-2">
                                     <code className="rd-code min-w-0 flex-1">{connection.webhookUrl}</code>
                                     <PanelButton type="button" variant="secondary" className="h-11 px-3" onClick={() => void copyUrl(connection.webhookUrl as string)}><IconCopy size={16} stroke={1.8} /> Copiar</PanelButton>
                                 </div>
                                 <PanelField label="Clave de firma">
                                     <div className="flex flex-col gap-2 sm:flex-row">
-                                        <input className="form-input" type="password" autoComplete="off" value={webhookKey} onChange={(event) => setWebhookKey(event.target.value)} aria-invalid={Boolean(fieldErrors.webhookSigningKey)} />
+                                        <input className="form-input" type="password" autoComplete="off" aria-label="Clave de firma" value={webhookKey} onChange={(event) => setWebhookKey(event.target.value)} aria-invalid={Boolean(fieldErrors.webhookSigningKey)} />
                                         <PanelButton type="submit" variant="secondary" className="h-11 px-5" loading={busy === 'webhook'} disabled={!webhookKey.trim()}>Guardar</PanelButton>
                                     </div>
                                     {fieldErrors.webhookSigningKey ? <FormError className="mt-1.5">{fieldErrors.webhookSigningKey}</FormError> : null}
@@ -224,8 +226,9 @@ export function PickupSection({ location, onUpdated }: { location: RestoLocation
         const message = fieldErrors[`deliveryPickup.${name}`];
         return (
             <PanelField label={label} required={required}>
-                <input className="form-input" value={form[name]} onChange={(event) => setForm((current) => ({ ...current, [name]: event.target.value }))} disabled={saving} aria-invalid={Boolean(message)} {...props} />
-                {message ? <FormError className="mt-1.5">{message}</FormError> : null}
+                <FieldControl error={message}>
+                    <input className="form-input" value={form[name]} onChange={(event) => setForm((current) => ({ ...current, [name]: event.target.value }))} disabled={saving} aria-invalid={Boolean(message)} {...props} />
+                </FieldControl>
             </PanelField>
         );
     };

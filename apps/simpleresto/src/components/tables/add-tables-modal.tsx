@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { FormError, PanelButton, PanelField, PanelNotice, PanelScrollModal } from '@simple/ui/panel';
+import { FieldControl } from '@/components/ui/field-control';
 import { restoOrderingApi, type RestoTable } from '@/lib/resto-api';
 import { useIdempotentKey } from '@/lib/use-idempotent-key';
 
@@ -130,8 +131,9 @@ export function AddTablesModal({
                     </div>
                 ) : (
                     <PanelField label="Nombre" required hint="Ej.: Barra 2, Terraza o Ventana">
-                        <input className="form-input" value={name} onChange={(event) => setName(event.target.value)} maxLength={40} autoFocus aria-invalid={Boolean(fieldErrors.name)} />
-                        {fieldErrors.name ? <FormError className="mt-1.5">{fieldErrors.name}</FormError> : null}
+                        <FieldControl error={fieldErrors.name}>
+                            <input className="form-input" value={name} onChange={(event) => setName(event.target.value)} maxLength={40} autoFocus aria-invalid={Boolean(fieldErrors.name)} />
+                        </FieldControl>
                     </PanelField>
                 )}
 
@@ -140,8 +142,9 @@ export function AddTablesModal({
                         <input className="form-input" value={zone} onChange={(event) => setZone(event.target.value)} maxLength={40} placeholder="Ej.: Salón, Terraza" />
                     </PanelField>
                     <PanelField label="Personas" hint="Opcional">
-                        <input className="form-input tabular-nums" inputMode="numeric" value={capacity} onChange={(event) => setCapacity(event.target.value.replace(/\D/g, ''))} placeholder="4" aria-invalid={Boolean(fieldErrors.capacity)} />
-                        {fieldErrors.capacity ? <FormError className="mt-1.5">{fieldErrors.capacity}</FormError> : null}
+                        <FieldControl error={fieldErrors.capacity}>
+                            <input className="form-input tabular-nums" inputMode="numeric" value={capacity} onChange={(event) => setCapacity(event.target.value.replace(/\D/g, ''))} placeholder="4" aria-invalid={Boolean(fieldErrors.capacity)} />
+                        </FieldControl>
                     </PanelField>
                 </div>
 

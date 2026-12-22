@@ -3,7 +3,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { IconCopy, IconDownload, IconExternalLink, IconRefresh, IconTrash } from '@tabler/icons-react';
 import { formatMoney, type CurrencyCode } from '@simple/utils';
-import { FormError, PanelButton, PanelField, PanelScrollModal, usePanelConfirm, useToast } from '@simple/ui/panel';
+import { PanelButton, PanelField, PanelScrollModal, usePanelConfirm, useToast } from '@simple/ui/panel';
+import { FieldControl } from '@/components/ui/field-control';
 import { ORDER_STATUS_LABEL, ORDER_STATUS_TONE } from '@/components/orders/order-card';
 import { clockLabel } from '@/components/orders/use-now';
 import { createIdempotencyKey, restoOrderingApi, type RestoLocation, type RestoOrder, type RestoTable } from '@/lib/resto-api';
@@ -269,15 +270,17 @@ export function TableDetailModal({
                             {editing ? (
                                 <form onSubmit={saveEdit} noValidate className="grid gap-4 sm:grid-cols-3">
                                     <PanelField label="Nombre" required>
-                                        <input className="form-input" value={name} onChange={(event) => setName(event.target.value)} maxLength={40} aria-invalid={Boolean(fieldErrors.name)} />
-                                        {fieldErrors.name ? <FormError className="mt-1.5">{fieldErrors.name}</FormError> : null}
+                                        <FieldControl error={fieldErrors.name}>
+                                            <input className="form-input" value={name} onChange={(event) => setName(event.target.value)} maxLength={40} aria-invalid={Boolean(fieldErrors.name)} />
+                                        </FieldControl>
                                     </PanelField>
                                     <PanelField label="Zona">
                                         <input className="form-input" value={zone} onChange={(event) => setZone(event.target.value)} maxLength={40} />
                                     </PanelField>
                                     <PanelField label="Personas">
-                                        <input className="form-input tabular-nums" inputMode="numeric" value={capacity} onChange={(event) => setCapacity(event.target.value.replace(/\D/g, ''))} aria-invalid={Boolean(fieldErrors.capacity)} />
-                                        {fieldErrors.capacity ? <FormError className="mt-1.5">{fieldErrors.capacity}</FormError> : null}
+                                        <FieldControl error={fieldErrors.capacity}>
+                                            <input className="form-input tabular-nums" inputMode="numeric" value={capacity} onChange={(event) => setCapacity(event.target.value.replace(/\D/g, ''))} aria-invalid={Boolean(fieldErrors.capacity)} />
+                                        </FieldControl>
                                     </PanelField>
                                     <div className="flex gap-2 sm:col-span-3 sm:justify-end">
                                         <PanelButton variant="secondary" className="h-10" onClick={() => setEditing(false)} disabled={busy}>Cancelar</PanelButton>

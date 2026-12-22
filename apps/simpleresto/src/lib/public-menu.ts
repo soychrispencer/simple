@@ -45,7 +45,8 @@ export async function fetchPublicMenu(slug: string): Promise<PublicMenu | null> 
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(slug) || slug.length > 60) return null;
     const response = await fetch(`${API_BASE}/api/resto/v1/public/menus/${encodeURIComponent(slug.toLowerCase())}`, {
         headers: { 'X-Simple-App': 'simpleresto' },
-        next: { revalidate: 30, tags: [`resto-menu:${slug.toLowerCase()}`] },
+        // Sin caché: con `revalidate`, la primera visita tras un rato sin tráfico recibía precios y horario viejos.
+        cache: 'no-store',
     });
     if (response.status === 404) return null;
     if (!response.ok) throw new Error(`No se pudo cargar el menú (${response.status}).`);

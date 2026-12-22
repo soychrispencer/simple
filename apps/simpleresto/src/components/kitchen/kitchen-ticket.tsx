@@ -1,5 +1,6 @@
 import { IconArrowBackUp, IconCheck, IconFlame, IconNote } from '@tabler/icons-react';
 import { orderPlace } from '@/components/orders/order-place';
+import { shortElapsedLabel } from '@/components/orders/use-now';
 import type { RestoOrder } from '@/lib/resto-api';
 
 const WARN_MINUTES = 10;
@@ -41,7 +42,7 @@ export function KitchenTicket({
                         #{order.number}{order.customerName ? ` · ${order.customerName}` : ''}{order.paidAt ? ' · Pagado' : ''}
                     </p>
                 </div>
-                <span className="rk-time" data-pace={pace}>{minutes} min</span>
+                <span className="rk-time" data-pace={pace}>{shortElapsedLabel(since, now)}</span>
             </header>
 
             <ul className="mt-4 grid gap-3">

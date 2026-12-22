@@ -12,7 +12,7 @@ export function StatTile({ label, value, hint, icon, tone = 'default', active = 
 }) {
     const content = (
         <>
-            <span className="flex items-center justify-between gap-2">
+            <span className="flex min-h-7 items-center justify-between gap-2">
                 <span className="text-[13px] font-medium text-fg-secondary">{label}</span>
                 {icon ? <span className="rp-stat-icon" data-tone={tone}>{icon}</span> : null}
             </span>

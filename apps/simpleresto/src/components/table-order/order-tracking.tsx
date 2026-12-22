@@ -27,7 +27,8 @@ function deliveryCopy(order: PublicOrder): { title: string; description: string;
     if (status === 'delivered') return { title: 'Pedido entregado', description: 'Que lo disfrutes.', step: 3 };
     if (status === 'pickup_complete' || status === 'dropoff') return { title: 'Va en camino', description: 'El repartidor ya tiene tu pedido.', step: 2 };
     if (status === 'returned') return { title: 'No pudimos entregarlo', description: 'El pedido volvió al local. Contáctalos para coordinar.', step: 1 };
-    if (status === 'pending' || status === 'pickup') return { title: 'Un repartidor va por tu pedido', description: 'Lo retira en el local y sale hacia tu dirección.', step: 1 };
+    if (status === 'pending') return { title: 'Buscando repartidor', description: 'Apenas uno tome tu pedido, verás aquí quién lo lleva.', step: 1 };
+    if (status === 'pickup') return { title: 'Un repartidor va por tu pedido', description: 'Lo retira en el local y sale hacia tu dirección.', step: 1 };
     if (order.status === 'served' || order.status === 'closed') return { title: 'Pedido entregado', description: 'Que lo disfrutes.', step: 3 };
     if (order.status === 'ready') return { title: 'Tu pedido está listo', description: 'El local está coordinando el despacho.', step: 1 };
     return COPY[order.status];
@@ -129,7 +130,7 @@ export function OrderTracking({ initialOrder }: { initialOrder: PublicOrder }) {
                         {/* La hora se escribe con la zona del teléfono, que el servidor no conoce. */}
                         <p className="text-sm text-fg-secondary" suppressHydrationWarning>
                             {order.delivery.courierName ? `Lo lleva ${order.delivery.courierName}` : 'Aún sin repartidor'}
-                            {order.delivery.dropoffEta && order.delivery.status !== 'delivered' ? ` · llega cerca de las ${new Intl.DateTimeFormat('es-CL', { hour: '2-digit', minute: '2-digit' }).format(new Date(order.delivery.dropoffEta))}` : ''}
+                            {order.delivery.dropoffEta && order.delivery.status !== 'delivered' ? ` · llega cerca de las ${new Intl.DateTimeFormat('es-CL', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(order.delivery.dropoffEta))}` : ''}
                         </p>
                     </div>
                     {order.delivery.trackingUrl && order.delivery.status !== 'delivered' ? (

@@ -7,7 +7,7 @@ import { formatMoney, type CurrencyCode } from '@simple/utils';
 import { PanelButton, PanelEmptyState, PanelNotice, PanelPageFrame, SkeletonList, useToast } from '@simple/ui/panel';
 import { isOpenOrder, useLiveOrders } from '@/components/live-orders-context';
 import { LiveIndicator } from '@/components/orders/live-indicator';
-import { elapsedLabel, useNow } from '@/components/orders/use-now';
+import { shortElapsedLabel, useNow } from '@/components/orders/use-now';
 import { useResto } from '@/components/resto-context';
 import { AddTablesModal } from '@/components/tables/add-tables-modal';
 import { TABLE_STATE_LABEL, TableDetailModal } from '@/components/tables/table-detail-modal';
@@ -182,11 +182,11 @@ export default function MesasPage() {
                                                         </span>
                                                     ) : (
                                                         <>
-                                                            <span className="inline-flex items-center gap-1">
+                                                            <span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums">
                                                                 <IconClock size={14} stroke={1.8} />
-                                                                {table.openSince ? elapsedLabel(table.openSince, now) : ''}
+                                                                {table.openSince ? shortElapsedLabel(table.openSince, now) : ''}
                                                             </span>
-                                                            <span className="font-semibold tabular-nums text-fg">{money(settles && table.state !== 'paid' ? table.unpaidTotalMinor : table.openTotalMinor)}</span>
+                                                            <span className="font-semibold tabular-nums text-fg">{settles && table.state !== 'paid' && table.unpaidTotalMinor === 0 && table.openTotalMinor > 0 ? 'Pagado' : money(settles && table.state !== 'paid' ? table.unpaidTotalMinor : table.openTotalMinor)}</span>
                                                         </>
                                                     )}
                                                 </span>

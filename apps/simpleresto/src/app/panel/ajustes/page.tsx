@@ -3,7 +3,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import {
-    FormError,
     PanelButton,
     PanelField,
     PanelNotice,
@@ -13,6 +12,7 @@ import {
     useToast,
 } from '@simple/ui/panel';
 import { MercadoPagoIntegrationCard } from '@simple/ui/integrations';
+import { FieldControl } from '@/components/ui/field-control';
 import { PublicMenuCard } from '@/components/public-menu-card';
 import { OpeningHoursCard } from '@/components/settings/opening-hours-card';
 import { PlanCard } from '@/components/settings/plan-card';
@@ -202,8 +202,9 @@ export default function AjustesPage() {
                     >
                         <fieldset disabled={!canManage || saving} className="grid gap-5 sm:grid-cols-2">
                             <PanelField label="Nombre" required>
-                                <input className="form-input" value={form.name} onChange={(event) => update('name', event.target.value)} maxLength={120} aria-invalid={Boolean(fieldErrors.name)} />
-                                {fieldErrors.name ? <FormError className="mt-1.5">{fieldErrors.name}</FormError> : null}
+                                <FieldControl error={fieldErrors.name}>
+                                    <input className="form-input" value={form.name} onChange={(event) => update('name', event.target.value)} maxLength={120} aria-invalid={Boolean(fieldErrors.name)} />
+                                </FieldControl>
                             </PanelField>
                             <PanelField label="Tipo de negocio">
                                 <PanelSelect value={form.businessType} onChange={(event) => update('businessType', event.target.value as RestoBusinessType)} aria-label="Tipo de negocio" disabled={!canManage || saving}>
@@ -239,8 +240,9 @@ export default function AjustesPage() {
                             />
                             <div className="max-w-48">
                                 <PanelField label="Tasa de impuesto (%)">
-                                    <input className="form-input tabular-nums" inputMode="decimal" value={form.taxPercent} onChange={(event) => update('taxPercent', event.target.value)} aria-invalid={Boolean(fieldErrors.taxRateBasisPoints)} />
-                                    {fieldErrors.taxRateBasisPoints ? <FormError className="mt-1.5">{fieldErrors.taxRateBasisPoints}</FormError> : null}
+                                    <FieldControl error={fieldErrors.taxRateBasisPoints}>
+                                        <input className="form-input tabular-nums" inputMode="decimal" value={form.taxPercent} onChange={(event) => update('taxPercent', event.target.value)} aria-invalid={Boolean(fieldErrors.taxRateBasisPoints)} />
+                                    </FieldControl>
                                 </PanelField>
                             </div>
                         </fieldset>

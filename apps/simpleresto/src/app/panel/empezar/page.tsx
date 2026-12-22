@@ -14,6 +14,7 @@ import {
     IconTruck,
 } from '@tabler/icons-react';
 import { FormError, PanelButton, PanelField, PanelNotice, PanelSelect, useToast } from '@simple/ui/panel';
+import { FieldControl } from '@/components/ui/field-control';
 import { useResto } from '@/components/resto-context';
 import {
     RESTO_BUSINESS_TYPES,
@@ -112,7 +113,8 @@ export default function EmpezarPage() {
             <form onSubmit={handleSubmit} noValidate className="mt-10 grid gap-6">
                 <div className="rp-surface grid gap-6 p-5 sm:p-7">
                     <PanelField label="Nombre del local" required>
-                        <input
+                        <FieldControl error={fieldErrors.name}>
+                            <input
                             className="form-input h-12 text-base"
                             value={name}
                             onChange={(event) => setName(event.target.value)}
@@ -121,7 +123,7 @@ export default function EmpezarPage() {
                             autoFocus
                             aria-invalid={Boolean(fieldErrors.name)}
                         />
-                        {fieldErrors.name ? <FormError className="mt-1.5">{fieldErrors.name}</FormError> : null}
+                        </FieldControl>
                     </PanelField>
 
                     <fieldset>

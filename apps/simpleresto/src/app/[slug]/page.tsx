@@ -88,7 +88,7 @@ export default async function PublicMenuPage({ params }: PageProps) {
                             {location.delivery ? (
                                 <span className="rm-meta inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold">
                                     <IconMoped size={16} stroke={1.8} aria-hidden />
-                                    Pide a domicilio
+                                    {location.hours?.open === false ? 'Despacho a domicilio' : 'Pide a domicilio'}
                                 </span>
                             ) : null}
                             {location.hours ? (

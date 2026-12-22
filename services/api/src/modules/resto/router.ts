@@ -104,6 +104,7 @@ import {
     quotePublicDelivery,
     requestDelivery,
     requestPublicPaymentCommand,
+    refreshStaleDelivery,
     syncDelivery,
 } from './delivery/service.js';
 import { uberDirectGateway, type UberDirectGateway } from '../uber-direct/service.js';
@@ -309,7 +310,13 @@ export function createRestoRouter(deps: RestoRouterDeps) {
     app.get('/public/orders/:trackingToken', async (c) => {
         const token = tokenParam(c.req.param('trackingToken'), 'No encontramos este pedido.');
         c.header('Cache-Control', 'no-store');
-        return c.json({ ok: true, data: await getPublicOrder(deps.db, token) });
+        const order = await getPublicOrder(deps.db, token);
+        if (order.delivery) {
+            // Sin esperar a Uber: si hay novedades, aparecen en la siguiente consulta del cliente.
+            void refreshStaleDelivery(deps.db, uber, token, publicBase(c).correlationId).then(afterCommit)
+                .catch((error: unknown) => console.warn('[resto] no se pudo releer un reparto en Uber Direct', error));
+        }
+        return c.json({ ok: true, data: order });
     });
 
     // Delivery (Fase 6). Cada cotización consulta a Uber con la cuenta del local, que tiene un límite de consultas.

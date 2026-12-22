@@ -227,6 +227,7 @@ Reglas:
 - **El costo del despacho sale de la cotización guardada en el servidor**; el navegador solo manda su id. Va aparte de productos e impuesto: `total = productos + despacho`.
 - Un pedido tiene un solo despacho. Si Uber no responde, queda `requesting` ("Sin confirmar") y se reintenta con la misma clave de idempotencia: no se piden dos repartidores.
 - Los avisos repetidos o desordenados no hacen retroceder el estado. `delivered` marca el pedido entregado, y cerrado si ya estaba pagado.
+- Respaldo del webhook: `GET /public/orders/:trackingToken` relee en Uber un reparto en curso sin novedades hace un minuto. No espera la respuesta: el cambio aparece en la siguiente consulta del cliente.
 - Con un reparto en curso no se puede anular el pedido (409 `delivery_active`).
 - Máximo 3 pedidos sin tomar por teléfono.
 - **Unidades de los montos:** Uber documenta todo en 1/100 de la moneda y no muestra ejemplos en pesos chilenos. La conversión está en `toUberAmount`/`fromUberAmount` y rechaza montos inverosímiles. Hay que confirmarla con la primera cotización de prueba.
@@ -240,7 +241,7 @@ Reglas:
 | GET | `/locations/:locationId/reports/sales?from=&to=` | `sales:read` | Fechas `YYYY-MM-DD`; sin ellas, hoy. Máximo 92 días. Requiere `ordering` y `settlement` |
 | GET | `/plan` | `location:manage` | `{ plan, launch, subscription, upgrades }` del negocio |
 
-`GET /public/menus/:slug` agrega `location.hours`: `{ open, closesAt, opensAt, periods }` o `null` (hasta 30 s de caché).
+`GET /public/menus/:slug` agrega `location.hours`: `{ open, closesAt, opensAt, periods }` o `null`.
 
 Reglas del reporte:
 - **Ventas** = pagos vigentes (`captured`) según su hora de cobro. Los anulados no cuentan. Incluye el despacho, que se informa aparte.
