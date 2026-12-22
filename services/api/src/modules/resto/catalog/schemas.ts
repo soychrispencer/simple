@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { allergensSchema, categoryTranslationsSchema, dietsSchema, productTranslationsSchema } from '../shared/diet.js';
 
 const categoryName = z.string().trim().min(1, 'Escribe el nombre de la categoría.').max(80);
 const productName = z.string().trim().min(2, 'El nombre debe tener al menos 2 caracteres.').max(120);
@@ -20,7 +21,8 @@ export const updateCategorySchema = z.object({
     expectedVersion: version,
     name: categoryName.optional(),
     position: z.number().int().min(0).max(10_000).optional(),
-}).refine((value) => value.name !== undefined || value.position !== undefined, 'No hay cambios para guardar.');
+    translations: categoryTranslationsSchema.optional(),
+}).refine((value) => value.name !== undefined || value.position !== undefined || value.translations !== undefined, 'No hay cambios para guardar.');
 export type UpdateCategoryInput = z.infer<typeof updateCategorySchema>;
 
 export const versionOnlySchema = z.object({ expectedVersion: version });
@@ -33,6 +35,9 @@ export const createProductSchema = z.object({
     amountMinor: amountMinorSchema,
     imageUrl: imageUrl.optional().nullable(),
     publish: z.boolean().optional().default(false),
+    allergens: allergensSchema.optional(),
+    diets: dietsSchema.optional(),
+    translations: productTranslationsSchema.optional(),
 });
 export type CreateProductInput = z.infer<typeof createProductSchema>;
 
@@ -42,8 +47,11 @@ export const updateProductSchema = z.object({
     description: description.nullable().optional(),
     categoryId: z.string().uuid().nullable().optional(),
     imageUrl: imageUrl.nullable().optional(),
+    allergens: allergensSchema.optional(),
+    diets: dietsSchema.optional(),
+    translations: productTranslationsSchema.optional(),
 }).refine(
-    (value) => value.name !== undefined || value.description !== undefined || value.categoryId !== undefined || value.imageUrl !== undefined,
+    (value) => Object.entries(value).some(([key, field]) => key !== 'expectedVersion' && field !== undefined),
     'No hay cambios para guardar.',
 );
 export type UpdateProductInput = z.infer<typeof updateProductSchema>;

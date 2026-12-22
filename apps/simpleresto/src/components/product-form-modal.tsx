@@ -16,7 +16,11 @@ import {
     type RestoApiError,
     type RestoCategory,
     type RestoProduct,
+    type RestoTranslations,
+    type UpdateProductInput,
 } from '@/lib/resto-api';
+import { ProductDietFields } from '@/components/menu/product-diet-fields';
+import { cleanTranslations, ProductTranslations } from '@/components/menu/product-translations';
 import { FieldControl } from '@/components/ui/field-control';
 import { useIdempotentKey } from '@/lib/use-idempotent-key';
 
@@ -25,6 +29,8 @@ type Props = {
     locationId: string;
     currency: string;
     categories: RestoCategory[];
+    /** Idiomas que ofrece la carta, además del español. */
+    languages: Array<'en' | 'pt'>;
     /** Producto a editar; sin él, el modal crea uno nuevo. */
     product: RestoProduct | null;
     defaultCategoryId?: string | null;
@@ -42,7 +48,7 @@ function amountToInput(amountMinor: number, currency: string): string {
     return digits === 0 ? String(amountMinor) : (amountMinor / 10 ** digits).toFixed(digits);
 }
 
-export function ProductFormModal({ open, locationId, currency, categories, product, defaultCategoryId, onClose, onSaved, onConflict }: Props) {
+export function ProductFormModal({ open, locationId, currency, categories, languages, product, defaultCategoryId, onClose, onSaved, onConflict }: Props) {
     const createKey = useIdempotentKey('create-product');
     const updateKey = useIdempotentKey('update-product');
     const modifiersKey = useIdempotentKey('set-modifiers');
@@ -53,6 +59,9 @@ export function ProductFormModal({ open, locationId, currency, categories, produ
     const [price, setPrice] = useState('');
     const [publish, setPublish] = useState(true);
     const [imageUrl, setImageUrl] = useState<string | null>(null);
+    const [allergens, setAllergens] = useState<string[] | null>(null);
+    const [diets, setDiets] = useState<string[]>([]);
+    const [translations, setTranslations] = useState<RestoTranslations>({});
     const [modifierDrafts, setModifierDrafts] = useState<DraftGroup[]>([]);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -66,6 +75,9 @@ export function ProductFormModal({ open, locationId, currency, categories, produ
         setPrice(product?.price ? amountToInput(product.price.amountMinor, currency) : '');
         setPublish(true);
         setImageUrl(product?.imageUrl ?? null);
+        setAllergens(product?.allergens ?? null);
+        setDiets(product?.diets ?? []);
+        setTranslations(product?.translations ?? {});
         setModifierDrafts(toDraftGroups(product?.modifierGroups ?? [], currency));
         setError(null);
         setFieldErrors({});
@@ -112,6 +124,8 @@ export function ProductFormModal({ open, locationId, currency, categories, produ
                 amountMinor: parsedPrice.amountMinor,
                 imageUrl,
                 publish,
+                allergens,
+                diets,
             };
             const result = await restoCatalogApi.createProduct(locationId, body, createKey.keyFor(body));
             if (!result.ok) {
@@ -139,11 +153,16 @@ export function ProductFormModal({ open, locationId, currency, categories, produ
 
         // Edición: datos del producto (con versión) y precio del local son commands distintos.
         let latest = product;
-        const changes: { name?: string; description?: string | null; categoryId?: string | null; imageUrl?: string | null } = {};
+        const changes: Omit<UpdateProductInput, 'expectedVersion'> = {};
+        const sameList = (a: string[] | null, b: string[] | null) => JSON.stringify(a && [...a].sort()) === JSON.stringify(b && [...b].sort());
         if (name.trim() !== product.name) changes.name = name.trim();
         if ((description.trim() || null) !== product.description) changes.description = description.trim() || null;
         if (category !== product.categoryId) changes.categoryId = category;
         if (imageUrl !== product.imageUrl) changes.imageUrl = imageUrl;
+        if (!sameList(allergens, product.allergens)) changes.allergens = allergens;
+        if (!sameList(diets, product.diets)) changes.diets = diets;
+        const nextTranslations = cleanTranslations(translations);
+        if (JSON.stringify(nextTranslations) !== JSON.stringify(cleanTranslations(product.translations))) changes.translations = nextTranslations;
         const priceChanged = parsedPrice.amountMinor !== product.price?.amountMinor;
         const modifiersChanged = !sameModifiers(modifiers.groups, product.modifierGroups);
         if (Object.keys(changes).length === 0 && !priceChanged && !modifiersChanged) {
@@ -272,6 +291,24 @@ export function ProductFormModal({ open, locationId, currency, categories, produ
                         <ModifierGroupsEditor groups={modifierDrafts} currency={currency} disabled={saving} onChange={setModifierDrafts} />
                         {fieldErrors.modifiers ? <FormError>{fieldErrors.modifiers}</FormError> : null}
                     </section>
+
+                    <section className="grid gap-4 border-t pt-8 border-border">
+                        <div>
+                            <h3 className="text-sm font-semibold">Dietas y alérgenos</h3>
+                            <p className="text-xs text-fg-muted">Tus clientes filtran la carta con esto. Marca solo lo que sabes con certeza.</p>
+                        </div>
+                        <ProductDietFields allergens={allergens} diets={diets} disabled={saving} onAllergens={setAllergens} onDiets={setDiets} />
+                    </section>
+
+                    {product && languages.length > 0 ? (
+                        <section className="grid gap-4 border-t pt-8 border-border">
+                            <div>
+                                <h3 className="text-sm font-semibold">Traducciones</h3>
+                                <p className="text-xs text-fg-muted">La cocina siempre recibe el pedido en español.</p>
+                            </div>
+                            <ProductTranslations product={product} languages={languages} value={translations} disabled={saving} onChange={setTranslations} />
+                        </section>
+                    ) : null}
 
                     {!product ? (
                         <div className="flex items-center justify-between gap-4 rounded-2xl border px-4 py-3.5 border-border">

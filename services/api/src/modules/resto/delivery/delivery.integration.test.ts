@@ -7,7 +7,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { publishOutboxBatch } from '../../platform/domain/outbox.js';
 import { UberDirectError, type UberDirectDelivery } from '../../uber-direct/service.js';
 import { restoTimelineHandler } from '../reactions/timeline.js';
-import { createRestoHarness, type RestoHarness, type RestoTestUser } from '../test-support.js';
+import { createRestoHarness, RESTO_MIGRATIONS, type RestoHarness, type RestoTestUser } from '../test-support.js';
 
 const databaseUrl = process.env.SIMPLE_TEST_DATABASE_URL;
 const SIGNING_KEY = 'clave-de-firma';
@@ -97,16 +97,7 @@ describe.skipIf(!databaseUrl)('SimpleResto delivery (Postgres)', () => {
     beforeAll(async () => {
         vi.stubEnv('API_BASE_URL', 'https://api.ejemplo.test');
         vi.spyOn(console, 'error').mockImplementation(() => {});
-        harness = await createRestoHarness(databaseUrl as string, [
-            '0240_simpleresto_foundation',
-            '0241_simpleresto_catalog',
-            '0242_simpleresto_public_menu',
-            '0243_simpleresto_tables_orders',
-            '0244_simpleresto_kitchen',
-            '0245_simpleresto_settlement',
-            '0246_simpleresto_delivery',
-            '0247_simpleresto_sell',
-        ], { mercadoPago: mercadoPago as any, uberDirect: uber as any });
+        harness = await createRestoHarness(databaseUrl as string, RESTO_MIGRATIONS, { mercadoPago: mercadoPago as any, uberDirect: uber as any });
         await harness.client.unsafe(`
             CREATE TABLE timeline_events (
                 id uuid PRIMARY KEY DEFAULT gen_random_uuid(), idempotency_key varchar(255), type varchar(80) NOT NULL,
@@ -368,13 +359,13 @@ describe.skipIf(!databaseUrl)('SimpleResto delivery (Postgres)', () => {
 
     it('el cliente paga en línea su despacho, con el total del servidor', async () => {
         const order = await placeOrder();
-        const pay = () => publicPost(`/orders/${order.trackingToken}/payment-link`, {});
+        const pay = () => publicPost(`/orders/${order.trackingToken}/payment-link`, { guestKey: 'cliente-de-prueba' });
         expect((await pay()).status).toBe(412);
         await harness.client`INSERT INTO resto_mercadopago_accounts (account_id, mp_access_token) VALUES (${owner.accountId}, 'token-mp')`;
         expect((await json(await harness.request('GET', `/public/orders/${order.trackingToken}`, null))).data.payment).toMatchObject({ status: 'unpaid', canPayOnline: true, checkoutUrl: null });
         const first = (await json(await pay())).data;
-        expect(first.payment).toMatchObject({ checkoutAmountMinor: 13_500, checkoutUrl: expect.stringContaining('https://mp.test/') });
-        expect((await json(await pay())).data.payment.checkoutUrl).toBe(first.payment.checkoutUrl);
+        expect(first).toMatchObject({ amountMinor: 13_500, checkoutUrl: expect.stringContaining('https://mp.test/') });
+        expect((await json(await pay())).data.checkoutUrl).toBe(first.checkoutUrl);
         expect(mercadoPago.createCheckoutPreference.mock.lastCall![0]).toMatchObject({ amount: 13_500, currencyId: 'CLP' });
     });
 });

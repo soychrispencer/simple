@@ -1,5 +1,6 @@
 import { formatMoney, type CurrencyCode } from '@simple/utils';
 import { orderPlace } from '@/components/orders/order-place';
+import { pickupLabel } from '@/components/orders/use-now';
 import { percentOf } from './account';
 import type { RestoLocation, RestoOrder } from './resto-api';
 
@@ -73,6 +74,7 @@ export function printKitchenTicket(location: RestoLocation, order: RestoOrder): 
     return printDocument(`Comanda ${order.number}`, `
         <h1>${escape(orderPlace(order))}</h1>
         <p class="big">Pedido #${order.number}</p>
+        ${order.scheduledFor ? `<p class="big">Retira ${escape(pickupLabel(order.scheduledFor, location.timezone, Date.now()))}</p>` : ''}
         <p>${when(order.placedAt, location.timezone)}${order.takenBy ? ` · ${escape(order.takenBy)}` : ''}${order.customerName ? ` · ${escape(order.customerName)}` : ''}</p>
         <div class="rule"></div>${items}
         ${order.note ? `<div class="rule"></div><p class="big">${escape(order.note)}</p>` : ''}`);

@@ -6,7 +6,7 @@ import { createHmac, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { publishOutboxBatch } from '../../platform/domain/outbox.js';
 import { restoTimelineHandler } from '../reactions/timeline.js';
-import { createRestoHarness, type RestoHarness, type RestoTestUser } from '../test-support.js';
+import { createRestoHarness, RESTO_MIGRATIONS, type RestoHarness, type RestoTestUser } from '../test-support.js';
 
 const databaseUrl = process.env.SIMPLE_TEST_DATABASE_URL;
 const WEBHOOK_SECRET = 'secreto-de-prueba';
@@ -78,16 +78,7 @@ describe.skipIf(!databaseUrl)('SimpleResto caja y cobros (Postgres)', () => {
         vi.stubEnv('MERCADO_PAGO_WEBHOOK_SECRET', WEBHOOK_SECRET);
         vi.stubEnv('API_BASE_URL', 'https://api.ejemplo.test');
         vi.stubEnv('RESTO_APP_URL', 'https://resto.ejemplo.test');
-        harness = await createRestoHarness(databaseUrl as string, [
-            '0240_simpleresto_foundation',
-            '0241_simpleresto_catalog',
-            '0242_simpleresto_public_menu',
-            '0243_simpleresto_tables_orders',
-            '0244_simpleresto_kitchen',
-            '0245_simpleresto_settlement',
-            '0246_simpleresto_delivery',
-            '0247_simpleresto_sell',
-        ], { mercadoPago: mercadoPago as any });
+        harness = await createRestoHarness(databaseUrl as string, RESTO_MIGRATIONS, { mercadoPago: mercadoPago as any });
         await harness.client.unsafe(`
             CREATE TABLE timeline_events (
                 id uuid PRIMARY KEY DEFAULT gen_random_uuid(), idempotency_key varchar(255), type varchar(80) NOT NULL,

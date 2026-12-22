@@ -10,7 +10,9 @@ import {
 import { isOwnedStorageUrl } from '../../listings/media-delivery.js';
 import { DomainError } from '../../platform/domain/errors.js';
 import { buildEvent, type CommandContext, type DomainEventEnvelope } from '../../platform/domain/events.js';
+import { stableStringify } from '../../platform/domain/idempotency.js';
 import { writeOutbox } from '../../platform/domain/outbox.js';
+import type { CategoryTranslations, ProductTranslations } from '../shared/diet.js';
 import { isRestoFeatureEnabled, parseLocationSettings } from '../shared/flags.js';
 import {
     loadLocationForActor,
@@ -46,7 +48,7 @@ type CategoryRow = typeof restoCategories.$inferSelect;
 type ProductRow = typeof restoProducts.$inferSelect;
 type CommandOutput<T> = { value: T; events: DomainEventEnvelope[] };
 
-export type CategoryDto = { id: string; name: string; position: number; version: number };
+export type CategoryDto = { id: string; name: string; position: number; version: number; translations: CategoryTranslations };
 
 export type ModifierOptionDto = { id: string; name: string; priceDeltaMinor: number };
 export type ModifierGroupDto = { id: string; name: string; minSelect: number; maxSelect: number; options: ModifierOptionDto[] };
@@ -57,6 +59,10 @@ export type ProductDto = {
     name: string;
     description: string | null;
     imageUrl: string | null;
+    /** null = sin informar. */
+    allergens: string[] | null;
+    diets: string[];
+    translations: ProductTranslations;
     /** Extras y opciones; el delta de precio usa la moneda del local. */
     modifierGroups: ModifierGroupDto[];
     status: 'draft' | 'published' | 'archived';
@@ -89,7 +95,7 @@ export async function loadCatalogLocation(dbOrTx: any, actor: RestoActor, locati
 }
 
 function toCategoryDto(row: CategoryRow): CategoryDto {
-    return { id: row.id, name: row.name, position: row.position, version: row.version };
+    return { id: row.id, name: row.name, position: row.position, version: row.version, translations: row.translations as CategoryTranslations };
 }
 
 export function toProductDto(
@@ -105,6 +111,9 @@ export function toProductDto(
         name: row.name,
         description: row.description,
         imageUrl: row.imageUrl,
+        allergens: row.allergens,
+        diets: row.diets,
+        translations: row.translations as ProductTranslations,
         modifierGroups,
         status,
         position: row.position,
@@ -297,6 +306,10 @@ export async function updateCategoryCommand(
         changes.position = { from: row.position, to: input.position };
         patch.position = input.position;
     }
+    if (input.translations !== undefined && stableStringify(input.translations) !== stableStringify(row.translations)) {
+        changes.translations = { from: row.translations, to: input.translations };
+        patch.translations = input.translations as Record<string, string>;
+    }
     if (Object.keys(changes).length === 0) return { value: toCategoryDto(row), events: [] };
 
     const nextVersion = row.version + 1;
@@ -374,6 +387,9 @@ export async function createProductCommand(
             name: input.name,
             description: input.description || null,
             imageUrl: input.imageUrl || null,
+            allergens: input.allergens ?? null,
+            diets: input.diets ?? [],
+            translations: input.translations ?? {},
             status,
             position: next,
             createdByUserId: actor.userId,
@@ -447,6 +463,11 @@ export async function updateProductCommand(
             changes.imageUrl = { from: row.imageUrl, to: next };
             patch.imageUrl = next;
         }
+    }
+    for (const key of ['allergens', 'diets', 'translations'] as const) {
+        if (input[key] === undefined || stableStringify(input[key]) === stableStringify(row[key])) continue;
+        changes[key] = { from: row[key], to: input[key] };
+        Object.assign(patch, { [key]: input[key] });
     }
     if (Object.keys(changes).length === 0) return { value: await productView(tx, row, location), events: [] };
 

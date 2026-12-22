@@ -8,7 +8,7 @@ import { isOpenOrder, useLiveOrders } from '@/components/live-orders-context';
 import { LiveIndicator } from '@/components/orders/live-indicator';
 import { CheckoutModal } from '@/components/till/checkout-modal';
 import { OrderCard } from '@/components/orders/order-card';
-import { useNow } from '@/components/orders/use-now';
+import { dueSince, useNow } from '@/components/orders/use-now';
 import { useResto } from '@/components/resto-context';
 import { RestoPageHeader } from '@/components/ui/resto-page-header';
 import { printKitchenTicket } from '@/lib/print-ticket';
@@ -43,10 +43,10 @@ export default function PedidosPage() {
         const result: Record<Column, RestoOrder[]> = { new: [], preparing: [], ready: [], done: [] };
         for (const order of live.orders) result[columnOf(order)].push(order);
         // Abiertos: el más antiguo primero (se atiende en orden de llegada).
-        result.new.sort((a, b) => a.placedAt.localeCompare(b.placedAt));
-        result.preparing.sort((a, b) => a.placedAt.localeCompare(b.placedAt));
+        result.new.sort((a, b) => dueSince(a).localeCompare(dueSince(b)));
+        result.preparing.sort((a, b) => dueSince(a).localeCompare(dueSince(b)));
         // Lo que falta llevar va antes que lo ya entregado.
-        result.ready.sort((a, b) => Number(a.status === 'served') - Number(b.status === 'served') || a.placedAt.localeCompare(b.placedAt));
+        result.ready.sort((a, b) => Number(a.status === 'served') - Number(b.status === 'served') || dueSince(a).localeCompare(dueSince(b)));
         return result;
     }, [live.orders]);
 
@@ -188,7 +188,7 @@ export default function PedidosPage() {
                                 <p>{column.empty}</p>
                             </div>
                         ) : (
-                            <div className={`grid items-start gap-3 ${column.id === 'done' ? 'lg:grid-cols-3' : ''}`}>
+                            <div className={`grid grid-cols-1 items-start gap-3 ${column.id === 'done' ? 'lg:grid-cols-3' : ''}`}>
                                 {grouped[column.id].map((order) => (
                                     <OrderCard
                                         key={order.id}

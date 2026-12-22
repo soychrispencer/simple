@@ -2,8 +2,9 @@
 
 import { FormError } from '@simple/ui/panel';
 import { QuantityStepper } from '@/components/table-order/quantity-stepper';
-import { accountItems } from '@/lib/account';
-import type { RestoOrder, RestoSplit } from '@/lib/resto-api';
+import { accountItems, type AccountOrder } from '@/lib/account';
+import { useT } from '@/lib/i18n';
+import type { RestoSplit } from '@/lib/resto-api';
 import { MoneyInput, parseAmount } from './money-input';
 
 export type SplitDraft = { mode: 'all' | 'people' | 'items' | 'amount'; parts: number; text: string; items: Record<string, number> };
@@ -11,7 +12,7 @@ export type SplitDraft = { mode: 'all' | 'people' | 'items' | 'amount'; parts: n
 export const NO_SPLIT: SplitDraft = { mode: 'all', parts: 2, text: '', items: {} };
 
 /** `undefined`: todavía falta elegir algo para poder cobrar. */
-export function draftToSplit(draft: SplitDraft, orders: RestoOrder[], dueMinor: number, currency: string): RestoSplit | null | undefined {
+export function draftToSplit(draft: SplitDraft, orders: AccountOrder[], dueMinor: number, currency: string): RestoSplit | null | undefined {
     if (draft.mode === 'all') return null;
     if (draft.mode === 'people') return { kind: 'people', parts: draft.parts };
     if (draft.mode === 'amount') {
@@ -31,31 +32,33 @@ const MODES: Array<{ id: SplitDraft['mode']; label: string }> = [
     { id: 'amount', label: 'Monto' },
 ];
 
-export function SplitPicker({ draft, orders, dueMinor, currency, money, disabled = false, onChange }: {
+export function SplitPicker({ draft, orders, dueMinor, currency, money, legend = '¿Qué se cobra ahora?', disabled = false, onChange }: {
     draft: SplitDraft;
-    orders: RestoOrder[];
+    orders: AccountOrder[];
     dueMinor: number;
     currency: string;
     money: (amountMinor: number) => string;
+    legend?: string;
     disabled?: boolean;
     onChange: (draft: SplitDraft) => void;
 }) {
+    const t = useT();
     const items = accountItems(orders);
     const typed = parseAmount(draft.text, currency);
     const over = draft.mode === 'amount' && typed !== null && typed > dueMinor;
     return (
         <fieldset disabled={disabled} className="grid gap-3">
-            <legend className="mb-2 text-sm font-medium">¿Qué se cobra ahora?</legend>
+            <legend className="mb-2 text-sm font-medium">{t(legend)}</legend>
             <div className="ro-segment rt-split" role="tablist" aria-label="Dividir la cuenta">
                 {MODES.map(({ id, label }) => (
-                    <button key={id} type="button" role="tab" aria-selected={draft.mode === id} onClick={() => onChange({ ...draft, mode: id })}>{label}</button>
+                    <button key={id} type="button" role="tab" aria-selected={draft.mode === id} onClick={() => onChange({ ...draft, mode: id })}>{t(label)}</button>
                 ))}
             </div>
             {draft.mode === 'people' ? (
                 <div className="flex items-center justify-between gap-4">
                     <div>
-                        <p className="text-sm font-medium">{draft.parts === 1 ? 'Última parte' : `Entre ${draft.parts} personas`}</p>
-                        <p className="text-[13px] text-fg-muted">Se cobra una parte por vez.</p>
+                        <p className="text-sm font-medium">{draft.parts === 1 ? t('Última parte') : t('Entre {n} personas', { n: draft.parts })}</p>
+                        <p className="text-[13px] text-fg-muted">{t('Se cobra una parte por vez.')}</p>
                     </div>
                     <QuantityStepper value={draft.parts} label="personas" onChange={(parts) => onChange({ ...draft, parts })} />
                 </div>

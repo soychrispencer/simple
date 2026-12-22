@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { IconArmchair, IconClock, IconPlus, IconPrinter, IconUsers } from '@tabler/icons-react';
+import { IconArmchair, IconBellRinging, IconClock, IconPlus, IconPrinter, IconUsers } from '@tabler/icons-react';
 import { formatMoney, type CurrencyCode } from '@simple/utils';
 import { PanelButton, PanelEmptyState, PanelNotice, PanelPageFrame, SkeletonList, useToast } from '@simple/ui/panel';
 import { isOpenOrder, useLiveOrders } from '@/components/live-orders-context';
@@ -174,7 +174,10 @@ export default function MesasPage() {
                                                     <span className="ro-table-name">{table.name}</span>
                                                     {table.state === 'new_order' ? <span className="ro-pulse mt-1.5" aria-hidden /> : null}
                                                 </span>
-                                                <span className="ro-table-state" data-state={table.state}>{TABLE_STATE_LABEL[table.state]}</span>
+                                                <span className="flex flex-wrap items-center gap-1.5">
+                                                    <span className="ro-table-state" data-state={table.state}>{TABLE_STATE_LABEL[table.state]}</span>
+                                                    {live.calls.some((call) => call.tableId === table.id) ? <span className="ro-call"><IconBellRinging size={13} stroke={2} aria-hidden /> {live.calls.some((call) => call.tableId === table.id && call.kind === 'bill') ? 'Pide la cuenta' : 'Llama'}</span> : null}
+                                                </span>
                                                 <span className="mt-auto flex items-center justify-between gap-2 pt-4 text-[13px] text-fg-muted">
                                                     {table.state === 'free' ? (
                                                         <span className="inline-flex items-center gap-1">
@@ -214,6 +217,8 @@ export default function MesasPage() {
 
             <TableDetailModal
                 table={selected}
+                calls={selected ? live.calls.filter((call) => call.tableId === selected.id) : []}
+                onAttend={(tableId) => void live.attendCalls(tableId)}
                 tables={live.tables}
                 orders={selected ? live.orders.filter((order) => order.table?.id === selected.id && isOpenOrder(order)) : []}
                 location={location}

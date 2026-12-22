@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MENU_LANGUAGES } from './diet.js';
 import { openingHoursSchema } from './hours.js';
 
 /**
@@ -53,6 +54,19 @@ export const restoLocationSettingsSchema = z.object({
         phone: z.string(),
         notes: z.string().nullable(),
     }).nullable().default(null).catch(null),
+    /** Pedidos para retirar desde el menú público. */
+    pickup: z.object({
+        enabled: z.boolean(),
+        /** Cuánto tarda en estar listo un pedido "lo antes posible". */
+        prepMinutes: z.number().int().min(5).max(180),
+        /** Permite elegir una hora de hoy o de los próximos días. */
+        scheduling: z.boolean(),
+    }).default({ enabled: false, prepMinutes: 20, scheduling: true }).catch({ enabled: false, prepMinutes: 20, scheduling: true }),
+    /** El cliente paga su cuenta desde el teléfono (requiere Mercado Pago conectado). */
+    guestPayments: z.boolean().default(true).catch(true),
+    /** Llamar al garzón o pedir la cuenta desde la mesa. */
+    tableCalls: z.boolean().default(true).catch(true),
+    menuLanguages: z.array(z.enum(MENU_LANGUAGES)).default([]).catch([]),
     /** Horario de atención. null = sin publicar: el local se trata como abierto. */
     openingHours: openingHoursSchema.nullable().default(null).catch(null),
 });

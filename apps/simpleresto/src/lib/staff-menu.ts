@@ -14,13 +14,17 @@ export function toStaffMenu(location: RestoLocation, catalog: RestoCatalog): Pub
             imageUrl: product.imageUrl,
             price: product.price!,
             available: product.available,
+            allergens: product.allergens,
+            diets: product.diets,
+            translations: {},
+            goesWith: [],
             modifierGroups: product.modifierGroups,
         }));
     const known = new Set(catalog.categories.map((category) => category.id));
     const sections = [
         ...[...catalog.categories].sort((a, b) => a.position - b.position)
-            .map((category) => ({ id: category.id as string | null, name: category.name, products: products.filter((product) => product.categoryId === category.id) })),
-        { id: null, name: 'Otros', products: products.filter((product) => !product.categoryId || !known.has(product.categoryId)) },
+            .map((category) => ({ id: category.id as string | null, name: category.name, translations: {}, products: products.filter((product) => product.categoryId === category.id) })),
+        { id: null, name: 'Otros', translations: {}, products: products.filter((product) => !product.categoryId || !known.has(product.categoryId)) },
     ];
     return {
         location: {
@@ -34,6 +38,8 @@ export function toStaffMenu(location: RestoLocation, catalog: RestoCatalog): Pub
             timezone: location.timezone,
             pricesIncludeTax: location.settings.pricesIncludeTax,
             delivery: false,
+            pickup: false,
+            languages: [],
             hours: null,
         },
         categories: sections.filter((section) => section.products.length > 0),

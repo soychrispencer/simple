@@ -14,7 +14,7 @@ import { buildEvent, type CommandContext, type DomainEventEnvelope } from '../..
 import { writeOutbox } from '../../platform/domain/outbox.js';
 import { RESTO_VERTICAL, requirePermission, type RestoActor, type RestoLocationRow } from '../tenant/service.js';
 import { paymentCapturedV1, paymentRequestedV1 } from './events.js';
-import { cancelPendingLinks, orderIdsOf, pendingLinksFor, refreshPaid, type PaymentRow } from './ledger.js';
+import { cancelExcessLinks, cancelPendingLinks, orderIdsOf, pendingLinksFor, refreshPaid, type PaymentRow } from './ledger.js';
 import { getRestoMercadoPagoAccount, updateRestoMercadoPagoTokens } from './mercadopago-account.js';
 import { closeSettledCounterOrders } from '../ordering/service.js';
 import type { ChargeInput, PaymentLinkInput } from './schemas.js';
@@ -46,6 +46,8 @@ export const mercadoPagoGateway: MercadoPagoGateway = {
 
 /** Un enlace viejo no debe poder pagarse horas después de que la mesa se fue. */
 export const PAYMENT_LINK_TTL_MS = 60 * 60 * 1000;
+/** El cliente paga al momento; más corto, para no retener la parte de los demás. */
+const GUEST_LINK_TTL_MS = 15 * 60 * 1000;
 const REQUEST_TIMEOUT_MS = 12_000;
 
 function toMajor(amountMinor: number, currency: string): number {
@@ -103,11 +105,12 @@ export async function createPaymentLink(
     location: RestoLocationRow,
     input: ChargeInput,
     userId: string | null,
+    guest: { guestKey: string; returnOrderId: string } | null = null,
 ): Promise<{ value: { paymentId: string }; events: DomainEventEnvelope[] }> {
     if (!await getRestoMercadoPagoAccount(tx, location.accountId)) {
         throw new DomainError('precondition_failed', 'Conecta tu cuenta de Mercado Pago en Ajustes.', { reason: 'mercadopago_not_connected' });
     }
-    const charge = await lockChargeableOrders(tx, location, input, userId);
+    const charge = await lockChargeableOrders(tx, location, input, userId, guest?.guestKey ?? null);
     const { orders, amountMinor, tipMinor, tableName } = charge;
     const orderIds = charge.allocations.map((item) => item.orderId).sort();
     const now = context.now ?? new Date();
@@ -115,11 +118,11 @@ export async function createPaymentLink(
     // Si ya hay un enlace vigente por exactamente lo mismo, se reutiliza.
     for (const link of charge.items.length > 0 ? [] : await pendingLinksFor(tx, orderIds, { forUpdate: true })) {
         const same = (await orderIdsOf(tx, link.id)).join() === orderIds.join();
-        if (same && link.checkoutUrl && link.amountMinor === amountMinor && link.tipMinor === tipMinor && link.expiresAt && link.expiresAt.getTime() - now.getTime() > 5 * 60_000) {
+        if (same && link.guestKey === (guest?.guestKey ?? null) && link.checkoutUrl && link.amountMinor === amountMinor && link.tipMinor === tipMinor && link.expiresAt && link.expiresAt.getTime() - now.getTime() > 5 * 60_000) {
             return { value: { paymentId: link.id }, events: [] };
         }
     }
-    const cancelled = await cancelPendingLinks(tx, { ...context, locationId: location.id }, input.orderIds);
+    const cancelled = await cancelPendingLinks(tx, { ...context, locationId: location.id }, input.orderIds, guest ? { guestKey: guest.guestKey } : {});
     const [payment]: PaymentRow[] = await tx.insert(restoPayments).values({
         accountId: location.accountId,
         locationId: location.id,
@@ -130,7 +133,9 @@ export async function createPaymentLink(
         tipMinor,
         tipUserId: charge.tipUserId,
         currency: orders[0].currency,
-        expiresAt: new Date(now.getTime() + PAYMENT_LINK_TTL_MS),
+        expiresAt: new Date(now.getTime() + (guest ? GUEST_LINK_TTL_MS : PAYMENT_LINK_TTL_MS)),
+        guestKey: guest?.guestKey ?? null,
+        returnOrderId: guest?.returnOrderId ?? null,
         createdByUserId: userId,
         createdAt: now,
         updatedAt: now,
@@ -150,7 +155,7 @@ export async function ensureCheckoutUrl(db: any, gateway: MercadoPagoGateway, pa
     if (!payment || payment.status !== 'pending' || payment.checkoutUrl) return;
     const [location]: RestoLocationRow[] = await db.select().from(restoLocations).where(eq(restoLocations.id, payment.locationId)).limit(1);
     const orderIds = await orderIdsOf(db, payment.id);
-    const [order] = await db.select({ trackingToken: restoOrders.trackingToken }).from(restoOrders).where(eq(restoOrders.id, orderIds[0])).limit(1);
+    const [order] = await db.select({ trackingToken: restoOrders.trackingToken }).from(restoOrders).where(eq(restoOrders.id, payment.returnOrderId ?? orderIds[0])).limit(1);
     const returnUrl = `${getMercadoPagoOperatorAppOrigin('resto').replace(/\/$/, '')}/${location.slug}/pedido/${order.trackingToken}`;
     try {
         const preference = await withSellerToken(db, gateway, payment.accountId, (accessToken) => gateway.createCheckoutPreference({
@@ -267,7 +272,7 @@ export async function applyProviderPayment(
             updatedAt: now,
         }).where(eq(restoPayments.id, paymentId));
         await refreshPaid(tx, orderIds, now);
-        const others = await cancelPendingLinks(tx, context, orderIds);
+        const others = await cancelExcessLinks(tx, context, orderIds);
         const [location]: RestoLocationRow[] = await tx.select().from(restoLocations).where(eq(restoLocations.id, payment.locationId)).limit(1);
         const events: DomainEventEnvelope[] = [...others, buildEvent(paymentCapturedV1, context, {
             aggregateId: paymentId,

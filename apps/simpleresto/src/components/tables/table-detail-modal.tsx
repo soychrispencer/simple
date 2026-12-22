@@ -2,13 +2,13 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { IconArrowsExchange, IconCopy, IconDownload, IconExternalLink, IconPlus, IconPrinter, IconRefresh, IconTrash } from '@tabler/icons-react';
+import { IconArrowsExchange, IconBellRinging, IconCopy, IconDownload, IconExternalLink, IconPlus, IconPrinter, IconRefresh, IconTrash } from '@tabler/icons-react';
 import { formatMoney, type CurrencyCode } from '@simple/utils';
 import { PanelButton, PanelField, PanelScrollModal, usePanelConfirm, useToast } from '@simple/ui/panel';
 import { FieldControl } from '@/components/ui/field-control';
 import { ORDER_STATUS_LABEL, ORDER_STATUS_TONE } from '@/components/orders/order-card';
 import { clockLabel } from '@/components/orders/use-now';
-import { createIdempotencyKey, restoOrderingApi, type RestoLocation, type RestoOrder, type RestoTable } from '@/lib/resto-api';
+import { createIdempotencyKey, restoOrderingApi, type RestoLocation, type RestoOrder, type RestoTable, type RestoTableCall } from '@/lib/resto-api';
 import { CheckoutModal } from '@/components/till/checkout-modal';
 import { printBill } from '@/lib/print-ticket';
 import { MoveTableModal } from './move-table-modal';
@@ -25,6 +25,7 @@ export const TABLE_STATE_LABEL: Record<RestoTable['state'], string> = {
 
 export function TableDetailModal({
     table,
+    calls,
     tables,
     orders,
     location,
@@ -35,8 +36,10 @@ export function TableDetailModal({
     onTableChanged,
     onTableRemoved,
     onOrdersChanged,
+    onAttend,
 }: {
     table: RestoTable | null;
+    calls: RestoTableCall[];
     tables: RestoTable[];
     orders: RestoOrder[];
     location: RestoLocation;
@@ -47,6 +50,7 @@ export function TableDetailModal({
     onTableChanged: (table: RestoTable) => void;
     onTableRemoved: (tableId: string) => void;
     onOrdersChanged: () => void;
+    onAttend: (tableId: string) => void;
 }) {
     const { toast } = useToast();
     const { confirm } = usePanelConfirm();
@@ -239,6 +243,12 @@ export function TableDetailModal({
                 </aside>
 
                 <div className="grid min-w-0 content-start gap-6">
+                    {calls.length > 0 ? (
+                        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-(--accent-soft) px-4 py-3">
+                            <p className="flex items-center gap-2 text-sm font-semibold"><IconBellRinging size={18} stroke={1.8} aria-hidden /> {calls.map((call) => `${call.kind === 'bill' ? 'Pide la cuenta' : 'Llama al garzón'} desde las ${clockLabel(call.createdAt, timezone)}`).join(' · ')}</p>
+                            {canOperate ? <PanelButton variant="secondary" className="h-10" onClick={() => onAttend(current.id)}>Atendido</PanelButton> : null}
+                        </div>
+                    ) : null}
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <div className="flex items-center gap-2">
                             <span className="ro-table-state" data-state={current.state}>{TABLE_STATE_LABEL[current.state]}</span>

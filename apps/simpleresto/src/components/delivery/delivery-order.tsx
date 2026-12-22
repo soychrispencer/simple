@@ -1,13 +1,16 @@
 'use client';
 
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { IconAlertTriangle, IconArrowLeft, IconClock, IconMapPin } from '@tabler/icons-react';
+import { IconClock, IconMapPin } from '@tabler/icons-react';
 import { MenuBrowser, money } from '@/components/public-menu/menu-browser';
+import { SheetAlert, SheetForm, SheetRow } from '@/components/guest/sheet-form';
+import { Suggestions } from '@/components/guest/suggestions';
 import { SheetFrame } from '@/components/public-menu/sheet-frame';
 import { CartBar, CartLines, errorsByLine, LastOrderBanner } from '@/components/table-order/cart-parts';
 import { OrderProductSheet } from '@/components/table-order/order-product-sheet';
 import { useOrderCart } from '@/components/table-order/use-order-cart';
+import { useLocalizedMenu } from '@/lib/i18n';
 import type { PublicMenu } from '@/lib/public-menu';
 import { restoPublicApi, type DeliveryQuote, type DeliveryRecipient, type RestoApiError } from '@/lib/resto-api';
 
@@ -27,7 +30,8 @@ const toRecipient = (form: Form): DeliveryRecipient => ({
 });
 
 /** Carta con pedido a domicilio: productos → dirección → costo del despacho → confirmar. */
-export function DeliveryOrder({ menu }: { menu: PublicMenu }) {
+export function DeliveryOrder({ menu: original }: { menu: PublicMenu }) {
+    const menu = useLocalizedMenu(original);
     const router = useRouter();
     const cart = useOrderCart(null, menu);
     const [step, setStep] = useState<Step | null>(null);
@@ -124,11 +128,7 @@ export function DeliveryOrder({ menu }: { menu: PublicMenu }) {
         setBusy(false);
     }
 
-    const alert = error ? (
-        <p role="alert" className="flex items-start gap-2 text-sm font-medium text-(--color-error)">
-            <IconAlertTriangle size={18} stroke={1.8} className="shrink-0" aria-hidden /> {error}
-        </p>
-    ) : null;
+    const alert = <SheetAlert>{error}</SheetAlert>;
     const field = (name: Field, label: string, props: React.InputHTMLAttributes<HTMLInputElement>, optional = false) => (
         <label className="block">
             <span className="text-sm font-semibold">{label} {optional ? <span className="font-normal text-fg-muted">(opcional)</span> : null}</span>
@@ -158,12 +158,13 @@ export function DeliveryOrder({ menu }: { menu: PublicMenu }) {
                             footer={(
                                 <>
                                     {alert}
-                                    <Row label={`Productos${pricesIncludeTax ? '' : ', sin impuestos'}`} value={money(cart.estimateMinor, currency)} strong />
+                                    <SheetRow label={`Productos${pricesIncludeTax ? '' : ', sin impuestos'}`} value={money(cart.estimateMinor, currency)} strong />
                                     <button type="submit" className="rm-cta w-full justify-center" disabled={blocked}>Elegir dirección</button>
                                 </>
                             )}
                         >
                             <CartLines cart={cart} currency={currency} errors={lineErrors} onChange={changeQuantity} />
+                            <Suggestions menu={menu} cart={cart} />
                         </SheetForm>
                     ) : step === 'address' ? (
                         <SheetForm
@@ -223,9 +224,9 @@ export function DeliveryOrder({ menu }: { menu: PublicMenu }) {
                             </label>
                             {quote ? (
                                 <div className="mt-6 grid gap-2 border-t border-border pt-5">
-                                    <Row label={`Productos (${cart.count})`} value={money(cart.estimateMinor, currency)} />
-                                    <Row label="Despacho" value={money(quote.feeMinor, currency)} />
-                                    <Row label={pricesIncludeTax ? 'Total' : 'Total, sin impuestos'} value={money(cart.estimateMinor + quote.feeMinor, currency)} strong />
+                                    <SheetRow label={`Productos (${cart.count})`} value={money(cart.estimateMinor, currency)} />
+                                    <SheetRow label="Despacho" value={money(quote.feeMinor, currency)} />
+                                    <SheetRow label={pricesIncludeTax ? 'Total' : 'Total, sin impuestos'} value={money(cart.estimateMinor + quote.feeMinor, currency)} strong />
                                 </div>
                             ) : null}
                         </SheetForm>
@@ -233,31 +234,5 @@ export function DeliveryOrder({ menu }: { menu: PublicMenu }) {
                 </SheetFrame>
             ) : null}
         </>
-    );
-}
-
-function SheetForm({ title, onBack, onSubmit, footer, children }: { title: string; onBack?: () => void; onSubmit: (event: FormEvent) => void; footer: ReactNode; children: ReactNode }) {
-    return (
-        <form onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col">
-            <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6 pt-7">
-                {onBack ? (
-                    <button type="button" onClick={onBack} className="-ml-1 mb-2 inline-flex h-9 items-center gap-1.5 text-sm font-medium text-fg-secondary">
-                        <IconArrowLeft size={18} stroke={1.8} aria-hidden /> Volver
-                    </button>
-                ) : null}
-                <h2 className="pr-12 font-display text-2xl font-semibold tracking-tight">{title}</h2>
-                {children}
-            </div>
-            <div className="rm-sheet-footer flex-col items-stretch!">{footer}</div>
-        </form>
-    );
-}
-
-function Row({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
-    return (
-        <div className="flex items-baseline justify-between gap-4">
-            <span className={strong ? 'text-sm font-semibold' : 'text-sm text-fg-secondary'}>{label}</span>
-            <span className={strong ? 'text-lg font-semibold tabular-nums' : 'text-sm tabular-nums'}>{value}</span>
-        </div>
     );
 }

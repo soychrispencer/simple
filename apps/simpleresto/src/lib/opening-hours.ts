@@ -1,3 +1,4 @@
+import type { Translate } from './i18n';
 import type { OpeningPeriod, PublicHours } from './resto-api';
 
 /** 1 = lunes … 7 = domingo. */
@@ -7,10 +8,12 @@ export const WEEKDAY_LABEL: Record<number, string> = { 1: 'Lunes', 2: 'Martes', 
 export const periodLabel = ({ opens, closes }: Pick<OpeningPeriod, 'opens' | 'closes'>) => (opens === closes ? 'Todo el día' : `${opens} a ${closes}`);
 
 /** "Abierto hasta las 22:00" o "Cerrado, abre mañana a las 12:00". */
-export function openingLabel(hours: PublicHours): string {
-    if (hours.open) return hours.closesAt ? `Abierto hasta las ${hours.closesAt}` : 'Abierto';
-    if (!hours.opensAt) return 'Cerrado';
+export function openingLabel(hours: PublicHours, t: Translate): string {
+    if (hours.open) return hours.closesAt ? t('Abierto hasta las {time}', { time: hours.closesAt }) : t('Abierto');
+    if (!hours.opensAt) return t('Cerrado');
     const { day, time, daysAhead } = hours.opensAt;
-    const when = daysAhead === 0 ? 'hoy' : daysAhead === 1 ? 'mañana' : `el ${WEEKDAY_LABEL[day].toLowerCase()}`;
-    return `Cerrado, abre ${when} a las ${time}`;
+    if (daysAhead === 0) return t('Cerrado, abre hoy a las {time}', { time });
+    if (daysAhead === 1) return t('Cerrado, abre mañana a las {time}', { time });
+    const name = t(WEEKDAY_LABEL[day]);
+    return t('Cerrado, abre el {day} a las {time}', { day: name === WEEKDAY_LABEL[day] ? name.toLowerCase() : name, time });
 }

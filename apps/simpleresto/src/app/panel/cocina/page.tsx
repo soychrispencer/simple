@@ -9,7 +9,7 @@ import { useImmersive, useKeepAwake } from '@/components/kitchen/use-screen-mode
 import { useLiveOrders } from '@/components/live-orders-context';
 import { LiveIndicator } from '@/components/orders/live-indicator';
 import { isOnTheWay } from '@/components/orders/order-place';
-import { useNow } from '@/components/orders/use-now';
+import { dueSince, useNow } from '@/components/orders/use-now';
 import { useResto } from '@/components/resto-context';
 import { RestoPageHeader } from '@/components/ui/resto-page-header';
 import { createIdempotencyKey, restoApi, restoOrderingApi, type RestoOrder } from '@/lib/resto-api';
@@ -30,7 +30,7 @@ export default function CocinaPage() {
 
     if (!activeLocation) return null;
     const location = activeLocation;
-    if (location.settings.capabilities.hasKitchen) return <KitchenBoard locationId={location.id} locationName={location.name} canOperate={can('orders:write')} />;
+    if (location.settings.capabilities.hasKitchen) return <KitchenBoard timezone={location.timezone} locationId={location.id} locationName={location.name} canOperate={can('orders:write')} />;
 
     async function enableKitchen() {
         if (enabling) return;
@@ -63,7 +63,7 @@ export default function CocinaPage() {
     );
 }
 
-function KitchenBoard({ locationId, locationName, canOperate }: { locationId: string; locationName: string; canOperate: boolean }) {
+function KitchenBoard({ timezone, locationId, locationName, canOperate }: { timezone: string; locationId: string; locationName: string; canOperate: boolean }) {
     const live = useLiveOrders();
     const { toast } = useToast();
     const now = useNow(10_000);
@@ -74,7 +74,7 @@ function KitchenBoard({ locationId, locationName, canOperate }: { locationId: st
 
     const columns = useMemo(() => {
         const byStatus = (status: KitchenStatus) => live.orders.filter((order) => order.status === status && !isOnTheWay(order))
-            .sort((a, b) => a.placedAt.localeCompare(b.placedAt));
+            .sort((a, b) => dueSince(a).localeCompare(dueSince(b)));
         return { received: byStatus('received'), preparing: byStatus('preparing'), ready: byStatus('ready') };
     }, [live.orders]);
     const pendingIds = useMemo(() => columns.received.map((order) => order.id), [columns.received]);
@@ -154,6 +154,7 @@ function KitchenBoard({ locationId, locationName, canOperate }: { locationId: st
                                             key={order.id}
                                             order={order}
                                             now={now}
+                                            timezone={timezone}
                                             busy={pending.has(order.id)}
                                             canOperate={canOperate}
                                             onStart={() => void run(order, 'acceptOrder')}

@@ -108,6 +108,9 @@ export type OrderDto = {
     status: RestoOrderStatus;
     table: { id: string | null; name: string } | null;
     customerName: string | null;
+    customerPhone: string | null;
+    /** Hora elegida para retirar; null = lo antes posible. */
+    scheduledFor: string | null;
     note: string | null;
     currency: string;
     pricesIncludeTax: boolean;
@@ -167,6 +170,8 @@ function toOrderDto(row: OrderRow, items: OrderItemRow[], dispatch: DispatchRow 
         status: row.status as RestoOrderStatus,
         table: row.tableName ? { id: row.tableId, name: row.tableName } : null,
         customerName: row.customerName,
+        customerPhone: row.customerPhone,
+        scheduledFor: row.scheduledFor?.toISOString() ?? null,
         note: row.note,
         currency: row.currency,
         pricesIncludeTax: row.pricesIncludeTax,

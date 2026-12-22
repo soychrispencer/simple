@@ -1,13 +1,13 @@
 'use client';
 
-import { IconArrowBackUp, IconBan, IconCash, IconCheck, IconClock, IconMoped, IconNote, IconPrinter, IconUser } from '@tabler/icons-react';
+import { IconArrowBackUp, IconBan, IconCalendarClock, IconCash, IconCheck, IconClock, IconMoped, IconNote, IconPhone, IconPrinter, IconUser } from '@tabler/icons-react';
 import { formatMoney, type CurrencyCode } from '@simple/utils';
 import Link from 'next/link';
 import { PanelButton } from '@simple/ui/panel';
 import { RowMenu } from '@/components/ui/row-menu';
 import type { RestoOrder } from '@/lib/resto-api';
 import { DELIVERY_STATUS, needsCourier, orderPlace } from './order-place';
-import { clockLabel, elapsedLabel } from './use-now';
+import { clockLabel, dueSince, elapsedLabel, pickupLabel } from './use-now';
 
 export const ORDER_STATUS_LABEL: Record<RestoOrder['status'], string> = {
     received: 'Nuevo',
@@ -70,12 +70,12 @@ export function OrderCard({
     /** Con despacho, lo listo se entrega desde Delivery: ahí se pide y se sigue al repartidor. */
     const dispatchable = order.delivery !== null && order.status === 'ready';
     const isFinal = order.status === 'closed' || order.status === 'cancelled';
-    const minutesOpen = (now - new Date(order.placedAt).getTime()) / 60_000;
+    const minutesOpen = (now - new Date(dueSince(order)).getTime()) / 60_000;
 
     return (
         <article className="ro-card" data-status={order.status} data-busy={busy} data-late={!isFinal && minutesOpen >= 20}>
-            <header className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
+            <header className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+                <div className="min-w-0 flex-1 basis-44">
                     <p className="flex items-baseline gap-2">
                         <span className="ro-number">#{order.number}</span>
                         <span className="truncate text-[15px] font-semibold">{orderPlace(order)}</span>
@@ -88,6 +88,7 @@ export function OrderCard({
                         {order.customerName ? (
                             <span className="inline-flex items-center gap-1"><IconUser size={14} stroke={1.8} />{order.customerName}</span>
                         ) : null}
+                        {order.customerPhone && !isFinal ? <a href={`tel:${order.customerPhone}`} className="inline-flex items-center gap-1 underline-offset-4 hover:underline"><IconPhone size={14} stroke={1.8} aria-hidden />{order.customerPhone}</a> : null}
                         {order.takenBy ? <span>Tomó {order.takenBy}</span> : null}
                     </p>
                 </div>
@@ -97,6 +98,9 @@ export function OrderCard({
                 </span>
             </header>
 
+            {order.scheduledFor && !isFinal ? (
+                <p className="mt-3 flex items-center gap-2 text-sm font-semibold"><IconCalendarClock size={17} stroke={1.8} className="shrink-0" aria-hidden />Retira {pickupLabel(order.scheduledFor, timezone, now)}</p>
+            ) : null}
             {order.delivery && !isFinal ? (
                 <p className="mt-3 flex items-center gap-2 text-[13px] text-fg-secondary"><IconMoped size={16} stroke={1.8} className="shrink-0" aria-hidden />{DELIVERY_STATUS[order.delivery.status].label}</p>
             ) : null}
@@ -126,14 +130,14 @@ export function OrderCard({
                 <p className="mt-3 text-[13px] text-fg-muted">Motivo: {order.cancelReason}</p>
             ) : null}
 
-            <footer className="mt-4 flex items-center justify-between gap-3 border-t pt-3 border-border">
+            <footer className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t pt-3 border-border">
                 <div>
                     <p className="text-[12px] text-fg-muted">{order.itemCount} {order.itemCount === 1 ? 'producto' : 'productos'}{order.deliveryFeeMinor > 0 ? ' + despacho' : ''}</p>
                     <p className="text-base font-semibold tabular-nums">{money(order.totalMinor)}</p>
                     {order.discountMinor > 0 ? <p className="text-[12px] text-fg-muted">−{money(order.discountMinor)} · {order.discountReason}</p> : null}
                 </div>
                 {!isFinal ? (
-                    <div className="flex items-center gap-1.5">
+                    <div className="ml-auto flex items-center gap-1.5 whitespace-nowrap">
                         {dispatchable && order.delivery ? (
                             <Link href="/panel/delivery" className={needsCourier(order.delivery) ? 'rp-cta h-10!' : 'rp-ghost-link'}><IconMoped size={17} stroke={1.8} /> {needsCourier(order.delivery) ? 'Despachar' : 'Ver reparto'}</Link>
                         ) : next?.run ? (

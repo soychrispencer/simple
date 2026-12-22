@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { RestoSubscriptionRecord } from '../billing/service.js';
 import { resolveRestoActor } from '../tenant/service.js';
-import { createRestoHarness, type RestoHarness, type RestoTestUser } from '../test-support.js';
+import { createRestoHarness, RESTO_MIGRATIONS, type RestoHarness, type RestoTestUser } from '../test-support.js';
 import { getSalesReport } from './service.js';
 
 const databaseUrl = process.env.SIMPLE_TEST_DATABASE_URL;
@@ -53,16 +53,7 @@ describe.skipIf(!databaseUrl)('SimpleResto administración (Postgres)', () => {
         getSalesReport(harness.db, await resolveRestoActor(harness.db, owner.userId), row, { from, to }, new Date(now));
 
     beforeAll(async () => {
-        harness = await createRestoHarness(databaseUrl as string, [
-            '0240_simpleresto_foundation',
-            '0241_simpleresto_catalog',
-            '0242_simpleresto_public_menu',
-            '0243_simpleresto_tables_orders',
-            '0244_simpleresto_kitchen',
-            '0245_simpleresto_settlement',
-            '0246_simpleresto_delivery',
-            '0247_simpleresto_sell',
-        ], { loadSubscription: async () => subscription });
+        harness = await createRestoHarness(databaseUrl as string, RESTO_MIGRATIONS, { loadSubscription: async () => subscription });
         owner = await harness.createUser('owner');
         staff = await harness.createUser('agent', owner.accountId);
         outsider = await harness.createUser('owner');

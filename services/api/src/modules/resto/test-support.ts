@@ -14,6 +14,13 @@ import { createRestoRouter } from './router.js';
 import type { UberDirectGateway } from '../uber-direct/service.js';
 import type { MercadoPagoGateway } from './settlement/mercadopago.js';
 
+/** Todas las migraciones de SimpleResto, en orden. Las nuevas se agregan solo aquí. */
+export const RESTO_MIGRATIONS = [
+    '0240_simpleresto_foundation', '0241_simpleresto_catalog', '0242_simpleresto_public_menu', '0243_simpleresto_tables_orders',
+    '0244_simpleresto_kitchen', '0245_simpleresto_settlement', '0246_simpleresto_delivery', '0247_simpleresto_sell',
+    '0248_simpleresto_guest',
+];
+
 export type RestoTestUser = { userId: string; accountId: string };
 
 export type RestoHarness = {

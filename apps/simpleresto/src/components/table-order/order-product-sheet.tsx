@@ -3,6 +3,8 @@
 import { useRef, useState } from 'react';
 import { groupRule, money } from '@/components/public-menu/menu-browser';
 import { SheetFrame } from '@/components/public-menu/sheet-frame';
+import { ProductFacts } from '@/components/guest/product-facts';
+import { useT } from '@/lib/i18n';
 import type { PublicMenuProduct, PublicModifierGroup } from '@/lib/public-menu';
 import { QuantityStepper } from './quantity-stepper';
 import type { CartLine } from './use-order-cart';
@@ -19,6 +21,7 @@ export function OrderProductSheet({
     onAdd: (item: Omit<CartLine, 'id'>) => void;
     onClose: () => void;
 }) {
+    const t = useT();
     const [selection, setSelection] = useState<Record<string, string[]>>({});
     const [quantity, setQuantity] = useState(1);
     const [note, setNote] = useState('');
@@ -70,6 +73,7 @@ export function OrderProductSheet({
                     <h2 className="pr-10 font-display text-2xl font-semibold tracking-tight">{product.name}</h2>
                     <p className="mt-2 text-lg font-semibold tabular-nums">{money(product.price.amountMinor, product.price.currency)}</p>
                     {product.description ? <p className="mt-3 text-[15px] leading-relaxed text-fg-secondary">{product.description}</p> : null}
+                    <ProductFacts product={product} />
 
                     {product.modifierGroups.map((group) => {
                         const single = group.maxSelect === 1;
@@ -79,7 +83,7 @@ export function OrderProductSheet({
                             <fieldset key={group.id} data-group={group.id} className="mt-6">
                                 <legend className="flex w-full items-baseline justify-between gap-3">
                                     <span className="text-sm font-semibold">{group.name}</span>
-                                    <span className="rm-tag" data-error={missing}>{missing ? 'Falta elegir' : groupRule(group)}</span>
+                                    <span className="rm-tag" data-error={missing}>{missing ? t('Falta elegir') : groupRule(group, t)}</span>
                                 </legend>
                                 <div className="rm-options mt-2 overflow-hidden rounded-2xl" data-error={missing}>
                                     {group.options.map((option) => {
@@ -95,7 +99,7 @@ export function OrderProductSheet({
                                                 />
                                                 <span className="flex-1">{option.name}</span>
                                                 <span className="tabular-nums text-fg-secondary">
-                                                    {option.priceDeltaMinor > 0 ? `+${money(option.priceDeltaMinor, product.price.currency)}` : 'Incluido'}
+                                                    {option.priceDeltaMinor > 0 ? `+${money(option.priceDeltaMinor, product.price.currency)}` : t('Incluido')}
                                                 </span>
                                             </label>
                                         );
@@ -107,13 +111,13 @@ export function OrderProductSheet({
 
                     {product.available ? (
                         <label className="mt-6 block">
-                            <span className="text-sm font-semibold">Nota para la cocina</span>
+                            <span className="text-sm font-semibold">{t('Nota para la cocina')}</span>
                             <textarea
                                 className="form-input mt-2 min-h-20 resize-none py-3"
                                 value={note}
                                 onChange={(event) => setNote(event.target.value)}
                                 maxLength={140}
-                                placeholder="Ej.: sin azúcar, bien caliente"
+                                placeholder={t('Ej.: sin azúcar, bien caliente')}
                             />
                         </label>
                     ) : null}
@@ -124,11 +128,11 @@ export function OrderProductSheet({
                     <>
                         <QuantityStepper value={quantity} label={product.name} onChange={setQuantity} />
                         <button type="button" className="rm-cta flex-1" onClick={handleAdd} disabled={cartFull}>
-                            {cartFull ? 'El pedido llegó al máximo' : <>Agregar <span className="tabular-nums">{money(estimate, product.price.currency)}</span></>}
+                            {cartFull ? t('El pedido llegó al máximo') : <>{t('Agregar')} <span className="tabular-nums">{money(estimate, product.price.currency)}</span></>}
                         </button>
                     </>
                 ) : (
-                    <p className="w-full py-2 text-center text-sm font-semibold text-fg-secondary">Agotado hoy</p>
+                    <p className="w-full py-2 text-center text-sm font-semibold text-fg-secondary">{t('Agotado hoy')}</p>
                 )}
             </div>
         </SheetFrame>

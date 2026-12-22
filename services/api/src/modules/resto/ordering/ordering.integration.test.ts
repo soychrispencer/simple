@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { publishOutboxBatch } from '../../platform/domain/outbox.js';
 import { PLATFORM_OUTBOX_HANDLERS } from '../runtime.js';
 import { restoTimelineHandler } from '../reactions/timeline.js';
-import { createRestoHarness, type RestoHarness, type RestoTestUser } from '../test-support.js';
+import { createRestoHarness, RESTO_MIGRATIONS, type RestoHarness, type RestoTestUser } from '../test-support.js';
 
 const databaseUrl = process.env.SIMPLE_TEST_DATABASE_URL;
 
@@ -31,16 +31,7 @@ describe.skipIf(!databaseUrl)('SimpleResto mesas y pedidos (Postgres)', () => {
     }
 
     beforeAll(async () => {
-        harness = await createRestoHarness(databaseUrl as string, [
-            '0240_simpleresto_foundation',
-            '0241_simpleresto_catalog',
-            '0242_simpleresto_public_menu',
-            '0243_simpleresto_tables_orders',
-            '0244_simpleresto_kitchen',
-            '0245_simpleresto_settlement',
-            '0246_simpleresto_delivery',
-            '0247_simpleresto_sell',
-        ]);
+        harness = await createRestoHarness(databaseUrl as string, RESTO_MIGRATIONS);
         // Tabla del Core que escribe el consumidor del timeline.
         await harness.client.unsafe(`
             CREATE TABLE timeline_events (

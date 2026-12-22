@@ -9,6 +9,9 @@ import {
 } from '../../../db/schema/resto.js';
 import { DomainError } from '../../platform/domain/errors.js';
 import { loadModifierGroups, type ModifierGroupDto } from '../catalog/service.js';
+import { acceptsPickup } from '../guest/pickup.js';
+import { frequentlyTogether } from '../guest/suggestions.js';
+import { pickLanguages, type CategoryTranslations, type MenuLanguage, type ProductTranslations } from '../shared/diet.js';
 import { resolveDeliverySetup } from '../delivery/store.js';
 import { isRestoFeatureEnabled, parseLocationSettings } from '../shared/flags.js';
 import { openingStatus, type OpeningPeriod, type OpeningStatus } from '../shared/hours.js';
@@ -21,6 +24,12 @@ export type PublicMenuProductDto = {
     price: { amountMinor: number; currency: string };
     /** false = agotado hoy: se muestra, pero no se puede pedir. */
     available: boolean;
+    /** null = el local no lo informa: no se puede asumir que no contiene. */
+    allergens: string[] | null;
+    diets: string[];
+    translations: ProductTranslations;
+    /** Productos que suelen pedirse junto a este. */
+    goesWith: string[];
     modifierGroups: ModifierGroupDto[];
 };
 
@@ -37,10 +46,13 @@ export type PublicMenuDto = {
         pricesIncludeTax: boolean;
         /** Acepta pedidos con despacho desde su menú público. */
         delivery: boolean;
+        /** Recibe pedidos para retirar desde su menú público. */
+        pickup: boolean;
+        languages: MenuLanguage[];
         /** null = el local no publicó su horario. */
         hours: (OpeningStatus & { periods: OpeningPeriod[] }) | null;
     };
-    categories: Array<{ id: string | null; name: string; products: PublicMenuProductDto[] }>;
+    categories: Array<{ id: string | null; name: string; translations: CategoryTranslations; products: PublicMenuProductDto[] }>;
 };
 
 /**
@@ -61,7 +73,7 @@ export async function getPublicMenu(db: any, slug: string): Promise<PublicMenuDt
     }
 
     const menu = await buildLocationMenu(db, location);
-    return { ...menu, location: { ...menu.location, delivery: Boolean(await resolveDeliverySetup(db, location)) } };
+    return { ...menu, location: { ...menu.location, delivery: Boolean(await resolveDeliverySetup(db, location)), pickup: acceptsPickup(settings, location.timezone) } };
 }
 
 type LocationRow = typeof restoLocations.$inferSelect;
@@ -92,6 +104,8 @@ export async function buildLocationMenu(db: any, location: LocationRow): Promise
         .orderBy(asc(restoCategories.position), asc(restoCategories.createdAt));
     const modifiers = await loadModifierGroups(db, rows.map((row: any) => row.product.id));
 
+    const visible = new Set(rows.map((row: any) => row.product.id));
+    const together = await frequentlyTogether(db, location.id);
     const byCategory = new Map<string | null, PublicMenuProductDto[]>();
     const activeCategoryIds = new Set(categories.map((category: any) => category.id));
     for (const row of rows) {
@@ -104,6 +118,10 @@ export async function buildLocationMenu(db: any, location: LocationRow): Promise
             imageUrl: row.product.imageUrl,
             price: { amountMinor: row.amountMinor, currency: row.currency },
             available: row.available ?? true,
+            allergens: row.product.allergens,
+            diets: row.product.diets,
+            translations: pickLanguages(row.product.translations as ProductTranslations, settings.menuLanguages),
+            goesWith: (together.get(row.product.id) ?? []).filter((id) => visible.has(id)),
             modifierGroups: modifiers.get(row.product.id) ?? [],
         });
         byCategory.set(key, list);
@@ -111,9 +129,9 @@ export async function buildLocationMenu(db: any, location: LocationRow): Promise
 
     const sections: PublicMenuDto['categories'] = categories
         .filter((category: any) => byCategory.has(category.id))
-        .map((category: any) => ({ id: category.id, name: category.name, products: byCategory.get(category.id)! }));
+        .map((category: any) => ({ id: category.id, name: category.name, translations: pickLanguages(category.translations as CategoryTranslations, settings.menuLanguages), products: byCategory.get(category.id)! }));
     const uncategorized = byCategory.get(null);
-    if (uncategorized?.length) sections.push({ id: null, name: 'Otros', products: uncategorized });
+    if (uncategorized?.length) sections.push({ id: null, name: 'Otros', translations: pickLanguages({ en: 'More', pt: 'Outros' }, settings.menuLanguages), products: uncategorized });
 
     return {
         location: {
@@ -127,6 +145,8 @@ export async function buildLocationMenu(db: any, location: LocationRow): Promise
             timezone: location.timezone,
             pricesIncludeTax: settings.pricesIncludeTax,
             delivery: false,
+            pickup: false,
+            languages: settings.menuLanguages,
             hours: settings.openingHours && { ...openingStatus(settings.openingHours, location.timezone), periods: settings.openingHours },
         },
         categories: sections,

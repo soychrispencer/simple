@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, isNotNull, ne, sql } from 'drizzle-orm';
 import { restoOrderItems, restoOrders, restoPaymentItems, restoPaymentOrders, restoPayments } from '../../../db/schema/resto.js';
 import { buildEvent, type CommandContext, type DomainEventEnvelope } from '../../platform/domain/events.js';
 import { paymentLinkCancelledV1 } from './events.js';
@@ -44,9 +44,54 @@ export async function pendingLinksFor(dbOrTx: any, orderIds: string[], options: 
     return options.forUpdate ? query.for('update') : query;
 }
 
-/** Anula los enlaces pendientes de estos pedidos (ya bloqueados por quien llama). */
-export async function cancelPendingLinks(tx: any, context: CommandContext, orderIds: string[]): Promise<DomainEventEnvelope[]> {
+/**
+ * Lo que otras personas de la mesa están pagando ahora desde su teléfono. Se
+ * descuenta de lo que se le ofrece a cada uno, para que dos no paguen lo mismo.
+ */
+export async function guestReservations(dbOrTx: any, orderIds: string[], exceptGuestKey: string | null, now: Date): Promise<{ amounts: Map<string, number>; items: Map<string, number> }> {
+    const amounts = new Map<string, number>();
+    const items = new Map<string, number>();
+    if (orderIds.length === 0) return { amounts, items };
+    const active = and(
+        eq(restoPayments.status, 'pending'),
+        gt(restoPayments.expiresAt, now),
+        exceptGuestKey ? ne(restoPayments.guestKey, exceptGuestKey) : isNotNull(restoPayments.guestKey),
+    );
+    const byOrder: Array<{ id: string; total: number }> = await dbOrTx.select({ id: restoPaymentOrders.orderId, total: sql<number>`sum(${restoPaymentOrders.amountMinor})::int` })
+        .from(restoPaymentOrders).innerJoin(restoPayments, eq(restoPayments.id, restoPaymentOrders.paymentId))
+        .where(and(inArray(restoPaymentOrders.orderId, orderIds), active)).groupBy(restoPaymentOrders.orderId);
+    for (const row of byOrder) amounts.set(row.id, row.total);
+    const byItem: Array<{ id: string; total: number }> = await dbOrTx.select({ id: restoPaymentItems.orderItemId, total: sql<number>`sum(${restoPaymentItems.quantity})::int` })
+        .from(restoPaymentItems).innerJoin(restoPayments, eq(restoPayments.id, restoPaymentItems.paymentId))
+        .innerJoin(restoOrderItems, eq(restoOrderItems.id, restoPaymentItems.orderItemId))
+        .where(and(inArray(restoOrderItems.orderId, orderIds), active)).groupBy(restoPaymentItems.orderItemId);
+    for (const row of byItem) items.set(row.id, row.total);
+    return { amounts, items };
+}
+
+/** Tras un pago, anula solo los enlaces que ya cobrarían de más: el resto de la mesa puede seguir pagando su parte. */
+export async function cancelExcessLinks(tx: any, context: CommandContext, orderIds: string[]): Promise<DomainEventEnvelope[]> {
     const links = await pendingLinksFor(tx, orderIds, { forUpdate: true });
+    const orders: Array<{ id: string; due: number }> = await tx.select({ id: restoOrders.id, due: sql<number>`greatest(${restoOrders.totalMinor} - ${restoOrders.paidMinor}, 0)::int` })
+        .from(restoOrders).where(inArray(restoOrders.id, orderIds));
+    const left = new Map(orders.map((order) => [order.id, order.due]));
+    const excess: PaymentRow[] = [];
+    for (const link of links) {
+        const lines: Array<{ orderId: string; amountMinor: number }> = await tx.select().from(restoPaymentOrders).where(eq(restoPaymentOrders.paymentId, link.id));
+        const known = lines.filter((line) => left.has(line.orderId));
+        if (known.some((line) => line.amountMinor > left.get(line.orderId)!)) excess.push(link);
+        else for (const line of known) left.set(line.orderId, left.get(line.orderId)! - line.amountMinor);
+    }
+    return cancelLinks(tx, context, excess);
+}
+
+/** Anula los enlaces pendientes de estos pedidos (ya bloqueados por quien llama). */
+export async function cancelPendingLinks(tx: any, context: CommandContext, orderIds: string[], options: { guestKey?: string } = {}): Promise<DomainEventEnvelope[]> {
+    const links = await pendingLinksFor(tx, orderIds, { forUpdate: true });
+    return cancelLinks(tx, context, options.guestKey ? links.filter((link) => link.guestKey === options.guestKey || link.guestKey === null) : links);
+}
+
+async function cancelLinks(tx: any, context: CommandContext, links: PaymentRow[]): Promise<DomainEventEnvelope[]> {
     const events: DomainEventEnvelope[] = [];
     for (const link of links) {
         await tx.update(restoPayments).set({ status: 'cancelled', updatedAt: context.now ?? new Date() }).where(eq(restoPayments.id, link.id));

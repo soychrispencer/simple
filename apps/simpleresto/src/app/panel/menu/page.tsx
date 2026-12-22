@@ -28,6 +28,7 @@ import {
     usePanelConfirm,
     useToast,
 } from '@simple/ui/panel';
+import { CategoryModal } from '@/components/menu/category-modal';
 import { ProductFormModal } from '@/components/product-form-modal';
 import { useResto } from '@/components/resto-context';
 import { RestoPageHeader } from '@/components/ui/resto-page-header';
@@ -71,6 +72,7 @@ export default function MenuPage() {
     const [newCategory, setNewCategory] = useState('');
     const [categoryError, setCategoryError] = useState<string | null>(null);
     const [creatingCategory, setCreatingCategory] = useState(false);
+    const [editingCategory, setEditingCategory] = useState<RestoCategory | null>(null);
     const [filter, setFilter] = useState<Filter>('all');
     const [query, setQuery] = useState('');
 
@@ -364,7 +366,7 @@ export default function MenuPage() {
                                                         </button>
                                                         <RowMenu
                                                             label={`Más acciones para ${category.name}`}
-                                                            items={[{ label: 'Eliminar categoría', icon: <IconTrash size={16} stroke={1.8} />, tone: 'danger', onSelect: () => void handleArchiveCategory(category, products.length) }]}
+                                                            items={[{ label: 'Editar categoría', icon: <IconPencil size={16} stroke={1.8} />, onSelect: () => setEditingCategory(category) }, { label: 'Eliminar categoría', icon: <IconTrash size={16} stroke={1.8} />, tone: 'danger', onSelect: () => void handleArchiveCategory(category, products.length) }]}
                                                         />
                                                     </div>
                                                 ) : null}
@@ -405,7 +407,29 @@ export default function MenuPage() {
                 </>
             )}
 
+            {editingCategory ? (
+                <CategoryModal
+                    key={editingCategory.id}
+                    locationId={locationId}
+                    category={editingCategory}
+                    languages={activeLocation.settings.menuLanguages}
+                    onClose={() => setEditingCategory(null)}
+                    onSaved={(saved) => {
+                        setState((prev) => (prev.status === 'ready'
+                            ? { status: 'ready', catalog: { ...prev.catalog, categories: prev.catalog.categories.map((item) => (item.id === saved.id ? saved : item)) } }
+                            : prev));
+                        setEditingCategory(null);
+                        toast('Categoría actualizada.', 'success');
+                    }}
+                    onConflict={() => {
+                        setEditingCategory(null);
+                        toast('La categoría cambió en otro dispositivo; actualizamos la carta.', 'warning');
+                        void load();
+                    }}
+                />
+            ) : null}
             <ProductFormModal
+                languages={activeLocation.settings.menuLanguages}
                 open={editor !== null}
                 locationId={locationId}
                 currency={catalog.currency}

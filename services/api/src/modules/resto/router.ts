@@ -105,14 +105,17 @@ import {
     getDeliveryConnection,
     handleUberDirectNotification,
     loadDeliveryLocation,
-    loadPublicDeliveryOrder,
     placeDeliveryOrderCommand,
     quotePublicDelivery,
     requestDelivery,
-    requestPublicPaymentCommand,
     refreshStaleDelivery,
     syncDelivery,
 } from './delivery/service.js';
+import { getGuestBill, loadGuestAccount, requestGuestPaymentCommand } from './guest/bill.js';
+import { attendCallsCommand, callFromTableCommand, openCalls } from './guest/calls.js';
+import { pushPublicKey, removeDevice, saveDevice } from './guest/devices.js';
+import { getPickupSlots, placePickupOrderCommand } from './guest/pickup.js';
+import { guestPaymentSchema, placePickupOrderSchema, pushDeviceSchema, pushEndpointSchema, tableCallSchema } from './guest/schemas.js';
 import { uberDirectGateway, type UberDirectGateway } from '../uber-direct/service.js';
 import { parseUberDirectNotification, verifyUberDirectSignature } from '../uber-direct/webhook-handler.js';
 import { restoPayments } from '../../db/schema/resto.js';
@@ -355,19 +358,73 @@ export function createRestoRouter(deps: RestoRouterDeps) {
         return c.json(outcome.body, outcome.status as 201);
     });
 
-    /** Enlace de Mercado Pago pedido por el cliente. Repetirlo devuelve el que siga vigente. */
-    app.post('/public/orders/:trackingToken/payment-link', rateLimit({ name: 'resto-delivery-payment', limit: 10, windowMs: 60_000 }), async (c) => {
-        const token = tokenParam(c.req.param('trackingToken'), 'No encontramos este pedido.');
-        const { order } = await loadPublicDeliveryOrder(deps.db, token);
-        // Si ya pagó y la notificación no llegó, se descubre aquí y no se cobra otra vez.
-        afterCommit(await syncPendingLinks(deps.db, gateway, order.locationId, [order.id], publicBase(c).correlationId));
-        const current = await getPublicOrder(deps.db, token);
+    // El teléfono del cliente (Fase 10).
+    app.get('/public/orders/:trackingToken/bill', async (c) => {
+        const token = tokenParam(c.req.param('trackingToken'), 'No encontramos esta cuenta.');
+        const guestKey = c.req.query('guest') ?? null;
         c.header('Cache-Control', 'no-store');
-        if (current.payment?.status === 'paid') return c.json({ ok: true, data: current });
-        const result = await deps.db.transaction((tx: any) => requestPublicPaymentCommand(tx, token, publicBase(c)));
+        return c.json({ ok: true, data: await getGuestBill(deps.db, token, guestKey && PUBLIC_TOKEN_RE.test(guestKey) ? guestKey : null) });
+    });
+
+    /** Al volver de Mercado Pago: confirma el pago aunque la notificación aún no llegue. */
+    app.post('/public/orders/:trackingToken/payment-sync', rateLimit({ name: 'resto-guest-sync', limit: 30, windowMs: 60_000 }), async (c) => {
+        const token = tokenParam(c.req.param('trackingToken'), 'No encontramos esta cuenta.');
+        const { orders, location } = await loadGuestAccount(deps.db, token);
+        afterCommit(await syncPendingLinks(deps.db, gateway, location.id, orders.map((order) => order.id), correlationOf(c)));
+        c.header('Cache-Control', 'no-store');
+        return c.json({ ok: true, data: await getPublicOrder(deps.db, token) });
+    });
+
+    /** El cliente paga su cuenta o su parte. Responde el enlace de Mercado Pago, o el pedido ya pagado. */
+    app.post('/public/orders/:trackingToken/payment-link', rateLimit({ name: 'resto-guest-payment', limit: 40, windowMs: 60_000 }), async (c) => {
+        const token = tokenParam(c.req.param('trackingToken'), 'No encontramos este pedido.');
+        const input = parseBody(guestPaymentSchema, await readJson(c));
+        const { orders, location } = await loadGuestAccount(deps.db, token);
+        // Si ya pagó y la notificación no llegó, se descubre aquí y no se cobra otra vez.
+        afterCommit(await syncPendingLinks(deps.db, gateway, location.id, orders.map((order) => order.id), correlationOf(c)));
+        c.header('Cache-Control', 'no-store');
+        const current = await getPublicOrder(deps.db, token);
+        if (current.payment?.status === 'paid' && !current.tableName) return c.json({ ok: true, data: { checkoutUrl: null, amountMinor: 0, order: current } });
+        const result = await deps.db.transaction((tx: any) => requestGuestPaymentCommand(tx, token, input, publicBase(c)));
         afterCommit(result.events);
         await ensureCheckoutUrl(deps.db, gateway, result.value.paymentId);
-        return c.json({ ok: true, data: await getPublicOrder(deps.db, token) }, 201);
+        const payment = await paymentView(deps.db, result.value.paymentId);
+        return c.json({ ok: true, data: { checkoutUrl: payment.checkoutUrl, amountMinor: payment.amountMinor + payment.tipMinor, order: current } }, 201);
+    });
+
+    app.post('/public/tables/:token/calls', rateLimit({ name: 'resto-table-call', limit: 20, windowMs: 60_000 }), async (c) => {
+        const token = tokenParam(c.req.param('token'), 'Este código QR no está activo. Pide ayuda al personal.');
+        const input = parseBody(tableCallSchema, await readJson(c));
+        const result = await deps.db.transaction((tx: any) => callFromTableCommand(tx, token, input, publicBase(c)));
+        afterCommit(result.events);
+        return c.json({ ok: true, data: { kind: result.value.kind, createdAt: result.value.createdAt } }, 201);
+    });
+
+    app.get('/public/menus/:slug/pickup/slots', async (c) => {
+        const slug = slugParam.safeParse(c.req.param('slug'));
+        if (!slug.success) throw new DomainError('not_found', 'No encontramos este menú.');
+        c.header('Cache-Control', 'no-store');
+        return c.json({ ok: true, data: await getPickupSlots(deps.db, slug.data) });
+    });
+
+    app.post('/public/menus/:slug/pickup/orders', rateLimit({ name: 'resto-pickup-order', limit: 10, windowMs: 60_000 }), async (c) => {
+        const slug = slugParam.safeParse(c.req.param('slug'));
+        if (!slug.success) throw new DomainError('not_found', 'No encontramos este menú.');
+        requireIdempotencyKey(c);
+        const input = parseBody(placePickupOrderSchema, await readJson(c));
+        let events: DomainEventEnvelope[] = [];
+        const outcome = await runIdempotentCommand(deps.db, {
+            scope: `resto:public:${slug.data}:PlacePickupOrder`,
+            key: normalizeIdempotencyKey(c.req.header('idempotency-key')),
+            request: input,
+        }, async (tx) => {
+            const result = await placePickupOrderCommand(tx, slug.data, input, publicBase(c));
+            events = result.events;
+            return { status: 201, body: { ok: true as const, data: result.value } };
+        });
+        afterCommit(events);
+        if (outcome.replayed) c.header('Idempotent-Replayed', 'true');
+        return c.json(outcome.body, outcome.status as 201);
     });
 
     /** Aviso de Uber Direct, firmado con la clave que Uber le dio al negocio. */
@@ -791,6 +848,41 @@ export function createRestoRouter(deps: RestoRouterDeps) {
             const location = await loadSettlementLocation(tx, actor, locationId);
             return refundPaymentCommand(tx, actor, commandContext(c, actor, locationId), location, paymentId, input);
         });
+    });
+
+    // ── Llamados de mesa y avisos al teléfono del equipo (Fase 10) ────────────
+
+    app.get('/locations/:locationId/calls', async (c) => {
+        const location = await readOrderingLocation(c);
+        c.header('Cache-Control', 'no-store');
+        return c.json({ ok: true, data: await openCalls(deps.db, location.id) });
+    });
+
+    app.post('/locations/:locationId/tables/:tableId/calls/attend', async (c) => {
+        const locationId = parseUuid(c.req.param('locationId'), 'Local');
+        const tableId = parseUuid(c.req.param('tableId'), 'Mesa');
+        return runCommand(c, { scope: `AttendCalls:${tableId}`, request: {} }, async (tx, actor) => {
+            const location = await loadOrderingLocation(tx, actor, locationId);
+            return attendCallsCommand(tx, actor, commandContext(c, actor, locationId), location, tableId);
+        });
+    });
+
+    app.get('/push/key', async (c) => {
+        await requireUser(c);
+        return c.json({ ok: true, data: { key: pushPublicKey() } });
+    });
+
+    app.put('/locations/:locationId/push-devices', async (c) => {
+        const user = await requireUser(c);
+        const location = await readOrderingLocation(c);
+        await saveDevice(deps.db, location.id, user.id, parseBody(pushDeviceSchema, await readJson(c)));
+        return c.json({ ok: true, data: { enabled: true } });
+    });
+
+    app.delete('/push-devices', async (c) => {
+        const user = await requireUser(c);
+        await removeDevice(deps.db, user.id, parseBody(pushEndpointSchema, await readJson(c)).endpoint);
+        return c.json({ ok: true, data: { enabled: false } });
     });
 
     // ── Delivery (Fase 6) ─────────────────────────────────────────────────────

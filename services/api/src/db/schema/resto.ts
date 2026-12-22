@@ -58,6 +58,7 @@ export const restoCategories = pgTable('resto_categories', {
   id: uuid('id').primaryKey().defaultRandom(),
   accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'cascade' }).notNull(),
   name: varchar('name', { length: 80 }).notNull(),
+  translations: jsonb('translations').$type<Record<string, string>>().notNull().default(sql`'{}'::jsonb`),
   position: integer('position').notNull().default(0),
   status: varchar('status', { length: 20 }).notNull().default('active'),
   version: integer('version').notNull().default(1),
@@ -79,6 +80,10 @@ export const restoProducts = pgTable('resto_products', {
   description: varchar('description', { length: 500 }),
   /** URL del storage propio (`/api/media/upload`); nunca una URL externa. */
   imageUrl: varchar('image_url', { length: 1000 }),
+  /** null = el local aún no lo informa; [] = informó que no contiene ninguno. */
+  allergens: jsonb('allergens').$type<string[]>(),
+  diets: jsonb('diets').$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+  translations: jsonb('translations').$type<Record<string, unknown>>().notNull().default(sql`'{}'::jsonb`),
   status: varchar('status', { length: 20 }).notNull().default('draft'),
   position: integer('position').notNull().default(0),
   version: integer('version').notNull().default(1),
@@ -173,6 +178,35 @@ export const restoTables = pgTable('resto_tables', {
   capacityCheck: check('resto_tables_capacity_check', sql`${table.capacity} IS NULL OR (${table.capacity} >= 1 AND ${table.capacity} <= 99)`),
 }));
 
+/** Fase 10 — la mesa llama al garzón o pide la cuenta. A lo más un llamado abierto de cada tipo. */
+export const restoTableCalls = pgTable('resto_table_calls', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'cascade' }).notNull(),
+  locationId: uuid('location_id').references(() => restoLocations.id, { onDelete: 'cascade' }).notNull(),
+  tableId: uuid('table_id').references(() => restoTables.id, { onDelete: 'cascade' }).notNull(),
+  kind: varchar('kind', { length: 20 }).$type<'waiter' | 'bill'>().notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  attendedAt: timestamp('attended_at', { withTimezone: true }),
+  attendedByUserId: uuid('attended_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+}, (table) => ({
+  openIdx: uniqueIndex('resto_table_calls_open_idx').on(table.tableId, table.kind).where(sql`${table.attendedAt} IS NULL`),
+  locationIdx: index('resto_table_calls_location_idx').on(table.locationId, table.createdAt),
+}));
+
+/** Fase 10 — teléfonos del equipo que reciben avisos de un local. */
+export const restoPushDevices = pgTable('resto_push_devices', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  locationId: uuid('location_id').references(() => restoLocations.id, { onDelete: 'cascade' }).notNull(),
+  userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
+  endpoint: text('endpoint').notNull(),
+  p256dh: text('p256dh').notNull(),
+  auth: text('auth').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => ({
+  endpointIdx: uniqueIndex('resto_push_devices_endpoint_idx').on(table.endpoint),
+  locationIdx: index('resto_push_devices_location_idx').on(table.locationId),
+}));
+
 export const RESTO_ORDER_STATUSES = ['received', 'preparing', 'ready', 'served', 'closed', 'cancelled'] as const;
 export type RestoOrderStatus = (typeof RESTO_ORDER_STATUSES)[number];
 
@@ -192,6 +226,9 @@ export const restoOrders = pgTable('resto_orders', {
   status: varchar('status', { length: 20 }).notNull().default('received'),
   trackingToken: varchar('tracking_token', { length: 32 }).notNull(),
   customerName: varchar('customer_name', { length: 60 }),
+  customerPhone: varchar('customer_phone', { length: 20 }),
+  /** Hora en que el cliente lo retira; null = lo antes posible. */
+  scheduledFor: timestamp('scheduled_for', { withTimezone: true }),
   note: varchar('note', { length: 280 }),
   currency: varchar('currency', { length: 3 }).notNull(),
   pricesIncludeTax: boolean('prices_include_tax').notNull(),
@@ -322,6 +359,10 @@ export const restoPayments = pgTable('resto_payments', {
   checkoutUrl: text('checkout_url'),
   expiresAt: timestamp('expires_at', { withTimezone: true }),
   needsReview: boolean('needs_review').notNull().default(false),
+  /** Teléfono del cliente que pidió el enlace; null si lo creó el equipo. */
+  guestKey: varchar('guest_key', { length: 40 }),
+  /** Pedido al que vuelve el cliente después de pagar. */
+  returnOrderId: uuid('return_order_id').references(() => restoOrders.id, { onDelete: 'set null' }),
   createdByUserId: uuid('created_by_user_id').references(() => users.id, { onDelete: 'set null' }),
   capturedAt: timestamp('captured_at', { withTimezone: true }),
   refundedByUserId: uuid('refunded_by_user_id').references(() => users.id, { onDelete: 'set null' }),

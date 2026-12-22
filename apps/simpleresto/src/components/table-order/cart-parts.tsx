@@ -1,6 +1,9 @@
+'use client';
+
 import Link from 'next/link';
 import { IconArrowRight, IconReceipt2 } from '@tabler/icons-react';
 import { money } from '@/components/public-menu/menu-browser';
+import { useT } from '@/lib/i18n';
 import type { RestoApiError } from '@/lib/resto-api';
 import { QuantityStepper } from './quantity-stepper';
 import type { ResolvedLine, useOrderCart } from './use-order-cart';
@@ -19,19 +22,21 @@ export function errorsByLine(lines: ResolvedLine[], error: RestoApiError): Recor
 }
 
 export function LastOrderBanner({ slug, order }: { slug: string; order: Cart['lastOrder'] }) {
+    const t = useT();
     if (!order) return null;
     return (
         <div className="mx-auto w-full max-w-5xl px-5 pt-4 sm:px-8">
             <Link href={`/${slug}/pedido/${order.trackingToken}`} className="rm-last-order">
                 <IconReceipt2 size={18} stroke={1.8} aria-hidden />
-                <span className="flex-1">Tu pedido #{order.number} ya está enviado</span>
-                <span className="inline-flex items-center gap-1 font-semibold">Ver estado <IconArrowRight size={16} stroke={2} aria-hidden /></span>
+                <span className="flex-1">{t('Tu pedido #{n} ya está enviado', { n: order.number })}</span>
+                <span className="inline-flex items-center gap-1 font-semibold">{t('Ver estado')} <IconArrowRight size={16} stroke={2} aria-hidden /></span>
             </Link>
         </div>
     );
 }
 
 export function CartBar({ cart, currency, onOpen }: { cart: Cart; currency: string; onOpen: () => void }) {
+    const t = useT();
     if (cart.count === 0) return null;
     return (
         <>
@@ -39,7 +44,7 @@ export function CartBar({ cart, currency, onOpen }: { cart: Cart; currency: stri
             <div className="rm-cart-bar">
                 <button type="button" className="rm-cta mx-auto w-full max-w-lg" onClick={onOpen}>
                     <span className="rm-cta-count">{cart.count}</span>
-                    <span className="flex-1 text-left">Ver mi pedido</span>
+                    <span className="flex-1 text-left">{t('Ver mi pedido')}</span>
                     <span className="tabular-nums">{money(cart.estimateMinor, currency)}</span>
                 </button>
             </div>
@@ -48,6 +53,7 @@ export function CartBar({ cart, currency, onOpen }: { cart: Cart; currency: stri
 }
 
 export function CartLines({ cart, currency, errors, onChange }: { cart: Cart; currency: string; errors: Record<string, string>; onChange: (id: string, quantity: number) => void }) {
+    const t = useT();
     return (
         <ul className="mt-5 grid gap-5">
             {cart.lines.map((line) => (
@@ -66,8 +72,8 @@ export function CartLines({ cart, currency, errors, onChange }: { cart: Cart; cu
                         </div>
                     ) : (
                         <p className="mt-2 flex items-center justify-between gap-3 text-sm">
-                            <span className="font-medium text-(--color-error)">Ya no está disponible</span>
-                            <button type="button" className="h-9 font-semibold underline underline-offset-4" onClick={() => onChange(line.id, 0)}>Quitar</button>
+                            <span className="font-medium text-(--color-error)">{t('Ya no está disponible')}</span>
+                            <button type="button" className="h-9 font-semibold underline underline-offset-4" onClick={() => onChange(line.id, 0)}>{t('Quitar')}</button>
                         </p>
                     )}
                     {errors[line.id] ? <p className="mt-2 text-sm font-medium text-(--color-error)">{errors[line.id]}</p> : null}

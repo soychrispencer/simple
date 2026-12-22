@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { IconArmchair } from '@tabler/icons-react';
 import { TableOrder } from '@/components/table-order/table-order';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { LanguagePicker, LanguageProvider, T } from '@/lib/i18n';
 import { fetchPublicTable } from '@/lib/public-menu';
 
 /**
@@ -15,11 +16,12 @@ export default async function TableOrderPage({ params }: { params: Promise<{ slu
     const { slug, token } = await params;
     const data = await fetchPublicTable(token);
     if (!data) notFound();
-    const { table, menu } = data;
+    const { table, calls, menu } = data;
     // Si el local cambió su dirección, los QR ya impresos siguen sirviendo.
     if (slug !== menu.location.slug) redirect(`/${menu.location.slug}/mesa/${token}`);
 
     return (
+        <LanguageProvider languages={menu.location.languages}>
         <main className="rm-page min-h-screen">
             <header className="rm-hero relative overflow-hidden">
                 <div aria-hidden className="rm-hero-glow" />
@@ -30,15 +32,16 @@ export default async function TableOrderPage({ params }: { params: Promise<{ slu
                             <IconArmchair size={30} stroke={1.8} aria-hidden className="shrink-0 text-accent-ink" />
                             {table.name}
                         </h1>
-                        <p className="mt-2 text-[15px] text-fg-secondary">Elige, envía y te lo llevan a la mesa.</p>
+                        <p className="mt-2 text-[15px] text-fg-secondary"><T>Elige, envía y te lo llevan a la mesa.</T></p>
                     </div>
-                    <ThemeToggle />
+                    <div className="flex items-center gap-2"><LanguagePicker /><ThemeToggle /></div>
                 </div>
             </header>
-            <TableOrder tableToken={token} tableName={table.name} menu={menu} />
+            <TableOrder tableToken={token} tableName={table.name} calls={calls} menu={menu} />
             <footer className="rm-footer border-t px-5 py-10 text-center text-xs text-fg-muted">
-                Precios en {menu.location.currency}{menu.location.pricesIncludeTax ? ', impuestos incluidos' : ', sin impuestos'}. Menú creado con SimpleResto.
+                <T vars={{ currency: menu.location.currency }}>{menu.location.pricesIncludeTax ? 'Precios en {currency}, impuestos incluidos.' : 'Precios en {currency}, sin impuestos.'}</T> Menú creado con SimpleResto.
             </footer>
         </main>
+        </LanguageProvider>
     );
 }

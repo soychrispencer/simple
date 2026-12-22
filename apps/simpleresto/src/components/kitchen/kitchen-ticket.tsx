@@ -1,6 +1,6 @@
-import { IconArrowBackUp, IconCheck, IconFlame, IconNote } from '@tabler/icons-react';
+import { IconArrowBackUp, IconCalendarClock, IconCheck, IconFlame, IconNote } from '@tabler/icons-react';
 import { orderPlace } from '@/components/orders/order-place';
-import { shortElapsedLabel } from '@/components/orders/use-now';
+import { dueSince, pickupLabel, shortElapsedLabel } from '@/components/orders/use-now';
 import type { RestoOrder } from '@/lib/resto-api';
 
 const WARN_MINUTES = 10;
@@ -10,6 +10,7 @@ const LATE_MINUTES = 20;
 export function KitchenTicket({
     order,
     now,
+    timezone,
     busy,
     canOperate,
     onStart,
@@ -19,6 +20,7 @@ export function KitchenTicket({
 }: {
     order: RestoOrder;
     now: number;
+    timezone: string;
     busy: boolean;
     canOperate: boolean;
     onStart: () => void;
@@ -29,7 +31,9 @@ export function KitchenTicket({
 }) {
     const isReady = order.status === 'ready';
     // En preparación cuenta lo que lleva esperando el cliente; ya listo, lo que lleva en el mesón.
-    const since = isReady && order.readyAt ? order.readyAt : order.placedAt;
+    const since = isReady && order.readyAt ? order.readyAt : dueSince(order);
+    /** Todavía no es la hora elegida: no corre el reloj de atraso. */
+    const early = !isReady && order.scheduledFor !== null && new Date(order.scheduledFor).getTime() > now;
     const minutes = Math.max(0, Math.floor((now - new Date(since).getTime()) / 60_000));
     const pace = minutes >= LATE_MINUTES ? 'late' : minutes >= WARN_MINUTES ? 'warn' : 'ok';
 
@@ -42,8 +46,9 @@ export function KitchenTicket({
                         #{order.number}{order.customerName ? ` · ${order.customerName}` : ''}{order.paidAt ? ' · Pagado' : ''}
                     </p>
                 </div>
-                <span className="rk-time" data-pace={pace}>{shortElapsedLabel(since, now)}</span>
+                <span className="rk-time" data-pace={pace}>{early ? '' : shortElapsedLabel(since, now)}</span>
             </header>
+            {order.scheduledFor ? <p className="mt-2 flex items-center gap-2 text-lg font-semibold"><IconCalendarClock size={20} stroke={1.8} aria-hidden />Para las {pickupLabel(order.scheduledFor, timezone, now)}</p> : null}
 
             <ul className="mt-4 grid gap-3">
                 {order.items.map((item) => (

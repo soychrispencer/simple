@@ -2,7 +2,7 @@
  * Catalog (T3) contra PostgreSQL real. Se activa con `SIMPLE_TEST_DATABASE_URL`.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createRestoHarness, type RestoHarness, type RestoTestUser } from '../test-support.js';
+import { createRestoHarness, RESTO_MIGRATIONS, type RestoHarness, type RestoTestUser } from '../test-support.js';
 
 const databaseUrl = process.env.SIMPLE_TEST_DATABASE_URL;
 
@@ -33,7 +33,7 @@ describe.skipIf(!databaseUrl)('SimpleResto Catalog (Postgres)', () => {
     }
 
     beforeAll(async () => {
-        harness = await createRestoHarness(databaseUrl as string, ['0240_simpleresto_foundation', '0241_simpleresto_catalog', '0242_simpleresto_public_menu']);
+        harness = await createRestoHarness(databaseUrl as string, RESTO_MIGRATIONS);
         owner = await harness.createUser('owner');
         staff = await harness.createUser('agent', owner.accountId);
         otherOwner = await harness.createUser('owner');

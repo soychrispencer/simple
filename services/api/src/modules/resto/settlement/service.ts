@@ -23,10 +23,10 @@ import {
     shiftClosedV1,
     shiftOpenedV1,
 } from './events.js';
-import { cancelPendingLinks, orderIdsOf, paidQuantities, refreshPaid, type PaymentRow } from './ledger.js';
+import { cancelPendingLinks, guestReservations, orderIdsOf, paidQuantities, refreshPaid, type PaymentRow } from './ledger.js';
 import { getRestoMercadoPagoAccount } from './mercadopago-account.js';
 import type { CapturePaymentInput, CashMovementInput, ChargeInput, CloseShiftInput, OpenShiftInput, RefundPaymentInput } from './schemas.js';
-import { planPayment, type PaymentPlan } from './split.js';
+import { dueOf, planPayment, type PaymentPlan } from './split.js';
 
 type ShiftRow = typeof restoShifts.$inferSelect;
 type OrderRow = typeof restoOrders.$inferSelect;
@@ -420,6 +420,8 @@ export async function lockChargeableOrders(
     location: RestoLocationRow,
     input: ChargeInput,
     userId: string | null,
+    /** Paga un cliente desde su teléfono: no se le ofrece lo que otro ya está pagando. */
+    guestKey: string | null = null,
 ): Promise<LockedCharge> {
     const { orderIds } = input;
     const orders: OrderRow[] = await tx.select().from(restoOrders)
@@ -437,9 +439,14 @@ export async function lockChargeableOrders(
     const byItems = input.split?.kind === 'items';
     const items = byItems ? await loadOrderItems(tx, orderIds) : new Map();
     const paidItems = byItems ? await paidQuantities(tx, orderIds) : new Map<string, number>();
+    const reserved = guestKey ? await guestReservations(tx, orderIds, guestKey, new Date()) : null;
+    if (reserved && orders.every((order) => dueOf(order) <= (reserved.amounts.get(order.id) ?? 0))) {
+        throw new DomainError('conflict', 'Otra persona de la mesa está pagando el resto de la cuenta. Espera unos minutos.', { reason: 'reserved' });
+    }
     const plan = planPayment(orders.map((order) => ({
         ...order,
-        items: (items.get(order.id) ?? []).map((item: any) => ({ ...item, paidQuantity: paidItems.get(item.id) ?? 0 })),
+        paidMinor: order.paidMinor + (reserved?.amounts.get(order.id) ?? 0),
+        items: (items.get(order.id) ?? []).map((item: any) => ({ ...item, paidQuantity: (paidItems.get(item.id) ?? 0) + (reserved?.items.get(item.id) ?? 0) })),
     })), input.split);
     if (input.expectedAmountMinor !== null && input.expectedAmountMinor !== plan.amountMinor) {
         throw new DomainError('conflict', 'La cuenta cambió mientras cobrabas. Revisa el nuevo monto.', { reason: 'amount_changed', amountMinor: plan.amountMinor });

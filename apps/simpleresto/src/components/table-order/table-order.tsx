@@ -5,6 +5,9 @@ import { useRouter } from 'next/navigation';
 import { IconAlertTriangle } from '@tabler/icons-react';
 import { MenuBrowser, money } from '@/components/public-menu/menu-browser';
 import { SheetFrame } from '@/components/public-menu/sheet-frame';
+import { Suggestions } from '@/components/guest/suggestions';
+import { TableCalls } from '@/components/guest/table-calls';
+import { useLanguage, useLocalizedMenu } from '@/lib/i18n';
 import type { PublicMenu } from '@/lib/public-menu';
 import { restoPublicApi, type PlaceTableOrderInput } from '@/lib/resto-api';
 import { OrderProductSheet } from './order-product-sheet';
@@ -12,7 +15,9 @@ import { CartBar, CartLines, errorsByLine, LastOrderBanner } from './cart-parts'
 import { useOrderCart } from './use-order-cart';
 
 /** Carta con pedido desde la mesa. Los montos que se ven aquí son estimados. */
-export function TableOrder({ tableToken, tableName, menu }: { tableToken: string; tableName: string; menu: PublicMenu }) {
+export function TableOrder({ tableToken, tableName, calls, menu: original }: { tableToken: string; tableName: string; calls: boolean; menu: PublicMenu }) {
+    const menu = useLocalizedMenu(original);
+    const { t } = useLanguage();
     const router = useRouter();
     const cart = useOrderCart(tableToken, menu);
     const [reviewing, setReviewing] = useState(false);
@@ -52,13 +57,14 @@ export function TableOrder({ tableToken, tableName, menu }: { tableToken: string
         setSending(false);
         const byLine = errorsByLine(cart.lines, result.error);
         setLineErrors(byLine);
-        setError(Object.keys(byLine).length > 0 ? 'Revisa los productos marcados.' : result.error.message);
+        setError(Object.keys(byLine).length > 0 ? t('Revisa los productos marcados.') : result.error.message);
         // La carta cambió mientras elegía: se trae la versión actual para marcar lo agotado.
         if (result.error.status === 409 || result.error.status === 404 || Object.keys(byLine).length > 0) router.refresh();
     }
 
     return (
         <>
+            {calls ? <div className="mx-auto w-full max-w-5xl px-5 pt-4 sm:px-8"><div className="sm:max-w-md"><TableCalls tableToken={tableToken} /></div></div> : null}
             <LastOrderBanner slug={slug} order={cart.lastOrder} />
 
             <MenuBrowser
@@ -72,22 +78,23 @@ export function TableOrder({ tableToken, tableName, menu }: { tableToken: string
             <CartBar cart={cart} currency={currency} onOpen={() => setReviewing(true)} />
 
             {reviewing ? (
-                <SheetFrame label="Tu pedido" onClose={() => (sending ? undefined : setReviewing(false))}>
+                <SheetFrame label={t('Tu pedido')} onClose={() => (sending ? undefined : setReviewing(false))}>
                     <form onSubmit={send} className="flex min-h-0 flex-1 flex-col">
                         <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6 pt-7">
-                            <h2 className="font-display text-2xl font-semibold tracking-tight">Tu pedido</h2>
-                            <p className="mt-1 text-sm text-fg-secondary">Va a {tableName}</p>
+                            <h2 className="font-display text-2xl font-semibold tracking-tight">{t('Tu pedido')}</h2>
+                            <p className="mt-1 text-sm text-fg-secondary">{t('Va a {table}', { table: tableName })}</p>
 
                             <CartLines cart={cart} currency={currency} errors={lineErrors} onChange={changeQuantity} />
+                            <Suggestions menu={menu} cart={cart} />
 
                             <div className="mt-7 grid gap-4 border-t border-border pt-6">
                                 <label className="block">
-                                    <span className="text-sm font-semibold">Tu nombre <span className="font-normal text-fg-muted">(opcional)</span></span>
+                                    <span className="text-sm font-semibold">{t('Tu nombre')} <span className="font-normal text-fg-muted">({t('opcional')})</span></span>
                                     <input className="form-input mt-2" value={customerName} onChange={(event) => setCustomerName(event.target.value)} maxLength={60} autoComplete="given-name" />
                                 </label>
                                 <label className="block">
-                                    <span className="text-sm font-semibold">Nota del pedido <span className="font-normal text-fg-muted">(opcional)</span></span>
-                                    <textarea className="form-input mt-2 min-h-20 resize-none py-3" value={note} onChange={(event) => setNote(event.target.value)} maxLength={280} placeholder="Ej.: traer todo junto" />
+                                    <span className="text-sm font-semibold">{t('Nota del pedido')} <span className="font-normal text-fg-muted">({t('opcional')})</span></span>
+                                    <textarea className="form-input mt-2 min-h-20 resize-none py-3" value={note} onChange={(event) => setNote(event.target.value)} maxLength={280} placeholder={t('Ej.: traer todo junto')} />
                                 </label>
                             </div>
                         </div>
@@ -100,14 +107,14 @@ export function TableOrder({ tableToken, tableName, menu }: { tableToken: string
                             ) : null}
                             <div className="flex items-baseline justify-between">
                                 <span className="text-sm text-fg-secondary">
-                                    Total estimado{menu.location.pricesIncludeTax ? '' : ', sin impuestos'}
+                                    {t(menu.location.pricesIncludeTax ? 'Total estimado' : 'Total estimado, sin impuestos')}
                                 </span>
                                 <span className="text-lg font-semibold tabular-nums">{money(cart.estimateMinor, currency)}</span>
                             </div>
                             <button type="submit" className="rm-cta w-full justify-center" disabled={sending || blocked} aria-busy={sending}>
-                                {sending ? 'Enviando…' : 'Enviar pedido'}
+                                {t(sending ? 'Enviando…' : 'Enviar pedido')}
                             </button>
-                            <p className="text-center text-xs text-fg-muted">Pagas en el local, como siempre.</p>
+                            <p className="text-center text-xs text-fg-muted">{t('Pagas después, en el local o desde aquí.')}</p>
                         </div>
                     </form>
                 </SheetFrame>

@@ -1,4 +1,6 @@
-import type { PublicHours, PublicOrder } from './resto-api';
+import type { PublicHours, PublicOrder, RestoTranslations } from './resto-api';
+
+export type MenuLanguage = 'en' | 'pt';
 
 /** Menú público de un local, tal como lo entrega `GET /api/resto/v1/public/menus/:slug`. */
 export type PublicModifierGroup = {
@@ -16,6 +18,11 @@ export type PublicMenuProduct = {
     imageUrl: string | null;
     price: { amountMinor: number; currency: string };
     available: boolean;
+    /** null = el local no lo informa. */
+    allergens: string[] | null;
+    diets: string[];
+    translations: RestoTranslations;
+    goesWith: string[];
     modifierGroups: PublicModifierGroup[];
 };
 
@@ -32,10 +39,13 @@ export type PublicMenu = {
         pricesIncludeTax: boolean;
         /** Acepta pedidos con despacho. */
         delivery: boolean;
+        /** Acepta pedidos para retirar. */
+        pickup: boolean;
+        languages: MenuLanguage[];
         /** null = el local no publicó su horario. */
         hours: PublicHours | null;
     };
-    categories: Array<{ id: string | null; name: string; products: PublicMenuProduct[] }>;
+    categories: Array<{ id: string | null; name: string; translations: Partial<Record<MenuLanguage, string>>; products: PublicMenuProduct[] }>;
 };
 
 const API_BASE = (process.env.API_INTERNAL_URL || process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:4000').replace(/\/+$/, '');
@@ -54,7 +64,7 @@ export async function fetchPublicMenu(slug: string): Promise<PublicMenu | null> 
     return body.data;
 }
 
-export type PublicTable = { table: { name: string; zone: string | null }; menu: PublicMenu };
+export type PublicTable = { table: { name: string; zone: string | null }; calls: boolean; menu: PublicMenu };
 
 const TOKEN_RE = /^[A-Za-z0-9_-]{16,40}$/;
 

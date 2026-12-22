@@ -14,6 +14,7 @@ import { buildEvent, type CommandContext, type DomainEventEnvelope } from '../..
 import { writeOutbox } from '../../platform/domain/outbox.js';
 import { loadModifierGroups } from '../catalog/service.js';
 import { buildLocationMenu, type PublicMenuDto } from '../public/service.js';
+import type { MenuLanguage } from '../shared/diet.js';
 import { isRestoFeatureEnabled, parseLocationSettings } from '../shared/flags.js';
 import { RESTO_VERTICAL } from '../tenant/service.js';
 import { orderAcceptedV1, orderPlacedV1 } from './events.js';
@@ -22,7 +23,7 @@ import type { PlaceTableOrderInput } from './schemas.js';
 import { pendingLinksFor } from '../settlement/ledger.js';
 import { newPublicToken, toOrderItemDto, type OrderItemDto, type RestoOrderChannel } from './service.js';
 import { loadDispatches, type DispatchRow } from '../delivery/store.js';
-import { getRestoMercadoPagoAccount } from '../settlement/mercadopago-account.js';
+import { guestCanPay } from '../guest/bill.js';
 
 type LocationRow = typeof restoLocations.$inferSelect;
 type TableRow = typeof restoTables.$inferSelect;
@@ -66,12 +67,14 @@ export async function resolveOrderingTable(
 
 export type PublicTableDto = {
     table: { name: string; zone: string | null };
+    /** Se puede llamar al garzón o pedir la cuenta desde aquí. */
+    calls: boolean;
     menu: PublicMenuDto;
 };
 
 export async function getPublicTable(db: any, token: string): Promise<PublicTableDto> {
     const { table, location } = await resolveOrderingTable(db, token);
-    return { table: { name: table.name, zone: table.zone }, menu: await buildLocationMenu(db, location) };
+    return { table: { name: table.name, zone: table.zone }, calls: parseLocationSettings(location.settings).tableCalls, menu: await buildLocationMenu(db, location) };
 }
 
 export type PublicOrderDto = {
@@ -83,6 +86,11 @@ export type PublicOrderDto = {
     location: { name: string; slug: string };
     customerName: string | null;
     note: string | null;
+    /** Hora elegida para retirar; null = lo antes posible. */
+    scheduledFor: string | null;
+    /** La mesa puede llamar al garzón desde el seguimiento. */
+    calls: boolean;
+    languages: MenuLanguage[];
     currency: string;
     pricesIncludeTax: boolean;
     subtotalMinor: number;
@@ -115,16 +123,16 @@ export type PublicOrderPaymentDto = {
     checkoutUrl: string | null;
     /** Lo que cobra el enlace, con propina: puede ser la cuenta completa de la mesa o una parte. */
     checkoutAmountMinor: number | null;
-    /** El cliente puede pedir él mismo un enlace: solo delivery, que nadie le cobra en persona. */
+    /** El cliente puede pagar él mismo su cuenta o su parte. */
     canPayOnline: boolean;
 };
 
 async function publicPayment(db: any, order: OrderRow, location: LocationRow): Promise<PublicOrderPaymentDto | null> {
     if (!isRestoFeatureEnabled(parseLocationSettings(location.settings), 'settlement')) return null;
     if (order.paidAt) return { status: 'paid', checkoutUrl: null, checkoutAmountMinor: null, canPayOnline: false };
-    const canPayOnline = order.channel === 'delivery' && order.status !== 'cancelled' && Boolean(await getRestoMercadoPagoAccount(db, order.accountId));
+    const canPayOnline = await guestCanPay(db, order, location);
     const now = Date.now();
-    const link = (await pendingLinksFor(db, [order.id])).find((item) => item.checkoutUrl && item.expiresAt && item.expiresAt.getTime() > now);
+    const link = (await pendingLinksFor(db, [order.id])).find((item) => item.guestKey === null && item.checkoutUrl && item.expiresAt && item.expiresAt.getTime() > now);
     return { status: 'unpaid', checkoutUrl: link?.checkoutUrl ?? null, checkoutAmountMinor: link ? link.amountMinor + link.tipMinor : null, canPayOnline };
 }
 
@@ -146,6 +154,7 @@ function toPublicOrderDto(
     payment: PublicOrderPaymentDto | null,
     dispatch: DispatchRow | null,
 ): PublicOrderDto {
+    const settings = parseLocationSettings(location.settings);
     return {
         trackingToken: order.trackingToken,
         number: order.number,
@@ -155,6 +164,9 @@ function toPublicOrderDto(
         location: { name: location.name, slug: location.slug },
         customerName: order.customerName,
         note: order.note,
+        scheduledFor: order.scheduledFor?.toISOString() ?? null,
+        calls: Boolean(order.tableId) && settings.tableCalls,
+        languages: settings.menuLanguages,
         currency: order.currency,
         pricesIncludeTax: order.pricesIncludeTax,
         subtotalMinor: order.subtotalMinor,
@@ -196,6 +208,8 @@ type OrderOrigin = {
     channel: RestoOrderChannel;
     table: { id: string; name: string } | null;
     customerName: string | null;
+    customerPhone?: string | null;
+    scheduledFor?: Date | null;
     deliveryFeeMinor: number;
     /** Lo tomó alguien del equipo; sin esto, el cliente. */
     staffUserId?: string;
@@ -315,6 +329,8 @@ export async function insertOrder(
         createdByUserId: origin.staffUserId ?? null,
         trackingToken: newPublicToken(),
         customerName: origin.customerName,
+        customerPhone: origin.customerPhone ?? null,
+        scheduledFor: origin.scheduledFor ?? null,
         note: input.note ?? null,
         currency: location.currency,
         pricesIncludeTax: settings.pricesIncludeTax,

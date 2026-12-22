@@ -19,7 +19,6 @@ import { canTransition, isFinalStatus } from '../ordering/lifecycle.js';
 import { insertOrder, publicOrderView, PUBLIC_TOKEN_RE, type PublicCommandBase, type PublicOrderDto } from '../ordering/public.js';
 import type { PlaceDeliveryOrderInput } from '../ordering/schemas.js';
 import { orderView, transitionOrderRow, type OrderDto } from '../ordering/service.js';
-import { createPaymentLink } from '../settlement/mercadopago.js';
 import { isRestoFeatureEnabled, parseLocationSettings } from '../shared/flags.js';
 import { loadLocationForActor, requirePermission, RESTO_VERTICAL, type RestoActor, type RestoLocationRow } from '../tenant/service.js';
 import { deleteUberDirectAccount, getUberDirectAccount, saveUberDirectAccount, withUberDirect, type UberDirectAccount } from './account.js';
@@ -239,34 +238,6 @@ export async function placeDeliveryOrderCommand(
     }, base);
     await tx.update(restoDeliveryDispatch).set({ orderId: order.id, status: 'waiting', updatedAt: now }).where(eq(restoDeliveryDispatch.id, dispatch.id));
     return { value: await publicOrderView(tx, order, items, location), events };
-}
-
-/** El cliente paga su despacho en línea. Solo delivery: en mesa cobra el equipo. */
-export async function requestPublicPaymentCommand(
-    tx: any,
-    trackingToken: string,
-    base: PublicCommandBase,
-): Promise<{ value: { paymentId: string }; events: DomainEventEnvelope[] }> {
-    const { order, location } = await loadPublicDeliveryOrder(tx, trackingToken);
-    return createPaymentLink(tx, {
-        actor: { type: 'public' },
-        vertical: RESTO_VERTICAL,
-        businessId: location.accountId,
-        locationId: location.id,
-        correlationId: base.correlationId,
-        causationId: base.causationId,
-        now: base.now,
-    }, location, { orderIds: [order.id], split: null, tipMinor: 0, expectedAmountMinor: null }, null);
-}
-
-export async function loadPublicDeliveryOrder(dbOrTx: any, trackingToken: string): Promise<{ order: OrderRow; location: RestoLocationRow }> {
-    const notFound = () => new DomainError('not_found', 'No encontramos este pedido.');
-    if (!PUBLIC_TOKEN_RE.test(trackingToken)) throw notFound();
-    const [order]: OrderRow[] = await dbOrTx.select().from(restoOrders).where(eq(restoOrders.trackingToken, trackingToken)).limit(1);
-    if (!order || order.channel !== 'delivery') throw notFound();
-    const [location]: RestoLocationRow[] = await dbOrTx.select().from(restoLocations).where(eq(restoLocations.id, order.locationId)).limit(1);
-    if (!location || !isRestoFeatureEnabled(parseLocationSettings(location.settings), 'settlement')) throw notFound();
-    return { order, location };
 }
 
 // ── Reparto ──────────────────────────────────────────────────────────────────

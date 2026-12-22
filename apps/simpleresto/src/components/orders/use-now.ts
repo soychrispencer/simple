@@ -26,6 +26,16 @@ export function shortElapsedLabel(fromIso: string, now: number): string {
     return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60 || ''}`.trim();
 }
 
+/** Hora de retiro: "19:30" si es hoy, "mié 19:30" si es otro día. */
+export function pickupLabel(iso: string, timezone: string, now: number): string {
+    const day = new Intl.DateTimeFormat('en-CA', { timeZone: timezone });
+    const today = day.format(new Date(iso)) === day.format(new Date(now));
+    return `${today ? '' : `${new Intl.DateTimeFormat('es-CL', { weekday: 'short', timeZone: timezone }).format(new Date(iso)).replace('.', '')} `}${clockLabel(iso, timezone)}`;
+}
+
+/** Desde cuándo se espera el pedido: si eligió hora, desde esa hora. Ordena y marca atrasos. */
+export const dueSince = (order: { placedAt: string; scheduledFor: string | null }) => order.scheduledFor ?? order.placedAt;
+
 export function clockLabel(iso: string, timezone: string): string {
     return new Intl.DateTimeFormat('es-CL', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: timezone }).format(new Date(iso));
 }

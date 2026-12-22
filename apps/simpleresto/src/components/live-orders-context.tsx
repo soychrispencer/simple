@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useToast } from '@simple/ui/panel';
 import { orderPlace } from '@/components/orders/order-place';
-import { OPEN_ORDER_STATUSES, restoOrderingApi, type RestoApiError, type RestoOrder, type RestoOrderStatus, type RestoTable } from '@/lib/resto-api';
+import { OPEN_ORDER_STATUSES, restoOrderingApi, type RestoApiError, type RestoOrder, type RestoOrderStatus, type RestoTable, type RestoTableCall } from '@/lib/resto-api';
 
 type Connection = 'connecting' | 'live' | 'polling';
 
@@ -12,6 +12,9 @@ type LiveOrdersValue = {
     error: RestoApiError | null;
     tables: RestoTable[];
     orders: RestoOrder[];
+    /** Mesas que llaman, de la que más espera a la más nueva. */
+    calls: RestoTableCall[];
+    attendCalls: (tableId: string) => Promise<void>;
     newOrders: number;
     readyOrders: number;
     connection: Connection;
@@ -40,6 +43,8 @@ export function LiveOrdersProvider({ locationId, children }: { locationId: strin
     const { toast } = useToast();
     const [tables, setTables] = useState<RestoTable[]>([]);
     const [orders, setOrders] = useState<RestoOrder[]>([]);
+    const [calls, setCalls] = useState<RestoTableCall[]>([]);
+    const knownCalls = useRef<Set<string> | null>(null);
     const [status, setStatus] = useState<LiveOrdersValue['status']>('loading');
     const [error, setError] = useState<RestoApiError | null>(null);
     const [connection, setConnection] = useState<Connection>('connecting');
@@ -52,9 +57,10 @@ export function LiveOrdersProvider({ locationId, children }: { locationId: strin
     const again = useRef(false);
 
     const fetchAll = useCallback(async () => {
-        const [tablesResult, ordersResult] = await Promise.all([
+        const [tablesResult, ordersResult, callsResult] = await Promise.all([
             restoOrderingApi.tables(locationId),
             restoOrderingApi.orders(locationId),
+            restoOrderingApi.calls(locationId),
         ]);
         if (!tablesResult.ok || !ordersResult.ok) {
             const failure = !tablesResult.ok ? tablesResult.error : !ordersResult.ok ? ordersResult.error : null;
@@ -74,6 +80,15 @@ export function LiveOrdersProvider({ locationId, children }: { locationId: strin
                 else if (before && order.status === 'ready') toast(`Listo para llevar: ${label}`, 'success');
                 else if (before && order.status === 'cancelled') toast(`Pedido anulado: ${label}`, 'error');
             }
+        }
+        if (callsResult.ok) {
+            for (const call of callsResult.data) {
+                if (!knownCalls.current || knownCalls.current.has(call.id)) continue;
+                const table = tablesResult.data.find((item) => item.id === call.tableId);
+                toast(`${table?.name ?? 'Una mesa'} ${call.kind === 'bill' ? 'pide la cuenta' : 'llama al garzón'}`, 'info');
+            }
+            knownCalls.current = new Set(callsResult.data.map((call) => call.id));
+            setCalls(callsResult.data);
         }
         knownStatus.current = new Map(fresh.map((order) => [order.id, order.status]));
         knownPaid.current = new Set(fresh.filter((order) => order.paidAt).map((order) => order.id));
@@ -103,6 +118,7 @@ export function LiveOrdersProvider({ locationId, children }: { locationId: strin
 
     useEffect(() => {
         knownStatus.current = null;
+        knownCalls.current = null;
         setStatus('loading');
         void refresh();
     }, [refresh]);
@@ -176,6 +192,12 @@ export function LiveOrdersProvider({ locationId, children }: { locationId: strin
         setTables((current) => current.filter((item) => item.id !== tableId));
     }, []);
 
+    const attendCalls = useCallback(async (tableId: string) => {
+        const result = await restoOrderingApi.attendCalls(locationId, tableId);
+        if (result.ok) setCalls(result.data);
+        else toast(result.error.message, 'error');
+    }, [locationId, toast]);
+
     const watchPayment = useCallback((orderIds: string[]) => {
         watched.current.push(orderIds);
         return () => {
@@ -188,6 +210,8 @@ export function LiveOrdersProvider({ locationId, children }: { locationId: strin
         error,
         tables,
         orders,
+        calls,
+        attendCalls,
         newOrders: orders.filter((order) => order.status === 'received').length,
         readyOrders: orders.filter((order) => order.status === 'ready').length,
         connection,
@@ -197,7 +221,7 @@ export function LiveOrdersProvider({ locationId, children }: { locationId: strin
         upsertOrder,
         upsertTable,
         removeTable,
-    }), [connection, error, orders, refresh, removeTable, revision, status, tables, upsertOrder, upsertTable, watchPayment]);
+    }), [attendCalls, calls, connection, error, orders, refresh, removeTable, revision, status, tables, upsertOrder, upsertTable, watchPayment]);
 
     return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

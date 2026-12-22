@@ -76,6 +76,9 @@ export function requirePermission(actor: RestoActor, permission: RestoPermission
     }
 }
 
+/** Ajustes que se guardan tal como llegan, ya validados por el esquema. */
+const PLAIN_SETTINGS = ['pickup', 'guestPayments', 'tableCalls', 'menuLanguages'] as const;
+
 export type RestoLocationRow = typeof restoLocations.$inferSelect;
 
 export type RestoLocationDto = {
@@ -91,7 +94,7 @@ export type RestoLocationDto = {
     phone: string | null;
     status: string;
     version: number;
-    settings: Pick<RestoLocationSettings, 'capabilities' | 'pricesIncludeTax' | 'taxRateBasisPoints' | 'tipSuggestionPercent' | 'publicMenu' | 'deliveryPickup' | 'openingHours'>;
+    settings: Pick<RestoLocationSettings, 'capabilities' | 'pricesIncludeTax' | 'taxRateBasisPoints' | 'tipSuggestionPercent' | 'publicMenu' | 'deliveryPickup' | 'openingHours' | (typeof PLAIN_SETTINGS)[number]>;
     flags: Record<RestoFlag, boolean>;
     createdAt: string;
     updatedAt: string;
@@ -120,6 +123,7 @@ export function toLocationDto(row: RestoLocationRow): RestoLocationDto {
             publicMenu: settings.publicMenu,
             deliveryPickup: settings.deliveryPickup,
             openingHours: settings.openingHours,
+            ...Object.fromEntries(PLAIN_SETTINGS.map((key) => [key, settings[key]])) as Pick<RestoLocationSettings, (typeof PLAIN_SETTINGS)[number]>,
         },
         flags: resolveEnabledFlags(settings),
         createdAt: row.createdAt.toISOString(),
@@ -305,6 +309,13 @@ export async function updateLocationSettingsCommand(
     if (input.openingHours !== undefined && stableStringify(input.openingHours) !== stableStringify(settings.openingHours)) {
         changes.openingHours = { from: settings.openingHours, to: input.openingHours };
         nextSettings.openingHours = input.openingHours;
+    }
+
+    for (const key of PLAIN_SETTINGS) {
+        const next = input[key];
+        if (next === undefined || stableStringify(next) === stableStringify(settings[key])) continue;
+        changes[key] = { from: settings[key], to: next };
+        Object.assign(nextSettings, { [key]: next });
     }
 
     if (Object.keys(changes).length === 0) return { value: toLocationDto(row), events: [] };

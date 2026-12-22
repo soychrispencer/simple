@@ -1,18 +1,17 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { IconClock, IconMapPin, IconMoped, IconPhone, IconToolsKitchen2 } from '@tabler/icons-react';
-import { DeliveryOrder } from '@/components/delivery/delivery-order';
-import { MenuBrowser } from '@/components/public-menu/menu-browser';
-import { OpeningHours } from '@/components/public-menu/opening-hours';
+import { IconClock, IconMapPin, IconMoped, IconPhone, IconShoppingBag, IconToolsKitchen2 } from '@tabler/icons-react';
+import { OrderStart } from '@/components/guest/order-start';
+import { OpeningHours, OpeningLabel } from '@/components/public-menu/opening-hours';
 import { ThemeToggle } from '@/components/theme-toggle';
-import { openingLabel } from '@/lib/opening-hours';
+import { LanguagePicker, LanguageProvider, T } from '@/lib/i18n';
 import { fetchPublicMenu } from '@/lib/public-menu';
 
 /**
  * Menú público del local (Fase 2): la página a la que llega quien escanea el QR.
  * Se renderiza en el servidor con los datos de la API; el navegador no calcula precios.
- * Si el local tiene delivery (Fase 6), desde aquí se pide a domicilio; si no, es solo lectura.
+ * Si el local tiene retiro (Fase 10) o delivery (Fase 6), desde aquí se pide; si no, es solo lectura.
  */
 type PageProps = { params: Promise<{ slug: string }> };
 
@@ -58,6 +57,7 @@ export default async function PublicMenuPage({ params }: PageProps) {
     const phoneHref = location.phone ? `tel:${location.phone.replace(/[^\d+]/g, '')}` : null;
 
     return (
+        <LanguageProvider languages={location.languages}>
         <main className="rm-page min-h-screen">
             <header className="rm-hero relative overflow-hidden">
                 <div aria-hidden className="rm-hero-glow" />
@@ -67,7 +67,7 @@ export default async function PublicMenuPage({ params }: PageProps) {
                             <IconToolsKitchen2 size={14} stroke={2} aria-hidden />
                             {BUSINESS_TYPE_LABEL[location.businessType] ?? 'Gastronomía'}
                         </span>
-                        <ThemeToggle />
+                        <div className="flex items-center gap-2"><LanguagePicker /><ThemeToggle /></div>
                     </div>
 
                     <div className="mt-10 flex items-end gap-5 sm:mt-14">
@@ -82,9 +82,13 @@ export default async function PublicMenuPage({ params }: PageProps) {
                         </div>
                     </div>
 
-                    {location.addressLine || phoneHref || location.delivery || location.hours ? (
-
+                    {location.addressLine || phoneHref || location.delivery || location.pickup || location.hours ? (
                         <div className="mt-6 flex flex-wrap gap-2">
+                            {location.pickup ? (
+                                <span className="rm-meta inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold">
+                                    <IconShoppingBag size={16} stroke={1.8} aria-hidden /> <T>Retirar en el local</T>
+                                </span>
+                            ) : null}
                             {location.delivery ? (
                                 <span className="rm-meta inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold">
                                     <IconMoped size={16} stroke={1.8} aria-hidden />
@@ -94,7 +98,7 @@ export default async function PublicMenuPage({ params }: PageProps) {
                             {location.hours ? (
                                 <span className="rm-meta inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm">
                                     <IconClock size={15} stroke={1.8} aria-hidden />
-                                    {openingLabel(location.hours)}
+                                    <OpeningLabel hours={location.hours} />
                                 </span>
                             ) : null}
                             {location.addressLine ? (
@@ -114,13 +118,12 @@ export default async function PublicMenuPage({ params }: PageProps) {
                 </div>
             </header>
 
-            {/* Cerrado, la carta se puede mirar pero no pedir a domicilio. */}
-            {location.delivery && location.hours?.open !== false ? <DeliveryOrder menu={menu} /> : <MenuBrowser menu={menu} />}
+            <OrderStart menu={menu} />
             {location.hours ? <OpeningHours hours={location.hours} /> : null}
 
             <footer className="rm-footer border-t">
                 <div className="mx-auto flex w-full max-w-5xl flex-col items-center gap-1.5 px-5 py-10 text-center text-xs sm:px-8 text-fg-muted">
-                    <p>Precios en {location.currency}{location.pricesIncludeTax ? ', impuestos incluidos' : ', sin impuestos'}.</p>
+                    <p><T vars={{ currency: location.currency }}>{location.pricesIncludeTax ? 'Precios en {currency}, impuestos incluidos.' : 'Precios en {currency}, sin impuestos.'}</T></p>
                     <p>
                         Menú creado con{' '}
                         <Link href="/" className="font-semibold text-accent-ink">SimpleResto</Link>
@@ -128,5 +131,6 @@ export default async function PublicMenuPage({ params }: PageProps) {
                 </div>
             </footer>
         </main>
+        </LanguageProvider>
     );
 }

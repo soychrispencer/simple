@@ -14,6 +14,8 @@ import {
 import { MercadoPagoIntegrationCard } from '@simple/ui/integrations';
 import { FieldControl } from '@/components/ui/field-control';
 import { PublicMenuCard } from '@/components/public-menu-card';
+import { GuestExperienceCard } from '@/components/settings/guest-experience-card';
+import { NotificationsCard } from '@/components/settings/notifications-card';
 import { OpeningHoursCard } from '@/components/settings/opening-hours-card';
 import { PlanCard } from '@/components/settings/plan-card';
 import { UberDirectRow } from '@/components/settings/uber-direct-row';
@@ -308,6 +310,18 @@ export default function AjustesPage() {
                         }}
                     />
                 ) : null}
+
+                {location.flags.ordering && location.flags.catalog ? (
+                    <GuestExperienceCard
+                        location={location}
+                        canManage={canManage}
+                        onUpdated={(fresh) => {
+                            upsertLocation(fresh);
+                            setBaseVersion(fresh.version);
+                        }}
+                    />
+                ) : null}
+                {location.flags.ordering ? <NotificationsCard locationId={location.id} /> : null}
 
                 {location.flags.settlement ? (
                     <SettingsSection
