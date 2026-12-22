@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { MONEY_CURRENCIES } from '@simple/utils';
 import { deliveryPickupSchema } from '../delivery/schemas.js';
 import { RESTO_CAPABILITIES } from '../shared/flags.js';
+import { openingHoursSchema } from '../shared/hours.js';
 
 export const RESTO_BUSINESS_TYPES = [
     'restaurant',
@@ -65,6 +66,7 @@ export const updateLocationSettingsSchema = z.object({
     slug: restoSlugSchema.optional(),
     publicMenu: z.boolean().optional(),
     deliveryPickup: deliveryPickupSchema.optional(),
+    openingHours: openingHoursSchema.nullable().optional(),
 }).refine(
     (value) => Object.keys(value).some((key) => key !== 'expectedVersion'),
     'No hay cambios para guardar.',

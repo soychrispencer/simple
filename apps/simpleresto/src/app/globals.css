@@ -1050,3 +1050,23 @@ a.rp-step:hover .rp-step-arrow, .rp-quick:hover .rp-step-arrow { transform: tran
 .rd-track li { height: 5px; border-radius: 9999px; background: var(--bg-muted); }
 .rd-track li[data-done='true'] { background: var(--accent); }
 .rd-code { display: block; overflow: hidden; padding: 11px 14px; border-radius: 12px; background: var(--bg-muted); font-family: var(--font-mono, ui-monospace, monospace); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ── Reportes ──────────────────────────────────────────────────────────────── */
+:root { --chart-bar: #B8770A; --chart-bar-active: #8A5A00; }
+.dark { --chart-bar: #C98716; --chart-bar-active: #FAB42F; }
+.rr-figure { font-size: clamp(1.25rem, 1rem + 1.1vw, 1.75rem); }
+.rr-delta { display: inline-flex; align-items: center; gap: 2px; font-weight: 600; color: var(--fg); }
+.rr-delta[data-direction='up'] { color: #15803D; }
+.rr-delta[data-direction='down'] { color: #B91C1C; }
+.dark .rr-delta[data-direction='up'] { color: #86EFAC; }
+.dark .rr-delta[data-direction='down'] { color: #FCA5A5; }
+.rr-plot { border-bottom: 1px solid var(--border-strong); background: linear-gradient(var(--border), var(--border)) 0 0 / 100% 1px no-repeat, linear-gradient(var(--border), var(--border)) 0 50% / 100% 1px no-repeat; }
+.rr-slot { display: flex; height: 100%; min-width: 0; flex: 1; justify-content: center; padding: 0 1px; }
+.rr-slot:hover, .rr-slot[data-active='true'] { background: color-mix(in srgb, var(--fg) 5%, transparent); }
+.rr-slot:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; border-radius: 4px; }
+.rr-bar { display: block; width: 100%; max-width: 24px; height: 100%; overflow: hidden; fill: var(--chart-bar); }
+.rr-slot[data-active='true'] .rr-bar { fill: var(--chart-bar-active); }
+.rr-meter { display: block; width: 100%; height: 6px; }
+.rr-meter-track { fill: var(--bg-muted); }
+.rr-meter-fill { fill: var(--chart-bar); }
+.dark input[type='date'], .dark input[type='time'] { color-scheme: dark; }

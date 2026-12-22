@@ -55,7 +55,7 @@ archivo pasa a registrar el estado real. La arquitectura aprobada no cambia.
 | Membresías y roles | `account_users` (`owner`/`admin`/`agent`) | Owner = `owner`; Staff = `admin`/`agent` |
 | Timeline | `timeline_events` | Desde T5 para hechos visibles (venta, cierre de caja) |
 | Mercado Pago operador | `modules/mercadopago` | Fase posterior (cobro online) |
-| Suscripciones | `modules/billing`, `modules/subscriptions` | T12 (plan de lanzamiento) |
+| Suscripciones | `modules/billing`, `modules/subscriptions` | Plan del negocio en Ajustes (Fase 7). Solo el plan gratis de lanzamiento |
 | Media | `modules/media` (`/api/media/upload`) y `BusinessCatalogImageField` de `@simple/ui` | Fotos de productos (Fase 2) |
 | Límite de frecuencia | `lib/rate-limit.ts` | Pedido público desde la mesa (Fase 3) |
 | UI | `@simple/ui` (`PanelShell`, `PanelButton`, tema) | Toda la app |
@@ -105,7 +105,7 @@ Leyenda: **Hecho** (código + pruebas + demo) · **En curso** · **Pendiente** �
 | 4 | Cocina (KDS) y ciclo del pedido | **Hecho** | `/panel/cocina` en vivo con sonido; ciclo recibido → en preparación → listo → entregado → cerrado, visible en Pedidos, Mesas y el teléfono del cliente. Estado por plato: V2 |
 | 5 | Cobro (Mercado Pago) y caja | **Hecho** (falta un pago real de Mercado Pago) | `/panel/caja`, cobro desde Mesas y Pedidos, turno con cuadre, QR y enlace de Mercado Pago con la cuenta de cada restaurante |
 | 6 | Delivery (Uber Direct) | **En curso** (código listo; falta una cotización real o de prueba de Uber) | `/panel/delivery`, pedido a domicilio desde `/[slug]`, despacho y seguimiento. La salida esperada pide una cotización de Uber y requiere credenciales del dueño |
-| 7 | Configuración, reportes y suscripción | Pendiente | `billing` / `subscriptions` |
+| 7 | Configuración, reportes y suscripción | **Hecho** (solo plan gratis; los planes pagados esperan precios del dueño) | `/panel/reportes`; horario, Uber Direct y plan en `/panel/ajustes` |
 | 8 | Pulido visual y QA | Pendiente | Incluye dominio `simpleresto.app` y servicio Coolify |
 
 ## 7. Detalle de la entrega actual
@@ -167,6 +167,19 @@ Leyenda: **Hecho** (código + pruebas + demo) · **En curso** · **Pendiente** �
 - **Navegador (`cafe-mesa-qr`), con respuestas simuladas de Uber:** conectar (y rechazo de credenciales), punto de retiro, pedido en móvil, dirección sin cobertura, cobrar, pedir repartidor, seguimiento hasta entregado, despachar sin cobrar y cancelar.
 - **Sin probar:** ninguna llamada real a Uber Direct, ni de prueba. Tampoco el pago en línea de un delivery en el navegador (sí en las pruebas automáticas, simulado).
 
+**Fase 7 (2026-12-21).**
+
+- **Sin tablas ni migraciones nuevas:** los reportes se calculan desde pagos y pedidos; el horario vive en la configuración del local; el plan sale de las suscripciones del Core.
+- **API:** `modules/resto/reports`, `modules/resto/billing` y `modules/resto/shared/hours.ts`. Contratos en `SIMPLERESTO_DOMAIN.md` §3.
+- **Reportes (`/panel/reportes`):** hoy, ayer, 7 días, 30 días o fechas a elección (máximo 92 días). Ventas comparadas con el período anterior, promedio por cobro, pedidos, preparación promedio, ventas por hora o por día (gráfico y tabla), lo más vendido, medios de pago y canal. Solo dueño y administradores con `sales:read`.
+- **Configuración:** la pantalla es `/panel/ajustes` (equivale a `panel/configuracion` del documento maestro). Se agregan horario con varios turnos por día, estado de Uber Direct y "Tu plan". Mercado Pago ya estaba.
+- **Horario en el menú público:** abierto o cerrado y la semana completa. Cerrado, no se cotizan pedidos a domicilio; los pedidos desde la mesa no se bloquean.
+- **Plan:** "Gratis" de lanzamiento, sin precios inventados. Resto usa su propia ruta `GET /plan`: las rutas de suscripción del Core tratan una app desconocida como Autos, así que no deben llamarse desde Resto hasta corregirlo.
+- **Flag:** no hay uno nuevo; Reportes requiere `ordering` y `settlement`.
+- **Pruebas:** 217 de 220 pasan en Resto y los módulos del Core relacionados. Las 3 que fallan son de `modules/boost/quota.test.ts` y son anteriores: esperan nombres de plan de Autos y Propiedades que el código ya no usa. Typecheck, lint y `next build` sin errores.
+- **Navegador (`cafe-mesa-qr`):** reportes con cobros de prueba, detalle por barra, tabla, período sin ventas y fechas; guardar un horario con turnos cruzados (rechazado) y corregido; menú público cerrado; plan. Escritorio, móvil y claro (reportes).
+- **Sin probar:** reportes con meses de ventas reales, y el pedido a domicilio bloqueado por horario en el navegador (sí en las pruebas automáticas).
+
 ## 8. Dependencias externas
 
 | Necesidad | Fase | Estado |
@@ -176,6 +189,7 @@ Leyenda: **Hecho** (código + pruebas + demo) · **En curso** · **Pendiente** �
 | URL de retorno de SimpleResto autorizada en la aplicación de Mercado Pago y un webhook público | 5 | Pendiente. Sin webhook, el pago se confirma por consulta mientras la pantalla de cobro está abierta |
 | Cuenta de Uber Direct con acceso a la API (credenciales de prueba y luego reales) | 6 | Pendiente del dueño. La página de Uber para comercios indica que la API es para negocios con más de 1.000 entregas al mes; puede requerir pedir acceso |
 | Callbacks Google OAuth y Mercado Pago de producción | T12 / cobro online | Pendiente del dominio |
+| Planes pagados y sus precios | 7 | Decisión pendiente del dueño. Se agregan en `modules/advertising/types.ts`; contratar desde el panel requiere además habilitar Resto en el checkout del Core |
 | Credenciales de IA con presupuesto | T10 | Existe `GOOGLE_AI_API_KEY` en la API; falta definir límites |
 | Proveedor de boleta electrónica (SII) | Post-MVP | Sin integración; no se promete facturación legal |
 

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { openingHoursSchema } from './hours.js';
 
 /**
  * ADR-021. Dos capas:
@@ -50,6 +51,8 @@ export const restoLocationSettingsSchema = z.object({
         phone: z.string(),
         notes: z.string().nullable(),
     }).nullable().default(null).catch(null),
+    /** Horario de atención. null = sin publicar: el local se trata como abierto. */
+    openingHours: openingHoursSchema.nullable().default(null).catch(null),
 });
 
 export type RestoLocationSettings = z.infer<typeof restoLocationSettingsSchema>;

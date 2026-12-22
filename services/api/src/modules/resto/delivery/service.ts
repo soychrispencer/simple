@@ -26,6 +26,7 @@ import { deleteUberDirectAccount, getUberDirectAccount, saveUberDirectAccount, w
 import { deliveryStatusChangedV1 } from './events.js';
 import { normalizePhone } from './phone.js';
 import type { ConnectUberDirectInput, DeliveryQuoteInput, RequestDeliveryInput } from './schemas.js';
+import { openingStatus } from '../shared/hours.js';
 import { ACTIVE_DELIVERY_STATUSES, lockDispatchOf, resolveDeliverySetup, type DeliverySetup, type DispatchRow } from './store.js';
 
 type OrderRow = typeof restoOrders.$inferSelect;
@@ -160,6 +161,11 @@ export type PublicDeliveryQuoteDto = { quoteId: string; feeMinor: number; curren
 
 export async function quotePublicDelivery(db: any, gateway: UberDirectGateway, slug: string, input: DeliveryQuoteInput): Promise<PublicDeliveryQuoteDto> {
     const { location, setup } = await resolvePublicDelivery(db, slug);
+    // Solo se frena al cotizar: quien ya vio su costo alcanza a confirmar aunque el local acabe de cerrar.
+    const { openingHours } = parseLocationSettings(location.settings);
+    if (openingHours && !openingStatus(openingHours, location.timezone).open) {
+        throw new DomainError('conflict', 'El local está cerrado en este momento. Vuelve a intentarlo en su horario de atención.', { reason: 'closed' });
+    }
     const phone = normalizePhone(input.phone, location.countryCode);
     if (!phone) throw new DomainError('validation', 'Revisa tu teléfono.', { fieldErrors: { phone: 'Revisa el número: el repartidor te llamará ahí.' } });
     // Uber Direct reparte dentro de la ciudad: la región es la misma del local.

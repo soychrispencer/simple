@@ -1,4 +1,4 @@
-import type { PublicOrder } from './resto-api';
+import type { PublicHours, PublicOrder } from './resto-api';
 
 /** Menú público de un local, tal como lo entrega `GET /api/resto/v1/public/menus/:slug`. */
 export type PublicModifierGroup = {
@@ -32,6 +32,8 @@ export type PublicMenu = {
         pricesIncludeTax: boolean;
         /** Acepta pedidos con despacho. */
         delivery: boolean;
+        /** null = el local no publicó su horario. */
+        hours: PublicHours | null;
     };
     categories: Array<{ id: string | null; name: string; products: PublicMenuProduct[] }>;
 };

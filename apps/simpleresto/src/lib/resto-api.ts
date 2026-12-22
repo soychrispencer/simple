@@ -62,6 +62,16 @@ export const RESTO_CAPABILITY_COPY: Record<RestoCapability, { label: string; des
 /** Dónde recoge el repartidor. */
 export type RestoDeliveryPickup = { street: string; city: string; state: string; zip: string | null; phone: string; notes: string | null };
 
+/** `day`: 1 = lunes … 7 = domingo. Si `closes` no es posterior a `opens`, cierra al día siguiente. */
+export type OpeningPeriod = { day: number; opens: string; closes: string };
+
+export type PublicHours = {
+    open: boolean;
+    closesAt: string | null;
+    opensAt: { day: number; time: string; daysAhead: number } | null;
+    periods: OpeningPeriod[];
+};
+
 export type RestoLocation = {
     id: string;
     businessId: string;
@@ -82,6 +92,7 @@ export type RestoLocation = {
         taxRateBasisPoints: number;
         publicMenu: boolean;
         deliveryPickup: RestoDeliveryPickup | null;
+        openingHours: OpeningPeriod[] | null;
     };
     flags: Record<string, boolean>;
     createdAt: string;
@@ -184,10 +195,12 @@ export type UpdateLocationSettingsInput = {
     slug?: string;
     publicMenu?: boolean;
     deliveryPickup?: RestoDeliveryPickup;
+    openingHours?: OpeningPeriod[] | null;
 };
 
 export const restoApi = {
     context: () => request<RestoContext>('GET', '/context'),
+    plan: () => request<RestoPlan>('GET', '/plan'),
     createLocation: (input: CreateLocationInput, idempotencyKey: string) =>
         request<RestoLocation>('POST', '/locations', { body: input, idempotencyKey }),
     updateLocationSettings: (locationId: string, input: UpdateLocationSettingsInput, idempotencyKey: string) =>
@@ -441,6 +454,36 @@ export const restoTillApi = {
         request<RestoPayment>('POST', `${loc(locationId)}/payments/${paymentId}/sync`, { body: {} }),
     refund: (locationId: string, paymentId: string, key: string) =>
         request<RestoPayment>('POST', `${loc(locationId)}/payments/${paymentId}/refund`, { body: { reason: null }, idempotencyKey: key }),
+};
+
+// ── Reportes y plan (Fase 7) ─────────────────────────────────────────────────
+
+export type RestoSalesReport = {
+    range: { from: string; to: string; timezone: string; days: number };
+    currency: string;
+    sales: { totalMinor: number; paymentCount: number; averageMinor: number | null; deliveryFeeMinor: number };
+    /** `partial`: el período sigue en curso y se compara hasta la misma hora. */
+    previous: { from: string; to: string; totalMinor: number; partial: boolean };
+    byMethod: Array<{ method: RestoPaymentMethod; totalMinor: number; count: number }>;
+    byChannel: Array<{ channel: string; totalMinor: number; count: number }>;
+    granularity: 'hour' | 'day';
+    series: Array<{ key: string; totalMinor: number; count: number }>;
+    topProducts: Array<{ name: string; quantity: number; totalMinor: number }>;
+    preparation: { averageSeconds: number | null; orderCount: number };
+    orders: { received: number; cancelled: number };
+};
+
+export const restoReportsApi = {
+    /** Sin fechas, el reporte es de hoy en la zona horaria del local. */
+    sales: (locationId: string, range?: { from: string; to: string }) =>
+        request<RestoSalesReport>('GET', `${loc(locationId)}/reports/sales${range ? `?from=${range.from}&to=${range.to}` : ''}`),
+};
+
+export type RestoPlan = {
+    plan: { id: string; name: string; description: string; priceMonthly: number; currency: string; features: string[] };
+    launch: boolean;
+    subscription: { status: string; billingCycle: 'monthly' | 'annual'; startedAt: string; expiresAt: string | null } | null;
+    upgrades: RestoPlan['plan'][];
 };
 
 // ── Delivery con Uber Direct (Fase 6) ───────────────────────────────────────

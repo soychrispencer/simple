@@ -84,7 +84,25 @@ export const AD_PRICING_BY_VERTICAL: Record<VerticalType, Record<AdFormat, Recor
     },
 };
 
-export const SUBSCRIPTION_PLANS_BY_VERTICAL: Record<VerticalType, SubscriptionPlanRecord[]> = {
+export const SUBSCRIPTION_PLANS_BY_VERTICAL: Record<VerticalType | 'resto', SubscriptionPlanRecord[]> = {
+    // SimpleResto está en lanzamiento: los planes pagados se agregan aquí cuando se definan sus precios.
+    resto: [
+        {
+            id: 'free',
+            name: 'Gratis',
+            description: 'Todo SimpleResto para tu negocio, sin costo durante el lanzamiento.',
+            priceMonthly: 0,
+            currency: 'CLP',
+            maxListings: 0,
+            maxImagesPerListing: 0,
+            analyticsEnabled: true,
+            prioritySupport: false,
+            customBranding: false,
+            apiAccess: false,
+            maxFreeBoostsPerMonth: 0,
+            features: ['Carta y menú público', 'Pedidos por QR en la mesa', 'Pantalla de cocina', 'Caja y cobros con tu Mercado Pago', 'Delivery con tu cuenta de Uber Direct', 'Reportes de ventas'],
+        },
+    ],
     autos: [
         {
             id: 'free',

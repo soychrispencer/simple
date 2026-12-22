@@ -14,6 +14,9 @@ import {
 } from '@simple/ui/panel';
 import { MercadoPagoIntegrationCard } from '@simple/ui/integrations';
 import { PublicMenuCard } from '@/components/public-menu-card';
+import { OpeningHoursCard } from '@/components/settings/opening-hours-card';
+import { PlanCard } from '@/components/settings/plan-card';
+import { UberDirectRow } from '@/components/settings/uber-direct-row';
 import { useResto } from '@/components/resto-context';
 import { RestoPageHeader } from '@/components/ui/resto-page-header';
 import { SettingsRow, SettingsSection } from '@/components/ui/settings-section';
@@ -184,7 +187,7 @@ export default function AjustesPage() {
             <RestoPageHeader
                 eyebrow={<>Ajustes · {location.name}</>}
                 title="Ajustes"
-                description="Datos del local, impuestos, tu menú público y lo que usas para operar."
+                description="Datos del local, horario, impuestos, cobros y tu plan."
             />
 
             {!canManage ? (
@@ -267,6 +270,15 @@ export default function AjustesPage() {
                     ) : null}
                 </form>
 
+                <OpeningHoursCard
+                    location={location}
+                    canManage={canManage}
+                    onUpdated={(fresh) => {
+                        upsertLocation(fresh);
+                        setBaseVersion(fresh.version);
+                    }}
+                />
+
                 {location.flags.public_menu && location.flags.catalog ? (
                     <PublicMenuCard
                         location={location}
@@ -287,6 +299,8 @@ export default function AjustesPage() {
                         <MercadoPagoIntegrationCard embedded vertical="resto" description="Se usa en todos tus locales." />
                     </SettingsSection>
                 ) : null}
+
+                {location.flags.delivery && location.flags.ordering ? <UberDirectRow locationId={location.id} /> : null}
 
                 <SettingsSection
                     title="Cómo opera tu local"
@@ -317,6 +331,8 @@ export default function AjustesPage() {
                         })}
                     </ul>
                 </SettingsSection>
+
+                {canManage ? <PlanCard /> : null}
             </div>
         </PanelPageFrame>
     );

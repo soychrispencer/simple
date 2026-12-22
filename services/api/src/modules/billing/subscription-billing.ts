@@ -11,6 +11,7 @@ export const INTERNATIONAL_SUBSCRIPTION_USD_MONTHLY: Record<
     propiedades: { pro: 39, enterprise: 99 },
     agenda: { pro: 19 },
     serenatas: { pro: 19 },
+    resto: {},
 };
 
 export function getMercadoPagoSubscriptionChargeClp(

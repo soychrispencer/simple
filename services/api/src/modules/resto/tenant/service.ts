@@ -91,7 +91,7 @@ export type RestoLocationDto = {
     phone: string | null;
     status: string;
     version: number;
-    settings: Pick<RestoLocationSettings, 'capabilities' | 'pricesIncludeTax' | 'taxRateBasisPoints' | 'publicMenu' | 'deliveryPickup'>;
+    settings: Pick<RestoLocationSettings, 'capabilities' | 'pricesIncludeTax' | 'taxRateBasisPoints' | 'publicMenu' | 'deliveryPickup' | 'openingHours'>;
     flags: Record<RestoFlag, boolean>;
     createdAt: string;
     updatedAt: string;
@@ -118,6 +118,7 @@ export function toLocationDto(row: RestoLocationRow): RestoLocationDto {
             taxRateBasisPoints: settings.taxRateBasisPoints,
             publicMenu: settings.publicMenu,
             deliveryPickup: settings.deliveryPickup,
+            openingHours: settings.openingHours,
         },
         flags: resolveEnabledFlags(settings),
         createdAt: row.createdAt.toISOString(),
@@ -294,6 +295,11 @@ export async function updateLocationSettingsCommand(
             changes.deliveryPickup = { from: settings.deliveryPickup, to: next };
             nextSettings.deliveryPickup = next;
         }
+    }
+
+    if (input.openingHours !== undefined && stableStringify(input.openingHours) !== stableStringify(settings.openingHours)) {
+        changes.openingHours = { from: settings.openingHours, to: input.openingHours };
+        nextSettings.openingHours = input.openingHours;
     }
 
     if (Object.keys(changes).length === 0) return { value: toLocationDto(row), events: [] };

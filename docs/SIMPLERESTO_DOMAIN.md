@@ -92,7 +92,9 @@ Autenticación: sesión Core (cookie). Respuesta exitosa: `{ "ok": true, "data":
 
 ### UpdateLocationSettings
 
-`{ "expectedVersion": 1, ...cambios }`. Campos permitidos: `name`, `businessType`, `timezone`, `addressLine`, `phone`, `pricesIncludeTax`, `taxRateBasisPoints` (0–5000). Debe traer al menos un cambio. La moneda y el país no se pueden cambiar.
+`{ "expectedVersion": 1, ...cambios }`. Campos permitidos: `name`, `businessType`, `timezone`, `addressLine`, `phone`, `pricesIncludeTax`, `taxRateBasisPoints` (0–5000), `slug`, `publicMenu`, `deliveryPickup`, `openingHours`. Debe traer al menos un cambio. La moneda y el país no se pueden cambiar.
+
+`openingHours`: `[{ day, opens, closes }]` o `null` (sin horario publicado). `day` va de 1 (lunes) a 7 (domingo) y las horas en `HH:MM`, en la zona horaria del local. Si `closes` no es posterior a `opens`, cierra al día siguiente; si son iguales, son 24 horas. Entre 1 y 21 turnos; si se cruzan → 400.
 
 ### SetLocationCapability
 
@@ -229,6 +231,25 @@ Reglas:
 - Máximo 3 pedidos sin tomar por teléfono.
 - **Unidades de los montos:** Uber documenta todo en 1/100 de la moneda y no muestra ejemplos en pesos chilenos. La conversión está en `toUberAmount`/`fromUberAmount` y rechaza montos inverosímiles. Hay que confirmarla con la primera cotización de prueba.
 
+- Fuera del horario publicado, cotizar responde 409 `closed`. Una cotización ya entregada todavía se puede confirmar. Sin horario publicado no hay límite.
+
+### Reportes, plan y horario (Fase 7)
+
+| Método | Ruta | Permiso | Notas |
+|---|---|---|---|
+| GET | `/locations/:locationId/reports/sales?from=&to=` | `sales:read` | Fechas `YYYY-MM-DD`; sin ellas, hoy. Máximo 92 días. Requiere `ordering` y `settlement` |
+| GET | `/plan` | `location:manage` | `{ plan, launch, subscription, upgrades }` del negocio |
+
+`GET /public/menus/:slug` agrega `location.hours`: `{ open, closesAt, opensAt, periods }` o `null` (hasta 30 s de caché).
+
+Reglas del reporte:
+- **Ventas** = pagos vigentes (`captured`) según su hora de cobro. Los anulados no cuentan. Incluye el despacho, que se informa aparte.
+- Los días se cortan a medianoche en la zona horaria del local, también con cambio de hora.
+- Un período en curso se compara con el anterior hasta la misma hora.
+- **Más vendidos**: ítems de pedidos pagados en el período, los 10 primeros por unidades.
+- **Preparación** = desde que el pedido se toma hasta que está listo. Excluye anulados.
+- `priceMonthly` del plan está en unidades de la moneda (como en el Core), no en unidad mínima.
+
 ### Pedido desde el QR (Fase 3) — sin sesión
 
 | Método | Ruta | Notas |
@@ -320,8 +341,11 @@ Envelope común: `id, type, version, occurredAt, vertical, businessId, locationI
   "pricesIncludeTax": true,
   "taxRateBasisPoints": 1900,
   "publicMenu": false,
-  "deliveryPickup": null }
+  "deliveryPickup": null,
+  "openingHours": null }
 ```
+
+**Fase 7 no agrega tablas ni migraciones:** los reportes se calculan al consultar y el horario es configuración del local.
 
 ## 6. Feature flags (ADR-021)
 
@@ -366,6 +390,8 @@ Cubren:
   - Ciclo de cocina: recorrido completo, corrección de "listo", transiciones inválidas → 409, estado visible en la mesa y en el seguimiento, historial en `timeline_events` sin duplicados ante una reentrega.
   - Caja y cobros (Mercado Pago simulado): un solo turno abierto; efectivo con vuelto; reintento sin duplicar; dos cajeros a la vez; cobro sin pagar y anulación solo de quien administra; webhook firmado procesado una vez; monto, moneda o referencia que no calzan se ignoran; pago tardío marcado para revisar; token renovado; Mercado Pago caído; cuadre al cerrar; historial.
   - Delivery (Uber Direct simulado): disponible solo con todo configurado; costo fijado por el servidor; dirección sin cobertura; cotización vencida; tope por teléfono; despacho sin pago solo de quien administra; webhook firmado, repetido y desordenado; costo que sube; reintento sin duplicar; dos personas a la vez; cancelación; pago en línea.
+  - Reportes y plan: ventas, canales, medios de pago, más vendidos y preparación; cortes de día en la zona del local; comparación con el período anterior; Staff → 403 y otro negocio → 404; fechas inválidas → 400; plan gratis y suscripción vigente.
+  - Horario: turnos cruzados rechazados, cierre al día siguiente, 24 horas, y delivery cerrado → 409.
   - Catalog: flag apagado → 404; categoría duplicada → 409; Staff → 403; precio decimal o negativo → 400; moneda del local aunque el cliente mande otra; replay de CreateProduct; publicar y conflicto de versión con el producto actual; precio solo cambia si es distinto (from/to); precio y disponibilidad independientes por local; publicar sin precio en el local → 412; aislamiento entre negocios; categoría con productos → 412; nombre de archivado reutilizable.
 
 ## 9. Riesgo conocido: hash de migraciones y finales de línea

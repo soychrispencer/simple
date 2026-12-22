@@ -205,6 +205,21 @@ describe.skipIf(!databaseUrl)('SimpleResto delivery (Postgres)', () => {
         expect((await json(late)).error.details.reason).toBe('quote_expired');
     });
 
+    it('no cotiza con el local cerrado, pero respeta una cotización ya entregada', async () => {
+        const setHours = async (openingHours: unknown) => {
+            const { version } = (await json(await harness.request('GET', base(), owner))).data;
+            expect((await harness.request('PATCH', `${base()}/settings`, owner, { expectedVersion: version, openingHours })).status).toBe(200);
+        };
+        const { quoteId } = await quote({ phone: '9 7777 7777' });
+        // Solo abre un minuto, un día que no es hoy ni mañana.
+        const day = ((new Date().getUTCDay() + 3) % 7) + 1;
+        await setHours([{ day, opens: '12:00', closes: '12:01' }]);
+        const closed = await publicPost(`/menus/${location.slug}/delivery/quote`, recipient());
+        expect([closed.status, (await json(closed)).error.details.reason]).toEqual([409, 'closed']);
+        expect((await publicPost(`/menus/${location.slug}/delivery/orders`, { quoteId, items: [{ productId: product.id, quantity: 1 }] })).status).toBe(201);
+        await setHours(null);
+    });
+
     it('frena varios pedidos sin tomar del mismo teléfono', async () => {
         const results: number[] = [];
         for (let i = 0; i < 4; i += 1) {

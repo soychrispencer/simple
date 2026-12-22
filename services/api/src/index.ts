@@ -250,7 +250,7 @@ import { createSubscriptionAccess } from './modules/subscriptions/access.js';
 import {
     AGENDA_BUSINESS_PLAN_REQUIRED_ERROR,
     findActiveAgendaBusinessSubscription,
-    loadCurrentSubscriptionFromDb as loadAgendaSubscriptionForAccount,
+    loadCurrentSubscriptionFromDb,
     moveAgendaToBusinessAccount,
 } from './modules/agenda/business-plan.js';
 import { createAdminRouter, listAdminUsersSnapshot, listAdminListingsSnapshot } from './modules/admin/index.js';
@@ -2400,7 +2400,7 @@ app.route('/api/accounts', createAccountsRouter({
         transfer: async (userId, subscriptionId, fromAccountId, toAccountId) => {
             await moveAgendaToBusinessAccount({ userId, subscriptionId, fromAccountId, toAccountId });
             cancelActiveSubscriptionForUser(userId, 'agenda', fromAccountId);
-            const moved = await loadAgendaSubscriptionForAccount(userId, 'agenda', toAccountId);
+            const moved = await loadCurrentSubscriptionFromDb(userId, 'agenda', toAccountId);
             const plan = moved ? getPaidSubscriptionPlan('agenda', moved.planSlug as 'enterprise') : null;
             if (!moved || !plan) return;
             upsertActiveSubscription({
@@ -3357,6 +3357,7 @@ app.route('/api/resto/v1', createRestoRouter({
     db,
     authUser,
     onEventsCommitted: kickPlatformOutbox,
+    loadSubscription: (userId, accountId) => loadCurrentSubscriptionFromDb(userId, 'resto', accountId),
 }));
 app.route('/api/admin/fans', createAdminFansRouter({
     db,

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, type ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { IconArmchair, IconCashRegister, IconChefHat, IconHome, IconListDetails, IconMoped, IconReceipt, IconSettings } from '@tabler/icons-react';
+import { IconArmchair, IconCashRegister, IconChartBar, IconChefHat, IconHome, IconListDetails, IconMoped, IconReceipt, IconSettings } from '@tabler/icons-react';
 import { MarketplaceHeader } from '@simple/marketplace-header';
 import { PanelButton, PanelNotice, PanelShell, SkeletonCard } from '@simple/ui/panel';
 import { LiveOrdersProvider, useOptionalLiveOrders } from '@/components/live-orders-context';
@@ -15,7 +15,7 @@ const ONBOARDING_PATH = '/panel/empezar';
  * Navegación por flags (ADR-021): cada módulo aparece solo si su flag está
  * activo en el local; Cocina, además, si el dueño la encendió en Ajustes.
  */
-function buildNavItems(flags: Record<string, boolean>, hasKitchen: boolean, newOrders: number) {
+function buildNavItems(flags: Record<string, boolean>, hasKitchen: boolean, seesSales: boolean, newOrders: number) {
     return [
         { href: '/panel', label: 'Inicio', icon: IconHome },
         ...(flags.ordering ? [
@@ -24,6 +24,7 @@ function buildNavItems(flags: Record<string, boolean>, hasKitchen: boolean, newO
             { href: '/panel/mesas', label: 'Mesas', icon: IconArmchair },
             ...(flags.delivery ? [{ href: '/panel/delivery', label: 'Delivery', icon: IconMoped }] : []),
             ...(flags.settlement ? [{ href: '/panel/caja', label: 'Caja', icon: IconCashRegister }] : []),
+            ...(flags.settlement && seesSales ? [{ href: '/panel/reportes', label: 'Reportes', icon: IconChartBar }] : []),
         ] : []),
         ...(flags.catalog ? [{ href: '/panel/menu', label: 'Menú', icon: IconReceipt }] : []),
         { href: '/panel/ajustes', label: 'Ajustes', icon: IconSettings },
@@ -36,6 +37,7 @@ const SECTION_FLAGS: Array<{ path: string; flags: string[] }> = [
     { path: '/panel/mesas', flags: ['ordering'] },
     { path: '/panel/cocina', flags: ['ordering', 'kitchen'] },
     { path: '/panel/caja', flags: ['ordering', 'settlement'] },
+    { path: '/panel/reportes', flags: ['ordering', 'settlement'] },
     { path: '/panel/delivery', flags: ['ordering', 'delivery'] },
 ];
 
@@ -125,11 +127,12 @@ export function RestoPanelShell({ children }: { children: ReactNode }) {
 }
 
 function ShellFrame({ userName, role, drawerTitle, children }: { userName: string; role: keyof typeof ROLE_LABEL; drawerTitle: string; children: ReactNode }) {
-    const { activeLocation } = useResto();
+    const { activeLocation, can } = useResto();
+    const seesSales = can('sales:read');
     const live = useOptionalLiveOrders();
     const newOrders = live?.newOrders ?? 0;
     const hasKitchen = activeLocation?.settings.capabilities.hasKitchen ?? false;
-    const navItems = useMemo(() => buildNavItems(activeLocation?.flags ?? {}, hasKitchen, newOrders), [activeLocation?.flags, hasKitchen, newOrders]);
+    const navItems = useMemo(() => buildNavItems(activeLocation?.flags ?? {}, hasKitchen, seesSales, newOrders), [activeLocation?.flags, hasKitchen, newOrders, seesSales]);
     return (
         <div className="flex min-h-screen min-w-0 flex-col bg-(--bg) text-(--fg)">
             <div className="shrink-0">

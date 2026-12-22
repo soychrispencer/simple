@@ -5,6 +5,7 @@ import Link from 'next/link';
 import {
     IconArrowRight,
     IconBuildingStore,
+    IconChartBar,
     IconCheck,
     IconClock,
     IconExternalLink,
@@ -17,7 +18,7 @@ import { PanelPageFrame } from '@simple/ui/panel';
 import { useResto } from '@/components/resto-context';
 import { RestoPageHeader } from '@/components/ui/resto-page-header';
 import { StatTile } from '@/components/ui/stat-tile';
-import { RESTO_BUSINESS_TYPES, RESTO_COUNTRIES, restoCatalogApi, restoTillApi, type RestoShift } from '@/lib/resto-api';
+import { RESTO_BUSINESS_TYPES, RESTO_COUNTRIES, restoCatalogApi, restoReportsApi, restoTillApi, type RestoSalesReport, type RestoShift } from '@/lib/resto-api';
 
 type Step = { id: string; title: string; description: string; state: 'done' | 'todo' | 'soon'; href?: string; cta?: string };
 type MenuCounts = { total: number; sellable: number; categories: number };
@@ -35,7 +36,7 @@ function todayLabel(timezone: string): string {
 }
 
 export default function PanelHomePage() {
-    const { activeLocation, state } = useResto();
+    const { activeLocation, state, can } = useResto();
     const catalogEnabled = Boolean(activeLocation?.flags.catalog);
     const locationId = activeLocation?.id ?? null;
     /** Datos reales de la carta en este local; null mientras carga o si la carta no está activa. */
@@ -45,6 +46,19 @@ export default function PanelHomePage() {
     /** undefined mientras carga; null = caja cerrada. */
     const [shift, setShift] = useState<RestoShift | null | undefined>(undefined);
     const [hasSold, setHasSold] = useState(false);
+    const seesSales = tillEnabled && can('sales:read');
+    const [today, setToday] = useState<RestoSalesReport | null>(null);
+
+    useEffect(() => {
+        if (!seesSales || !locationId) return;
+        let cancelled = false;
+        void restoReportsApi.sales(locationId).then((result) => {
+            if (!cancelled && result.ok) setToday(result.data);
+        });
+        return () => {
+            cancelled = true;
+        };
+    }, [locationId, seesSales]);
 
     useEffect(() => {
         if (!tillEnabled || !locationId) return;
@@ -214,11 +228,20 @@ export default function PanelHomePage() {
                     icon={<IconReceipt size={16} stroke={2} />}
                     tone="accent"
                 />
-                <StatTile
-                    label="Categorías"
-                    value={catalogEnabled ? menuCounts?.categories ?? '–' : '–'}
-                    hint="Secciones de tu carta"
-                />
+                {seesSales ? (
+                    <StatTile
+                        label="Ventas de hoy"
+                        value={<span className="text-[1.375rem]">{today ? formatMoney({ amountMinor: today.sales.totalMinor, currency: today.currency as CurrencyCode }) : '–'}</span>}
+                        hint={<Link href="/panel/reportes" className="font-medium underline underline-offset-4">Ver reportes</Link>}
+                        icon={<IconChartBar size={16} stroke={2} />}
+                    />
+                ) : (
+                    <StatTile
+                        label="Categorías"
+                        value={catalogEnabled ? menuCounts?.categories ?? '–' : '–'}
+                        hint="Secciones de tu carta"
+                    />
+                )}
                 <StatTile
                     label="Menú público"
                     value={<span className="text-[1.375rem]">{publicMenuOn ? 'Publicado' : 'Sin publicar'}</span>}

@@ -9,6 +9,7 @@ import path from 'node:path';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 import * as schema from '../../db/schema.js';
+import type { LoadRestoSubscription } from './billing/service.js';
 import { createRestoRouter } from './router.js';
 import type { UberDirectGateway } from '../uber-direct/service.js';
 import type { MercadoPagoGateway } from './settlement/mercadopago.js';
@@ -40,7 +41,7 @@ const CORE_TABLES = `
     );
 `;
 
-export async function createRestoHarness(databaseUrl: string, migrations: string[], options: { mercadoPago?: MercadoPagoGateway; uberDirect?: UberDirectGateway } = {}): Promise<RestoHarness> {
+export async function createRestoHarness(databaseUrl: string, migrations: string[], options: { mercadoPago?: MercadoPagoGateway; uberDirect?: UberDirectGateway; loadSubscription?: LoadRestoSubscription } = {}): Promise<RestoHarness> {
     const schemaName = `resto_test_${randomUUID().replace(/-/g, '').slice(0, 12)}`;
     const admin = postgres(databaseUrl, { max: 1, onnotice: () => {} });
     await admin.unsafe(`CREATE SCHEMA "${schemaName}"`);
@@ -74,6 +75,7 @@ export async function createRestoHarness(databaseUrl: string, migrations: string
         db,
         mercadoPago: options.mercadoPago,
         uberDirect: options.uberDirect,
+        loadSubscription: options.loadSubscription ?? (async () => null),
         authUser: async (c: any) => {
             const id = c.req.header('x-test-user');
             return id ? ({ id, email: `${id}@test.local`, name: 'Prueba' } as any) : null;

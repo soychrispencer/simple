@@ -110,6 +110,8 @@ import { uberDirectGateway, type UberDirectGateway } from '../uber-direct/servic
 import { parseUberDirectNotification, verifyUberDirectSignature } from '../uber-direct/webhook-handler.js';
 import { restoPayments } from '../../db/schema/resto.js';
 import { verifyMercadoPagoWebhookSignature } from '../mercadopago/service.js';
+import { getRestoPlan, type LoadRestoSubscription } from './billing/service.js';
+import { getSalesReport, localDate, reportRangeSchema } from './reports/service.js';
 import { subscribeLocationEvents } from './reactions/realtime.js';
 import { RESTO_FLAGS } from './shared/flags.js';
 import { RESTO_PERMISSIONS } from './shared/permissions.js';
@@ -136,6 +138,8 @@ export type RestoRouterDeps = {
     mercadoPago?: MercadoPagoGateway;
     /** Solo para pruebas; por defecto, la API real de Uber Direct. */
     uberDirect?: UberDirectGateway;
+    /** Suscripción del negocio en el Core. */
+    loadSubscription: LoadRestoSubscription;
 };
 
 const uuidSchema = z.string().uuid();
@@ -385,6 +389,13 @@ export function createRestoRouter(deps: RestoRouterDeps) {
                 catalog: { permissions: RESTO_PERMISSIONS, flags: RESTO_FLAGS },
             },
         });
+    });
+
+    app.get('/plan', async (c) => {
+        const user = await requireUser(c);
+        const actor = await resolveRestoActor(deps.db, user.id);
+        c.header('Cache-Control', 'no-store');
+        return c.json({ ok: true, data: await getRestoPlan(actor, deps.loadSubscription) });
     });
 
     app.get('/locations', async (c) => {
@@ -637,6 +648,14 @@ export function createRestoRouter(deps: RestoRouterDeps) {
         const { actor, location } = await readSettlement(c);
         c.header('Cache-Control', 'no-store');
         return c.json({ ok: true, data: await getTill(deps.db, actor, location) });
+    });
+
+    app.get('/locations/:locationId/reports/sales', async (c) => {
+        const { actor, location } = await readSettlement(c);
+        const today = localDate(location.timezone);
+        const range = parseBody(reportRangeSchema, { from: c.req.query('from') ?? today, to: c.req.query('to') ?? today });
+        c.header('Cache-Control', 'no-store');
+        return c.json({ ok: true, data: await getSalesReport(deps.db, actor, location, range) });
     });
 
     app.get('/locations/:locationId/shifts', async (c) => {

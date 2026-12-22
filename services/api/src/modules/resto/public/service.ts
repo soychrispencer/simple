@@ -11,6 +11,7 @@ import { DomainError } from '../../platform/domain/errors.js';
 import { loadModifierGroups, type ModifierGroupDto } from '../catalog/service.js';
 import { resolveDeliverySetup } from '../delivery/store.js';
 import { isRestoFeatureEnabled, parseLocationSettings } from '../shared/flags.js';
+import { openingStatus, type OpeningPeriod, type OpeningStatus } from '../shared/hours.js';
 
 export type PublicMenuProductDto = {
     id: string;
@@ -36,6 +37,8 @@ export type PublicMenuDto = {
         pricesIncludeTax: boolean;
         /** Acepta pedidos con despacho desde su menú público. */
         delivery: boolean;
+        /** null = el local no publicó su horario. */
+        hours: (OpeningStatus & { periods: OpeningPeriod[] }) | null;
     };
     categories: Array<{ id: string | null; name: string; products: PublicMenuProductDto[] }>;
 };
@@ -124,6 +127,7 @@ export async function buildLocationMenu(db: any, location: LocationRow): Promise
             timezone: location.timezone,
             pricesIncludeTax: settings.pricesIncludeTax,
             delivery: false,
+            hours: settings.openingHours && { ...openingStatus(settings.openingHours, location.timezone), periods: settings.openingHours },
         },
         categories: sections,
     };
