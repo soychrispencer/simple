@@ -116,6 +116,11 @@ import { attendCallsCommand, callFromTableCommand, openCalls } from './guest/cal
 import { pushPublicKey, removeDevice, saveDevice } from './guest/devices.js';
 import { getPickupSlots, placePickupOrderCommand } from './guest/pickup.js';
 import { guestPaymentSchema, placePickupOrderSchema, pushDeviceSchema, pushEndpointSchema, tableCallSchema } from './guest/schemas.js';
+import { connectFiscal, disconnectFiscal, getFiscalConnection, updateFiscalSettings } from './fiscal/account.js';
+import { listFiscalIssues, requestReceiptCommand, retryDocumentCommand } from './fiscal/documents.js';
+import { emailReceipt, getPublicReceipt, getReceiptPdf, type SendReceiptMail } from './fiscal/public.js';
+import { connectFiscalSchema, fiscalRetrySchema, fiscalSettingsSchema, receiptEmailSchema } from './fiscal/schemas.js';
+import { openFacturaGateway, type OpenFacturaGateway } from '../openfactura/client.js';
 import { uberDirectGateway, type UberDirectGateway } from '../uber-direct/service.js';
 import { parseUberDirectNotification, verifyUberDirectSignature } from '../uber-direct/webhook-handler.js';
 import { restoPayments } from '../../db/schema/resto.js';
@@ -148,6 +153,10 @@ export type RestoRouterDeps = {
     mercadoPago?: MercadoPagoGateway;
     /** Solo para pruebas; por defecto, la API real de Uber Direct. */
     uberDirect?: UberDirectGateway;
+    /** Solo para pruebas; por defecto, la API real de OpenFactura. */
+    openFactura?: OpenFacturaGateway;
+    /** Correo del Core. Sin él, no se ofrece enviar boletas por correo. */
+    sendMail?: SendReceiptMail;
     /** Suscripción del negocio en el Core. */
     loadSubscription: LoadRestoSubscription;
 };
@@ -196,6 +205,7 @@ export function createRestoRouter(deps: RestoRouterDeps) {
     const app = new Hono();
     const gateway = deps.mercadoPago ?? mercadoPagoGateway;
     const uber = deps.uberDirect ?? uberDirectGateway;
+    const fiscal = deps.openFactura ?? openFacturaGateway;
 
     app.use('*', async (c, next) => {
         const correlationId = resolveCorrelationId(c.req.header('x-correlation-id'));
@@ -847,6 +857,83 @@ export function createRestoRouter(deps: RestoRouterDeps) {
         return runCommand(c, { scope: `RefundPayment:${paymentId}`, request: input }, async (tx, actor) => {
             const location = await loadSettlementLocation(tx, actor, locationId);
             return refundPaymentCommand(tx, actor, commandContext(c, actor, locationId), location, paymentId, input);
+        });
+    });
+
+    // ── Boleta electrónica (Fase 11) ──────────────────────────────────────────
+
+    app.get('/locations/:locationId/fiscal/connection', async (c) => {
+        const { actor, location } = await readSettlement(c);
+        requirePermission(actor, 'location:manage');
+        c.header('Cache-Control', 'no-store');
+        return c.json({ ok: true, data: await getFiscalConnection(deps.db, location) });
+    });
+
+    app.put('/locations/:locationId/fiscal/connection', async (c) => {
+        const { actor, location } = await readSettlement(c);
+        await connectFiscal(deps.db, fiscal, actor, location, parseBody(connectFiscalSchema, await readJson(c)));
+        return c.json({ ok: true, data: await getFiscalConnection(deps.db, location) });
+    });
+
+    app.patch('/locations/:locationId/fiscal/connection', async (c) => {
+        const { actor, location } = await readSettlement(c);
+        await updateFiscalSettings(deps.db, actor, parseBody(fiscalSettingsSchema, await readJson(c)).autoMethods);
+        return c.json({ ok: true, data: await getFiscalConnection(deps.db, location) });
+    });
+
+    app.delete('/locations/:locationId/fiscal/connection', async (c) => {
+        const { actor, location } = await readSettlement(c);
+        await disconnectFiscal(deps.db, actor);
+        return c.json({ ok: true, data: await getFiscalConnection(deps.db, location) });
+    });
+
+    app.get('/locations/:locationId/fiscal/issues', async (c) => {
+        const { actor, location } = await readSettlement(c);
+        requirePermission(actor, 'payments:capture');
+        return c.json({ ok: true, data: await listFiscalIssues(deps.db, location) });
+    });
+
+    // Sin Idempotency-Key: cada cobro admite una sola boleta y lo garantiza la base.
+    app.post('/locations/:locationId/payments/:paymentId/receipt', async (c) => {
+        const { actor, location } = await readSettlement(c);
+        const paymentId = parseUuid(c.req.param('paymentId'), 'Cobro');
+        await deps.db.transaction((tx: any) => requestReceiptCommand(tx, actor, location, paymentId));
+        return c.json({ ok: true, data: await paymentView(deps.db, paymentId) }, 201);
+    });
+
+    app.post('/locations/:locationId/fiscal/documents/:documentId/retry', async (c) => {
+        const { actor, location } = await readSettlement(c);
+        const documentId = parseUuid(c.req.param('documentId'), 'Documento');
+        const { confirmedNotIssued } = parseBody(fiscalRetrySchema, await readJson(c));
+        const paymentId = await deps.db.transaction((tx: any) => retryDocumentCommand(tx, actor, location, documentId, confirmedNotIssued));
+        return c.json({ ok: true, data: await paymentView(deps.db, paymentId) });
+    });
+
+    app.post('/locations/:locationId/payments/:paymentId/receipt/email', rateLimit({ name: 'resto-receipt-email', limit: 20, windowMs: 60_000 }), async (c) => {
+        const { actor, location } = await readSettlement(c);
+        requirePermission(actor, 'payments:capture');
+        const { email } = parseBody(receiptEmailSchema, await readJson(c));
+        if (!deps.sendMail) throw new DomainError('precondition_failed', 'El envío de correos no está configurado.');
+        await emailReceipt(deps.db, deps.sendMail, location, parseUuid(c.req.param('paymentId'), 'Cobro'), email);
+        return c.json({ ok: true, data: { sent: true } });
+    });
+
+    app.get('/public/receipts/:token', async (c) => {
+        const token = tokenParam(c.req.param('token'), 'No encontramos esta boleta.');
+        c.header('Cache-Control', 'no-store');
+        return c.json({ ok: true, data: await getPublicReceipt(deps.db, token) });
+    });
+
+    app.get('/public/receipts/:token/pdf', rateLimit({ name: 'resto-receipt-pdf', limit: 15, windowMs: 60_000 }), async (c) => {
+        const token = tokenParam(c.req.param('token'), 'No encontramos esta boleta.');
+        const { pdf, folio } = await getReceiptPdf(deps.db, fiscal, token);
+        return new Response(new Uint8Array(pdf), {
+            headers: {
+                'Content-Type': 'application/pdf',
+                'Content-Disposition': `inline; filename="boleta-${folio}.pdf"`,
+                'Cache-Control': 'private, max-age=86400',
+                'X-Content-Type-Options': 'nosniff',
+            },
         });
     });
 

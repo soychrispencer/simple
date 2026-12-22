@@ -1,12 +1,15 @@
 import { startOutboxPublisher, type OutboxHandler, type OutboxPublisher } from '../platform/domain/outbox.js';
+import { openFacturaGateway } from '../openfactura/client.js';
+import { restoFiscalHandler, startFiscalWorker } from './fiscal/documents.js';
 import { restoPushHandler } from './guest/devices.js';
 import { restoRealtimeFanoutHandler } from './reactions/realtime.js';
 import { restoTimelineHandler } from './reactions/timeline.js';
 
 /** Consumidores registrados del outbox. Cada uno es idempotente por `name`. */
-export const PLATFORM_OUTBOX_HANDLERS: readonly OutboxHandler[] = [restoRealtimeFanoutHandler, restoTimelineHandler];
+export const PLATFORM_OUTBOX_HANDLERS: readonly OutboxHandler[] = [restoRealtimeFanoutHandler, restoTimelineHandler, restoFiscalHandler];
 
 let publisher: OutboxPublisher | null = null;
+let fiscalWorker: { stop: () => void } | null = null;
 
 export function startPlatformOutbox(db: any): void {
     if (publisher) return;
@@ -17,6 +20,7 @@ export function startPlatformOutbox(db: any): void {
     publisher = startOutboxPublisher(db, [...PLATFORM_OUTBOX_HANDLERS, restoPushHandler(db)], {
         intervalMs: Number(process.env.PLATFORM_OUTBOX_INTERVAL_MS) || 1000,
     });
+    fiscalWorker = startFiscalWorker(db, openFacturaGateway, { onProcessed: kickPlatformOutbox });
     console.info('[outbox] publicador iniciado');
 }
 
@@ -26,6 +30,8 @@ export function kickPlatformOutbox(): void {
 }
 
 export function stopPlatformOutbox(): void {
+    fiscalWorker?.stop();
+    fiscalWorker = null;
     publisher?.stop();
     publisher = null;
 }

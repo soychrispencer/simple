@@ -1,4 +1,4 @@
-import type { PublicHours, PublicOrder, RestoTranslations } from './resto-api';
+import type { PublicHours, PublicOrder, PublicReceipt, RestoTranslations } from './resto-api';
 
 export type MenuLanguage = 'en' | 'pt';
 
@@ -82,3 +82,4 @@ async function fetchByToken<T>(path: string, token: string): Promise<T | null> {
 /** null = el QR no está activo. Sin caché: el agotado debe verse al momento. */
 export const fetchPublicTable = (token: string) => fetchByToken<PublicTable>('tables', token);
 export const fetchPublicOrder = (trackingToken: string) => fetchByToken<PublicOrder>('orders', trackingToken);
+export const fetchPublicReceipt = (token: string) => fetchByToken<PublicReceipt>('receipts', token);

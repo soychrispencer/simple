@@ -23,6 +23,7 @@ import type { PlaceTableOrderInput } from './schemas.js';
 import { pendingLinksFor } from '../settlement/ledger.js';
 import { newPublicToken, toOrderItemDto, type OrderItemDto, type RestoOrderChannel } from './service.js';
 import { loadDispatches, type DispatchRow } from '../delivery/store.js';
+import { receiptsOfOrder } from '../fiscal/public.js';
 import { guestCanPay } from '../guest/bill.js';
 
 type LocationRow = typeof restoLocations.$inferSelect;
@@ -105,6 +106,8 @@ export type PublicOrderDto = {
     payment: PublicOrderPaymentDto | null;
     /** Solo en pedidos con despacho. */
     delivery: PublicDeliveryDto | null;
+    /** Boletas emitidas por los cobros de este pedido. */
+    receipts: Array<{ token: string; folio: number; kind: 'receipt' | 'credit_note' }>;
     items: OrderItemDto[];
 };
 
@@ -153,6 +156,7 @@ function toPublicOrderDto(
     location: LocationRow,
     payment: PublicOrderPaymentDto | null,
     dispatch: DispatchRow | null,
+    receipts: PublicOrderDto['receipts'],
 ): PublicOrderDto {
     const settings = parseLocationSettings(location.settings);
     return {
@@ -178,6 +182,7 @@ function toPublicOrderDto(
         placedAt: order.placedAt.toISOString(),
         payment,
         delivery: dispatch ? toPublicDeliveryDto(dispatch) : null,
+        receipts,
         items: items.map(toOrderItemDto),
     };
 }
@@ -200,7 +205,7 @@ export async function getPublicOrder(db: any, trackingToken: string): Promise<Pu
 
 export async function publicOrderView(dbOrTx: any, order: OrderRow, items: Array<typeof restoOrderItems.$inferSelect>, location: LocationRow): Promise<PublicOrderDto> {
     const dispatch = order.channel === 'delivery' ? (await loadDispatches(dbOrTx, [order.id])).get(order.id) ?? null : null;
-    return toPublicOrderDto(order, items, location, await publicPayment(dbOrTx, order, location), dispatch);
+    return toPublicOrderDto(order, items, location, await publicPayment(dbOrTx, order, location), dispatch, order.paidMinor > 0 ? await receiptsOfOrder(dbOrTx, order.id) : []);
 }
 
 /** Quién pide y por dónde. El reparto llega ya calculado por el servidor. */

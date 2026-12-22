@@ -19,6 +19,7 @@ import {
     type RestoTable,
     type RestoTill,
 } from '@/lib/resto-api';
+import { ReceiptPanel } from '@/components/fiscal/receipt-panel';
 import { useIdempotentKey } from '@/lib/use-idempotent-key';
 import { amountText, MoneyInput, parseAmount } from './money-input';
 import { accountDue, previewCharge } from '@/lib/account';
@@ -130,6 +131,16 @@ export function CheckoutModal({ open, location, orders, table, initialMethod = '
             setDone(payment);
         });
     }, [refresh]);
+
+    // La boleta se emite en segundos: se muestra apenas tiene folio.
+    const doneId = done?.id ?? null;
+    useEffect(() => {
+        if (!open || !doneId || !till?.fiscal) return;
+        void restoTillApi.till(locationId).then((result) => {
+            const fresh = result.ok ? result.data.payments.find((payment) => payment.id === doneId) : null;
+            if (fresh) setDone(fresh);
+        });
+    }, [doneId, locationId, open, revision, till?.fiscal]);
 
     // La notificación de Mercado Pago llega por el tiempo real; esto cubre que se pierda.
     const linkId = link?.id ?? null;
@@ -267,8 +278,9 @@ export function CheckoutModal({ open, location, orders, table, initialMethod = '
                     {done.changeMinor ? (
                         <p className="rt-change mt-4">Vuelto <strong>{money(done.changeMinor)}</strong></p>
                     ) : null}
-                    <p className="mt-4 text-[13px] text-fg-muted">Este registro no es una boleta.</p>
+                    {till?.fiscal ? null : <p className="mt-4 text-[13px] text-fg-muted">Este registro no es una boleta.</p>}
                 </div>
+                {till?.fiscal ? <div className="mb-5"><ReceiptPanel location={location} payment={done} onChange={setDone} /></div> : null}
                 {error ? <PanelNotice tone="error" className="mb-4">{error}</PanelNotice> : null}
                 <div className="grid gap-2">
                     {remaining > 0 ? <PanelButton variant="primary" className="h-12 w-full" onClick={chargeNext}>Cobrar lo que falta</PanelButton> : null}

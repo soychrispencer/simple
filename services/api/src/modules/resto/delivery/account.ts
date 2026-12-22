@@ -1,6 +1,7 @@
 import { and, eq } from 'drizzle-orm';
 import { restoUberDirectAccounts } from '../../../db/schema/resto.js';
 import { UberDirectError, type UberDirectAuth, type UberDirectGateway } from '../../uber-direct/service.js';
+import { openOptional, openSecret, sealOptional, sealSecret } from '../shared/secrets.js';
 import type { ConnectUberDirectInput } from './schemas.js';
 
 /** Cuenta de Uber Direct del negocio. Las credenciales no deben salir de la API en ningún DTO. */
@@ -8,7 +9,13 @@ export type UberDirectAccount = typeof restoUberDirectAccounts.$inferSelect;
 
 export async function getUberDirectAccount(dbOrTx: any, accountId: string): Promise<UberDirectAccount | null> {
     const [row] = await dbOrTx.select().from(restoUberDirectAccounts).where(eq(restoUberDirectAccounts.accountId, accountId)).limit(1);
-    return row ?? null;
+    if (!row) return null;
+    return {
+        ...row,
+        clientSecret: openSecret(row.clientSecret),
+        webhookSigningKey: openOptional(row.webhookSigningKey),
+        accessToken: openOptional(row.accessToken),
+    };
 }
 
 export async function saveUberDirectAccount(
@@ -23,11 +30,11 @@ export async function saveUberDirectAccount(
     const values = {
         customerId: input.customerId,
         clientId: input.clientId,
-        clientSecret: input.clientSecret,
+        clientSecret: sealSecret(input.clientSecret),
         // Al renovar el secreto de la misma cuenta, el webhook sigue siendo el mismo.
-        webhookSigningKey: input.webhookSigningKey ?? (previous?.customerId === input.customerId ? previous.webhookSigningKey : null),
+        webhookSigningKey: sealOptional(input.webhookSigningKey ?? (previous?.customerId === input.customerId ? previous.webhookSigningKey : null)),
         testMode: input.testMode,
-        accessToken: token.accessToken,
+        accessToken: sealSecret(token.accessToken),
         accessTokenExpiresAt: token.expiresAt,
         connectedByUserId: userId,
         connectedAt: now,
@@ -38,7 +45,7 @@ export async function saveUberDirectAccount(
 }
 
 export async function setUberDirectWebhookKey(db: any, accountId: string, webhookSigningKey: string): Promise<void> {
-    await db.update(restoUberDirectAccounts).set({ webhookSigningKey, updatedAt: new Date() }).where(eq(restoUberDirectAccounts.accountId, accountId));
+    await db.update(restoUberDirectAccounts).set({ webhookSigningKey: sealSecret(webhookSigningKey), updatedAt: new Date() }).where(eq(restoUberDirectAccounts.accountId, accountId));
 }
 
 export async function deleteUberDirectAccount(db: any, accountId: string): Promise<void> {
@@ -56,8 +63,8 @@ export async function withUberDirect<T>(
         const token = await gateway.requestToken(account.clientId, account.clientSecret);
         // Solo si la cuenta sigue siendo la misma: pudo reconectarse mientras tanto.
         await db.update(restoUberDirectAccounts)
-            .set({ accessToken: token.accessToken, accessTokenExpiresAt: token.expiresAt, updatedAt: new Date() })
-            .where(and(eq(restoUberDirectAccounts.accountId, account.accountId), eq(restoUberDirectAccounts.clientSecret, account.clientSecret)));
+            .set({ accessToken: sealSecret(token.accessToken), accessTokenExpiresAt: token.expiresAt, updatedAt: new Date() })
+            .where(and(eq(restoUberDirectAccounts.accountId, account.accountId), eq(restoUberDirectAccounts.connectedAt, account.connectedAt)));
         return token.accessToken;
     };
     const fresh = account.accessToken && account.accessTokenExpiresAt && account.accessTokenExpiresAt.getTime() > Date.now() + 60_000;

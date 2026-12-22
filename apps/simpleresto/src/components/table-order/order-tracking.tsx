@@ -223,6 +223,12 @@ export function OrderTracking({ initialOrder }: { initialOrder: PublicOrder }) {
                     {order.paidMinor > 0 && due > 0 ? <div className="flex justify-between text-fg-secondary"><dt>{t('Falta pagar')}</dt><dd className="tabular-nums">{money(due, order.currency)}</dd></div> : null}
                 </dl>
                 <p className="mt-3 text-xs text-fg-muted">{payHint} {t('Este resumen no es una boleta.')}</p>
+                {order.receipts.map((receipt) => (
+                    <Link key={receipt.token} href={`/${order.location.slug}/boleta/${receipt.token}`} className="mt-3 flex min-h-11 items-center justify-between gap-3 border-t border-border pt-3 text-sm font-semibold">
+                        <span>{t(receipt.kind === 'receipt' ? 'Boleta N.º {n}' : 'Nota de crédito N.º {n}', { n: receipt.folio })}</span>
+                        <span className="underline underline-offset-4">{t('Ver')}</span>
+                    </Link>
+                ))}
             </section>
 
             {tableToken ? (

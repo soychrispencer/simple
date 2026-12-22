@@ -14,6 +14,8 @@ import { buildEvent, type CommandContext, type DomainEventEnvelope } from '../..
 import { writeOutbox } from '../../platform/domain/outbox.js';
 import { closeSettledCounterOrders, loadOrderingLocation, loadOrderItems } from '../ordering/service.js';
 import { isRestoFeatureEnabled, parseLocationSettings } from '../shared/flags.js';
+import { fiscalSupported, getFiscalAccount } from '../fiscal/account.js';
+import { fiscalDocumentsFor, type FiscalDocumentDto } from '../fiscal/documents.js';
 import { nameOf, userNames } from '../shared/users.js';
 import { requirePermission, type RestoActor, type RestoLocationRow } from '../tenant/service.js';
 import {
@@ -84,6 +86,8 @@ export type PaymentDto = {
     needsReview: boolean;
     checkoutUrl: string | null;
     expiresAt: string | null;
+    /** Boleta y, si se devolvió, su nota de crédito. */
+    fiscal: FiscalDocumentDto[];
 };
 
 export type CashMovementDto = {
@@ -100,6 +104,8 @@ export type TillDto = {
     payments: PaymentDto[];
     movements: CashMovementDto[];
     mercadoPagoConnected: boolean;
+    /** null = sin boleta electrónica conectada. */
+    fiscal: { testMode: boolean } | null;
 };
 
 async function toPaymentDtos(dbOrTx: any, rows: PaymentRow[]): Promise<PaymentDto[]> {
@@ -114,6 +120,7 @@ async function toPaymentDtos(dbOrTx: any, rows: PaymentRow[]): Promise<PaymentDt
         .where(inArray(restoPaymentOrders.paymentId, rows.map((row) => row.id)))
         .orderBy(asc(restoOrders.number));
     const names = await userNames(dbOrTx, rows.flatMap((row) => [row.createdByUserId, row.tipUserId]));
+    const fiscal = await fiscalDocumentsFor(dbOrTx, rows.map((row) => row.id));
     return rows.map((row) => ({
         id: row.id,
         method: row.method as RestoPaymentMethod,
@@ -134,6 +141,7 @@ async function toPaymentDtos(dbOrTx: any, rows: PaymentRow[]): Promise<PaymentDt
         needsReview: row.needsReview && row.status === 'captured',
         checkoutUrl: row.status === 'pending' ? row.checkoutUrl : null,
         expiresAt: row.expiresAt?.toISOString() ?? null,
+        fiscal: fiscal.get(row.id) ?? [],
     }));
 }
 
@@ -281,6 +289,7 @@ export async function getTill(db: any, actor: RestoActor, location: RestoLocatio
         ? await db.select().from(restoCashMovements).where(eq(restoCashMovements.shiftId, shift.id)).orderBy(desc(restoCashMovements.createdAt))
         : [];
     const names = await userNames(db, movements.map((row) => row.createdByUserId));
+    const fiscalAccount = fiscalSupported(location) ? await getFiscalAccount(db, location.accountId) : null;
     return {
         shift: shift ? (await toShiftDtos(db, [shift]))[0] : null,
         payments: await toPaymentDtos(db, rows),
@@ -292,6 +301,7 @@ export async function getTill(db: any, actor: RestoActor, location: RestoLocatio
             createdBy: nameOf(names, row.createdByUserId),
             createdAt: row.createdAt.toISOString(),
         })),
+        fiscal: fiscalAccount ? { testMode: fiscalAccount.testMode } : null,
         mercadoPagoConnected: Boolean(await getRestoMercadoPagoAccount(db, location.accountId)),
     };
 }

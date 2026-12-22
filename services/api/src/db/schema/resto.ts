@@ -483,3 +483,76 @@ export const restoDeliveryDispatch = pgTable('resto_delivery_dispatch', {
   orderCheck: check('resto_delivery_dispatch_order_check', sql`(${table.status} = 'quoted') = (${table.orderId} IS NULL)`),
   amountsCheck: check('resto_delivery_dispatch_amounts_check', sql`${table.feeMinor} >= 0 AND ${table.providerFeeMinor} >= 0`),
 }));
+
+/** Datos del emisor tal como los tiene el SII, leídos del proveedor al conectar. */
+export type RestoFiscalIssuer = {
+  rut: string;
+  legalName: string;
+  activity: string;
+  activityCode: number;
+  address: string;
+  commune: string;
+  branchCode: string | null;
+};
+
+/** Fase 11 — emisor de documentos tributarios del negocio. La llave se guarda cifrada y nunca sale en un DTO. */
+export const restoFiscalAccounts = pgTable('resto_fiscal_accounts', {
+  accountId: uuid('account_id').primaryKey().references(() => accounts.id, { onDelete: 'cascade' }),
+  provider: varchar('provider', { length: 20 }).notNull().default('openfactura'),
+  testMode: boolean('test_mode').notNull().default(true),
+  apiKey: text('api_key').notNull(),
+  issuer: jsonb('issuer').$type<RestoFiscalIssuer>().notNull(),
+  /** Medios de pago cuyos cobros emiten boleta solos. */
+  autoMethods: jsonb('auto_methods').$type<RestoPaymentMethod[]>().notNull().default(sql`'[]'::jsonb`),
+  connectedByUserId: uuid('connected_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+  connectedAt: timestamp('connected_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => ({
+  providerCheck: check('resto_fiscal_accounts_provider_check', sql`${table.provider} IN ('openfactura')`),
+}));
+
+/** `discountMinor` es la rebaja global sobre las líneas. Todo con impuesto incluido. */
+export type RestoFiscalLines = { items: Array<{ name: string; quantity: number; unitMinor: number }>; discountMinor: number };
+
+export type RestoFiscalStatus = 'pending' | 'issued' | 'accepted' | 'rejected' | 'failed' | 'cancelled';
+
+/**
+ * Fase 11 — boleta (39/41) o nota de crédito (61) de un cobro. `issued` tiene folio;
+ * `accepted`/`rejected` es la respuesta del SII. `uncertain`: se envió y no hubo
+ * respuesta, así que pudo haberse emitido.
+ */
+export const restoFiscalDocuments = pgTable('resto_fiscal_documents', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'cascade' }).notNull(),
+  locationId: uuid('location_id').references(() => restoLocations.id, { onDelete: 'cascade' }).notNull(),
+  paymentId: uuid('payment_id').references(() => restoPayments.id).notNull(),
+  kind: varchar('kind', { length: 20 }).$type<'receipt' | 'credit_note'>().notNull(),
+  dteType: integer('dte_type').notNull(),
+  status: varchar('status', { length: 20 }).$type<RestoFiscalStatus>().notNull().default('pending'),
+  referenceId: uuid('reference_id'),
+  testMode: boolean('test_mode').notNull(),
+  publicToken: varchar('public_token', { length: 40 }).notNull(),
+  /** Fecha del documento en la zona del local, AAAA-MM-DD. */
+  issuedOn: varchar('issued_on', { length: 10 }).notNull(),
+  netMinor: integer('net_minor').notNull(),
+  taxMinor: integer('tax_minor').notNull(),
+  exemptMinor: integer('exempt_minor').notNull(),
+  totalMinor: integer('total_minor').notNull(),
+  lines: jsonb('lines').$type<RestoFiscalLines>().notNull(),
+  folio: integer('folio'),
+  providerToken: varchar('provider_token', { length: 120 }),
+  attempts: integer('attempts').notNull().default(0),
+  firstAttemptAt: timestamp('first_attempt_at', { withTimezone: true }),
+  uncertain: boolean('uncertain').notNull().default(false),
+  /** Próximo envío o consulta al SII; null = nada pendiente. */
+  nextAttemptAt: timestamp('next_attempt_at', { withTimezone: true }).defaultNow(),
+  lastError: varchar('last_error', { length: 300 }),
+  issuedAt: timestamp('issued_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => ({
+  paymentIdx: uniqueIndex('resto_fiscal_documents_payment_idx').on(table.paymentId, table.kind),
+  tokenIdx: uniqueIndex('resto_fiscal_documents_token_idx').on(table.publicToken),
+  dueIdx: index('resto_fiscal_documents_due_idx').on(table.nextAttemptAt).where(sql`${table.nextAttemptAt} IS NOT NULL`),
+  locationIdx: index('resto_fiscal_documents_location_idx').on(table.locationId, table.createdAt),
+}));

@@ -14,6 +14,7 @@ import {
 import { MercadoPagoIntegrationCard } from '@simple/ui/integrations';
 import { FieldControl } from '@/components/ui/field-control';
 import { PublicMenuCard } from '@/components/public-menu-card';
+import { FiscalCard } from '@/components/settings/fiscal-card';
 import { GuestExperienceCard } from '@/components/settings/guest-experience-card';
 import { NotificationsCard } from '@/components/settings/notifications-card';
 import { OpeningHoursCard } from '@/components/settings/opening-hours-card';
@@ -237,7 +238,7 @@ export default function AjustesPage() {
 
                     <SettingsSection
                         title="Impuestos"
-                        description="Define cómo se interpretan los precios de tu carta. SimpleResto aún no emite boletas ni facturas electrónicas."
+                        description="Define cómo se interpretan los precios de tu carta. La misma tasa se usa en tus boletas electrónicas."
                     >
                         <fieldset disabled={!canManage || saving} className="grid gap-5">
                             <SettingsRow
@@ -332,6 +333,8 @@ export default function AjustesPage() {
                         <MercadoPagoIntegrationCard embedded vertical="resto" description="Se usa en todos tus locales." />
                     </SettingsSection>
                 ) : null}
+
+                {location.flags.settlement ? <FiscalCard locationId={location.id} /> : null}
 
                 {location.flags.delivery && location.flags.ordering ? <UberDirectRow locationId={location.id} /> : null}
 

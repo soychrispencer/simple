@@ -1,5 +1,6 @@
 import { and, eq } from 'drizzle-orm';
 import { restoLocations, restoMercadopagoAccounts } from '../../../db/schema/resto.js';
+import { openOptional, openSecret, sealOptional, sealSecret } from '../shared/secrets.js';
 import type { MercadoPagoOperatorTokens } from '../../mercadopago/operator-oauth.js';
 
 /**
@@ -12,7 +13,7 @@ export async function getRestoMercadoPagoAccount(dbOrTx: any, accountId: string)
     const [row] = await dbOrTx.select().from(restoMercadopagoAccounts)
         .where(eq(restoMercadopagoAccounts.accountId, accountId))
         .limit(1);
-    return row ?? null;
+    return row ? { ...row, mpAccessToken: openSecret(row.mpAccessToken), mpRefreshToken: openOptional(row.mpRefreshToken) } : null;
 }
 
 export async function saveRestoMercadoPagoAccount(
@@ -23,10 +24,10 @@ export async function saveRestoMercadoPagoAccount(
 ): Promise<void> {
     const now = new Date();
     const values = {
-        mpAccessToken: tokens.accessToken,
+        mpAccessToken: sealSecret(tokens.accessToken),
         mpPublicKey: tokens.publicKey,
         mpUserId: tokens.userId,
-        mpRefreshToken: tokens.refreshToken,
+        mpRefreshToken: sealOptional(tokens.refreshToken),
         connectedByUserId: userId,
         connectedAt: now,
         updatedAt: now,
@@ -43,8 +44,8 @@ export async function updateRestoMercadoPagoTokens(
     tokens: MercadoPagoOperatorTokens,
 ): Promise<void> {
     await dbOrTx.update(restoMercadopagoAccounts).set({
-        mpAccessToken: tokens.accessToken,
-        mpRefreshToken: tokens.refreshToken ?? account.mpRefreshToken,
+        mpAccessToken: sealSecret(tokens.accessToken),
+        mpRefreshToken: sealOptional(tokens.refreshToken ?? account.mpRefreshToken),
         mpPublicKey: tokens.publicKey ?? account.mpPublicKey,
         updatedAt: new Date(),
     }).where(eq(restoMercadopagoAccounts.accountId, account.accountId));

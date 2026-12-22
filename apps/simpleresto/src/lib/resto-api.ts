@@ -497,6 +497,57 @@ export type RestoPayment = {
     needsReview: boolean;
     checkoutUrl: string | null;
     expiresAt: string | null;
+    /** Boleta y, si se anuló, su nota de crédito. */
+    fiscal: RestoFiscalDocument[];
+};
+
+// ── Boleta electrónica (Fase 11) ─────────────────────────────────────────────
+
+export type RestoFiscalDocument = {
+    id: string;
+    kind: 'receipt' | 'credit_note';
+    status: 'pending' | 'issued' | 'accepted' | 'rejected' | 'failed' | 'cancelled';
+    folio: number | null;
+    testMode: boolean;
+    publicToken: string | null;
+    totalMinor: number;
+    lastError: string | null;
+    /** Pudo haberse emitido: hay que mirar en OpenFactura antes de repetir. */
+    needsCheck: boolean;
+};
+
+export type RestoFiscalConnection = {
+    supported: boolean;
+    connected: boolean;
+    testMode: boolean;
+    issuer: { rut: string; legalName: string; activity: string; address: string; commune: string } | null;
+    autoMethods: RestoPaymentMethod[];
+    connectedAt: string | null;
+};
+
+export type PublicReceipt = {
+    kind: 'receipt' | 'credit_note';
+    folio: number;
+    issuedOn: string;
+    totalMinor: number;
+    netMinor: number;
+    taxMinor: number;
+    exemptMinor: number;
+    currency: string;
+    testMode: boolean;
+    location: { name: string; slug: string };
+};
+
+export const restoFiscalApi = {
+    connection: (locationId: string) => request<RestoFiscalConnection>('GET', `${loc(locationId)}/fiscal/connection`),
+    connect: (locationId: string, input: { apiKey: string; testMode: boolean }) => request<RestoFiscalConnection>('PUT', `${loc(locationId)}/fiscal/connection`, { body: input }),
+    updateSettings: (locationId: string, autoMethods: RestoPaymentMethod[]) => request<RestoFiscalConnection>('PATCH', `${loc(locationId)}/fiscal/connection`, { body: { autoMethods } }),
+    disconnect: (locationId: string) => request<RestoFiscalConnection>('DELETE', `${loc(locationId)}/fiscal/connection`),
+    issues: (locationId: string) => request<Array<RestoFiscalDocument & { paymentId: string; createdAt: string }>>('GET', `${loc(locationId)}/fiscal/issues`),
+    issue: (locationId: string, paymentId: string) => request<RestoPayment>('POST', `${loc(locationId)}/payments/${paymentId}/receipt`, { body: {} }),
+    retry: (locationId: string, documentId: string, confirmedNotIssued: boolean) => request<RestoPayment>('POST', `${loc(locationId)}/fiscal/documents/${documentId}/retry`, { body: { confirmedNotIssued } }),
+    email: (locationId: string, paymentId: string, email: string) => request<{ sent: true }>('POST', `${loc(locationId)}/payments/${paymentId}/receipt/email`, { body: { email } }),
+    pdfUrl: (token: string) => `/api/resto/v1/public/receipts/${encodeURIComponent(token)}/pdf`,
 };
 
 /** Sin `split` se cobra todo lo que falta. */
@@ -514,6 +565,8 @@ export type RestoTill = {
     payments: RestoPayment[];
     movements: RestoCashMovement[];
     mercadoPagoConnected: boolean;
+    /** null = sin boleta electrónica conectada. */
+    fiscal: { testMode: boolean } | null;
 };
 
 export const restoTillApi = {
@@ -629,6 +682,7 @@ export type PublicOrder = {
     calls: boolean;
     /** Idiomas que ofrece el local, además del español. */
     languages: Array<'en' | 'pt'>;
+    receipts: Array<{ token: string; folio: number; kind: 'receipt' | 'credit_note' }>;
     currency: string;
     pricesIncludeTax: boolean;
     subtotalMinor: number;

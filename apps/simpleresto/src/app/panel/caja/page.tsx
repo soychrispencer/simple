@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { IconArrowDownLeft, IconArrowUpRight, IconArrowsExchange, IconCash, IconCashRegister, IconCreditCard, IconDots, IconQrcode, IconReceiptRefund, IconRefresh } from '@tabler/icons-react';
+import { IconArrowDownLeft, IconArrowUpRight, IconArrowsExchange, IconCash, IconCashRegister, IconCreditCard, IconDots, IconQrcode, IconReceipt, IconReceiptRefund, IconRefresh } from '@tabler/icons-react';
 import { formatMoney, type CurrencyCode } from '@simple/utils';
 import { PanelButton, PanelNotice, PanelPageFrame, SkeletonList, usePanelConfirm, useToast } from '@simple/ui/panel';
 import { isOpenOrder, useLiveOrders } from '@/components/live-orders-context';
@@ -10,6 +10,7 @@ import { orderPlace } from '@/components/orders/order-place';
 import { clockLabel, elapsedLabel, useNow } from '@/components/orders/use-now';
 import { useResto } from '@/components/resto-context';
 import { CheckoutModal } from '@/components/till/checkout-modal';
+import { ReceiptModal, receiptTag, type PaymentWithReceipt } from '@/components/fiscal/receipt-panel';
 import { OpenShiftForm } from '@/components/till/open-shift-form';
 import { CashMovementModal, CloseShiftModal, differenceLabel } from '@/components/till/shift-modals';
 import { RestoPageHeader } from '@/components/ui/resto-page-header';
@@ -17,7 +18,9 @@ import { RowMenu, type RowMenuItem } from '@/components/ui/row-menu';
 import { StatTile } from '@/components/ui/stat-tile';
 import {
     createIdempotencyKey,
+    restoFiscalApi,
     restoTillApi,
+    type RestoFiscalDocument,
     type RestoCashMovement,
     type RestoOrder,
     type RestoPayment,
@@ -51,6 +54,8 @@ export default function CajaPage() {
     const [closing, setClosing] = useState(false);
     const [moving, setMoving] = useState(false);
     const [pendingId, setPendingId] = useState<string | null>(null);
+    const [receiptOf, setReceiptOf] = useState<PaymentWithReceipt | null>(null);
+    const [receiptIssues, setReceiptIssues] = useState<Array<RestoFiscalDocument & { paymentId: string }>>([]);
 
     const locationId = activeLocation?.id ?? null;
     const seesHistory = can('sales:read');
@@ -65,6 +70,9 @@ export default function CajaPage() {
         }
         setError(null);
         setTill(result.data);
+        if (!result.data.fiscal) return;
+        const issues = await restoFiscalApi.issues(locationId);
+        if (issues.ok) setReceiptIssues(issues.data);
     }, [locationId]);
 
     // Cada cambio en vivo (pedido, cobro o turno) vuelve a leer la caja.
@@ -139,7 +147,13 @@ export default function CajaPage() {
     function paymentActions(payment: RestoPayment): RowMenuItem[] {
         const orders = payment.orders.map(({ id }) => live.orders.find((order) => order.id === id));
         const chargeable = orders.every((order) => order && order.dueMinor > 0 && order.status !== 'cancelled');
+        const tag = receiptTag(payment.fiscal);
         return [
+            ...(canCharge && (tag || (till?.fiscal && payment.status === 'captured' && payment.amountMinor > 0)) ? [{
+                label: tag ? 'Ver boleta' : 'Emitir boleta',
+                icon: <IconReceipt size={16} stroke={1.8} />,
+                onSelect: () => setReceiptOf(payment),
+            }] : []),
             ...(payment.status === 'refunded' && chargeable && canCharge && shift ? [{
                 label: 'Cobrar de nuevo',
                 icon: <IconRefresh size={16} stroke={1.8} />,
@@ -197,6 +211,14 @@ export default function CajaPage() {
                     <p className="mt-1 text-sm">
                         Llegó por Mercado Pago cuando la cuenta ya estaba pagada o el pedido anulado: {review.map((payment) => `${money(payment.amountMinor)}${payment.tableName ? ` de ${payment.tableName}` : ''}`).join(', ')}. Si corresponde, devuélvelo desde tu cuenta de Mercado Pago.
                     </p>
+                </PanelNotice>
+            ) : null}
+
+            {receiptIssues.length > 0 ? (
+                <PanelNotice tone="warning" className="mt-8">
+                    <p className="font-semibold">{receiptIssues.length === 1 ? 'Hay una boleta con problemas' : `Hay ${receiptIssues.length} documentos con problemas`}</p>
+                    <p className="mt-1 text-sm">{receiptIssues[0].lastError}</p>
+                    <PanelButton variant="secondary" className="mt-3 h-10 px-4" onClick={() => setReceiptOf({ id: receiptIssues[0].paymentId, fiscal: [receiptIssues[0]] })}>Resolver</PanelButton>
                 </PanelNotice>
             ) : null}
 
@@ -294,6 +316,7 @@ export default function CajaPage() {
                                 const Icon = METHOD_ICON[payment.method];
                                 const refunded = payment.status === 'refunded';
                                 const actions = paymentActions(payment);
+                                const receipt = receiptTag(payment.fiscal);
                                 return (
                                     <li key={payment.id} className="rp-row rt-row" data-busy={pendingId === payment.id}>
                                         <span className="rt-entry-icon"><Icon size={18} stroke={1.8} aria-hidden /></span>
@@ -302,7 +325,7 @@ export default function CajaPage() {
                                                 <span className="truncate">{payment.tableName ?? placeOf(payment)} · {payment.orders.map(({ number }) => `#${number}`).join(', ')}</span>
                                                 {refunded ? <span className="ro-status" data-tone="danger">Anulado</span> : payment.needsReview ? <span className="ro-status" data-tone="accent">Revisar</span> : null}
                                             </p>
-                                            <p className="truncate text-[13px] text-fg-muted">{METHOD_LABEL[payment.method]} · {clockLabel(at, location.timezone)}{payment.createdBy ? ` · ${payment.createdBy}` : ''}{payment.tipMinor > 0 ? ` · propina ${money(payment.tipMinor)}` : ''}</p>
+                                            <p className="truncate text-[13px] text-fg-muted">{METHOD_LABEL[payment.method]} · {clockLabel(at, location.timezone)}{payment.createdBy ? ` · ${payment.createdBy}` : ''}{payment.tipMinor > 0 ? ` · propina ${money(payment.tipMinor)}` : ''}{receipt ? ` · ${receipt.label}` : ''}</p>
                                         </div>
                                         <span className={`text-sm font-semibold tabular-nums ${refunded ? 'text-fg-muted line-through' : ''}`}>{money(payment.amountMinor)}</span>
                                         <RowMenu label={`Más acciones para el cobro de ${money(payment.amountMinor)}`} disabled={pendingId !== null} items={actions} />
@@ -352,6 +375,15 @@ export default function CajaPage() {
                         toast(`Caja cerrada. ${differenceLabel(closed.differenceMinor ?? 0, money)}.`, closed.differenceMinor === 0 ? 'success' : 'info');
                         void live.refresh();
                     }}
+                />
+            ) : null}
+            {receiptOf ? (
+                <ReceiptModal
+                    location={location}
+                    payment={till.payments.find((payment) => payment.id === receiptOf.id) ?? receiptOf}
+                    title="Boleta electrónica"
+                    onChange={(payment) => { setReceiptOf(payment); void load(); }}
+                    onClose={() => setReceiptOf(null)}
                 />
             ) : null}
             <CashMovementModal

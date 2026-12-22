@@ -152,7 +152,7 @@ export function LiveOrdersProvider({ locationId, children }: { locationId: strin
             source.addEventListener('domain', (event) => {
                 try {
                     const message = JSON.parse((event as MessageEvent).data) as { aggregateType?: string };
-                    if (['order', 'table', 'payment', 'shift', 'delivery'].includes(message.aggregateType ?? '')) void refresh();
+                    if (['order', 'table', 'payment', 'shift', 'delivery', 'fiscal_document'].includes(message.aggregateType ?? '')) void refresh();
                 } catch {
                     void refresh();
                 }

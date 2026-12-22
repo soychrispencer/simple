@@ -358,6 +358,8 @@ import { clearRateLimit, consumeRateLimit } from './lib/auth-rate-limit.js';
 import { rateLimit } from './lib/rate-limit.js';
 import {
     buildPasswordResetUrl,
+    formatAuthFromAddress,
+    getAuthMailerTransporter,
     hashOpaqueToken,
     isAuthEmailConfigured,
     issueEmailVerification,
@@ -368,6 +370,7 @@ import {
     sendPasswordResetEmail,
     sendWelcomeEmail,
 } from './lib/auth-email.js';
+import { getEmailBrandProfile } from './lib/email-brand.js';
 import { SESSION_COOKIE_NAME } from './lib/session-cookie.js';
 import {
     loginSchema,
@@ -3389,6 +3392,11 @@ app.route('/api/resto/v1', createRestoRouter({
     authUser,
     onEventsCommitted: kickPlatformOutbox,
     loadSubscription: (userId, accountId) => loadCurrentSubscriptionFromDb(userId, 'resto', accountId),
+    sendMail: async (mail) => {
+        const transporter = getAuthMailerTransporter();
+        if (!transporter) throw new Error('El correo no está configurado.');
+        await transporter.sendMail({ from: formatAuthFromAddress(getEmailBrandProfile('https://simpleresto.app')), ...mail, attachments: mail.attachments as [] });
+    },
 }));
 app.route('/api/admin/fans', createAdminFansRouter({
     db,

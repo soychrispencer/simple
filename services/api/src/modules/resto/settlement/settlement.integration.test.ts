@@ -6,6 +6,7 @@ import { createHmac, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { publishOutboxBatch } from '../../platform/domain/outbox.js';
 import { restoTimelineHandler } from '../reactions/timeline.js';
+import { openSecret } from '../shared/secrets.js';
 import { createRestoHarness, RESTO_MIGRATIONS, type RestoHarness, type RestoTestUser } from '../test-support.js';
 
 const databaseUrl = process.env.SIMPLE_TEST_DATABASE_URL;
@@ -289,7 +290,10 @@ describe.skipIf(!databaseUrl)('SimpleResto caja y cobros (Postgres)', () => {
         const renewed = await json(await post('/payments/link', staff, { orderIds: [order.id] }));
         expect(renewed.data.status).toBe('pending');
         const [account] = await harness.client`SELECT mp_access_token, mp_refresh_token FROM resto_mercadopago_accounts`;
-        expect(account).toEqual({ mp_access_token: 'token-renovado', mp_refresh_token: 'refresh-2' });
+        // Cifrados en la base, y utilizables al leerlos.
+        expect(account.mp_access_token).not.toContain('token-renovado');
+        expect(openSecret(account.mp_access_token)).toBe('token-renovado');
+        expect(openSecret(account.mp_refresh_token)).toBe('refresh-2');
 
         const other = await placeOrder(tables[10]);
         provider.down = true;
