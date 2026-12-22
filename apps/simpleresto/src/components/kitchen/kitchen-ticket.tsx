@@ -1,5 +1,5 @@
 import { IconArrowBackUp, IconCalendarClock, IconCheck, IconFlame, IconNote } from '@tabler/icons-react';
-import { orderPlace } from '@/components/orders/order-place';
+import { orderPlace, SOURCE_LABEL } from '@/components/orders/order-place';
 import { dueSince, pickupLabel, shortElapsedLabel } from '@/components/orders/use-now';
 import type { RestoOrder } from '@/lib/resto-api';
 
@@ -43,7 +43,7 @@ export function KitchenTicket({
                 <div className="min-w-0">
                     <h3 className="rk-table">{orderPlace(order)}</h3>
                     <p className="text-[15px] text-fg-secondary">
-                        #{order.number}{order.customerName ? ` · ${order.customerName}` : ''}{order.paidAt ? ' · Pagado' : ''}
+                        #{order.number}{order.source ? ` · ${SOURCE_LABEL[order.source]}` : ''}{order.customerName ? ` · ${order.customerName}` : ''}{order.paidAt ? ' · Pagado' : ''}
                     </p>
                 </div>
                 <span className="rk-time" data-pace={pace}>{early ? '' : shortElapsedLabel(since, now)}</span>

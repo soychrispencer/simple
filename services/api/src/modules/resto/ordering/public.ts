@@ -8,6 +8,7 @@ import {
     restoProducts,
     restoTables,
     type RestoDeliveryStatus,
+    type RestoOrderSource,
 } from '../../../db/schema/resto.js';
 import { DomainError } from '../../platform/domain/errors.js';
 import { buildEvent, type CommandContext, type DomainEventEnvelope } from '../../platform/domain/events.js';
@@ -220,6 +221,7 @@ export async function publicOrderView(dbOrTx: any, order: OrderRow, items: Array
 /** Quién pide y por dónde. El reparto llega ya calculado por el servidor. */
 type OrderOrigin = {
     channel: RestoOrderChannel;
+    source?: RestoOrderSource;
     table: { id: string; name: string } | null;
     customerName: string | null;
     customerPhone?: string | null;
@@ -346,6 +348,7 @@ export async function insertOrder(
         tableName: origin.table?.name ?? null,
         number: next,
         channel: origin.channel,
+        source: origin.source ?? null,
         status: origin.accepted ? 'preparing' : 'received',
         acceptedAt: origin.accepted ? now : null,
         createdByUserId: origin.staffUserId ?? null,

@@ -20,6 +20,7 @@ import { FiscalCard } from '@/components/settings/fiscal-card';
 import { GuestExperienceCard } from '@/components/settings/guest-experience-card';
 import { NotificationsCard } from '@/components/settings/notifications-card';
 import { OpeningHoursCard } from '@/components/settings/opening-hours-card';
+import { KioskCard } from '@/components/settings/kiosk-card';
 import { WhatsappCard } from '@/components/settings/whatsapp-card';
 import { PlanCard } from '@/components/settings/plan-card';
 import { UberDirectRow } from '@/components/settings/uber-direct-row';
@@ -378,6 +379,12 @@ export default function AjustesPage() {
                 {location.flags.inventory && location.settings.capabilities.hasInventory ? <InventorySettingsCard location={location} canManage={canManage} onUpdated={upsertLocation} /> : null}
                 {location.flags.ai ? <AiSettingsCard key={location.id} location={location} canManage={canManage} onUpdated={upsertLocation} /> : null}
 
+                {location.flags.kiosk && location.flags.ordering && canManage ? <KioskCard key={`totem-${location.id}`} locationId={location.id} /> : null}
+                {canManage ? (
+                    <SettingsSection title="Locales" description="Suma otro local con su propia carta, caja y equipo. Puedes copiar los precios de este.">
+                        <Link href="/panel/locales" className="rp-text-button">Ver y agregar locales</Link>
+                    </SettingsSection>
+                ) : null}
                 {canManage ? <PlanCard /> : null}
             </div>
         </PanelPageFrame>

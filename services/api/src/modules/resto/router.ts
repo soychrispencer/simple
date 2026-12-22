@@ -134,6 +134,8 @@ import { registerMessagingRoutes } from './messaging/routes.js';
 import { whatsappGateway, type WhatsappGateway } from './messaging/whatsapp.js';
 import { defaultRestoAi, type RestoAi } from './ai/runs.js';
 import { registerAiRoutes } from './ai/routes.js';
+import { registerTeamRoutes } from './team/routes.js';
+import { registerKioskRoutes } from './kiosk/routes.js';
 import { RESTO_FLAGS } from './shared/flags.js';
 import { commandContext, correlationOf, parseBody, parseUuid, readJson, requireIdempotencyKey, uuidSchema, type RestoRouteKit } from './shared/http.js';
 import { RESTO_PERMISSIONS } from './shared/permissions.js';
@@ -246,6 +248,8 @@ export function createRestoRouter(deps: RestoRouterDeps) {
     };
     registerInventoryRoutes(app, kit, ai);
     registerAiRoutes(app, kit, ai);
+    registerTeamRoutes(app, kit, deps.loadSubscription);
+    registerKioskRoutes(app, kit);
     registerCustomerRoutes(app, kit, deps.sendMail);
     registerMessagingRoutes(app, kit, deps.whatsapp ?? whatsappGateway);
 

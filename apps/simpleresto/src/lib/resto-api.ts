@@ -192,6 +192,7 @@ export async function request<T>(method: string, path: string, options: { body?:
 }
 
 export type CreateLocationInput = {
+    copyFromLocationId?: string | null;
     name: string;
     businessType: RestoBusinessType;
     countryCode: RestoCountryCode;
@@ -368,6 +369,8 @@ export type RestoOrderItem = {
 /** `counter`: para comer en el local, sin mesa · `takeaway`: para llevar. */
 export type RestoOrderChannel = 'table' | 'delivery' | 'counter' | 'takeaway';
 
+export type RestoOrderSource = 'kiosk' | 'uber_eats' | 'rappi' | 'api';
+
 export type RestoOrder = {
     id: string;
     number: number;
@@ -376,6 +379,8 @@ export type RestoOrder = {
     table: { id: string | null; name: string } | null;
     customerName: string | null;
     customerPhone: string | null;
+    /** De dónde llegó, si no fue de la carta ni del equipo. */
+    source: RestoOrderSource | null;
     customerId: string | null;
     /** Hora elegida para retirar; null = lo antes posible. */
     scheduledFor: string | null;

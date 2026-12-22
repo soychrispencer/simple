@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { and, asc, desc, eq, gte, inArray, notInArray, or, sql } from 'drizzle-orm';
-import { restoOrderItems, restoOrders, restoTables, type RestoDeliveryStatus, type RestoOrderItemModifier, type RestoOrderStatus } from '../../../db/schema/resto.js';
+import { restoOrderItems, restoOrders, restoTables, type RestoDeliveryStatus, type RestoOrderItemModifier, type RestoOrderSource, type RestoOrderStatus } from '../../../db/schema/resto.js';
 import { DomainError } from '../../platform/domain/errors.js';
 import { buildEvent, type CommandContext, type DomainEventEnvelope } from '../../platform/domain/events.js';
 import { writeOutbox } from '../../platform/domain/outbox.js';
@@ -113,6 +113,8 @@ export type OrderDto = {
     table: { id: string | null; name: string } | null;
     customerName: string | null;
     customerPhone: string | null;
+    /** Tótem, app de delivery o API; null = la carta o el equipo. */
+    source: RestoOrderSource | null;
     /** Ficha del cliente, si tiene. */
     customerId: string | null;
     /** Hora elegida para retirar; null = lo antes posible. */
@@ -177,6 +179,7 @@ function toOrderDto(row: OrderRow, items: OrderItemRow[], dispatch: DispatchRow 
         table: row.tableName ? { id: row.tableId, name: row.tableName } : null,
         customerName: row.customerName,
         customerPhone: row.customerPhone,
+        source: row.source,
         customerId: row.customerId,
         scheduledFor: row.scheduledFor?.toISOString() ?? null,
         note: row.note,

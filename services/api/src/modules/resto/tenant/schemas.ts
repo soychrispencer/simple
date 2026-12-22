@@ -32,7 +32,7 @@ function isValidTimezone(value: string): boolean {
 /** Rutas propias de la app que un slug no puede ocupar (`/panel`, `/auth`…). */
 export const RESERVED_RESTO_SLUGS = new Set([
     'panel', 'auth', 'api', 'uploads', 'admin', 'login', 'registro', 'ayuda', 'precios', 'terminos', 'privacidad',
-    'manifest', 'icon', 'apple-icon', 'favicon', 'robots', 'sitemap', 'menu', 'mesa', 'pedido', 'simpleresto', 'www',
+    'manifest', 'icon', 'apple-icon', 'favicon', 'robots', 'sitemap', 'menu', 'mesa', 'pedido', 'simpleresto', 'www', 'totem',
 ]);
 
 /** Minúsculas, números y guiones simples; 3 a 60 caracteres. */
@@ -52,6 +52,8 @@ export const createLocationSchema = z.object({
     timezone: z.string().trim().min(3).max(64).refine(isValidTimezone, 'Zona horaria no válida.'),
     addressLine: z.string().trim().max(200).optional().nullable(),
     phone: z.string().trim().max(40).optional().nullable(),
+    /** Otro local del mismo negocio del que se copian precios y ajustes. */
+    copyFromLocationId: z.string().uuid().optional().nullable(),
 });
 
 export type CreateLocationInput = z.infer<typeof createLocationSchema>;

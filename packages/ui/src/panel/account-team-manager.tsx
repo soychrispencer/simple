@@ -28,11 +28,18 @@ type InviteState = {
     expiresAt?: string;
 } | null;
 
-function roleLabel(role: string): string {
+function roleLabel(role: string, vertical: AccountTeamVertical): string {
     if (role === 'owner') return 'Dueño del espacio';
     if (role === 'admin') return 'Administrador';
-    return 'Agente';
+    return AGENT_LABEL[vertical];
 }
+
+const AGENT_LABEL: Record<AccountTeamVertical, string> = { autos: 'Agente', propiedades: 'Agente', resto: 'Equipo' };
+const AGENT_HINT: Record<AccountTeamVertical, string> = {
+    autos: 'gestiona publicaciones y contactos asignados',
+    propiedades: 'gestiona publicaciones y contactos asignados',
+    resto: 'toma pedidos, cobra y marca sus horas',
+};
 
 function formatExpiry(value?: string): string {
     if (!value) return 'Vence en 7 días';
@@ -44,6 +51,8 @@ function formatExpiry(value?: string): string {
 
 export type AccountTeamManagerProps = {
     vertical: AccountTeamVertical;
+    /** Dentro de otra página que ya tiene su encabezado y su margen. */
+    embedded?: boolean;
     invitationToken: string;
     user: { email?: string | null } | null;
     openAuth: (mode: 'login' | 'register') => void;
@@ -52,7 +61,7 @@ export type AccountTeamManagerProps = {
     replaceRoute: (href: string) => void;
 };
 
-export function AccountTeamManager({ vertical, invitationToken, user, openAuth, logout, navigate, replaceRoute }: AccountTeamManagerProps) {
+export function AccountTeamManager({ vertical, embedded = false, invitationToken, user, openAuth, logout, navigate, replaceRoute }: AccountTeamManagerProps) {
     const [account, setAccount] = useState<SimpleAccount | null>(null);
     const [members, setMembers] = useState<AccountMembership[]>([]);
     const [invitations, setInvitations] = useState<AccountInvitation[]>([]);
@@ -264,7 +273,7 @@ export function AccountTeamManager({ vertical, invitationToken, user, openAuth, 
         const name = member.name?.trim() || member.email || 'esta persona';
         const isSelfLeaving = Boolean(member.isCurrentUser);
         const confirmation = isSelfLeaving
-            ? `¿Quieres salir de ${account?.name ?? 'este espacio'}? Tu acceso se quitará. Las publicaciones, contactos, seguimientos y visitas seguirán en el espacio; lo que estaba asignado a ti quedará disponible para que el equipo lo reasigne. Tu cuenta personal se mantiene.`
+            ? `¿Quieres salir de ${account?.name ?? 'este espacio'}? Tu acceso se quitará. ${vertical === 'resto' ? 'Tus turnos y horas ya registradas se conservan.' : 'Las publicaciones, contactos, seguimientos y visitas seguirán en el espacio; lo que estaba asignado a ti quedará disponible para que el equipo lo reasigne.'} Tu cuenta personal se mantiene.`
             : `¿Quitar a ${name} de este equipo?`;
         if (!window.confirm(confirmation)) return;
         setSaving(true);
@@ -338,7 +347,7 @@ export function AccountTeamManager({ vertical, invitationToken, user, openAuth, 
                                     <div>
                                         <p className="font-semibold" style={{ color: 'var(--fg)' }}>{preview.accountName}</p>
                                         <p className="mt-1 text-sm" style={{ color: 'var(--fg-muted)' }}>
-                                            Invitación para {preview.email} como {roleLabel(preview.role).toLowerCase()}.
+                                            Invitación para {preview.email} como {roleLabel(preview.role, vertical).toLowerCase()}.
                                         </p>
                                         <p className="mt-1 text-xs" style={{ color: 'var(--fg-faint)' }}>{formatExpiry(preview.expiresAt)}</p>
                                     </div>
@@ -394,11 +403,13 @@ export function AccountTeamManager({ vertical, invitationToken, user, openAuth, 
     }
 
     return (
-        <div className="container-app panel-page py-4 lg:py-8">
-            <PanelPageHeader
-                title="Equipo"
-                description="Organiza quién trabaja contigo y qué puede hacer dentro de este espacio."
-            />
+        <div className={embedded ? 'panel-page' : 'container-app panel-page py-4 lg:py-8'}>
+            {embedded ? null : (
+                <PanelPageHeader
+                    title="Equipo"
+                    description="Organiza quién trabaja contigo y qué puede hacer dentro de este espacio."
+                />
+            )}
 
             {teamEnabled ? (
                 <PanelNotice tone="info">
@@ -451,7 +462,7 @@ export function AccountTeamManager({ vertical, invitationToken, user, openAuth, 
                                     </div>
                                     {member.isCurrentUser && member.role !== 'owner' ? (
                                         <div className="flex items-center gap-3">
-                                            <span className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>{roleLabel(member.role)}</span>
+                                            <span className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>{roleLabel(member.role, vertical)}</span>
                                             <button
                                                 type="button"
                                                 disabled={saving}
@@ -463,7 +474,7 @@ export function AccountTeamManager({ vertical, invitationToken, user, openAuth, 
                                             </button>
                                         </div>
                                     ) : member.role === 'owner' || !canManage || member.isCurrentUser ? (
-                                        <span className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>{roleLabel(member.role)}</span>
+                                        <span className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>{roleLabel(member.role, vertical)}</span>
                                     ) : (
                                         <div className="flex flex-wrap items-center gap-2">
                                             <select
@@ -474,7 +485,7 @@ export function AccountTeamManager({ vertical, invitationToken, user, openAuth, 
                                                 className="h-9 rounded-lg border bg-transparent px-2 text-xs"
                                                 style={{ borderColor: 'var(--border)', color: 'var(--fg)' }}
                                             >
-                                                <option value="agent">Agente</option>
+                                                <option value="agent">{AGENT_LABEL[vertical]}</option>
                                                 {isOwner ? <option value="admin">Administrador</option> : null}
                                             </select>
                                             <button
@@ -524,7 +535,7 @@ export function AccountTeamManager({ vertical, invitationToken, user, openAuth, 
                                     <div className="min-w-0 flex-1">
                                         <p className="truncate text-sm font-medium" style={{ color: 'var(--fg)' }}>{invitation.email}</p>
                                         <p className="mt-1 text-xs" style={{ color: 'var(--fg-muted)' }}>
-                                            {roleLabel(invitation.role)} · {formatExpiry(invitation.expiresAt)}
+                                            {roleLabel(invitation.role, vertical)} · {formatExpiry(invitation.expiresAt)}
                                         </p>
                                     </div>
                                     {(isOwner || invitation.role !== 'admin') ? (
@@ -595,7 +606,7 @@ export function AccountTeamManager({ vertical, invitationToken, user, openAuth, 
                                     className="h-11 w-full rounded-xl border px-3 text-sm outline-none"
                                     style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }}
                                 >
-                                    <option value="agent">Agente · gestiona publicaciones y contactos asignados</option>
+                                    <option value="agent">{AGENT_LABEL[vertical]} · {AGENT_HINT[vertical]}</option>
                                     {isOwner ? <option value="admin">Administrador · también gestiona el equipo</option> : null}
                                 </select>
                             </PanelField>

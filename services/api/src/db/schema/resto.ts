@@ -220,6 +220,9 @@ export type RestoOrderStatus = (typeof RESTO_ORDER_STATUSES)[number];
  * el servidor. `trackingToken` permite al cliente seguir su pedido sin cuenta.
  * `tableName` guarda el nombre de la mesa al momento del pedido.
  */
+export const RESTO_ORDER_SOURCES = ['kiosk', 'uber_eats', 'rappi', 'api'] as const;
+export type RestoOrderSource = (typeof RESTO_ORDER_SOURCES)[number];
+
 export const restoOrders = pgTable('resto_orders', {
   id: uuid('id').primaryKey().defaultRandom(),
   accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'cascade' }).notNull(),
@@ -237,6 +240,8 @@ export const restoOrders = pgTable('resto_orders', {
   /** Hora en que el cliente lo retira; null = lo antes posible. */
   scheduledFor: timestamp('scheduled_for', { withTimezone: true }),
   note: varchar('note', { length: 280 }),
+  /** Por dónde entró cuando el canal no basta; null = el equipo o el cliente desde la carta. */
+  source: varchar('source', { length: 20 }).$type<RestoOrderSource>(),
   currency: varchar('currency', { length: 3 }).notNull(),
   pricesIncludeTax: boolean('prices_include_tax').notNull(),
   subtotalMinor: integer('subtotal_minor').notNull(),
@@ -270,6 +275,7 @@ export const restoOrders = pgTable('resto_orders', {
   statusIdx: index('resto_orders_location_status_idx').on(table.locationId, table.status, table.placedAt),
   tableOpenIdx: index('resto_orders_table_open_idx').on(table.tableId).where(sql`${table.status} NOT IN ('closed', 'cancelled')`),
   statusCheck: check('resto_orders_status_check', sql`${table.status} IN ('received', 'preparing', 'ready', 'served', 'closed', 'cancelled')`),
+  sourceCheck: check('resto_orders_source_check', sql`${table.source} IS NULL OR ${table.source} IN ('kiosk', 'uber_eats', 'rappi', 'api')`),
   channelCheck: check('resto_orders_channel_check', sql`${table.channel} IN ('table', 'delivery', 'counter', 'takeaway')`),
   discountCheck: check('resto_orders_discount_check', sql`${table.discountMinor} >= 0 AND ${table.discountMinor} <= ${table.subtotalMinor} AND ${table.paidMinor} >= 0`),
   deliveryFeeCheck: check('resto_orders_delivery_fee_check', sql`${table.deliveryFeeMinor} >= 0 AND (${table.channel} = 'delivery' OR ${table.deliveryFeeMinor} = 0)`),
@@ -891,4 +897,58 @@ export const restoChatMessages = pgTable('resto_chat_messages', {
   providerIdx: uniqueIndex('resto_chat_messages_provider_idx').on(table.providerId).where(sql`${table.providerId} IS NOT NULL`),
   chatIdx: index('resto_chat_messages_chat_idx').on(table.chatId, table.createdAt),
   queueIdx: index('resto_chat_messages_queue_idx').on(table.nextAttemptAt).where(sql`${table.status} = 'queued'`),
+}));
+
+/** Fase 16 — turno planificado de una persona (la caja es `resto_shifts`). */
+export const restoWorkShifts = pgTable('resto_work_shifts', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'cascade' }).notNull(),
+  locationId: uuid('location_id').references(() => restoLocations.id, { onDelete: 'cascade' }).notNull(),
+  userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
+  startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
+  endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
+  note: varchar('note', { length: 140 }),
+  createdByUserId: uuid('created_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => ({
+  locationIdx: index('resto_work_shifts_location_idx').on(table.locationId, table.startsAt),
+  userIdx: index('resto_work_shifts_user_idx').on(table.userId, table.startsAt),
+  rangeCheck: check('resto_work_shifts_range_check', sql`${table.endsAt} > ${table.startsAt} AND ${table.endsAt} <= ${table.startsAt} + interval '16 hours'`),
+}));
+
+/** Asistencia: lo que de verdad trabajó. Una sola marca abierta por persona en el negocio. */
+export const restoTimeEntries = pgTable('resto_time_entries', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'cascade' }).notNull(),
+  locationId: uuid('location_id').references(() => restoLocations.id, { onDelete: 'cascade' }).notNull(),
+  userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
+  startedAt: timestamp('started_at', { withTimezone: true }).notNull(),
+  endedAt: timestamp('ended_at', { withTimezone: true }),
+  breakStartedAt: timestamp('break_started_at', { withTimezone: true }),
+  breakMinutes: integer('break_minutes').notNull().default(0),
+  note: varchar('note', { length: 140 }),
+  /** Quién la corrigió o la escribió a mano; null = la marcó la propia persona. */
+  editedByUserId: uuid('edited_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+  editedAt: timestamp('edited_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => ({
+  openIdx: uniqueIndex('resto_time_entries_open_idx').on(table.accountId, table.userId).where(sql`${table.endedAt} IS NULL`),
+  locationIdx: index('resto_time_entries_location_idx').on(table.locationId, table.startedAt),
+  rangeCheck: check('resto_time_entries_range_check', sql`(${table.endedAt} IS NULL OR ${table.endedAt} >= ${table.startedAt}) AND ${table.breakMinutes} >= 0`),
+  breakCheck: check('resto_time_entries_break_check', sql`${table.breakStartedAt} IS NULL OR ${table.endedAt} IS NULL`),
+}));
+
+/** Pantalla de autoservicio. El token de su enlace es su credencial. */
+export const restoKiosks = pgTable('resto_kiosks', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'cascade' }).notNull(),
+  locationId: uuid('location_id').references(() => restoLocations.id, { onDelete: 'cascade' }).notNull(),
+  name: varchar('name', { length: 40 }).notNull(),
+  publicToken: varchar('public_token', { length: 32 }).notNull(),
+  lastSeenAt: timestamp('last_seen_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => ({
+  tokenIdx: uniqueIndex('resto_kiosks_token_idx').on(table.publicToken),
+  locationIdx: index('resto_kiosks_location_idx').on(table.locationId),
 }));

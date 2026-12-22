@@ -23,7 +23,7 @@ export const RESTO_MIGRATIONS = [
     '0240_simpleresto_foundation', '0241_simpleresto_catalog', '0242_simpleresto_public_menu', '0243_simpleresto_tables_orders',
     '0244_simpleresto_kitchen', '0245_simpleresto_settlement', '0246_simpleresto_delivery', '0247_simpleresto_sell',
     '0248_simpleresto_guest', '0249_simpleresto_fiscal', '0253_simpleresto_inventory', '0254_simpleresto_customers',
-    '0255_simpleresto_messaging',
+    '0255_simpleresto_messaging', '0256_simpleresto_growth',
 ];
 
 export type RestoTestUser = { userId: string; accountId: string };

@@ -159,6 +159,9 @@ export function useOrderCart(tableToken: string | null, menu: PublicMenu, scope?
         setStored(next);
     }, [storageKey, tableToken]);
 
+    /** Vacía el pedido y olvida el anterior: el tótem lo usa entre un cliente y otro. */
+    const clear = useCallback(() => setStored(EMPTY), []);
+
     return {
         lines,
         quantities,
@@ -171,5 +174,6 @@ export function useOrderCart(tableToken: string | null, menu: PublicMenu, scope?
         setNote,
         keyFor,
         complete,
+        clear,
     };
 }

@@ -25,6 +25,10 @@ export const RESTO_FLAGS = [
     'public_menu',
     'inventory',
     'delivery',
+    'team',
+    'kiosk',
+    'channels',
+    'api',
 ] as const;
 export type RestoFlag = (typeof RESTO_FLAGS)[number];
 

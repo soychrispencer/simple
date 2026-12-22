@@ -1,6 +1,8 @@
-import type { RestoDelivery, RestoDeliveryStatus, RestoOrder, RestoOrderChannel } from '@/lib/resto-api';
+import type { RestoDelivery, RestoDeliveryStatus, RestoOrder, RestoOrderChannel, RestoOrderSource } from '@/lib/resto-api';
 
 export const CHANNEL_LABEL: Record<RestoOrderChannel, string> = { table: 'En mesa', counter: 'En el local', takeaway: 'Para llevar', delivery: 'Delivery' };
+/** De dónde llegó, cuando conviene saberlo. */
+export const SOURCE_LABEL: Record<RestoOrderSource, string> = { kiosk: 'Tótem', uber_eats: 'Uber Eats', rappi: 'Rappi', api: 'Integración' };
 
 /** Dónde va el pedido: su mesa, el mostrador o a domicilio. */
 export function orderPlace(order: RestoOrder): string {

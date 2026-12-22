@@ -14,13 +14,18 @@ import { canManageAccountRole, isAccountOwnerRole } from './permissions.js';
 const WORKSPACE_VERTICALS = ['autos', 'propiedades', 'agenda', 'serenatas'] as const;
 type WorkspaceVertical = (typeof WORKSPACE_VERTICALS)[number];
 type WorkspaceAccountKind = 'individual' | 'independent' | 'company';
-type AccountTeamVertical = 'autos' | 'propiedades';
+type AccountTeamVertical = 'autos' | 'propiedades' | 'resto';
 type AccountTeamListSection = 'all' | 'members' | 'invitations';
 const ACCOUNT_TEAM_LIST_PAGE_SIZE = 50;
 
 function parseAccountTeamVertical(value: string | undefined): AccountTeamVertical | null {
     if (value === undefined || value === '') return 'propiedades';
-    return value === 'autos' || value === 'propiedades' ? value : null;
+    return value === 'autos' || value === 'propiedades' || value === 'resto' ? value : null;
+}
+
+/** SimpleResto no tiene ficha de actividad: basta con que el espacio sea de empresa. */
+function teamAllowed(vertical: AccountTeamVertical, account: { isPersonal: boolean }, accountKind: string | null | undefined): boolean {
+    return !account.isPersonal && (vertical === 'resto' || accountKind === 'company');
 }
 
 function parseAccountTeamListOffset(value: string | undefined): number | null {
@@ -905,7 +910,7 @@ export function createAccountsRouter(deps: AccountsRouterDeps) {
       account,
       canManage,
       currentMemberRole: membership.role,
-      teamEnabled: !account.isPersonal && workspace?.accountKind === 'company',
+      teamEnabled: teamAllowed(vertical, account, workspace?.accountKind),
       members: members.map((row: any) => ({ ...row, isCurrentUser: row.userId === user.id })),
       invitations,
       memberCount: loadMembers ? memberCount : undefined,
@@ -929,7 +934,7 @@ export function createAccountsRouter(deps: AccountsRouterDeps) {
       deps.eq(deps.tables.accountVerticalSettings.accountId, account.id),
       deps.eq(deps.tables.accountVerticalSettings.vertical, vertical),
     )).limit(1);
-    if (workspace?.accountKind !== 'company' || account.isPersonal) {
+    if (!teamAllowed(vertical, account, workspace?.accountKind)) {
       return c.json({ ok: false, error: 'Configura este espacio como empresa antes de invitar a tu equipo.' }, 409);
     }
 
@@ -975,7 +980,7 @@ export function createAccountsRouter(deps: AccountsRouterDeps) {
           deps.eq(deps.tables.accountVerticalSettings.vertical, vertical),
         ))
         .limit(1);
-      if (lockedAccount.isPersonal || lockedWorkspace?.accountKind !== 'company') {
+      if (!teamAllowed(vertical, lockedAccount, lockedWorkspace?.accountKind)) {
         return { error: 'Este espacio ya no está configurado como empresa en este producto. Actualiza su actividad antes de invitar al equipo.', status: 409 as const };
       }
 
@@ -1057,7 +1062,7 @@ export function createAccountsRouter(deps: AccountsRouterDeps) {
         deps.eq(deps.tables.accountVerticalSettings.vertical, vertical),
       ))
       .limit(1);
-    if (row.account.isPersonal || workspace?.accountKind !== 'company') {
+    if (!teamAllowed(vertical, row.account, workspace?.accountKind)) {
       return c.json({ ok: false, error: 'Este espacio cambió su configuración y ya no acepta invitaciones para este producto.' }, 410);
     }
     return c.json({
@@ -1132,7 +1137,7 @@ export function createAccountsRouter(deps: AccountsRouterDeps) {
           deps.eq(deps.tables.accountVerticalSettings.vertical, vertical),
         ))
         .limit(1);
-      if (lockedAccount.isPersonal || workspace?.accountKind !== 'company') {
+      if (!teamAllowed(vertical, lockedAccount, workspace?.accountKind)) {
         await tx.update(deps.tables.accountInvitations)
           .set({ revokedAt: new Date() })
           .where(deps.eq(deps.tables.accountInvitations.id, invitation.id));

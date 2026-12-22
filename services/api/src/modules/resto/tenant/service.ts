@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import { accountUsers, accounts } from '../../../db/schema.js';
-import { restoLocations } from '../../../db/schema/resto.js';
+import { restoLocations, restoOffers } from '../../../db/schema/resto.js';
 import { DomainError } from '../../platform/domain/errors.js';
 import { buildEvent, type CommandContext, type DomainEventEnvelope } from '../../platform/domain/events.js';
 import { stableStringify } from '../../platform/domain/idempotency.js';
@@ -203,6 +203,19 @@ function slugTakenError(): DomainError {
 
 type CommandOutput<T> = { value: T; events: DomainEventEnvelope[] };
 
+/** Lo que tiene sentido repetir en otro local. La dirección, el teléfono y el menú público son de cada uno. */
+function settingsForBranch(source: RestoLocationSettings): RestoLocationSettings {
+    return { ...source, publicMenu: false, deliveryPickup: null };
+}
+
+/** La carta es del negocio; el precio es de cada local, así que se copia. */
+async function copyPrices(tx: any, from: RestoLocationRow, toLocationId: string): Promise<void> {
+    await tx.execute(sql`
+        INSERT INTO ${restoOffers} (account_id, product_id, location_id, amount_minor, currency)
+        SELECT account_id, product_id, ${toLocationId}::uuid, amount_minor, currency FROM ${restoOffers} WHERE location_id = ${from.id}
+        ON CONFLICT DO NOTHING`);
+}
+
 export async function createLocationCommand(
     tx: any,
     actor: RestoActor,
@@ -220,7 +233,11 @@ export async function createLocationCommand(
         .limit(1);
     if (duplicate) throw new DomainError('conflict', 'Ya tienes un local con ese nombre.');
 
-    const settings = parseLocationSettings({});
+    const source = input.copyFromLocationId ? await loadLocationForActor(tx, actor, input.copyFromLocationId) : null;
+    if (source && source.currency !== input.currency) {
+        throw new DomainError('validation', 'Para copiar los precios, ambos locales deben usar la misma moneda.', { fieldErrors: { currency: 'Usa la moneda del local que copias.' } });
+    }
+    const settings = source ? settingsForBranch(parseLocationSettings(source.settings)) : parseLocationSettings({});
     const slug = await allocateSlug(tx, input.name);
     const [row] = await tx.insert(restoLocations).values({
         accountId: actor.businessId,
@@ -235,6 +252,7 @@ export async function createLocationCommand(
         settings,
         createdByUserId: actor.userId,
     }).returning();
+    if (source) await copyPrices(tx, source, row.id);
 
     const event = buildEvent(locationCreatedV1, { ...context, locationId: row.id }, {
         aggregateId: row.id,

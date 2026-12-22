@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { PanelButton } from '@simple/ui/panel';
 import { RowMenu } from '@/components/ui/row-menu';
 import type { RestoOrder } from '@/lib/resto-api';
-import { DELIVERY_STATUS, needsCourier, orderPlace } from './order-place';
+import { DELIVERY_STATUS, needsCourier, orderPlace, SOURCE_LABEL } from './order-place';
 import { clockLabel, dueSince, elapsedLabel, pickupLabel } from './use-now';
 
 export const ORDER_STATUS_LABEL: Record<RestoOrder['status'], string> = {
@@ -89,6 +89,7 @@ export function OrderCard({
                             <span className="inline-flex items-center gap-1"><IconUser size={14} stroke={1.8} />{order.customerName}</span>
                         ) : null}
                         {order.customerPhone && !isFinal ? <a href={`tel:${order.customerPhone}`} className="inline-flex items-center gap-1 underline-offset-4 hover:underline"><IconPhone size={14} stroke={1.8} aria-hidden />{order.customerPhone}</a> : null}
+                        {order.source ? <span className="font-medium text-fg-secondary">{SOURCE_LABEL[order.source]}</span> : null}
                         {order.takenBy ? <span>Tomó {order.takenBy}</span> : null}
                     </p>
                 </div>
