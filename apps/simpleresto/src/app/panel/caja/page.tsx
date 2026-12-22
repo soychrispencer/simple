@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { IconArrowDownLeft, IconArrowUpRight, IconArrowsExchange, IconCash, IconCashRegister, IconCreditCard, IconDots, IconGift, IconQrcode, IconReceipt, IconReceiptRefund, IconRefresh } from '@tabler/icons-react';
+import { IconArrowDownLeft, IconArrowUpRight, IconArrowsExchange, IconCash, IconCashRegister, IconCreditCard, IconDots, IconGift, IconMoped, IconQrcode, IconReceipt, IconReceiptRefund, IconRefresh } from '@tabler/icons-react';
 import { formatMoney, type CurrencyCode } from '@simple/utils';
 import { PanelButton, PanelNotice, PanelPageFrame, SkeletonList, usePanelConfirm, useToast } from '@simple/ui/panel';
 import { isOpenOrder, useLiveOrders } from '@/components/live-orders-context';
@@ -29,8 +29,8 @@ import {
     type RestoTill,
 } from '@/lib/resto-api';
 
-const METHOD_LABEL: Record<RestoPaymentMethod, string> = { cash: 'Efectivo', card_manual: 'Tarjeta', mercadopago: 'Mercado Pago', other: 'Otro medio', gift_card: 'Tarjeta de regalo' };
-const METHOD_ICON: Record<RestoPaymentMethod, typeof IconCash> = { cash: IconCash, card_manual: IconCreditCard, mercadopago: IconQrcode, other: IconDots, gift_card: IconGift };
+const METHOD_LABEL: Record<RestoPaymentMethod, string> = { cash: 'Efectivo', card_manual: 'Tarjeta', mercadopago: 'Mercado Pago', other: 'Otro medio', gift_card: 'Tarjeta de regalo', platform: 'App de delivery' };
+const METHOD_ICON: Record<RestoPaymentMethod, typeof IconCash> = { cash: IconCash, card_manual: IconCreditCard, mercadopago: IconQrcode, other: IconDots, gift_card: IconGift, platform: IconMoped };
 
 /** Una cuenta por cobrar: todo lo que debe una mesa. */
 type Account = { key: string; title: string; tableId: string | null; orders: RestoOrder[]; total: number; since: string; served: boolean };
@@ -227,7 +227,7 @@ export default function CajaPage() {
                     <StatTile label="Cobrado en el turno" value={<span className="text-[1.5rem]">{money(shift.salesMinor)}</span>} hint={`${shift.paymentCount} ${shift.paymentCount === 1 ? 'cobro' : 'cobros'}`} tone="accent" />
                     <StatTile label="Efectivo en caja" value={<span className="text-[1.5rem]">{money(shift.expectedCashMinor)}</span>} hint="Lo que debería haber" />
                     <StatTile label="Mercado Pago" value={<span className="text-[1.5rem]">{money(shift.byMethod.mercadopago)}</span>} hint={waiting.length > 0 ? `${waiting.length} esperando pago` : 'Directo a tu cuenta'} />
-                    <StatTile label="Tarjeta y otros" value={<span className="text-[1.5rem]">{money(shift.byMethod.card_manual + shift.byMethod.other)}</span>} hint="Registrados a mano" />
+                    <StatTile label="Tarjeta y otros" value={<span className="text-[1.5rem]">{money(shift.byMethod.card_manual + shift.byMethod.other)}</span>} hint={shift.byMethod.platform > 0 ? `Aparte, ${money(shift.byMethod.platform)} por apps` : 'Registrados a mano'} />
                 </div>
             ) : (
                 <section className="rp-surface rt-open mt-8 grid overflow-hidden md:grid-cols-2">

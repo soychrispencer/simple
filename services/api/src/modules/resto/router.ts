@@ -136,6 +136,8 @@ import { whatsappGateway, type WhatsappGateway } from './messaging/whatsapp.js';
 import { defaultRestoAi, type RestoAi } from './ai/runs.js';
 import { registerAiRoutes } from './ai/routes.js';
 import { activateTerminal, cancelTerminalCharge, handlePointNotification, listTerminals } from './settlement/point.js';
+import { channelGateways, type ChannelGateways } from './channels/accounts.js';
+import { registerChannelRoutes } from './channels/routes.js';
 import { registerTeamRoutes } from './team/routes.js';
 import { registerKioskRoutes } from './kiosk/routes.js';
 import { RESTO_FLAGS } from './shared/flags.js';
@@ -167,6 +169,7 @@ export type RestoRouterDeps = {
     openFactura?: OpenFacturaGateway;
     /** Solo para pruebas; por defecto, la API real de WhatsApp. */
     whatsapp?: WhatsappGateway;
+    channels?: ChannelGateways;
     /** Correo del Core. Sin él, no se ofrece enviar boletas por correo. */
     sendMail?: SendReceiptMail;
     /** Solo para pruebas; por defecto, la IA del Core si está configurada. `null` la apaga. */
@@ -254,6 +257,7 @@ export function createRestoRouter(deps: RestoRouterDeps) {
     registerAiRoutes(app, kit, ai);
     registerTeamRoutes(app, kit, deps.loadSubscription);
     registerKioskRoutes(app, kit, gateway);
+    registerChannelRoutes(app, kit, deps.channels ?? channelGateways);
     registerCustomerRoutes(app, kit, deps.sendMail);
     registerMessagingRoutes(app, kit, deps.whatsapp ?? whatsappGateway);
 

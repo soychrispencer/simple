@@ -16,7 +16,7 @@ import { suggest, type RestoAi } from './runs.js';
 export type SourceDto = { title: string; period: string; facts: string[] };
 type Range = { from: string; to: string };
 
-const METHOD: Record<string, string> = { cash: 'efectivo', card_manual: 'tarjeta', mercadopago: 'Mercado Pago', other: 'otro medio', gift_card: 'tarjeta de regalo' };
+const METHOD: Record<string, string> = { cash: 'efectivo', card_manual: 'tarjeta', mercadopago: 'Mercado Pago', other: 'otro medio', gift_card: 'tarjeta de regalo', platform: 'apps de delivery' };
 const CHANNEL: Record<string, string> = { table: 'en mesa', counter: 'en el local', takeaway: 'para llevar', delivery: 'delivery' };
 const ADVICE = { star: 'se vende y deja buen margen', promote: 'deja buen margen, pero se vende poco', adjust: 'se vende mucho, pero deja poco margen', remove: 'se vende poco o nada', none: '' } as const;
 const dayLabel = (date: string) => new Intl.DateTimeFormat('es-CL', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(date));

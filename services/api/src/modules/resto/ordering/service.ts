@@ -1,13 +1,13 @@
 import { randomBytes } from 'node:crypto';
 import { and, asc, desc, eq, gte, inArray, notInArray, or, sql } from 'drizzle-orm';
-import { restoOrderItems, restoOrders, restoTables, type RestoDeliveryStatus, type RestoOrderItemModifier, type RestoOrderSource, type RestoOrderStatus } from '../../../db/schema/resto.js';
+import { restoChannelOrders, restoOrderItems, restoOrders, restoTables, type RestoChannelState, type RestoDeliveryStatus, type RestoOrderItemModifier, type RestoOrderSource, type RestoOrderStatus } from '../../../db/schema/resto.js';
 import { DomainError } from '../../platform/domain/errors.js';
 import { buildEvent, type CommandContext, type DomainEventEnvelope } from '../../platform/domain/events.js';
 import { writeOutbox } from '../../platform/domain/outbox.js';
 import { ACTIVE_DELIVERY_STATUSES, loadDispatches, lockDispatchOf, toDeliveryDto, type DeliveryDto, type DispatchRow } from '../delivery/store.js';
 import { releaseBenefits } from '../customers/benefits.js';
 import { upcomingByTable } from '../customers/reservations.js';
-import { cancelPendingLinks, paidQuantities } from '../settlement/ledger.js';
+import { cancelPendingLinks, paidQuantities, releasePlatformPayments } from '../settlement/ledger.js';
 import { dueOf, spreadDiscount } from '../settlement/split.js';
 import { isRestoFeatureEnabled, parseLocationSettings } from '../shared/flags.js';
 import { nameOf, userNames } from '../shared/users.js';
@@ -115,6 +115,8 @@ export type OrderDto = {
     customerPhone: string | null;
     /** Tótem, app de delivery o API; null = la carta o el equipo. */
     source: RestoOrderSource | null;
+    /** Pedido de una app de delivery: su número allá y si alcanzamos a avisarle. */
+    app: { displayId: string; state: RestoChannelState; acceptBy: string; error: string | null } | null;
     /** Ficha del cliente, si tiene. */
     customerId: string | null;
     /** Hora elegida para retirar; null = lo antes posible. */
@@ -150,12 +152,19 @@ export type OrderDto = {
 };
 
 /** Datos de otras tablas que acompañan a un pedido. */
-type OrderExtras = { names: Map<string, string>; paidItems: Map<string, number> };
+type OrderExtras = { names: Map<string, string>; paidItems: Map<string, number>; apps: Map<string, NonNullable<OrderDto['app']>> };
+
+async function loadApps(dbOrTx: any, rows: OrderRow[]): Promise<OrderExtras['apps']> {
+    const ids = rows.filter((row) => row.source === 'uber_eats' || row.source === 'rappi').map((row) => row.id);
+    if (ids.length === 0) return new Map();
+    const links: Array<typeof restoChannelOrders.$inferSelect> = await dbOrTx.select().from(restoChannelOrders).where(inArray(restoChannelOrders.orderId, ids));
+    return new Map(links.map((link) => [link.orderId, { displayId: link.displayId, state: link.state, acceptBy: link.acceptBy.toISOString(), error: link.lastError }]));
+}
 
 async function loadOrderExtras(dbOrTx: any, rows: OrderRow[]): Promise<OrderExtras> {
     // Solo una cuenta a medio pagar puede tener productos ya pagados que mostrar.
     const partial = rows.filter((row) => row.paidMinor > 0 && dueOf(row) > 0).map((row) => row.id);
-    return { names: await userNames(dbOrTx, rows.map((row) => row.createdByUserId)), paidItems: await paidQuantities(dbOrTx, partial) };
+    return { names: await userNames(dbOrTx, rows.map((row) => row.createdByUserId)), paidItems: await paidQuantities(dbOrTx, partial), apps: await loadApps(dbOrTx, rows) };
 }
 
 export function toOrderItemDto(row: OrderItemRow): OrderItemDto {
@@ -180,6 +189,7 @@ function toOrderDto(row: OrderRow, items: OrderItemRow[], dispatch: DispatchRow 
         customerName: row.customerName,
         customerPhone: row.customerPhone,
         source: row.source,
+        app: extras.apps.get(row.id) ?? null,
         customerId: row.customerId,
         scheduledFor: row.scheduledFor?.toISOString() ?? null,
         note: row.note,
@@ -784,7 +794,8 @@ export async function cancelOrderCommand(
     await assertOrderVersion(tx, row, input.expectedVersion);
     if (row.status === 'cancelled') return { value: await orderView(tx, row), events: [] };
     if (row.status === 'closed') throw finalStateError(row);
-    if (row.paidMinor > 0) {
+    const byApp = row.source === 'uber_eats' || row.source === 'rappi';
+    if (row.paidMinor > 0 && !byApp) {
         throw new DomainError('conflict', `El pedido #${row.number} ya tiene un cobro. Anula primero el cobro en Caja.`, { reason: 'paid' });
     }
     const dispatch = row.channel === 'delivery' ? await lockDispatchOf(tx, row.id) : null;
@@ -792,17 +803,24 @@ export async function cancelOrderCommand(
         throw new DomainError('conflict', `El pedido #${row.number} tiene un repartidor en curso. Cancela primero el reparto.`, { reason: 'delivery_active' });
     }
 
+    const { updated, events } = await cancelOrderRow(tx, context, location, row, input.reason ?? null);
+    await writeOutbox(tx, events);
+    return { value: await orderView(tx, updated), events };
+}
+
+/** Anula un pedido ya bloqueado y suelta lo que tenía tomado. Quien llama guarda los eventos. */
+export async function cancelOrderRow(tx: any, context: CommandContext, location: RestoLocationRow, row: OrderRow, reason: string | null): Promise<{ updated: OrderRow; events: DomainEventEnvelope[] }> {
     const now = context.now ?? new Date();
     await releaseBenefits(tx, row, now);
+    // Lo que cobró la app de delivery se devuelve allá; aquí deja de contar como venta.
+    const released = row.paidMinor > 0 ? await releasePlatformPayments(tx, { ...context, locationId: location.id }, row.id, reason, now) : [];
     const [updated] = await tx.update(restoOrders)
-        .set({ status: 'cancelled', cancelledAt: now, cancelReason: input.reason ?? null, version: row.version + 1, updatedAt: now })
+        .set({ status: 'cancelled', cancelledAt: now, cancelReason: reason, version: row.version + 1, updatedAt: now })
         .where(eq(restoOrders.id, row.id))
         .returning();
     const event = buildEvent(orderCancelledV1, { ...context, locationId: location.id }, {
         aggregateId: row.id,
-        payload: { version: updated.version, from: row.status as RestoOrderStatus, reason: input.reason ?? null },
+        payload: { version: updated.version, from: row.status as RestoOrderStatus, reason },
     });
-    const events = [event, ...await cancelPendingLinks(tx, { ...context, locationId: location.id }, [row.id])];
-    await writeOutbox(tx, events);
-    return { value: await orderView(tx, updated), events };
+    return { updated, events: [event, ...released, ...await cancelPendingLinks(tx, { ...context, locationId: location.id }, [row.id])] };
 }

@@ -10,16 +10,19 @@ import { startMessagingWorker } from './messaging/worker.js';
 import { whatsappGateway } from './messaging/whatsapp.js';
 import { mercadoPagoGateway } from './settlement/mercadopago.js';
 import { startPointWorker } from './settlement/point.js';
+import { channelGateways } from './channels/accounts.js';
+import { restoChannelHandler, startChannelWorker } from './channels/orders.js';
 import { restoRealtimeFanoutHandler } from './reactions/realtime.js';
 import { restoTimelineHandler } from './reactions/timeline.js';
 
 /** Consumidores registrados del outbox. Cada uno es idempotente por `name`. */
-export const PLATFORM_OUTBOX_HANDLERS: readonly OutboxHandler[] = [restoRealtimeFanoutHandler, restoTimelineHandler, restoFiscalHandler, restoStockHandler, restoLoyaltyHandler, restoChatNoticeHandler];
+export const PLATFORM_OUTBOX_HANDLERS: readonly OutboxHandler[] = [restoRealtimeFanoutHandler, restoTimelineHandler, restoFiscalHandler, restoStockHandler, restoLoyaltyHandler, restoChatNoticeHandler, restoChannelHandler];
 
 let publisher: OutboxPublisher | null = null;
 let fiscalWorker: { stop: () => void } | null = null;
 let messagingWorker: { stop: () => void } | null = null;
 let pointWorker: { stop: () => void } | null = null;
+let channelWorker: { stop: () => void } | null = null;
 
 export function startPlatformOutbox(db: any): void {
     if (publisher) return;
@@ -33,6 +36,7 @@ export function startPlatformOutbox(db: any): void {
     fiscalWorker = startFiscalWorker(db, openFacturaGateway, { onProcessed: kickPlatformOutbox });
     messagingWorker = startMessagingWorker({ db, gateway: whatsappGateway, ai: defaultRestoAi() }, { onProcessed: kickPlatformOutbox });
     pointWorker = startPointWorker(db, mercadoPagoGateway, { onProcessed: kickPlatformOutbox });
+    channelWorker = startChannelWorker(db, channelGateways, { onProcessed: kickPlatformOutbox });
     console.info('[outbox] publicador iniciado');
 }
 
@@ -48,6 +52,8 @@ export function stopPlatformOutbox(): void {
     messagingWorker = null;
     pointWorker?.stop();
     pointWorker = null;
+    channelWorker?.stop();
+    channelWorker = null;
     publisher?.stop();
     publisher = null;
 }

@@ -340,7 +340,7 @@ export const restoShifts = pgTable('resto_shifts', {
   statusCheck: check('resto_shifts_status_check', sql`${table.status} IN ('open', 'closed')`),
 }));
 
-export const RESTO_PAYMENT_METHODS = ['cash', 'card_manual', 'mercadopago', 'other', 'gift_card'] as const;
+export const RESTO_PAYMENT_METHODS = ['cash', 'card_manual', 'mercadopago', 'other', 'gift_card', 'platform'] as const;
 export type RestoPaymentMethod = (typeof RESTO_PAYMENT_METHODS)[number];
 export const RESTO_PAYMENT_STATUSES = ['pending', 'captured', 'refunded', 'failed', 'cancelled'] as const;
 export type RestoPaymentStatus = (typeof RESTO_PAYMENT_STATUSES)[number];
@@ -393,7 +393,7 @@ export const restoPayments = pgTable('resto_payments', {
   shiftIdx: index('resto_payments_shift_idx').on(table.shiftId),
   refundShiftIdx: index('resto_payments_refund_shift_idx').on(table.refundShiftId).where(sql`${table.refundShiftId} IS NOT NULL`),
   locationIdx: index('resto_payments_location_idx').on(table.locationId, table.status, table.createdAt),
-  methodCheck: check('resto_payments_method_check', sql`${table.method} IN ('cash', 'card_manual', 'mercadopago', 'other', 'gift_card')`),
+  methodCheck: check('resto_payments_method_check', sql`${table.method} IN ('cash', 'card_manual', 'mercadopago', 'other', 'gift_card', 'platform')`),
   tipCheck: check('resto_payments_tip_check', sql`${table.tipMinor} >= 0`),
   statusCheck: check('resto_payments_status_check', sql`${table.status} IN ('pending', 'captured', 'refunded', 'failed', 'cancelled')`),
 }));
@@ -958,4 +958,63 @@ export const restoKiosks = pgTable('resto_kiosks', {
 }, (table) => ({
   tokenIdx: uniqueIndex('resto_kiosks_token_idx').on(table.publicToken),
   locationIdx: index('resto_kiosks_location_idx').on(table.locationId),
+}));
+
+/** Apps de delivery cuyos pedidos llegan a la misma pantalla (Fase 16). */
+export const RESTO_CHANNEL_PROVIDERS = ['uber_eats', 'rappi'] as const;
+export type RestoChannelProvider = (typeof RESTO_CHANNEL_PROVIDERS)[number];
+/** Cómo tiene la app el pedido. */
+export type RestoChannelState = 'new' | 'accepted' | 'ready' | 'cancelled';
+
+export const restoChannelAccounts = pgTable('resto_channel_accounts', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'cascade' }).notNull(),
+  locationId: uuid('location_id').references(() => restoLocations.id, { onDelete: 'cascade' }).notNull(),
+  provider: varchar('provider', { length: 20 }).$type<RestoChannelProvider>().notNull(),
+  storeId: varchar('store_id', { length: 80 }).notNull(),
+  storeName: varchar('store_name', { length: 160 }),
+  clientId: varchar('client_id', { length: 160 }).notNull(),
+  clientSecret: text('client_secret').notNull(),
+  webhookSecret: text('webhook_secret'),
+  accessToken: text('access_token'),
+  accessTokenExpiresAt: timestamp('access_token_expires_at', { withTimezone: true }),
+  autoAccept: boolean('auto_accept').notNull().default(false),
+  prepMinutes: integer('prep_minutes').notNull().default(20),
+  lastOrderAt: timestamp('last_order_at', { withTimezone: true }),
+  lastError: varchar('last_error', { length: 200 }),
+  /** Solo las apps que se consultan; null si avisan ellas. */
+  nextPollAt: timestamp('next_poll_at', { withTimezone: true }),
+  connectedByUserId: uuid('connected_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+  connectedAt: timestamp('connected_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => ({
+  locationIdx: uniqueIndex('resto_channel_accounts_location_idx').on(table.locationId, table.provider),
+  storeIdx: index('resto_channel_accounts_store_idx').on(table.provider, table.storeId),
+  pollIdx: index('resto_channel_accounts_poll_idx').on(table.nextPollAt).where(sql`${table.nextPollAt} IS NOT NULL`),
+  providerCheck: check('resto_channel_accounts_provider_check', sql`${table.provider} IN ('uber_eats', 'rappi')`),
+  prepCheck: check('resto_channel_accounts_prep_check', sql`${table.prepMinutes} BETWEEN 5 AND 120`),
+}));
+
+export const restoChannelOrders = pgTable('resto_channel_orders', {
+  orderId: uuid('order_id').primaryKey().references(() => restoOrders.id, { onDelete: 'cascade' }),
+  accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'cascade' }).notNull(),
+  locationId: uuid('location_id').references(() => restoLocations.id, { onDelete: 'cascade' }).notNull(),
+  provider: varchar('provider', { length: 20 }).$type<RestoChannelProvider>().notNull(),
+  externalId: varchar('external_id', { length: 120 }).notNull(),
+  displayId: varchar('display_id', { length: 40 }).notNull(),
+  state: varchar('state', { length: 20 }).$type<RestoChannelState>().notNull().default('new'),
+  /** Hasta dónde hay que llevarlo en la app. */
+  wanted: varchar('wanted', { length: 20 }).$type<'accepted' | 'ready' | 'cancelled'>(),
+  acceptBy: timestamp('accept_by', { withTimezone: true }).notNull(),
+  nextAttemptAt: timestamp('next_attempt_at', { withTimezone: true }),
+  attempts: integer('attempts').notNull().default(0),
+  lastError: varchar('last_error', { length: 200 }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => ({
+  externalIdx: uniqueIndex('resto_channel_orders_external_idx').on(table.locationId, table.provider, table.externalId),
+  attemptIdx: index('resto_channel_orders_attempt_idx').on(table.nextAttemptAt).where(sql`${table.nextAttemptAt} IS NOT NULL`),
+  newIdx: index('resto_channel_orders_new_idx').on(table.acceptBy).where(sql`${table.state} = 'new'`),
+  stateCheck: check('resto_channel_orders_state_check', sql`${table.state} IN ('new', 'accepted', 'ready', 'cancelled')`),
+  wantedCheck: check('resto_channel_orders_wanted_check', sql`${table.wanted} IS NULL OR ${table.wanted} IN ('accepted', 'ready', 'cancelled')`),
 }));

@@ -33,7 +33,9 @@ import { NO_TIP, tipAmount, TipPicker, type TipChoice } from './tip-picker';
 
 const SYNC_MS = 4_000;
 
-const METHODS: Array<{ id: RestoPaymentMethod; label: string; icon: typeof IconCash }> = [
+/** Lo que se cobra aquí; lo de Uber Eats y Rappi ya viene pagado. */
+type TillMethod = Exclude<RestoPaymentMethod, 'platform'>;
+const METHODS: Array<{ id: TillMethod; label: string; icon: typeof IconCash }> = [
     { id: 'cash', label: 'Efectivo', icon: IconCash },
     { id: 'mercadopago', label: 'Mercado Pago', icon: IconQrcode },
     { id: 'card_manual', label: 'Tarjeta', icon: IconCreditCard },
@@ -60,7 +62,7 @@ export function CheckoutModal({ open, location, orders, table, initialMethod = '
     location: RestoLocation;
     orders: RestoOrder[];
     table?: RestoTable | null;
-    initialMethod?: RestoPaymentMethod;
+    initialMethod?: TillMethod;
     onClose: () => void;
     onTableFreed?: (table: RestoTable) => void;
 }) {
@@ -71,7 +73,7 @@ export function CheckoutModal({ open, location, orders, table, initialMethod = '
     const [till, setTill] = useState<RestoTill | null>(null);
     const [loadError, setLoadError] = useState<string | null>(null);
     const [excluded, setExcluded] = useState<Set<string>>(new Set());
-    const [method, setMethod] = useState<RestoPaymentMethod>(initialMethod);
+    const [method, setMethod] = useState<TillMethod>(initialMethod);
     const [received, setReceived] = useState('');
     const [split, setSplit] = useState<SplitDraft>(NO_SPLIT);
     const [tip, setTip] = useState<TipChoice>(NO_TIP);

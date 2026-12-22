@@ -61,3 +61,6 @@ export const orderCancelledV1 = defineEvent('order.cancelled', 1, 'order', z.obj
     from,
     reason: z.string().nullable(),
 }));
+
+/** Cambió lo que sabe la app de delivery de este pedido. */
+export const orderChannelUpdatedV1 = defineEvent('order.channel_updated', 1, 'order', z.object({ provider: z.string(), state: z.string() }));

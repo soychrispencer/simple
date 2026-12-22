@@ -154,7 +154,7 @@ export async function syncTerminalPayments(db: any, gateway: MercadoPagoGateway,
     let changed = false;
     for (const payment of rows) {
         try {
-            changed = (await syncPointPayment(db, gateway, payment, `point-sync-${payment.id}`)).length > 0 || changed;
+            changed = (await syncPointPayment(db, gateway, payment, payment.id)).length > 0 || changed;
         } catch (error) {
             console.warn('[resto] no se pudo consultar un cobro en terminal', payment.id, error);
         }

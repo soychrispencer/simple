@@ -25,7 +25,7 @@ const PRESETS: Array<{ key: Preset; label: string }> = [
     { key: 'month', label: '30 días' },
     { key: 'custom', label: 'Fechas' },
 ];
-const METHOD_LABEL: Record<RestoPaymentMethod, string> = { cash: 'Efectivo', card_manual: 'Tarjeta', mercadopago: 'Mercado Pago', other: 'Otro medio', gift_card: 'Tarjeta de regalo' };
+const METHOD_LABEL: Record<RestoPaymentMethod, string> = { cash: 'Efectivo', card_manual: 'Tarjeta', mercadopago: 'Mercado Pago', other: 'Otro medio', gift_card: 'Tarjeta de regalo', platform: 'Apps de delivery' };
 const CHANNEL_LABEL: Record<string, string> = { table: 'En mesa', counter: 'En el local', takeaway: 'Para llevar', delivery: 'Delivery' };
 
 const localToday = (timezone: string) => new Intl.DateTimeFormat('en-CA', { timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());

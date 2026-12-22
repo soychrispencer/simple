@@ -155,7 +155,7 @@ export async function paymentView(dbOrTx: any, paymentId: string): Promise<Payme
     return (await toPaymentDtos(dbOrTx, rows))[0];
 }
 
-const emptyTotals = (): MethodTotals => ({ cash: 0, card_manual: 0, mercadopago: 0, other: 0, gift_card: 0 });
+const emptyTotals = (): MethodTotals => ({ cash: 0, card_manual: 0, mercadopago: 0, other: 0, gift_card: 0, platform: 0 });
 
 async function toShiftDtos(dbOrTx: any, rows: ShiftRow[]): Promise<ShiftDto[]> {
     if (rows.length === 0) return [];
@@ -560,6 +560,7 @@ export async function refundPaymentCommand(
     if (payment.method === 'mercadopago') {
         throw new DomainError('conflict', 'Devuelve este pago desde tu cuenta de Mercado Pago. Al hacerlo, se actualiza aquí solo.');
     }
+    if (payment.method === 'platform') throw new DomainError('conflict', 'Lo cobró la app de delivery. Anula el pedido y la app le devuelve el dinero al cliente.');
     const shift = await requireOpenShift(tx, location.id, 'share');
     const event = await markRefunded(tx, context, payment, orderIds, { shiftId: shift.id, userId: actor.userId, reason: input.reason });
     await writeOutbox(tx, [event]);

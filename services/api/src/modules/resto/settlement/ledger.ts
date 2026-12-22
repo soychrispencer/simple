@@ -1,7 +1,7 @@
 import { and, asc, eq, gt, inArray, isNotNull, ne, sql } from 'drizzle-orm';
-import { restoOrderItems, restoOrders, restoPaymentItems, restoPaymentOrders, restoPayments } from '../../../db/schema/resto.js';
+import { restoOrderItems, restoOrders, restoPaymentItems, restoPaymentOrders, restoPayments, restoShifts } from '../../../db/schema/resto.js';
 import { buildEvent, type CommandContext, type DomainEventEnvelope } from '../../platform/domain/events.js';
-import { paymentLinkCancelledV1 } from './events.js';
+import { paymentLinkCancelledV1, paymentRefundedV1 } from './events.js';
 
 /**
  * Piezas compartidas por cobros y pedidos. Orden de bloqueo en toda la app, para
@@ -128,4 +128,23 @@ export async function refreshPaid(tx: any, orderIds: string[], now: Date): Promi
             updatedAt: now,
         }).where(eq(restoOrders.id, id));
     }
+}
+
+/** Deja sin efecto lo que una app de delivery cobró por un pedido (ya bloqueado) que no se hizo. */
+export async function releasePlatformPayments(tx: any, context: CommandContext, orderId: string, reason: string | null, now: Date): Promise<DomainEventEnvelope[]> {
+    const rows: PaymentRow[] = await tx.select().from(restoPayments).where(and(
+        inArray(restoPayments.id, tx.select({ id: restoPaymentOrders.paymentId }).from(restoPaymentOrders).where(eq(restoPaymentOrders.orderId, orderId))),
+        eq(restoPayments.method, 'platform'), eq(restoPayments.status, 'captured'),
+    )).orderBy(asc(restoPayments.id)).for('update');
+    if (rows.length === 0) return [];
+    const [shift] = await tx.select({ id: restoShifts.id }).from(restoShifts).where(and(eq(restoShifts.locationId, rows[0].locationId), eq(restoShifts.status, 'open'))).limit(1).for('share');
+    const events: DomainEventEnvelope[] = [];
+    for (const row of rows) {
+        await tx.update(restoPayments).set({ status: 'refunded', refundShiftId: shift?.id ?? null, refundedAt: now, refundReason: reason, updatedAt: now }).where(eq(restoPayments.id, row.id));
+        events.push(buildEvent(paymentRefundedV1, { ...context, locationId: row.locationId }, {
+            aggregateId: row.id, payload: { orderIds: [orderId], method: 'platform', amountMinor: row.amountMinor, tipMinor: row.tipMinor, currency: row.currency, reason },
+        }));
+    }
+    await refreshPaid(tx, [orderId], now);
+    return events;
 }

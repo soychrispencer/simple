@@ -204,7 +204,7 @@ export async function expireCancelledLinks(db: any, gateway: MercadoPagoGateway,
         if (!payment?.preferenceId && !payment?.providerOrderId) continue;
         try {
             if (payment.providerOrderId) {
-                await cancelTerminalCharge(db, gateway, payment, `point-cancel-${id}`);
+                await cancelTerminalCharge(db, gateway, payment, id);
                 continue;
             }
             await withSellerToken(db, gateway, payment.accountId, (accessToken) => gateway.expireCheckoutPreference(payment.preferenceId as string, { accessToken }));

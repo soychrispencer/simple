@@ -40,6 +40,21 @@ export const teamApi = {
     saveEntry: (locationId: string, id: string | null, input: SaveEntryInput, idempotencyKey: string) => request<TimeEntry>(id ? 'PUT' : 'POST', at(locationId, `/team/entries${id ? `/${id}` : ''}`), { body: input, idempotencyKey }),
     deleteEntry: (locationId: string, id: string) => request<{ id: string }>('DELETE', at(locationId, `/team/entries/${id}`), key('entry')),
 };
+export type DeliveryApp = {
+    provider: 'uber_eats' | 'rappi'; supported: boolean; connected: boolean; storeId: string | null; storeName: string | null;
+    autoAccept: boolean; prepMinutes: number;
+    /** Dirección que se copia en el panel de la app; null si se registra sola. */
+    webhookUrl: string | null;
+    /** false: la app no nos avisará si cancela un pedido. */
+    cancelNotices: boolean;
+    lastOrderAt: string | null; lastError: string | null;
+};
+export const deliveryAppsApi = {
+    list: (locationId: string) => request<DeliveryApp[]>('GET', at(locationId, '/channels')),
+    connect: (locationId: string, provider: DeliveryApp['provider'], input: { storeId: string; clientId: string; clientSecret: string }) => request<DeliveryApp[]>('PUT', at(locationId, `/channels/${provider}`), { body: input }),
+    update: (locationId: string, provider: DeliveryApp['provider'], input: { autoAccept?: boolean; prepMinutes?: number }) => request<DeliveryApp[]>('PATCH', at(locationId, `/channels/${provider}`), { body: input }),
+    disconnect: (locationId: string, provider: DeliveryApp['provider']) => request<DeliveryApp[]>('DELETE', at(locationId, `/channels/${provider}`)),
+};
 export const kioskApi = {
     list: (locationId: string) => request<RestoKiosk[]>('GET', at(locationId, '/kiosks')),
     create: (locationId: string, name: string) => request<RestoKiosk>('POST', at(locationId, '/kiosks'), { body: { name } }),

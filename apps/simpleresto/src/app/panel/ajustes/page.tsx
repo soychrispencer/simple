@@ -20,6 +20,7 @@ import { FiscalCard } from '@/components/settings/fiscal-card';
 import { GuestExperienceCard } from '@/components/settings/guest-experience-card';
 import { NotificationsCard } from '@/components/settings/notifications-card';
 import { OpeningHoursCard } from '@/components/settings/opening-hours-card';
+import { DeliveryAppsCard } from '@/components/settings/delivery-apps-card';
 import { KioskCard } from '@/components/settings/kiosk-card';
 import { WhatsappCard } from '@/components/settings/whatsapp-card';
 import { PlanCard } from '@/components/settings/plan-card';
@@ -341,6 +342,7 @@ export default function AjustesPage() {
                 {location.flags.settlement ? <FiscalCard locationId={location.id} /> : null}
 
                 {location.flags.delivery && location.flags.ordering ? <UberDirectRow locationId={location.id} /> : null}
+                {location.flags.channels && location.flags.ordering && canManage ? <DeliveryAppsCard key={`apps-${location.id}`} locationId={location.id} timezone={location.timezone} /> : null}
 
                 <SettingsSection
                     title="Cómo opera tu local"

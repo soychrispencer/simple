@@ -12,6 +12,7 @@ const METHODS: Array<{ id: RestoPaymentMethod; title: string; description: strin
     { id: 'mercadopago', title: 'Mercado Pago', description: 'Emite la boleta cuando el pago se confirma.' },
     { id: 'card_manual', title: 'Tarjeta en tu máquina', description: 'Actívalo solo si el comprobante de tu máquina no vale como boleta; si no, declararías la venta dos veces.' },
     { id: 'other', title: 'Otro medio', description: 'Transferencias, vales y similares.' },
+    { id: 'platform', title: 'Uber Eats y Rappi', description: 'Actívalo solo si en tu acuerdo con la app la boleta la emites tú.' },
 ];
 
 /** Boleta electrónica con la cuenta de OpenFactura del negocio. La llave no se vuelve a mostrar. */

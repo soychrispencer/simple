@@ -15,6 +15,7 @@ import type { RestoAi } from './ai/runs.js';
 import type { UberDirectGateway } from '../uber-direct/service.js';
 import type { OpenFacturaGateway } from '../openfactura/client.js';
 import type { SendReceiptMail } from './fiscal/public.js';
+import type { ChannelGateways } from './channels/accounts.js';
 import type { WhatsappGateway } from './messaging/whatsapp.js';
 import type { MercadoPagoGateway } from './settlement/mercadopago.js';
 
@@ -23,7 +24,7 @@ export const RESTO_MIGRATIONS = [
     '0240_simpleresto_foundation', '0241_simpleresto_catalog', '0242_simpleresto_public_menu', '0243_simpleresto_tables_orders',
     '0244_simpleresto_kitchen', '0245_simpleresto_settlement', '0246_simpleresto_delivery', '0247_simpleresto_sell',
     '0248_simpleresto_guest', '0249_simpleresto_fiscal', '0253_simpleresto_inventory', '0254_simpleresto_customers',
-    '0255_simpleresto_messaging', '0256_simpleresto_growth', '0257_simpleresto_point',
+    '0255_simpleresto_messaging', '0256_simpleresto_growth', '0257_simpleresto_point', '0258_simpleresto_channels',
 ];
 
 export type RestoTestUser = { userId: string; accountId: string };
@@ -53,7 +54,7 @@ const CORE_TABLES = `
     );
 `;
 
-export async function createRestoHarness(databaseUrl: string, migrations: string[], options: { mercadoPago?: MercadoPagoGateway; uberDirect?: UberDirectGateway; openFactura?: OpenFacturaGateway; sendMail?: SendReceiptMail; ai?: RestoAi | null; whatsapp?: WhatsappGateway; loadSubscription?: LoadRestoSubscription } = {}): Promise<RestoHarness> {
+export async function createRestoHarness(databaseUrl: string, migrations: string[], options: { mercadoPago?: MercadoPagoGateway; uberDirect?: UberDirectGateway; openFactura?: OpenFacturaGateway; sendMail?: SendReceiptMail; ai?: RestoAi | null; whatsapp?: WhatsappGateway; channels?: ChannelGateways; loadSubscription?: LoadRestoSubscription } = {}): Promise<RestoHarness> {
     const schemaName = `resto_test_${randomUUID().replace(/-/g, '').slice(0, 12)}`;
     const admin = postgres(databaseUrl, { max: 1, onnotice: () => {} });
     await admin.unsafe(`CREATE SCHEMA "${schemaName}"`);
@@ -65,6 +66,9 @@ export async function createRestoHarness(databaseUrl: string, migrations: string
 
     const close = async () => {
         await client.end({ timeout: 5 });
+        // Tabla por tabla: borrar el esquema de una vez, en varias pruebas a la par, agota los bloqueos de Postgres.
+        const tables = await admin`SELECT tablename FROM pg_tables WHERE schemaname = ${schemaName}`;
+        for (const { tablename } of tables) await admin.unsafe(`DROP TABLE IF EXISTS "${schemaName}"."${tablename}" CASCADE`);
         await admin.unsafe(`DROP SCHEMA IF EXISTS "${schemaName}" CASCADE`);
         await admin.end({ timeout: 5 });
     };
@@ -91,6 +95,7 @@ export async function createRestoHarness(databaseUrl: string, migrations: string
         sendMail: options.sendMail,
         ai: options.ai ?? null,
         whatsapp: options.whatsapp,
+        channels: options.channels,
         loadSubscription: options.loadSubscription ?? (async () => null),
         authUser: async (c: any) => {
             const id = c.req.header('x-test-user');

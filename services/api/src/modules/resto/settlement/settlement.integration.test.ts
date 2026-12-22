@@ -389,6 +389,13 @@ describe.skipIf(!databaseUrl)('SimpleResto caja y cobros (Postgres)', () => {
         expect((await json(await post(`/payments/${second.id}/cancel`, staff))).data.status).toBe('captured');
         expect((await orderOf(order.id)).paidAt).not.toBeNull();
 
+        // Pagado con la caja cerrada y sin aviso: lo encuentra la revisión periódica.
+        const quiet = await placeOrder(tables[11]);
+        const third = (await json(await post('/payments/terminal', staff, { orderIds: [quiet.id], terminalId: 'NEWLAND_N950__SBX1' }))).data;
+        last().status = 'processed';
+        expect(await syncTerminalPayments(harness.db, mercadoPago as any)).toBe(true);
+        expect((await till()).payments.find((item: any) => item.id === third.id)).toMatchObject({ status: 'captured' });
+
         const other = await placeOrder(tables[11]);
         provider.busy = 3;
         const busy = await post('/payments/terminal', staff, { orderIds: [other.id], terminalId: 'NEWLAND_N950__SBX1' });

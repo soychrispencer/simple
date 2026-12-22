@@ -381,6 +381,8 @@ export type RestoOrder = {
     customerPhone: string | null;
     /** De dónde llegó, si no fue de la carta ni del equipo. */
     source: RestoOrderSource | null;
+    /** Pedido de una app de delivery: su número allá y si alcanzamos a avisarle. */
+    app: { displayId: string; state: 'new' | 'accepted' | 'ready' | 'cancelled'; acceptBy: string; error: string | null } | null;
     customerId: string | null;
     /** Hora elegida para retirar; null = lo antes posible. */
     scheduledFor: string | null;
@@ -471,7 +473,7 @@ export const restoPushApi = {
 
 // ── Caja y cobros (Fase 5) ──────────────────────────────────────────────────
 
-export type RestoPaymentMethod = 'cash' | 'card_manual' | 'mercadopago' | 'other' | 'gift_card';
+export type RestoPaymentMethod = 'cash' | 'card_manual' | 'mercadopago' | 'other' | 'gift_card' | 'platform';
 
 export type RestoShift = {
     id: string;
@@ -606,7 +608,7 @@ export const restoTillApi = {
         request<RestoShift>('POST', `${loc(locationId)}/shifts/${shiftId}/close`, { body: input, idempotencyKey: key }),
     recordCashMovement: (locationId: string, input: { kind: 'in' | 'out'; amountMinor: number; reason: string }, key: string) =>
         request<RestoShift>('POST', `${loc(locationId)}/cash-movements`, { body: input, idempotencyKey: key }),
-    capture: (locationId: string, input: ChargeInput & { method: Exclude<RestoPaymentMethod, 'mercadopago'>; receivedMinor: number | null; giftCardCode?: string | null }, key: string) =>
+    capture: (locationId: string, input: ChargeInput & { method: Exclude<RestoPaymentMethod, 'mercadopago' | 'platform'>; receivedMinor: number | null; giftCardCode?: string | null }, key: string) =>
         request<RestoPayment>('POST', `${loc(locationId)}/payments`, { body: input, idempotencyKey: key }),
     paymentLink: (locationId: string, input: ChargeInput, key: string) =>
         request<RestoPayment>('POST', `${loc(locationId)}/payments/link`, { body: input, idempotencyKey: key }),

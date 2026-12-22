@@ -1,6 +1,6 @@
 'use client';
 
-import { IconArrowBackUp, IconBan, IconCalendarClock, IconCash, IconCheck, IconClock, IconMoped, IconNote, IconPhone, IconPrinter, IconUser } from '@tabler/icons-react';
+import { IconAlertTriangle, IconArrowBackUp, IconBan, IconCalendarClock, IconCash, IconCheck, IconClock, IconMoped, IconNote, IconPhone, IconPrinter, IconUser } from '@tabler/icons-react';
 import { formatMoney, type CurrencyCode } from '@simple/utils';
 import Link from 'next/link';
 import { PanelButton } from '@simple/ui/panel';
@@ -26,6 +26,12 @@ export const ORDER_STATUS_TONE: Record<RestoOrder['status'], string> = {
     closed: 'muted',
     cancelled: 'danger',
 };
+
+/** Las apps cancelan solas lo que nadie toma a tiempo. */
+function acceptWithin(acceptBy: string, now: number): string {
+    const minutes = Math.ceil((Date.parse(acceptBy) - now) / 60_000);
+    return minutes > 1 ? `Tómalo en ${minutes} minutos` : minutes === 1 ? 'Tómalo en menos de un minuto' : 'Se está venciendo el plazo';
+}
 
 export function OrderCard({
     order,
@@ -89,7 +95,7 @@ export function OrderCard({
                             <span className="inline-flex items-center gap-1"><IconUser size={14} stroke={1.8} />{order.customerName}</span>
                         ) : null}
                         {order.customerPhone && !isFinal ? <a href={`tel:${order.customerPhone}`} className="inline-flex items-center gap-1 underline-offset-4 hover:underline"><IconPhone size={14} stroke={1.8} aria-hidden />{order.customerPhone}</a> : null}
-                        {order.source ? <span className="font-medium text-fg-secondary">{SOURCE_LABEL[order.source]}</span> : null}
+                        {order.source ? <span className="font-medium text-fg-secondary">{SOURCE_LABEL[order.source]}{order.app ? ` ${order.app.displayId}` : ''}</span> : null}
                         {order.takenBy ? <span>Tomó {order.takenBy}</span> : null}
                     </p>
                 </div>
@@ -99,6 +105,8 @@ export function OrderCard({
                 </span>
             </header>
 
+            {order.app?.error ? <p role="alert" className="mt-3 flex items-start gap-2 text-[13px] font-medium"><IconAlertTriangle size={16} stroke={1.9} className="mt-px shrink-0" aria-hidden />{order.app.error}</p> : null}
+            {order.app?.state === 'new' && order.status === 'received' ? <p className="mt-3 flex items-center gap-2 text-sm font-semibold"><IconClock size={17} stroke={1.8} className="shrink-0" aria-hidden />{acceptWithin(order.app.acceptBy, now)}</p> : null}
             {order.scheduledFor && !isFinal ? (
                 <p className="mt-3 flex items-center gap-2 text-sm font-semibold"><IconCalendarClock size={17} stroke={1.8} className="shrink-0" aria-hidden />Retira {pickupLabel(order.scheduledFor, timezone, now)}</p>
             ) : null}
@@ -155,7 +163,7 @@ export function OrderCard({
                                 ...(dispatchable && onServe ? [{ label: 'Marcar entregado', icon: <IconCheck size={16} stroke={1.8} />, onSelect: onServe }] : []),
                                 ...(order.status !== 'served' && onCharge ? [{ label: 'Cobrar ahora', icon: <IconCash size={16} stroke={1.8} />, onSelect: onCharge }] : []),
                                 ...((order.status !== 'served' || onCharge) && onClose ? [{ label: onCharge ? 'Cerrar sin cobrar' : 'Cerrar pedido', icon: <IconCheck size={16} stroke={1.8} />, onSelect: onClose }] : []),
-                                ...(canCancel && onCancel && order.paidMinor === 0 ? [{ label: 'Anular pedido', icon: <IconBan size={16} stroke={1.8} />, tone: 'danger' as const, onSelect: onCancel }] : []),
+                                ...(canCancel && onCancel && (order.paidMinor === 0 || order.app) ? [{ label: order.app?.state === 'new' ? 'Rechazar pedido' : 'Anular pedido', icon: <IconBan size={16} stroke={1.8} />, tone: 'danger' as const, onSelect: onCancel }] : []),
                             ]}
                         />
                     </div>
