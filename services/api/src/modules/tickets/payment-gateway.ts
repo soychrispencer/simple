@@ -32,6 +32,8 @@ export interface TicketPaymentGatewayAdapter {
         paymentId: string;
         organizerId: string;
         idempotencyKey: string;
+        /** Sin monto se devuelve el pago completo. */
+        amount?: number;
     }): Promise<Record<string, unknown>>;
 }
 
@@ -79,7 +81,7 @@ export const mercadoPagoTicketsGateway: TicketPaymentGatewayAdapter = {
         });
         const checkoutUrl = resolveMercadoPagoPreferenceCheckoutUrl(preference);
         if (!checkoutUrl) {
-            throw new TicketDomainError('Mercado Pago no devolviÃ³ una URL de pago vÃ¡lida.', 'MP_CHECKOUT_URL_MISSING', 502);
+            throw new TicketDomainError('Mercado Pago no devolvió una URL de pago válida.', 'MP_CHECKOUT_URL_MISSING', 502);
         }
         return {
             preferenceId: preference.id,
@@ -89,18 +91,19 @@ export const mercadoPagoTicketsGateway: TicketPaymentGatewayAdapter = {
     async verifyPaymentServerToServer(input) {
         const token = await getValidOrganizerMpAccessToken(input.organizerId);
         if (!token) {
-            throw new TicketDomainError('El organizador no tiene una sesiÃ³n vÃ¡lida de Mercado Pago.', 'MP_NOT_CONNECTED', 409);
+            throw new TicketDomainError('El organizador no tiene una sesión válida de Mercado Pago.', 'MP_NOT_CONNECTED', 409);
         }
         return getPaymentById(input.paymentId, { accessToken: token });
     },
     async refundPaymentTotal(input) {
         const token = await getValidOrganizerMpAccessToken(input.organizerId);
         if (!token) {
-            throw new TicketDomainError('El organizador no tiene una sesiÃ³n vÃ¡lida de Mercado Pago para reembolsar.', 'MP_NOT_CONNECTED', 409);
+            throw new TicketDomainError('El organizador no tiene una sesión válida de Mercado Pago para reembolsar.', 'MP_NOT_CONNECTED', 409);
         }
         return refundPayment({
             paymentId: input.paymentId,
             idempotencyKey: input.idempotencyKey,
+            ...(input.amount != null ? { amount: input.amount } : {}),
             accessToken: token,
         });
     },

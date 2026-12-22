@@ -10,10 +10,14 @@ import {
     fetchOrganizerSaleDetail,
     fetchOrganizerSales,
     getSalesExportCsvUrl,
-    refundOrganizerOrder,
     resendOrganizerOrder,
 } from '@/lib/tickets-api';
-import { formatClp, formatShortDate, orderStatusLabel } from '@/lib/format';
+import { RefundForm } from '@/components/panel/refund-form';
+import { formatClp, formatShortDate, orderStatusLabel, plural } from '@/lib/format';
+
+const CHANNEL: Record<string, string> = { box_office: 'Taquilla', courtesy: 'Cortesía' };
+const DELIVERY: Record<string, string> = { refund: 'Devolución', resend: 'Reenvío' };
+const PAID = ['paid', 'partially_refunded'];
 
 export default function OrganizerSalesPage() {
     const { toast } = useToast();
@@ -86,30 +90,11 @@ export default function OrganizerSalesPage() {
         }
     }
 
-    async function handleRefund(order: TicketSaleOrderDetail) {
-        const ok = await confirm({
-            title: `Reembolsar orden ${order.publicId}`,
-            message: `Se devolverán ${formatClp(order.total)} desde tu cuenta Mercado Pago y se anularán todas las entradas emitidas. Esta acción no se puede deshacer.`,
-            confirmLabel: 'Confirmar reembolso',
-            tone: 'danger',
-        });
-        if (!ok) return;
-
-        try {
-            const updated = await refundOrganizerOrder(order.publicId, 'Devolución solicitada por el organizador');
-            setSelectedOrder(updated);
-            toast('Reembolso procesado', 'success');
-            await load();
-        } catch (err) {
-            toast(err instanceof Error ? err.message : 'No pudimos procesar el reembolso', 'error');
-        }
-    }
-
     return (
         <div className="space-y-6">
             <PanelPageHeader
                 title="Órdenes y ventas"
-                description="Transparencia financiera total: recaudación bruta, comisión pasarela, devoluciones y neto recibido."
+                description="Todo lo vendido, en línea y en taquilla, con lo que recibiste después de comisiones y devoluciones."
                 actions={
                     <div className="flex flex-wrap gap-2">
                         <a href={getSalesExportCsvUrl({ q, status })} download>
@@ -145,7 +130,7 @@ export default function OrganizerSalesPage() {
                         <p className="mt-1 text-xl font-semibold text-(--fg)">{formatClp(data.summary.providerFees)}</p>
                         <p className="text-[11px] text-(--fg-muted)">
                             {data.summary.unknownProviderFeeOrders > 0
-                                ? `${data.summary.unknownProviderFeeOrders} orden(es) aún sin fee informado`
+                                ? `${plural(data.summary.unknownProviderFeeOrders, 'orden', 'órdenes')} sin costo de Mercado Pago informado`
                                 : 'Informada por Mercado Pago'}
                         </p>
                     </PanelCard>
@@ -231,6 +216,7 @@ export default function OrganizerSalesPage() {
                                                         Transferencia
                                                     </span>
                                                 ) : null}
+                                                {order.channel && CHANNEL[order.channel] ? <span className="tk-chip">{CHANNEL[order.channel]}</span> : null}
                                             </div>
                                         </td>
                                         <td className="px-4 py-3 text-right">
@@ -323,14 +309,30 @@ export default function OrganizerSalesPage() {
                                     </div>
                                 </div>
 
+                                {selectedOrder.addons?.length ? (
+                                    <div>
+                                        <p className="mb-2 text-xs font-semibold text-(--fg-muted)">Adicionales</p>
+                                        <ul className="space-y-1.5 text-xs">{selectedOrder.addons.map((a) => <li key={a.id} className="flex justify-between rounded-lg border border-(--border) px-3 py-2"><span>{a.quantity}x {a.name} · {a.redeemed} entregados</span><span className="font-semibold">{formatClp(a.subtotal)}</span></li>)}</ul>
+                                    </div>
+                                ) : null}
+                                {selectedOrder.answers?.length ? (
+                                    <dl className="tk-panel space-y-1.5 text-xs">{selectedOrder.answers.map((a) => <div key={a.label} className="flex justify-between gap-3"><dt className="text-(--fg-muted)">{a.label}</dt><dd className="text-right text-(--fg)">{a.value}</dd></div>)}</dl>
+                                ) : null}
+                                {selectedOrder.refunds.length ? (
+                                    <div>
+                                        <p className="mb-2 text-xs font-semibold text-(--fg-muted)">Devoluciones</p>
+                                        <ul className="space-y-1 text-xs">{selectedOrder.refunds.map((r) => <li key={r.id} className="flex justify-between gap-3 rounded-lg bg-(--bg-subtle) px-3 py-1.5"><span>{formatShortDate(r.requestedAt)} · {r.reason}</span><span className="font-semibold">{formatClp(r.amount)}{r.status === 'approved' ? '' : r.status === 'failed' ? ' · Falló' : ' · En proceso'}</span></li>)}</ul>
+                                    </div>
+                                ) : null}
+
                                 {selectedOrder.deliveries.length > 0 ? (
                                     <div>
                                         <p className="mb-2 text-xs font-semibold text-(--fg-muted)">Historial de correos</p>
                                         <div className="space-y-1 text-[11px] text-(--fg-secondary)">
                                             {selectedOrder.deliveries.map((del) => (
                                                 <div key={del.id} className="flex justify-between rounded-lg bg-(--bg-subtle) px-3 py-1.5">
-                                                    <span>{del.reason} → {del.recipient}</span>
-                                                    <span className="font-semibold uppercase">{del.status}</span>
+                                                    <span>{DELIVERY[del.reason] ?? 'Entradas'} para {del.recipient}</span>
+                                                    <span className="font-semibold">{del.status === 'sent' ? 'Enviado' : del.status === 'skipped' ? 'No se envió' : 'Falló'}</span>
                                                 </div>
                                             ))}
                                         </div>
@@ -338,18 +340,14 @@ export default function OrganizerSalesPage() {
                                 ) : null}
 
                                 <div className="flex flex-wrap justify-end gap-2 border-t border-(--border) pt-4">
-                                    {selectedOrder.status === 'paid' ? (
+                                    {PAID.includes(selectedOrder.status) ? (
                                         <PanelButton variant="secondary" size="sm" onClick={() => void handleResend(selectedOrder.publicId)}>
                                             <IconMail size={14} />
                                             Reenviar entradas
                                         </PanelButton>
                                     ) : null}
-                                    {selectedOrder.refundEligibility.allowed ? (
-                                        <PanelButton variant="danger" size="sm" onClick={() => void handleRefund(selectedOrder)}>
-                                            Reembolsar total
-                                        </PanelButton>
-                                    ) : null}
                                 </div>
+                                {selectedOrder.refundEligibility.allowed ? <RefundForm key={`${selectedOrder.publicId}-${selectedOrder.refunds.length}`} order={selectedOrder} onDone={(order) => { setSelectedOrder(order); void load(); }} /> : null}
                             </div>
                         ) : null}
                     </div>

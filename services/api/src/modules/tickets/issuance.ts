@@ -1,6 +1,6 @@
 import QRCode from 'qrcode';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
-import { asc, eq } from 'drizzle-orm';
+import { asc, eq, inArray } from 'drizzle-orm';
 import {
     ticketAttendees,
     ticketOrderItems,
@@ -8,7 +8,9 @@ import {
     ticketSeats,
     tickets,
     ticketTokens,
+    ticketTypes,
 } from '../../db/schema/tickets.js';
+import type { OrderExtraData } from './fulfillment.js';
 import {
     buildQrPayload,
     decryptTicketQrSecret,
@@ -20,11 +22,17 @@ import {
     hashOpaqueToken,
 } from './utils.js';
 
+/** Un solo nombre se guarda con apellido "-": no se muestra. */
+export function formatPersonName(firstName: string, lastName: string): string {
+    return `${firstName} ${lastName === '-' ? '' : lastName}`.trim();
+}
+
 export type IssuedTicketSummary = {
     id: string;
     publicCode: string;
     ticketTypeName: string;
     attendeeName: string;
+    attendeeEmail: string | null;
     status: string;
     qrPayload: string | null;
 };
@@ -66,7 +74,8 @@ export async function issueTicketsForOrderTx(
                 id: t.id,
                 publicCode: t.publicCode,
                 ticketTypeName: itemById.get(t.orderItemId)?.ticketTypeNameSnapshot ?? 'Entrada',
-                attendeeName: attendee ? `${attendee.firstName} ${attendee.lastName}`.trim() : 'Asistente',
+                attendeeName: attendee ? formatPersonName(attendee.firstName, attendee.lastName) : 'Asistente',
+                attendeeEmail: attendee?.email ?? null,
                 status: t.status,
                 qrPayload: decrypted ? buildQrPayload(decrypted) : null,
             });
@@ -82,20 +91,28 @@ export async function issueTicketsForOrderTx(
         throw new Error('Orden no encontrada para emisión de tickets.');
     }
 
-    const [attendee] = await tx.insert(ticketAttendees).values({
-        accountId: order.accountId,
-        eventId: order.eventId,
-        orderId: order.id,
-        firstName: order.buyerFirstName,
-        lastName: order.buyerLastName,
-        email: order.buyerEmail,
-        phone: order.buyerPhone,
-        extraFields: order.buyerExtraData ?? {},
-        marketingOptIn: order.marketingOptIn,
-        privacyAcceptedAt: order.privacyAcceptedAt,
-    }).returning();
-
-    const attendeeName = `${attendee.firstName} ${attendee.lastName}`.trim();
+    const extra = (order.buyerExtraData ?? {}) as OrderExtraData;
+    const namedAttendees = [...(extra.attendees ?? [])];
+    const insertAttendee = async (person?: (typeof namedAttendees)[number]): Promise<typeof ticketAttendees.$inferSelect> => {
+        const [row] = await tx.insert(ticketAttendees).values({
+            accountId: order.accountId,
+            eventId: order.eventId,
+            orderId: order.id,
+            firstName: person?.firstName ?? order.buyerFirstName,
+            lastName: person?.lastName ?? order.buyerLastName,
+            email: person?.email?.trim().toLowerCase() || order.buyerEmail,
+            phone: person ? null : order.buyerPhone,
+            extraFields: person ? (person.answers ?? {}) : (extra.answers ?? {}),
+            marketingOptIn: person ? false : order.marketingOptIn,
+            privacyAcceptedAt: order.privacyAcceptedAt,
+        }).returning();
+        return row;
+    };
+    // Las entradas sin nombre propio comparten la ficha de quien compró.
+    let buyerAttendee: typeof ticketAttendees.$inferSelect | null = null;
+    const types: Array<{ id: string; admits: number }> = await tx.select({ id: ticketTypes.id, admits: ticketTypes.admitsPerUnit })
+        .from(ticketTypes).where(inArray(ticketTypes.id, items.map((i) => i.ticketTypeId)));
+    const admitsByType = new Map(types.map((t) => [t.id, Math.max(1, t.admits)]));
     const orderSeats: Array<typeof ticketSeats.$inferSelect> = await tx.select()
         .from(ticketSeats)
         .where(eq(ticketSeats.orderId, order.id))
@@ -104,7 +121,13 @@ export async function issueTicketsForOrderTx(
     const issued: IssuedTicketSummary[] = [];
 
     for (const item of items) {
-        for (let i = 0; i < item.quantity; i += 1) {
+        // En la reventa se vende una sola entrada aunque provenga de un pack.
+        const admits = order.channel === 'resale' ? 1 : (admitsByType.get(item.ticketTypeId) ?? 1);
+        for (let i = 0; i < item.quantity * admits; i += 1) {
+            const personIdx = namedAttendees.findIndex((a) => a.ticketTypeId === item.ticketTypeId);
+            const attendee = personIdx >= 0
+                ? await insertAttendee(namedAttendees.splice(personIdx, 1)[0])
+                : (buyerAttendee ??= await insertAttendee());
             const publicCode = generatePublicCode('ST');
             const rawToken = generateOpaqueToken(32);
             const tokenHash = hashOpaqueToken(rawToken);
@@ -138,7 +161,8 @@ export async function issueTicketsForOrderTx(
                 id: ticket.id,
                 publicCode: ticket.publicCode,
                 ticketTypeName: item.ticketTypeNameSnapshot,
-                attendeeName,
+                attendeeName: formatPersonName(attendee.firstName, attendee.lastName),
+                attendeeEmail: attendee.email,
                 status: ticket.status,
                 qrPayload: buildQrPayload(rawToken),
             });

@@ -12,6 +12,7 @@ import {
 import { formatAuthFromAddress, getAuthMailerTransporter } from '../../lib/auth-email.js';
 import { getEmailBrandProfileForVertical } from '../../lib/email-brand.js';
 import { buildActionEmailPackage, buildActionEmailText, escapeHtml } from '../../lib/email-template.js';
+import { findOrphanSeat, resolveEventSettings } from './pricing.js';
 import { formatEventDateCl, logTicketAudit, resolveTicketsAppOrigin, TicketDomainError } from './utils.js';
 import type {
     JoinTicketWaitlistInput,
@@ -216,6 +217,9 @@ export async function reserveSeatsForOrderTx(
         orderId: string;
         seatIds: string[];
         expectedTotalQty: number;
+        /** Butacas que corresponden a cada tipo de entrada elegido. */
+        qtyByType?: Map<string, number>;
+        preventOrphans?: boolean;
         expiresAt: Date;
     },
 ): Promise<Array<{ id: string; label: string; ticketTypeId: string | null }>> {
@@ -243,6 +247,25 @@ export async function reserveSeatsForOrderTx(
     for (const seat of lockedSeats) {
         if (seat.status !== 'available') {
             throw new TicketDomainError(`El asiento ${seat.label} ya no está disponible.`, 'SEAT_UNAVAILABLE', 409);
+        }
+    }
+
+    if (input.qtyByType) {
+        const remaining = new Map(input.qtyByType);
+        for (const seat of lockedSeats) {
+            if (!seat.ticketTypeId) continue;
+            const left = (remaining.get(seat.ticketTypeId) ?? 0) - 1;
+            if (left < 0) {
+                throw new TicketDomainError(`El asiento ${seat.label} corresponde a otro tipo de entrada.`, 'SEAT_TYPE_MISMATCH', 400);
+            }
+            remaining.set(seat.ticketTypeId, left);
+        }
+    }
+    if (input.preventOrphans) {
+        const all = await tx.select().from(ticketSeats).where(eq(ticketSeats.eventId, input.eventId));
+        const orphan = findOrphanSeat(all, new Set(uniqueIds));
+        if (orphan) {
+            throw new TicketDomainError(`Tu selección deja sola la butaca ${orphan}. Elige asientos contiguos.`, 'ORPHAN_SEAT', 409);
         }
     }
 
@@ -366,9 +389,10 @@ export async function listEventWaitlistEntries(accountId: string, eventId: strin
 
 export async function notifyEventWaitlistEntries(input: {
     accountId: string;
-    actorUserId: string;
+    actorUserId: string | null;
     eventId: string;
     limit?: number;
+    entryIds?: string[];
 }): Promise<{ ok: true; notifiedCount: number }> {
     const [event] = await db.select()
         .from(ticketEvents)
@@ -379,7 +403,7 @@ export async function notifyEventWaitlistEntries(input: {
     const organizer = await db.query.ticketOrganizers.findFirst({ where: eq(ticketOrganizers.id, event.organizerId) });
     const waiting = await db.select()
         .from(ticketWaitlistEntries)
-        .where(and(eq(ticketWaitlistEntries.eventId, event.id), eq(ticketWaitlistEntries.status, 'waiting')))
+        .where(and(eq(ticketWaitlistEntries.eventId, event.id), eq(ticketWaitlistEntries.status, 'waiting'), ...(input.entryIds ? [inArray(ticketWaitlistEntries.id, input.entryIds)] : [])))
         .orderBy(asc(ticketWaitlistEntries.createdAt))
         .limit(Math.min(Math.max(input.limit ?? 50, 1), 200));
 
@@ -444,4 +468,47 @@ export async function notifyEventWaitlistEntries(input: {
     });
 
     return { ok: true, notifiedCount };
+}
+
+/** Personas de la lista de espera a las que alcanzan los cupos libres, por orden de llegada. */
+export function pickWaitlistEntries(
+    entries: Array<{ id: string; ticketTypeId: string | null; quantity: number }>,
+    availableByType: Map<string, number>,
+): string[] {
+    const left = new Map(availableByType);
+    const picked: string[] = [];
+    for (const entry of entries) {
+        const typeId = entry.ticketTypeId ?? [...left].find(([, n]) => n >= entry.quantity)?.[0];
+        if (!typeId || (left.get(typeId) ?? 0) < entry.quantity) continue;
+        left.set(typeId, left.get(typeId)! - entry.quantity);
+        picked.push(entry.id);
+    }
+    return picked;
+}
+
+/** Avisa sola cuando se liberan cupos, descontando a quienes ya se avisó en las últimas 2 horas. */
+export async function autoNotifyWaitlists(): Promise<number> {
+    const events = await db.selectDistinct({ id: ticketEvents.id, accountId: ticketEvents.accountId, settings: ticketEvents.settings }).from(ticketEvents)
+        .innerJoin(ticketWaitlistEntries, and(eq(ticketWaitlistEntries.eventId, ticketEvents.id), eq(ticketWaitlistEntries.status, 'waiting')))
+        .where(and(eq(ticketEvents.status, 'published'), sql`${ticketEvents.startsAt} > now()`));
+    let total = 0;
+    for (const event of events) {
+        if (!resolveEventSettings(event.settings).autoWaitlist) continue;
+        const [types, entries] = await Promise.all([
+            db.select().from(ticketTypes).where(and(eq(ticketTypes.eventId, event.id), eq(ticketTypes.isActive, true), eq(ticketTypes.visibility, 'public'))).orderBy(asc(ticketTypes.sortOrder)),
+            db.select().from(ticketWaitlistEntries).where(and(
+                eq(ticketWaitlistEntries.eventId, event.id),
+                sql`(${ticketWaitlistEntries.status} = 'waiting' OR (${ticketWaitlistEntries.status} = 'notified' AND ${ticketWaitlistEntries.notifiedAt} > now() - interval '2 hours'))`,
+            )).orderBy(asc(ticketWaitlistEntries.createdAt)),
+        ]);
+        const available = new Map(types.map((t) => [t.id, t.quota - t.soldCount - t.reservedCount]));
+        for (const held of entries.filter((e) => e.status === 'notified')) {
+            const typeId = held.ticketTypeId ?? types[0]?.id;
+            if (typeId) available.set(typeId, (available.get(typeId) ?? 0) - held.quantity);
+        }
+        const entryIds = pickWaitlistEntries(entries.filter((e) => e.status === 'waiting'), available);
+        if (entryIds.length === 0) continue;
+        total += (await notifyEventWaitlistEntries({ accountId: event.accountId, actorUserId: null, eventId: event.id, entryIds })).notifiedCount;
+    }
+    return total;
 }

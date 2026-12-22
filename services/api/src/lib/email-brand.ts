@@ -122,9 +122,9 @@ export function getEmailBrandProfile(origin: string): EmailBrandProfile {
         }
         if (host.includes('simpletiendas') || port === '3009') {
             return enrichBrand('simpletiendas', base, {
-                accent: '#7C3AED',
-                accentSoft: '#f5f3ff',
-                surface: '#3b0764',
+                accent: '#7859FF',
+                accentSoft: '#f4f1ff',
+                surface: '#2a1a6e',
                 onSurface: 'rgba(255,255,255,0.92)',
                 tagline: 'Compra y vende con seguridad. 0% comisión Simple.',
                 supportLabel: 'equipo SimpleTiendas',

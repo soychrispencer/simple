@@ -75,7 +75,7 @@ export function openPrintableOrderDispatchLabel(order: TiendaOrderView) {
             width: 32px;
             height: 32px;
             border-radius: 9px;
-            background: #7C3AED;
+            background: #7859FF;
             display: inline-flex;
             align-items: center;
             justify-content: center;
@@ -86,7 +86,7 @@ export function openPrintableOrderDispatchLabel(order: TiendaOrderView) {
         .label { font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #6b7280; margin-bottom: 4px; }
         .dest-commune {
             display: inline-block;
-            background: #7C3AED;
+            background: #7859FF;
             color: #ffffff;
             padding: 4px 12px;
             border-radius: 999px;
@@ -99,7 +99,7 @@ export function openPrintableOrderDispatchLabel(order: TiendaOrderView) {
         table { width: 100%; border-collapse: collapse; font-size: 12px; }
         .actions { text-align: center; margin-bottom: 16px; }
         .btn {
-            background: #7C3AED; color: #fff; border: 0; border-radius: 10px;
+            background: #7859FF; color: #fff; border: 0; border-radius: 10px;
             padding: 10px 20px; font-weight: 700; cursor: pointer; font-size: 13px;
         }
         @media print {

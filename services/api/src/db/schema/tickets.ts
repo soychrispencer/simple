@@ -1,18 +1,22 @@
 import { sql } from 'drizzle-orm';
 import {
+  bigserial,
   boolean,
   check,
+  date,
   index,
   integer,
   jsonb,
   numeric,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
+import type { TicketEventSettings, TicketPricePhase } from '@simple/types';
 import { accounts, users } from './users.js';
 
 export type TicketLegalOrganizerSnapshot = {
@@ -67,6 +71,8 @@ export const ticketOrganizers = pgTable('ticket_organizers', {
   mpConnectedAt: timestamp('mp_connected_at', { withTimezone: true }),
   acceptsBankTransfer: boolean('accepts_bank_transfer').notNull().default(false),
   bankTransferInstructions: text('bank_transfer_instructions'),
+  metaPixelId: varchar('meta_pixel_id', { length: 40 }),
+  gaMeasurementId: varchar('ga_measurement_id', { length: 40 }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => ({
@@ -136,6 +142,8 @@ export const ticketEvents = pgTable('ticket_events', {
   publishedAt: timestamp('published_at', { withTimezone: true }),
   cancelledAt: timestamp('cancelled_at', { withTimezone: true }),
   cancellationReason: text('cancellation_reason'),
+  settings: jsonb('settings').$type<Partial<TicketEventSettings>>().notNull().default(sql`'{}'::jsonb`),
+  seriesId: uuid('series_id'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => ({
@@ -175,6 +183,11 @@ export const ticketTypes = pgTable('ticket_types', {
   visibility: varchar('visibility', { length: 20 }).notNull().default('public'),
   sortOrder: integer('sort_order').notNull().default(0),
   isActive: boolean('is_active').notNull().default(true),
+  pricePhases: jsonb('price_phases').$type<TicketPricePhase[]>().notNull().default(sql`'[]'::jsonb`),
+  admitsPerUnit: integer('admits_per_unit').notNull().default(1),
+  flexiblePrice: boolean('flexible_price').notNull().default(false),
+  requiresApproval: boolean('requires_approval').notNull().default(false),
+  passEventIds: jsonb('pass_event_ids').$type<string[]>().notNull().default(sql`'[]'::jsonb`),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => ({
@@ -266,6 +279,16 @@ export const ticketOrders = pgTable('ticket_orders', {
   transferReference: varchar('transfer_reference', { length: 160 }),
   status: varchar('status', { length: 30 }).notNull().default('pending'),
   idempotencyKey: varchar('idempotency_key', { length: 120 }).notNull(),
+  refundedAmount: integer('refunded_amount').notNull().default(0),
+  channel: varchar('channel', { length: 20 }).notNull().default('online'),
+  trafficSource: varchar('traffic_source', { length: 60 }),
+  addonsAmount: integer('addons_amount').notNull().default(0),
+  donationAmount: integer('donation_amount').notNull().default(0),
+  giftCardId: uuid('gift_card_id'),
+  giftCardAmount: integer('gift_card_amount').notNull().default(0),
+  referralCode: varchar('referral_code', { length: 16 }),
+  referredByOrderId: uuid('referred_by_order_id'),
+  recoverySentAt: timestamp('recovery_sent_at', { withTimezone: true }),
   expiresAt: timestamp('expires_at', { withTimezone: true }),
   paidAt: timestamp('paid_at', { withTimezone: true }),
   refundedAt: timestamp('refunded_at', { withTimezone: true }),
@@ -399,6 +422,8 @@ export const tickets = pgTable('tickets', {
   checkedInAt: timestamp('checked_in_at', { withTimezone: true }),
   voidedAt: timestamp('voided_at', { withTimezone: true }),
   voidReason: text('void_reason'),
+  isInside: boolean('is_inside').notNull().default(false),
+  lastMovementAt: timestamp('last_movement_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => ({
   publicCodeUniqueIdx: uniqueIndex('tickets_public_code_unique_idx').on(table.publicCode),
@@ -449,8 +474,8 @@ export const ticketCheckins = pgTable('ticket_checkins', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => ({
   eventIdempotencyUniqueIdx: uniqueIndex('ticket_checkins_event_idempotency_idx').on(table.eventId, table.idempotencyKey),
-  singleAdmittedTicketIdx: uniqueIndex('ticket_checkins_single_admitted_idx')
-    .on(table.ticketId)
+  singleAdmittedTicketIdx: uniqueIndex('ticket_checkins_event_admitted_idx')
+    .on(table.ticketId, table.eventId)
     .where(sql`${table.result} = 'admitted' AND ${table.ticketId} IS NOT NULL`),
   eventCreatedIdx: index('ticket_checkins_event_created_idx').on(table.eventId, table.createdAt),
 }));
@@ -468,6 +493,7 @@ export const ticketRefunds = pgTable('ticket_refunds', {
   providerRefundId: varchar('provider_refund_id', { length: 255 }),
   attempts: integer('attempts').notNull().default(1),
   lastError: text('last_error'),
+  ticketIds: jsonb('ticket_ids').$type<string[]>().notNull().default(sql`'[]'::jsonb`),
   idempotencyKey: varchar('idempotency_key', { length: 120 }).notNull(),
   requestedAt: timestamp('requested_at', { withTimezone: true }).notNull().defaultNow(),
   completedAt: timestamp('completed_at', { withTimezone: true }),
@@ -681,4 +707,237 @@ export const ticketWebhookDeliveries = pgTable('ticket_webhook_deliveries', {
   deliveredAt: timestamp('delivered_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => ({
   endpointIdx: index('ticket_webhook_deliveries_endpoint_idx').on(table.endpointId, table.deliveredAt),
+}));
+
+// ── Funciones modernas (migración 0250) ──────────────────────────────────────
+
+const createdAtCol = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow();
+const accountCol = () => uuid('account_id').references(() => accounts.id, { onDelete: 'cascade' }).notNull();
+const eventCol = () => uuid('event_id').references(() => ticketEvents.id, { onDelete: 'cascade' }).notNull();
+
+export const ticketAddons = pgTable('ticket_addons', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  accountId: accountCol(),
+  eventId: eventCol(),
+  name: varchar('name', { length: 120 }).notNull(),
+  description: text('description').notNull().default(''),
+  priceAmount: integer('price_amount').notNull().default(0),
+  stock: integer('stock'),
+  soldCount: integer('sold_count').notNull().default(0),
+  reservedCount: integer('reserved_count').notNull().default(0),
+  maxPerOrder: integer('max_per_order').notNull().default(10),
+  ticketTypeIds: jsonb('ticket_type_ids').$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+  sortOrder: integer('sort_order').notNull().default(0),
+  isActive: boolean('is_active').notNull().default(true),
+  createdAt: createdAtCol(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => ({
+  eventIdx: index('ticket_addons_event_idx').on(table.eventId, table.sortOrder),
+}));
+
+export const ticketOrderAddons = pgTable('ticket_order_addons', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  orderId: uuid('order_id').references(() => ticketOrders.id, { onDelete: 'cascade' }).notNull(),
+  addonId: uuid('addon_id').references(() => ticketAddons.id, { onDelete: 'restrict' }).notNull(),
+  nameSnapshot: varchar('name_snapshot', { length: 120 }).notNull(),
+  quantity: integer('quantity').notNull(),
+  redeemedQuantity: integer('redeemed_quantity').notNull().default(0),
+  unitPrice: integer('unit_price').notNull(),
+  subtotalAmount: integer('subtotal_amount').notNull(),
+  status: varchar('status', { length: 20 }).notNull().default('reserved'),
+  createdAt: createdAtCol(),
+}, (table) => ({
+  orderIdx: index('ticket_order_addons_order_idx').on(table.orderId),
+}));
+
+export const ticketRefundRequests = pgTable('ticket_refund_requests', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  accountId: accountCol(),
+  eventId: eventCol(),
+  orderId: uuid('order_id').references(() => ticketOrders.id, { onDelete: 'cascade' }).notNull(),
+  ticketIds: jsonb('ticket_ids').$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+  reason: text('reason').notNull(),
+  status: varchar('status', { length: 20 }).notNull().default('pending'),
+  responseNote: text('response_note'),
+  resolvedByUserId: uuid('resolved_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: createdAtCol(),
+  resolvedAt: timestamp('resolved_at', { withTimezone: true }),
+}, (table) => ({
+  openIdx: uniqueIndex('ticket_refund_requests_open_idx').on(table.orderId).where(sql`${table.status} IN ('pending', 'processing')`),
+  accountIdx: index('ticket_refund_requests_account_idx').on(table.accountId, table.status, table.createdAt),
+}));
+
+export const ticketResaleListings = pgTable('ticket_resale_listings', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  accountId: accountCol(),
+  eventId: eventCol(),
+  ticketId: uuid('ticket_id').references(() => tickets.id, { onDelete: 'cascade' }).notNull(),
+  sellerOrderId: uuid('seller_order_id').references(() => ticketOrders.id, { onDelete: 'cascade' }).notNull(),
+  buyerOrderId: uuid('buyer_order_id').references(() => ticketOrders.id, { onDelete: 'set null' }),
+  priceAmount: integer('price_amount').notNull(),
+  status: varchar('status', { length: 20 }).notNull().default('active'),
+  refundStatus: varchar('refund_status', { length: 20 }),
+  reservedUntil: timestamp('reserved_until', { withTimezone: true }),
+  createdAt: createdAtCol(),
+  soldAt: timestamp('sold_at', { withTimezone: true }),
+}, (table) => ({
+  openTicketIdx: uniqueIndex('ticket_resale_open_ticket_idx').on(table.ticketId).where(sql`${table.status} IN ('active', 'reserved')`),
+  eventIdx: index('ticket_resale_event_idx').on(table.eventId, table.status),
+}));
+
+export const ticketQueueEntries = pgTable('ticket_queue_entries', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  eventId: eventCol(),
+  tokenHash: varchar('token_hash', { length: 64 }).notNull(),
+  position: bigserial('position', { mode: 'number' }).notNull(),
+  status: varchar('status', { length: 20 }).notNull().default('waiting'),
+  lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull().defaultNow(),
+  admittedUntil: timestamp('admitted_until', { withTimezone: true }),
+  createdAt: createdAtCol(),
+}, (table) => ({
+  tokenIdx: uniqueIndex('ticket_queue_token_idx').on(table.tokenHash),
+  eventIdx: index('ticket_queue_event_idx').on(table.eventId, table.status, table.position),
+}));
+
+export const ticketCampaigns = pgTable('ticket_campaigns', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  accountId: accountCol(),
+  eventId: uuid('event_id').references(() => ticketEvents.id, { onDelete: 'cascade' }),
+  kind: varchar('kind', { length: 20 }).notNull().default('attendees'),
+  audience: varchar('audience', { length: 30 }).notNull(),
+  subject: varchar('subject', { length: 160 }).notNull(),
+  body: text('body').notNull(),
+  status: varchar('status', { length: 20 }).notNull().default('sending'),
+  createdByUserId: uuid('created_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: createdAtCol(),
+  finishedAt: timestamp('finished_at', { withTimezone: true }),
+}, (table) => ({
+  accountIdx: index('ticket_campaigns_account_idx').on(table.accountId, table.createdAt),
+}));
+
+export const ticketCampaignRecipients = pgTable('ticket_campaign_recipients', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  campaignId: uuid('campaign_id').references(() => ticketCampaigns.id, { onDelete: 'cascade' }).notNull(),
+  email: varchar('email', { length: 255 }).notNull(),
+  name: varchar('name', { length: 240 }).notNull().default(''),
+  status: varchar('status', { length: 20 }).notNull().default('queued'),
+  errorMessage: text('error_message'),
+  sentAt: timestamp('sent_at', { withTimezone: true }),
+}, (table) => ({
+  uniqueRecipientIdx: uniqueIndex('ticket_campaign_recipients_unique_idx').on(table.campaignId, sql`lower(${table.email})`),
+  queueIdx: index('ticket_campaign_recipients_queue_idx').on(table.status).where(sql`${table.status} = 'queued'`),
+}));
+
+export const ticketEmailOptouts = pgTable('ticket_email_optouts', {
+  accountId: accountCol(),
+  email: varchar('email', { length: 255 }).notNull(),
+  createdAt: createdAtCol(),
+}, (table) => ({
+  pk: primaryKey({ name: 'ticket_email_optouts_pk', columns: [table.accountId, table.email] }),
+}));
+
+export const ticketFollows = pgTable('ticket_follows', {
+  userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
+  organizerId: uuid('organizer_id').references(() => ticketOrganizers.id, { onDelete: 'cascade' }).notNull(),
+  createdAt: createdAtCol(),
+}, (table) => ({
+  pk: primaryKey({ name: 'ticket_follows_pk', columns: [table.userId, table.organizerId] }),
+  organizerIdx: index('ticket_follows_organizer_idx').on(table.organizerId),
+}));
+
+export const ticketFavorites = pgTable('ticket_favorites', {
+  userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
+  eventId: eventCol(),
+  createdAt: createdAtCol(),
+}, (table) => ({
+  pk: primaryKey({ name: 'ticket_favorites_pk', columns: [table.userId, table.eventId] }),
+}));
+
+export const ticketReviews = pgTable('ticket_reviews', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  accountId: accountCol(),
+  eventId: eventCol(),
+  organizerId: uuid('organizer_id').references(() => ticketOrganizers.id, { onDelete: 'cascade' }).notNull(),
+  orderId: uuid('order_id').references(() => ticketOrders.id, { onDelete: 'cascade' }).notNull(),
+  authorName: varchar('author_name', { length: 140 }).notNull(),
+  rating: integer('rating').notNull(),
+  comment: text('comment').notNull().default(''),
+  reply: text('reply'),
+  repliedAt: timestamp('replied_at', { withTimezone: true }),
+  createdAt: createdAtCol(),
+}, (table) => ({
+  orderIdx: uniqueIndex('ticket_reviews_order_idx').on(table.orderId),
+  organizerIdx: index('ticket_reviews_organizer_idx').on(table.organizerId, table.createdAt),
+}));
+
+export const ticketEventDailyStats = pgTable('ticket_event_daily_stats', {
+  eventId: eventCol(),
+  day: date('day').notNull(),
+  source: varchar('source', { length: 60 }).notNull().default('directo'),
+  views: integer('views').notNull().default(0),
+  checkoutStarts: integer('checkout_starts').notNull().default(0),
+}, (table) => ({
+  pk: primaryKey({ name: 'ticket_event_daily_stats_pk', columns: [table.eventId, table.day, table.source] }),
+}));
+
+export const ticketGiftCards = pgTable('ticket_gift_cards', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  accountId: accountCol(),
+  code: varchar('code', { length: 40 }).notNull(),
+  initialAmount: integer('initial_amount').notNull(),
+  balance: integer('balance').notNull(),
+  recipientName: varchar('recipient_name', { length: 160 }),
+  recipientEmail: varchar('recipient_email', { length: 255 }),
+  note: text('note'),
+  source: varchar('source', { length: 20 }).notNull().default('manual'),
+  isActive: boolean('is_active').notNull().default(true),
+  expiresAt: timestamp('expires_at', { withTimezone: true }),
+  createdAt: createdAtCol(),
+}, (table) => ({
+  codeIdx: uniqueIndex('ticket_gift_cards_code_idx').on(table.accountId, sql`lower(${table.code})`),
+}));
+
+export const ticketPassAdmissions = pgTable('ticket_pass_admissions', {
+  ticketId: uuid('ticket_id').references(() => tickets.id, { onDelete: 'cascade' }).notNull(),
+  eventId: eventCol(),
+  isInside: boolean('is_inside').notNull().default(true),
+  admittedAt: timestamp('admitted_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => ({
+  pk: primaryKey({ name: 'ticket_pass_admissions_pk', columns: [table.ticketId, table.eventId] }),
+}));
+
+export const ticketWalletMovements = pgTable('ticket_wallet_movements', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  accountId: accountCol(),
+  eventId: eventCol(),
+  ticketId: uuid('ticket_id').references(() => tickets.id, { onDelete: 'cascade' }).notNull(),
+  kind: varchar('kind', { length: 20 }).notNull(),
+  amount: integer('amount').notNull(),
+  method: varchar('method', { length: 20 }),
+  description: varchar('description', { length: 200 }).notNull().default(''),
+  operatorUserId: uuid('operator_user_id').references(() => users.id, { onDelete: 'set null' }),
+  idempotencyKey: varchar('idempotency_key', { length: 120 }).notNull(),
+  createdAt: createdAtCol(),
+}, (table) => ({
+  idempotencyIdx: uniqueIndex('ticket_wallet_idempotency_idx').on(table.eventId, table.idempotencyKey),
+  ticketIdx: index('ticket_wallet_ticket_idx').on(table.ticketId, table.createdAt),
+}));
+
+export const ticketAccessRequests = pgTable('ticket_access_requests', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  accountId: accountCol(),
+  eventId: eventCol(),
+  ticketTypeId: uuid('ticket_type_id').references(() => ticketTypes.id, { onDelete: 'cascade' }).notNull(),
+  fullName: varchar('full_name', { length: 160 }).notNull(),
+  email: varchar('email', { length: 255 }).notNull(),
+  message: text('message').notNull().default(''),
+  quantity: integer('quantity').notNull().default(1),
+  status: varchar('status', { length: 20 }).notNull().default('pending'),
+  accessNonce: varchar('access_nonce', { length: 64 }).notNull(),
+  orderId: uuid('order_id').references(() => ticketOrders.id, { onDelete: 'set null' }),
+  createdAt: createdAtCol(),
+  resolvedAt: timestamp('resolved_at', { withTimezone: true }),
+}, (table) => ({
+  openIdx: uniqueIndex('ticket_access_requests_open_idx').on(table.ticketTypeId, sql`lower(${table.email})`).where(sql`${table.status} IN ('pending', 'approved')`),
+  eventIdx: index('ticket_access_requests_event_idx').on(table.eventId, table.status, table.createdAt),
 }));

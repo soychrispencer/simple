@@ -16,7 +16,7 @@ export default function HomeOgImage() {
                     justifyContent: 'center',
                     padding: '0 88px',
                     gap: 28,
-                    background: 'linear-gradient(135deg, #7C3AED 0%, #2E1065 58%, #0E0E11 100%)',
+                    background: 'linear-gradient(135deg, #7859FF 0%, #2A1A6E 58%, #0E0E11 100%)',
                     color: '#ffffff',
                     fontFamily: 'sans-serif',
                 }}
@@ -27,8 +27,8 @@ export default function HomeOgImage() {
                             width: 84,
                             height: 84,
                             borderRadius: 22,
-                            background: '#7C3AED',
-                            border: '3px solid rgba(255,255,255,0.28)',
+                            background: '#7859FF',
+                            border: '3px solid rgba(45,212,191,0.45)',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
@@ -53,7 +53,7 @@ export default function HomeOgImage() {
                         </svg>
                     </div>
                     <div style={{ display: 'flex', fontSize: 54, fontWeight: 800 }}>
-                        Simple<span style={{ color: '#C4B5FD' }}>Tiendas</span>
+                        Simple<span style={{ color: '#2DD4BF' }}>Tiendas</span>
                     </div>
                 </div>
 

@@ -19,7 +19,7 @@ import {
     recoverTicketOrdersByEmail,
     type BuyerOrderSummary,
 } from '@/lib/tickets-api';
-import { formatClp, formatShortDate, orderStatusLabel } from '@/lib/format';
+import { formatClp, formatShortDate, orderStatusLabel, plural } from '@/lib/format';
 
 export default function MyTicketsPage() {
     const { isLoggedIn, openAuth } = useAuth();
@@ -74,11 +74,12 @@ export default function MyTicketsPage() {
                     <div className="container-app py-10 lg:py-12">
                         <p className="tickets-eyebrow">Portal comprador</p>
                         <h1 className="mt-1.5 text-3xl font-bold tracking-tight text-(--fg) sm:text-4xl">
-                            Mis entradas y QRs
+                            Mis entradas
                         </h1>
                         <p className="mt-2 max-w-2xl text-sm text-(--fg-secondary) sm:text-base">
-                            Accede a tus entradas digitales, descarga tus PDFs o transfiere tickets de forma segura, incluso si compraste sin crear cuenta.
+                            Ábrelas, descárgalas o pásalas a otra persona, aunque hayas comprado sin crear cuenta.
                         </p>
+                        <Link href="/guardados" className="tk-btn-ghost mt-4">Eventos guardados</Link>
                     </div>
                 </section>
 
@@ -172,7 +173,7 @@ export default function MyTicketsPage() {
                                                             {order.event.venueName}
                                                         </span>
                                                         <span className="tickets-nums font-medium text-(--fg-secondary)">
-                                                            {order.ticketCount} entrada(s) · {order.totalAmount === 0 ? 'Gratis' : formatClp(order.totalAmount)}
+                                                            {plural(order.ticketCount, 'entrada')} · {order.totalAmount === 0 ? 'Gratis' : formatClp(order.totalAmount)}
                                                         </span>
                                                     </div>
                                                 </div>

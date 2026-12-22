@@ -1,6 +1,6 @@
 # SimpleTickets — Plan de Producto y Arquitectura
 
-> **Estado actualizado (6 de diciembre de 2026):** Fases 0, 1, 2, 3 y 4 implementadas y verificadas localmente (migraciones `0208_simpletickets_foundation` y `0209_simpletickets_fase4`). Pendiente únicamente validación pagada en sandbox Mercado Pago / piloto comercial según [SIMPLETICKETS_PAID_VALIDATION.md](./SIMPLETICKETS_PAID_VALIDATION.md).
+> **Estado actualizado (22 de diciembre de 2026):** Fases 0 a 5 implementadas y verificadas localmente (migraciones `0208`, `0209`, `0250`, `0251` y `0252`). Sin publicar. Antes de vender de verdad faltan el dominio definitivo, la validación pagada con Mercado Pago según [SIMPLETICKETS_PAID_VALIDATION.md](./SIMPLETICKETS_PAID_VALIDATION.md) y los puntos de [DEPLOYMENT.md](./simpletickets/DEPLOYMENT.md).
 >
 > La documentación viva y completa de SimpleTickets reside en [docs/simpletickets/README.md](./simpletickets/README.md).
 

@@ -44,7 +44,14 @@ import type {
     UpdateTicketPromoterInput,
 } from '@simple/types';
 
-async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+/** Error de la API con su código, para reaccionar a casos puntuales (precio cambiado, fila, etc.). */
+export class TicketsApiError extends Error {
+    constructor(message: string, readonly code: string | null, readonly status: number) {
+        super(message);
+    }
+}
+
+export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
     const res = await fetch(path, {
         credentials: 'include',
         headers: {
@@ -57,18 +64,21 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
     if (!res.ok || !data?.ok) {
         const message = (data && typeof data.error === 'string' && data.error)
             || `Error de servidor (${res.status})`;
-        throw new Error(message);
+        throw new TicketsApiError(message, typeof data?.code === 'string' ? data.code : null, res.status);
     }
     return data as T;
 }
 
 // ── Public API ───────────────────────────────────────────────────────────────
 
-export async function fetchPublicEvents(params?: { q?: string; category?: string; commune?: string }): Promise<TicketEventView[]> {
+export async function fetchPublicEvents(params?: { q?: string; category?: string; commune?: string; from?: string; to?: string; free?: boolean }): Promise<TicketEventView[]> {
     const sp = new URLSearchParams();
     if (params?.q?.trim()) sp.set('q', params.q.trim());
     if (params?.category && params.category !== 'all') sp.set('category', params.category);
     if (params?.commune?.trim()) sp.set('commune', params.commune.trim());
+    if (params?.from) sp.set('from', params.from);
+    if (params?.to) sp.set('to', params.to);
+    if (params?.free) sp.set('free', 'true');
     const qs = sp.toString();
     const res = await apiFetch<TicketPublicEventsResponse>(`/api/public/tickets/events${qs ? `?${qs}` : ''}`);
     return res.events;

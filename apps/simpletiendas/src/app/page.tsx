@@ -114,14 +114,18 @@ export default function SimpleTiendasHomePage() {
                     <div className="container-app py-6 sm:py-8">
                         <div className="grid items-stretch gap-5 lg:grid-cols-12">
                             {/* Panel Editorial Simple (7 cols) */}
-                            <div className="relative flex flex-col justify-between overflow-hidden rounded-3xl border border-(--accent-border) bg-linear-to-br from-(--accent-soft) via-(--surface) to-(--accent-subtle) p-6 sm:p-8 lg:col-span-7">
-                                <div>
+                            <div className="relative flex flex-col justify-between overflow-hidden rounded-3xl border border-(--border) bg-(--surface) p-6 sm:p-8 lg:col-span-7">
+                                <div
+                                    aria-hidden="true"
+                                    className="pointer-events-none absolute -top-20 -right-20 h-56 w-56 rounded-full bg-(--signal-soft) blur-3xl"
+                                />
+                                <div className="relative">
                                     <div className="mb-4 flex flex-wrap items-center gap-2">
-                                        <span className="inline-flex items-center gap-1.5 rounded-full bg-(--accent) px-3 py-1 text-[11px] font-extrabold text-white">
-                                            <IconShoppingBag size={13} /> Comercio Directo Simple
+                                        <span className="inline-flex items-center gap-1.5 rounded-full bg-(--signal) px-3 py-1 text-[11px] font-extrabold text-(--signal-contrast)">
+                                            <IconShoppingBag size={13} /> 0% comisión · Comercio Directo
                                         </span>
-                                        <span className="inline-flex items-center gap-1 rounded-full border border-(--accent-border) bg-(--surface)/80 px-3 py-1 text-[11px] font-bold text-(--fg)">
-                                            <IconShieldCheck size={13} className="text-(--accent)" />
+                                        <span className="inline-flex items-center gap-1 rounded-full border border-(--signal-border) bg-(--signal-soft) px-3 py-1 text-[11px] font-bold text-(--signal-ink)">
+                                            <IconShieldCheck size={13} />
                                             100% cuentas y tiendas verificadas
                                         </span>
                                     </div>
@@ -173,7 +177,7 @@ export default function SimpleTiendasHomePage() {
                                         <p className="text-[11px] text-(--fg-muted)">RUT verificado en Chile</p>
                                     </div>
                                     <div>
-                                        <p className="text-base font-extrabold text-(--accent) sm:text-lg">Antifraude</p>
+                                        <p className="text-base font-extrabold text-(--signal-ink) sm:text-lg">Antifraude</p>
                                         <p className="text-[11px] text-(--fg-muted)">Sesión verificada activa</p>
                                     </div>
                                 </div>
