@@ -129,6 +129,7 @@ import { getRestoPlan, type LoadRestoSubscription } from './billing/service.js';
 import { getSalesReport, localDate, reportRangeSchema } from './reports/service.js';
 import { subscribeLocationEvents } from './reactions/realtime.js';
 import { registerInventoryRoutes } from './inventory/routes.js';
+import { registerCustomerRoutes } from './customers/routes.js';
 import { defaultRestoAi, type RestoAi } from './ai/runs.js';
 import { RESTO_FLAGS } from './shared/flags.js';
 import { commandContext, correlationOf, parseBody, parseUuid, readJson, requireIdempotencyKey, uuidSchema, type RestoRouteKit } from './shared/http.js';
@@ -239,6 +240,7 @@ export function createRestoRouter(deps: RestoRouterDeps) {
         afterCommit,
     };
     registerInventoryRoutes(app, kit, ai);
+    registerCustomerRoutes(app, kit, deps.sendMail);
 
     // ── Público (sin sesión) ──────────────────────────────────────────────────
 

@@ -2,6 +2,7 @@ import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { accounts } from '../../../db/schema.js';
 import {
     restoCategories,
+    restoCoupons,
     restoLocations,
     restoOffers,
     restoProductAvailability,
@@ -13,6 +14,8 @@ import { acceptsPickup } from '../guest/pickup.js';
 import { frequentlyTogether } from '../guest/suggestions.js';
 import { pickLanguages, type CategoryTranslations, type MenuLanguage, type ProductTranslations } from '../shared/diet.js';
 import { resolveDeliverySetup } from '../delivery/store.js';
+import { customersEnabled } from '../customers/benefits.js';
+import { bookingEnabled, waitlistEnabled } from '../customers/reservations.js';
 import { isRestoFeatureEnabled, parseLocationSettings } from '../shared/flags.js';
 import { openingStatus, type OpeningPeriod, type OpeningStatus } from '../shared/hours.js';
 
@@ -48,6 +51,10 @@ export type PublicMenuDto = {
         delivery: boolean;
         /** Recibe pedidos para retirar desde su menú público. */
         pickup: boolean;
+        /** Recibe reservas o lista de espera en línea. */
+        booking: boolean;
+        /** Tiene algún cupón activo: se muestra el campo para escribirlo. */
+        coupons: boolean;
         languages: MenuLanguage[];
         /** null = el local no publicó su horario. */
         hours: (OpeningStatus & { periods: OpeningPeriod[] }) | null;
@@ -73,13 +80,14 @@ export async function getPublicMenu(db: any, slug: string): Promise<PublicMenuDt
     }
 
     const menu = await buildLocationMenu(db, location);
-    return { ...menu, location: { ...menu.location, delivery: Boolean(await resolveDeliverySetup(db, location)), pickup: acceptsPickup(settings, location.timezone) } };
+    return { ...menu, location: { ...menu.location, booking: bookingEnabled(settings, location) || waitlistEnabled(settings, location), delivery: Boolean(await resolveDeliverySetup(db, location)), pickup: acceptsPickup(settings, location.timezone) } };
 }
 
 type LocationRow = typeof restoLocations.$inferSelect;
 
 /** Carta visible de un local: productos publicados con precio en él, por categoría. */
 export async function buildLocationMenu(db: any, location: LocationRow): Promise<PublicMenuDto> {
+    const [coupon] = customersEnabled(location) ? await db.select({ id: restoCoupons.id }).from(restoCoupons).where(and(eq(restoCoupons.locationId, location.id), eq(restoCoupons.active, true))).limit(1) : [];
     const settings = parseLocationSettings(location.settings);
     const [business] = await db.select({ name: accounts.name }).from(accounts).where(eq(accounts.id, location.accountId)).limit(1);
 
@@ -146,6 +154,8 @@ export async function buildLocationMenu(db: any, location: LocationRow): Promise
             pricesIncludeTax: settings.pricesIncludeTax,
             delivery: false,
             pickup: false,
+            booking: false,
+            coupons: Boolean(coupon),
             languages: settings.menuLanguages,
             hours: settings.openingHours && { ...openingStatus(settings.openingHours, location.timezone), periods: settings.openingHours },
         },

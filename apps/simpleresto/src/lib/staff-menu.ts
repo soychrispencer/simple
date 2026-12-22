@@ -39,6 +39,8 @@ export function toStaffMenu(location: RestoLocation, catalog: RestoCatalog): Pub
             pricesIncludeTax: location.settings.pricesIncludeTax,
             delivery: false,
             pickup: false,
+            booking: false,
+            coupons: false,
             languages: [],
             hours: null,
         },

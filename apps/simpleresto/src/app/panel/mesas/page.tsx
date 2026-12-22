@@ -2,12 +2,12 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { IconArmchair, IconBellRinging, IconClock, IconPlus, IconPrinter, IconUsers } from '@tabler/icons-react';
+import { IconCalendarEvent, IconArmchair, IconBellRinging, IconClock, IconPlus, IconPrinter, IconUsers } from '@tabler/icons-react';
 import { formatMoney, type CurrencyCode } from '@simple/utils';
 import { PanelButton, PanelEmptyState, PanelNotice, PanelPageFrame, SkeletonList, useToast } from '@simple/ui/panel';
 import { isOpenOrder, useLiveOrders } from '@/components/live-orders-context';
 import { LiveIndicator } from '@/components/orders/live-indicator';
-import { shortElapsedLabel, useNow } from '@/components/orders/use-now';
+import { clockLabel, shortElapsedLabel, useNow } from '@/components/orders/use-now';
 import { useResto } from '@/components/resto-context';
 import { AddTablesModal } from '@/components/tables/add-tables-modal';
 import { TABLE_STATE_LABEL, TableDetailModal } from '@/components/tables/table-detail-modal';
@@ -181,7 +181,7 @@ export default function MesasPage() {
                                                 <span className="mt-auto flex items-center justify-between gap-2 pt-4 text-[13px] text-fg-muted">
                                                     {table.state === 'free' ? (
                                                         <span className="inline-flex items-center gap-1">
-                                                            {table.capacity ? <><IconUsers size={14} stroke={1.8} /> {table.capacity}</> : 'Sin pedidos'}
+                                                            {table.nextReservation ? <><IconCalendarEvent size={14} stroke={1.8} aria-hidden /> <span className="truncate">{clockLabel(table.nextReservation.startsAt, location.timezone)} · {table.nextReservation.name}</span></> : table.capacity ? <><IconUsers size={14} stroke={1.8} /> {table.capacity}</> : 'Sin pedidos'}
                                                         </span>
                                                     ) : (
                                                         <>

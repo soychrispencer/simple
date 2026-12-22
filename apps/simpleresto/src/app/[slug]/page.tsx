@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { IconClock, IconMapPin, IconMoped, IconPhone, IconShoppingBag, IconToolsKitchen2 } from '@tabler/icons-react';
+import { IconCalendarEvent, IconClock, IconMapPin, IconMoped, IconPhone, IconShoppingBag, IconToolsKitchen2 } from '@tabler/icons-react';
 import { OrderStart } from '@/components/guest/order-start';
 import { OpeningHours, OpeningLabel } from '@/components/public-menu/opening-hours';
 import { ThemeToggle } from '@/components/theme-toggle';
@@ -82,8 +82,13 @@ export default async function PublicMenuPage({ params }: PageProps) {
                         </div>
                     </div>
 
-                    {location.addressLine || phoneHref || location.delivery || location.pickup || location.hours ? (
+                    {location.addressLine || phoneHref || location.delivery || location.pickup || location.booking || location.hours ? (
                         <div className="mt-6 flex flex-wrap gap-2">
+                            {location.booking ? (
+                                <Link href={`/${location.slug}/reservar`} className="rm-meta inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold underline underline-offset-4">
+                                    <IconCalendarEvent size={16} stroke={1.8} aria-hidden /> <T>Reservar mesa</T>
+                                </Link>
+                            ) : null}
                             {location.pickup ? (
                                 <span className="rm-meta inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold">
                                     <IconShoppingBag size={16} stroke={1.8} aria-hidden /> <T>Retirar en el local</T>

@@ -11,6 +11,7 @@ import { useLanguage, useLocalizedMenu, type Language } from '@/lib/i18n';
 import type { PublicMenu } from '@/lib/public-menu';
 import { restoPublicApi, type PickupSlots } from '@/lib/resto-api';
 import { SheetAlert, SheetForm, SheetRow } from './sheet-form';
+import { CouponField, useCoupon } from './coupon-field';
 import { Suggestions } from './suggestions';
 
 const LOCALE: Record<Language, string> = { es: 'es-CL', en: 'en-GB', pt: 'pt-BR' };
@@ -32,6 +33,7 @@ export function PickupOrder({ menu: original }: { menu: PublicMenu }) {
     const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
     const [lineErrors, setLineErrors] = useState<Record<string, string>>({});
     const { currency, slug, pricesIncludeTax, timezone } = menu.location;
+    const coupon = useCoupon(slug, cart.estimateMinor);
     const blocked = cart.lines.some((line) => !line.available);
 
     async function loadSlots() {
@@ -88,6 +90,7 @@ export function PickupOrder({ menu: original }: { menu: PublicMenu }) {
             phone: phone.trim(),
             scheduledFor,
             note: note.trim() || null,
+            ...(coupon.code ? { couponCode: coupon.code } : {}),
         };
         const result = await restoPublicApi.placePickupOrder(slug, body, cart.keyFor(body));
         if (result.ok) {
@@ -123,13 +126,14 @@ export function PickupOrder({ menu: original }: { menu: PublicMenu }) {
                             footer={(
                                 <>
                                     <SheetAlert>{error}</SheetAlert>
-                                    <SheetRow label={t(pricesIncludeTax ? 'Total estimado' : 'Total estimado, sin impuestos')} value={money(cart.estimateMinor, currency)} strong />
+                                    <SheetRow label={t(pricesIncludeTax ? 'Total estimado' : 'Total estimado, sin impuestos')} value={money(cart.estimateMinor - coupon.discountMinor, currency)} strong />
                                     <button type="submit" className="rm-cta w-full justify-center" disabled={blocked}>{t('Continuar')}</button>
                                 </>
                             )}
                         >
                             <CartLines cart={cart} currency={currency} errors={lineErrors} onChange={changeQuantity} />
                             <Suggestions menu={menu} cart={cart} />
+                            {menu.location.coupons ? <CouponField coupon={coupon} currency={currency} /> : null}
                         </SheetForm>
                     ) : (
                         <SheetForm
@@ -139,7 +143,7 @@ export function PickupOrder({ menu: original }: { menu: PublicMenu }) {
                             footer={(
                                 <>
                                     <SheetAlert>{error}</SheetAlert>
-                                    <SheetRow label={t(pricesIncludeTax ? 'Total estimado' : 'Total estimado, sin impuestos')} value={money(cart.estimateMinor, currency)} strong />
+                                    <SheetRow label={t(pricesIncludeTax ? 'Total estimado' : 'Total estimado, sin impuestos')} value={money(cart.estimateMinor - coupon.discountMinor, currency)} strong />
                                     <button type="submit" className="rm-cta w-full justify-center" disabled={busy || blocked || !canSend} aria-busy={busy}>{t(busy ? 'Enviando…' : 'Confirmar pedido')}</button>
                                     <p className="text-center text-xs text-fg-muted">{t('Podrás pagar en línea o en el local.')}</p>
                                 </>

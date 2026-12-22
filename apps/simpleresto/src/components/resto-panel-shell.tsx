@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, type ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { IconArmchair, IconCashRegister, IconChartBar, IconChefHat, IconHome, IconListDetails, IconMoped, IconPackage, IconReceipt, IconSettings, IconShoppingBagPlus } from '@tabler/icons-react';
+import { IconArmchair, IconCalendarEvent, IconCashRegister, IconChartBar, IconChefHat, IconHome, IconListDetails, IconMoped, IconPackage, IconReceipt, IconSettings, IconShoppingBagPlus, IconUsers } from '@tabler/icons-react';
 import { MarketplaceHeader } from '@simple/marketplace-header';
 import { PanelButton, PanelNotice, PanelShell, SkeletonCard } from '@simple/ui/panel';
 import { LiveOrdersProvider, useOptionalLiveOrders } from '@/components/live-orders-context';
@@ -15,7 +15,7 @@ const ONBOARDING_PATH = '/panel/empezar';
  * Navegación por flags (ADR-021): cada módulo aparece solo si su flag está
  * activo en el local; Cocina, además, si el dueño la encendió en Ajustes.
  */
-function buildNavItems(flags: Record<string, boolean>, hasKitchen: boolean, hasInventory: boolean, seesSales: boolean, newOrders: number) {
+function buildNavItems(flags: Record<string, boolean>, hasKitchen: boolean, hasInventory: boolean, seesSales: boolean, seesCustomers: boolean, newOrders: number) {
     return [
         { href: '/panel', label: 'Inicio', icon: IconHome },
         ...(flags.ordering ? [
@@ -23,8 +23,10 @@ function buildNavItems(flags: Record<string, boolean>, hasKitchen: boolean, hasI
             { href: '/panel/pedidos', label: 'Pedidos', icon: IconListDetails, badge: newOrders > 0 ? String(newOrders) : undefined },
             ...(flags.kitchen && hasKitchen ? [{ href: '/panel/cocina', label: 'Cocina', icon: IconChefHat }] : []),
             { href: '/panel/mesas', label: 'Mesas', icon: IconArmchair },
+            ...(flags.customers ? [{ href: '/panel/reservas', label: 'Reservas', icon: IconCalendarEvent }] : []),
             ...(flags.delivery ? [{ href: '/panel/delivery', label: 'Delivery', icon: IconMoped }] : []),
             ...(flags.settlement ? [{ href: '/panel/caja', label: 'Caja', icon: IconCashRegister }] : []),
+            ...(flags.customers && seesCustomers ? [{ href: '/panel/clientes', label: 'Clientes', icon: IconUsers }] : []),
             ...(flags.settlement && seesSales ? [{ href: '/panel/reportes', label: 'Reportes', icon: IconChartBar }] : []),
         ] : []),
         ...(flags.catalog ? [{ href: '/panel/menu', label: 'Menú', icon: IconReceipt }] : []),
@@ -42,6 +44,8 @@ const SECTION_FLAGS: Array<{ path: string; flags: string[] }> = [
     { path: '/panel/caja', flags: ['ordering', 'settlement'] },
     { path: '/panel/reportes', flags: ['ordering', 'settlement'] },
     { path: '/panel/delivery', flags: ['ordering', 'delivery'] },
+    { path: '/panel/reservas', flags: ['ordering', 'customers'] },
+    { path: '/panel/clientes', flags: ['ordering', 'customers'] },
     { path: '/panel/inventario', flags: ['catalog', 'inventory'] },
 ];
 
@@ -133,11 +137,12 @@ export function RestoPanelShell({ children }: { children: ReactNode }) {
 function ShellFrame({ userName, role, drawerTitle, children }: { userName: string; role: keyof typeof ROLE_LABEL; drawerTitle: string; children: ReactNode }) {
     const { activeLocation, can } = useResto();
     const seesSales = can('sales:read');
+    const seesCustomers = can('customers:manage');
     const live = useOptionalLiveOrders();
     const newOrders = live?.newOrders ?? 0;
     const hasKitchen = activeLocation?.settings.capabilities.hasKitchen ?? false;
     const hasInventory = activeLocation?.settings.capabilities.hasInventory ?? false;
-    const navItems = useMemo(() => buildNavItems(activeLocation?.flags ?? {}, hasKitchen, hasInventory, seesSales, newOrders), [activeLocation?.flags, hasInventory, hasKitchen, newOrders, seesSales]);
+    const navItems = useMemo(() => buildNavItems(activeLocation?.flags ?? {}, hasKitchen, hasInventory, seesSales, seesCustomers, newOrders), [activeLocation?.flags, hasInventory, hasKitchen, newOrders, seesCustomers, seesSales]);
     return (
         <div className="flex min-h-screen min-w-0 flex-col bg-(--bg) text-(--fg)">
             <div className="shrink-0">

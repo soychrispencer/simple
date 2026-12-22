@@ -4,6 +4,7 @@ import { deliveryPickupSchema } from '../delivery/schemas.js';
 import { RESTO_CAPABILITIES } from '../shared/flags.js';
 import { MENU_LANGUAGES } from '../shared/diet.js';
 import { openingHoursSchema } from '../shared/hours.js';
+import { feedbackSchema, loyaltySchema, reservationsSchema } from '../shared/customer-settings.js';
 
 export const RESTO_BUSINESS_TYPES = [
     'restaurant',
@@ -76,6 +77,9 @@ export const updateLocationSettingsSchema = z.object({
     }).optional(),
     guestPayments: z.boolean().optional(),
     tableCalls: z.boolean().optional(),
+    loyalty: loyaltySchema.optional(),
+    reservations: reservationsSchema.optional(),
+    feedback: feedbackSchema.optional(),
     autoSoldOut: z.boolean().optional(),
     aiMonthlyLimit: z.number().int('Usa un número entero.').min(0).max(5000, 'El máximo es 5.000.').optional(),
     menuLanguages: z.array(z.enum(MENU_LANGUAGES)).transform((values) => MENU_LANGUAGES.filter((language) => values.includes(language))).optional(),

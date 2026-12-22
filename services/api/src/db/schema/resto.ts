@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import {
   boolean,
   check,
+  date,
   index,
   integer,
   numeric,
@@ -13,6 +14,7 @@ import {
   uniqueIndex,
   uuid,
   varchar,
+  type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
 import { accounts, users } from './users.js';
 
@@ -230,6 +232,8 @@ export const restoOrders = pgTable('resto_orders', {
   trackingToken: varchar('tracking_token', { length: 32 }).notNull(),
   customerName: varchar('customer_name', { length: 60 }),
   customerPhone: varchar('customer_phone', { length: 20 }),
+  /** Cliente con ficha (Fase 13). */
+  customerId: uuid('customer_id').references((): AnyPgColumn => restoCustomers.id, { onDelete: 'set null' }),
   /** Hora en que el cliente lo retira; null = lo antes posible. */
   scheduledFor: timestamp('scheduled_for', { withTimezone: true }),
   note: varchar('note', { length: 280 }),
@@ -330,7 +334,7 @@ export const restoShifts = pgTable('resto_shifts', {
   statusCheck: check('resto_shifts_status_check', sql`${table.status} IN ('open', 'closed')`),
 }));
 
-export const RESTO_PAYMENT_METHODS = ['cash', 'card_manual', 'mercadopago', 'other'] as const;
+export const RESTO_PAYMENT_METHODS = ['cash', 'card_manual', 'mercadopago', 'other', 'gift_card'] as const;
 export type RestoPaymentMethod = (typeof RESTO_PAYMENT_METHODS)[number];
 export const RESTO_PAYMENT_STATUSES = ['pending', 'captured', 'refunded', 'failed', 'cancelled'] as const;
 export type RestoPaymentStatus = (typeof RESTO_PAYMENT_STATUSES)[number];
@@ -378,7 +382,7 @@ export const restoPayments = pgTable('resto_payments', {
   shiftIdx: index('resto_payments_shift_idx').on(table.shiftId),
   refundShiftIdx: index('resto_payments_refund_shift_idx').on(table.refundShiftId).where(sql`${table.refundShiftId} IS NOT NULL`),
   locationIdx: index('resto_payments_location_idx').on(table.locationId, table.status, table.createdAt),
-  methodCheck: check('resto_payments_method_check', sql`${table.method} IN ('cash', 'card_manual', 'mercadopago', 'other')`),
+  methodCheck: check('resto_payments_method_check', sql`${table.method} IN ('cash', 'card_manual', 'mercadopago', 'other', 'gift_card')`),
   tipCheck: check('resto_payments_tip_check', sql`${table.tipMinor} >= 0`),
   statusCheck: check('resto_payments_status_check', sql`${table.status} IN ('pending', 'captured', 'refunded', 'failed', 'cancelled')`),
 }));
@@ -674,4 +678,144 @@ export const restoAiRuns = pgTable('resto_ai_runs', {
 }, (table) => ({
   locationIdx: index('resto_ai_runs_location_idx').on(table.locationId, table.createdAt),
   statusCheck: check('resto_ai_runs_status_check', sql`${table.status} IN ('running', 'suggested', 'accepted', 'edited', 'discarded', 'failed')`),
+}));
+
+/** Fase 13 — cliente reconocido por su teléfono. Existe solo con su consentimiento. */
+export const restoCustomers = pgTable('resto_customers', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'cascade' }).notNull(),
+  name: varchar('name', { length: 80 }).notNull(),
+  phone: varchar('phone', { length: 20 }).notNull(),
+  email: varchar('email', { length: 160 }),
+  notes: varchar('notes', { length: 500 }),
+  /** Saldo de puntos o visitas. Solo lo escribe `addPoints`. */
+  points: integer('points').notNull().default(0),
+  consentAt: timestamp('consent_at', { withTimezone: true }).notNull(),
+  consentSource: varchar('consent_source', { length: 20 }).$type<'guest' | 'staff' | 'whatsapp'>().notNull(),
+  /** Aceptó recibir promociones; null = no. */
+  marketingAt: timestamp('marketing_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => ({
+  phoneIdx: uniqueIndex('resto_customers_account_phone_idx').on(table.accountId, table.phone),
+  pointsCheck: check('resto_customers_points_check', sql`${table.points} >= 0`),
+}));
+
+/** `redeem` positivo devuelve los puntos de un premio que no se usó. */
+export const restoLoyaltyEntries = pgTable('resto_loyalty_entries', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  customerId: uuid('customer_id').references(() => restoCustomers.id, { onDelete: 'cascade' }).notNull(),
+  locationId: uuid('location_id').references(() => restoLocations.id, { onDelete: 'cascade' }).notNull(),
+  orderId: uuid('order_id').references(() => restoOrders.id, { onDelete: 'set null' }),
+  kind: varchar('kind', { length: 10 }).$type<'earn' | 'redeem' | 'adjust'>().notNull(),
+  points: integer('points').notNull(),
+  reason: varchar('reason', { length: 120 }),
+  createdByUserId: uuid('created_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => ({
+  customerIdx: index('resto_loyalty_entries_customer_idx').on(table.customerId, table.createdAt),
+  orderIdx: index('resto_loyalty_entries_order_idx').on(table.orderId).where(sql`${table.orderId} IS NOT NULL`),
+}));
+
+export const restoCoupons = pgTable('resto_coupons', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'cascade' }).notNull(),
+  locationId: uuid('location_id').references(() => restoLocations.id, { onDelete: 'cascade' }).notNull(),
+  code: varchar('code', { length: 20 }).notNull(),
+  kind: varchar('kind', { length: 10 }).$type<'percent' | 'amount'>().notNull(),
+  value: integer('value').notNull(),
+  minSubtotalMinor: integer('min_subtotal_minor').notNull().default(0),
+  /** Fechas del local, ambas incluidas. */
+  startsOn: date('starts_on'),
+  endsOn: date('ends_on'),
+  maxUses: integer('max_uses'),
+  usedCount: integer('used_count').notNull().default(0),
+  active: boolean('active').notNull().default(true),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => ({
+  codeIdx: uniqueIndex('resto_coupons_location_code_idx').on(table.locationId, table.code),
+}));
+
+export const restoCouponRedemptions = pgTable('resto_coupon_redemptions', {
+  orderId: uuid('order_id').primaryKey().references(() => restoOrders.id, { onDelete: 'cascade' }),
+  couponId: uuid('coupon_id').references(() => restoCoupons.id, { onDelete: 'cascade' }).notNull(),
+  amountMinor: integer('amount_minor').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => ({
+  couponIdx: index('resto_coupon_redemptions_coupon_idx').on(table.couponId),
+}));
+
+/** Dinero ya recibido que se debe en comida; el código es la credencial. */
+export const restoGiftCards = pgTable('resto_gift_cards', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'cascade' }).notNull(),
+  locationId: uuid('location_id').references(() => restoLocations.id, { onDelete: 'cascade' }).notNull(),
+  code: varchar('code', { length: 20 }).notNull(),
+  initialMinor: integer('initial_minor').notNull(),
+  balanceMinor: integer('balance_minor').notNull(),
+  currency: varchar('currency', { length: 3 }).notNull(),
+  saleMethod: varchar('sale_method', { length: 20 }).$type<'cash' | 'card_manual' | 'other'>().notNull(),
+  recipientName: varchar('recipient_name', { length: 80 }),
+  message: varchar('message', { length: 200 }),
+  status: varchar('status', { length: 10 }).$type<'active' | 'void'>().notNull().default('active'),
+  createdByUserId: uuid('created_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => ({
+  codeIdx: uniqueIndex('resto_gift_cards_code_idx').on(table.code),
+  accountIdx: index('resto_gift_cards_account_idx').on(table.accountId, table.createdAt),
+}));
+
+export const restoGiftCardMovements = pgTable('resto_gift_card_movements', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  giftCardId: uuid('gift_card_id').references(() => restoGiftCards.id, { onDelete: 'cascade' }).notNull(),
+  paymentId: uuid('payment_id').references(() => restoPayments.id, { onDelete: 'set null' }),
+  kind: varchar('kind', { length: 10 }).$type<'issue' | 'redeem' | 'refund' | 'void'>().notNull(),
+  amountMinor: integer('amount_minor').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => ({
+  cardIdx: index('resto_gift_card_movements_card_idx').on(table.giftCardId, table.createdAt),
+  paymentIdx: uniqueIndex('resto_gift_card_movements_payment_idx').on(table.paymentId, table.kind).where(sql`${table.paymentId} IS NOT NULL`),
+}));
+
+export type RestoReservationStatus = 'pending' | 'confirmed' | 'seated' | 'completed' | 'cancelled' | 'no_show';
+
+/** Reserva (`booking`) o lista de espera (`waitlist`, que empieza cuando la persona se anota). */
+export const restoReservations = pgTable('resto_reservations', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'cascade' }).notNull(),
+  locationId: uuid('location_id').references(() => restoLocations.id, { onDelete: 'cascade' }).notNull(),
+  customerId: uuid('customer_id').references(() => restoCustomers.id, { onDelete: 'set null' }),
+  tableId: uuid('table_id').references(() => restoTables.id, { onDelete: 'set null' }),
+  kind: varchar('kind', { length: 12 }).$type<'booking' | 'waitlist'>().notNull(),
+  status: varchar('status', { length: 12 }).$type<RestoReservationStatus>().notNull(),
+  source: varchar('source', { length: 12 }).$type<'guest' | 'staff' | 'whatsapp'>().notNull(),
+  publicToken: varchar('public_token', { length: 32 }).notNull(),
+  name: varchar('name', { length: 80 }).notNull(),
+  phone: varchar('phone', { length: 20 }).notNull(),
+  email: varchar('email', { length: 160 }),
+  partySize: integer('party_size').notNull(),
+  startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
+  endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
+  note: varchar('note', { length: 280 }),
+  /** Se le avisó que su mesa está lista. */
+  notifiedAt: timestamp('notified_at', { withTimezone: true }),
+  seatedAt: timestamp('seated_at', { withTimezone: true }),
+  finishedAt: timestamp('finished_at', { withTimezone: true }),
+  createdByUserId: uuid('created_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => ({
+  tokenIdx: uniqueIndex('resto_reservations_token_idx').on(table.publicToken),
+  locationIdx: index('resto_reservations_location_idx').on(table.locationId, table.startsAt),
+}));
+
+export const restoFeedback = pgTable('resto_feedback', {
+  orderId: uuid('order_id').primaryKey().references(() => restoOrders.id, { onDelete: 'cascade' }),
+  locationId: uuid('location_id').references(() => restoLocations.id, { onDelete: 'cascade' }).notNull(),
+  rating: integer('rating').notNull(),
+  comment: varchar('comment', { length: 1000 }),
+  reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => ({
+  locationIdx: index('resto_feedback_location_idx').on(table.locationId, table.createdAt),
 }));

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { IconArrowDownLeft, IconArrowUpRight, IconArrowsExchange, IconCash, IconCashRegister, IconCreditCard, IconDots, IconQrcode, IconReceipt, IconReceiptRefund, IconRefresh } from '@tabler/icons-react';
+import { IconArrowDownLeft, IconArrowUpRight, IconArrowsExchange, IconCash, IconCashRegister, IconCreditCard, IconDots, IconGift, IconQrcode, IconReceipt, IconReceiptRefund, IconRefresh } from '@tabler/icons-react';
 import { formatMoney, type CurrencyCode } from '@simple/utils';
 import { PanelButton, PanelNotice, PanelPageFrame, SkeletonList, usePanelConfirm, useToast } from '@simple/ui/panel';
 import { isOpenOrder, useLiveOrders } from '@/components/live-orders-context';
@@ -29,8 +29,8 @@ import {
     type RestoTill,
 } from '@/lib/resto-api';
 
-const METHOD_LABEL: Record<RestoPaymentMethod, string> = { cash: 'Efectivo', card_manual: 'Tarjeta', mercadopago: 'Mercado Pago', other: 'Otro medio' };
-const METHOD_ICON: Record<RestoPaymentMethod, typeof IconCash> = { cash: IconCash, card_manual: IconCreditCard, mercadopago: IconQrcode, other: IconDots };
+const METHOD_LABEL: Record<RestoPaymentMethod, string> = { cash: 'Efectivo', card_manual: 'Tarjeta', mercadopago: 'Mercado Pago', other: 'Otro medio', gift_card: 'Tarjeta de regalo' };
+const METHOD_ICON: Record<RestoPaymentMethod, typeof IconCash> = { cash: IconCash, card_manual: IconCreditCard, mercadopago: IconQrcode, other: IconDots, gift_card: IconGift };
 
 /** Una cuenta por cobrar: todo lo que debe una mesa. */
 type Account = { key: string; title: string; tableId: string | null; orders: RestoOrder[]; total: number; since: string; served: boolean };
@@ -292,7 +292,7 @@ export default function CajaPage() {
                     )}
                 </section>
 
-                <section aria-labelledby="movimientos">
+                <section aria-labelledby="movimientos" className="min-w-0">
                     <h2 id="movimientos" className="mb-3 font-display text-lg font-semibold tracking-tight">Movimientos</h2>
                     {entries.length === 0 ? (
                         <p className="rp-surface rp-dashed px-5 py-8 text-center text-sm text-fg-muted">{shift ? 'Aún no hay cobros en este turno.' : 'Aquí verás los cobros del turno.'}</p>

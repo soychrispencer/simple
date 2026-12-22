@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { IconCheck, IconMapPin, IconPlus, IconX } from '@tabler/icons-react';
+import { FeedbackCard, LoyaltyCard } from '@/components/guest/after-meal';
 import { money } from '@/components/public-menu/menu-browser';
 import { CHANNEL_LABEL } from '@/components/orders/order-place';
 import { BillSheet } from '@/components/guest/bill-sheet';
@@ -230,6 +231,9 @@ export function OrderTracking({ initialOrder }: { initialOrder: PublicOrder }) {
                     </Link>
                 ))}
             </section>
+
+            {cancelled ? null : <LoyaltyCard order={order} onChange={setOrder} />}
+            {cancelled ? null : <FeedbackCard order={order} onChange={setOrder} />}
 
             {tableToken ? (
                 <Link href={`/${order.location.slug}/mesa/${tableToken}`} className="rm-cta mt-6 w-full justify-center">

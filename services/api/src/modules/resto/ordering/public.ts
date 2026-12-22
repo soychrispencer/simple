@@ -25,6 +25,9 @@ import { newPublicToken, toOrderItemDto, type OrderItemDto, type RestoOrderChann
 import { loadDispatches, type DispatchRow } from '../delivery/store.js';
 import { receiptsOfOrder } from '../fiscal/public.js';
 import { guestCanPay } from '../guest/bill.js';
+import { couponReason, findCustomerId, redeemCoupon, resolveCoupon } from '../customers/benefits.js';
+import { publicLoyalty, type PublicLoyaltyDto } from '../customers/loyalty.js';
+import { publicFeedback, type PublicFeedbackDto } from '../customers/feedback.js';
 
 type LocationRow = typeof restoLocations.$inferSelect;
 type TableRow = typeof restoTables.$inferSelect;
@@ -109,6 +112,9 @@ export type PublicOrderDto = {
     /** Boletas emitidas por los cobros de este pedido. */
     receipts: Array<{ token: string; folio: number; kind: 'receipt' | 'credit_note' }>;
     items: OrderItemDto[];
+    /** null si el local no tiene programa de fidelidad. */
+    loyalty: PublicLoyaltyDto | null;
+    feedback: PublicFeedbackDto | null;
 };
 
 /** Lo que ve el cliente del reparto: ni el costo de Uber ni el teléfono del repartidor. */
@@ -157,6 +163,7 @@ function toPublicOrderDto(
     payment: PublicOrderPaymentDto | null,
     dispatch: DispatchRow | null,
     receipts: PublicOrderDto['receipts'],
+    after: Pick<PublicOrderDto, 'loyalty' | 'feedback'>,
 ): PublicOrderDto {
     const settings = parseLocationSettings(location.settings);
     return {
@@ -184,6 +191,7 @@ function toPublicOrderDto(
         delivery: dispatch ? toPublicDeliveryDto(dispatch) : null,
         receipts,
         items: items.map(toOrderItemDto),
+        ...after,
     };
 }
 
@@ -205,7 +213,8 @@ export async function getPublicOrder(db: any, trackingToken: string): Promise<Pu
 
 export async function publicOrderView(dbOrTx: any, order: OrderRow, items: Array<typeof restoOrderItems.$inferSelect>, location: LocationRow): Promise<PublicOrderDto> {
     const dispatch = order.channel === 'delivery' ? (await loadDispatches(dbOrTx, [order.id])).get(order.id) ?? null : null;
-    return toPublicOrderDto(order, items, location, await publicPayment(dbOrTx, order, location), dispatch, order.paidMinor > 0 ? await receiptsOfOrder(dbOrTx, order.id) : []);
+    return toPublicOrderDto(order, items, location, await publicPayment(dbOrTx, order, location), dispatch, order.paidMinor > 0 ? await receiptsOfOrder(dbOrTx, order.id) : [],
+        { loyalty: publicLoyalty(order, location), feedback: await publicFeedback(dbOrTx, order, location) });
 }
 
 /** Quién pide y por dónde. El reparto llega ya calculado por el servidor. */
@@ -255,7 +264,7 @@ export async function placeTableOrderCommand(
 export async function insertOrder(
     tx: any,
     location: LocationRow,
-    input: { items: PlaceTableOrderInput['items']; note?: string | null },
+    input: { items: PlaceTableOrderInput['items']; note?: string | null; couponCode?: string | null },
     origin: OrderOrigin,
     base: PublicCommandBase,
 ): Promise<{ order: OrderRow; items: Array<typeof restoOrderItems.$inferSelect>; events: DomainEventEnvelope[] }> {
@@ -311,7 +320,10 @@ export async function insertOrder(
     });
 
     const subtotal = lines.reduce((sum, line) => sum + line.lineTotalMinor, 0);
-    const totals = computeTotals(subtotal, settings.taxRateBasisPoints, settings.pricesIncludeTax);
+    const now = base.now ?? new Date();
+    const coupon = input.couponCode ? await resolveCoupon(tx, location, input.couponCode, subtotal, now, { forUpdate: true }) : null;
+    const discountMinor = coupon?.amountMinor ?? 0;
+    const totals = computeTotals(subtotal - discountMinor, settings.taxRateBasisPoints, settings.pricesIncludeTax);
     const totalMinor = totals.totalMinor + origin.deliveryFeeMinor;
     if (totalMinor > MAX_ORDER_TOTAL_MINOR) {
         throw new DomainError('validation', 'El pedido supera el monto máximo permitido.');
@@ -321,7 +333,6 @@ export async function insertOrder(
     const [{ next }] = await tx.select({ next: sql<number>`coalesce(max(${restoOrders.number}) + 1, 1)::int` })
         .from(restoOrders)
         .where(eq(restoOrders.locationId, location.id));
-    const now = base.now ?? new Date();
     const [order]: OrderRow[] = await tx.insert(restoOrders).values({
         accountId: location.accountId,
         locationId: location.id,
@@ -335,11 +346,14 @@ export async function insertOrder(
         trackingToken: newPublicToken(),
         customerName: origin.customerName,
         customerPhone: origin.customerPhone ?? null,
+        customerId: origin.customerPhone ? await findCustomerId(tx, location, origin.customerPhone) : null,
         scheduledFor: origin.scheduledFor ?? null,
         note: input.note ?? null,
         currency: location.currency,
         pricesIncludeTax: settings.pricesIncludeTax,
-        subtotalMinor: totals.subtotalMinor,
+        subtotalMinor: subtotal,
+        discountMinor,
+        discountReason: coupon ? couponReason(coupon.coupon.code) : null,
         taxMinor: totals.taxMinor,
         deliveryFeeMinor: origin.deliveryFeeMinor,
         totalMinor,
@@ -347,6 +361,7 @@ export async function insertOrder(
         placedAt: now,
         updatedAt: now,
     }).returning();
+    if (coupon) await redeemCoupon(tx, coupon, order.id, now);
     const items = await tx.insert(restoOrderItems).values(lines.map((line, position) => ({
         orderId: order.id,
         productId: line.productId,

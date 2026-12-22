@@ -15,6 +15,7 @@ import { MercadoPagoIntegrationCard } from '@simple/ui/integrations';
 import { FieldControl } from '@/components/ui/field-control';
 import { PublicMenuCard } from '@/components/public-menu-card';
 import { AiSettingsCard, InventorySettingsCard } from '@/components/settings/automation-cards';
+import { FeedbackSettingsCard, LoyaltySettingsCard, ReservationSettingsCard } from '@/components/settings/customers-cards';
 import { FiscalCard } from '@/components/settings/fiscal-card';
 import { GuestExperienceCard } from '@/components/settings/guest-experience-card';
 import { NotificationsCard } from '@/components/settings/notifications-card';
@@ -369,6 +370,9 @@ export default function AjustesPage() {
                     </ul>
                 </SettingsSection>
 
+                {location.flags.customers ? <LoyaltySettingsCard location={location} canManage={canManage} onUpdated={upsertLocation} /> : null}
+                {location.flags.customers ? <ReservationSettingsCard location={location} canManage={canManage} onUpdated={upsertLocation} /> : null}
+                {location.flags.customers && location.flags.ordering ? <FeedbackSettingsCard location={location} canManage={canManage} onUpdated={upsertLocation} /> : null}
                 {location.flags.inventory && location.settings.capabilities.hasInventory ? <InventorySettingsCard location={location} canManage={canManage} onUpdated={upsertLocation} /> : null}
                 {location.flags.ai ? <AiSettingsCard key={location.id} location={location} canManage={canManage} onUpdated={upsertLocation} /> : null}
 

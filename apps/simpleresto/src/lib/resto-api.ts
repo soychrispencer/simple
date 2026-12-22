@@ -7,6 +7,8 @@
  * - El backend es la autoridad: el cliente nunca calcula precios ni totales.
  */
 
+import type { RestoFeedbackSettings, RestoLoyalty, RestoReservationSettings } from './customers-api';
+
 export const RESTO_BUSINESS_TYPES = [
     { id: 'restaurant', label: 'Restaurante' },
     { id: 'cafe', label: 'Cafetería' },
@@ -102,6 +104,9 @@ export type RestoLocation = {
         menuLanguages: Array<'en' | 'pt'>;
         autoSoldOut: boolean;
         aiMonthlyLimit: number;
+        loyalty: RestoLoyalty;
+        reservations: RestoReservationSettings;
+        feedback: RestoFeedbackSettings;
     };
     flags: Record<string, boolean>;
     createdAt: string;
@@ -214,6 +219,9 @@ export type UpdateLocationSettingsInput = {
     menuLanguages?: Array<'en' | 'pt'>;
     autoSoldOut?: boolean;
     aiMonthlyLimit?: number;
+    loyalty?: RestoLoyalty;
+    reservations?: RestoReservationSettings;
+    feedback?: RestoFeedbackSettings;
 };
 
 export const restoApi = {
@@ -338,6 +346,8 @@ export type RestoTable = {
     /** Lo que falta cobrar de los pedidos abiertos. */
     unpaidTotalMinor: number;
     openSince: string | null;
+    /** Próxima reserva, dentro de tres horas. */
+    nextReservation: { name: string; partySize: number; startsAt: string } | null;
 };
 
 export type RestoOrderStatus = 'received' | 'preparing' | 'ready' | 'served' | 'closed' | 'cancelled';
@@ -363,6 +373,7 @@ export type RestoOrder = {
     table: { id: string | null; name: string } | null;
     customerName: string | null;
     customerPhone: string | null;
+    customerId: string | null;
     /** Hora elegida para retirar; null = lo antes posible. */
     scheduledFor: string | null;
     note: string | null;
@@ -452,7 +463,7 @@ export const restoPushApi = {
 
 // ── Caja y cobros (Fase 5) ──────────────────────────────────────────────────
 
-export type RestoPaymentMethod = 'cash' | 'card_manual' | 'mercadopago' | 'other';
+export type RestoPaymentMethod = 'cash' | 'card_manual' | 'mercadopago' | 'other' | 'gift_card';
 
 export type RestoShift = {
     id: string;
@@ -582,7 +593,7 @@ export const restoTillApi = {
         request<RestoShift>('POST', `${loc(locationId)}/shifts/${shiftId}/close`, { body: input, idempotencyKey: key }),
     recordCashMovement: (locationId: string, input: { kind: 'in' | 'out'; amountMinor: number; reason: string }, key: string) =>
         request<RestoShift>('POST', `${loc(locationId)}/cash-movements`, { body: input, idempotencyKey: key }),
-    capture: (locationId: string, input: ChargeInput & { method: 'cash' | 'card_manual' | 'other'; receivedMinor: number | null }, key: string) =>
+    capture: (locationId: string, input: ChargeInput & { method: Exclude<RestoPaymentMethod, 'mercadopago'>; receivedMinor: number | null; giftCardCode?: string | null }, key: string) =>
         request<RestoPayment>('POST', `${loc(locationId)}/payments`, { body: input, idempotencyKey: key }),
     paymentLink: (locationId: string, input: ChargeInput, key: string) =>
         request<RestoPayment>('POST', `${loc(locationId)}/payments/link`, { body: input, idempotencyKey: key }),
@@ -700,6 +711,10 @@ export type PublicOrder = {
     payment: { status: 'unpaid' | 'paid'; checkoutUrl: string | null; checkoutAmountMinor: number | null; canPayOnline: boolean } | null;
     delivery: { status: RestoDeliveryStatus; address: string; trackingUrl: string | null; courierName: string | null; dropoffEta: string | null } | null;
     items: RestoOrderItem[];
+    /** Programa de fidelidad; `earns` es lo que suma este pedido al pagarlo. */
+    loyalty: { kind: 'points' | 'visits'; goal: number; rewardMinor: number; earns: number; joined: boolean } | null;
+    /** null = todavía no se puede opinar. */
+    feedback: { rating: number | null; googleUrl: string | null } | null;
 };
 
 /** Solo qué se pide: los precios y totales los calcula el servidor. */
@@ -707,6 +722,7 @@ export type PlaceTableOrderInput = {
     items: Array<{ productId: string; quantity: number; optionIds: string[]; note: string | null }>;
     customerName: string | null;
     note: string | null;
+    couponCode?: string | null;
 };
 
 export type PlaceStaffOrderInput = PlaceTableOrderInput & { channel: 'table' | 'counter' | 'takeaway'; tableId: string | null };
@@ -757,5 +773,7 @@ export const restoPublicApi = {
         request<PublicOrder>('POST', `/public/menus/${encodeURIComponent(slug)}/pickup/orders`, { body: input, idempotencyKey: key }),
     placeTableOrder: (tableToken: string, input: PlaceTableOrderInput, key: string) =>
         request<PublicOrder>('POST', `/public/tables/${encodeURIComponent(tableToken)}/orders`, { body: input, idempotencyKey: key }),
+    joinLoyalty: (trackingToken: string, input: { name: string; phone: string; marketing: boolean; consent: boolean }) => request<PublicOrder>('POST', `/public/orders/${encodeURIComponent(trackingToken)}/loyalty`, { body: input }),
+    sendFeedback: (trackingToken: string, input: { rating: number; comment: string | null }) => request<PublicOrder>('POST', `/public/orders/${encodeURIComponent(trackingToken)}/feedback`, { body: input }),
     order: (trackingToken: string) => request<PublicOrder>('GET', `/public/orders/${encodeURIComponent(trackingToken)}`),
 };

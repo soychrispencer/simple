@@ -1003,6 +1003,7 @@ a.rp-step:hover .rp-step-arrow, .rp-quick:hover .rp-step-arrow { transform: tran
 .rt-money:focus-within { border-color: var(--fg); box-shadow: 0 0 0 1px var(--fg); }
 .rt-money[data-invalid='true'] { border-color: var(--color-error); box-shadow: 0 0 0 1px var(--color-error); }
 .rt-methods { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.rt-methods:has(> :nth-child(5)) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .rt-method {
     display: flex;
     flex-direction: column;
@@ -1049,6 +1050,7 @@ a.rp-step:hover .rp-step-arrow, .rp-quick:hover .rp-step-arrow { transform: tran
 /* El menú de acciones de una fila se sale de la lista. */
 .rt-entries { overflow: visible; }
 @media (max-width: 480px) { .rt-split { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .rt-methods:has(> :nth-child(5)) { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 420px) { .rt-methods { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rt-method { min-height: 60px; } }
 @media (prefers-reduced-motion: reduce) { .rt-done { animation: none; } }
 

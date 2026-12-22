@@ -249,6 +249,7 @@ export function TableDetailModal({
                             {canOperate ? <PanelButton variant="secondary" className="h-10" onClick={() => onAttend(current.id)}>Atendido</PanelButton> : null}
                         </div>
                     ) : null}
+                    {current.nextReservation ? <p className="rounded-2xl bg-(--bg-muted) px-4 py-3 text-sm"><strong className="font-semibold">Reservada a las {clockLabel(current.nextReservation.startsAt, timezone)}</strong> · {current.nextReservation.name}, {current.nextReservation.partySize} {current.nextReservation.partySize === 1 ? 'persona' : 'personas'}</p> : null}
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <div className="flex items-center gap-2">
                             <span className="ro-table-state" data-state={current.state}>{TABLE_STATE_LABEL[current.state]}</span>

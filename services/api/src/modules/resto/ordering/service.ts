@@ -5,6 +5,8 @@ import { DomainError } from '../../platform/domain/errors.js';
 import { buildEvent, type CommandContext, type DomainEventEnvelope } from '../../platform/domain/events.js';
 import { writeOutbox } from '../../platform/domain/outbox.js';
 import { ACTIVE_DELIVERY_STATUSES, loadDispatches, lockDispatchOf, toDeliveryDto, type DeliveryDto, type DispatchRow } from '../delivery/store.js';
+import { releaseBenefits } from '../customers/benefits.js';
+import { upcomingByTable } from '../customers/reservations.js';
 import { cancelPendingLinks, paidQuantities } from '../settlement/ledger.js';
 import { dueOf, spreadDiscount } from '../settlement/split.js';
 import { isRestoFeatureEnabled, parseLocationSettings } from '../shared/flags.js';
@@ -86,6 +88,8 @@ export type TableDto = {
     unpaidTotalMinor: number;
     /** Desde cuándo la mesa tiene pedidos abiertos (el más antiguo). */
     openSince: string | null;
+    /** Próxima reserva de la mesa, dentro de tres horas. */
+    nextReservation: { name: string; partySize: number; startsAt: string } | null;
 };
 
 export type OrderItemDto = {
@@ -109,6 +113,8 @@ export type OrderDto = {
     table: { id: string | null; name: string } | null;
     customerName: string | null;
     customerPhone: string | null;
+    /** Ficha del cliente, si tiene. */
+    customerId: string | null;
     /** Hora elegida para retirar; null = lo antes posible. */
     scheduledFor: string | null;
     note: string | null;
@@ -171,6 +177,7 @@ function toOrderDto(row: OrderRow, items: OrderItemRow[], dispatch: DispatchRow 
         table: row.tableName ? { id: row.tableId, name: row.tableName } : null,
         customerName: row.customerName,
         customerPhone: row.customerPhone,
+        customerId: row.customerId,
         scheduledFor: row.scheduledFor?.toISOString() ?? null,
         note: row.note,
         currency: row.currency,
@@ -257,6 +264,7 @@ export async function listTables(db: any, location: RestoLocationRow): Promise<T
     const byTable = new Map(stats.filter((row) => row.tableId).map((row) => [row.tableId, row]));
 
     const settles = isRestoFeatureEnabled(parseLocationSettings(location.settings), 'settlement');
+    const reserved = isRestoFeatureEnabled(parseLocationSettings(location.settings), 'customers') ? await upcomingByTable(db, location.id) : null;
     return tables.map((table) => {
         const stat = byTable.get(table.id);
         const state: TableState = !stat ? 'free'
@@ -278,6 +286,7 @@ export async function listTables(db: any, location: RestoLocationRow): Promise<T
             openTotalMinor: stat?.total ?? 0,
             unpaidTotalMinor: stat?.unpaid ?? 0,
             openSince: since,
+            nextReservation: reserved?.get(table.id) ?? null,
         };
     });
 }
@@ -733,6 +742,7 @@ export async function discountOrdersCommand(
     const events: DomainEventEnvelope[] = [];
     const updated: OrderRow[] = [];
     for (const [index, row] of rows.entries()) {
+        await releaseBenefits(tx, row, now);
         const totals = computeTotals(row.subtotalMinor - shares[index], taxRateBasisPoints, row.pricesIncludeTax);
         const totalMinor = totals.totalMinor + row.deliveryFeeMinor;
         const reason = shares[index] > 0 ? input.reason : null;
@@ -780,6 +790,7 @@ export async function cancelOrderCommand(
     }
 
     const now = context.now ?? new Date();
+    await releaseBenefits(tx, row, now);
     const [updated] = await tx.update(restoOrders)
         .set({ status: 'cancelled', cancelledAt: now, cancelReason: input.reason ?? null, version: row.version + 1, updatedAt: now })
         .where(eq(restoOrders.id, row.id))

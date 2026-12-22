@@ -33,6 +33,14 @@ export function noticeFor(event: DomainEventEnvelope): Notice | null {
     if (event.type === 'table.called') {
         return { title: String(payload.tableName), body: payload.kind === 'bill' ? 'Pide la cuenta' : 'Llama al garzón', url: '/panel/mesas', tag: `call-${event.aggregateId}` };
     }
+    if (event.type === 'reservation.created') {
+        const count = Number(payload.partySize);
+        const waiting = payload.kind === 'waitlist';
+        return { title: waiting ? 'Alguien espera mesa' : payload.status === 'pending' ? 'Reserva por confirmar' : 'Reserva nueva', body: `${count} ${count === 1 ? 'persona' : 'personas'}`, url: '/panel/reservas', tag: `reservation-${event.aggregateId}` };
+    }
+    if (event.type === 'feedback.received' && Number(payload.rating) <= 2) {
+        return { title: 'Un cliente tuvo una mala experiencia', body: 'Revisa su opinión', url: '/panel/clientes', tag: `feedback-${event.aggregateId}` };
+    }
     return null;
 }
 

@@ -59,6 +59,7 @@ export const placeTableOrderSchema = z.object({
             .transform((value) => (value ? value : null)),
     })).min(1, 'Agrega al menos un producto.').max(30, 'Hasta 30 productos por pedido.'),
     customerName: z.string().trim().max(60).nullable().optional().transform((value) => (value ? value : null)),
+    couponCode: z.string().trim().toUpperCase().max(20).nullable().optional().transform((value) => (value ? value : null)),
     note: z.string().trim().max(280, 'La nota admite hasta 280 caracteres.').nullable().optional()
         .transform((value) => (value ? value : null)),
 });

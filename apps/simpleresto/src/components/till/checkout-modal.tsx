@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { IconCash, IconCheck, IconCopy, IconCreditCard, IconDots, IconExternalLink, IconQrcode } from '@tabler/icons-react';
+import { IconCash, IconCheck, IconCopy, IconCreditCard, IconDots, IconExternalLink, IconGift, IconQrcode } from '@tabler/icons-react';
 import { formatMoney, type CurrencyCode } from '@simple/utils';
 import { FormError, PanelButton, PanelNotice, PanelScrollModal, SkeletonCard, useToast } from '@simple/ui/panel';
 import { useLiveOrders } from '@/components/live-orders-context';
@@ -24,6 +24,7 @@ import { useIdempotentKey } from '@/lib/use-idempotent-key';
 import { amountText, MoneyInput, parseAmount } from './money-input';
 import { accountDue, previewCharge } from '@/lib/account';
 import { useResto } from '@/components/resto-context';
+import { CustomerBenefits } from './customer-benefits';
 import { DiscountModal } from './discount-modal';
 import { OpenShiftForm } from './open-shift-form';
 import { draftToSplit, NO_SPLIT, SplitPicker, type SplitDraft } from './split-picker';
@@ -35,6 +36,7 @@ const METHODS: Array<{ id: RestoPaymentMethod; label: string; icon: typeof IconC
     { id: 'cash', label: 'Efectivo', icon: IconCash },
     { id: 'mercadopago', label: 'Mercado Pago', icon: IconQrcode },
     { id: 'card_manual', label: 'Tarjeta', icon: IconCreditCard },
+    { id: 'gift_card', label: 'Regalo', icon: IconGift },
     { id: 'other', label: 'Otro', icon: IconDots },
 ];
 
@@ -72,6 +74,9 @@ export function CheckoutModal({ open, location, orders, table, initialMethod = '
     const [received, setReceived] = useState('');
     const [split, setSplit] = useState<SplitDraft>(NO_SPLIT);
     const [tip, setTip] = useState<TipChoice>(NO_TIP);
+    const [giftCode, setGiftCode] = useState('');
+    /** Saldo de una tarjeta que no alcanza: se ofrece cobrar solo eso. */
+    const [giftBalance, setGiftBalance] = useState<number | null>(null);
     const [discounting, setDiscounting] = useState(false);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -98,6 +103,8 @@ export function CheckoutModal({ open, location, orders, table, initialMethod = '
         setReceived('');
         setSplit(NO_SPLIT);
         setTip(NO_TIP);
+        setGiftCode('');
+        setGiftBalance(null);
         setDiscounting(false);
         setError(null);
         setLink(null);
@@ -112,7 +119,8 @@ export function CheckoutModal({ open, location, orders, table, initialMethod = '
     const charge = draftToSplit(split, chosen, due, currency);
     /** Venta de este cobro, sin propina; `total` es lo que paga el cliente. */
     const sale = charge === undefined ? 0 : previewCharge(chosen, charge);
-    const tipMinor = tipAmount(tip, sale, currency);
+    // Con tarjeta de regalo no hay propina: su saldo es solo para consumo.
+    const tipMinor = method === 'gift_card' ? 0 : tipAmount(tip, sale, currency);
     const total = sale + (tipMinor ?? 0);
     const payable = sale > 0 && tipMinor !== null;
     const chosenIds = chosen.map((order) => order.id).sort().join();
@@ -183,11 +191,13 @@ export function CheckoutModal({ open, location, orders, table, initialMethod = '
         }
         setBusy(true);
         setError(null);
-        const body = { orderIds: chosenIds.split(','), split: charge, tipMinor: tipMinor ?? 0, expectedAmountMinor: sale, method, receivedMinor: method === 'cash' ? receivedMinor : null };
+        const body = { orderIds: chosenIds.split(','), split: charge, tipMinor: tipMinor ?? 0, expectedAmountMinor: sale, method, receivedMinor: method === 'cash' ? receivedMinor : null, ...(method === 'gift_card' ? { giftCardCode: giftCode.trim() } : {}) };
         const result = await restoTillApi.capture(locationId, body, captureKey.keyFor(body));
         setBusy(false);
         if (!result.ok) {
             setError(result.error.message);
+            const balance = method === 'gift_card' ? Number(result.error.details?.balanceMinor) : 0;
+            setGiftBalance(balance > 0 ? balance : null);
             // Alguien más cobró o cerró la caja: se vuelve a leer lo que hay.
             void loadTill();
             void refresh();
@@ -240,6 +250,9 @@ export function CheckoutModal({ open, location, orders, table, initialMethod = '
     function chargeNext() {
         setDone(null);
         setReceived('');
+        setGiftCode('');
+        setGiftBalance(null);
+        setMethod((current) => (current === 'gift_card' ? 'cash' : current));
         setTip(NO_TIP);
         setError(null);
         setExcluded(new Set());
@@ -331,7 +344,7 @@ export function CheckoutModal({ open, location, orders, table, initialMethod = '
                     variant="primary"
                     className="h-13 w-full text-base"
                     loading={busy}
-                    disabled={!payable || missing || (method === 'mercadopago' && !till.mercadoPagoConnected)}
+                    disabled={!payable || missing || (method === 'gift_card' && !giftCode.trim()) || (method === 'mercadopago' && !till.mercadoPagoConnected)}
                     onClick={() => void (method === 'mercadopago' ? createLink() : capture())}
                 >
                     {!payable ? 'Elige qué cobrar' : method === 'mercadopago' ? `Crear QR por ${money(total)}` : `Cobrar ${money(total)}`}
@@ -413,13 +426,15 @@ export function CheckoutModal({ open, location, orders, table, initialMethod = '
                     ) : null}
                     </div>
 
-                    {orders[0]?.channel === 'delivery' ? null : (
+                    {location.flags.customers && can('customers:write') ? <CustomerBenefits location={location} orders={unpaid} money={money} disabled={busy} onChanged={refresh} /> : null}
+
+                    {orders[0]?.channel === 'delivery' || method === 'gift_card' ? null : (
                         <TipPicker value={tip} baseMinor={sale} currency={currency} suggestedPercent={location.settings.tipSuggestionPercent} money={money} disabled={busy} onChange={setTip} />
                     )}
 
                     <div className="rt-methods" role="radiogroup" aria-label="Medio de pago">
-                        {METHODS.map(({ id, label, icon: Icon }) => (
-                            <button key={id} type="button" role="radio" aria-checked={method === id} className="rt-method" disabled={busy} onClick={() => { setMethod(id); setError(null); }}>
+                        {METHODS.filter((item) => item.id !== 'gift_card' || location.flags.customers).map(({ id, label, icon: Icon }) => (
+                            <button key={id} type="button" role="radio" aria-checked={method === id} className="rt-method" disabled={busy} onClick={() => { setMethod(id); setError(null); setGiftBalance(null); }}>
                                 <Icon size={22} stroke={1.7} aria-hidden />
                                 {label}
                             </button>
@@ -450,6 +465,8 @@ export function CheckoutModal({ open, location, orders, table, initialMethod = '
                                 <Link href="/panel/ajustes#mercadopago" className="mt-2 inline-block font-semibold underline underline-offset-4">Ir a Ajustes</Link>
                             </PanelNotice>
                         )
+                    ) : method === 'gift_card' ? (
+                        <label className="grid gap-2 text-sm font-medium">Código de la tarjeta<input className="form-input font-mono uppercase tracking-wide" value={giftCode} maxLength={40} autoComplete="off" disabled={busy} onChange={(event) => { setGiftCode(event.target.value); setGiftBalance(null); }} /></label>
                     ) : (
                         <p className="text-sm text-fg-secondary">
                             {method === 'card_manual'
@@ -459,6 +476,7 @@ export function CheckoutModal({ open, location, orders, table, initialMethod = '
                     )}
 
                     {error ? <PanelNotice tone="error">{error}</PanelNotice> : null}
+                    {giftBalance !== null ? <PanelButton variant="secondary" className="h-11 w-full" disabled={busy} onClick={() => { setSplit({ ...NO_SPLIT, mode: 'amount', text: amountText(giftBalance, currency) }); setError(null); setGiftBalance(null); }}>Cobrar solo los {money(giftBalance)} de la tarjeta</PanelButton> : null}
                 </div>
             )}
         </PanelScrollModal>

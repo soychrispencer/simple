@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { IconClock, IconMapPin } from '@tabler/icons-react';
 import { MenuBrowser, money } from '@/components/public-menu/menu-browser';
+import { CouponField, useCoupon } from '@/components/guest/coupon-field';
 import { SheetAlert, SheetForm, SheetRow } from '@/components/guest/sheet-form';
 import { Suggestions } from '@/components/guest/suggestions';
 import { SheetFrame } from '@/components/public-menu/sheet-frame';
@@ -43,6 +44,7 @@ export function DeliveryOrder({ menu: original }: { menu: PublicMenu }) {
     const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
     const [lineErrors, setLineErrors] = useState<Record<string, string>>({});
     const { currency, slug, pricesIncludeTax } = menu.location;
+    const coupon = useCoupon(slug, cart.estimateMinor);
     const blocked = cart.lines.some((line) => !line.available);
 
     const go = (next: Step | null) => {
@@ -108,6 +110,7 @@ export function DeliveryOrder({ menu: original }: { menu: PublicMenu }) {
             quoteId: quote.quoteId,
             items: cart.lines.map(({ productId, quantity, optionIds, note: lineNote }) => ({ productId, quantity, optionIds, note: lineNote })),
             note: note.trim() || null,
+            ...(coupon.code ? { couponCode: coupon.code } : {}),
         };
         const result = await restoPublicApi.placeDeliveryOrder(slug, body, cart.keyFor(body));
         if (result.ok) {
@@ -165,6 +168,7 @@ export function DeliveryOrder({ menu: original }: { menu: PublicMenu }) {
                         >
                             <CartLines cart={cart} currency={currency} errors={lineErrors} onChange={changeQuantity} />
                             <Suggestions menu={menu} cart={cart} />
+                            {menu.location.coupons ? <CouponField coupon={coupon} currency={currency} /> : null}
                         </SheetForm>
                     ) : step === 'address' ? (
                         <SheetForm
@@ -225,8 +229,9 @@ export function DeliveryOrder({ menu: original }: { menu: PublicMenu }) {
                             {quote ? (
                                 <div className="mt-6 grid gap-2 border-t border-border pt-5">
                                     <SheetRow label={`Productos (${cart.count})`} value={money(cart.estimateMinor, currency)} />
+                                    {coupon.discountMinor > 0 ? <SheetRow label="Descuento" value={`−${money(coupon.discountMinor, currency)}`} /> : null}
                                     <SheetRow label="Despacho" value={money(quote.feeMinor, currency)} />
-                                    <SheetRow label={pricesIncludeTax ? 'Total' : 'Total, sin impuestos'} value={money(cart.estimateMinor + quote.feeMinor, currency)} strong />
+                                    <SheetRow label={pricesIncludeTax ? 'Total' : 'Total, sin impuestos'} value={money(cart.estimateMinor - coupon.discountMinor + quote.feeMinor, currency)} strong />
                                 </div>
                             ) : null}
                         </SheetForm>

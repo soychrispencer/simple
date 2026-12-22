@@ -1,13 +1,14 @@
 import { startOutboxPublisher, type OutboxHandler, type OutboxPublisher } from '../platform/domain/outbox.js';
 import { openFacturaGateway } from '../openfactura/client.js';
 import { restoFiscalHandler, startFiscalWorker } from './fiscal/documents.js';
+import { restoLoyaltyHandler } from './customers/loyalty.js';
 import { restoPushHandler } from './guest/devices.js';
 import { restoStockHandler } from './inventory/consumption.js';
 import { restoRealtimeFanoutHandler } from './reactions/realtime.js';
 import { restoTimelineHandler } from './reactions/timeline.js';
 
 /** Consumidores registrados del outbox. Cada uno es idempotente por `name`. */
-export const PLATFORM_OUTBOX_HANDLERS: readonly OutboxHandler[] = [restoRealtimeFanoutHandler, restoTimelineHandler, restoFiscalHandler, restoStockHandler];
+export const PLATFORM_OUTBOX_HANDLERS: readonly OutboxHandler[] = [restoRealtimeFanoutHandler, restoTimelineHandler, restoFiscalHandler, restoStockHandler, restoLoyaltyHandler];
 
 let publisher: OutboxPublisher | null = null;
 let fiscalWorker: { stop: () => void } | null = null;

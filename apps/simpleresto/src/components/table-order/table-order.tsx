@@ -6,6 +6,7 @@ import { IconAlertTriangle } from '@tabler/icons-react';
 import { MenuBrowser, money } from '@/components/public-menu/menu-browser';
 import { SheetFrame } from '@/components/public-menu/sheet-frame';
 import { Suggestions } from '@/components/guest/suggestions';
+import { CouponField, useCoupon } from '@/components/guest/coupon-field';
 import { TableCalls } from '@/components/guest/table-calls';
 import { useLanguage, useLocalizedMenu } from '@/lib/i18n';
 import type { PublicMenu } from '@/lib/public-menu';
@@ -27,6 +28,7 @@ export function TableOrder({ tableToken, tableName, calls, menu: original }: { t
     const [error, setError] = useState<string | null>(null);
     const [lineErrors, setLineErrors] = useState<Record<string, string>>({});
     const { currency, slug } = menu.location;
+    const coupon = useCoupon(slug, cart.estimateMinor);
     const blocked = cart.lines.some((line) => !line.available);
 
     function changeQuantity(id: string, quantity: number) {
@@ -46,6 +48,7 @@ export function TableOrder({ tableToken, tableName, calls, menu: original }: { t
             items: cart.lines.map(({ productId, quantity, optionIds, note: lineNote }) => ({ productId, quantity, optionIds, note: lineNote })),
             customerName: customerName.trim() || null,
             note: note.trim() || null,
+            ...(coupon.code ? { couponCode: coupon.code } : {}),
         };
         const result = await restoPublicApi.placeTableOrder(tableToken, body, cart.keyFor(body));
         if (result.ok) {
@@ -86,6 +89,7 @@ export function TableOrder({ tableToken, tableName, calls, menu: original }: { t
 
                             <CartLines cart={cart} currency={currency} errors={lineErrors} onChange={changeQuantity} />
                             <Suggestions menu={menu} cart={cart} />
+                            {menu.location.coupons ? <CouponField coupon={coupon} currency={currency} /> : null}
 
                             <div className="mt-7 grid gap-4 border-t border-border pt-6">
                                 <label className="block">
@@ -109,7 +113,7 @@ export function TableOrder({ tableToken, tableName, calls, menu: original }: { t
                                 <span className="text-sm text-fg-secondary">
                                     {t(menu.location.pricesIncludeTax ? 'Total estimado' : 'Total estimado, sin impuestos')}
                                 </span>
-                                <span className="text-lg font-semibold tabular-nums">{money(cart.estimateMinor, currency)}</span>
+                                <span className="text-lg font-semibold tabular-nums">{money(cart.estimateMinor - coupon.discountMinor, currency)}</span>
                             </div>
                             <button type="submit" className="rm-cta w-full justify-center" disabled={sending || blocked} aria-busy={sending}>
                                 {t(sending ? 'Enviando…' : 'Enviar pedido')}

@@ -1,3 +1,4 @@
+import type { PublicBookingInfo, PublicGiftCard, PublicReservation } from './customers-api';
 import type { PublicHours, PublicOrder, PublicReceipt, RestoTranslations } from './resto-api';
 
 export type MenuLanguage = 'en' | 'pt';
@@ -41,6 +42,9 @@ export type PublicMenu = {
         delivery: boolean;
         /** Acepta pedidos para retirar. */
         pickup: boolean;
+        /** Recibe reservas o lista de espera en línea. */
+        booking: boolean;
+        coupons: boolean;
         languages: MenuLanguage[];
         /** null = el local no publicó su horario. */
         hours: PublicHours | null;
@@ -68,6 +72,17 @@ export type PublicTable = { table: { name: string; zone: string | null }; calls:
 
 const TOKEN_RE = /^[A-Za-z0-9_-]{16,40}$/;
 
+/** `path` ya validado. null = no existe. */
+async function fetchData<T>(path: string): Promise<T | null> {
+    const response = await fetch(`${API_BASE}/api/resto/v1/public/${path}`, { headers: { 'X-Simple-App': 'simpleresto' }, cache: 'no-store' });
+    if (response.status === 404) return null;
+    if (!response.ok) throw new Error(`No se pudo cargar la página (${response.status}).`);
+    return (await response.json() as { ok: boolean; data: T }).data;
+}
+
+export const fetchBookingInfo = (slug: string) => (/^[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(slug) && slug.length <= 60 ? fetchData<PublicBookingInfo>(`reservations/${slug.toLowerCase()}/info`) : null);
+export const fetchPublicGiftCard = (code: string) => (/^[A-Za-z0-9-]{8,30}$/.test(code) ? fetchData<PublicGiftCard>(`gift-cards/${code}`) : null);
+
 async function fetchByToken<T>(path: string, token: string): Promise<T | null> {
     if (!TOKEN_RE.test(token)) return null;
     const response = await fetch(`${API_BASE}/api/resto/v1/public/${path}/${token}`, {
@@ -82,4 +97,5 @@ async function fetchByToken<T>(path: string, token: string): Promise<T | null> {
 /** null = el QR no está activo. Sin caché: el agotado debe verse al momento. */
 export const fetchPublicTable = (token: string) => fetchByToken<PublicTable>('tables', token);
 export const fetchPublicOrder = (trackingToken: string) => fetchByToken<PublicOrder>('orders', trackingToken);
+export const fetchPublicReservation = (token: string) => fetchByToken<PublicReservation>('bookings', token);
 export const fetchPublicReceipt = (token: string) => fetchByToken<PublicReceipt>('receipts', token);

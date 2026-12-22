@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { MENU_LANGUAGES } from './diet.js';
 import { openingHoursSchema } from './hours.js';
+import { FEEDBACK_DEFAULT, feedbackSchema, LOYALTY_DEFAULT, loyaltySchema, RESERVATIONS_DEFAULT, reservationsSchema } from './customer-settings.js';
 
 /**
  * ADR-021. Dos capas:
@@ -71,6 +72,10 @@ export const restoLocationSettingsSchema = z.object({
     autoSoldOut: z.boolean().default(true).catch(true),
     /** Tope de pedidos a la IA por mes en este local; 0 la apaga. */
     aiMonthlyLimit: z.number().int().min(0).max(5000).default(200).catch(200),
+    /** Programa de fidelidad: puntos por lo que se gasta, o una visita por día. */
+    loyalty: loyaltySchema.default(LOYALTY_DEFAULT).catch(LOYALTY_DEFAULT),
+    reservations: reservationsSchema.default(RESERVATIONS_DEFAULT).catch(RESERVATIONS_DEFAULT),
+    feedback: feedbackSchema.default(FEEDBACK_DEFAULT).catch(FEEDBACK_DEFAULT),
     /** Horario de atención. null = sin publicar: el local se trata como abierto. */
     openingHours: openingHoursSchema.nullable().default(null).catch(null),
 });
