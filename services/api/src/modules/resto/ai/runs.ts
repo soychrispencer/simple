@@ -43,7 +43,7 @@ export async function getAiUsage(db: any, ai: RestoAi | null, location: RestoLoc
 export async function suggest<T extends z.ZodTypeAny>(
     db: any,
     ai: RestoAi | null,
-    input: { location: RestoLocationRow; actor: RestoActor | null; feature: string; request: RestoAiRequest; output: T; now?: Date },
+    input: { location: RestoLocationRow; actor: RestoActor | null; feature: string; request: RestoAiRequest; output: T; now?: Date; /** La respuesta trae datos de clientes: se cuenta el uso, pero no se guarda. */ personal?: boolean },
 ): Promise<{ runId: string; output: z.output<T> }> {
     const { location } = input;
     const settings = parseLocationSettings(location.settings);
@@ -62,7 +62,7 @@ export async function suggest<T extends z.ZodTypeAny>(
         console.warn(`[resto] la IA falló en ${input.feature}`, error instanceof Error ? error.message : error);
         throw new DomainError('conflict', 'La IA no pudo responder. Inténtalo de nuevo en un momento.', { reason: 'ai_unavailable' });
     }
-    await db.update(restoAiRuns).set({ status: 'suggested', output }).where(eq(restoAiRuns.id, run.id));
+    await db.update(restoAiRuns).set({ status: 'suggested', output: input.personal ? null : output }).where(eq(restoAiRuns.id, run.id));
     return { runId: run.id, output };
 }
 

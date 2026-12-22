@@ -1184,3 +1184,22 @@ a.rp-step:hover .rp-step-arrow, .rp-quick:hover .rp-step-arrow { transform: tran
 /* El selector compartido recorta las letras con cola y sube la flecha dos veces. */
 button.form-input { line-height: 1.4; }
 button.form-input > span:last-child { translate: none; }
+
+/* ── Mensajes de WhatsApp ─────────────────────────────────────────────────── */
+.rw-layout { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); }
+.rw-list { min-width: 0; }
+.rw-list .rp-list { grid-template-columns: minmax(0, 1fr); }
+.rw-layout[data-open='true'] .rw-list { display: none; }
+.rw-chat { display: flex; width: 100%; align-items: center; gap: 12px; padding: 14px 16px; text-align: left; transition: background-color 150ms ease; }
+.rw-chat:hover, .rw-chat[aria-current='true'] { background: var(--bg-muted); }
+.rw-chat:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
+.rw-unread { display: inline-grid; min-width: 20px; height: 20px; place-items: center; padding: 0 6px; border-radius: 9999px; background: #FAB42F; color: #17130A; font-size: 11px; font-weight: 700; }
+.rw-thread { display: grid; min-width: 0; grid-template-rows: auto minmax(0, 1fr) auto; height: calc(100dvh - 190px); min-height: 420px; overflow: hidden; border: 1px solid var(--border); border-radius: 20px; background: var(--surface); }
+.rw-messages { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; overscroll-behavior: contain; padding: 16px; }
+.rw-bubble { width: fit-content; max-width: min(85%, 520px); padding: 10px 14px; border-radius: 16px; background: var(--bg-muted); font-size: 14px; line-height: 1.5; }
+.rw-bubble[data-author='assistant'], .rw-bubble[data-author='staff'] { align-self: flex-end; border: 1px solid var(--border); background: var(--surface); }
+.rw-bubble[data-author='staff'] { background: rgba(250, 180, 47, 0.14); }
+@media (min-width: 1024px) {
+    .rw-layout { grid-template-columns: minmax(280px, 340px) minmax(0, 1fr); }
+    .rw-layout[data-open='true'] .rw-list { display: block; }
+}

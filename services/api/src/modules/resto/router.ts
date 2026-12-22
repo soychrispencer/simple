@@ -130,6 +130,8 @@ import { getSalesReport, localDate, reportRangeSchema } from './reports/service.
 import { subscribeLocationEvents } from './reactions/realtime.js';
 import { registerInventoryRoutes } from './inventory/routes.js';
 import { registerCustomerRoutes } from './customers/routes.js';
+import { registerMessagingRoutes } from './messaging/routes.js';
+import { whatsappGateway, type WhatsappGateway } from './messaging/whatsapp.js';
 import { defaultRestoAi, type RestoAi } from './ai/runs.js';
 import { RESTO_FLAGS } from './shared/flags.js';
 import { commandContext, correlationOf, parseBody, parseUuid, readJson, requireIdempotencyKey, uuidSchema, type RestoRouteKit } from './shared/http.js';
@@ -158,6 +160,8 @@ export type RestoRouterDeps = {
     uberDirect?: UberDirectGateway;
     /** Solo para pruebas; por defecto, la API real de OpenFactura. */
     openFactura?: OpenFacturaGateway;
+    /** Solo para pruebas; por defecto, la API real de WhatsApp. */
+    whatsapp?: WhatsappGateway;
     /** Correo del Core. Sin él, no se ofrece enviar boletas por correo. */
     sendMail?: SendReceiptMail;
     /** Solo para pruebas; por defecto, la IA del Core si está configurada. `null` la apaga. */
@@ -241,6 +245,7 @@ export function createRestoRouter(deps: RestoRouterDeps) {
     };
     registerInventoryRoutes(app, kit, ai);
     registerCustomerRoutes(app, kit, deps.sendMail);
+    registerMessagingRoutes(app, kit, deps.whatsapp ?? whatsappGateway);
 
     // ── Público (sin sesión) ──────────────────────────────────────────────────
 

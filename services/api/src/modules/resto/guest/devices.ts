@@ -33,6 +33,8 @@ export function noticeFor(event: DomainEventEnvelope): Notice | null {
     if (event.type === 'table.called') {
         return { title: String(payload.tableName), body: payload.kind === 'bill' ? 'Pide la cuenta' : 'Llama al garzón', url: '/panel/mesas', tag: `call-${event.aggregateId}` };
     }
+    if (event.type === 'chat.handoff') return { title: 'Un cliente espera tu respuesta', body: 'WhatsApp', url: '/panel/mensajes', tag: `chat-${event.aggregateId}` };
+    if (event.type === 'chat.message_received' && payload.needsPerson) return { title: 'Mensaje de WhatsApp', body: 'Un cliente te escribió', url: '/panel/mensajes', tag: `chat-${event.aggregateId}` };
     if (event.type === 'reservation.created') {
         const count = Number(payload.partySize);
         const waiting = payload.kind === 'waitlist';

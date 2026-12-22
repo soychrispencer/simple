@@ -9,6 +9,7 @@ import { orderView, loadOrderForUpdate, type OrderDto } from '../ordering/servic
 import { orderDiscountedV1 } from '../ordering/events.js';
 import { cancelPendingLinks } from '../settlement/ledger.js';
 import { parseLocationSettings } from '../shared/flags.js';
+import { deleteChatsByPhone } from '../messaging/inbox.js';
 import { loadLocationForActor, requirePermission, type RestoActor, type RestoLocationRow } from '../tenant/service.js';
 import { addPoints, couponReason, customersEnabled, redeemCoupon, resolveCoupon } from './benefits.js';
 import { couponCreatedV1, couponToggledV1, customerDeletedV1, customerSavedV1, orderCustomerSetV1, pointsAdjustedV1 } from './events.js';
@@ -157,6 +158,7 @@ export async function deleteCustomerCommand(tx: any, actor: RestoActor, context:
     if (open) throw new DomainError('conflict', 'Este cliente tiene un pedido abierto. Ciérralo antes de borrar sus datos.');
     await tx.update(restoOrders).set({ customerName: null, customerPhone: null }).where(and(eq(restoOrders.accountId, actor.businessId), or(eq(restoOrders.customerId, id), eq(restoOrders.customerPhone, row.phone))));
     await tx.delete(restoReservations).where(and(eq(restoReservations.accountId, actor.businessId), or(eq(restoReservations.customerId, id), eq(restoReservations.phone, row.phone))));
+    await deleteChatsByPhone(tx, actor.businessId, row.phone);
     await tx.delete(restoCustomers).where(eq(restoCustomers.id, id));
     const events = [buildEvent(customerDeletedV1, { ...context, locationId: location.id }, { aggregateId: id, payload: {} })];
     await writeOutbox(tx, events);

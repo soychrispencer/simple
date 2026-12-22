@@ -37,3 +37,13 @@ export const feedbackSchema = z.object({
 });
 export type FeedbackSettings = z.infer<typeof feedbackSchema>;
 export const FEEDBACK_DEFAULT: FeedbackSettings = { enabled: false, googleUrl: null };
+
+export const whatsappSchema = z.object({
+    /** Apagado, los mensajes llegan a la bandeja y responde una persona. */
+    assistant: z.boolean(),
+    orders: z.boolean(),
+    bookings: z.boolean(),
+    /** Lo que el asistente debe saber y no está en la carta: estacionamiento, mascotas, medios de pago. */
+    knowledge: z.string().trim().max(2000, 'Usa hasta 2.000 caracteres.'),
+});
+export const WHATSAPP_DEFAULT = { assistant: true, orders: true, bookings: true, knowledge: '' };

@@ -819,3 +819,76 @@ export const restoFeedback = pgTable('resto_feedback', {
 }, (table) => ({
   locationIdx: index('resto_feedback_location_idx').on(table.locationId, table.createdAt),
 }));
+
+/** Número de WhatsApp Business de un local. Las llaves van cifradas. */
+export const restoWhatsappAccounts = pgTable('resto_whatsapp_accounts', {
+  locationId: uuid('location_id').primaryKey().references(() => restoLocations.id, { onDelete: 'cascade' }),
+  accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'cascade' }).notNull(),
+  phoneNumberId: varchar('phone_number_id', { length: 40 }).notNull(),
+  wabaId: varchar('waba_id', { length: 40 }).notNull(),
+  displayPhone: varchar('display_phone', { length: 30 }).notNull(),
+  verifiedName: varchar('verified_name', { length: 160 }),
+  accessToken: text('access_token').notNull(),
+  appSecret: text('app_secret').notNull(),
+  /** Va en la dirección del aviso y es la clave de verificación que pide Meta. */
+  webhookToken: varchar('webhook_token', { length: 40 }).notNull(),
+  lastWebhookAt: timestamp('last_webhook_at', { withTimezone: true }),
+  connectedByUserId: uuid('connected_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+  connectedAt: timestamp('connected_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => ({
+  phoneIdx: uniqueIndex('resto_whatsapp_accounts_phone_idx').on(table.phoneNumberId),
+  webhookIdx: uniqueIndex('resto_whatsapp_accounts_webhook_idx').on(table.webhookToken),
+}));
+
+/** Lo que el cliente todavía tiene que confirmar. Los montos los calculó el servidor. */
+export type RestoChatDraft = { id: string; runId: string | null; expiresAt: string } & (
+  | { kind: 'order'; items: Array<{ productId: string; quantity: number; optionIds: string[]; note: string | null }>; name: string; note: string | null; scheduledFor: string | null; totalMinor: number }
+  | { kind: 'reservation'; name: string; partySize: number; startsAt: string; note: string | null }
+);
+
+export const restoChats = pgTable('resto_chats', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'cascade' }).notNull(),
+  locationId: uuid('location_id').references(() => restoLocations.id, { onDelete: 'cascade' }).notNull(),
+  phone: varchar('phone', { length: 20 }).notNull(),
+  name: varchar('name', { length: 80 }),
+  /** Quién atiende. */
+  mode: varchar('mode', { length: 10 }).$type<'assistant' | 'person'>().notNull().default('assistant'),
+  draft: jsonb('draft').$type<RestoChatDraft | null>(),
+  /** Último pedido hecho por aquí: se le avisa cuando cambia. */
+  lastOrderId: uuid('last_order_id').references(() => restoOrders.id, { onDelete: 'set null' }),
+  lastInboundAt: timestamp('last_inbound_at', { withTimezone: true }),
+  lastMessageAt: timestamp('last_message_at', { withTimezone: true }).notNull().defaultNow(),
+  unread: integer('unread').notNull().default(0),
+  /** Cuándo le toca responder al asistente. */
+  dueAt: timestamp('due_at', { withTimezone: true }),
+  attempts: integer('attempts').notNull().default(0),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => ({
+  phoneIdx: uniqueIndex('resto_chats_phone_idx').on(table.locationId, table.phone),
+  recentIdx: index('resto_chats_recent_idx').on(table.locationId, table.lastMessageAt),
+  dueIdx: index('resto_chats_due_idx').on(table.dueAt).where(sql`${table.dueAt} IS NOT NULL`),
+}));
+
+export type RestoChatButton = { id: string; title: string };
+
+export const restoChatMessages = pgTable('resto_chat_messages', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  chatId: uuid('chat_id').references(() => restoChats.id, { onDelete: 'cascade' }).notNull(),
+  author: varchar('author', { length: 10 }).$type<'customer' | 'assistant' | 'staff'>().notNull(),
+  kind: varchar('kind', { length: 10 }).$type<'text' | 'audio' | 'button' | 'other'>().notNull().default('text'),
+  body: text('body').notNull(),
+  /** Botones ofrecidos, botón tocado o audio por escuchar. */
+  payload: jsonb('payload').$type<{ buttons?: RestoChatButton[]; buttonId?: string; mediaId?: string } | null>(),
+  status: varchar('status', { length: 10 }).$type<'received' | 'handled' | 'queued' | 'sent' | 'delivered' | 'read' | 'failed'>().notNull(),
+  providerId: varchar('provider_id', { length: 200 }),
+  error: varchar('error', { length: 300 }),
+  attempts: integer('attempts').notNull().default(0),
+  nextAttemptAt: timestamp('next_attempt_at', { withTimezone: true }),
+  sentByUserId: uuid('sent_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => ({
+  providerIdx: uniqueIndex('resto_chat_messages_provider_idx').on(table.providerId).where(sql`${table.providerId} IS NOT NULL`),
+  chatIdx: index('resto_chat_messages_chat_idx').on(table.chatId, table.createdAt),
+  queueIdx: index('resto_chat_messages_queue_idx').on(table.nextAttemptAt).where(sql`${table.status} = 'queued'`),
+}));

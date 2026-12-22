@@ -16,6 +16,7 @@ export const RESTO_PERMISSIONS = [
     'sensitive:read',
     'customers:write',
     'customers:manage',
+    'chats:reply',
 ] as const;
 
 export type RestoPermission = (typeof RESTO_PERMISSIONS)[number];
@@ -30,6 +31,7 @@ const STAFF_PERMISSIONS: readonly RestoPermission[] = [
     'payments:capture',
     'shift:manage',
     'customers:write',
+    'chats:reply',
 ];
 
 export function restoRoleFromAccountRole(accountRole: string | null | undefined): RestoRole | null {

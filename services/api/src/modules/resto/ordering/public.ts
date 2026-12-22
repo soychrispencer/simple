@@ -260,14 +260,10 @@ export async function placeTableOrderCommand(
     return { value: await publicOrderView(tx, order, items, location), events };
 }
 
-/** Valida contra la carta, calcula y guarda. El local debe venir bloqueado para numerar sin choques. */
-export async function insertOrder(
-    tx: any,
-    location: LocationRow,
-    input: { items: PlaceTableOrderInput['items']; note?: string | null; couponCode?: string | null },
-    origin: OrderOrigin,
-    base: PublicCommandBase,
-): Promise<{ order: OrderRow; items: Array<typeof restoOrderItems.$inferSelect>; events: DomainEventEnvelope[] }> {
+type OrderInput = { items: PlaceTableOrderInput['items']; note?: string | null; couponCode?: string | null };
+
+/** Valida contra la carta vigente y calcula, sin guardar nada. */
+export async function priceOrder(tx: any, location: LocationRow, input: OrderInput, now: Date, options: { deliveryFeeMinor?: number; lockCoupon?: boolean } = {}) {
     const settings = parseLocationSettings(location.settings);
     const productIds = [...new Set(input.items.map((item) => item.productId))];
     const products: Array<{ id: string; name: string; amountMinor: number; currency: string; available: boolean | null }> = await tx.select({
@@ -320,16 +316,26 @@ export async function insertOrder(
     });
 
     const subtotal = lines.reduce((sum, line) => sum + line.lineTotalMinor, 0);
-    const now = base.now ?? new Date();
-    const coupon = input.couponCode ? await resolveCoupon(tx, location, input.couponCode, subtotal, now, { forUpdate: true }) : null;
+    const coupon = input.couponCode ? await resolveCoupon(tx, location, input.couponCode, subtotal, now, { forUpdate: options.lockCoupon }) : null;
     const discountMinor = coupon?.amountMinor ?? 0;
     const totals = computeTotals(subtotal - discountMinor, settings.taxRateBasisPoints, settings.pricesIncludeTax);
-    const totalMinor = totals.totalMinor + origin.deliveryFeeMinor;
+    const totalMinor = totals.totalMinor + (options.deliveryFeeMinor ?? 0);
     if (totalMinor > MAX_ORDER_TOTAL_MINOR) {
         throw new DomainError('validation', 'El pedido supera el monto máximo permitido.');
     }
-    const itemCount = lines.reduce((sum, line) => sum + line.quantity, 0);
+    return { settings, lines, subtotal, coupon, discountMinor, taxMinor: totals.taxMinor, totalMinor, itemCount: lines.reduce((sum, line) => sum + line.quantity, 0) };
+}
 
+/** Valida contra la carta, calcula y guarda. El local debe venir bloqueado para numerar sin choques. */
+export async function insertOrder(
+    tx: any,
+    location: LocationRow,
+    input: OrderInput,
+    origin: OrderOrigin,
+    base: PublicCommandBase,
+): Promise<{ order: OrderRow; items: Array<typeof restoOrderItems.$inferSelect>; events: DomainEventEnvelope[] }> {
+    const now = base.now ?? new Date();
+    const { settings, lines, subtotal, coupon, discountMinor, taxMinor, totalMinor, itemCount } = await priceOrder(tx, location, input, now, { deliveryFeeMinor: origin.deliveryFeeMinor, lockCoupon: true });
     const [{ next }] = await tx.select({ next: sql<number>`coalesce(max(${restoOrders.number}) + 1, 1)::int` })
         .from(restoOrders)
         .where(eq(restoOrders.locationId, location.id));
@@ -354,7 +360,7 @@ export async function insertOrder(
         subtotalMinor: subtotal,
         discountMinor,
         discountReason: coupon ? couponReason(coupon.coupon.code) : null,
-        taxMinor: totals.taxMinor,
+        taxMinor,
         deliveryFeeMinor: origin.deliveryFeeMinor,
         totalMinor,
         itemCount,

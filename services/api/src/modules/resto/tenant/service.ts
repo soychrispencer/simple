@@ -77,7 +77,7 @@ export function requirePermission(actor: RestoActor, permission: RestoPermission
 }
 
 /** Ajustes que se guardan tal como llegan, ya validados por el esquema. */
-const PLAIN_SETTINGS = ['pickup', 'guestPayments', 'tableCalls', 'menuLanguages', 'autoSoldOut', 'aiMonthlyLimit', 'loyalty', 'reservations', 'feedback'] as const;
+const PLAIN_SETTINGS = ['pickup', 'guestPayments', 'tableCalls', 'menuLanguages', 'autoSoldOut', 'aiMonthlyLimit', 'loyalty', 'reservations', 'feedback', 'whatsapp'] as const;
 
 export type RestoLocationRow = typeof restoLocations.$inferSelect;
 

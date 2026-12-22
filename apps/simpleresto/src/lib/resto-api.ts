@@ -8,6 +8,7 @@
  */
 
 import type { RestoFeedbackSettings, RestoLoyalty, RestoReservationSettings } from './customers-api';
+import type { RestoWhatsappSettings } from './messaging-api';
 
 export const RESTO_BUSINESS_TYPES = [
     { id: 'restaurant', label: 'Restaurante' },
@@ -104,6 +105,7 @@ export type RestoLocation = {
         menuLanguages: Array<'en' | 'pt'>;
         autoSoldOut: boolean;
         aiMonthlyLimit: number;
+        whatsapp: RestoWhatsappSettings;
         loyalty: RestoLoyalty;
         reservations: RestoReservationSettings;
         feedback: RestoFeedbackSettings;
@@ -219,6 +221,7 @@ export type UpdateLocationSettingsInput = {
     menuLanguages?: Array<'en' | 'pt'>;
     autoSoldOut?: boolean;
     aiMonthlyLimit?: number;
+    whatsapp?: RestoWhatsappSettings;
     loyalty?: RestoLoyalty;
     reservations?: RestoReservationSettings;
     feedback?: RestoFeedbackSettings;

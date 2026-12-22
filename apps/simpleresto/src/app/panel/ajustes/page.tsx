@@ -20,6 +20,7 @@ import { FiscalCard } from '@/components/settings/fiscal-card';
 import { GuestExperienceCard } from '@/components/settings/guest-experience-card';
 import { NotificationsCard } from '@/components/settings/notifications-card';
 import { OpeningHoursCard } from '@/components/settings/opening-hours-card';
+import { WhatsappCard } from '@/components/settings/whatsapp-card';
 import { PlanCard } from '@/components/settings/plan-card';
 import { UberDirectRow } from '@/components/settings/uber-direct-row';
 import { useResto } from '@/components/resto-context';
@@ -373,6 +374,7 @@ export default function AjustesPage() {
                 {location.flags.customers ? <LoyaltySettingsCard location={location} canManage={canManage} onUpdated={upsertLocation} /> : null}
                 {location.flags.customers ? <ReservationSettingsCard location={location} canManage={canManage} onUpdated={upsertLocation} /> : null}
                 {location.flags.customers && location.flags.ordering ? <FeedbackSettingsCard location={location} canManage={canManage} onUpdated={upsertLocation} /> : null}
+                {location.flags.messaging && location.flags.ordering && canManage ? <WhatsappCard key={`whatsapp-${location.id}`} location={location} onUpdated={upsertLocation} /> : null}
                 {location.flags.inventory && location.settings.capabilities.hasInventory ? <InventorySettingsCard location={location} canManage={canManage} onUpdated={upsertLocation} /> : null}
                 {location.flags.ai ? <AiSettingsCard key={location.id} location={location} canManage={canManage} onUpdated={upsertLocation} /> : null}
 

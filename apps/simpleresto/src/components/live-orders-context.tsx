@@ -153,6 +153,8 @@ export function LiveOrdersProvider({ locationId, children }: { locationId: strin
                 try {
                     const message = JSON.parse((event as MessageEvent).data) as { aggregateType?: string };
                     if (['order', 'table', 'payment', 'shift', 'delivery', 'fiscal_document'].includes(message.aggregateType ?? '')) void refresh();
+                    // No cambian pedidos ni mesas: solo avisan a la pantalla que las muestra.
+                    else if (['chat', 'reservation', 'feedback', 'customer'].includes(message.aggregateType ?? '')) setRevision((current) => current + 1);
                 } catch {
                     void refresh();
                 }

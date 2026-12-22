@@ -4,14 +4,19 @@ import { restoFiscalHandler, startFiscalWorker } from './fiscal/documents.js';
 import { restoLoyaltyHandler } from './customers/loyalty.js';
 import { restoPushHandler } from './guest/devices.js';
 import { restoStockHandler } from './inventory/consumption.js';
+import { defaultRestoAi } from './ai/runs.js';
+import { restoChatNoticeHandler } from './messaging/inbox.js';
+import { startMessagingWorker } from './messaging/worker.js';
+import { whatsappGateway } from './messaging/whatsapp.js';
 import { restoRealtimeFanoutHandler } from './reactions/realtime.js';
 import { restoTimelineHandler } from './reactions/timeline.js';
 
 /** Consumidores registrados del outbox. Cada uno es idempotente por `name`. */
-export const PLATFORM_OUTBOX_HANDLERS: readonly OutboxHandler[] = [restoRealtimeFanoutHandler, restoTimelineHandler, restoFiscalHandler, restoStockHandler, restoLoyaltyHandler];
+export const PLATFORM_OUTBOX_HANDLERS: readonly OutboxHandler[] = [restoRealtimeFanoutHandler, restoTimelineHandler, restoFiscalHandler, restoStockHandler, restoLoyaltyHandler, restoChatNoticeHandler];
 
 let publisher: OutboxPublisher | null = null;
 let fiscalWorker: { stop: () => void } | null = null;
+let messagingWorker: { stop: () => void } | null = null;
 
 export function startPlatformOutbox(db: any): void {
     if (publisher) return;
@@ -23,6 +28,7 @@ export function startPlatformOutbox(db: any): void {
         intervalMs: Number(process.env.PLATFORM_OUTBOX_INTERVAL_MS) || 1000,
     });
     fiscalWorker = startFiscalWorker(db, openFacturaGateway, { onProcessed: kickPlatformOutbox });
+    messagingWorker = startMessagingWorker({ db, gateway: whatsappGateway, ai: defaultRestoAi() }, { onProcessed: kickPlatformOutbox });
     console.info('[outbox] publicador iniciado');
 }
 
@@ -34,6 +40,8 @@ export function kickPlatformOutbox(): void {
 export function stopPlatformOutbox(): void {
     fiscalWorker?.stop();
     fiscalWorker = null;
+    messagingWorker?.stop();
+    messagingWorker = null;
     publisher?.stop();
     publisher = null;
 }

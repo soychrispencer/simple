@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, type ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { IconArmchair, IconCalendarEvent, IconCashRegister, IconChartBar, IconChefHat, IconHome, IconListDetails, IconMoped, IconPackage, IconReceipt, IconSettings, IconShoppingBagPlus, IconUsers } from '@tabler/icons-react';
+import { IconArmchair, IconCalendarEvent, IconCashRegister, IconChartBar, IconChefHat, IconHome, IconListDetails, IconMessageCircle, IconMoped, IconPackage, IconReceipt, IconSettings, IconShoppingBagPlus, IconUsers } from '@tabler/icons-react';
 import { MarketplaceHeader } from '@simple/marketplace-header';
 import { PanelButton, PanelNotice, PanelShell, SkeletonCard } from '@simple/ui/panel';
 import { LiveOrdersProvider, useOptionalLiveOrders } from '@/components/live-orders-context';
@@ -24,6 +24,7 @@ function buildNavItems(flags: Record<string, boolean>, hasKitchen: boolean, hasI
             ...(flags.kitchen && hasKitchen ? [{ href: '/panel/cocina', label: 'Cocina', icon: IconChefHat }] : []),
             { href: '/panel/mesas', label: 'Mesas', icon: IconArmchair },
             ...(flags.customers ? [{ href: '/panel/reservas', label: 'Reservas', icon: IconCalendarEvent }] : []),
+            ...(flags.messaging ? [{ href: '/panel/mensajes', label: 'Mensajes', icon: IconMessageCircle }] : []),
             ...(flags.delivery ? [{ href: '/panel/delivery', label: 'Delivery', icon: IconMoped }] : []),
             ...(flags.settlement ? [{ href: '/panel/caja', label: 'Caja', icon: IconCashRegister }] : []),
             ...(flags.customers && seesCustomers ? [{ href: '/panel/clientes', label: 'Clientes', icon: IconUsers }] : []),
@@ -45,6 +46,7 @@ const SECTION_FLAGS: Array<{ path: string; flags: string[] }> = [
     { path: '/panel/reportes', flags: ['ordering', 'settlement'] },
     { path: '/panel/delivery', flags: ['ordering', 'delivery'] },
     { path: '/panel/reservas', flags: ['ordering', 'customers'] },
+    { path: '/panel/mensajes', flags: ['ordering', 'messaging'] },
     { path: '/panel/clientes', flags: ['ordering', 'customers'] },
     { path: '/panel/inventario', flags: ['catalog', 'inventory'] },
 ];

@@ -15,6 +15,7 @@ import type { RestoAi } from './ai/runs.js';
 import type { UberDirectGateway } from '../uber-direct/service.js';
 import type { OpenFacturaGateway } from '../openfactura/client.js';
 import type { SendReceiptMail } from './fiscal/public.js';
+import type { WhatsappGateway } from './messaging/whatsapp.js';
 import type { MercadoPagoGateway } from './settlement/mercadopago.js';
 
 /** Todas las migraciones de SimpleResto, en orden. Las nuevas se agregan solo aquí. */
@@ -22,6 +23,7 @@ export const RESTO_MIGRATIONS = [
     '0240_simpleresto_foundation', '0241_simpleresto_catalog', '0242_simpleresto_public_menu', '0243_simpleresto_tables_orders',
     '0244_simpleresto_kitchen', '0245_simpleresto_settlement', '0246_simpleresto_delivery', '0247_simpleresto_sell',
     '0248_simpleresto_guest', '0249_simpleresto_fiscal', '0253_simpleresto_inventory', '0254_simpleresto_customers',
+    '0255_simpleresto_messaging',
 ];
 
 export type RestoTestUser = { userId: string; accountId: string };
@@ -51,7 +53,7 @@ const CORE_TABLES = `
     );
 `;
 
-export async function createRestoHarness(databaseUrl: string, migrations: string[], options: { mercadoPago?: MercadoPagoGateway; uberDirect?: UberDirectGateway; openFactura?: OpenFacturaGateway; sendMail?: SendReceiptMail; ai?: RestoAi | null; loadSubscription?: LoadRestoSubscription } = {}): Promise<RestoHarness> {
+export async function createRestoHarness(databaseUrl: string, migrations: string[], options: { mercadoPago?: MercadoPagoGateway; uberDirect?: UberDirectGateway; openFactura?: OpenFacturaGateway; sendMail?: SendReceiptMail; ai?: RestoAi | null; whatsapp?: WhatsappGateway; loadSubscription?: LoadRestoSubscription } = {}): Promise<RestoHarness> {
     const schemaName = `resto_test_${randomUUID().replace(/-/g, '').slice(0, 12)}`;
     const admin = postgres(databaseUrl, { max: 1, onnotice: () => {} });
     await admin.unsafe(`CREATE SCHEMA "${schemaName}"`);
@@ -88,6 +90,7 @@ export async function createRestoHarness(databaseUrl: string, migrations: string
         openFactura: options.openFactura,
         sendMail: options.sendMail,
         ai: options.ai ?? null,
+        whatsapp: options.whatsapp,
         loadSubscription: options.loadSubscription ?? (async () => null),
         authUser: async (c: any) => {
             const id = c.req.header('x-test-user');

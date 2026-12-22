@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { MENU_LANGUAGES } from './diet.js';
 import { openingHoursSchema } from './hours.js';
-import { FEEDBACK_DEFAULT, feedbackSchema, LOYALTY_DEFAULT, loyaltySchema, RESERVATIONS_DEFAULT, reservationsSchema } from './customer-settings.js';
+import { FEEDBACK_DEFAULT, feedbackSchema, LOYALTY_DEFAULT, loyaltySchema, RESERVATIONS_DEFAULT, reservationsSchema, WHATSAPP_DEFAULT, whatsappSchema } from './customer-settings.js';
 
 /**
  * ADR-021. Dos capas:
@@ -20,6 +20,7 @@ export const RESTO_FLAGS = [
     'today',
     'kitchen',
     'customers',
+    'messaging',
     'ai',
     'public_menu',
     'inventory',
@@ -76,6 +77,8 @@ export const restoLocationSettingsSchema = z.object({
     loyalty: loyaltySchema.default(LOYALTY_DEFAULT).catch(LOYALTY_DEFAULT),
     reservations: reservationsSchema.default(RESERVATIONS_DEFAULT).catch(RESERVATIONS_DEFAULT),
     feedback: feedbackSchema.default(FEEDBACK_DEFAULT).catch(FEEDBACK_DEFAULT),
+    /** Qué puede hacer solo el asistente de WhatsApp. */
+    whatsapp: whatsappSchema.default(WHATSAPP_DEFAULT).catch(WHATSAPP_DEFAULT),
     /** Horario de atención. null = sin publicar: el local se trata como abierto. */
     openingHours: openingHoursSchema.nullable().default(null).catch(null),
 });
