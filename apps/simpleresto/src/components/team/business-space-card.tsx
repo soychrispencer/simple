@@ -37,8 +37,7 @@ export function BusinessSpaceCard({ personalAccountId, suggestedName }: { person
             <span className="rp-quick-icon"><IconUsersPlus size={20} stroke={1.8} /></span>
             <div>
                 <h2 className="text-lg font-semibold tracking-tight">Crea el espacio de tu negocio</h2>
-                <p className="mt-1.5 text-sm leading-relaxed text-fg-secondary">Hoy tus locales están en tu cuenta personal. Los pasamos a un espacio de empresa para que tu equipo entre con su propio correo, sin ver nada más tuyo. Cartas, ventas y ajustes se mantienen.</p>
-                <p className="mt-2 text-sm leading-relaxed text-fg-secondary">Mercado Pago se conecta por espacio: después del cambio, revisa esa conexión en Ajustes.</p>
+                <p className="mt-1.5 text-sm leading-relaxed text-fg-secondary">Hoy tus locales están en tu cuenta personal. Los pasamos a un espacio de empresa para que tu equipo entre con su propio correo, sin ver nada más tuyo. Cartas, ventas, ajustes y conexiones se mantienen.</p>
             </div>
             <PanelField label="Nombre del negocio" required><input className="form-input" value={name} maxLength={120} disabled={busy} onChange={(event) => setName(event.target.value)} /></PanelField>
             {error ? <PanelNotice tone="error">{error}</PanelNotice> : null}

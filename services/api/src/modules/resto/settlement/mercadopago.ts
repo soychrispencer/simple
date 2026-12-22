@@ -7,8 +7,10 @@ import {
     createCheckoutPreference,
     expireCheckoutPreference,
     getPaymentById,
+    MercadoPagoApiError,
     searchPaymentsByExternalReference,
 } from '../../mercadopago/service.js';
+import { pointGateway, type PointGateway } from '../../mercadopago/point.js';
 import { DomainError } from '../../platform/domain/errors.js';
 import { buildEvent, type CommandContext, type DomainEventEnvelope } from '../../platform/domain/events.js';
 import { writeOutbox } from '../../platform/domain/outbox.js';
@@ -18,6 +20,7 @@ import { cancelExcessLinks, cancelPendingLinks, orderIdsOf, pendingLinksFor, ref
 import { getRestoMercadoPagoAccount, updateRestoMercadoPagoTokens } from './mercadopago-account.js';
 import { closeSettledCounterOrders } from '../ordering/service.js';
 import type { ChargeInput, PaymentLinkInput } from './schemas.js';
+import { cancelTerminalCharge, ensureTerminalOrder, syncPointPayment } from './point.js';
 import { dueOf } from './split.js';
 import {
     findOpenShift,
@@ -34,7 +37,7 @@ export type MercadoPagoGateway = {
     getPaymentById: typeof getPaymentById;
     searchPaymentsByExternalReference: typeof searchPaymentsByExternalReference;
     refreshToken: typeof refreshMercadoPagoOperatorOAuthToken;
-};
+} & PointGateway;
 
 export const mercadoPagoGateway: MercadoPagoGateway = {
     createCheckoutPreference,
@@ -42,15 +45,18 @@ export const mercadoPagoGateway: MercadoPagoGateway = {
     getPaymentById,
     searchPaymentsByExternalReference,
     refreshToken: refreshMercadoPagoOperatorOAuthToken,
+    ...pointGateway,
 };
 
 /** Un enlace viejo no debe poder pagarse horas después de que la mesa se fue. */
 export const PAYMENT_LINK_TTL_MS = 60 * 60 * 1000;
 /** El cliente paga al momento; más corto, para no retener la parte de los demás. */
 const GUEST_LINK_TTL_MS = 15 * 60 * 1000;
-const REQUEST_TIMEOUT_MS = 12_000;
+/** En la terminal el cliente está presente: si no paga pronto, el cobro sale de la pantalla. */
+export const TERMINAL_TTL_MS = 10 * 60 * 1000;
+export const REQUEST_TIMEOUT_MS = 12_000;
 
-function toMajor(amountMinor: number, currency: string): number {
+export function toMajor(amountMinor: number, currency: string): number {
     const digits = isCurrencyCode(currency) ? CURRENCY_MINOR_DIGITS[currency] : 2;
     return amountMinor / 10 ** digits;
 }
@@ -61,12 +67,14 @@ function toMinor(amount: number, currency: string): number {
 }
 
 /** Usa la cuenta del restaurante; si el token venció, lo renueva y reintenta una vez. */
-async function withSellerToken<T>(db: any, gateway: MercadoPagoGateway, accountId: string, run: (accessToken: string) => Promise<T>): Promise<T> {
+export async function withSellerToken<T>(db: any, gateway: MercadoPagoGateway, accountId: string, run: (accessToken: string) => Promise<T>): Promise<T> {
     const account = await getRestoMercadoPagoAccount(db, accountId);
     if (!account) throw new DomainError('precondition_failed', 'Conecta tu cuenta de Mercado Pago en Ajustes.', { reason: 'mercadopago_not_connected' });
     try {
         return await run(account.mpAccessToken);
     } catch (error) {
+        // Una terminal ocupada o un dato rechazado no se arreglan renovando la sesión.
+        if (error instanceof MercadoPagoApiError && [404, 409, 422].includes(error.status)) throw error;
         const tokens = account.mpRefreshToken ? await gateway.refreshToken(account.mpRefreshToken) : null;
         if (!tokens) throw error;
         await updateRestoMercadoPagoTokens(db, account, tokens);
@@ -93,9 +101,10 @@ export async function requestPaymentLinkCommand(
     context: CommandContext,
     location: RestoLocationRow,
     input: PaymentLinkInput,
+    terminalId: string | null = null,
 ): Promise<{ value: { paymentId: string }; events: DomainEventEnvelope[] }> {
     requirePermission(actor, 'payments:capture');
-    return createPaymentLink(tx, context, location, input, actor.userId);
+    return createPaymentLink(tx, context, location, input, actor.userId, null, terminalId);
 }
 
 /** `userId` null: lo pidió el propio cliente desde el seguimiento de su pedido. */
@@ -106,6 +115,8 @@ export async function createPaymentLink(
     input: ChargeInput,
     userId: string | null,
     guest: { guestKey: string; returnOrderId: string } | null = null,
+    /** Con terminal, el cobro se envía a una Point en vez de generar un enlace. */
+    terminalId: string | null = null,
 ): Promise<{ value: { paymentId: string }; events: DomainEventEnvelope[] }> {
     if (!await getRestoMercadoPagoAccount(tx, location.accountId)) {
         throw new DomainError('precondition_failed', 'Conecta tu cuenta de Mercado Pago en Ajustes.', { reason: 'mercadopago_not_connected' });
@@ -116,7 +127,7 @@ export async function createPaymentLink(
     const now = context.now ?? new Date();
 
     // Si ya hay un enlace vigente por exactamente lo mismo, se reutiliza.
-    for (const link of charge.items.length > 0 ? [] : await pendingLinksFor(tx, orderIds, { forUpdate: true })) {
+    for (const link of charge.items.length > 0 || terminalId ? [] : await pendingLinksFor(tx, orderIds, { forUpdate: true })) {
         const same = (await orderIdsOf(tx, link.id)).join() === orderIds.join();
         if (same && link.guestKey === (guest?.guestKey ?? null) && link.checkoutUrl && link.amountMinor === amountMinor && link.tipMinor === tipMinor && link.expiresAt && link.expiresAt.getTime() - now.getTime() > 5 * 60_000) {
             return { value: { paymentId: link.id }, events: [] };
@@ -133,7 +144,8 @@ export async function createPaymentLink(
         tipMinor,
         tipUserId: charge.tipUserId,
         currency: orders[0].currency,
-        expiresAt: new Date(now.getTime() + (guest ? GUEST_LINK_TTL_MS : PAYMENT_LINK_TTL_MS)),
+        expiresAt: new Date(now.getTime() + (terminalId ? TERMINAL_TTL_MS : guest ? GUEST_LINK_TTL_MS : PAYMENT_LINK_TTL_MS)),
+        terminalId,
         guestKey: guest?.guestKey ?? null,
         returnOrderId: guest?.returnOrderId ?? null,
         createdByUserId: userId,
@@ -152,6 +164,7 @@ export async function createPaymentLink(
 /** Pide el enlace a Mercado Pago si el cobro aún no lo tiene. Repetible sin duplicar. */
 export async function ensureCheckoutUrl(db: any, gateway: MercadoPagoGateway, paymentId: string): Promise<void> {
     const [payment]: PaymentRow[] = await db.select().from(restoPayments).where(eq(restoPayments.id, paymentId)).limit(1);
+    if (payment?.terminalId) return ensureTerminalOrder(db, gateway, paymentId);
     if (!payment || payment.status !== 'pending' || payment.checkoutUrl) return;
     const [location]: RestoLocationRow[] = await db.select().from(restoLocations).where(eq(restoLocations.id, payment.locationId)).limit(1);
     const orderIds = await orderIdsOf(db, payment.id);
@@ -188,8 +201,12 @@ export async function ensureCheckoutUrl(db: any, gateway: MercadoPagoGateway, pa
 export async function expireCancelledLinks(db: any, gateway: MercadoPagoGateway, paymentIds: string[]): Promise<void> {
     for (const id of paymentIds) {
         const [payment]: PaymentRow[] = await db.select().from(restoPayments).where(eq(restoPayments.id, id)).limit(1);
-        if (!payment?.preferenceId) continue;
+        if (!payment?.preferenceId && !payment?.providerOrderId) continue;
         try {
+            if (payment.providerOrderId) {
+                await cancelTerminalCharge(db, gateway, payment, `point-cancel-${id}`);
+                continue;
+            }
             await withSellerToken(db, gateway, payment.accountId, (accessToken) => gateway.expireCheckoutPreference(payment.preferenceId as string, { accessToken }));
         } catch (error) {
             console.warn('[resto] no se pudo vencer un enlace de Mercado Pago', id, error);
@@ -294,8 +311,10 @@ export async function applyProviderPayment(
 /** Pregunta a Mercado Pago por un cobro. Cubre el caso en que la notificación no llegó. */
 export async function syncPayment(db: any, gateway: MercadoPagoGateway, paymentId: string, correlationId: string): Promise<DomainEventEnvelope[]> {
     const [payment]: PaymentRow[] = await db.select().from(restoPayments).where(eq(restoPayments.id, paymentId)).limit(1);
-    if (!payment || payment.method !== 'mercadopago' || !payment.preferenceId) return [];
+    if (!payment || payment.method !== 'mercadopago') return [];
     if (payment.status !== 'pending' && payment.status !== 'captured') return [];
+    if (payment.providerOrderId) return syncPointPayment(db, gateway, payment, correlationId);
+    if (!payment.preferenceId) return [];
     const found = await withSellerToken(db, gateway, payment.accountId, async (accessToken) => (payment.providerRef
         ? [await gateway.getPaymentById(payment.providerRef, { accessToken })]
         : gateway.searchPaymentsByExternalReference(payment.id, { accessToken })));

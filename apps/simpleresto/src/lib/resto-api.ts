@@ -519,6 +519,8 @@ export type RestoPayment = {
     /** Entró dinero por algo que ya estaba pagado o anulado. */
     needsReview: boolean;
     checkoutUrl: string | null;
+    /** Terminal Point a la que se envió el cobro. */
+    terminalId: string | null;
     expiresAt: string | null;
     /** Boleta y, si se anuló, su nota de crédito. */
     fiscal: RestoFiscalDocument[];
@@ -592,6 +594,9 @@ export type RestoTill = {
     fiscal: { testMode: boolean } | null;
 };
 
+/** Terminal Point de la cuenta de Mercado Pago. `ready` false: cobra suelta, sin recibir cobros de la caja. */
+export type PointTerminal = { id: string; label: string; ready: boolean };
+
 export const restoTillApi = {
     till: (locationId: string) => request<RestoTill>('GET', `${loc(locationId)}/till`),
     closedShifts: (locationId: string) => request<RestoShift[]>('GET', `${loc(locationId)}/shifts`),
@@ -605,6 +610,11 @@ export const restoTillApi = {
         request<RestoPayment>('POST', `${loc(locationId)}/payments`, { body: input, idempotencyKey: key }),
     paymentLink: (locationId: string, input: ChargeInput, key: string) =>
         request<RestoPayment>('POST', `${loc(locationId)}/payments/link`, { body: input, idempotencyKey: key }),
+    terminals: (locationId: string) => request<PointTerminal[]>('GET', `${loc(locationId)}/point/terminals`),
+    activateTerminal: (locationId: string, terminalId: string) => request<PointTerminal[]>('POST', `${loc(locationId)}/point/terminals/activate`, { body: { terminalId } }),
+    chargeTerminal: (locationId: string, input: ChargeInput & { terminalId: string }, key: string) =>
+        request<RestoPayment>('POST', `${loc(locationId)}/payments/terminal`, { body: input, idempotencyKey: key }),
+    cancelPayment: (locationId: string, paymentId: string) => request<RestoPayment>('POST', `${loc(locationId)}/payments/${paymentId}/cancel`, { body: {} }),
     syncPayment: (locationId: string, paymentId: string) =>
         request<RestoPayment>('POST', `${loc(locationId)}/payments/${paymentId}/sync`, { body: {} }),
     refund: (locationId: string, paymentId: string, key: string) =>

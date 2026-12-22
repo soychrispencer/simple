@@ -4,9 +4,11 @@
  */
 import { createHmac, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { MercadoPagoApiError } from '../../mercadopago/service.js';
 import { publishOutboxBatch } from '../../platform/domain/outbox.js';
 import { restoTimelineHandler } from '../reactions/timeline.js';
 import { openSecret } from '../shared/secrets.js';
+import { syncTerminalPayments } from './point.js';
 import { createRestoHarness, RESTO_MIGRATIONS, type RestoHarness, type RestoTestUser } from '../test-support.js';
 
 const databaseUrl = process.env.SIMPLE_TEST_DATABASE_URL;
@@ -23,6 +25,9 @@ describe.skipIf(!databaseUrl)('SimpleResto caja y cobros (Postgres)', () => {
 
     const provider = {
         payments: new Map<string, Record<string, unknown>>(),
+        orders: new Map<string, any>(),
+        /** Cuántas veces la terminal responderá que está ocupada. */
+        busy: 0,
         rejectToken: null as string | null,
         down: false,
     };
@@ -38,6 +43,20 @@ describe.skipIf(!databaseUrl)('SimpleResto caja y cobros (Postgres)', () => {
             return found;
         }),
         searchPaymentsByExternalReference: vi.fn(async (ref: string) => [...provider.payments.values()].filter((item) => item.external_reference === ref)),
+        listPointTerminals: vi.fn(async () => [{ id: 'NEWLAND_N950__SBX1', operating_mode: 'PDV' }, { id: 'NEWLAND_N950__SBX2', operating_mode: 'STANDALONE' }]),
+        setPointTerminalMode: vi.fn(async () => {}),
+        createPointOrder: vi.fn(async (input: any) => {
+            if (provider.busy > 0) { provider.busy -= 1; throw new MercadoPagoApiError('already_queued_order_on_terminal', 409); }
+            const order = { id: `ORD${provider.orders.size + 1}`, status: 'created', external_reference: input.externalReference, transactions: { payments: [{ id: `PAY${provider.orders.size + 1}`, amount: input.amount }] } };
+            provider.orders.set(order.id, order);
+            return order;
+        }),
+        getPointOrder: vi.fn(async (id: string) => provider.orders.get(id)),
+        cancelPointOrder: vi.fn(async (id: string) => {
+            const order = provider.orders.get(id);
+            if (order.status === 'created') order.status = 'canceled';
+            else if (order.status !== 'at_terminal') throw new MercadoPagoApiError('cannot_cancel_order', 409);
+        }),
         refreshToken: vi.fn(async () => ({ accessToken: 'token-renovado', publicKey: null, userId: 'vendedor', refreshToken: 'refresh-2' })),
     };
 
@@ -102,6 +121,7 @@ describe.skipIf(!databaseUrl)('SimpleResto caja y cobros (Postgres)', () => {
     }, 30_000);
 
     beforeEach(() => {
+        provider.busy = 0;
         provider.rejectToken = null;
         provider.down = false;
     });
@@ -326,6 +346,54 @@ describe.skipIf(!databaseUrl)('SimpleResto caja y cobros (Postgres)', () => {
         const link = (await json(await post('/payments/link', staff, { orderIds: [order.id] }))).data;
         await webhook(link.id, approve(link.id, 2500));
         expect((await till()).payments.find((item: any) => item.id === link.id)).toMatchObject({ status: 'captured' });
+    });
+
+    it('cobra en una terminal Point, espera si está ocupada y confirma con la orden leída', async () => {
+        const terminals = await json(await harness.request('GET', `${base()}/point/terminals`, staff));
+        expect(terminals.data).toEqual([{ id: 'NEWLAND_N950__SBX1', label: 'SBX1', ready: true }, { id: 'NEWLAND_N950__SBX2', label: 'SBX2', ready: false }]);
+        expect((await post('/point/terminals/activate', staff, { terminalId: 'NEWLAND_N950__SBX2' })).status).toBe(403);
+        expect((await json(await post('/point/terminals/activate', owner, { terminalId: 'NEWLAND_N950__SBX2' }))).data[1].ready).toBe(true);
+        expect((await post('/point/terminals/activate', owner, { terminalId: 'OTRA' })).status).toBe(404);
+
+        const order = await placeOrder(tables[11]);
+        provider.busy = 1;
+        const charge = (await json(await post('/payments/terminal', staff, { orderIds: [order.id], tipMinor: 250, terminalId: 'NEWLAND_N950__SBX1' }))).data;
+        expect(charge).toMatchObject({ status: 'pending', terminalId: 'NEWLAND_N950__SBX1', checkoutUrl: null });
+        expect(mercadoPago.createPointOrder.mock.calls.at(-1)![0]).toMatchObject({ amount: '2750', externalReference: charge.id });
+        const sent = [...provider.orders.values()].at(-1);
+        expect((await json(await post(`/payments/${charge.id}/sync`, staff))).data.status).toBe('pending');
+        sent.status = 'processed';
+        // Firmada en minúsculas, como lo hace Mercado Pago con ids que llevan letras.
+        const ts = String(Date.now());
+        const v1 = createHmac('sha256', WEBHOOK_SECRET).update(`id:${sent.id.toLowerCase()};request-id:req-2;ts:${ts};`).digest('hex');
+        const notify = (signature: string) => harness.request('POST', `/public/mercadopago/webhook?type=order&data.id=${sent.id}`, null, {}, { 'x-signature': `ts=${ts},v1=${signature}`, 'x-request-id': 'req-2' });
+        expect((await notify('0'.repeat(64))).status).toBe(401);
+        expect((await notify(v1)).status).toBe(200);
+        expect((await json(await post(`/payments/${charge.id}/sync`, staff))).data).toMatchObject({ status: 'captured', amountMinor: 2500, tipMinor: 250 });
+    });
+
+    it('cancela el cobro de la terminal, y si el cliente ya pagó lo registra', async () => {
+        const order = await placeOrder(tables[11]);
+        const start = async () => (await json(await post('/payments/terminal', staff, { orderIds: [order.id], terminalId: 'NEWLAND_N950__SBX1' }))).data;
+        const last = () => [...provider.orders.values()].at(-1);
+        const first = await start();
+        expect((await json(await post(`/payments/${first.id}/cancel`, staff))).data.status).toBe('cancelled');
+        const second = await start();
+        last().status = 'at_terminal';
+        expect((await json(await post(`/payments/${second.id}/cancel`, staff))).data.status).toBe('pending');
+        last().status = 'processed';
+        last().transactions.payments[0].amount = '1';
+        await syncTerminalPayments(harness.db, mercadoPago as any);
+        expect((await orderOf(order.id)).paidAt).toBeNull();
+        last().transactions.payments[0].amount = '2500';
+        expect((await json(await post(`/payments/${second.id}/cancel`, staff))).data.status).toBe('captured');
+        expect((await orderOf(order.id)).paidAt).not.toBeNull();
+
+        const other = await placeOrder(tables[11]);
+        provider.busy = 3;
+        const busy = await post('/payments/terminal', staff, { orderIds: [other.id], terminalId: 'NEWLAND_N950__SBX1' });
+        expect((await json(busy)).error.details.reason).toBe('terminal_busy');
+        expect((await post('/payments/terminal', outsider, { orderIds: [other.id], terminalId: 'x' })).status).toBe(404);
     });
 
     it('lleva cobros y devoluciones al timeline del Core', async () => {

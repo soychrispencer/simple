@@ -56,6 +56,7 @@ export const capturePaymentSchema = z.object({
 export type CapturePaymentInput = z.infer<typeof capturePaymentSchema>;
 
 export const paymentLinkSchema = z.object(chargeFields);
+export const terminalChargeSchema = z.object({ ...chargeFields, terminalId: z.string().trim().min(1).max(80) });
 export type PaymentLinkInput = z.infer<typeof paymentLinkSchema>;
 
 export const refundPaymentSchema = z.object({ reason: optionalText(200) });

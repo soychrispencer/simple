@@ -8,6 +8,8 @@ import { defaultRestoAi } from './ai/runs.js';
 import { restoChatNoticeHandler } from './messaging/inbox.js';
 import { startMessagingWorker } from './messaging/worker.js';
 import { whatsappGateway } from './messaging/whatsapp.js';
+import { mercadoPagoGateway } from './settlement/mercadopago.js';
+import { startPointWorker } from './settlement/point.js';
 import { restoRealtimeFanoutHandler } from './reactions/realtime.js';
 import { restoTimelineHandler } from './reactions/timeline.js';
 
@@ -17,6 +19,7 @@ export const PLATFORM_OUTBOX_HANDLERS: readonly OutboxHandler[] = [restoRealtime
 let publisher: OutboxPublisher | null = null;
 let fiscalWorker: { stop: () => void } | null = null;
 let messagingWorker: { stop: () => void } | null = null;
+let pointWorker: { stop: () => void } | null = null;
 
 export function startPlatformOutbox(db: any): void {
     if (publisher) return;
@@ -29,6 +32,7 @@ export function startPlatformOutbox(db: any): void {
     });
     fiscalWorker = startFiscalWorker(db, openFacturaGateway, { onProcessed: kickPlatformOutbox });
     messagingWorker = startMessagingWorker({ db, gateway: whatsappGateway, ai: defaultRestoAi() }, { onProcessed: kickPlatformOutbox });
+    pointWorker = startPointWorker(db, mercadoPagoGateway, { onProcessed: kickPlatformOutbox });
     console.info('[outbox] publicador iniciado');
 }
 
@@ -42,6 +46,8 @@ export function stopPlatformOutbox(): void {
     fiscalWorker = null;
     messagingWorker?.stop();
     messagingWorker = null;
+    pointWorker?.stop();
+    pointWorker = null;
     publisher?.stop();
     publisher = null;
 }

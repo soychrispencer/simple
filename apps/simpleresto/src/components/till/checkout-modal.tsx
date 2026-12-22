@@ -7,6 +7,7 @@ import { formatMoney, type CurrencyCode } from '@simple/utils';
 import { FormError, PanelButton, PanelNotice, PanelScrollModal, SkeletonCard, useToast } from '@simple/ui/panel';
 import { useLiveOrders } from '@/components/live-orders-context';
 import { CHANNEL_LABEL } from '@/components/orders/order-place';
+import { PointChoice, readTerminal, TerminalWait } from './point-terminal';
 import { TableQr } from '@/components/tables/table-qr';
 import {
     createIdempotencyKey,
@@ -81,6 +82,8 @@ export function CheckoutModal({ open, location, orders, table, initialMethod = '
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [link, setLink] = useState<RestoPayment | null>(null);
+    /** Con Mercado Pago: la terminal elegida, o null para cobrar con QR. */
+    const [terminalId, setTerminalId] = useState<string | null>(null);
     const [done, setDone] = useState<RestoPayment | null>(null);
 
     const locationId = location.id;
@@ -108,6 +111,7 @@ export function CheckoutModal({ open, location, orders, table, initialMethod = '
         setDiscounting(false);
         setError(null);
         setLink(null);
+        setTerminalId(readTerminal());
         setDone(null);
         captureKey.reset();
         void loadTill();
@@ -165,7 +169,7 @@ export function CheckoutModal({ open, location, orders, table, initialMethod = '
             if (result.data.status === 'captured') finish(result.data);
             else if (result.data.status !== 'pending') {
                 setLink(null);
-                setError('Este cobro con Mercado Pago ya no está vigente. Crea otro.');
+                setError('El cobro con Mercado Pago no se completó. Inténtalo de nuevo o cobra de otra forma.');
             }
         };
         void check();
@@ -211,7 +215,10 @@ export function CheckoutModal({ open, location, orders, table, initialMethod = '
         if (busy || charge === undefined || !payable) return;
         setBusy(true);
         setError(null);
-        const result = await restoTillApi.paymentLink(locationId, { orderIds: chosenIds.split(','), split: charge, tipMinor: tipMinor ?? 0, expectedAmountMinor: sale }, createIdempotencyKey('payment-link'));
+        const input = { orderIds: chosenIds.split(','), split: charge, tipMinor: tipMinor ?? 0, expectedAmountMinor: sale };
+        const result = terminalId
+            ? await restoTillApi.chargeTerminal(locationId, { ...input, terminalId }, createIdempotencyKey('terminal'))
+            : await restoTillApi.paymentLink(locationId, input, createIdempotencyKey('payment-link'));
         setBusy(false);
         if (!result.ok) {
             setError(result.error.message);
@@ -308,6 +315,22 @@ export function CheckoutModal({ open, location, orders, table, initialMethod = '
         );
     }
 
+    if (link?.terminalId) {
+        return (
+            <TerminalWait
+                locationId={locationId}
+                payment={link}
+                title={title}
+                money={money}
+                onClose={onClose}
+                onChange={(payment) => {
+                    if (payment.status === 'captured') finish(payment);
+                    else if (payment.status !== 'pending') setLink(null);
+                }}
+            />
+        );
+    }
+
     if (link?.checkoutUrl) {
         const url = link.checkoutUrl;
         return (
@@ -347,7 +370,7 @@ export function CheckoutModal({ open, location, orders, table, initialMethod = '
                     disabled={!payable || missing || (method === 'gift_card' && !giftCode.trim()) || (method === 'mercadopago' && !till.mercadoPagoConnected)}
                     onClick={() => void (method === 'mercadopago' ? createLink() : capture())}
                 >
-                    {!payable ? 'Elige qué cobrar' : method === 'mercadopago' ? `Crear QR por ${money(total)}` : `Cobrar ${money(total)}`}
+                    {!payable ? 'Elige qué cobrar' : method === 'mercadopago' ? `${terminalId ? 'Enviar a la terminal' : 'Crear QR por'} ${money(total)}` : `Cobrar ${money(total)}`}
                 </PanelButton>
             ) : undefined}
         >
@@ -458,7 +481,7 @@ export function CheckoutModal({ open, location, orders, table, initialMethod = '
                         </div>
                     ) : method === 'mercadopago' ? (
                         till.mercadoPagoConnected ? (
-                            <p className="text-sm text-fg-secondary">Se crea un QR y un enlace por este monto. El dinero llega directo a tu cuenta de Mercado Pago.</p>
+                            <PointChoice locationId={locationId} value={terminalId} disabled={busy} onChange={setTerminalId} />
                         ) : (
                             <PanelNotice tone="neutral">
                                 <p>Conecta tu cuenta de Mercado Pago para cobrar con QR o enlace.</p>

@@ -369,6 +369,9 @@ export const restoPayments = pgTable('resto_payments', {
   /** Id del pago en Mercado Pago. */
   providerRef: varchar('provider_ref', { length: 80 }),
   preferenceId: varchar('preference_id', { length: 120 }),
+  /** Cobro en terminal Point: a cuál se envió y su orden en Mercado Pago. */
+  terminalId: varchar('terminal_id', { length: 80 }),
+  providerOrderId: varchar('provider_order_id', { length: 80 }),
   checkoutUrl: text('checkout_url'),
   expiresAt: timestamp('expires_at', { withTimezone: true }),
   needsReview: boolean('needs_review').notNull().default(false),
@@ -385,6 +388,8 @@ export const restoPayments = pgTable('resto_payments', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => ({
   providerRefIdx: uniqueIndex('resto_payments_provider_ref_idx').on(table.method, table.providerRef).where(sql`${table.providerRef} IS NOT NULL`),
+  providerOrderIdx: uniqueIndex('resto_payments_provider_order_idx').on(table.providerOrderId).where(sql`${table.providerOrderId} IS NOT NULL`),
+  terminalPendingIdx: index('resto_payments_terminal_pending_idx').on(table.createdAt).where(sql`${table.status} = 'pending' AND ${table.providerOrderId} IS NOT NULL`),
   shiftIdx: index('resto_payments_shift_idx').on(table.shiftId),
   refundShiftIdx: index('resto_payments_refund_shift_idx').on(table.refundShiftId).where(sql`${table.refundShiftId} IS NOT NULL`),
   locationIdx: index('resto_payments_location_idx').on(table.locationId, table.status, table.createdAt),
@@ -946,6 +951,8 @@ export const restoKiosks = pgTable('resto_kiosks', {
   locationId: uuid('location_id').references(() => restoLocations.id, { onDelete: 'cascade' }).notNull(),
   name: varchar('name', { length: 40 }).notNull(),
   publicToken: varchar('public_token', { length: 32 }).notNull(),
+  /** Terminal Point junto a la pantalla, para pagar con tarjeta ahí mismo. */
+  terminalId: varchar('terminal_id', { length: 80 }),
   lastSeenAt: timestamp('last_seen_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => ({

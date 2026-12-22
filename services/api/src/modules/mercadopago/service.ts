@@ -3,7 +3,9 @@ import crypto from 'node:crypto';
 const MERCADO_PAGO_API_BASE = 'https://api.mercadopago.com';
 
 type MercadoPagoRequestOptions = {
-    method: 'GET' | 'POST' | 'PUT';
+    method: 'GET' | 'POST' | 'PUT' | 'PATCH';
+    headers?: Record<string, string>;
+    signal?: AbortSignal;
     body?: unknown;
     idempotencyKey?: string;
     accessToken?: string;
@@ -75,7 +77,15 @@ function extractErrorMessage(payload: unknown, status: number): string {
     return `Mercado Pago respondió con estado ${status}.`;
 }
 
-async function requestMercadoPago<T>(path: string, options: MercadoPagoRequestOptions): Promise<T> {
+/** Respuesta de error de Mercado Pago, con su código para decidir qué hacer. */
+export class MercadoPagoApiError extends Error {
+    constructor(message: string, readonly status: number) {
+        super(message);
+        this.name = 'MercadoPagoApiError';
+    }
+}
+
+export async function requestMercadoPago<T>(path: string, options: MercadoPagoRequestOptions): Promise<T> {
     const token = options.accessToken ?? getAccessToken();
     if (!token) {
         throw new Error('Mercado Pago no está configurado. Falta MERCADO_PAGO_ACCESS_TOKEN.');
@@ -85,16 +95,18 @@ async function requestMercadoPago<T>(path: string, options: MercadoPagoRequestOp
         Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
         ...(options.idempotencyKey ? { 'X-Idempotency-Key': options.idempotencyKey } : {}),
+        ...options.headers,
     };
     const response = await fetch(`${MERCADO_PAGO_API_BASE}${path}`, {
         method: options.method,
         headers,
         body: options.body == null ? undefined : JSON.stringify(options.body),
+        signal: options.signal,
     });
 
     const payload = await response.json().catch(() => null);
     if (!response.ok) {
-        throw new Error(extractErrorMessage(payload, response.status));
+        throw new MercadoPagoApiError(extractErrorMessage(payload, response.status), response.status);
     }
 
     return payload as T;

@@ -5,9 +5,11 @@ import { normalizeIdempotencyKey, runIdempotentCommand } from '../../platform/do
 import { rateLimit } from '../../../lib/rate-limit.js';
 import { newPublicToken } from '../ordering/service.js';
 import { correlationOf, parseBody, parseUuid, readJson, requireIdempotencyKey, type RestoRouteKit } from '../shared/http.js';
-import { createKiosk, deleteKiosk, getPublicKiosk, kioskSchema, listKiosks, loadKioskLocation, placeKioskOrderCommand, placeKioskOrderSchema, updateKiosk } from './service.js';
+import { getPublicOrder } from '../ordering/public.js';
+import { ensureCheckoutUrl, type MercadoPagoGateway } from '../settlement/mercadopago.js';
+import { createKiosk, deleteKiosk, getPublicKiosk, kioskSchema, listKiosks, loadKioskLocation, placeKioskOrderCommand, placeKioskOrderSchema, requestKioskCardPayment, updateKiosk, updateKioskSchema } from './service.js';
 
-export function registerKioskRoutes(app: Hono, { db, readActor, afterCommit }: RestoRouteKit): void {
+export function registerKioskRoutes(app: Hono, { db, readActor, afterCommit }: RestoRouteKit, gateway: MercadoPagoGateway): void {
     const base = '/locations/:locationId/kiosks';
     const read = async (c: Context) => {
         c.header('Cache-Control', 'no-store');
@@ -21,7 +23,7 @@ export function registerKioskRoutes(app: Hono, { db, readActor, afterCommit }: R
     });
     app.patch(`${base}/:id`, async (c) => {
         const location = await read(c);
-        return c.json({ ok: true, data: await updateKiosk(db, location, kioskId(c), parseBody(kioskSchema, await readJson(c))) });
+        return c.json({ ok: true, data: await updateKiosk(db, location, kioskId(c), parseBody(updateKioskSchema, await readJson(c))) });
     });
     /** Deja sin efecto el enlace anterior: una pantalla perdida deja de tomar pedidos. */
     app.post(`${base}/:id/renew`, async (c) => {
@@ -37,6 +39,13 @@ export function registerKioskRoutes(app: Hono, { db, readActor, afterCommit }: R
     app.get('/public/kiosks/:token', async (c) => {
         c.header('Cache-Control', 'no-store');
         return c.json({ ok: true, data: await getPublicKiosk(db, c.req.param('token')) });
+    });
+    app.post('/public/kiosks/:token/orders/:trackingToken/card', rateLimit({ name: 'resto-kiosk-card', limit: 20, windowMs: 60_000 }), async (c) => {
+        const trackingToken = c.req.param('trackingToken') ?? '';
+        const result = await db.transaction((tx: any) => requestKioskCardPayment(tx, c.req.param('token') ?? '', trackingToken, { correlationId: correlationOf(c), causationId: null }));
+        afterCommit(result.events);
+        await ensureCheckoutUrl(db, gateway, result.value.paymentId);
+        return c.json({ ok: true, data: await getPublicOrder(db, trackingToken) }, 201);
     });
     app.post('/public/kiosks/:token/orders', rateLimit({ name: 'resto-kiosk-order', limit: 40, windowMs: 60_000 }), async (c) => {
         const token = c.req.param('token') ?? '';

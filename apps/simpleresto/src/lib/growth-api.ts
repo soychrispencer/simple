@@ -19,8 +19,8 @@ export type TeamWeek = {
 export type ClockAction = 'in' | 'out' | 'break_start' | 'break_end';
 export type SaveShiftInput = { userId: string; startsAt: string; endsAt: string; note: string | null };
 export type SaveEntryInput = { userId: string; startedAt: string; endedAt: string | null; breakMinutes: number; note: string | null };
-export type RestoKiosk = { id: string; name: string; publicToken: string; lastSeenAt: string | null };
-export type PublicKiosk = { menu: PublicMenu; open: boolean; payment: { qr: boolean } };
+export type RestoKiosk = { id: string; name: string; publicToken: string; terminalId: string | null; lastSeenAt: string | null };
+export type PublicKiosk = { menu: PublicMenu; open: boolean; payment: { qr: boolean; card: boolean } };
 export type PlaceKioskOrderInput = PlaceTableOrderInput & { channel: 'counter' | 'takeaway' };
 
 const at = (locationId: string, path: string) => `/locations/${encodeURIComponent(locationId)}${path}`;
@@ -43,8 +43,10 @@ export const teamApi = {
 export const kioskApi = {
     list: (locationId: string) => request<RestoKiosk[]>('GET', at(locationId, '/kiosks')),
     create: (locationId: string, name: string) => request<RestoKiosk>('POST', at(locationId, '/kiosks'), { body: { name } }),
+    update: (locationId: string, id: string, input: { name?: string; terminalId?: string | null }) => request<RestoKiosk>('PATCH', at(locationId, `/kiosks/${id}`), { body: input }),
     renew: (locationId: string, id: string) => request<RestoKiosk>('POST', at(locationId, `/kiosks/${id}/renew`), { body: {} }),
     remove: (locationId: string, id: string) => request<{ deleted: boolean }>('DELETE', at(locationId, `/kiosks/${id}`)),
     open: (token: string) => request<PublicKiosk>('GET', `/public/kiosks/${encodeURIComponent(token)}`),
+    payByCard: (token: string, trackingToken: string) => request<PublicOrder>('POST', `/public/kiosks/${encodeURIComponent(token)}/orders/${encodeURIComponent(trackingToken)}/card`, { body: {} }),
     order: (token: string, input: PlaceKioskOrderInput, idempotencyKey: string) => request<PublicOrder>('POST', `/public/kiosks/${encodeURIComponent(token)}/orders`, { body: input, idempotencyKey }),
 };

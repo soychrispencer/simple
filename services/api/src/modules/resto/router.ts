@@ -82,6 +82,7 @@ import {
     closeShiftSchema,
     openShiftSchema,
     paymentLinkSchema,
+    terminalChargeSchema,
     refundPaymentSchema,
 } from './settlement/schemas.js';
 import {
@@ -134,6 +135,7 @@ import { registerMessagingRoutes } from './messaging/routes.js';
 import { whatsappGateway, type WhatsappGateway } from './messaging/whatsapp.js';
 import { defaultRestoAi, type RestoAi } from './ai/runs.js';
 import { registerAiRoutes } from './ai/routes.js';
+import { activateTerminal, cancelTerminalCharge, handlePointNotification, listTerminals } from './settlement/point.js';
 import { registerTeamRoutes } from './team/routes.js';
 import { registerKioskRoutes } from './kiosk/routes.js';
 import { RESTO_FLAGS } from './shared/flags.js';
@@ -172,6 +174,8 @@ export type RestoRouterDeps = {
     /** Suscripción del negocio en el Core. */
     loadSubscription: LoadRestoSubscription;
 };
+
+const terminalIdSchema = z.object({ terminalId: z.string().trim().min(1).max(80) });
 
 export function createRestoRouter(deps: RestoRouterDeps) {
     const app = new Hono();
@@ -249,7 +253,7 @@ export function createRestoRouter(deps: RestoRouterDeps) {
     registerInventoryRoutes(app, kit, ai);
     registerAiRoutes(app, kit, ai);
     registerTeamRoutes(app, kit, deps.loadSubscription);
-    registerKioskRoutes(app, kit);
+    registerKioskRoutes(app, kit, gateway);
     registerCustomerRoutes(app, kit, deps.sendMail);
     registerMessagingRoutes(app, kit, deps.whatsapp ?? whatsappGateway);
 
@@ -813,6 +817,44 @@ export function createRestoRouter(deps: RestoRouterDeps) {
         return c.json({ ok: true, data: await paymentView(deps.db, paymentId) }, 201);
     });
 
+    /** Terminales Point de la cuenta conectada. */
+    app.get('/locations/:locationId/point/terminals', async (c) => {
+        const { actor, location } = await readSettlement(c);
+        requirePermission(actor, 'payments:capture');
+        c.header('Cache-Control', 'no-store');
+        return c.json({ ok: true, data: await listTerminals(deps.db, gateway, location.accountId) });
+    });
+    app.post('/locations/:locationId/point/terminals/activate', async (c) => {
+        const { actor, location } = await readSettlement(c);
+        requirePermission(actor, 'location:manage');
+        const { terminalId } = parseBody(terminalIdSchema, await readJson(c));
+        return c.json({ ok: true, data: await activateTerminal(deps.db, gateway, location.accountId, terminalId) });
+    });
+    app.post('/locations/:locationId/payments/terminal', async (c) => {
+        const locationId = parseUuid(c.req.param('locationId'), 'Local');
+        requireIdempotencyKey(c);
+        const input = parseBody(terminalChargeSchema, await readJson(c));
+        const { location: current } = await readSettlement(c);
+        afterCommit(await syncPendingLinks(deps.db, gateway, current.id, input.orderIds, correlationOf(c)));
+        const outcome = await executeCommand(c, { scope: `RequestTerminalPayment:${locationId}`, request: input, status: 201 }, async (tx, actor) => {
+            const location = await loadSettlementLocation(tx, actor, locationId);
+            return requestPaymentLinkCommand(tx, actor, commandContext(c, actor, locationId), location, input, input.terminalId);
+        });
+        const { paymentId } = outcome.body.data;
+        await ensureCheckoutUrl(deps.db, gateway, paymentId);
+        return c.json({ ok: true, data: await paymentView(deps.db, paymentId) }, 201);
+    });
+    /** Saca el cobro de la terminal. Si sigue pendiente, el cliente ya lo tiene en pantalla. */
+    app.post('/locations/:locationId/payments/:paymentId/cancel', async (c) => {
+        const { actor, location } = await readSettlement(c);
+        requirePermission(actor, 'payments:capture');
+        const paymentId = parseUuid(c.req.param('paymentId'), 'Cobro');
+        const [payment] = await deps.db.select().from(restoPayments).where(and(eq(restoPayments.id, paymentId), eq(restoPayments.locationId, location.id))).limit(1);
+        if (!payment) throw new DomainError('not_found', 'No encontramos ese cobro.');
+        if (payment.status === 'pending') afterCommit(await cancelTerminalCharge(deps.db, gateway, payment, correlationOf(c)));
+        return c.json({ ok: true, data: await paymentView(deps.db, paymentId) });
+    });
+
     app.post('/locations/:locationId/payments/:paymentId/sync', async (c) => {
         const { actor, location } = await readSettlement(c);
         requirePermission(actor, 'payments:capture');
@@ -1019,15 +1061,20 @@ export function createRestoRouter(deps: RestoRouterDeps) {
 
     /** Notificación de Mercado Pago. No se confía en su contenido: solo avisa qué pago volver a leer. */
     app.post('/public/mercadopago/webhook', async (c) => {
-        const body = await c.req.json().catch(() => ({})) as { type?: unknown; data?: { id?: unknown } };
+        const body = await c.req.json().catch(() => ({})) as { type?: unknown; data?: { id?: unknown; external_reference?: unknown } };
         const topic = String(c.req.query('type') ?? c.req.query('topic') ?? body.type ?? '');
         const providerPaymentId = String(c.req.query('data.id') ?? body.data?.id ?? c.req.query('id') ?? '');
-        const signature = verifyMercadoPagoWebhookSignature({
+        // Los ids con letras (órdenes de Point) se firman en minúsculas.
+        const signed = [...new Set([providerPaymentId, providerPaymentId.toLowerCase()])].some((dataId) => verifyMercadoPagoWebhookSignature({
             xSignature: c.req.header('x-signature'),
             xRequestId: c.req.header('x-request-id'),
-            dataId: providerPaymentId || null,
-        });
-        if (signature === false) throw new DomainError('unauthenticated', 'Firma de webhook inválida o ausente.');
+            dataId: dataId || null,
+        }) !== false);
+        if (!signed) throw new DomainError('unauthenticated', 'Firma de webhook inválida o ausente.');
+        if ((topic === 'order' || topic === 'orders') && providerPaymentId) {
+            afterCommit(await handlePointNotification(deps.db, gateway, providerPaymentId, uuidSchema.safeParse(body.data?.external_reference).data ?? null, correlationOf(c)));
+            return c.json({ ok: true });
+        }
         const paymentId = uuidSchema.safeParse(c.req.query('payment'));
         if (topic !== 'payment' || !providerPaymentId || !paymentId.success) return c.json({ ok: true });
         // Si falla la lectura responde 500 y Mercado Pago reintenta.

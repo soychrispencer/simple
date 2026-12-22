@@ -86,6 +86,8 @@ export type PaymentDto = {
     refundReason: string | null;
     needsReview: boolean;
     checkoutUrl: string | null;
+    /** Terminal Point a la que se envió; null si es enlace o cobro en caja. */
+    terminalId: string | null;
     expiresAt: string | null;
     /** Boleta y, si se devolvió, su nota de crédito. */
     fiscal: FiscalDocumentDto[];
@@ -140,6 +142,7 @@ async function toPaymentDtos(dbOrTx: any, rows: PaymentRow[]): Promise<PaymentDt
         refundedAt: row.refundedAt?.toISOString() ?? null,
         refundReason: row.refundReason,
         needsReview: row.needsReview && row.status === 'captured',
+        terminalId: row.terminalId,
         checkoutUrl: row.status === 'pending' ? row.checkoutUrl : null,
         expiresAt: row.expiresAt?.toISOString() ?? null,
         fiscal: fiscal.get(row.id) ?? [],

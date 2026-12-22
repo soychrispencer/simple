@@ -32,6 +32,8 @@ const DICTIONARY: Record<string, Record<MenuLanguage, string>> = {
     'Paga {amount} en la caja con este número.': { en: 'Pay {amount} at the counter with this number.', pt: 'Pague {amount} no caixa com este número.' },
     'Un momento…': { en: 'One moment…', pt: 'Um momento…' },
     'Pagar aquí con mi teléfono': { en: 'Pay here with my phone', pt: 'Pagar aqui com meu telefone' },
+    'Pagar con tarjeta': { en: 'Pay by card', pt: 'Pagar com cartão' },
+    'Paga {amount} en la terminal que está a tu lado.': { en: 'Pay {amount} on the card reader next to you.', pt: 'Pague {amount} na maquininha ao seu lado.' },
     'Pagar en la caja': { en: 'Pay at the counter', pt: 'Pagar no caixa' },
     'Ahora estamos cerrados': { en: 'We\'re closed right now', pt: 'Estamos fechados agora' },
     'Vuelve en nuestro horario de atención.': { en: 'Come back during our opening hours.', pt: 'Volte no nosso horário de atendimento.' },

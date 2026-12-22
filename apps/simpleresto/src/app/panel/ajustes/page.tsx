@@ -379,7 +379,7 @@ export default function AjustesPage() {
                 {location.flags.inventory && location.settings.capabilities.hasInventory ? <InventorySettingsCard location={location} canManage={canManage} onUpdated={upsertLocation} /> : null}
                 {location.flags.ai ? <AiSettingsCard key={location.id} location={location} canManage={canManage} onUpdated={upsertLocation} /> : null}
 
-                {location.flags.kiosk && location.flags.ordering && canManage ? <KioskCard key={`totem-${location.id}`} locationId={location.id} /> : null}
+                {location.flags.kiosk && location.flags.ordering && canManage ? <KioskCard key={`totem-${location.id}`} locationId={location.id} charges={Boolean(location.flags.settlement)} /> : null}
                 {canManage ? (
                     <SettingsSection title="Locales" description="Suma otro local con su propia carta, caja y equipo. Puedes copiar los precios de este.">
                         <Link href="/panel/locales" className="rp-text-button">Ver y agregar locales</Link>

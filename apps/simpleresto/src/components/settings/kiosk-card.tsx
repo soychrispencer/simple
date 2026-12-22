@@ -2,18 +2,19 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { IconCopy, IconDeviceTablet, IconExternalLink, IconQrcode, IconRefresh, IconTrash } from '@tabler/icons-react';
-import { PanelButton, PanelField, PanelScrollModal, usePanelConfirm, useToast } from '@simple/ui/panel';
+import { PanelButton, PanelField, PanelScrollModal, PanelSelect, usePanelConfirm, useToast } from '@simple/ui/panel';
 import { elapsedLabel, useNow } from '@/components/orders/use-now';
 import { TableQr } from '@/components/tables/table-qr';
 import { RowMenu } from '@/components/ui/row-menu';
 import { SettingsSection } from '@/components/ui/settings-section';
 import { kioskApi, type RestoKiosk } from '@/lib/growth-api';
+import { restoTillApi, type PointTerminal } from '@/lib/resto-api';
 
 const ONLINE_MS = 10 * 60_000;
 const urlOf = (kiosk: RestoKiosk) => `${window.location.origin}/totem/${kiosk.publicToken}`;
 
 /** Pantallas donde el cliente pide solo. Cada una tiene su enlace, que se puede anular. */
-export function KioskCard({ locationId }: { locationId: string }) {
+export function KioskCard({ locationId, charges }: { locationId: string; charges: boolean }) {
     const { toast } = useToast();
     const { confirm } = usePanelConfirm();
     const now = useNow();
@@ -26,7 +27,29 @@ export function KioskCard({ locationId }: { locationId: string }) {
         void kioskApi.list(locationId).then((result) => { if (!cancelled && result.ok) setKiosks(result.data); });
         return () => { cancelled = true; };
     }, [locationId]);
+    // Las terminales se piden a Mercado Pago solo al abrir un tótem.
+    const [terminals, setTerminals] = useState<PointTerminal[]>([]);
+    const open = showing !== null && charges;
+    useEffect(() => {
+        if (!open) return;
+        let cancelled = false;
+        void restoTillApi.terminals(locationId).then((result) => { if (!cancelled && result.ok) setTerminals(result.data); });
+        return () => { cancelled = true; };
+    }, [locationId, open]);
     if (!kiosks) return null;
+
+    async function setTerminal(kiosk: RestoKiosk, terminalId: string | null) {
+        if (terminalId && !terminals.find((item) => item.id === terminalId)?.ready) {
+            const activated = await restoTillApi.activateTerminal(locationId, terminalId);
+            if (!activated.ok) return toast(activated.error.message, 'error');
+            setTerminals(activated.data);
+        }
+        const result = await kioskApi.update(locationId, kiosk.id, { terminalId });
+        if (!result.ok) return toast(result.error.message, 'error');
+        setKiosks((current) => (current ?? []).map((item) => (item.id === kiosk.id ? result.data : item)));
+        setShowing(result.data);
+        toast(terminalId ? 'Ya se puede pagar con tarjeta en el tótem.' : 'El tótem ya no usa terminal.', 'success');
+    }
 
     async function add(event: FormEvent) {
         event.preventDefault();
@@ -90,6 +113,16 @@ export function KioskCard({ locationId }: { locationId: string }) {
                         <p className="text-sm text-fg-secondary">Escanea el código con la tablet y deja la página en pantalla completa.</p>
                         <div className="mx-auto w-56"><TableQr value={urlOf(showing)} label={`Código para abrir ${showing.name}`} /></div>
                         <p className="break-all rounded-2xl bg-(--bg-muted) px-4 py-3 font-mono text-[13px]">{urlOf(showing)}</p>
+                        {terminals.length > 0 ? (
+                            <div className="text-left">
+                                <PanelField label="Terminal junto al tótem" hint="Para pagar con tarjeta ahí mismo con Mercado Pago Point.">
+                                    <PanelSelect value={showing.terminalId ?? ''} onChange={(event: { target: { value: string } }) => void setTerminal(showing, event.target.value || null)}>
+                                        <option value="">Sin terminal</option>
+                                        {terminals.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+                                    </PanelSelect>
+                                </PanelField>
+                            </div>
+                        ) : null}
                         <PanelButton variant="secondary" className="h-11 justify-self-center px-5" onClick={() => copy(showing)}><IconCopy size={16} stroke={1.8} /> Copiar enlace</PanelButton>
                     </div>
                 ) : null}

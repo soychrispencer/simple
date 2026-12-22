@@ -107,7 +107,7 @@ function Kiosk({ token, data, onRestart }: { token: string; data: PublicKiosk; o
         setOrder(result.data);
     }
 
-    if (order) return <OrderPlaced order={order} canPayHere={data.payment.qr} onDone={restart} />;
+    if (order) return <OrderPlaced token={token} order={order} methods={data.payment} onDone={restart} />;
 
     if (!data.open) {
         return <main className="rz-center"><p className="rz-brand">{menu.location.name}</p><h1 className="rz-title">{t('Ahora estamos cerrados')}</h1><p className="rz-lead">{t('Vuelve en nuestro horario de atención.')}</p></main>;
@@ -237,17 +237,18 @@ function IdleGuard({ onExpire }: { onExpire: () => void }) {
 
 const newGuestKey = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');
 
-function OrderPlaced({ order: placed, canPayHere, onDone }: { order: PublicOrder; canPayHere: boolean; onDone: () => void }) {
+function OrderPlaced({ token, order: placed, methods, onDone }: { token: string; order: PublicOrder; methods: PublicKiosk['payment']; onDone: () => void }) {
     const t = useT();
     const [order, setOrder] = useState(placed);
     const [checkoutUrl, setCheckoutUrl] = useState<string | null>(null);
+    const [atTerminal, setAtTerminal] = useState(false);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [left, setLeft] = useState(DONE_SECONDS);
     const { trackingToken } = placed;
     const paid = order.payment?.status === 'paid';
     /** Mientras paga con su teléfono hay más tiempo antes de volver al inicio. */
-    const waiting = checkoutUrl !== null && !paid;
+    const waiting = (checkoutUrl !== null || atTerminal) && !paid;
     useEffect(() => {
         setLeft(waiting ? 180 : DONE_SECONDS);
         const timer = setInterval(() => setLeft((value) => value - 1), 1000);
@@ -269,20 +270,30 @@ function OrderPlaced({ order: placed, canPayHere, onDone }: { order: PublicOrder
         setOrder(result.data.order);
         setCheckoutUrl(result.data.checkoutUrl);
     }
+    async function payByCard() {
+        setBusy(true);
+        setError(null);
+        const result = await kioskApi.payByCard(token, trackingToken);
+        setBusy(false);
+        if (!result.ok) return setError(result.error.message);
+        setOrder(result.data);
+        setAtTerminal(true);
+    }
     return (
         <main className="rz-center">
             <span className="rz-mark" data-tone="success" aria-hidden><IconCheck size={36} stroke={2.2} /></span>
             <p className="rz-lead">{paid ? t('Pago recibido') : t('Pedido enviado')}{order.customerName ? `, ${order.customerName}` : ''}</p>
             <p className="rz-number">#{order.number}</p>
-            {waiting ? (
+            {waiting && checkoutUrl === null ? <p className="rz-lead">{t('Paga {amount} en la terminal que está a tu lado.', { amount: money(order.totalMinor, order.currency) })}</p> : waiting ? (
                 <>
                     <p className="rz-lead">{t('Escanea para pagar {amount} con Mercado Pago', { amount: money(order.totalMinor, order.currency) })}</p>
-                    <div className="rz-qr"><TableQr value={checkoutUrl} label={t('Código para pagar')} /></div>
+                    <div className="rz-qr"><TableQr value={checkoutUrl ?? ''} label={t('Código para pagar')} /></div>
                 </>
             ) : <p className="rz-lead">{paid ? t('Te llamaremos cuando esté listo.') : t('Paga {amount} en la caja con este número.', { amount: money(order.totalMinor, order.currency) })}</p>}
             {error ? <p role="alert" className="rz-lead">{error}</p> : null}
             <div className="rz-actions">
-                {canPayHere && !checkoutUrl && !paid ? <button type="button" className="rm-cta rz-cta" disabled={busy} onClick={() => void pay()}>{busy ? t('Un momento…') : t('Pagar aquí con mi teléfono')}</button> : null}
+                {methods.card && !waiting && !paid ? <button type="button" className="rm-cta rz-cta" disabled={busy} onClick={() => void payByCard()}>{busy ? t('Un momento…') : t('Pagar con tarjeta')}</button> : null}
+                {methods.qr && !waiting && !paid ? <button type="button" className={methods.card ? 'rz-back' : 'rm-cta rz-cta'} disabled={busy} onClick={() => void pay()}>{busy ? t('Un momento…') : t('Pagar aquí con mi teléfono')}</button> : null}
                 <button type="button" className="rz-back" onClick={onDone}>{waiting ? t('Pagar en la caja') : t('Listo')} ({Math.max(0, left)})</button>
             </div>
         </main>

@@ -91,7 +91,7 @@ export async function cancelPendingLinks(tx: any, context: CommandContext, order
     return cancelLinks(tx, context, options.guestKey ? links.filter((link) => link.guestKey === options.guestKey || link.guestKey === null) : links);
 }
 
-async function cancelLinks(tx: any, context: CommandContext, links: PaymentRow[]): Promise<DomainEventEnvelope[]> {
+export async function cancelLinks(tx: any, context: CommandContext, links: PaymentRow[]): Promise<DomainEventEnvelope[]> {
     const events: DomainEventEnvelope[] = [];
     for (const link of links) {
         await tx.update(restoPayments).set({ status: 'cancelled', updatedAt: context.now ?? new Date() }).where(eq(restoPayments.id, link.id));
