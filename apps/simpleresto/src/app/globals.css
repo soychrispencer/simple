@@ -1040,3 +1040,13 @@ a.rp-step:hover .rp-step-arrow, .rp-quick:hover .rp-step-arrow { transform: tran
 .rt-entries { overflow: visible; }
 @media (max-width: 420px) { .rt-methods { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rt-method { min-height: 60px; } }
 @media (prefers-reduced-motion: reduce) { .rt-done { animation: none; } }
+
+/* ── Delivery ──────────────────────────────────────────────────────────────── */
+.rm-place { display: flex; align-items: flex-start; gap: 12px; padding: 16px; border-radius: 18px; background: var(--bg-muted); }
+.rd-card { display: grid; gap: 14px; padding: 18px; }
+.rd-card[data-tone='attention'] { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); }
+.rd-card[data-tone='problem'] { border-color: color-mix(in srgb, var(--color-error) 45%, var(--border)); }
+.rd-track { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.rd-track li { height: 5px; border-radius: 9999px; background: var(--bg-muted); }
+.rd-track li[data-done='true'] { background: var(--accent); }
+.rd-code { display: block; overflow: hidden; padding: 11px 14px; border-radius: 12px; background: var(--bg-muted); font-family: var(--font-mono, ui-monospace, monospace); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }

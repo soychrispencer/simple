@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
+import Link from 'next/link';
 import {
     FormError,
     PanelButton,
@@ -294,18 +295,19 @@ export default function AjustesPage() {
                     <ul className="rp-settings-list grid">
                         {(Object.keys(RESTO_CAPABILITY_COPY) as RestoCapability[]).map((capability) => {
                             const copy = RESTO_CAPABILITY_COPY[capability];
+                            const available = copy.available && (capability !== 'hasDelivery' || location.flags.delivery);
                             const enabled = location.settings.capabilities[capability];
                             return (
                                 <li key={capability}>
                                     <SettingsRow
                                         title={copy.label}
-                                        description={copy.description}
-                                        badge={!copy.available ? <span className="rp-status">Próximamente</span> : null}
+                                        description={capability === 'hasDelivery' && available ? <>{copy.description} <Link href="/panel/delivery" className="font-medium underline underline-offset-4">Configurar</Link></> : copy.description}
+                                        badge={!available ? <span className="rp-status">Próximamente</span> : null}
                                         control={(
                                             <PanelSwitch
                                                 checked={enabled}
                                                 onChange={(next) => void toggleCapability(capability, next)}
-                                                disabled={!canManage || !copy.available || pendingCapability !== null}
+                                                disabled={!canManage || !available || pendingCapability !== null}
                                                 ariaLabel={copy.label}
                                             />
                                         )}

@@ -91,10 +91,21 @@ export async function requestPaymentLinkCommand(
     input: PaymentLinkInput,
 ): Promise<{ value: { paymentId: string }; events: DomainEventEnvelope[] }> {
     requirePermission(actor, 'payments:capture');
-    if (!await getRestoMercadoPagoAccount(tx, actor.businessId)) {
+    return createPaymentLink(tx, context, location, input.orderIds, actor.userId);
+}
+
+/** `userId` null: lo pidió el propio cliente desde el seguimiento de su pedido. */
+export async function createPaymentLink(
+    tx: any,
+    context: CommandContext,
+    location: RestoLocationRow,
+    requestedOrderIds: string[],
+    userId: string | null,
+): Promise<{ value: { paymentId: string }; events: DomainEventEnvelope[] }> {
+    if (!await getRestoMercadoPagoAccount(tx, location.accountId)) {
         throw new DomainError('precondition_failed', 'Conecta tu cuenta de Mercado Pago en Ajustes.', { reason: 'mercadopago_not_connected' });
     }
-    const { orders, amountMinor, tableName } = await lockChargeableOrders(tx, location, input.orderIds);
+    const { orders, amountMinor, tableName } = await lockChargeableOrders(tx, location, requestedOrderIds);
     const orderIds = orders.map((order) => order.id);
     const now = context.now ?? new Date();
 
@@ -107,7 +118,7 @@ export async function requestPaymentLinkCommand(
     }
     const cancelled = await cancelPendingLinks(tx, { ...context, locationId: location.id }, orderIds);
     const [payment]: PaymentRow[] = await tx.insert(restoPayments).values({
-        accountId: actor.businessId,
+        accountId: location.accountId,
         locationId: location.id,
         tableName,
         method: 'mercadopago',
@@ -115,7 +126,7 @@ export async function requestPaymentLinkCommand(
         amountMinor,
         currency: orders[0].currency,
         expiresAt: new Date(now.getTime() + PAYMENT_LINK_TTL_MS),
-        createdByUserId: actor.userId,
+        createdByUserId: userId,
         createdAt: now,
         updatedAt: now,
     }).returning();

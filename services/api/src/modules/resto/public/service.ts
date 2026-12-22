@@ -9,6 +9,7 @@ import {
 } from '../../../db/schema/resto.js';
 import { DomainError } from '../../platform/domain/errors.js';
 import { loadModifierGroups, type ModifierGroupDto } from '../catalog/service.js';
+import { resolveDeliverySetup } from '../delivery/store.js';
 import { isRestoFeatureEnabled, parseLocationSettings } from '../shared/flags.js';
 
 export type PublicMenuProductDto = {
@@ -33,6 +34,8 @@ export type PublicMenuDto = {
         currency: string;
         timezone: string;
         pricesIncludeTax: boolean;
+        /** Acepta pedidos con despacho desde su menú público. */
+        delivery: boolean;
     };
     categories: Array<{ id: string | null; name: string; products: PublicMenuProductDto[] }>;
 };
@@ -54,7 +57,8 @@ export async function getPublicMenu(db: any, slug: string): Promise<PublicMenuDt
         throw notFound();
     }
 
-    return buildLocationMenu(db, location);
+    const menu = await buildLocationMenu(db, location);
+    return { ...menu, location: { ...menu.location, delivery: Boolean(await resolveDeliverySetup(db, location)) } };
 }
 
 type LocationRow = typeof restoLocations.$inferSelect;
@@ -119,6 +123,7 @@ export async function buildLocationMenu(db: any, location: LocationRow): Promise
             currency: location.currency,
             timezone: location.timezone,
             pricesIncludeTax: settings.pricesIncludeTax,
+            delivery: false,
         },
         categories: sections,
     };

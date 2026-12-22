@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { IconMapPin, IconPhone, IconToolsKitchen2 } from '@tabler/icons-react';
+import { IconMapPin, IconMoped, IconPhone, IconToolsKitchen2 } from '@tabler/icons-react';
+import { DeliveryOrder } from '@/components/delivery/delivery-order';
 import { MenuBrowser } from '@/components/public-menu/menu-browser';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { fetchPublicMenu } from '@/lib/public-menu';
@@ -9,7 +10,7 @@ import { fetchPublicMenu } from '@/lib/public-menu';
 /**
  * Menú público del local (Fase 2): la página a la que llega quien escanea el QR.
  * Se renderiza en el servidor con los datos de la API; el navegador no calcula precios.
- * Por ahora es solo lectura: el pedido desde la mesa llega en la Fase 3.
+ * Si el local tiene delivery (Fase 6), desde aquí se pide a domicilio; si no, es solo lectura.
  */
 type PageProps = { params: Promise<{ slug: string }> };
 
@@ -79,8 +80,14 @@ export default async function PublicMenuPage({ params }: PageProps) {
                         </div>
                     </div>
 
-                    {location.addressLine || phoneHref ? (
+                    {location.addressLine || phoneHref || location.delivery ? (
                         <div className="mt-6 flex flex-wrap gap-2">
+                            {location.delivery ? (
+                                <span className="rm-meta inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold">
+                                    <IconMoped size={16} stroke={1.8} aria-hidden />
+                                    Pide a domicilio
+                                </span>
+                            ) : null}
                             {location.addressLine ? (
                                 <span className="rm-meta inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm">
                                     <IconMapPin size={15} stroke={1.8} aria-hidden />
@@ -98,7 +105,7 @@ export default async function PublicMenuPage({ params }: PageProps) {
                 </div>
             </header>
 
-            <MenuBrowser menu={menu} />
+            {location.delivery ? <DeliveryOrder menu={menu} /> : <MenuBrowser menu={menu} />}
 
             <footer className="rm-footer border-t">
                 <div className="mx-auto flex w-full max-w-5xl flex-col items-center gap-1.5 px-5 py-10 text-center text-xs sm:px-8 text-fg-muted">

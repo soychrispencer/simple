@@ -1,10 +1,12 @@
 'use client';
 
-import { IconArrowBackUp, IconBan, IconCash, IconCheck, IconClock, IconNote, IconUser } from '@tabler/icons-react';
+import { IconArrowBackUp, IconBan, IconCash, IconCheck, IconClock, IconMoped, IconNote, IconUser } from '@tabler/icons-react';
 import { formatMoney, type CurrencyCode } from '@simple/utils';
+import Link from 'next/link';
 import { PanelButton } from '@simple/ui/panel';
 import { RowMenu } from '@/components/ui/row-menu';
 import type { RestoOrder } from '@/lib/resto-api';
+import { DELIVERY_STATUS, orderPlace } from './order-place';
 import { clockLabel, elapsedLabel } from './use-now';
 
 export const ORDER_STATUS_LABEL: Record<RestoOrder['status'], string> = {
@@ -63,6 +65,8 @@ export function OrderCard({
         closed: null,
         cancelled: null,
     }[order.status];
+    /** Con despacho, lo listo se entrega desde Delivery: ahí se pide y se sigue al repartidor. */
+    const dispatchable = order.delivery !== null && order.status === 'ready';
     const isFinal = order.status === 'closed' || order.status === 'cancelled';
     const minutesOpen = (now - new Date(order.placedAt).getTime()) / 60_000;
 
@@ -72,7 +76,7 @@ export function OrderCard({
                 <div className="min-w-0">
                     <p className="flex items-baseline gap-2">
                         <span className="ro-number">#{order.number}</span>
-                        <span className="truncate text-[15px] font-semibold">{order.table?.name ?? 'Sin mesa'}</span>
+                        <span className="truncate text-[15px] font-semibold">{orderPlace(order)}</span>
                     </p>
                     <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-fg-muted">
                         <span className="inline-flex items-center gap-1" title={clockLabel(order.placedAt, timezone)}>
@@ -89,6 +93,10 @@ export function OrderCard({
                     <span className="ro-status" data-tone={ORDER_STATUS_TONE[order.status]}>{ORDER_STATUS_LABEL[order.status]}</span>
                 </span>
             </header>
+
+            {order.delivery && !isFinal ? (
+                <p className="mt-3 flex items-center gap-2 text-[13px] text-fg-secondary"><IconMoped size={16} stroke={1.8} className="shrink-0" aria-hidden />{DELIVERY_STATUS[order.delivery.status].label}</p>
+            ) : null}
 
             <ul className="ro-items mt-3 grid gap-2">
                 {order.items.map((item) => (
@@ -117,12 +125,12 @@ export function OrderCard({
 
             <footer className="mt-4 flex items-center justify-between gap-3 border-t pt-3 border-border">
                 <div>
-                    <p className="text-[12px] text-fg-muted">{order.itemCount} {order.itemCount === 1 ? 'producto' : 'productos'}</p>
+                    <p className="text-[12px] text-fg-muted">{order.itemCount} {order.itemCount === 1 ? 'producto' : 'productos'}{order.deliveryFeeMinor > 0 ? ' + despacho' : ''}</p>
                     <p className="text-base font-semibold tabular-nums">{money(order.totalMinor)}</p>
                 </div>
                 {!isFinal ? (
                     <div className="flex items-center gap-1.5">
-                        {next?.run ? (
+                        {dispatchable ? <Link href="/panel/delivery" className="rp-cta h-10!"><IconMoped size={17} stroke={1.8} /> Despachar</Link> : next?.run ? (
                             <PanelButton variant={next.primary ? 'primary' : 'secondary'} className="h-10 px-4" onClick={next.run} disabled={busy}>
                                 {next.primary && next.run !== onCharge ? <IconCheck size={17} stroke={2.2} /> : null} {next.label}
                             </PanelButton>
@@ -132,6 +140,7 @@ export function OrderCard({
                             disabled={busy}
                             items={[
                                 ...(order.status === 'ready' && onRecall ? [{ label: 'Volver a preparación', icon: <IconArrowBackUp size={16} stroke={1.8} />, onSelect: onRecall }] : []),
+                                ...(dispatchable && onServe ? [{ label: 'Marcar entregado', icon: <IconCheck size={16} stroke={1.8} />, onSelect: onServe }] : []),
                                 ...(order.status !== 'served' && onCharge ? [{ label: 'Cobrar ahora', icon: <IconCash size={16} stroke={1.8} />, onSelect: onCharge }] : []),
                                 ...((order.status !== 'served' || onCharge) && onClose ? [{ label: onCharge ? 'Cerrar sin cobrar' : 'Cerrar pedido', icon: <IconCheck size={16} stroke={1.8} />, onSelect: onClose }] : []),
                                 ...(canCancel && onCancel && !order.paidAt ? [{ label: 'Anular pedido', icon: <IconBan size={16} stroke={1.8} />, tone: 'danger' as const, onSelect: onCancel }] : []),

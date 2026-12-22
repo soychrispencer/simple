@@ -23,7 +23,7 @@ const from = z.enum(RESTO_ORDER_STATUSES).optional();
 
 export const orderPlacedV1 = defineEvent('order.placed', 1, 'order', z.object({
     number: z.number().int().positive(),
-    channel: z.enum(['table']),
+    channel: z.enum(['table', 'delivery']),
     tableId: z.string().nullable(),
     itemCount: z.number().int().positive(),
     totalMinor: z.number().int().min(0),

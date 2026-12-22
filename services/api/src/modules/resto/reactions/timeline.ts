@@ -45,6 +45,14 @@ export function toTimelineEvent(event: DomainEventEnvelope): TimelineEventInput 
             },
         };
     }
+    if (event.type === 'delivery.status_changed') {
+        return {
+            ...base,
+            type: 'delivery.status_changed',
+            subject: { kind: 'resto_delivery', id: event.aggregateId },
+            payload: { locationId: event.locationId, orderId: payload.orderId, from: payload.from, to: payload.to },
+        };
+    }
     const paymentType = event.type === 'payment.captured' ? 'payment.paid' : event.type === 'payment.refunded' ? 'payment.refunded' : null;
     if (paymentType) {
         return {
@@ -71,7 +79,7 @@ export function toTimelineEvent(event: DomainEventEnvelope): TimelineEventInput 
  */
 export const restoTimelineHandler: OutboxHandler = {
     name: 'resto.timeline',
-    accepts: (event) => event.vertical === 'resto' && (event.aggregateType === 'order' || event.aggregateType === 'payment'),
+    accepts: (event) => event.vertical === 'resto' && ['order', 'payment', 'delivery'].includes(event.aggregateType),
     async handle(event, tx) {
         const input = toTimelineEvent(event);
         if (input) await recordTimelineEvent(tx, timelineEvents, input);

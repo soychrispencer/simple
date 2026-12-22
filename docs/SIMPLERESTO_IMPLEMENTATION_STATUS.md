@@ -104,7 +104,7 @@ Leyenda: **Hecho** (código + pruebas + demo) · **En curso** · **Pendiente** �
 | 3 | Mesas y pedido desde QR | **Hecho** | Mapa de mesas, QR descargable e imprimible, pedido sin cuenta, panel de pedidos en vivo y seguimiento. "Por cobrar" llegó con la caja (Fase 5) |
 | 4 | Cocina (KDS) y ciclo del pedido | **Hecho** | `/panel/cocina` en vivo con sonido; ciclo recibido → en preparación → listo → entregado → cerrado, visible en Pedidos, Mesas y el teléfono del cliente. Estado por plato: V2 |
 | 5 | Cobro (Mercado Pago) y caja | **Hecho** (falta un pago real de Mercado Pago) | `/panel/caja`, cobro desde Mesas y Pedidos, turno con cuadre, QR y enlace de Mercado Pago con la cuenta de cada restaurante |
-| 6 | Delivery (Uber Direct) | Pendiente | Requiere credenciales sandbox de Uber Direct |
+| 6 | Delivery (Uber Direct) | **En curso** (código listo; falta una cotización real o de prueba de Uber) | `/panel/delivery`, pedido a domicilio desde `/[slug]`, despacho y seguimiento. La salida esperada pide una cotización de Uber y requiere credenciales del dueño |
 | 7 | Configuración, reportes y suscripción | Pendiente | `billing` / `subscriptions` |
 | 8 | Pulido visual y QA | Pendiente | Incluye dominio `simpleresto.app` y servicio Coolify |
 
@@ -155,6 +155,18 @@ Leyenda: **Hecho** (código + pruebas + demo) · **En curso** · **Pendiente** �
 - **Navegador (`cafe-mesa-qr`):** abrir caja, cobrar uno de dos pedidos con vuelto, anular, retiro, entregar → por cobrar → cobrar → liberar, cierre con diferencia y seguimiento "Pagado"; escritorio y móvil.
 - **Sin probar:** conectar una cuenta real de Mercado Pago y pagar de verdad. La pantalla del QR y el botón del cliente se revisaron con respuestas simuladas.
 
+**Fase 6 (2026-12-21).**
+
+- **API:** módulos `modules/uber-direct` (cliente y firma del webhook) y `modules/resto/delivery`, migración `0236_simpleresto_delivery`. Contratos y justificación de tablas en `SIMPLERESTO_DOMAIN.md` §3 y §5.
+- **Panel (`/panel/delivery`):** pasos de configuración, conexión de la cuenta, punto de retiro, y despachos por enviar, en reparto y entregados.
+- **Cliente:** en `/{slug}`, carrito → dirección → costo → confirmar; seguimiento con estado del reparto, repartidor, mapa y pago con Mercado Pago.
+- **Otras pantallas:** "Delivery" en Pedidos, Cocina y Caja. Lo listo se despacha desde Delivery.
+- **Zonas de reparto:** las define Uber al cotizar; no se dibujan zonas propias.
+- **Flag:** `delivery` (requiere `ordering`; el pedido público, también `public_menu` y `catalog`), apagado por defecto.
+- **Pruebas:** 163 pasan en Resto, Uber Direct, plataforma, Mercado Pago y utilidades. Lint, typecheck y `next build` sin errores.
+- **Navegador (`cafe-mesa-qr`), con respuestas simuladas de Uber:** conectar (y rechazo de credenciales), punto de retiro, pedido en móvil, dirección sin cobertura, cobrar, pedir repartidor, seguimiento hasta entregado, despachar sin cobrar y cancelar.
+- **Sin probar:** ninguna llamada real a Uber Direct, ni de prueba. Tampoco el pago en línea de un delivery en el navegador (sí en las pruebas automáticas, simulado).
+
 ## 8. Dependencias externas
 
 | Necesidad | Fase | Estado |
@@ -162,6 +174,7 @@ Leyenda: **Hecho** (código + pruebas + demo) · **En curso** · **Pendiente** �
 | Dominio `simpleresto.app` + DNS | T12 | Diferido por el dueño |
 | Servicio Coolify `simpleresto` | T12 | No creado |
 | URL de retorno de SimpleResto autorizada en la aplicación de Mercado Pago y un webhook público | 5 | Pendiente. Sin webhook, el pago se confirma por consulta mientras la pantalla de cobro está abierta |
+| Cuenta de Uber Direct con acceso a la API (credenciales de prueba y luego reales) | 6 | Pendiente del dueño. La página de Uber para comercios indica que la API es para negocios con más de 1.000 entregas al mes; puede requerir pedir acceso |
 | Callbacks Google OAuth y Mercado Pago de producción | T12 / cobro online | Pendiente del dominio |
 | Credenciales de IA con presupuesto | T10 | Existe `GOOGLE_AI_API_KEY` en la API; falta definir límites |
 | Proveedor de boleta electrónica (SII) | Post-MVP | Sin integración; no se promete facturación legal |
@@ -174,7 +187,9 @@ Leyenda: **Hecho** (código + pruebas + demo) · **En curso** · **Pendiente** �
 | Rama de SimpleFans en paralelo en la misma copia | Resto se desarrolla en un worktree aislado desde `main` |
 | Outbox nuevo en el Core afecta a otras verticales | Tablas y helpers nuevos, opt-in; nadie más los usa todavía |
 | Tiempo real con varias réplicas de la API | Hoy el aviso en vivo solo llega a los paneles conectados a la réplica que publica el evento. Con una sola réplica no afecta; antes de escalar, pasar el fanout a Redis o a `LISTEN/NOTIFY` |
-| Migraciones 0230–0235 chocan en número con las de SimpleTiendas | Renumerar antes de fusionar |
+| Montos de Uber Direct en pesos chilenos sin ejemplo oficial | Conversión en un solo lugar, con rechazo de montos inverosímiles. Confirmar con la primera cotización de prueba |
+| Credenciales de Uber Direct y Mercado Pago guardadas sin cifrar en la base | Tablas aparte y nunca en las respuestas. No hay cifrado en el Core; agregarlo antes de abrir a clientes |
+| Migraciones 0230–0236 chocan en número con las de SimpleTiendas | Renumerar antes de fusionar |
 | Publicador del outbox en varias réplicas | `FOR UPDATE SKIP LOCKED` + `platform_processed_events` |
 | Cron y publicador corriendo en dos APIs locales | Publicador idempotente; crons existentes ya están apagados fuera de producción |
 

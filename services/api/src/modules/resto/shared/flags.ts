@@ -20,6 +20,7 @@ export const RESTO_FLAGS = [
     'ai',
     'public_menu',
     'inventory',
+    'delivery',
 ] as const;
 export type RestoFlag = (typeof RESTO_FLAGS)[number];
 
@@ -40,6 +41,15 @@ export const restoLocationSettingsSchema = z.object({
     taxRateBasisPoints: z.number().int().min(0).max(5000).default(1900),
     /** El dueño decide cuándo su menú queda visible en `/[slug]` (requiere el flag `public_menu`). */
     publicMenu: z.boolean().default(false),
+    /** Dónde recoge el repartidor de Uber Direct. `catch`: un dato viejo no debe borrar los demás ajustes. */
+    deliveryPickup: z.object({
+        street: z.string(),
+        city: z.string(),
+        state: z.string(),
+        zip: z.string().nullable(),
+        phone: z.string(),
+        notes: z.string().nullable(),
+    }).nullable().default(null).catch(null),
 });
 
 export type RestoLocationSettings = z.infer<typeof restoLocationSettingsSchema>;

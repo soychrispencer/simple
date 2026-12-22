@@ -5,7 +5,7 @@ import { groupRule, money } from '@/components/public-menu/menu-browser';
 import { SheetFrame } from '@/components/public-menu/sheet-frame';
 import type { PublicMenuProduct, PublicModifierGroup } from '@/lib/public-menu';
 import { QuantityStepper } from './quantity-stepper';
-import type { CartLine } from './use-table-cart';
+import type { CartLine } from './use-order-cart';
 
 /** Ficha del producto para pedir: opciones, cantidad y nota para la cocina. */
 export function OrderProductSheet({

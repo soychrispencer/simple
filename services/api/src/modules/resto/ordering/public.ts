@@ -7,6 +7,7 @@ import {
     restoProductAvailability,
     restoProducts,
     restoTables,
+    type RestoDeliveryStatus,
 } from '../../../db/schema/resto.js';
 import { DomainError } from '../../platform/domain/errors.js';
 import { buildEvent, type CommandContext, type DomainEventEnvelope } from '../../platform/domain/events.js';
@@ -19,7 +20,9 @@ import { orderPlacedV1 } from './events.js';
 import { computeTotals, MAX_ORDER_TOTAL_MINOR, priceLine, type PricedLine } from './pricing.js';
 import type { PlaceTableOrderInput } from './schemas.js';
 import { pendingLinksFor } from '../settlement/ledger.js';
-import { newPublicToken, toOrderItemDto, type OrderItemDto } from './service.js';
+import { newPublicToken, toOrderItemDto, type OrderItemDto, type RestoOrderChannel } from './service.js';
+import { loadDispatches, type DispatchRow } from '../delivery/store.js';
+import { getRestoMercadoPagoAccount } from '../settlement/mercadopago-account.js';
 
 type LocationRow = typeof restoLocations.$inferSelect;
 type TableRow = typeof restoTables.$inferSelect;
@@ -75,6 +78,7 @@ export type PublicOrderDto = {
     trackingToken: string;
     number: number;
     status: OrderRow['status'];
+    channel: RestoOrderChannel;
     tableName: string | null;
     location: { name: string; slug: string };
     customerName: string | null;
@@ -83,11 +87,23 @@ export type PublicOrderDto = {
     pricesIncludeTax: boolean;
     subtotalMinor: number;
     taxMinor: number;
+    deliveryFeeMinor: number;
     totalMinor: number;
     placedAt: string;
     /** null si el local no cobra con SimpleResto. */
     payment: PublicOrderPaymentDto | null;
+    /** Solo en pedidos con despacho. */
+    delivery: PublicDeliveryDto | null;
     items: OrderItemDto[];
+};
+
+/** Lo que ve el cliente del reparto: ni el costo de Uber ni el teléfono del repartidor. */
+export type PublicDeliveryDto = {
+    status: RestoDeliveryStatus;
+    address: string;
+    trackingUrl: string | null;
+    courierName: string | null;
+    dropoffEta: string | null;
 };
 
 /** `checkoutUrl` existe solo si el equipo creó un enlace para esta cuenta y sigue vigente. */
@@ -96,14 +112,28 @@ export type PublicOrderPaymentDto = {
     checkoutUrl: string | null;
     /** Lo que cobra el enlace: puede ser la cuenta completa de la mesa. */
     checkoutAmountMinor: number | null;
+    /** El cliente puede pedir él mismo un enlace: solo delivery, que nadie le cobra en persona. */
+    canPayOnline: boolean;
 };
 
 async function publicPayment(db: any, order: OrderRow, location: LocationRow): Promise<PublicOrderPaymentDto | null> {
     if (!isRestoFeatureEnabled(parseLocationSettings(location.settings), 'settlement')) return null;
-    if (order.paidAt) return { status: 'paid', checkoutUrl: null, checkoutAmountMinor: null };
+    if (order.paidAt) return { status: 'paid', checkoutUrl: null, checkoutAmountMinor: null, canPayOnline: false };
+    const canPayOnline = order.channel === 'delivery' && order.status !== 'cancelled' && Boolean(await getRestoMercadoPagoAccount(db, order.accountId));
     const now = Date.now();
     const link = (await pendingLinksFor(db, [order.id])).find((item) => item.checkoutUrl && item.expiresAt && item.expiresAt.getTime() > now);
-    return { status: 'unpaid', checkoutUrl: link?.checkoutUrl ?? null, checkoutAmountMinor: link?.amountMinor ?? null };
+    return { status: 'unpaid', checkoutUrl: link?.checkoutUrl ?? null, checkoutAmountMinor: link?.amountMinor ?? null, canPayOnline };
+}
+
+function toPublicDeliveryDto(row: DispatchRow): PublicDeliveryDto {
+    const { street, unit, city } = row.address;
+    return {
+        status: row.status as RestoDeliveryStatus,
+        address: [street, unit, city].filter(Boolean).join(', '),
+        trackingUrl: row.trackingUrl,
+        courierName: row.courier?.name ?? null,
+        dropoffEta: row.dropoffEta?.toISOString() ?? null,
+    };
 }
 
 function toPublicOrderDto(
@@ -111,11 +141,13 @@ function toPublicOrderDto(
     items: Array<typeof restoOrderItems.$inferSelect>,
     location: LocationRow,
     payment: PublicOrderPaymentDto | null,
+    dispatch: DispatchRow | null,
 ): PublicOrderDto {
     return {
         trackingToken: order.trackingToken,
         number: order.number,
         status: order.status,
+        channel: order.channel as RestoOrderChannel,
         tableName: order.tableName,
         location: { name: location.name, slug: location.slug },
         customerName: order.customerName,
@@ -124,9 +156,11 @@ function toPublicOrderDto(
         pricesIncludeTax: order.pricesIncludeTax,
         subtotalMinor: order.subtotalMinor,
         taxMinor: order.taxMinor,
+        deliveryFeeMinor: order.deliveryFeeMinor,
         totalMinor: order.totalMinor,
         placedAt: order.placedAt.toISOString(),
         payment,
+        delivery: dispatch ? toPublicDeliveryDto(dispatch) : null,
         items: items.map(toOrderItemDto),
     };
 }
@@ -144,8 +178,23 @@ export async function getPublicOrder(db: any, trackingToken: string): Promise<Pu
     const [location] = await db.select().from(restoLocations).where(eq(restoLocations.id, order.locationId)).limit(1);
     if (!location) throw notFound();
     const items = await db.select().from(restoOrderItems).where(eq(restoOrderItems.orderId, order.id)).orderBy(restoOrderItems.position);
-    return toPublicOrderDto(order, items, location, await publicPayment(db, order, location));
+    return publicOrderView(db, order, items, location);
 }
+
+export async function publicOrderView(dbOrTx: any, order: OrderRow, items: Array<typeof restoOrderItems.$inferSelect>, location: LocationRow): Promise<PublicOrderDto> {
+    const dispatch = order.channel === 'delivery' ? (await loadDispatches(dbOrTx, [order.id])).get(order.id) ?? null : null;
+    return toPublicOrderDto(order, items, location, await publicPayment(dbOrTx, order, location), dispatch);
+}
+
+/** Quién pide y por dónde. El reparto llega ya calculado por el servidor. */
+type OrderOrigin = {
+    channel: RestoOrderChannel;
+    table: { id: string; name: string } | null;
+    customerName: string | null;
+    deliveryFeeMinor: number;
+};
+
+export type PublicCommandBase = { correlationId: string; causationId: string | null; now?: Date };
 
 /**
  * PlaceTableOrder: el cliente manda productos, opciones y cantidades; el servidor
@@ -156,17 +205,33 @@ export async function placeTableOrderCommand(
     tx: any,
     token: string,
     input: PlaceTableOrderInput,
-    base: { correlationId: string; causationId: string | null; now?: Date },
+    base: PublicCommandBase,
 ): Promise<{ value: PublicOrderDto; events: DomainEventEnvelope[] }> {
     const { table, location } = await resolveOrderingTable(tx, token, { forUpdate: true });
-    const settings = parseLocationSettings(location.settings);
 
     const [{ pending }] = await tx.select({ pending: sql<number>`count(*)::int` }).from(restoOrders)
         .where(and(eq(restoOrders.tableId, table.id), eq(restoOrders.status, 'received')));
     if (pending >= MAX_PENDING_ORDERS_PER_TABLE) {
         throw new DomainError('conflict', 'Esta mesa tiene varios pedidos sin confirmar. Pide ayuda al personal.');
     }
+    const { order, items, events } = await insertOrder(tx, location, input, {
+        channel: 'table',
+        table: { id: table.id, name: table.name },
+        customerName: input.customerName ?? null,
+        deliveryFeeMinor: 0,
+    }, base);
+    return { value: await publicOrderView(tx, order, items, location), events };
+}
 
+/** Valida contra la carta, calcula y guarda. El local debe venir bloqueado para numerar sin choques. */
+export async function insertOrder(
+    tx: any,
+    location: LocationRow,
+    input: { items: PlaceTableOrderInput['items']; note?: string | null },
+    origin: OrderOrigin,
+    base: PublicCommandBase,
+): Promise<{ order: OrderRow; items: Array<typeof restoOrderItems.$inferSelect>; events: DomainEventEnvelope[] }> {
+    const settings = parseLocationSettings(location.settings);
     const productIds = [...new Set(input.items.map((item) => item.productId))];
     const products: Array<{ id: string; name: string; amountMinor: number; currency: string; available: boolean | null }> = await tx.select({
         id: restoProducts.id,
@@ -219,7 +284,8 @@ export async function placeTableOrderCommand(
 
     const subtotal = lines.reduce((sum, line) => sum + line.lineTotalMinor, 0);
     const totals = computeTotals(subtotal, settings.taxRateBasisPoints, settings.pricesIncludeTax);
-    if (totals.totalMinor > MAX_ORDER_TOTAL_MINOR) {
+    const totalMinor = totals.totalMinor + origin.deliveryFeeMinor;
+    if (totalMinor > MAX_ORDER_TOTAL_MINOR) {
         throw new DomainError('validation', 'El pedido supera el monto máximo permitido.');
     }
     const itemCount = lines.reduce((sum, line) => sum + line.quantity, 0);
@@ -231,19 +297,20 @@ export async function placeTableOrderCommand(
     const [order]: OrderRow[] = await tx.insert(restoOrders).values({
         accountId: location.accountId,
         locationId: location.id,
-        tableId: table.id,
-        tableName: table.name,
+        tableId: origin.table?.id ?? null,
+        tableName: origin.table?.name ?? null,
         number: next,
-        channel: 'table',
+        channel: origin.channel,
         status: 'received',
         trackingToken: newPublicToken(),
-        customerName: input.customerName ?? null,
+        customerName: origin.customerName,
         note: input.note ?? null,
         currency: location.currency,
         pricesIncludeTax: settings.pricesIncludeTax,
         subtotalMinor: totals.subtotalMinor,
         taxMinor: totals.taxMinor,
-        totalMinor: totals.totalMinor,
+        deliveryFeeMinor: origin.deliveryFeeMinor,
+        totalMinor,
         itemCount,
         placedAt: now,
         updatedAt: now,
@@ -274,14 +341,14 @@ export async function placeTableOrderCommand(
         aggregateId: order.id,
         payload: {
             number: order.number,
-            channel: 'table',
-            tableId: table.id,
+            channel: origin.channel,
+            tableId: origin.table?.id ?? null,
             itemCount,
             totalMinor: order.totalMinor,
             currency: order.currency,
         },
     });
     await writeOutbox(tx, [event]);
-    return { value: toPublicOrderDto(order, items, location, await publicPayment(tx, order, location)), events: [event] };
+    return { order, items, events: [event] };
 }
 

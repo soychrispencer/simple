@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useToast } from '@simple/ui/panel';
+import { orderPlace } from '@/components/orders/order-place';
 import { OPEN_ORDER_STATUSES, restoOrderingApi, type RestoApiError, type RestoOrder, type RestoOrderStatus, type RestoTable } from '@/lib/resto-api';
 
 type Connection = 'connecting' | 'live' | 'polling';
@@ -68,7 +69,7 @@ export function LiveOrdersProvider({ locationId, children }: { locationId: strin
             for (const order of fresh) {
                 const before = known.get(order.id);
                 if (before === order.status) continue;
-                const label = `#${order.number}${order.table ? ` · ${order.table.name}` : ''}`;
+                const label = `#${order.number} · ${orderPlace(order)}`;
                 if (!before && order.status === 'received') toast(`Nuevo pedido ${label}`, 'info');
                 else if (before && order.status === 'ready') toast(`Listo para llevar: ${label}`, 'success');
                 else if (before && order.status === 'cancelled') toast(`Pedido anulado: ${label}`, 'error');
@@ -135,7 +136,7 @@ export function LiveOrdersProvider({ locationId, children }: { locationId: strin
             source.addEventListener('domain', (event) => {
                 try {
                     const message = JSON.parse((event as MessageEvent).data) as { aggregateType?: string };
-                    if (['order', 'table', 'payment', 'shift'].includes(message.aggregateType ?? '')) void refresh();
+                    if (['order', 'table', 'payment', 'shift', 'delivery'].includes(message.aggregateType ?? '')) void refresh();
                 } catch {
                     void refresh();
                 }

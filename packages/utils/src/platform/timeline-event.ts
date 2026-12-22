@@ -89,6 +89,7 @@ export type TimelineEventType =
     // SimpleResto
     | 'order.created'
     | 'order.status_changed'
+    | 'delivery.status_changed'
     // Publications (Business-scoped; rare on Relationship timeline)
     | 'publication.status_changed';
 
@@ -114,7 +115,8 @@ export type TimelineSubjectKind =
     | 'account_property_visit'
     | 'account_business_visit'
     | 'resto_order'
-    | 'resto_payment';
+    | 'resto_payment'
+    | 'resto_delivery';
 
 /**
  * Stable business UUID for SimpleAdmin ops inbox (Relationship Engine).

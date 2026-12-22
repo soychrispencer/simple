@@ -48,8 +48,8 @@ export const RESTO_CAPABILITY_COPY: Record<RestoCapability, { label: string; des
         available: true,
     },
     hasDelivery: {
-        label: 'Delivery propio',
-        description: 'Pedidos para despacho a domicilio.',
+        label: 'Delivery',
+        description: 'Recibe pedidos desde tu menú público y envíalos con Uber Direct.',
         available: true,
     },
     hasInventory: {
@@ -58,6 +58,9 @@ export const RESTO_CAPABILITY_COPY: Record<RestoCapability, { label: string; des
         available: false,
     },
 };
+
+/** Dónde recoge el repartidor. */
+export type RestoDeliveryPickup = { street: string; city: string; state: string; zip: string | null; phone: string; notes: string | null };
 
 export type RestoLocation = {
     id: string;
@@ -78,6 +81,7 @@ export type RestoLocation = {
         pricesIncludeTax: boolean;
         taxRateBasisPoints: number;
         publicMenu: boolean;
+        deliveryPickup: RestoDeliveryPickup | null;
     };
     flags: Record<string, boolean>;
     createdAt: string;
@@ -179,6 +183,7 @@ export type UpdateLocationSettingsInput = {
     taxRateBasisPoints?: number;
     slug?: string;
     publicMenu?: boolean;
+    deliveryPickup?: RestoDeliveryPickup;
 };
 
 export const restoApi = {
@@ -305,7 +310,7 @@ export type RestoOrderItem = {
 export type RestoOrder = {
     id: string;
     number: number;
-    channel: 'table';
+    channel: 'table' | 'delivery';
     status: RestoOrderStatus;
     table: { id: string | null; name: string } | null;
     customerName: string | null;
@@ -314,6 +319,8 @@ export type RestoOrder = {
     pricesIncludeTax: boolean;
     subtotalMinor: number;
     taxMinor: number;
+    deliveryFeeMinor: number;
+    /** Productos más despacho. */
     totalMinor: number;
     itemCount: number;
     version: number;
@@ -325,6 +332,7 @@ export type RestoOrder = {
     closedAt: string | null;
     cancelledAt: string | null;
     cancelReason: string | null;
+    delivery: RestoDelivery | null;
     items: RestoOrderItem[];
 };
 
@@ -435,11 +443,60 @@ export const restoTillApi = {
         request<RestoPayment>('POST', `${loc(locationId)}/payments/${paymentId}/refund`, { body: { reason: null }, idempotencyKey: key }),
 };
 
+// ── Delivery con Uber Direct (Fase 6) ───────────────────────────────────────
+
+export type RestoDeliveryStatus = 'waiting' | 'requesting' | 'pending' | 'pickup' | 'pickup_complete' | 'dropoff' | 'delivered' | 'canceled' | 'returned';
+
+export type RestoDelivery = {
+    id: string;
+    status: RestoDeliveryStatus;
+    recipientName: string;
+    recipientPhone: string;
+    address: { street: string; unit: string | null; city: string; state: string; zip: string | null; country: string };
+    notes: string | null;
+    /** Lo que paga el cliente. */
+    feeMinor: number;
+    /** Lo que cobra Uber al local. */
+    providerFeeMinor: number;
+    etaMinutes: number | null;
+    dropoffEta: string | null;
+    trackingUrl: string | null;
+    courier: { name: string | null; phone: string | null; vehicle: string | null } | null;
+    test: boolean;
+    lastError: string | null;
+    requestedAt: string | null;
+    deliveredAt: string | null;
+};
+
+export type RestoDeliveryConnection = {
+    connected: boolean;
+    customerId: string | null;
+    testMode: boolean;
+    connectedAt: string | null;
+    webhookReady: boolean;
+    webhookUrl: string | null;
+};
+
+export type ConnectUberDirectInput = { customerId: string; clientId: string; clientSecret: string; testMode: boolean };
+
+export const restoDeliveryApi = {
+    connection: (locationId: string) => request<RestoDeliveryConnection>('GET', `${loc(locationId)}/delivery/connection`),
+    connect: (locationId: string, input: ConnectUberDirectInput) => request<RestoDeliveryConnection>('PUT', `${loc(locationId)}/delivery/connection`, { body: input }),
+    setWebhookKey: (locationId: string, webhookSigningKey: string) =>
+        request<RestoDeliveryConnection>('PUT', `${loc(locationId)}/delivery/connection/webhook-key`, { body: { webhookSigningKey } }),
+    disconnect: (locationId: string) => request<RestoDeliveryConnection>('DELETE', `${loc(locationId)}/delivery/connection`),
+    requestCourier: (locationId: string, orderId: string, input: { acceptFeeMinor?: number; allowUnpaid?: boolean }) =>
+        request<RestoOrder>('POST', `${loc(locationId)}/orders/${orderId}/delivery/request`, { body: input }),
+    sync: (locationId: string, orderId: string) => request<RestoOrder>('POST', `${loc(locationId)}/orders/${orderId}/delivery/sync`, { body: {} }),
+    cancelCourier: (locationId: string, orderId: string) => request<RestoOrder>('POST', `${loc(locationId)}/orders/${orderId}/delivery/cancel`, { body: {} }),
+};
+
 /** Pedido visto por el cliente, sin sesión: lo identifica su token de seguimiento. */
 export type PublicOrder = {
     trackingToken: string;
     number: number;
     status: RestoOrderStatus;
+    channel: 'table' | 'delivery';
     tableName: string | null;
     location: { name: string; slug: string };
     customerName: string | null;
@@ -448,10 +505,12 @@ export type PublicOrder = {
     pricesIncludeTax: boolean;
     subtotalMinor: number;
     taxMinor: number;
+    deliveryFeeMinor: number;
     totalMinor: number;
     placedAt: string;
     /** null si el local no cobra con SimpleResto. El enlace puede cubrir toda la mesa. */
-    payment: { status: 'unpaid' | 'paid'; checkoutUrl: string | null; checkoutAmountMinor: number | null } | null;
+    payment: { status: 'unpaid' | 'paid'; checkoutUrl: string | null; checkoutAmountMinor: number | null; canPayOnline: boolean } | null;
+    delivery: { status: RestoDeliveryStatus; address: string; trackingUrl: string | null; courierName: string | null; dropoffEta: string | null } | null;
     items: RestoOrderItem[];
 };
 
@@ -462,7 +521,16 @@ export type PlaceTableOrderInput = {
     note: string | null;
 };
 
+export type DeliveryRecipient = { name: string; phone: string; street: string; unit: string | null; city: string; notes: string | null };
+export type DeliveryQuote = { quoteId: string; feeMinor: number; currency: string; etaMinutes: number | null; expiresAt: string };
+export type PlaceDeliveryOrderInput = Omit<PlaceTableOrderInput, 'customerName'> & { quoteId: string };
+
 export const restoPublicApi = {
+    quoteDelivery: (slug: string, input: DeliveryRecipient) =>
+        request<DeliveryQuote>('POST', `/public/menus/${encodeURIComponent(slug)}/delivery/quote`, { body: input }),
+    placeDeliveryOrder: (slug: string, input: PlaceDeliveryOrderInput, key: string) =>
+        request<PublicOrder>('POST', `/public/menus/${encodeURIComponent(slug)}/delivery/orders`, { body: input, idempotencyKey: key }),
+    paymentLink: (trackingToken: string) => request<PublicOrder>('POST', `/public/orders/${encodeURIComponent(trackingToken)}/payment-link`, { body: {} }),
     placeTableOrder: (tableToken: string, input: PlaceTableOrderInput, key: string) =>
         request<PublicOrder>('POST', `/public/tables/${encodeURIComponent(tableToken)}/orders`, { body: input, idempotencyKey: key }),
     order: (trackingToken: string) => request<PublicOrder>('GET', `/public/orders/${encodeURIComponent(trackingToken)}`),

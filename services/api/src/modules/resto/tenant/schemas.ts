@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { MONEY_CURRENCIES } from '@simple/utils';
+import { deliveryPickupSchema } from '../delivery/schemas.js';
 import { RESTO_CAPABILITIES } from '../shared/flags.js';
 
 export const RESTO_BUSINESS_TYPES = [
@@ -63,6 +64,7 @@ export const updateLocationSettingsSchema = z.object({
     taxRateBasisPoints: z.number().int().min(0).max(5000).optional(),
     slug: restoSlugSchema.optional(),
     publicMenu: z.boolean().optional(),
+    deliveryPickup: deliveryPickupSchema.optional(),
 }).refine(
     (value) => Object.keys(value).some((key) => key !== 'expectedVersion'),
     'No hay cambios para guardar.',

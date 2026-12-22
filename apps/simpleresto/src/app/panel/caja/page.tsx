@@ -84,7 +84,7 @@ export default function CajaPage() {
         for (const order of live.orders) {
             if (!isOpenOrder(order) || order.paidAt || order.totalMinor === 0) continue;
             const key = order.table?.id ?? order.id;
-            const account = byKey.get(key) ?? { key, title: order.table?.name ?? `Pedido #${order.number}`, tableId: order.table?.id ?? null, orders: [], total: 0, since: order.placedAt, served: true };
+            const account = byKey.get(key) ?? { key, title: order.table?.name ?? `${order.channel === 'delivery' ? 'Delivery' : 'Pedido'} #${order.number}`, tableId: order.table?.id ?? null, orders: [], total: 0, since: order.placedAt, served: true };
             account.orders.push(order);
             account.total += order.totalMinor;
             account.served = account.served && order.status === 'served';
@@ -223,7 +223,7 @@ export default function CajaPage() {
                         {owed > 0 ? <span className="text-sm tabular-nums text-fg-secondary">{money(owed)}</span> : null}
                     </h2>
                     {accounts.length === 0 ? (
-                        <p className="rp-surface rp-dashed px-5 py-8 text-center text-sm text-fg-muted">No hay cuentas pendientes. Las mesas con pedidos aparecen aquí.</p>
+                        <p className="rp-surface rp-dashed px-5 py-8 text-center text-sm text-fg-muted">No hay cuentas pendientes. Los pedidos sin pagar aparecen aquí.</p>
                     ) : (
                         <ul className="grid gap-3">
                             {accounts.map((account) => {

@@ -1,21 +1,20 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { IconAlertTriangle, IconArrowRight, IconReceipt2 } from '@tabler/icons-react';
+import { IconAlertTriangle } from '@tabler/icons-react';
 import { MenuBrowser, money } from '@/components/public-menu/menu-browser';
 import { SheetFrame } from '@/components/public-menu/sheet-frame';
 import type { PublicMenu } from '@/lib/public-menu';
 import { restoPublicApi, type PlaceTableOrderInput } from '@/lib/resto-api';
 import { OrderProductSheet } from './order-product-sheet';
-import { QuantityStepper } from './quantity-stepper';
-import { useTableCart } from './use-table-cart';
+import { CartBar, CartLines, errorsByLine, LastOrderBanner } from './cart-parts';
+import { useOrderCart } from './use-order-cart';
 
 /** Carta con pedido desde la mesa. Los montos que se ven aquí son estimados. */
 export function TableOrder({ tableToken, tableName, menu }: { tableToken: string; tableName: string; menu: PublicMenu }) {
     const router = useRouter();
-    const cart = useTableCart(tableToken, menu);
+    const cart = useOrderCart(tableToken, menu);
     const [reviewing, setReviewing] = useState(false);
     const [customerName, setCustomerName] = useState('');
     const [note, setNote] = useState('');
@@ -51,12 +50,7 @@ export function TableOrder({ tableToken, tableName, menu }: { tableToken: string
             return;
         }
         setSending(false);
-        const fieldErrors = result.error.details?.fieldErrors ?? {};
-        const byLine: Record<string, string> = {};
-        cart.lines.forEach((line, index) => {
-            const key = Object.keys(fieldErrors).find((field) => field === `items.${index}` || field.startsWith(`items.${index}.`));
-            if (key) byLine[line.id] = fieldErrors[key];
-        });
+        const byLine = errorsByLine(cart.lines, result.error);
         setLineErrors(byLine);
         setError(Object.keys(byLine).length > 0 ? 'Revisa los productos marcados.' : result.error.message);
         // La carta cambió mientras elegía: se trae la versión actual para marcar lo agotado.
@@ -65,15 +59,7 @@ export function TableOrder({ tableToken, tableName, menu }: { tableToken: string
 
     return (
         <>
-            {cart.lastOrder ? (
-                <div className="mx-auto w-full max-w-5xl px-5 pt-4 sm:px-8">
-                    <Link href={`/${slug}/pedido/${cart.lastOrder.trackingToken}`} className="rm-last-order">
-                        <IconReceipt2 size={18} stroke={1.8} aria-hidden />
-                        <span className="flex-1">Tu pedido #{cart.lastOrder.number} ya está enviado</span>
-                        <span className="inline-flex items-center gap-1 font-semibold">Ver estado <IconArrowRight size={16} stroke={2} aria-hidden /></span>
-                    </Link>
-                </div>
-            ) : null}
+            <LastOrderBanner slug={slug} order={cart.lastOrder} />
 
             <MenuBrowser
                 menu={menu}
@@ -83,18 +69,7 @@ export function TableOrder({ tableToken, tableName, menu }: { tableToken: string
                 )}
             />
 
-            {cart.count > 0 ? (
-                <>
-                    <div className="h-24" aria-hidden />
-                    <div className="rm-cart-bar">
-                        <button type="button" className="rm-cta mx-auto w-full max-w-lg" onClick={() => setReviewing(true)}>
-                            <span className="rm-cta-count">{cart.count}</span>
-                            <span className="flex-1 text-left">Ver mi pedido</span>
-                            <span className="tabular-nums">{money(cart.estimateMinor, currency)}</span>
-                        </button>
-                    </div>
-                </>
-            ) : null}
+            <CartBar cart={cart} currency={currency} onOpen={() => setReviewing(true)} />
 
             {reviewing ? (
                 <SheetFrame label="Tu pedido" onClose={() => (sending ? undefined : setReviewing(false))}>
@@ -103,31 +78,7 @@ export function TableOrder({ tableToken, tableName, menu }: { tableToken: string
                             <h2 className="font-display text-2xl font-semibold tracking-tight">Tu pedido</h2>
                             <p className="mt-1 text-sm text-fg-secondary">Va a {tableName}</p>
 
-                            <ul className="mt-5 grid gap-5">
-                                {cart.lines.map((line) => (
-                                    <li key={line.id}>
-                                        <div className="flex items-start justify-between gap-4">
-                                            <div className="min-w-0">
-                                                <p className="text-[15px] font-semibold">{line.name}</p>
-                                                {line.options.length > 0 ? <p className="mt-0.5 text-sm text-fg-secondary">{line.options.join(', ')}</p> : null}
-                                                {line.note ? <p className="ro-note mt-0.5 text-sm">{line.note}</p> : null}
-                                            </div>
-                                            {line.available ? <span className="shrink-0 text-[15px] font-semibold tabular-nums">{money(line.estimateMinor, currency)}</span> : null}
-                                        </div>
-                                        {line.available ? (
-                                            <div className="mt-2">
-                                                <QuantityStepper value={line.quantity} min={0} label={line.name} onChange={(quantity) => changeQuantity(line.id, quantity)} />
-                                            </div>
-                                        ) : (
-                                            <p className="mt-2 flex items-center justify-between gap-3 text-sm">
-                                                <span className="font-medium text-(--color-error)">Ya no está disponible</span>
-                                                <button type="button" className="h-9 font-semibold underline underline-offset-4" onClick={() => changeQuantity(line.id, 0)}>Quitar</button>
-                                            </p>
-                                        )}
-                                        {lineErrors[line.id] ? <p className="mt-2 text-sm font-medium text-(--color-error)">{lineErrors[line.id]}</p> : null}
-                                    </li>
-                                ))}
-                            </ul>
+                            <CartLines cart={cart} currency={currency} errors={lineErrors} onChange={changeQuantity} />
 
                             <div className="mt-7 grid gap-4 border-t border-border pt-6">
                                 <label className="block">

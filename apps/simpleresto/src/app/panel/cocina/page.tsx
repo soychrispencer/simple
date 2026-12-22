@@ -8,6 +8,7 @@ import { useKitchenAlert } from '@/components/kitchen/use-kitchen-alert';
 import { useImmersive, useKeepAwake } from '@/components/kitchen/use-screen-mode';
 import { useLiveOrders } from '@/components/live-orders-context';
 import { LiveIndicator } from '@/components/orders/live-indicator';
+import { isOnTheWay } from '@/components/orders/order-place';
 import { useNow } from '@/components/orders/use-now';
 import { useResto } from '@/components/resto-context';
 import { RestoPageHeader } from '@/components/ui/resto-page-header';
@@ -72,7 +73,7 @@ function KitchenBoard({ locationId, locationName, canOperate }: { locationId: st
     useKeepAwake();
 
     const columns = useMemo(() => {
-        const byStatus = (status: KitchenStatus) => live.orders.filter((order) => order.status === status)
+        const byStatus = (status: KitchenStatus) => live.orders.filter((order) => order.status === status && !isOnTheWay(order))
             .sort((a, b) => a.placedAt.localeCompare(b.placedAt));
         return { received: byStatus('received'), preparing: byStatus('preparing'), ready: byStatus('ready') };
     }, [live.orders]);
@@ -158,7 +159,7 @@ function KitchenBoard({ locationId, locationName, canOperate }: { locationId: st
                                             onStart={() => void run(order, 'acceptOrder')}
                                             onReady={() => void run(order, 'markOrderReady')}
                                             onRecall={() => void run(order, 'recallOrder')}
-                                            onServe={() => void run(order, 'serveOrder')}
+                                            onServe={order.delivery ? undefined : () => void run(order, 'serveOrder')}
                                         />
                                     ))}
                                 </section>

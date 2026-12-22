@@ -197,6 +197,8 @@ export const restoOrders = pgTable('resto_orders', {
   pricesIncludeTax: boolean('prices_include_tax').notNull(),
   subtotalMinor: integer('subtotal_minor').notNull(),
   taxMinor: integer('tax_minor').notNull(),
+  /** Reparto cobrado al cliente; `totalMinor` ya lo incluye. */
+  deliveryFeeMinor: integer('delivery_fee_minor').notNull().default(0),
   totalMinor: integer('total_minor').notNull(),
   itemCount: integer('item_count').notNull(),
   version: integer('version').notNull().default(1),
@@ -216,7 +218,8 @@ export const restoOrders = pgTable('resto_orders', {
   statusIdx: index('resto_orders_location_status_idx').on(table.locationId, table.status, table.placedAt),
   tableOpenIdx: index('resto_orders_table_open_idx').on(table.tableId).where(sql`${table.status} NOT IN ('closed', 'cancelled')`),
   statusCheck: check('resto_orders_status_check', sql`${table.status} IN ('received', 'preparing', 'ready', 'served', 'closed', 'cancelled')`),
-  channelCheck: check('resto_orders_channel_check', sql`${table.channel} IN ('table')`),
+  channelCheck: check('resto_orders_channel_check', sql`${table.channel} IN ('table', 'delivery')`),
+  deliveryFeeCheck: check('resto_orders_delivery_fee_check', sql`${table.deliveryFeeMinor} >= 0 AND (${table.channel} = 'delivery' OR ${table.deliveryFeeMinor} = 0)`),
   amountsCheck: check('resto_orders_amounts_check', sql`${table.subtotalMinor} >= 0 AND ${table.taxMinor} >= 0 AND ${table.totalMinor} >= 0 AND ${table.itemCount} >= 1`),
 }));
 
@@ -345,4 +348,73 @@ export const restoCashMovements = pgTable('resto_cash_movements', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => ({
   shiftIdx: index('resto_cash_movements_shift_idx').on(table.shiftId, table.createdAt),
+}));
+
+/**
+ * Fase 6 — cuenta de Uber Direct del negocio. Tabla aparte para que las
+ * credenciales no viajen al leer un local. Nunca salen en un DTO.
+ */
+export const restoUberDirectAccounts = pgTable('resto_uber_direct_accounts', {
+  accountId: uuid('account_id').primaryKey().references(() => accounts.id, { onDelete: 'cascade' }),
+  customerId: varchar('customer_id', { length: 80 }).notNull(),
+  clientId: varchar('client_id', { length: 120 }).notNull(),
+  clientSecret: text('client_secret').notNull(),
+  webhookSigningKey: text('webhook_signing_key'),
+  /** Credenciales de prueba de Uber: el repartidor es simulado y avanza solo. */
+  testMode: boolean('test_mode').notNull().default(false),
+  accessToken: text('access_token'),
+  accessTokenExpiresAt: timestamp('access_token_expires_at', { withTimezone: true }),
+  connectedByUserId: uuid('connected_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+  connectedAt: timestamp('connected_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * `quoted`: cotización sin pedido · `waiting`: pedido sin repartidor ·
+ * `requesting`: solicitud enviada sin respuesta segura · el resto son los estados de Uber.
+ */
+export const RESTO_DELIVERY_STATUSES = ['quoted', 'waiting', 'requesting', 'pending', 'pickup', 'pickup_complete', 'dropoff', 'delivered', 'canceled', 'returned'] as const;
+export type RestoDeliveryStatus = (typeof RESTO_DELIVERY_STATUSES)[number];
+
+export type RestoDeliveryAddress = { street: string; unit: string | null; city: string; state: string; zip: string | null; country: string };
+export type RestoDeliveryCourier = { name: string | null; phone: string | null; vehicle: string | null };
+
+/** Despacho de un pedido. `feeMinor` es lo que paga el cliente; `providerFeeMinor`, lo que cobra Uber. */
+export const restoDeliveryDispatch = pgTable('resto_delivery_dispatch', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'cascade' }).notNull(),
+  locationId: uuid('location_id').references(() => restoLocations.id, { onDelete: 'cascade' }).notNull(),
+  orderId: uuid('order_id').references(() => restoOrders.id, { onDelete: 'cascade' }),
+  status: varchar('status', { length: 20 }).notNull().default('quoted'),
+  recipientName: varchar('recipient_name', { length: 60 }).notNull(),
+  recipientPhone: varchar('recipient_phone', { length: 20 }).notNull(),
+  address: jsonb('address').$type<RestoDeliveryAddress>().notNull(),
+  notes: varchar('notes', { length: 280 }),
+  currency: varchar('currency', { length: 3 }).notNull(),
+  feeMinor: integer('fee_minor').notNull(),
+  providerFeeMinor: integer('provider_fee_minor').notNull(),
+  quoteId: varchar('quote_id', { length: 120 }).notNull(),
+  quoteExpiresAt: timestamp('quote_expires_at', { withTimezone: true }).notNull(),
+  etaMinutes: integer('eta_minutes'),
+  /** Sube con cada solicitud nueva; forma parte de la clave de idempotencia en Uber. */
+  attempt: integer('attempt').notNull().default(0),
+  deliveryId: varchar('delivery_id', { length: 120 }),
+  trackingUrl: text('tracking_url'),
+  courier: jsonb('courier').$type<RestoDeliveryCourier>(),
+  dropoffEta: timestamp('dropoff_eta', { withTimezone: true }),
+  liveMode: boolean('live_mode'),
+  providerUpdatedAt: timestamp('provider_updated_at', { withTimezone: true }),
+  lastError: varchar('last_error', { length: 280 }),
+  requestedByUserId: uuid('requested_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+  requestedAt: timestamp('requested_at', { withTimezone: true }),
+  deliveredAt: timestamp('delivered_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => ({
+  orderIdx: uniqueIndex('resto_delivery_dispatch_order_idx').on(table.orderId).where(sql`${table.orderId} IS NOT NULL`),
+  deliveryIdx: uniqueIndex('resto_delivery_dispatch_delivery_idx').on(table.deliveryId).where(sql`${table.deliveryId} IS NOT NULL`),
+  locationIdx: index('resto_delivery_dispatch_location_idx').on(table.locationId, table.status, table.createdAt),
+  statusCheck: check('resto_delivery_dispatch_status_check', sql`${table.status} IN ('quoted', 'waiting', 'requesting', 'pending', 'pickup', 'pickup_complete', 'dropoff', 'delivered', 'canceled', 'returned')`),
+  orderCheck: check('resto_delivery_dispatch_order_check', sql`(${table.status} = 'quoted') = (${table.orderId} IS NULL)`),
+  amountsCheck: check('resto_delivery_dispatch_amounts_check', sql`${table.feeMinor} >= 0 AND ${table.providerFeeMinor} >= 0`),
 }));

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, type ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { IconArmchair, IconCashRegister, IconChefHat, IconHome, IconListDetails, IconReceipt, IconSettings } from '@tabler/icons-react';
+import { IconArmchair, IconCashRegister, IconChefHat, IconHome, IconListDetails, IconMoped, IconReceipt, IconSettings } from '@tabler/icons-react';
 import { MarketplaceHeader } from '@simple/marketplace-header';
 import { PanelButton, PanelNotice, PanelShell, SkeletonCard } from '@simple/ui/panel';
 import { LiveOrdersProvider, useOptionalLiveOrders } from '@/components/live-orders-context';
@@ -22,6 +22,7 @@ function buildNavItems(flags: Record<string, boolean>, hasKitchen: boolean, newO
             { href: '/panel/pedidos', label: 'Pedidos', icon: IconListDetails, badge: newOrders > 0 ? String(newOrders) : undefined },
             ...(flags.kitchen && hasKitchen ? [{ href: '/panel/cocina', label: 'Cocina', icon: IconChefHat }] : []),
             { href: '/panel/mesas', label: 'Mesas', icon: IconArmchair },
+            ...(flags.delivery ? [{ href: '/panel/delivery', label: 'Delivery', icon: IconMoped }] : []),
             ...(flags.settlement ? [{ href: '/panel/caja', label: 'Caja', icon: IconCashRegister }] : []),
         ] : []),
         ...(flags.catalog ? [{ href: '/panel/menu', label: 'Menú', icon: IconReceipt }] : []),
@@ -35,6 +36,7 @@ const SECTION_FLAGS: Array<{ path: string; flags: string[] }> = [
     { path: '/panel/mesas', flags: ['ordering'] },
     { path: '/panel/cocina', flags: ['ordering', 'kitchen'] },
     { path: '/panel/caja', flags: ['ordering', 'settlement'] },
+    { path: '/panel/delivery', flags: ['ordering', 'delivery'] },
 ];
 
 function Header() {

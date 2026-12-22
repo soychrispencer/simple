@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { IconCheck, IconPlus, IconX } from '@tabler/icons-react';
+import { IconCheck, IconMapPin, IconPlus, IconX } from '@tabler/icons-react';
 import { money } from '@/components/public-menu/menu-browser';
 import { restoPublicApi, type PublicOrder, type RestoOrderStatus } from '@/lib/resto-api';
-import { readOrderTableToken } from './use-table-cart';
+import { readOrderTableToken } from './use-order-cart';
 
 const POLL_MS = 5_000;
 const STEPS = ['Enviado', 'Preparando', 'Listo', 'Entregado'] as const;
@@ -19,6 +19,20 @@ const COPY: Record<RestoOrderStatus, { title: string; description: string; step:
     cancelled: { title: 'Pedido anulado', description: 'El local anuló este pedido. Si tienes dudas, consulta al personal.', step: -1 },
 };
 
+const DELIVERY_STEPS = ['Enviado', 'Preparando', 'En camino', 'Entregado'] as const;
+
+/** En un despacho manda el repartidor: "listo" en la cocina no es "listo" para el cliente. */
+function deliveryCopy(order: PublicOrder): { title: string; description: string; step: number } {
+    const status = order.delivery?.status;
+    if (status === 'delivered') return { title: 'Pedido entregado', description: 'Que lo disfrutes.', step: 3 };
+    if (status === 'pickup_complete' || status === 'dropoff') return { title: 'Va en camino', description: 'El repartidor ya tiene tu pedido.', step: 2 };
+    if (status === 'returned') return { title: 'No pudimos entregarlo', description: 'El pedido volvió al local. Contáctalos para coordinar.', step: 1 };
+    if (status === 'pending' || status === 'pickup') return { title: 'Un repartidor va por tu pedido', description: 'Lo retira en el local y sale hacia tu dirección.', step: 1 };
+    if (order.status === 'served' || order.status === 'closed') return { title: 'Pedido entregado', description: 'Que lo disfrutes.', step: 3 };
+    if (order.status === 'ready') return { title: 'Tu pedido está listo', description: 'El local está coordinando el despacho.', step: 1 };
+    return COPY[order.status];
+}
+
 const isFinal = (status: RestoOrderStatus) => status === 'closed' || status === 'cancelled';
 
 export function OrderTracking({ initialOrder }: { initialOrder: PublicOrder }) {
@@ -26,7 +40,10 @@ export function OrderTracking({ initialOrder }: { initialOrder: PublicOrder }) {
     const [offline, setOffline] = useState(false);
     const [tableToken, setTableToken] = useState<string | null>(null);
     useEffect(() => setTableToken(readOrderTableToken(initialOrder.trackingToken)), [initialOrder.trackingToken]);
+    const [paying, setPaying] = useState(false);
+    const [payError, setPayError] = useState<string | null>(null);
     const final = isFinal(order.status);
+    const paid = order.payment?.status === 'paid';
 
     useEffect(() => {
         if (final) return;
@@ -51,11 +68,32 @@ export function OrderTracking({ initialOrder }: { initialOrder: PublicOrder }) {
         };
     }, [final, initialOrder.trackingToken]);
 
-    const copy = COPY[order.status];
     const cancelled = order.status === 'cancelled';
-    const paid = order.payment?.status === 'paid';
-    const checkoutUrl = !cancelled ? order.payment?.checkoutUrl ?? null : null;
+    const isDelivery = order.channel === 'delivery';
+    const copy = isDelivery && !cancelled ? deliveryCopy(order) : COPY[order.status];
+    const steps = isDelivery ? DELIVERY_STEPS : STEPS;
+    const canPay = isDelivery && !cancelled && !paid && Boolean(order.payment?.canPayOnline);
+    const checkoutUrl = !cancelled && !isDelivery ? order.payment?.checkoutUrl ?? null : null;
     const checkoutAmount = order.payment?.checkoutAmountMinor ?? order.totalMinor;
+
+    /** El enlace se pide al tocar: así siempre está vigente y, si ya pagó, se descubre aquí. */
+    async function payOnline() {
+        if (paying) return;
+        setPaying(true);
+        setPayError(null);
+        const result = await restoPublicApi.paymentLink(order.trackingToken);
+        if (result.ok && result.data.payment?.checkoutUrl) {
+            window.location.assign(result.data.payment.checkoutUrl);
+            return;
+        }
+        setPaying(false);
+        if (result.ok) setOrder(result.data);
+        else setPayError(result.error.message);
+    }
+
+    const payHint = paid ? 'Tu pago quedó registrado.'
+        : isDelivery ? (canPay ? 'El repartidor no recibe pagos.' : order.payment ? 'El local te contactará para coordinar el pago.' : 'Coordina el pago con el local.')
+            : checkoutUrl ? 'También puedes pagar en el local.' : 'Pagas en el local.';
 
     return (
         <div className="mx-auto w-full max-w-lg px-5 pb-16 sm:px-8">
@@ -69,10 +107,35 @@ export function OrderTracking({ initialOrder }: { initialOrder: PublicOrder }) {
 
             {!cancelled ? (
                 <ol className="rm-steps mt-8" aria-label="Avance del pedido">
-                    {STEPS.map((step, index) => (
+                    {steps.map((step, index) => (
                         <li key={step} data-done={index <= copy.step} aria-current={index === copy.step ? 'step' : undefined}>{step}</li>
                     ))}
                 </ol>
+            ) : null}
+            {canPay ? (
+                <section className="rm-ticket mt-8 text-center">
+                    <p className="text-sm text-fg-secondary">Total a pagar</p>
+                    <p className="mt-1 font-display text-4xl font-semibold tracking-tight tabular-nums">{money(order.totalMinor, order.currency)}</p>
+                    <button type="button" className="rm-cta mt-5 w-full justify-center" onClick={() => void payOnline()} disabled={paying} aria-busy={paying}>{paying ? 'Abriendo Mercado Pago…' : 'Pagar con Mercado Pago'}</button>
+                    {payError ? <p role="alert" className="mt-3 text-sm font-medium text-(--color-error)">{payError}</p> : null}
+                    <p className="mt-3 text-xs text-fg-muted">El despacho sale cuando el pago está confirmado.</p>
+                </section>
+            ) : null}
+            {order.delivery && !cancelled ? (
+                <section className="rm-place mt-4">
+                    <IconMapPin size={20} stroke={1.8} aria-hidden className="mt-0.5 shrink-0" />
+                    <div className="min-w-0 flex-1">
+                        <p className="text-[15px] font-semibold">{order.delivery.address}</p>
+                        {/* La hora se escribe con la zona del teléfono, que el servidor no conoce. */}
+                        <p className="text-sm text-fg-secondary" suppressHydrationWarning>
+                            {order.delivery.courierName ? `Lo lleva ${order.delivery.courierName}` : 'Aún sin repartidor'}
+                            {order.delivery.dropoffEta && order.delivery.status !== 'delivered' ? ` · llega cerca de las ${new Intl.DateTimeFormat('es-CL', { hour: '2-digit', minute: '2-digit' }).format(new Date(order.delivery.dropoffEta))}` : ''}
+                        </p>
+                    </div>
+                    {order.delivery.trackingUrl && order.delivery.status !== 'delivered' ? (
+                        <a href={order.delivery.trackingUrl} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center text-sm font-semibold underline underline-offset-4">Ver mapa</a>
+                    ) : null}
+                </section>
             ) : null}
             {checkoutUrl ? (
                 <section className="rm-ticket mt-8 text-center">
@@ -89,7 +152,7 @@ export function OrderTracking({ initialOrder }: { initialOrder: PublicOrder }) {
                     <h2 className="font-display text-xl font-semibold tracking-tight tabular-nums">Pedido #{order.number}</h2>
                     <span className="flex items-center gap-2 text-sm text-fg-secondary">
                         {paid ? <span className="ro-status" data-tone="success">Pagado</span> : null}
-                        {order.tableName}
+                        {isDelivery ? 'A domicilio' : order.tableName}
                     </span>
                 </div>
                 <ul className="mt-5 grid gap-4">
@@ -113,9 +176,15 @@ export function OrderTracking({ initialOrder }: { initialOrder: PublicOrder }) {
                             <div className="flex justify-between text-fg-secondary"><dt>Impuestos</dt><dd className="tabular-nums">{money(order.taxMinor, order.currency)}</dd></div>
                         </>
                     ) : null}
+                    {isDelivery ? (
+                        <>
+                            {order.pricesIncludeTax ? <div className="flex justify-between text-fg-secondary"><dt>Productos</dt><dd className="tabular-nums">{money(order.totalMinor - order.deliveryFeeMinor, order.currency)}</dd></div> : null}
+                            <div className="flex justify-between text-fg-secondary"><dt>Despacho</dt><dd className="tabular-nums">{money(order.deliveryFeeMinor, order.currency)}</dd></div>
+                        </>
+                    ) : null}
                     <div className="flex items-baseline justify-between text-base font-semibold"><dt>Total</dt><dd className="text-lg tabular-nums">{money(order.totalMinor, order.currency)}</dd></div>
                 </dl>
-                <p className="mt-3 text-xs text-fg-muted">{paid ? 'Tu pago quedó registrado.' : checkoutUrl ? 'También puedes pagar en el local.' : 'Pagas en el local.'} Este resumen no es una boleta.</p>
+                <p className="mt-3 text-xs text-fg-muted">{payHint} Este resumen no es una boleta.</p>
             </section>
 
             {tableToken ? (

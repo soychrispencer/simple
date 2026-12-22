@@ -129,7 +129,7 @@ delivery.status_changed       # Uber Direct / aggregators
 stock.adjusted                # inventario liviano (opcional)
 ```
 
-**Implementado (Fases 4 y 5):** `order.created`, `order.status_changed`, `payment.paid` y `payment.refunded`, escritos por el consumidor `resto.timeline` del outbox. `from` es `null` en eventos anteriores a la Fase 4. El resto es objetivo.
+**Implementado (Fases 4 a 6):** `order.created`, `order.status_changed`, `payment.paid`, `payment.refunded` y `delivery.status_changed` (`{ from, to, orderId, locationId }`, sin datos de quien recibe), escritos por el consumidor `resto.timeline` del outbox. `from` es `null` en eventos anteriores a la Fase 4. El resto es objetivo.
 
 Subject kinds: `resto_order`, `resto_payment`, `resto_location`, `resto_delivery`.  
 Vertical timeline: `resto`.

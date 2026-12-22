@@ -1,0 +1,29 @@
+import type { RestoDelivery, RestoDeliveryStatus, RestoOrder } from '@/lib/resto-api';
+
+/** Dónde va el pedido: su mesa o a domicilio. */
+export function orderPlace(order: RestoOrder): string {
+    return order.channel === 'delivery' ? 'Delivery' : order.table?.name ?? 'Sin mesa';
+}
+
+export function addressLabel({ address }: RestoDelivery): string {
+    return [address.street, address.unit, address.city].filter(Boolean).join(', ');
+}
+
+/** Hay un repartidor pedido y aún no termina. */
+export const ACTIVE_DELIVERY: readonly RestoDeliveryStatus[] = ['pending', 'pickup', 'pickup_complete', 'dropoff'];
+/** El pedido ya salió del local. */
+export const isOnTheWay = (order: RestoOrder) => order.delivery?.status === 'pickup_complete' || order.delivery?.status === 'dropoff';
+/** Falta pedir repartidor, o el anterior no llegó a entregar. */
+export const needsCourier = (delivery: RestoDelivery) => !ACTIVE_DELIVERY.includes(delivery.status) && delivery.status !== 'delivered';
+
+export const DELIVERY_STATUS: Record<RestoDeliveryStatus, { label: string; tone: string; step: number }> = {
+    waiting: { label: 'Sin repartidor', tone: 'accent', step: 0 },
+    requesting: { label: 'Sin confirmar', tone: 'danger', step: 0 },
+    pending: { label: 'Buscando repartidor', tone: 'info', step: 1 },
+    pickup: { label: 'Repartidor en camino al local', tone: 'info', step: 2 },
+    pickup_complete: { label: 'En camino al cliente', tone: 'info', step: 3 },
+    dropoff: { label: 'En camino al cliente', tone: 'info', step: 3 },
+    delivered: { label: 'Entregado', tone: 'success', step: 4 },
+    canceled: { label: 'Reparto cancelado', tone: 'danger', step: 0 },
+    returned: { label: 'Devuelto al local', tone: 'danger', step: 0 },
+};

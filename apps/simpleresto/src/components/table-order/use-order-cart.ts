@@ -57,8 +57,9 @@ function write(storageKey: string, value: Stored) {
 
 const lineId = (productId: string, optionIds: string[], note: string | null) => JSON.stringify([productId, [...optionIds].sort(), note]);
 
-export function useTableCart(tableToken: string, menu: PublicMenu) {
-    const storageKey = `simpleresto:mesa:${tableToken}`;
+/** `tableToken` null: el pedido va a domicilio y el carrito es del local, no de una mesa. */
+export function useOrderCart(tableToken: string | null, menu: PublicMenu) {
+    const storageKey = tableToken ? `simpleresto:mesa:${tableToken}` : `simpleresto:delivery:${menu.location.slug}`;
     const [stored, setStored] = useState<Stored>(EMPTY);
     const [ready, setReady] = useState(false);
 
@@ -124,7 +125,7 @@ export function useTableCart(tableToken: string, menu: PublicMenu) {
     const keyFor = useCallback((body: unknown): string => {
         const serialized = JSON.stringify(body);
         if (stored.attempt?.body === serialized) return stored.attempt.key;
-        const attempt = { body: serialized, key: createIdempotencyKey('table-order') };
+        const attempt = { body: serialized, key: createIdempotencyKey('order') };
         const next = { ...stored, attempt };
         write(storageKey, next);
         setStored(next);
@@ -135,7 +136,7 @@ export function useTableCart(tableToken: string, menu: PublicMenu) {
         const next: Stored = { lines: [], attempt: null, lastOrder: { trackingToken: order.trackingToken, number: order.number } };
         write(storageKey, next);
         try {
-            sessionStorage.setItem(orderTableKey(order.trackingToken), tableToken);
+            if (tableToken) sessionStorage.setItem(orderTableKey(order.trackingToken), tableToken);
         } catch {
             // Sin almacenamiento: para pedir más se escanea el QR otra vez.
         }

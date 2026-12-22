@@ -85,6 +85,7 @@ describe.skipIf(!databaseUrl)('SimpleResto caja y cobros (Postgres)', () => {
             '0233_simpleresto_tables_orders',
             '0234_simpleresto_kitchen',
             '0235_simpleresto_settlement',
+            '0236_simpleresto_delivery',
         ], { mercadoPago: mercadoPago as any });
         await harness.client.unsafe(`
             CREATE TABLE timeline_events (
@@ -242,7 +243,7 @@ describe.skipIf(!databaseUrl)('SimpleResto caja y cobros (Postgres)', () => {
         expect((await webhook(link.id, providerId)).status).toBe(200);
         expect(await tableOf(table.id)).toMatchObject({ state: 'paid' });
         const paid = (await json(await harness.request('GET', `/public/orders/${order.trackingToken}`, null))).data;
-        expect(paid.payment).toEqual({ status: 'paid', checkoutUrl: null, checkoutAmountMinor: null });
+        expect(paid.payment).toEqual({ status: 'paid', checkoutUrl: null, checkoutAmountMinor: null, canPayOnline: false });
         const events = await harness.client`SELECT event_id FROM platform_outbox WHERE type = 'payment.captured' AND aggregate_id = ${link.id}`;
         expect(events).toHaveLength(1);
 

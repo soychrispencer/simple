@@ -195,13 +195,47 @@ Reglas:
 - No se manejan propinas ni devoluciones parciales de Mercado Pago.
 - El registro no es una boleta.
 
+### Delivery con Uber Direct (Fase 6) — con sesión, `/locations/:locationId/...`
+
+Exige los flags `ordering` y `delivery`. SimpleResto no tiene repartidores propios: llama a Uber Direct con la cuenta de cada restaurante.
+
+| Método | Ruta | Permiso | Notas |
+|---|---|---|---|
+| GET | `/delivery/connection` | miembro | Estado de la cuenta. Nunca devuelve el Client Secret, el token ni la clave de firma |
+| PUT | `/delivery/connection` | `location:manage` | `{ customerId, clientId, clientSecret, testMode }`. Se comprueban contra Uber antes de guardar |
+| PUT | `/delivery/connection/webhook-key` | `location:manage` | Clave con la que Uber firma sus avisos |
+| DELETE | `/delivery/connection` | `location:manage` | 409 si hay repartos en curso |
+| POST | `/orders/:orderId/delivery/request` | `orders:write` | Pide repartidor. Sin pagar → 412 `unpaid`; `allowUnpaid` solo con `location:manage`. Si Uber subió el costo → 409 `fee_increased`, y se repite con `acceptFeeMinor` |
+| POST | `/orders/:orderId/delivery/sync` | `orders:write` | Consulta el estado en Uber |
+| POST | `/orders/:orderId/delivery/cancel` | `orders:cancel` | Cancela el reparto, no el pedido |
+
+El punto de retiro se guarda con `PATCH /settings { deliveryPickup }`.
+
+**Sin sesión:**
+
+| Método | Ruta | Notas |
+|---|---|---|
+| POST | `/public/menus/:slug/delivery/quote` | `{ name, phone, street, unit, city, notes }` → `{ quoteId, feeMinor, currency, etaMinutes, expiresAt }` |
+| POST | `/public/menus/:slug/delivery/orders` | `{ quoteId, items, note }` → 201. Cotización vencida → 409 `quote_expired` |
+| POST | `/public/orders/:trackingToken/payment-link` | Enlace de Mercado Pago del pedido; 412 si el local no tiene cuenta conectada |
+| POST | `/public/uber-direct/webhook/:accountId` | Firma HMAC-SHA256 en `x-uber-signature` |
+
+Reglas:
+- Se ofrece solo si coinciden: flags, capability `hasDelivery`, menú publicado, punto de retiro y cuenta de Uber conectada.
+- **El costo del despacho sale de la cotización guardada en el servidor**; el navegador solo manda su id. Va aparte de productos e impuesto: `total = productos + despacho`.
+- Un pedido tiene un solo despacho. Si Uber no responde, queda `requesting` ("Sin confirmar") y se reintenta con la misma clave de idempotencia: no se piden dos repartidores.
+- Los avisos repetidos o desordenados no hacen retroceder el estado. `delivered` marca el pedido entregado, y cerrado si ya estaba pagado.
+- Con un reparto en curso no se puede anular el pedido (409 `delivery_active`).
+- Máximo 3 pedidos sin tomar por teléfono.
+- **Unidades de los montos:** Uber documenta todo en 1/100 de la moneda y no muestra ejemplos en pesos chilenos. La conversión está en `toUberAmount`/`fromUberAmount` y rechaza montos inverosímiles. Hay que confirmarla con la primera cotización de prueba.
+
 ### Pedido desde el QR (Fase 3) — sin sesión
 
 | Método | Ruta | Notas |
 |---|---|---|
 | GET | `/public/tables/:token` | `{ table: { name, zone }, menu }`. 404 si el local, los flags `catalog`/`ordering`, la capability `hasTables` o la mesa no están activos. `no-store` |
 | POST | `/public/tables/:token/orders` | `{ items: [{ productId, quantity, optionIds, note }], customerName, note }` → 201 con el pedido y su `trackingToken` |
-| GET | `/public/orders/:trackingToken` | Seguimiento del cliente. Con la caja activa incluye `payment: { status, checkoutUrl, checkoutAmountMinor }` |
+| GET | `/public/orders/:trackingToken` | Seguimiento del cliente. Con la caja activa incluye `payment: { status, checkoutUrl, checkoutAmountMinor, canPayOnline }`; en delivery, además `delivery: { status, address, trackingUrl, courierName, dropoffEta }` |
 
 Reglas:
 - **El servidor fija los precios.** El cliente manda productos, opciones y cantidades; cualquier monto que envíe se descarta. El total que muestra el carrito es una estimación y así se rotula.
@@ -234,15 +268,16 @@ Envelope común: `id, type, version, occurredAt, vertical, businessId, locationI
 | `order.cancelled` | 1 | order | `version, reason` |
 | `shift.opened` / `shift.closed` / `cash_movement.recorded` | 1 | shift | montos del turno o del movimiento |
 | `payment.requested` / `payment.captured` / `payment.refunded` / `payment.link_cancelled` | 1 | payment | pedidos, medio y monto (nunca el enlace ni credenciales) |
+| `delivery.status_changed` | 1 | delivery | `orderId, from, to` (sin datos de quien recibe) |
 
 ### Handlers
 
 | Handler | Acepta | Efecto |
 |---|---|---|
 | `resto.realtime_fanout` | eventos `resto` con `locationId` | Emite metadatos (tipo, agregado, versión; sin payload) a los suscriptores del local en proceso. Base para el tiempo real de cocina y POS. |
-| `resto.timeline` | eventos `resto` de `order` y `payment` | Escribe `order.created`, `order.status_changed` (`from`, `to`, `locationId`), `payment.paid` y `payment.refunded` en `timeline_events` del Core, con `idempotency_key` por evento. Sin persona vinculada: quien pide desde el QR es anónimo. |
+| `resto.timeline` | eventos `resto` de `order`, `payment` y `delivery` | Escribe `order.created`, `order.status_changed` (`from`, `to`, `locationId`), `payment.paid`, `payment.refunded` y `delivery.status_changed` en `timeline_events` del Core, con `idempotency_key` por evento. Sin persona vinculada: quien pide desde el QR es anónimo. |
 
-## 5. Esquema (migraciones `0230_simpleresto_foundation`, `0231_simpleresto_catalog`, `0232_simpleresto_public_menu`, `0233_simpleresto_tables_orders`, `0234_simpleresto_kitchen` y `0235_simpleresto_settlement`)
+## 5. Esquema (migraciones `0230_simpleresto_foundation`, `0231_simpleresto_catalog`, `0232_simpleresto_public_menu`, `0233_simpleresto_tables_orders`, `0234_simpleresto_kitchen`, `0235_simpleresto_settlement` y `0236_simpleresto_delivery`)
 
 - `platform_outbox` — `seq` bigserial PK, `event_id` único, campos del envelope, `published_at`, `attempts`, `last_error`, `next_attempt_at`. Índices: pendientes (parcial), agregado, negocio.
 - `platform_processed_events` — PK (`event_id`, `handler_name`).
@@ -265,6 +300,11 @@ Envelope común: `id, type, version, occurredAt, vertical, businessId, locationI
 - `resto_payment_orders` (0235) — qué pedidos cubre cada cobro (una cuenta de mesa son varios).
 - `resto_cash_movements` (0235) — entradas y retiros de efectivo que no son ventas.
 - `resto_orders.paid_at` (0235) — derivado de los cobros vigentes.
+- `resto_uber_direct_accounts` (0236) — credenciales de Uber Direct, una por negocio.
+- `resto_delivery_dispatch` (0236) — cotización y luego despacho de un pedido: destinatario, dirección, costo, estado y seguimiento.
+- `resto_orders.delivery_fee_minor` y canal `delivery` (0236).
+
+**Por qué tablas nuevas de delivery:** el Core no tiene cuentas de reparto ni despachos. Las credenciales van aparte del local para que nunca viajen al leerlo, y no comparten fila con Mercado Pago porque son de otro tipo (sin renovación OAuth). La dirección y el teléfono viven en el despacho porque solo existen con delivery.
 
 **Por qué tablas nuevas de cobro:** `payment_orders` exige un usuario y registra lo que un negocio le paga a Simple; aquí paga un comensal anónimo al restaurante. `agenda_payments` depende de una cita y no admite varios pedidos, turno ni efectivo. La integración con Mercado Pago (OAuth, preferencias, firma del webhook) sí es la del Core.
 
@@ -279,12 +319,13 @@ Envelope común: `id, type, version, occurredAt, vertical, businessId, locationI
   "flags": { "catalog": true },
   "pricesIncludeTax": true,
   "taxRateBasisPoints": 1900,
-  "publicMenu": false }
+  "publicMenu": false,
+  "deliveryPickup": null }
 ```
 
 ## 6. Feature flags (ADR-021)
 
-Flags: `catalog, ordering, settlement, pos, today, kitchen, customers, ai, public_menu, inventory`.
+Flags: `catalog, ordering, settlement, pos, today, kitchen, customers, ai, public_menu, inventory, delivery`.
 
 Para cada flag manda, en este orden:
 1. el override del local en `settings.flags`;
@@ -302,6 +343,7 @@ La navegación del panel solo muestra módulos con su flag activo.
 | `PLATFORM_OUTBOX_INTERVAL_MS` | API | 1000 | Intervalo de polling del outbox |
 | `SIMPLE_TEST_DATABASE_URL` | tests | — | Habilita los tests de integración (crean y borran un esquema temporal `resto_test_*`) |
 | `RESTO_APP_URL` / `MERCADO_PAGO_PUBLIC_ORIGIN_RESTO` | API | `http://localhost:3007` | Origen al que vuelve la conexión de Mercado Pago |
+| `API_BASE_URL` | API | vacío | Origen público de la API. Sin él no hay dirección de webhook que darle a Uber Direct y el panel consulta el estado cada 20 s |
 | `API_INTERNAL_URL` | app | `http://127.0.0.1:4000` | Destino del rewrite `/api/*` de `apps/simpleresto` |
 | `NEXT_PUBLIC_SITE_URL` | app | `http://localhost:3007` | URL pública de la app |
 
@@ -323,6 +365,7 @@ Cubren:
   - Mesas y pedidos: alta en lote sin duplicar; tokens únicos; QR inactivo sin la capability; precios, opciones e impuesto calculados en el servidor; reintento sin duplicar; agotado → 409; versión vieja → 409; Staff no anula; mesa con pedidos no se archiva; tope de pedidos sin tomar; QR renovado; el seguimiento no filtra el token; 4 pedidos simultáneos con números distintos.
   - Ciclo de cocina: recorrido completo, corrección de "listo", transiciones inválidas → 409, estado visible en la mesa y en el seguimiento, historial en `timeline_events` sin duplicados ante una reentrega.
   - Caja y cobros (Mercado Pago simulado): un solo turno abierto; efectivo con vuelto; reintento sin duplicar; dos cajeros a la vez; cobro sin pagar y anulación solo de quien administra; webhook firmado procesado una vez; monto, moneda o referencia que no calzan se ignoran; pago tardío marcado para revisar; token renovado; Mercado Pago caído; cuadre al cerrar; historial.
+  - Delivery (Uber Direct simulado): disponible solo con todo configurado; costo fijado por el servidor; dirección sin cobertura; cotización vencida; tope por teléfono; despacho sin pago solo de quien administra; webhook firmado, repetido y desordenado; costo que sube; reintento sin duplicar; dos personas a la vez; cancelación; pago en línea.
   - Catalog: flag apagado → 404; categoría duplicada → 409; Staff → 403; precio decimal o negativo → 400; moneda del local aunque el cliente mande otra; replay de CreateProduct; publicar y conflicto de versión con el producto actual; precio solo cambia si es distinto (from/to); precio y disponibilidad independientes por local; publicar sin precio en el local → 412; aislamiento entre negocios; categoría con productos → 412; nombre de archivado reutilizable.
 
 ## 9. Riesgo conocido: hash de migraciones y finales de línea

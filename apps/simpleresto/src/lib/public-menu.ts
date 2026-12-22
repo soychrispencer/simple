@@ -30,6 +30,8 @@ export type PublicMenu = {
         currency: string;
         timezone: string;
         pricesIncludeTax: boolean;
+        /** Acepta pedidos con despacho. */
+        delivery: boolean;
     };
     categories: Array<{ id: string | null; name: string; products: PublicMenuProduct[] }>;
 };

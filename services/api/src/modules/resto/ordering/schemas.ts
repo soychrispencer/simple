@@ -63,3 +63,7 @@ export const placeTableOrderSchema = z.object({
         .transform((value) => (value ? value : null)),
 });
 export type PlaceTableOrderInput = z.infer<typeof placeTableOrderSchema>;
+
+/** Pedido con despacho: `quoteId` identifica la cotización que guardó el servidor. */
+export const placeDeliveryOrderSchema = placeTableOrderSchema.omit({ customerName: true }).extend({ quoteId: z.string().uuid() });
+export type PlaceDeliveryOrderInput = z.infer<typeof placeDeliveryOrderSchema>;

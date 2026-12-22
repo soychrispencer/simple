@@ -1,5 +1,5 @@
 import { IconMinus, IconPlus, IconTrash } from '@tabler/icons-react';
-import { MAX_QUANTITY } from './use-table-cart';
+import { MAX_QUANTITY } from './use-order-cart';
 
 export function QuantityStepper({ value, min = 1, label, onChange }: { value: number; min?: 0 | 1; label: string; onChange: (value: number) => void }) {
     return (

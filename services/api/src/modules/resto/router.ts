@@ -38,6 +38,7 @@ import {
     createTableSchema,
     createTablesBatchSchema,
     orderVersionSchema,
+    placeDeliveryOrderSchema,
     placeTableOrderSchema,
     tableVersionSchema,
     updateTableSchema,
@@ -88,6 +89,25 @@ import {
     recordCashMovementCommand,
     refundPaymentCommand,
 } from './settlement/service.js';
+import { getUberDirectAccount, setUberDirectWebhookKey } from './delivery/account.js';
+import { connectUberDirectSchema, deliveryQuoteSchema, requestDeliverySchema, webhookKeySchema } from './delivery/schemas.js';
+import {
+    cancelDelivery,
+    connectUberDirect,
+    deliveryOrderView,
+    disconnectUberDirect,
+    getDeliveryConnection,
+    handleUberDirectNotification,
+    loadDeliveryLocation,
+    loadPublicDeliveryOrder,
+    placeDeliveryOrderCommand,
+    quotePublicDelivery,
+    requestDelivery,
+    requestPublicPaymentCommand,
+    syncDelivery,
+} from './delivery/service.js';
+import { uberDirectGateway, type UberDirectGateway } from '../uber-direct/service.js';
+import { parseUberDirectNotification, verifyUberDirectSignature } from '../uber-direct/webhook-handler.js';
 import { restoPayments } from '../../db/schema/resto.js';
 import { verifyMercadoPagoWebhookSignature } from '../mercadopago/service.js';
 import { subscribeLocationEvents } from './reactions/realtime.js';
@@ -114,6 +134,8 @@ export type RestoRouterDeps = {
     onEventsCommitted?: () => void;
     /** Solo para pruebas; por defecto, la integración del Core. */
     mercadoPago?: MercadoPagoGateway;
+    /** Solo para pruebas; por defecto, la API real de Uber Direct. */
+    uberDirect?: UberDirectGateway;
 };
 
 const uuidSchema = z.string().uuid();
@@ -159,6 +181,7 @@ function commandContext(c: Context, actor: RestoActor, locationId: string | null
 export function createRestoRouter(deps: RestoRouterDeps) {
     const app = new Hono();
     const gateway = deps.mercadoPago ?? mercadoPagoGateway;
+    const uber = deps.uberDirect ?? uberDirectGateway;
 
     app.use('*', async (c, next) => {
         const correlationId = resolveCorrelationId(c.req.header('x-correlation-id'));
@@ -237,6 +260,11 @@ export function createRestoRouter(deps: RestoRouterDeps) {
         return c.json({ ok: true, data: menu });
     });
 
+    const publicBase = (c: Context) => ({
+        correlationId: c.get('correlationId' as never) as string,
+        causationId: resolveCausationId(c.req.header('x-causation-id')),
+    });
+
     // Mesa por QR (Fase 3). Sin sesión: el token del QR es la credencial.
     const tokenParam = (value: string | undefined, message: string) => {
         if (!value || !PUBLIC_TOKEN_RE.test(value)) throw new DomainError('not_found', message);
@@ -278,6 +306,66 @@ export function createRestoRouter(deps: RestoRouterDeps) {
         const token = tokenParam(c.req.param('trackingToken'), 'No encontramos este pedido.');
         c.header('Cache-Control', 'no-store');
         return c.json({ ok: true, data: await getPublicOrder(deps.db, token) });
+    });
+
+    // Delivery (Fase 6). Cada cotización consulta a Uber con la cuenta del local, que tiene un límite de consultas.
+    app.post('/public/menus/:slug/delivery/quote', rateLimit({ name: 'resto-delivery-quote', limit: 10, windowMs: 60_000 }), async (c) => {
+        const slug = slugParam.safeParse(c.req.param('slug'));
+        if (!slug.success) throw new DomainError('not_found', 'No encontramos este menú.');
+        const input = parseBody(deliveryQuoteSchema, await readJson(c));
+        c.header('Cache-Control', 'no-store');
+        return c.json({ ok: true, data: await quotePublicDelivery(deps.db, uber, slug.data, input) }, 201);
+    });
+
+    app.post('/public/menus/:slug/delivery/orders', rateLimit({ name: 'resto-delivery-order', limit: 10, windowMs: 60_000 }), async (c) => {
+        const slug = slugParam.safeParse(c.req.param('slug'));
+        if (!slug.success) throw new DomainError('not_found', 'No encontramos este menú.');
+        requireIdempotencyKey(c);
+        const input = parseBody(placeDeliveryOrderSchema, await readJson(c));
+        let events: DomainEventEnvelope[] = [];
+        const outcome = await runIdempotentCommand(deps.db, {
+            // La cotización es única por cliente: dos personas no comparten clave.
+            scope: `resto:public:${input.quoteId}:PlaceDeliveryOrder`,
+            key: normalizeIdempotencyKey(c.req.header('idempotency-key')),
+            request: input,
+        }, async (tx) => {
+            const result = await placeDeliveryOrderCommand(tx, slug.data, input, publicBase(c));
+            events = result.events;
+            return { status: 201, body: { ok: true as const, data: result.value } };
+        });
+        afterCommit(events);
+        if (outcome.replayed) c.header('Idempotent-Replayed', 'true');
+        return c.json(outcome.body, outcome.status as 201);
+    });
+
+    /** Enlace de Mercado Pago pedido por el cliente. Repetirlo devuelve el que siga vigente. */
+    app.post('/public/orders/:trackingToken/payment-link', rateLimit({ name: 'resto-delivery-payment', limit: 10, windowMs: 60_000 }), async (c) => {
+        const token = tokenParam(c.req.param('trackingToken'), 'No encontramos este pedido.');
+        const { order } = await loadPublicDeliveryOrder(deps.db, token);
+        // Si ya pagó y la notificación no llegó, se descubre aquí y no se cobra otra vez.
+        afterCommit(await syncPendingLinks(deps.db, gateway, order.locationId, [order.id], publicBase(c).correlationId));
+        const current = await getPublicOrder(deps.db, token);
+        c.header('Cache-Control', 'no-store');
+        if (current.payment?.status === 'paid') return c.json({ ok: true, data: current });
+        const result = await deps.db.transaction((tx: any) => requestPublicPaymentCommand(tx, token, publicBase(c)));
+        afterCommit(result.events);
+        await ensureCheckoutUrl(deps.db, gateway, result.value.paymentId);
+        return c.json({ ok: true, data: await getPublicOrder(deps.db, token) }, 201);
+    });
+
+    /** Aviso de Uber Direct, firmado con la clave que Uber le dio al negocio. */
+    app.post('/public/uber-direct/webhook/:accountId', async (c) => {
+        const accountId = uuidSchema.safeParse(c.req.param('accountId'));
+        const account = accountId.success ? await getUberDirectAccount(deps.db, accountId.data) : null;
+        const rawBody = await c.req.text();
+        const signature = c.req.header('x-uber-signature') ?? c.req.header('x-postmates-signature');
+        if (!account?.webhookSigningKey || !verifyUberDirectSignature(rawBody, signature, account.webhookSigningKey)) {
+            throw new DomainError('unauthenticated', 'Firma de webhook inválida o ausente.');
+        }
+        const notification = parseUberDirectNotification(rawBody);
+        // Si falla la lectura responde 500 y Uber reintenta.
+        if (notification) afterCommit(await handleUberDirectNotification(deps.db, uber, account, notification, publicBase(c).correlationId));
+        return c.json({ ok: true });
     });
 
     // ── Lecturas ──────────────────────────────────────────────────────────────
@@ -641,6 +729,71 @@ export function createRestoRouter(deps: RestoRouterDeps) {
             const location = await loadSettlementLocation(tx, actor, locationId);
             return refundPaymentCommand(tx, actor, commandContext(c, actor, locationId), location, paymentId, input);
         });
+    });
+
+    // ── Delivery (Fase 6) ─────────────────────────────────────────────────────
+
+    async function readDelivery(c: Context) {
+        const user = await requireUser(c);
+        const actor = await resolveRestoActor(deps.db, user.id);
+        const location = await loadDeliveryLocation(deps.db, actor, parseUuid(c.req.param('locationId'), 'Local'));
+        return { actor, location };
+    }
+
+    app.get('/locations/:locationId/delivery/connection', async (c) => {
+        const { actor } = await readDelivery(c);
+        c.header('Cache-Control', 'no-store');
+        return c.json({ ok: true, data: await getDeliveryConnection(deps.db, actor) });
+    });
+
+    app.put('/locations/:locationId/delivery/connection', async (c) => {
+        const { actor } = await readDelivery(c);
+        await connectUberDirect(deps.db, uber, actor, parseBody(connectUberDirectSchema, await readJson(c)));
+        return c.json({ ok: true, data: await getDeliveryConnection(deps.db, actor) });
+    });
+
+    app.put('/locations/:locationId/delivery/connection/webhook-key', async (c) => {
+        const { actor } = await readDelivery(c);
+        requirePermission(actor, 'location:manage');
+        const { webhookSigningKey } = parseBody(webhookKeySchema, await readJson(c));
+        await setUberDirectWebhookKey(deps.db, actor.businessId, webhookSigningKey);
+        return c.json({ ok: true, data: await getDeliveryConnection(deps.db, actor) });
+    });
+
+    app.delete('/locations/:locationId/delivery/connection', async (c) => {
+        const { actor } = await readDelivery(c);
+        await disconnectUberDirect(deps.db, actor);
+        return c.json({ ok: true, data: await getDeliveryConnection(deps.db, actor) });
+    });
+
+    // Sin Idempotency-Key: el propio despacho reserva la solicitud y repetirla no pide otro repartidor.
+    app.post('/locations/:locationId/orders/:orderId/delivery/request', async (c) => {
+        const { actor, location } = await readDelivery(c);
+        const orderId = parseUuid(c.req.param('orderId'), 'Pedido');
+        const input = parseBody(requestDeliverySchema, await readJson(c));
+        afterCommit(await requestDelivery(deps.db, uber, actor, location, orderId, input, correlationOf(c)));
+        return c.json({ ok: true, data: await deliveryOrderView(deps.db, orderId) });
+    });
+
+    app.post('/locations/:locationId/orders/:orderId/delivery/sync', async (c) => {
+        const { actor, location } = await readDelivery(c);
+        requirePermission(actor, 'orders:write');
+        const orderId = parseUuid(c.req.param('orderId'), 'Pedido');
+        try {
+            afterCommit(await syncDelivery(deps.db, uber, location, orderId, correlationOf(c)));
+        } catch (error) {
+            if (error instanceof DomainError) throw error;
+            // La consulta se repite sola; un fallo pasajero no debe interrumpir al equipo.
+            console.warn('[resto] no se pudo consultar el reparto en Uber Direct', orderId, error);
+        }
+        return c.json({ ok: true, data: await deliveryOrderView(deps.db, orderId) });
+    });
+
+    app.post('/locations/:locationId/orders/:orderId/delivery/cancel', async (c) => {
+        const { actor, location } = await readDelivery(c);
+        const orderId = parseUuid(c.req.param('orderId'), 'Pedido');
+        afterCommit(await cancelDelivery(deps.db, uber, actor, location, orderId, correlationOf(c)));
+        return c.json({ ok: true, data: await deliveryOrderView(deps.db, orderId) });
     });
 
     /** Notificación de Mercado Pago. No se confía en su contenido: solo avisa qué pago volver a leer. */

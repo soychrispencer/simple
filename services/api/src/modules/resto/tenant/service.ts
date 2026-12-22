@@ -4,7 +4,9 @@ import { accountUsers, accounts } from '../../../db/schema.js';
 import { restoLocations } from '../../../db/schema/resto.js';
 import { DomainError } from '../../platform/domain/errors.js';
 import { buildEvent, type CommandContext, type DomainEventEnvelope } from '../../platform/domain/events.js';
+import { stableStringify } from '../../platform/domain/idempotency.js';
 import { writeOutbox } from '../../platform/domain/outbox.js';
+import { normalizePhone } from '../delivery/phone.js';
 import {
     parseLocationSettings,
     resolveEnabledFlags,
@@ -89,7 +91,7 @@ export type RestoLocationDto = {
     phone: string | null;
     status: string;
     version: number;
-    settings: Pick<RestoLocationSettings, 'capabilities' | 'pricesIncludeTax' | 'taxRateBasisPoints' | 'publicMenu'>;
+    settings: Pick<RestoLocationSettings, 'capabilities' | 'pricesIncludeTax' | 'taxRateBasisPoints' | 'publicMenu' | 'deliveryPickup'>;
     flags: Record<RestoFlag, boolean>;
     createdAt: string;
     updatedAt: string;
@@ -115,6 +117,7 @@ export function toLocationDto(row: RestoLocationRow): RestoLocationDto {
             pricesIncludeTax: settings.pricesIncludeTax,
             taxRateBasisPoints: settings.taxRateBasisPoints,
             publicMenu: settings.publicMenu,
+            deliveryPickup: settings.deliveryPickup,
         },
         flags: resolveEnabledFlags(settings),
         createdAt: row.createdAt.toISOString(),
@@ -279,6 +282,18 @@ export async function updateLocationSettingsCommand(
     if (input.publicMenu !== undefined && input.publicMenu !== settings.publicMenu) {
         changes.publicMenu = { from: settings.publicMenu, to: input.publicMenu };
         nextSettings.publicMenu = input.publicMenu;
+    }
+    if (input.deliveryPickup !== undefined) {
+        const phone = normalizePhone(input.deliveryPickup.phone, row.countryCode);
+        if (!phone) {
+            const message = 'Revisa el teléfono de retiro.';
+            throw new DomainError('validation', message, { fieldErrors: { 'deliveryPickup.phone': message } });
+        }
+        const next = { ...input.deliveryPickup, phone };
+        if (stableStringify(next) !== stableStringify(settings.deliveryPickup)) {
+            changes.deliveryPickup = { from: settings.deliveryPickup, to: next };
+            nextSettings.deliveryPickup = next;
+        }
     }
 
     if (Object.keys(changes).length === 0) return { value: toLocationDto(row), events: [] };

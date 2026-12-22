@@ -139,7 +139,7 @@ export function CheckoutModal({ open, location, orders, table, initialMethod = '
     const receivedMinor = received.trim() ? parseAmount(received, currency) : null;
     const missing = method === 'cash' && receivedMinor !== null && receivedMinor < total;
     const change = method === 'cash' && receivedMinor !== null && receivedMinor >= total ? receivedMinor - total : null;
-    const title = table?.name ?? orders[0]?.table?.name ?? done?.tableName ?? 'Cuenta';
+    const title = table?.name ?? orders[0]?.table?.name ?? (orders[0]?.channel === 'delivery' ? `Delivery #${orders[0].number}` : null) ?? done?.tableName ?? 'Cuenta';
 
     async function capture() {
         if (busy || chosen.length === 0 || method === 'mercadopago') return;

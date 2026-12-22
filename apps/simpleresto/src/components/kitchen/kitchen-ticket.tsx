@@ -1,4 +1,5 @@
 import { IconArrowBackUp, IconCheck, IconFlame, IconNote } from '@tabler/icons-react';
+import { orderPlace } from '@/components/orders/order-place';
 import type { RestoOrder } from '@/lib/resto-api';
 
 const WARN_MINUTES = 10;
@@ -22,7 +23,8 @@ export function KitchenTicket({
     onStart: () => void;
     onReady: () => void;
     onRecall: () => void;
-    onServe: () => void;
+    /** No existe en delivery: se entrega cuando llega a la casa, no al salir de la cocina. */
+    onServe?: () => void;
 }) {
     const isReady = order.status === 'ready';
     // En preparación cuenta lo que lleva esperando el cliente; ya listo, lo que lleva en el mesón.
@@ -31,10 +33,10 @@ export function KitchenTicket({
     const pace = minutes >= LATE_MINUTES ? 'late' : minutes >= WARN_MINUTES ? 'warn' : 'ok';
 
     return (
-        <article className="rk-ticket" data-status={order.status} data-pace={pace} data-busy={busy} aria-label={`Pedido ${order.number}, ${order.table?.name ?? 'sin mesa'}`}>
+        <article className="rk-ticket" data-status={order.status} data-pace={pace} data-busy={busy} aria-label={`Pedido ${order.number}, ${orderPlace(order)}`}>
             <header className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                    <h3 className="rk-table">{order.table?.name ?? 'Sin mesa'}</h3>
+                    <h3 className="rk-table">{orderPlace(order)}</h3>
                     <p className="text-[15px] text-fg-secondary">
                         #{order.number}{order.customerName ? ` · ${order.customerName}` : ''}{order.paidAt ? ' · Pagado' : ''}
                     </p>
@@ -75,7 +77,9 @@ export function KitchenTicket({
                             <button type="button" className="rk-action rk-action-icon" onClick={onRecall} disabled={busy} aria-label={`Devolver el pedido ${order.number} a preparación`} title="Volver a preparación">
                                 <IconArrowBackUp size={22} stroke={1.8} aria-hidden />
                             </button>
-                            <button type="button" className="rk-action" onClick={onServe} disabled={busy}>Entregado</button>
+                            {onServe
+                                ? <button type="button" className="rk-action" onClick={onServe} disabled={busy}>Entregado</button>
+                                : <p className="flex flex-1 items-center justify-center text-base font-medium text-fg-secondary">Espera al repartidor</p>}
                         </>
                     )}
                 </div>

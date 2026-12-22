@@ -16,7 +16,7 @@ import { createIdempotencyKey, restoOrderingApi, type RestoApiError, type RestoO
 type Column = 'new' | 'preparing' | 'ready' | 'done';
 
 const COLUMNS: Array<{ id: Column; title: string; short: string; empty: string }> = [
-    { id: 'new', title: 'Nuevos', short: 'Nuevos', empty: 'Los pedidos que lleguen desde las mesas aparecen aquí.' },
+    { id: 'new', title: 'Nuevos', short: 'Nuevos', empty: 'Los pedidos que lleguen aparecen aquí.' },
     { id: 'preparing', title: 'En preparación', short: 'En curso', empty: 'Cuando tomes un pedido, pasa a esta columna.' },
     { id: 'ready', title: 'Listos y entregados', short: 'Listos', empty: 'Lo que esté listo para llevar aparece aquí.' },
     { id: 'done', title: 'Cerrados hoy', short: 'Cerrados', empty: 'Aún no cierras pedidos hoy.' },
@@ -52,6 +52,7 @@ export default function PedidosPage() {
     if (!activeLocation) return null;
     const locationId = activeLocation.id;
     const hasTables = activeLocation.settings.capabilities.hasTables;
+    const hasDelivery = activeLocation.flags.delivery && activeLocation.settings.capabilities.hasDelivery;
     const settles = activeLocation.flags.settlement;
     const needsPayment = (order: RestoOrder) => settles && !order.paidAt && order.totalMinor > 0;
 
@@ -105,7 +106,7 @@ export default function PedidosPage() {
         <RestoPageHeader
             eyebrow={<>Pedidos · {activeLocation.name}</>}
             title="Pedidos"
-            description="Lo que piden tus mesas, en el orden en que llega."
+            description="Lo que piden tus clientes, en el orden en que llega."
             actions={<LiveIndicator />}
         />
     );
@@ -135,7 +136,7 @@ export default function PedidosPage() {
         <PanelPageFrame>
             {header}
 
-            {!hasTables || noTablesYet ? (
+            {(!hasTables || noTablesYet) && !hasDelivery ? (
                 <div className="rp-surface rp-setup-hero mt-8 flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex items-center gap-4">
                         <span className="rp-empty-icon h-12! w-12! rounded-2xl!"><IconArmchair size={22} stroke={1.7} /></span>

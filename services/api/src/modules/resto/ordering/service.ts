@@ -1,9 +1,10 @@
 import { randomBytes } from 'node:crypto';
 import { and, asc, desc, eq, gte, inArray, notInArray, or, sql } from 'drizzle-orm';
-import { restoOrderItems, restoOrders, restoTables, type RestoOrderItemModifier, type RestoOrderStatus } from '../../../db/schema/resto.js';
+import { restoOrderItems, restoOrders, restoTables, type RestoDeliveryStatus, type RestoOrderItemModifier, type RestoOrderStatus } from '../../../db/schema/resto.js';
 import { DomainError } from '../../platform/domain/errors.js';
 import { buildEvent, type CommandContext, type DomainEventEnvelope } from '../../platform/domain/events.js';
 import { writeOutbox } from '../../platform/domain/outbox.js';
+import { ACTIVE_DELIVERY_STATUSES, loadDispatches, lockDispatchOf, toDeliveryDto, type DeliveryDto, type DispatchRow } from '../delivery/store.js';
 import { cancelPendingLinks } from '../settlement/ledger.js';
 import { isRestoFeatureEnabled, parseLocationSettings } from '../shared/flags.js';
 import { loadLocationForActor, requirePermission, type RestoActor, type RestoLocationRow } from '../tenant/service.js';
@@ -90,10 +91,12 @@ export type OrderItemDto = {
     note: string | null;
 };
 
+export type RestoOrderChannel = 'table' | 'delivery';
+
 export type OrderDto = {
     id: string;
     number: number;
-    channel: 'table';
+    channel: RestoOrderChannel;
     status: RestoOrderStatus;
     table: { id: string | null; name: string } | null;
     customerName: string | null;
@@ -102,6 +105,8 @@ export type OrderDto = {
     pricesIncludeTax: boolean;
     subtotalMinor: number;
     taxMinor: number;
+    deliveryFeeMinor: number;
+    /** Productos más reparto. */
     totalMinor: number;
     itemCount: number;
     version: number;
@@ -113,6 +118,8 @@ export type OrderDto = {
     closedAt: string | null;
     cancelledAt: string | null;
     cancelReason: string | null;
+    /** Solo en pedidos con despacho. */
+    delivery: DeliveryDto | null;
     items: OrderItemDto[];
 };
 
@@ -128,11 +135,11 @@ export function toOrderItemDto(row: OrderItemRow): OrderItemDto {
     };
 }
 
-export function toOrderDto(row: OrderRow, items: OrderItemRow[]): OrderDto {
+export function toOrderDto(row: OrderRow, items: OrderItemRow[], dispatch: DispatchRow | null): OrderDto {
     return {
         id: row.id,
         number: row.number,
-        channel: row.channel as 'table',
+        channel: row.channel as RestoOrderChannel,
         status: row.status as RestoOrderStatus,
         table: row.tableName ? { id: row.tableId, name: row.tableName } : null,
         customerName: row.customerName,
@@ -141,6 +148,7 @@ export function toOrderDto(row: OrderRow, items: OrderItemRow[]): OrderDto {
         pricesIncludeTax: row.pricesIncludeTax,
         subtotalMinor: row.subtotalMinor,
         taxMinor: row.taxMinor,
+        deliveryFeeMinor: row.deliveryFeeMinor,
         totalMinor: row.totalMinor,
         itemCount: row.itemCount,
         version: row.version,
@@ -152,6 +160,7 @@ export function toOrderDto(row: OrderRow, items: OrderItemRow[]): OrderDto {
         closedAt: row.closedAt?.toISOString() ?? null,
         cancelledAt: row.cancelledAt?.toISOString() ?? null,
         cancelReason: row.cancelReason,
+        delivery: dispatch ? toDeliveryDto(dispatch) : null,
         items: items.map(toOrderItemDto),
     };
 }
@@ -170,9 +179,10 @@ export async function loadOrderItems(dbOrTx: any, orderIds: string[]): Promise<M
     return byOrder;
 }
 
-async function orderView(dbOrTx: any, row: OrderRow): Promise<OrderDto> {
+export async function orderView(dbOrTx: any, row: OrderRow): Promise<OrderDto> {
     const items = await loadOrderItems(dbOrTx, [row.id]);
-    return toOrderDto(row, items.get(row.id) ?? []);
+    const dispatches = row.channel === 'delivery' ? await loadDispatches(dbOrTx, [row.id]) : null;
+    return toOrderDto(row, items.get(row.id) ?? [], dispatches?.get(row.id) ?? null);
 }
 
 // ── Local y gating ───────────────────────────────────────────────────────────
@@ -451,12 +461,13 @@ export async function listOrders(db: any, location: RestoLocationRow): Promise<O
         .orderBy(desc(restoOrders.placedAt))
         .limit(200);
     const items = await loadOrderItems(db, rows.map((row) => row.id));
-    return rows.map((row) => toOrderDto(row, items.get(row.id) ?? []));
+    const dispatches = await loadDispatches(db, rows.filter((row) => row.channel === 'delivery').map((row) => row.id));
+    return rows.map((row) => toOrderDto(row, items.get(row.id) ?? [], dispatches.get(row.id) ?? null));
 }
 
 // ── Pedidos: commands ────────────────────────────────────────────────────────
 
-async function loadOrderForUpdate(tx: any, location: RestoLocationRow, orderId: string): Promise<OrderRow> {
+export async function loadOrderForUpdate(tx: any, location: RestoLocationRow, orderId: string): Promise<OrderRow> {
     const [row] = await tx.select().from(restoOrders)
         .where(and(eq(restoOrders.id, orderId), eq(restoOrders.locationId, location.id)))
         .limit(1)
@@ -480,7 +491,7 @@ function finalStateError(row: OrderRow): DomainError {
 type OrderStatusEvent = typeof orderAcceptedV1 | typeof orderReadyV1 | typeof orderRecalledV1 | typeof orderServedV1 | typeof orderClosedV1;
 
 /** Único punto que cambia el estado de un pedido: valida, fija las horas y arma el evento. */
-async function transitionOrderRow(
+export async function transitionOrderRow(
     tx: any,
     context: CommandContext,
     location: RestoLocationRow,
@@ -611,6 +622,10 @@ export async function cancelOrderCommand(
     if (row.status === 'closed') throw finalStateError(row);
     if (row.paidAt) {
         throw new DomainError('conflict', `El pedido #${row.number} está pagado. Anula primero el cobro en Caja.`, { reason: 'paid' });
+    }
+    const dispatch = row.channel === 'delivery' ? await lockDispatchOf(tx, row.id) : null;
+    if (dispatch && ACTIVE_DELIVERY_STATUSES.includes(dispatch.status as RestoDeliveryStatus)) {
+        throw new DomainError('conflict', `El pedido #${row.number} tiene un repartidor en curso. Cancela primero el reparto.`, { reason: 'delivery_active' });
     }
 
     const now = context.now ?? new Date();
