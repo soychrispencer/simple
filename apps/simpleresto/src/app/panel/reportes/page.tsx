@@ -6,6 +6,8 @@ import { IconArrowDownRight, IconArrowUpRight, IconChartBar, IconClock, IconList
 import { formatMoney, type CurrencyCode } from '@simple/utils';
 import { PanelButton, PanelEmptyState, PanelNotice, PanelPageFrame, PanelSegmentedToggle, SkeletonCard } from '@simple/ui/panel';
 import { useOptionalLiveOrders } from '@/components/live-orders-context';
+import { AskView } from '@/components/reports/ask-view';
+import { ProductAdviceView } from '@/components/reports/product-advice';
 import { RankedBars } from '@/components/reports/ranked-bars';
 import { SalesChart } from '@/components/reports/sales-chart';
 import { useResto } from '@/components/resto-context';
@@ -51,6 +53,7 @@ function durationLabel(seconds: number): string {
 export default function ReportesPage() {
     const { activeLocation, can } = useResto();
     const revision = useOptionalLiveOrders()?.revision ?? 0;
+    const [view, setView] = useState<'sales' | 'products' | 'ask'>('sales');
     const [preset, setPreset] = useState<Preset>('today');
     const [custom, setCustom] = useState<Range | null>(null);
     const [loaded, setLoaded] = useState<{ key: string; report: RestoSalesReport } | null>(null);
@@ -99,14 +102,19 @@ export default function ReportesPage() {
             <RestoPageHeader
                 eyebrow={<>Reportes · {activeLocation.name}</>}
                 title="Reportes"
-                description={invalid ? 'Elige las fechas del reporte.' : <>Cómo le fue a tu local: {rangeLabel(range)}.</>}
-                actions={<PanelSegmentedToggle items={PRESETS} activeKey={preset} size="md" onChange={(next) => {
+                description={view === 'products' ? 'Qué destacar, ajustar o retirar de tu carta.' : view === 'ask' ? 'Respuestas a partir de los datos de tu local.' : invalid ? 'Elige las fechas del reporte.' : <>Cómo le fue a tu local: {rangeLabel(range)}.</>}
+                actions={view !== 'sales' ? undefined : <PanelSegmentedToggle items={PRESETS} activeKey={preset} size="md" onChange={(next) => {
                     if (next === 'custom') setCustom(range);
                     setError(null);
                     setPreset(next as Preset);
                 }} />}
             />
 
+            <div className="mt-6 overflow-x-auto"><div className="ro-segment" role="tablist" aria-label="Reportes">
+                {([['sales', 'Ventas'], ['products', 'Platos'], ...(activeLocation.flags.ai ? [['ask', 'Preguntar']] : [])] as Array<[typeof view, string]>).map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={view === key} onClick={() => setView(key)}>{label}</button>)}
+            </div></div>
+
+            {view === 'products' ? <ProductAdviceView key={activeLocation.id} location={activeLocation} /> : view === 'ask' ? <AskView key={activeLocation.id} location={activeLocation} /> : <>
             {preset === 'custom' ? (
                 <div className="mt-5 flex flex-wrap items-end gap-3">
                     <label className="grid gap-1.5 text-[13px] font-medium text-fg-secondary">Desde<input type="date" className="form-input h-11" value={from} max={to || undefined} onChange={(event) => changeCustom({ from: event.target.value })} /></label>
@@ -123,6 +131,7 @@ export default function ReportesPage() {
             ) : report ? <ReportBody report={report} /> : invalid ? null : (
                 <div className="mt-8 grid gap-4" role="status"><span className="sr-only">Cargando el reporte…</span><SkeletonCard /><SkeletonCard /></div>
             )}
+            </>}
         </PanelPageFrame>
     );
 }

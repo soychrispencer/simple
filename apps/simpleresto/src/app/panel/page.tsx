@@ -15,6 +15,7 @@ import {
 } from '@tabler/icons-react';
 import { formatMoney, type CurrencyCode } from '@simple/utils';
 import { PanelPageFrame } from '@simple/ui/panel';
+import { DayCard } from '@/components/home/day-card';
 import { useResto } from '@/components/resto-context';
 import { RestoPageHeader } from '@/components/ui/resto-page-header';
 import { StatTile } from '@/components/ui/stat-tile';
@@ -164,6 +165,8 @@ export default function PanelHomePage() {
                 title={firstName ? `${greeting(activeLocation.timezone)}, ${firstName}` : greeting(activeLocation.timezone)}
                 description={<>{activeLocation.name} · {typeLabel} en {countryLabel}</>}
             />
+
+            {seesSales ? <DayCard key={activeLocation.id} location={activeLocation} /> : null}
 
             <section className="rp-surface rp-setup mt-8 grid overflow-hidden lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
                 <div className="rp-setup-hero flex flex-col justify-between gap-8 p-6 sm:p-8">

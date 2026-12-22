@@ -1,20 +1,34 @@
 'use client';
 
 import { useState } from 'react';
-import { PanelField } from '@simple/ui/panel';
+import { PanelButton, PanelField, useToast } from '@simple/ui/panel';
+import { aiApi } from '@/lib/ai-api';
 import { LANGUAGE_LABEL } from '@/lib/i18n';
 import type { RestoProduct, RestoTranslation, RestoTranslations } from '@/lib/resto-api';
 
 const EMPTY: RestoTranslation = { name: null, description: null, groups: {}, options: {} };
 
 /** Traducciones de un producto ya creado. Lo que queda vacío se muestra en español. */
-export function ProductTranslations({ product, languages, value, disabled, onChange }: {
+export function ProductTranslations({ product, assistLocationId, languages, value, disabled, onChange }: {
     product: RestoProduct;
+    /** Con IA disponible, el local a cuyo tope se cargan los usos. */
+    assistLocationId: string | null;
     languages: Array<'en' | 'pt'>;
     value: RestoTranslations;
     disabled: boolean;
     onChange: (value: RestoTranslations) => void;
 }) {
+    const { toast } = useToast();
+    const [busy, setBusy] = useState(false);
+    async function translate() {
+        if (!assistLocationId) return;
+        setBusy(true);
+        const result = await aiApi.translate(assistLocationId, { language, name: product.name, description: product.description, groups: product.modifierGroups.map((group) => ({ id: group.id, name: group.name, options: group.options.map((option) => ({ id: option.id, name: option.name })) })) });
+        setBusy(false);
+        if (!result.ok) return toast(result.error.message, 'error');
+        onChange({ ...value, [language]: result.data.translation });
+        void aiApi.decide(assistLocationId, result.data.aiRunId, 'accepted');
+    }
     const [picked, setPicked] = useState(languages[0]);
     const language = languages.includes(picked) ? picked : languages[0];
     const current = value[language] ?? EMPTY;
@@ -26,12 +40,13 @@ export function ProductTranslations({ product, languages, value, disabled, onCha
         </label>
     );
     return (
-        <fieldset disabled={disabled} className="grid gap-5">
+        <fieldset disabled={disabled || busy} className="grid gap-5">
             {languages.length > 1 ? (
                 <div className="flex gap-2" role="group" aria-label="Idioma">
                     {languages.map((item) => <button key={item} type="button" className="rt-chip" aria-pressed={item === language} onClick={() => setPicked(item)}>{LANGUAGE_LABEL[item]}</button>)}
                 </div>
             ) : null}
+            {assistLocationId ? <PanelButton type="button" variant="secondary" className="h-10 justify-self-start px-4" loading={busy} onClick={() => void translate()}>Traducir con IA</PanelButton> : null}
             <PanelField label={`Nombre en ${LANGUAGE_LABEL[language].toLowerCase()}`}>
                 <input className="form-input" lang={language} value={current.name ?? ''} maxLength={120} placeholder={product.name} onChange={(event) => update({ name: event.target.value })} />
             </PanelField>

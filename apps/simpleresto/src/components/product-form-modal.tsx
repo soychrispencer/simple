@@ -20,6 +20,7 @@ import {
     type UpdateProductInput,
 } from '@/lib/resto-api';
 import { ProductDietFields } from '@/components/menu/product-diet-fields';
+import { aiApi } from '@/lib/ai-api';
 import { cleanTranslations, ProductTranslations } from '@/components/menu/product-translations';
 import { FieldControl } from '@/components/ui/field-control';
 import { useIdempotentKey } from '@/lib/use-idempotent-key';
@@ -31,6 +32,8 @@ type Props = {
     categories: RestoCategory[];
     /** Idiomas que ofrece la carta, además del español. */
     languages: Array<'en' | 'pt'>;
+    /** Ofrece escribir y traducir con IA. */
+    assist: boolean;
     /** Producto a editar; sin él, el modal crea uno nuevo. */
     product: RestoProduct | null;
     defaultCategoryId?: string | null;
@@ -48,7 +51,7 @@ function amountToInput(amountMinor: number, currency: string): string {
     return digits === 0 ? String(amountMinor) : (amountMinor / 10 ** digits).toFixed(digits);
 }
 
-export function ProductFormModal({ open, locationId, currency, categories, languages, product, defaultCategoryId, onClose, onSaved, onConflict }: Props) {
+export function ProductFormModal({ open, locationId, currency, categories, languages, assist, product, defaultCategoryId, onClose, onSaved, onConflict }: Props) {
     const createKey = useIdempotentKey('create-product');
     const updateKey = useIdempotentKey('update-product');
     const modifiersKey = useIdempotentKey('set-modifiers');
@@ -63,6 +66,8 @@ export function ProductFormModal({ open, locationId, currency, categories, langu
     const [diets, setDiets] = useState<string[]>([]);
     const [translations, setTranslations] = useState<RestoTranslations>({});
     const [modifierDrafts, setModifierDrafts] = useState<DraftGroup[]>([]);
+    const [draft, setDraft] = useState<{ aiRunId: string; before: string } | null>(null);
+    const [writing, setWriting] = useState(false);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -75,6 +80,7 @@ export function ProductFormModal({ open, locationId, currency, categories, langu
         setPrice(product?.price ? amountToInput(product.price.amountMinor, currency) : '');
         setPublish(true);
         setImageUrl(product?.imageUrl ?? null);
+        setDraft(null);
         setAllergens(product?.allergens ?? null);
         setDiets(product?.diets ?? []);
         setTranslations(product?.translations ?? {});
@@ -99,6 +105,23 @@ export function ProductFormModal({ open, locationId, currency, categories, langu
         }
         setError(failure.message);
         setFieldErrors(failure.details?.fieldErrors ?? {});
+    }
+
+    async function writeDescription() {
+        if (name.trim().length < 2) return setFieldErrors({ name: 'Escribe primero el nombre.' });
+        setWriting(true);
+        setError(null);
+        const result = await aiApi.describe(locationId, { productId: product?.id ?? null, name: name.trim(), description: description.trim() || null, details: modifierDrafts.map((group) => group.name.trim()).filter(Boolean).join(', ').slice(0, 300) || null });
+        setWriting(false);
+        if (!result.ok) return setError(result.error.message);
+        setDraft({ aiRunId: result.data.aiRunId, before: description });
+        setDescription(result.data.description);
+    }
+    function settleDraft(keep: boolean) {
+        if (!draft) return;
+        void aiApi.decide(locationId, draft.aiRunId, keep ? 'accepted' : 'discarded');
+        if (!keep) setDescription(draft.before);
+        setDraft(null);
     }
 
     async function handleSubmit(event: FormEvent) {
@@ -281,6 +304,12 @@ export function ProductFormModal({ open, locationId, currency, categories, langu
                                 placeholder="Ej.: Espresso doble con leche vaporizada y espuma sedosa."
                             />
                         </PanelField>
+                        {assist ? (
+                            <div className="-mt-2 flex flex-wrap items-center gap-2">
+                                {draft ? <><PanelButton type="button" variant="secondary" className="h-10 px-4" onClick={() => settleDraft(true)}>Usar esta</PanelButton><PanelButton type="button" variant="secondary" className="h-10 px-4" onClick={() => settleDraft(false)}>Volver a la anterior</PanelButton><span className="text-[13px] text-fg-muted">Revisa que todo sea cierto.</span></>
+                                    : <PanelButton type="button" variant="secondary" className="h-10 px-4" loading={writing} disabled={saving} onClick={() => void writeDescription()}>{description.trim() ? 'Mejorar con IA' : 'Escribir con IA'}</PanelButton>}
+                            </div>
+                        ) : null}
                     </section>
 
                     <section className="grid gap-4 border-t pt-8 border-border">
@@ -306,7 +335,7 @@ export function ProductFormModal({ open, locationId, currency, categories, langu
                                 <h3 className="text-sm font-semibold">Traducciones</h3>
                                 <p className="text-xs text-fg-muted">La cocina siempre recibe el pedido en español.</p>
                             </div>
-                            <ProductTranslations product={product} languages={languages} value={translations} disabled={saving} onChange={setTranslations} />
+                            <ProductTranslations product={product} assistLocationId={assist ? locationId : null} languages={languages} value={translations} disabled={saving} onChange={setTranslations} />
                         </section>
                     ) : null}
 

@@ -14,6 +14,8 @@ import {
     IconSearch,
     IconCircleOff,
     IconToolsKitchen2,
+    IconLanguage,
+    IconSparkles,
     IconTrash,
 } from '@tabler/icons-react';
 import { formatMoney, type CurrencyCode, resolveAppMediaUrl } from '@simple/utils';
@@ -29,6 +31,8 @@ import {
     useToast,
 } from '@simple/ui/panel';
 import { CategoryModal } from '@/components/menu/category-modal';
+import { ImportMenuModal } from '@/components/menu/import-menu-modal';
+import { TranslateMenuModal } from '@/components/menu/translate-menu-modal';
 import { ProductFormModal } from '@/components/product-form-modal';
 import { useResto } from '@/components/resto-context';
 import { RestoPageHeader } from '@/components/ui/resto-page-header';
@@ -42,6 +46,7 @@ import {
     type RestoCategory,
     type RestoProduct,
 } from '@/lib/resto-api';
+import { aiApi } from '@/lib/ai-api';
 import { useIdempotentKey } from '@/lib/use-idempotent-key';
 
 type LoadState = { status: 'loading' } | { status: 'error'; error: RestoApiError } | { status: 'ready'; catalog: RestoCatalog };
@@ -73,6 +78,8 @@ export default function MenuPage() {
     const [categoryError, setCategoryError] = useState<string | null>(null);
     const [creatingCategory, setCreatingCategory] = useState(false);
     const [editingCategory, setEditingCategory] = useState<RestoCategory | null>(null);
+    const [assist, setAssist] = useState<'import' | 'translate' | null>(null);
+    const [aiReady, setAiReady] = useState(false);
     const [filter, setFilter] = useState<Filter>('all');
     const [query, setQuery] = useState('');
 
@@ -88,6 +95,14 @@ export default function MenuPage() {
     useEffect(() => {
         void load();
     }, [load]);
+
+    const aiOn = Boolean(activeLocation?.flags.ai) && canEdit;
+    useEffect(() => {
+        if (!locationId || !aiOn) return setAiReady(false);
+        let cancelled = false;
+        void aiApi.usage(locationId).then((result) => { if (!cancelled) setAiReady(result.ok && result.data.available); });
+        return () => { cancelled = true; };
+    }, [aiOn, locationId]);
 
     const sections = useMemo<Section[]>(() => {
         if (state.status !== 'ready') return [];
@@ -264,6 +279,7 @@ export default function MenuPage() {
                                 <IconExternalLink size={16} stroke={1.8} /> Ver menú público
                             </Link>
                         ) : null}
+                        {aiReady && !isEmpty ? <RowMenu label="Asistencia con IA" items={[{ label: 'Agregar desde una foto', icon: <IconSparkles size={16} stroke={1.8} />, onSelect: () => setAssist('import') }, ...(activeLocation.settings.menuLanguages.length ? [{ label: 'Traducir lo que falta', icon: <IconLanguage size={16} stroke={1.8} />, onSelect: () => setAssist('translate') }] : [])]} /> : null}
                         {canEdit && !isEmpty ? (
                             <PanelButton variant="primary" className="h-11 px-4" onClick={() => setEditor({ product: null, categoryId: null })}>
                                 <IconPlus size={18} /> Nuevo producto
@@ -285,9 +301,10 @@ export default function MenuPage() {
                             title="Tu carta está vacía"
                             description="Agrega tu primer producto con su precio. Puedes sumar foto, categoría y opciones como tamaños o tipos de leche."
                             action={canEdit ? (
-                                <PanelButton variant="primary" className="h-11 px-5" onClick={() => setEditor({ product: null, categoryId: null })}>
-                                    <IconPlus size={18} /> Agregar producto
-                                </PanelButton>
+                                <div className="flex flex-wrap justify-center gap-2">
+                                    {aiReady ? <PanelButton variant="primary" className="h-11 px-5" onClick={() => setAssist('import')}><IconSparkles size={18} /> Crear desde una foto</PanelButton> : null}
+                                    <PanelButton variant={aiReady ? 'secondary' : 'primary'} className="h-11 px-5" onClick={() => setEditor({ product: null, categoryId: null })}><IconPlus size={18} /> Agregar producto</PanelButton>
+                                </div>
                             ) : undefined}
                         />
                     </div>
@@ -430,6 +447,7 @@ export default function MenuPage() {
             ) : null}
             <ProductFormModal
                 languages={activeLocation.settings.menuLanguages}
+                assist={aiReady}
                 open={editor !== null}
                 locationId={locationId}
                 currency={catalog.currency}
@@ -447,6 +465,8 @@ export default function MenuPage() {
                     void load();
                 }}
             />
+            {assist === 'import' && locationId ? <ImportMenuModal locationId={locationId} currency={activeLocation.currency} onClose={() => setAssist(null)} onImported={(count) => { setAssist(null); toast(`Agregamos ${count} ${count === 1 ? 'producto' : 'productos'} a tu carta.`, 'success'); void load(); }} /> : null}
+            {assist === 'translate' && locationId ? <TranslateMenuModal locationId={locationId} languages={activeLocation.settings.menuLanguages} onClose={() => setAssist(null)} onSaved={() => void load()} /> : null}
         </PanelPageFrame>
     );
 }

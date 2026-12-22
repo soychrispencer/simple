@@ -1203,3 +1203,12 @@ button.form-input > span:last-child { translate: none; }
     .rw-layout { grid-template-columns: minmax(280px, 340px) minmax(0, 1fr); }
     .rw-layout[data-open='true'] .rw-list { display: block; }
 }
+
+/* ── Asistencia con IA ────────────────────────────────────────────────────── */
+.ra-source { min-width: 0; padding: 12px 14px; border: 1px solid var(--border); border-radius: 14px; }
+.ra-source summary { display: flex; align-items: center; gap: 12px; cursor: pointer; font-size: 13px; list-style: none; }
+.ra-source summary::-webkit-details-marker { display: none; }
+.ra-source summary:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 4px; border-radius: 6px; }
+.ra-expected { fill: var(--fg); }
+.ra-key { width: 10px; height: 10px; border-radius: 3px; background: var(--chart-bar); }
+.ra-key[data-kind='expected'] { width: 14px; height: 2px; border-radius: 0; background: var(--fg); }
