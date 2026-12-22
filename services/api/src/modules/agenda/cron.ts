@@ -46,6 +46,15 @@ export async function releaseExpiredUnpaidMercadoPagoBookings(
             eq(agendaAppointments.paymentStatus, 'pending'),
             inArray(agendaAppointments.status, ['pending', 'confirmed']),
             lt(agendaAppointments.createdAt, cutoff),
+            // Las citas agendadas manualmente desde el panel no se auto-cancelan a los 30 min.
+            sql`NOT EXISTS (
+                SELECT 1
+                FROM timeline_events te
+                WHERE te.subject_kind = 'agenda_appointment'
+                  AND te.subject_id = ${agendaAppointments.id}::text
+                  AND te.type = 'booking.confirmed'
+                  AND te.payload->>'source' = 'panel'
+            )`,
         ))
         .limit(100);
 
@@ -252,7 +261,13 @@ async function sendUpcomingAppointmentReminders(kind: '24h' | '30min', entitleme
     const eventType = kind === '24h' ? 'reminder_24h' : 'reminder_30min';
     const confirmedInWindow = and(
         eq(agendaAppointments.status, 'confirmed'),
-        inArray(agendaAppointments.paymentStatus, ['paid', 'partial', 'not_required', 'waived']),
+        sql`(
+            ${agendaAppointments.paymentStatus} IN ('paid', 'partial', 'not_required', 'waived')
+            OR (
+                ${agendaAppointments.paymentStatus} = 'pending'
+                AND ${agendaAppointments.bookingPaymentMethod} IN ('transfer', 'link', 'mp')
+            )
+        )`,
         gte(agendaAppointments.startsAt, windowStart),
         lte(agendaAppointments.startsAt, windowEnd),
         isNull(reminderColumn),
@@ -281,6 +296,17 @@ async function sendUpcomingAppointmentReminders(kind: '24h' | '30min', entitleme
                     confirmedInWindow,
                 )).limit(1).for('update');
                 if (!current) return null;
+                const hasPendingPayment = current.paymentStatus === 'pending'
+                    && Number(current.price ?? 0) > 0
+                    && (current.bookingPaymentMethod === 'transfer' || current.bookingPaymentMethod === 'link' || current.bookingPaymentMethod === 'mp');
+                const pendingPaymentMethods = hasPendingPayment ? {
+                    requiresAdvancePayment: true,
+                    mpConnected: Boolean(professional.acceptsMp && professional.mpAccessToken),
+                    checkoutUrl: current.bookingPaymentMethod === 'mp' ? (current.mpCheckoutUrl ?? null) : null,
+                    paymentLinkUrl: current.bookingPaymentMethod === 'link' && professional.acceptsPaymentLink ? (professional.paymentLinkUrl ?? null) : null,
+                    bankTransferData: current.bookingPaymentMethod === 'transfer' && professional.acceptsTransfer ? ((professional.bankTransferData ?? null) as Record<string, string> | null) : null,
+                    instructions: professional.advancePaymentInstructions ?? null,
+                } : null;
                 const emailAccepted = current.clientEmail ? await sendAppointmentReminderEmail(current.clientEmail, {
                     clientName: current.clientName ?? 'Paciente',
                     professionalName: professional.displayName ?? 'el profesional',
@@ -292,6 +318,10 @@ async function sendUpcomingAppointmentReminders(kind: '24h' | '30min', entitleme
                     appUrl: agendaAppBaseUrl(),
                     kind,
                     policies: bookingEmailPolicies(professional, agendaAppBaseUrl(), current),
+                    price: current.price,
+                    currency: current.currency,
+                    depositAmount: current.depositAmount ?? null,
+                    paymentMethods: pendingPaymentMethods,
                 }) : false;
 
                 await tx.update(agendaAppointments)

@@ -30,7 +30,7 @@ export const LANDING_RUBROS: LandingRubro[] = [
             lead: 'Tus pacientes agendan solos.',
             signal: 'Tú te enfocas en la sesión.',
             description: 'Sesiones presenciales u online, recordatorios automáticos y la ficha de cada paciente con notas privadas y consentimientos.',
-            image: { src: '/hero/psychology-session.webp', width: 1672, height: 941, alt: 'Una psicóloga conversa con un paciente en su consulta', position: '30% 40%' },
+            image: { src: '/hero/rubro-psicologia.jpg', width: 1200, height: 900, alt: 'Una psicóloga escucha a una paciente en su consulta' },
             booking: { title: 'Sesión online confirmada', detail: 'Psicoterapia individual · jueves, 18:00' },
         },
         questions: [
@@ -49,7 +49,7 @@ export const LANDING_RUBROS: LandingRubro[] = [
             lead: 'Tus clientes reservan su corte.',
             signal: 'Tú sigues en la silla.',
             description: 'Tu página con servicios y precios, horas disponibles las 24 horas y recordatorios para que no se pierdan cortes.',
-            image: { src: '/hero/barber-session.webp', width: 1672, height: 941, alt: 'Un barbero hace un corte de cabello a un cliente', position: '35% 30%' },
+            image: { src: '/hero/rubro-barberia.jpg', width: 1200, height: 900, alt: 'Un barbero ríe mientras atiende a un cliente' },
             booking: { title: 'Nueva reserva', detail: 'Corte + barba · hoy, 17:00' },
         },
         questions: [
@@ -67,7 +67,7 @@ export const LANDING_RUBROS: LandingRubro[] = [
             lead: 'Tus clientes reservan su tratamiento.',
             signal: 'Tú sigues atendiendo.',
             description: 'Tratamientos con duración y precio, anticipos con Mercado Pago, packs de sesiones y recordatorios antes de cada cita.',
-            image: { src: '/hero/aesthetics-consultation.webp', width: 1672, height: 941, alt: 'Una esteticista atiende a una clienta en su centro', position: '40% 35%' },
+            image: { src: '/hero/rubro-estetica.jpg', width: 1200, height: 900, alt: 'Una esteticista sonríe mientras atiende a una clienta' },
             booking: { title: 'Anticipo recibido', detail: 'Limpieza facial profunda · mañana, 11:00' },
         },
         questions: [
@@ -85,7 +85,7 @@ export const LANDING_RUBROS: LandingRubro[] = [
             lead: 'Tus pacientes agendan sus sesiones.',
             signal: 'Tú sigues con la rehabilitación.',
             description: 'Packs de sesiones, boleta de honorarios, Fonasa e Isapres en tu página y recordatorios para que nadie falte.',
-            image: { src: '/hero/kinesiology-session.webp', width: 1672, height: 941, alt: 'Una kinesióloga guía un ejercicio con banda elástica', position: '55% 30%' },
+            image: { src: '/hero/rubro-kinesiologia.jpg', width: 1200, height: 900, alt: 'Un kinesiólogo trata la espalda de una paciente' },
             booking: { title: 'Sesión agendada', detail: 'Rehabilitación de hombro · lunes, 9:30' },
         },
         questions: [
@@ -103,7 +103,7 @@ export const LANDING_RUBROS: LandingRubro[] = [
             lead: 'Tus pacientes agendan su control.',
             signal: 'Tú sigues acompañándolos.',
             description: 'Primeras consultas y controles, presenciales u online, con recordatorios automáticos y cobros sin comisión.',
-            image: { src: '/hero/nutrition-consultation.webp', width: 1672, height: 941, alt: 'Una nutricionista conversa con una paciente en su consulta', position: '30% 35%' },
+            image: { src: '/hero/rubro-nutricion.jpg', width: 1200, height: 900, alt: 'Una nutricionista sonríe junto a frutas y verduras' },
             booking: { title: 'Control confirmado', detail: 'Control nutricional · viernes, 10:00' },
         },
         questions: [
@@ -121,7 +121,7 @@ export const LANDING_RUBROS: LandingRubro[] = [
             lead: 'Tus consultantes reservan solos.',
             signal: 'Tú sigues acompañando.',
             description: 'Sesiones individuales, de pareja o familiares, presenciales u online, con recordatorios y la ficha de cada consultante.',
-            image: { src: '/hero/therapy-session.webp', width: 1672, height: 941, alt: 'Una terapeuta escucha a una consultante en su consulta', position: '45% 35%' },
+            image: { src: '/hero/rubro-terapia.jpg', width: 1200, height: 900, alt: 'Una terapeuta comparte una actividad con un niño' },
             booking: { title: 'Sesión confirmada', detail: 'Terapia de pareja · miércoles, 19:00' },
         },
         questions: [

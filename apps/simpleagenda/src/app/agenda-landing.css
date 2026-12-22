@@ -1445,6 +1445,103 @@ body.simpleagenda-root .marketplace-header .header-nav-link:focus-visible {
     }
 }
 
+/* Portada general: varios rubros a la vez (mismas tarjetas encima que la foto sola). */
+.agenda-hero-photo--mosaic {
+    max-width: 36rem;
+}
+
+.agenda-hero-mosaic {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+    height: 34rem;
+}
+
+.agenda-hero-mosaic__column {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    min-height: 0;
+}
+
+.agenda-hero-mosaic__column:nth-child(1) { padding-block: 1rem 2.5rem; }
+.agenda-hero-mosaic__column:nth-child(2) { padding-block: 0 1.5rem; }
+.agenda-hero-mosaic__column:nth-child(3) { padding-block: 3rem 0; }
+
+.agenda-hero-mosaic__tile {
+    position: relative;
+    display: block;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    border-radius: var(--agenda-radius-panel);
+    background: var(--bg-muted);
+}
+
+.agenda-hero-mosaic__tile img {
+    object-fit: cover;
+    object-position: 50% 25%;
+    transition: transform 0.4s ease;
+}
+
+/* Encuadre de cada foto: la cara de quien atiende. */
+.agenda-hero-mosaic__tile--psicologia img { object-position: 50% 30%; }
+.agenda-hero-mosaic__tile--barberia img { object-position: 50% 20%; }
+.agenda-hero-mosaic__tile--estetica img { object-position: 35% 20%; }
+.agenda-hero-mosaic__tile--kinesiologia img { object-position: 40% 20%; }
+.agenda-hero-mosaic__tile--nutricion img { object-position: 50% 30%; }
+.agenda-hero-mosaic__tile--terapia img { object-position: 50% 30%; }
+
+.agenda-hero-mosaic__tile:hover img {
+    transform: scale(1.04);
+}
+
+.agenda-hero-mosaic__label {
+    position: absolute;
+    bottom: 0.6rem;
+    left: 0.6rem;
+    padding: 0.25rem 0.65rem;
+    border-radius: 999px;
+    background: rgb(0 0 0 / 0.55);
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 650;
+}
+
+@media (max-width: 799px) {
+    .agenda-hero-mosaic {
+        gap: 0.5rem;
+        height: 22rem;
+    }
+
+    .agenda-hero-mosaic__column {
+        gap: 0.5rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .agenda-hero-mosaic__tile img {
+        transition: none;
+    }
+}
+
+/* La tarjeta de la reserva queda bajo el mosaico para no tapar los nombres de rubro. */
+.agenda-hero-photo--mosaic .agenda-hero-card--booking {
+    bottom: -1rem;
+    left: -0.75rem;
+}
+
+@media (max-width: 799px) {
+    .agenda-hero-photo--mosaic {
+        margin-bottom: 1.25rem;
+    }
+
+    .agenda-hero-photo--mosaic .agenda-hero-card--booking {
+        bottom: -1.25rem;
+        left: 0.5rem;
+    }
+}
+
 /* ── Funciones ──────────────────────────────────────────────────────── */
 .agenda-feature-grid {
     display: grid;

@@ -21,7 +21,7 @@ function slugBaseFromUser(user: Pick<AppUser, 'name' | 'email'>): string {
         .replace(/[^a-z0-9-]/g, '')
         .replace(/-+/g, '-')
         .replace(/^-|-$/g, '');
-    if (fromName.length >= 3) return fromName.slice(0, 40);
+    if (fromName.length >= 3) return fromName.slice(0, 40).replace(/-+$/g, '') || 'profesional';
     const emailPart = user.email.split('@')[0]?.toLowerCase().replace(/[^a-z0-9]/g, '') ?? '';
     if (emailPart.length >= 3) return emailPart.slice(0, 40);
     return 'profesional';
@@ -33,16 +33,31 @@ function parseOperatorTier(value: string | null | undefined): OperatorTier | nul
         : null;
 }
 
+export function buildSlugCandidates(base: string): string[] {
+    const cleanBase = base.slice(0, 40).replace(/-+$/g, '') || 'profesional';
+    const candidates: string[] = [cleanBase];
+    for (let n = 2; n <= 9; n++) {
+        candidates.push(`${cleanBase}-${n}`.slice(0, 60));
+    }
+    return candidates;
+}
+
 async function pickUniqueSlug(user: Pick<AppUser, 'name' | 'email'>): Promise<string> {
     const base = slugBaseFromUser(user);
-    for (let attempt = 0; attempt < 12; attempt++) {
-        const suffix = attempt === 0 ? Date.now().toString(36) : randomBytes(3).toString('hex');
-        let candidate = `${base}-${suffix}`.slice(0, 60);
-        const validation = isValidAgendaSlug(candidate);
-        if (!validation.ok) {
-            candidate = `prof-${suffix}`.slice(0, 60);
-            if (!isValidAgendaSlug(candidate).ok) continue;
-        }
+    const preferredCandidates = buildSlugCandidates(base);
+    for (const rawCandidate of preferredCandidates) {
+        if (!isValidAgendaSlug(rawCandidate).ok) continue;
+        const existing = await db
+            .select({ id: agendaProfessionalProfiles.id })
+            .from(agendaProfessionalProfiles)
+            .where(eq(agendaProfessionalProfiles.slug, rawCandidate))
+            .limit(1);
+        if (existing.length === 0) return rawCandidate;
+    }
+    for (let attempt = 0; attempt < 8; attempt++) {
+        const suffix = randomBytes(2).toString('hex');
+        const candidate = `${base}-${suffix}`.slice(0, 60).replace(/-+$/g, '');
+        if (!isValidAgendaSlug(candidate).ok) continue;
         const existing = await db
             .select({ id: agendaProfessionalProfiles.id })
             .from(agendaProfessionalProfiles)
@@ -50,7 +65,7 @@ async function pickUniqueSlug(user: Pick<AppUser, 'name' | 'email'>): Promise<st
             .limit(1);
         if (existing.length === 0) return candidate;
     }
-    return `agenda-${randomBytes(4).toString('hex')}`;
+    return `agenda-${randomBytes(3).toString('hex')}`;
 }
 
 export function createEnsureAgendaProfile(deps: { ensurePrimaryAccountForUser: EnsurePrimaryAccount }) {

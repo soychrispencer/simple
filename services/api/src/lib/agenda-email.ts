@@ -114,6 +114,25 @@ export async function sendAgendaProfessionalNewBookingEmailForUser(
     await sendAgendaProfessionalNewBookingEmail(prefs, input);
 }
 
+/** Alguien se anotó en la lista de espera desde la página pública (respeta el ajuste de avisos de solicitudes). */
+export async function sendAgendaWaitlistEmailForUser(userId: string, input: { clientName: string; clientPhone: string }): Promise<void> {
+    const prefs = await getUserNotificationPrefs(userId);
+    if (!prefs || !shouldSendRequestsEmail(prefs)) return;
+    const title = 'Alguien quedó en tu lista de espera';
+    const message = `${input.clientName} (${input.clientPhone}) quiere una hora contigo y quedó en la lista de espera.`;
+    await sendAgendaActionEmail(prefs.email, title, {
+        preheader: message,
+        eyebrow: 'Lista de espera',
+        headline: title,
+        body: message,
+        buttonLabel: 'Ver la lista de espera',
+        actionUrl: panelUrl('/panel/agenda'),
+        footnote: 'Puedes desactivar estos avisos en Mi negocio → Configuraciones.',
+    });
+    await touchUserLastNotificationAt(prefs.userId, 'email');
+    await logUserNotificationDelivery(prefs.userId, 'email', 'agenda_waitlist', title);
+}
+
 export async function sendAgendaProfessionalCancellationEmail(
     prefs: UserNotificationPrefs,
     input: { clientName: string; dateLabel: string; reason?: string | null },
@@ -149,4 +168,38 @@ export async function sendAgendaProfessionalCancellationEmailForUser(
 
 export function isAgendaEmailConfigured(): boolean {
     return isAuthEmailConfigured();
+}
+
+/** Avisos de la publicidad en Instagram y Facebook (siempre por correo: es sobre algo que pagó). */
+/** Aviso interno: alguien pide que le devuelvan su saldo de publicidad. */
+export async function sendAdsRefundRequestEmail(to: string, input: { customer: string; amountClp: number }): Promise<void> {
+    const amount = new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 }).format(input.amountClp);
+    const body = `${input.customer} pide el reembolso de ${amount} de saldo en publicidad. Devuélvelo en Mercado Pago y luego regístralo en SimpleAdmin, en Publicidad.`;
+    await sendAgendaActionEmail(to, `Reembolso de publicidad pedido: ${amount}`, {
+        preheader: body.slice(0, 140),
+        eyebrow: 'Publicidad',
+        headline: 'Piden un reembolso',
+        body,
+        buttonLabel: 'Abrir SimpleAdmin',
+        actionUrl: 'https://admin.simpleplataforma.app',
+        footnote: 'Aviso interno para administradores de Simple.',
+    });
+}
+
+export async function sendAgendaAdsEmailForUser(
+    userId: string,
+    input: { subject: string; headline: string; body: string; buttonLabel: string; panelPath: string },
+): Promise<void> {
+    const prefs = await getUserNotificationPrefs(userId);
+    if (!prefs?.email) return;
+    await sendAgendaActionEmail(prefs.email, input.subject, {
+        preheader: input.body.slice(0, 140),
+        eyebrow: 'Publicidad',
+        headline: input.headline,
+        body: input.body,
+        buttonLabel: input.buttonLabel,
+        actionUrl: panelUrl(input.panelPath),
+        footnote: 'Recibes este correo porque pagaste una campaña de publicidad en SimpleAgenda.',
+    });
+    await logUserNotificationDelivery(userId, 'email', 'agenda_meta_ads', input.subject);
 }

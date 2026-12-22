@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import Script from 'next/script';
-import { track } from '@/lib/analytics';
+import { captureUtmParams, track } from '@/lib/analytics';
 
 /*
  * Google Analytics 4 y píxel de Meta para medir la publicidad (2026-12-07).
@@ -11,12 +11,17 @@ import { track } from '@/lib/analytics';
  * - Solo se activan si están configurados los IDs (variables de compilación):
  *   NEXT_PUBLIC_GA_MEASUREMENT_ID (G-XXXXXXX) y NEXT_PUBLIC_META_PIXEL_ID.
  *   Sin IDs no se carga nada ni aparece el aviso.
- * - Se cargan solo con consentimiento y solo desde páginas de marketing.
- *   Nunca en la página de un profesional: ahí los datos son de sus clientes.
- * - Las vistas de página se envían solo en rutas de marketing.
+ * - Se cargan solo con consentimiento y solo en páginas de marketing (`/` y
+ *   `/para/*`). Nunca en `/panel` (datos de pacientes) ni en la página de un
+ *   profesional (datos de sus clientes).
+ * - Los UTMs se guardan en sessionStorage al llegar (first-party) para que
+ *   POST /api/auth/register los registre en admin_audit_logs aunque el usuario
+ *   no acepte cookies de terceros.
  */
-const GA_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim() || '';
-const PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID?.trim() || '';
+const RAW_GA_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim() || '';
+const RAW_PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID?.trim() || '';
+const GA_ID = /^[A-Z0-9-]+$/i.test(RAW_GA_ID) ? RAW_GA_ID : '';
+const PIXEL_ID = /^\d+$/.test(RAW_PIXEL_ID) ? RAW_PIXEL_ID : '';
 const CONSENT_KEY = 'simpleagenda:cookie-consent';
 export const CONSENT_RESET_EVENT = 'simpleagenda:cookie-consent-reset';
 
@@ -40,7 +45,7 @@ export function MarketingAnalytics() {
     const enabled = Boolean(GA_ID || PIXEL_ID);
     const [consent, setConsent] = useState<Consent>(null);
     const [ready, setReady] = useState(false);
-    // Una vez cargados en una página de marketing, siguen disponibles al navegar.
+    // Solo se carga en rutas de marketing con consentimiento.
     const [loaded, setLoaded] = useState(false);
     const marketing = isMarketingPath(pathname);
 
@@ -55,13 +60,23 @@ export function MarketingAnalytics() {
         return () => window.removeEventListener(CONSENT_RESET_EVENT, reset);
     }, []);
 
+    // Guarda UTMs de llegada en sessionStorage (first-party) aunque no haya IDs o consentimiento.
     useEffect(() => {
-        if (enabled && consent === 'granted' && marketing) setLoaded(true);
+        if (marketing) captureUtmParams();
+    }, [marketing, pathname]);
+
+    useEffect(() => {
+        if (!enabled || consent !== 'granted') return;
+        if (marketing) setLoaded(true);
     }, [enabled, consent, marketing]);
 
-    // Registro completado (lo emite @simple/auth al crear la cuenta).
+    // Registro completado (todos los registros pasan por POST /api/auth/register).
     useEffect(() => {
-        const onRegistered = () => track('sign_up', { method: 'email' });
+        const onRegistered = () => {
+            if (isMarketingPath(window.location.pathname)) {
+                track('sign_up', { method: 'email' });
+            }
+        };
         window.addEventListener('simple:auth-registered', onRegistered);
         return () => window.removeEventListener('simple:auth-registered', onRegistered);
     }, []);
@@ -94,13 +109,13 @@ export function MarketingAnalytics() {
                 <>
                     <Script src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`} strategy="afterInteractive" />
                     <Script id="ga4-init" strategy="afterInteractive">
-                        {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}window.gtag=gtag;gtag('js',new Date());gtag('config','${GA_ID}',{send_page_view:false,anonymize_ip:true});gtag('event','page_view',{page_path:location.pathname,page_location:location.href});`}
+                        {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}window.gtag=gtag;gtag('js',new Date());gtag('config','${GA_ID}',{send_page_view:false,anonymize_ip:true});(function(p){if(p==='/'||p==='/para'||p.indexOf('/para/')===0){gtag('event','page_view',{page_path:p,page_location:location.href});}})(location.pathname);`}
                     </Script>
                 </>
             ) : null}
             {loaded && PIXEL_ID ? (
                 <Script id="meta-pixel-init" strategy="afterInteractive">
-                    {`!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','${PIXEL_ID}');fbq('track','PageView');`}
+                    {`!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','${PIXEL_ID}');(function(p){if(p==='/'||p==='/para'||p.indexOf('/para/')===0){fbq('track','PageView');}})(location.pathname);`}
                 </Script>
             ) : null}
             {ready && consent === null && marketing ? (

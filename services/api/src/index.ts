@@ -256,6 +256,8 @@ import {
 import { createAdminRouter, listAdminUsersSnapshot, listAdminListingsSnapshot } from './modules/admin/index.js';
 import { createAdminFansRouter, createFansRouter } from './modules/fans/index.js';
 import { createRestoRouter, kickPlatformOutbox, restoAccountHasLocation } from './modules/resto/index.js';
+import { createAdminTicketsRouter, createPublicTicketsRouter, createTicketsPublicApiV1Router, createTicketsRouter, ensureDefaultTicketOrganizer } from './modules/tickets/index.js';
+import { createAdminTiendasRouter, createPublicTiendasRouter, createTiendasRouter, ensureDefaultTiendaStore, resolveEffectiveTiendaPlanId } from './modules/tiendas/index.js';
 import { createPermanentlyDeleteUser } from './modules/admin/permanently-delete-user.js';
 import {
     adCampaignToResponse,
@@ -411,6 +413,7 @@ import { publicResidenceFromUser } from './lib/sync-user-timezone.js';
 import { createAgendaRouter, createPublicAgendaRouter } from './modules/agenda/router.js';
 import { createAgendaTeamRouter } from './modules/agenda/team-router.js';
 import { registerAgendaCronJobs } from './modules/agenda/cron.js';
+import { applyMetaAdPayment, attachMetaAdPaymentOrder, getMetaAdPaymentTarget, payMetaAdWithCredit, prepareMetaAdCheckout } from './modules/meta-ads/service.js';
 import { registerSerenatasCronJobs } from './modules/serenatas/cron.js';
 import { createAccountRouter } from './modules/public-profile/index.js';
 import { createAdvertisingRouter } from './modules/advertising/index.js';
@@ -453,6 +456,7 @@ import {
 } from './modules/media/generate-listing-reel.js';
 import { createSystemRouter } from './modules/system/index.js';
 import { createPublicRouter } from './modules/public/index.js';
+import { createAdminNewsRouter, createPublicNewsRouter } from './modules/news/router.js';
 import { createPartnershipInquiryRouter } from './modules/public/partnership-inquiries.js';
 import { createPartnershipInquiryDelivery } from './modules/public/partnership-inquiry-delivery.js';
 import { attachSerenataPaymentOrder, createSerenatasRouter, getSerenataPaymentTarget, markSerenataPaymentFailed, publishPaidSerenataToOwners } from './modules/serenatas/index.js';
@@ -1575,7 +1579,7 @@ const sendPushToUser = createAgendaPushSender({
     vapidPrivateKey: VAPID_PRIVATE_KEY,
 });
 
-const syncToGoogleCalendar = createAgendaGoogleCalendarSync({ db, agendaAppointments });
+const syncToGoogleCalendar = createAgendaGoogleCalendarSync({ db, agendaAppointments, agendaServices });
 const syncPropertyVisitToGoogleCalendar = createAgendaPropertyVisitCalendarSync({
     db,
     agendaProfessionalProfiles,
@@ -2279,6 +2283,13 @@ app.route('/api', createPaymentsRouter({
         createCheckoutSchema,
         confirmCheckoutSchema,
     },
+    metaAdsPayments: {
+        getTarget: getMetaAdPaymentTarget,
+        prepare: prepareMetaAdCheckout,
+        payWithCredit: payMetaAdWithCredit,
+        attachOrder: attachMetaAdPaymentOrder,
+        applyPaid: applyMetaAdPayment,
+    },
     serenataPayments: {
         getTarget: getSerenataPaymentTarget,
         attachOrder: attachSerenataPaymentOrder,
@@ -2316,8 +2327,11 @@ app.use('/api/advertising/campaigns/*', requireVerifiedSession);
 app.use('/api/integrations/social', requireVerifiedSession);
 app.use('/api/integrations/social/*', requireVerifiedSession);
 
+app.route('/api/admin/news', createAdminNewsRouter({ authUser }));
+
 app.route('/api/admin', createAdminRouter({
     authUser,
+    ensureAgendaProfile,
     db,
     eq,
     and,
@@ -3003,6 +3017,9 @@ async function userCanConnectMercadoPagoOperator(
     if (vertical === 'autos' || vertical === 'propiedades') {
         return userCanUsePublicProfile(user, vertical, accountId);
     }
+    if (vertical === 'tickets' || vertical === 'tiendas') {
+        return true;
+    }
     if (vertical === 'fans') {
         const profile = await db.query.fansCreatorProfiles.findFirst({
             where: accountId
@@ -3038,6 +3055,12 @@ async function getMercadoPagoOperatorPlanId(
     if (vertical === 'autos' || vertical === 'propiedades') {
         return getEffectivePlanId(user, vertical, accountId);
     }
+    if (vertical === 'tickets') {
+        return 'free';
+    }
+    if (vertical === 'tiendas') {
+        return resolveEffectiveTiendaPlanId(accountId);
+    }
     if (vertical === 'fans') {
         const profile = await db.query.fansCreatorProfiles.findFirst({
             where: accountId
@@ -3070,6 +3093,12 @@ app.route('/api/integrations/mercadopago', createMercadoPagoIntegrationRouter({
         if (vertical === 'autos' || vertical === 'propiedades') {
             const user = usersById.get(userId);
             if (user) await ensureMarketplaceDraftProfileForUser(user, vertical, accountId);
+        }
+        if (vertical === 'tickets' && accountId) {
+            await ensureDefaultTicketOrganizer(accountId, userId);
+        }
+        if (vertical === 'tiendas' && accountId) {
+            await ensureDefaultTiendaStore(accountId, userId);
         }
     },
     onMercadoPagoOperatorConnected: async (userId, vertical, accountId) => {
@@ -3247,6 +3276,8 @@ app.route('/api/public', createPublicRouter({
     tables: { mortgageRates },
 }));
 
+app.route('/api/public/news', createPublicNewsRouter());
+
 app.route('/api/public/partnership-inquiries', createPartnershipInquiryRouter({
     ...createPartnershipInquiryDelivery({ db, timelineEvents, eq }),
     allowLocalOrigins: process.env.NODE_ENV !== 'production',
@@ -3363,6 +3394,32 @@ app.route('/api/admin/fans', createAdminFansRouter({
     db,
     authUser,
     isAdminRole,
+}));
+
+app.route('/api/admin/tickets', createAdminTicketsRouter({
+    db,
+    authUser,
+    isAdminRole,
+}));
+app.route('/api/v1/tickets', createTicketsPublicApiV1Router());
+app.route('/api/public/tickets', createPublicTicketsRouter({
+    authUser,
+}));
+app.route('/api/tickets', createTicketsRouter({
+    authUser,
+    requireVerifiedSession,
+    getAccountMembershipFromDb,
+}));
+
+app.route('/api/admin/tiendas', createAdminTiendasRouter({
+    authUser,
+    isAdminRole,
+}));
+app.route('/api/public/tiendas', createPublicTiendasRouter());
+app.route('/api/tiendas', createTiendasRouter({
+    authUser,
+    requireVerifiedSession,
+    getAccountMembershipFromDb,
 }));
 
 // ─────────────────────────────────────────────────────────────────────────────

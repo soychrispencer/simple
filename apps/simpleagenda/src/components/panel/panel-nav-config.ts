@@ -8,6 +8,7 @@ import {
     IconListDetails,
     IconClock,
     IconSettings,
+    IconSpeakerphone,
     type Icon,
 } from '@tabler/icons-react';
 
@@ -26,9 +27,8 @@ const BUSINESS = 'Negocio';
 const SETTINGS = 'settings';
 
 /**
- * Arriba lo de todos los días (sin título), luego "Negocio" en el orden en que se arma
- * (qué ofreces → cuándo y dónde → cómo te ven) y Configuración al final, aparte.
- * Tu cuenta vive dentro de Configuración (bloque «Tu cuenta»); tu foto lleva directo ahí.
+ * Arriba lo de todos los días (5), luego "Negocio" compacto (2: Servicios y horarios · Mi página)
+ * y Configuración al final, aparte. Total: 8 secciones claras sin rutas repetidas.
  */
 function buildBaseItems(clientsLabel: string): PanelNavItem[] {
     return [
@@ -40,6 +40,7 @@ function buildBaseItems(clientsLabel: string): PanelNavItem[] {
         { href: '/panel/mis-servicios', label: 'Servicios', icon: IconListDetails, section: BUSINESS },
         { href: '/panel/disponibilidad', label: 'Disponibilidad', icon: IconClock, section: BUSINESS },
         { href: '/panel/mi-pagina', label: 'Mi página', icon: IconWorld, section: BUSINESS },
+        { href: '/panel/publicidad', label: 'Publicidad', icon: IconSpeakerphone, section: BUSINESS, badge: 'Nuevo' },
         { href: '/panel/configuracion', label: 'Configuración', icon: IconSettings, section: SETTINGS, sectionHidden: true },
     ];
 }
@@ -50,7 +51,7 @@ export function withSetupAttention(items: PanelNavItem[], pendingStepHrefs: stri
     for (const stepHref of pendingStepHrefs) {
         const path = stepHref.split('#')[0]?.split('?')[0] ?? stepHref;
         const owner = items
-            .filter((item) => item.href !== '/panel' && matches(path, item.href))
+            .filter((item) => item.href !== '/panel' && isPanelNavActive(path, item.href))
             .sort((a, b) => b.href.length - a.href.length)[0];
         if (owner) flagged.add(owner.href);
     }

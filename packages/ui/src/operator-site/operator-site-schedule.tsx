@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { IconClock } from '@tabler/icons-react';
-import { formatBusinessScheduleRange, isBusinessOpenNow } from '@simple/utils';
+import { formatBusinessScheduleRange, isBusinessOpenNow, operatorSiteDayModalityLabel } from '@simple/utils';
 import type { OperatorSiteSchedule } from './types.js';
 
 function ScheduleBody({ schedule }: { schedule: OperatorSiteSchedule }) {
@@ -38,7 +38,10 @@ function ScheduleBody({ schedule }: { schedule: OperatorSiteSchedule }) {
             <div className="os-schedule-sidebar__grid">
                 {schedule.days.map((day) => (
                     <div key={day.dayOfWeek} className="os-schedule-row">
-                        <span className="os-schedule-row__day">{day.dayLabel}</span>
+                        <span className="os-schedule-row__day">
+                            {day.dayLabel}
+                            {operatorSiteDayModalityLabel(schedule.days, day) ? <small className="os-schedule-row__modality">{operatorSiteDayModalityLabel(schedule.days, day)}</small> : null}
+                        </span>
                         <span className="os-schedule-row__time">
                             {!day.isActive
                                 ? 'Cerrado'

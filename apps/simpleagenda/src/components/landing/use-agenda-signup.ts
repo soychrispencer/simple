@@ -10,7 +10,7 @@ import {
 } from '@simple/utils';
 import { track } from '@/lib/analytics';
 
-export type AgendaCtaLocation = 'hero' | 'cierre' | 'demo' | 'sticky';
+export type AgendaCtaLocation = 'hero' | 'publicidad' | 'cierre' | 'demo' | 'sticky';
 
 const paidPlans = {
     pro: { label: 'Pro', monthly: formatAgendaProMonthlyPrice, annual: formatAgendaProAnnualTotalPrice },
@@ -34,7 +34,7 @@ export function useAgendaSignup() {
             return;
         }
 
-        openAuth('register');
+        openAuth('register', { goToPanel: true });
     };
 
     const startPlan = (plan: 'pro' | 'enterprise' | 'gratis', billingCycle: 'monthly' | 'annual' = 'monthly') => {
@@ -42,7 +42,7 @@ export function useAgendaSignup() {
 
         if (plan === 'gratis') {
             if (isLoggedIn) router.push('/panel');
-            else openAuth('register');
+            else openAuth('register', { goToPanel: true });
             return;
         }
 

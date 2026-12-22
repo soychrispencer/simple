@@ -4,6 +4,7 @@ const RESERVED_TOP_LEVEL_SEGMENTS = new Set([
     'auth',
     'profesionales',
     'privacidad',
+    'novedades',
     'terminos',
     'cancelar',
     'mi-cita',

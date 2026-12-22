@@ -59,34 +59,34 @@ export function agendaCanPublish(checks: AgendaSetupChecks): boolean {
 }
 
 export function buildAgendaSetupSteps(checks: AgendaSetupChecks, clientsLabel: string): BusinessSetupStep[] {
-    // Mismo orden que "Negocio" en el menú: qué ofreces → cuándo y dónde → cómo te ven.
+    // 3 pasos rápidos para empezar a atender hoy + publicar página pública (opcional si solo agendas manual).
     return [
         {
             id: 'servicios',
-            label: 'Primer servicio',
-            description: 'Qué ofreces y cuánto dura; el precio es opcional.',
+            label: '1. Crea tu primer servicio',
+            description: 'Qué ofreces, duración y precio (opcional).',
             href: '/panel/mis-servicios#agenda-first-service',
             complete: checks.hasServices,
         },
         {
             id: 'horarios',
-            label: 'Horario de atención',
-            description: 'Cuándo pueden reservar contigo.',
+            label: '2. Define tu horario',
+            description: 'Días y horas en que atiendes.',
             href: '/panel/disponibilidad',
             complete: checks.hasAvailability,
         },
         {
             id: 'perfil',
-            label: 'Tu nombre y rubro',
-            description: `Nombre y rubro visibles para tus ${clientsLabel}.`,
+            label: '3. Tu nombre y especialidad',
+            description: `Cómo te verán tus ${clientsLabel} en correos y reservas.`,
             // El nombre se edita en Mi página; el rubro en Configuración › General.
             href: !checks.hasName ? '/panel/mi-pagina#agenda-public-profile' : '/panel/configuracion',
             complete: checks.hasName && checks.hasProfession,
         },
         {
             id: 'publicar',
-            label: 'Publicar y compartir',
-            description: 'Activa tu link público para recibir citas.',
+            label: 'Publicar tu página (opcional)',
+            description: 'Activa tu link si quieres que reserven solos; igual puedes agendar manualmente hoy.',
             href: checks.hasSlug ? '/panel/mi-pagina' : '/panel/mi-pagina/compartir#agenda-public-link',
             complete: checks.isPublished,
         },

@@ -48,6 +48,58 @@ const LABEL_STYLE: CSSProperties = { color: 'var(--fg-muted)' };
 const BTN_CLASS = 'h-11 w-full';
 const FORM_STACK_STYLE: CSSProperties = { display: 'flex', flexDirection: 'column', gap: '16px' };
 
+const BUILD_RECAPTCHA_SITE_KEY = (process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY ?? '').trim();
+let cachedRuntimeSiteKey: string | null | undefined;
+let runtimeSiteKeyPromise: Promise<string | null> | null = null;
+
+async function resolveRecaptchaSiteKey(): Promise<string | null> {
+    if (BUILD_RECAPTCHA_SITE_KEY) return BUILD_RECAPTCHA_SITE_KEY;
+    if (cachedRuntimeSiteKey !== undefined) return cachedRuntimeSiteKey;
+    if (!runtimeSiteKeyPromise) {
+        runtimeSiteKeyPromise = fetch(`${API_BASE}/api/auth/captcha-config`, {
+            method: 'GET',
+            credentials: 'include',
+        })
+            .then(async (res) => {
+                if (!res.ok) return null;
+                const data = (await res.json().catch(() => null)) as { ok?: boolean; siteKey?: string | null } | null;
+                const key = typeof data?.siteKey === 'string' ? data.siteKey.trim() : '';
+                cachedRuntimeSiteKey = key || null;
+                return cachedRuntimeSiteKey;
+            })
+            .catch(() => null)
+            .finally(() => {
+                runtimeSiteKeyPromise = null;
+            });
+    }
+    return runtimeSiteKeyPromise;
+}
+
+function ensureRecaptchaScript(siteKey: string): HTMLScriptElement {
+    const existing = document.querySelector<HTMLScriptElement>('script[data-simple-recaptcha="true"]');
+    if (existing) {
+        const failed = existing.dataset.simpleRecaptchaState === 'error';
+        const wrongKey = existing.dataset.simpleRecaptchaKey && existing.dataset.simpleRecaptchaKey !== siteKey;
+        if (!failed && !wrongKey) return existing;
+        existing.remove();
+    }
+    const script = document.createElement('script');
+    script.src = `https://www.google.com/recaptcha/api.js?render=${encodeURIComponent(siteKey)}`;
+    script.async = true;
+    script.defer = true;
+    script.dataset.simpleRecaptcha = 'true';
+    script.dataset.simpleRecaptchaKey = siteKey;
+    script.dataset.simpleRecaptchaState = 'loading';
+    script.addEventListener('load', () => {
+        script.dataset.simpleRecaptchaState = 'loaded';
+    }, { once: true });
+    script.addEventListener('error', () => {
+        script.dataset.simpleRecaptchaState = 'error';
+    }, { once: true });
+    document.head.appendChild(script);
+    return script;
+}
+
 function getPanelReturnTo(currentApp?: string | null): string | undefined {
     if (typeof window === 'undefined') return undefined;
     const { pathname, search, hash } = window.location;
@@ -56,6 +108,11 @@ function getPanelReturnTo(currentApp?: string | null): string | undefined {
     if (currentApp === 'simplefans') return '/studio';
     if (['simpleagenda', 'simpleautos', 'simpleserenatas'].includes(currentApp ?? '')) return '/panel';
     return undefined;
+}
+
+/** Panel de cada app para el ingreso general desde su portada. */
+function getAppPanelHome(currentApp?: string | null): string | undefined {
+    return ['simpleagenda', 'simpleautos', 'simplepropiedades', 'simpleserenatas'].includes(currentApp ?? '') ? '/panel' : undefined;
 }
 
 function Field({ label, htmlFor, icon, children }: { label: string; htmlFor: string; icon: ReactNode; children: ReactNode }) {
@@ -84,7 +141,8 @@ export function AuthModal({
     registerSubtitle,
 }: AuthModalProps = {}) {
     const { authOpen, authInitialMode, authOpenOptions, closeAuth, currentApp, login, register, logout } = useAuth();
-    const continuation = resolveSafeInternalPath(authOpenOptions?.returnTo, '') || undefined;
+    const continuation = resolveSafeInternalPath(authOpenOptions?.returnTo, '')
+        || (authOpenOptions?.goToPanel ? getAppPanelHome(currentApp) : undefined);
     const contextLabel = authOpenOptions?.contextLabel;
     const [portalElement, setPortalElement] = useState<HTMLDivElement | null>(null);
     const dialogRef = useRef<HTMLDivElement>(null);
@@ -102,6 +160,7 @@ export function AuthModal({
     const [registeredEmail, setRegisteredEmail] = useState('');
     const [recoveryCooldown, setRecoveryCooldown] = useState(0);
     const [suggestGoogleLogin, setSuggestGoogleLogin] = useState(false);
+    const [recaptchaSiteKey, setRecaptchaSiteKey] = useState<string>(BUILD_RECAPTCHA_SITE_KEY);
 
     const resetLocalState = () => {
         setMode('login');
@@ -167,14 +226,16 @@ export function AuthModal({
     }, [allowRegister, authInitialMode, authOpen]);
 
     useEffect(() => {
-        const siteKey = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY;
-        if (!authOpen || !siteKey || document.querySelector('script[data-simple-recaptcha="true"]')) return;
-        const script = document.createElement('script');
-        script.src = `https://www.google.com/recaptcha/api.js?render=${encodeURIComponent(siteKey)}`;
-        script.async = true;
-        script.defer = true;
-        script.dataset.simpleRecaptcha = 'true';
-        document.head.appendChild(script);
+        if (!authOpen) return;
+        let cancelled = false;
+        void resolveRecaptchaSiteKey().then((siteKey) => {
+            if (cancelled || !siteKey) return;
+            setRecaptchaSiteKey(siteKey);
+            ensureRecaptchaScript(siteKey);
+        });
+        return () => {
+            cancelled = true;
+        };
     }, [authOpen]);
 
     useEffect(() => {
@@ -240,22 +301,23 @@ export function AuthModal({
     };
 
     const getCaptchaToken = async () => {
-        const siteKey = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY;
+        const siteKey = recaptchaSiteKey || (await resolveRecaptchaSiteKey()) || '';
         if (!siteKey) return null;
+        if (siteKey !== recaptchaSiteKey) setRecaptchaSiteKey(siteKey);
         if (!window.grecaptcha) {
             await new Promise<void>((resolve) => {
-                const existing = document.querySelector<HTMLScriptElement>('script[data-simple-recaptcha="true"]');
-                const script = existing ?? document.createElement('script');
-                if (!existing) {
-                    script.src = `https://www.google.com/recaptcha/api.js?render=${encodeURIComponent(siteKey)}`;
-                    script.async = true;
-                    script.defer = true;
-                    script.dataset.simpleRecaptcha = 'true';
-                    document.head.appendChild(script);
+                const script = ensureRecaptchaScript(siteKey);
+                if (window.grecaptcha || script.dataset.simpleRecaptchaState === 'loaded') {
+                    resolve();
+                    return;
                 }
-                script.addEventListener('load', () => resolve(), { once: true });
-                script.addEventListener('error', () => resolve(), { once: true });
-                window.setTimeout(() => resolve(), 2500);
+                const timeoutId = window.setTimeout(() => resolve(), 4500);
+                const finish = () => {
+                    window.clearTimeout(timeoutId);
+                    resolve();
+                };
+                script.addEventListener('load', finish, { once: true });
+                script.addEventListener('error', finish, { once: true });
             });
         }
         if (!window.grecaptcha) return null;
@@ -666,7 +728,7 @@ export function AuthModal({
                                     </>)}
                                 </span>
                             </label>
-                            {process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY ? (
+                            {recaptchaSiteKey ? (
                                 <p className="flex items-center gap-1.5 text-[11px]" style={{ color: 'var(--fg-muted)' }}>
                                     <IconShieldCheck size={13} aria-hidden="true" />
                                     Protegido por reCAPTCHA.

@@ -1,0 +1,85 @@
+/* SimpleTickets Landing & Editorial Rhythm */
+.tickets-landing {
+    --tickets-petrol: #083344;
+    --tickets-petrol-deep: #062532;
+}
+
+.tickets-hero-band {
+    position: relative;
+    overflow: hidden;
+    background:
+        radial-gradient(ellipse 72% 60% at 82% -10%, var(--accent-soft), transparent 70%),
+        var(--bg);
+    border-bottom: 1px solid var(--border);
+}
+
+.tickets-eyebrow {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent-ink);
+}
+
+.tickets-heading {
+    font-family: var(--font-display, var(--font-sans));
+    font-size: clamp(1.65rem, 3vw, 2.35rem);
+    font-weight: 700;
+    line-height: 1.12;
+    letter-spacing: -0.025em;
+    color: var(--fg);
+}
+
+.tickets-band-subtle {
+    background: var(--bg-subtle);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+}
+
+.tickets-brand-band {
+    background: var(--tickets-petrol);
+    color: #ffffff;
+}
+
+:is(.dark, [data-theme="dark"]) .tickets-brand-band {
+    background: #0B1B22;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+}
+
+.tickets-card {
+    border-radius: 1.125rem;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.tickets-card-interactive:hover {
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow-sm);
+}
+
+.tickets-nums {
+    font-variant-numeric: tabular-nums;
+}
+
+.tickets-chip-scroll {
+    scrollbar-width: none;
+}
+
+.tickets-chip-scroll::-webkit-scrollbar {
+    display: none;
+}
+
+.tickets-accordion-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 1.75rem;
+    width: 1.75rem;
+    border-radius: 9999px;
+    border: 1px solid var(--border);
+    color: var(--fg-secondary);
+    transition: transform 0.2s ease;
+    flex-shrink: 0;
+}

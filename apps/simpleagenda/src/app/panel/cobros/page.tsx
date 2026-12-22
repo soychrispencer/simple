@@ -10,6 +10,7 @@ import {
     IconCircleCheck,
     IconLoader2,
     IconLock,
+    IconMail,
 } from '@tabler/icons-react';
 import { PanelSectionTabs } from '@simple/ui/panel';
 import { AgendaScrollModal } from '@/components/panel/agenda-scroll-modal';
@@ -21,6 +22,7 @@ import {
     hasAgendaFullAccess,
     markAppointmentPaid,
     patchAgendaPayment,
+    resendAppointmentReminderEmail,
     waiveAppointmentPayment,
     type AgendaPaymentMethod,
     type AgendaReceivable,
@@ -84,6 +86,8 @@ export default function PorCobrarPage() {
     const [payMethod, setPayMethod] = useState<AgendaPaymentMethod>('transfer');
     const [payAmount, setPayAmount] = useState('');
     const [waived, setWaived] = useState<AgendaReceivable | null>(null);
+    const [sendingEmailKey, setSendingEmailKey] = useState<string | null>(null);
+    const [emailSentNotice, setEmailSentNotice] = useState<string | null>(null);
 
     const load = useCallback(async () => {
         setLoading(true);
@@ -177,6 +181,26 @@ export default function PorCobrarPage() {
         await load();
     };
 
+    const sendEmailReminder = async (item: AgendaReceivable) => {
+        if (!item.appointmentId || !item.clientEmail) return;
+        const key = itemKey(item);
+        setSendingEmailKey(key);
+        setActionError('');
+        setEmailSentNotice(null);
+        try {
+            const res = await resendAppointmentReminderEmail(item.appointmentId, item.clientEmail);
+            if (!res.ok) {
+                setActionError(res.error ?? 'No se pudo enviar el cobro por correo.');
+                return;
+            }
+            setEmailSentNotice(`Cobro enviado por correo a ${res.email ?? item.clientEmail}.`);
+        } catch (err) {
+            setActionError(err instanceof Error ? err.message : 'No se pudo enviar el cobro por correo.');
+        } finally {
+            setSendingEmailKey(null);
+        }
+    };
+
     const reminderHref = (item: AgendaReceivable) => {
         const phone = resolveClientWhatsAppPhone(item.clientPhone, null);
         if (!phone) return null;
@@ -207,6 +231,17 @@ export default function PorCobrarPage() {
             )}
             {actionError && !paying && (
                 <p role="alert" className="mb-4 text-sm" style={{ color: 'var(--color-error)' }}>{actionError}</p>
+            )}
+            {emailSentNotice && (
+                <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm" style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }}>
+                    <span className="inline-flex items-center gap-2">
+                        <IconCheck size={15} style={{ color: 'var(--accent-ink)' }} />
+                        {emailSentNotice}
+                    </span>
+                    <button type="button" onClick={() => setEmailSentNotice(null)} className="text-xs font-medium underline" style={{ color: 'var(--fg-muted)' }}>
+                        Cerrar
+                    </button>
+                </div>
             )}
             {waived && (
                 <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm" style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }}>
@@ -256,7 +291,9 @@ export default function PorCobrarPage() {
                                     {sectionItems.map((item, index) => {
                                         const key = itemKey(item);
                                         const busy = busyKey === key;
+                                        const sendingEmail = sendingEmailKey === key;
                                         const reminder = isPro && kind !== 'online' ? reminderHref(item) : null;
+                                        const canSendEmail = kind !== 'online' && Boolean(item.appointmentId && item.clientEmail);
                                         const isDepositDue = kind === 'confirm' && item.depositAmount !== null;
                                         const overdue = kind === 'balance' && item.startsAt
                                             && Date.now() - new Date(item.startsAt).getTime() > 7 * 86_400_000;
@@ -278,6 +315,15 @@ export default function PorCobrarPage() {
                                                         {kind === 'confirm' && item.bookingPaymentMethod ? (
                                                             <span className="text-xs agenda-pagos-muted">{BOOKING_METHOD_LABELS[item.bookingPaymentMethod] ?? item.bookingPaymentMethod}</span>
                                                         ) : null}
+                                                        {item.transferNotifiedAt ? (
+                                                            <span
+                                                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold"
+                                                                style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}
+                                                                title={`Avisó el ${fmtDateMedium(item.transferNotifiedAt)}`}
+                                                            >
+                                                                <IconCheck size={11} /> Avisó que transfirió
+                                                            </span>
+                                                        ) : null}
                                                         {overdue ? (
                                                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold" style={{ background: 'var(--color-error-subtle)', color: 'var(--color-error)' }}>
                                                                 <IconAlertTriangle size={10} /> Hace más de 7 días
@@ -294,6 +340,20 @@ export default function PorCobrarPage() {
                                                 </div>
                                                 {kind !== 'online' ? (
                                                     <div className="flex items-center gap-1.5 shrink-0">
+                                                        {canSendEmail ? (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => void sendEmailReminder(item)}
+                                                                disabled={sendingEmail}
+                                                                aria-label="Enviar cobro por correo"
+                                                                title={`Enviar cobro por correo a ${item.clientEmail}`}
+                                                                className="inline-flex items-center justify-center gap-1 w-9 h-9 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-medium border transition-colors hover:bg-(--bg-subtle) disabled:opacity-60"
+                                                                style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
+                                                            >
+                                                                {sendingEmail ? <IconLoader2 size={14} className="animate-spin" /> : <IconMail size={14} />}
+                                                                <span className="hidden sm:inline">Correo</span>
+                                                            </button>
+                                                        ) : null}
                                                         {reminder ? (
                                                             <a
                                                                 href={reminder}

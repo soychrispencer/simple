@@ -3,6 +3,8 @@ import { z } from 'zod';
 import { AGENDA_PRICING, calculateAgendaTeamsMonthlyNetClp } from '@simple/utils';
 import type { SubscriptionPlanId, AppUser, VerticalType } from '../../lib/domain-types.js';
 import { accountUsers, accounts, agendaNotificationEvents, agendaProfessionalProfiles, listings, publicProfiles, serenataClients, serenataMusicians, serenataOwners } from '../../db/schema.js';
+import * as dbSchema from '../../db/schema.js';
+import { deleteAgendaProfessionalData } from './delete-agenda-professional.js';
 import { listingsById } from '../cache/domain-maps.js';
 import { formatAuthFromAddress, getAuthMailerTransporter } from '../../lib/auth-email.js';
 import { getEmailBrandProfileForVertical, type EmailBrandProfile, type EmailBrandVertical } from '../../lib/email-brand.js';
@@ -37,6 +39,7 @@ import {
 } from './conversations.js';
 
 export type AdminRouterDeps = {
+    ensureAgendaProfile: (user: AppUser) => Promise<{ id: string } | null | undefined>;
     db: any;
     eq: any;
     and: any;
@@ -1826,6 +1829,110 @@ export function createAdminRouter(deps: AdminRouterDeps) {
 
     // ── SimpleAgenda (superadmin) ─────────────────────────────────────────────
 
+    // Publicidad en Instagram y Facebook: campañas, cobros, gasto real y saldo a favor.
+    app.get('/meta-ads/campaigns', async (c) => {
+        const admin = await deps.authUser(c);
+        if (!admin) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        if (admin.role !== 'superadmin') return c.json({ ok: false, error: 'Solo superadmin puede acceder' }, 403);
+        const { listMetaAdCampaignsForAdmin, isMetaAdsConfigured, isGoogleAdsConfigured } = await import('../meta-ads/service.js');
+        const data = await listMetaAdCampaignsForAdmin();
+        const allUsers = await deps.listAdminUsersSnapshot(null);
+        const userMap = new Map(allUsers.map((u: any) => [u.id, u]));
+        const { listMetaAdBalancesForAdmin } = await import('../meta-ads/billing.js');
+        return c.json({
+            ok: true,
+            balances: await listMetaAdBalancesForAdmin(),
+            configured: isMetaAdsConfigured(),
+            googleConfigured: isGoogleAdsConfigured(),
+            totals: data.totals,
+            campaigns: data.campaigns.map((row) => {
+                const owner = userMap.get(row.userId) as any;
+                return {
+                    id: row.id,
+                    vertical: row.vertical,
+                    targetLabel: row.targetLabel,
+                    ownerName: owner?.name ?? null,
+                    ownerEmail: owner?.email ?? null,
+                    status: row.status,
+                    paymentStatus: row.paymentStatus,
+                    headline: row.headline,
+                    dailyBudgetClp: row.dailyBudgetClp,
+                    durationDays: row.durationDays,
+                    budgetClp: row.budgetClp,
+                    feeClp: row.feeClp,
+                    feePercent: row.feePercent,
+                    vatClp: row.vatClp,
+                    chargeClp: row.chargeClp,
+                    creditAppliedClp: row.creditAppliedClp,
+                    spendClp: row.spendClp,
+                    impressions: row.impressions,
+                    clicks: row.clicks,
+                    bookings: row.bookings,
+                    lastError: row.lastError,
+                    metaCampaignId: row.metaCampaignId,
+                    targetId: row.targetId,
+                    channels: row.channels,
+                    waitingGoogleAccount: row.channelStats?.google?.status === 'waiting_account',
+                    paidAt: row.paidAt?.toISOString() ?? null,
+                    startAt: row.startAt?.toISOString() ?? null,
+                    endAt: row.endAt?.toISOString() ?? null,
+                    settledAt: row.settledAt?.toISOString() ?? null,
+                    createdAt: row.createdAt.toISOString(),
+                };
+            }),
+        });
+    });
+
+    // Registra que el saldo ya se devolvió en Mercado Pago. No mueve dinero.
+    app.post('/meta-ads/refunds', async (c) => {
+        const admin = await deps.authUser(c);
+        if (!admin) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        if (admin.role !== 'superadmin') return c.json({ ok: false, error: 'Solo superadmin puede acceder' }, 403);
+        const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
+        const userId = typeof body.userId === 'string' ? body.userId.trim() : '';
+        if (!/^[0-9a-f-]{36}$/i.test(userId)) return c.json({ ok: false, error: 'Usuario no válido.' }, 400);
+        const { recordMetaAdRefund } = await import('../meta-ads/billing.js');
+        const result = await recordMetaAdRefund(userId);
+        return c.json(result, result.ok ? 200 : 409);
+    });
+
+    // Cuentas demo para presentaciones: se llenan con datos inventados del rubro que se elija.
+    app.get('/demo-accounts', async (c) => {
+        const admin = await deps.authUser(c);
+        if (!admin) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        if (admin.role !== 'superadmin') return c.json({ ok: false, error: 'Solo superadmin puede acceder' }, 403);
+        const { listDemoAccounts } = await import('../demo/admin.js');
+        return c.json({ ok: true, ...await listDemoAccounts() });
+    });
+
+    app.post('/demo-accounts', async (c) => {
+        const admin = await deps.authUser(c);
+        if (!admin) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        if (admin.role !== 'superadmin') return c.json({ ok: false, error: 'Solo superadmin puede acceder' }, 403);
+        const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
+        const { loadDemoAccount } = await import('../demo/admin.js');
+        const result = await loadDemoAccount({
+            email: typeof body.email === 'string' ? body.email : '',
+            industry: typeof body.industry === 'string' ? body.industry : '',
+        }, async (row) => deps.ensureAgendaProfile(deps.mapUserRowToAppUser(row)));
+        return c.json(result, result.ok ? 200 : 409);
+    });
+
+    // Vincula la cuenta de Google Ads (creada en el administrador de Simple) de un profesional.
+    app.post('/google-ads/accounts', async (c) => {
+        const admin = await deps.authUser(c);
+        if (!admin) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        if (admin.role !== 'superadmin') return c.json({ ok: false, error: 'Solo superadmin puede acceder' }, 403);
+        const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
+        const { normalizeGoogleCustomerId } = await import('../meta-ads/google-client.js');
+        const customerId = normalizeGoogleCustomerId(body.customerId);
+        const targetId = typeof body.targetId === 'string' ? body.targetId.trim() : '';
+        if (!customerId || !targetId || targetId.length > 64) return c.json({ ok: false, error: 'Escribe el ID de la cuenta: 10 dígitos.' }, 400);
+        const { linkGoogleAdsAccount } = await import('../meta-ads/service.js');
+        const result = await linkGoogleAdsAccount({ vertical: 'agenda', targetId, customerId, linkedBy: admin.id });
+        return c.json(result, result.ok ? 200 : 409);
+    });
+
     app.get('/agenda/subscriptions', async (c) => {
         const admin = await deps.authUser(c);
         if (!admin) return c.json({ ok: false, error: 'No autenticado' }, 401);
@@ -1868,6 +1975,38 @@ export function createAdminRouter(deps: AdminRouterDeps) {
         });
 
         return c.json({ ok: true, subscriptions: result });
+    });
+
+    /** Elimina un perfil de Agenda (y sus datos) sin tocar al usuario. Sirve para perfiles que quedaron de cuentas ya borradas. */
+    app.delete('/agenda/profiles/:profileId', async (c) => {
+        const admin = await deps.authUser(c);
+        if (!admin) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        if (admin.role !== 'superadmin') return c.json({ ok: false, error: 'Solo superadmin puede acceder' }, 403);
+
+        const profileId = c.req.param('profileId') ?? '';
+        const body = await c.req.json().catch(() => ({})) as { confirmSlug?: unknown };
+        const [profile] = await deps.db.select({
+            id: deps.tables.agendaProfessionalProfiles.id,
+            userId: deps.tables.agendaProfessionalProfiles.userId,
+            slug: deps.tables.agendaProfessionalProfiles.slug,
+        }).from(deps.tables.agendaProfessionalProfiles)
+            .where(deps.eq(deps.tables.agendaProfessionalProfiles.id, profileId))
+            .limit(1);
+        if (!profile) return c.json({ ok: false, error: 'Ese perfil ya no existe.' }, 404);
+        if (typeof body.confirmSlug !== 'string' || body.confirmSlug.trim() !== profile.slug) {
+            return c.json({ ok: false, error: 'Escribe el enlace del perfil para confirmar.' }, 400);
+        }
+
+        try {
+            await deps.db.transaction(async (tx: any) => {
+                await deleteAgendaProfessionalData(tx, dbSchema, profile.id);
+            });
+        } catch (error) {
+            console.error('[admin] delete agenda profile failed', { profileId, error });
+            return c.json({ ok: false, error: 'No se pudo eliminar el perfil: aún tiene datos vinculados.' }, 500);
+        }
+        console.info('[admin] agenda profile deleted', { profileId, slug: profile.slug, by: admin.id });
+        return c.json({ ok: true });
     });
 
     app.post('/agenda/set-plan', async (c) => {

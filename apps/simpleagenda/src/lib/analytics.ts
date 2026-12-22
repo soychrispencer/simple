@@ -3,7 +3,8 @@
  *
  * Escribe en `window.dataLayer`, en `window.gtag` (Google Analytics) y en
  * `window.fbq` (píxel de Meta) si están cargados. Los proveedores solo se cargan
- * en las páginas de marketing y con consentimiento: ver
+ * con consentimiento en las páginas de marketing (`/` y `/para/*`), nunca en
+ * `/panel` ni en páginas de reserva de profesionales: ver
  * `components/analytics/marketing-analytics.tsx`. Sin proveedores, no hace nada.
  */
 export type AgendaEventName = 'landing_cta_click' | 'demo_start' | 'demo_confirm'
@@ -17,6 +18,51 @@ declare global {
         dataLayer?: unknown[];
         gtag?: (...args: unknown[]) => void;
         fbq?: (...args: unknown[]) => void;
+    }
+}
+
+// Clave compartida con @simple/auth para enviar atribución en POST /api/auth/register.
+const UTM_STORAGE_KEY = 'simple:utm';
+const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'] as const;
+
+export function captureUtmParams(): void {
+    if (typeof window === 'undefined') return;
+    try {
+        const params = new URLSearchParams(window.location.search);
+        const found: Record<string, string> = {};
+        for (const key of UTM_KEYS) {
+            const val = params.get(key)?.trim();
+            if (val) found[key] = val.slice(0, 120);
+        }
+        if (Object.keys(found).length > 0) {
+            found.landingPath = window.location.pathname.slice(0, 180);
+            window.sessionStorage.setItem(UTM_STORAGE_KEY, JSON.stringify(found));
+        } else if (!window.sessionStorage.getItem(UTM_STORAGE_KEY)) {
+            window.sessionStorage.setItem(
+                UTM_STORAGE_KEY,
+                JSON.stringify({ landingPath: window.location.pathname.slice(0, 180) }),
+            );
+        }
+    } catch {
+        // Sin almacenamiento disponible.
+    }
+}
+
+export function readUtmParams(): Record<string, string> {
+    if (typeof window === 'undefined') return {};
+    try {
+        const raw = window.sessionStorage.getItem(UTM_STORAGE_KEY);
+        if (!raw) return {};
+        const parsed = JSON.parse(raw) as Record<string, unknown>;
+        const out: Record<string, string> = {};
+        for (const key of UTM_KEYS) {
+            if (typeof parsed[key] === 'string' && parsed[key]) {
+                out[key] = parsed[key] as string;
+            }
+        }
+        return out;
+    } catch {
+        return {};
     }
 }
 
@@ -40,8 +86,9 @@ export function track(event: AgendaEventName, props: AgendaEventProps = {}): voi
 
     try {
         const forAds = AD_EVENTS[event];
-        // La ruta permite separar la portada de cada página por rubro.
-        props = { page: window.location.pathname, ...props };
+        // La ruta y los UTMs de sesión permiten atribuir registros por rubro y anuncio.
+        const utms = forAds ? readUtmParams() : {};
+        props = { page: window.location.pathname, ...utms, ...props };
         if (forAds) {
             window.gtag?.('event', event, props);
             if (window.fbq) {

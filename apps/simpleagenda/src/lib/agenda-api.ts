@@ -146,6 +146,8 @@ export type AgendaProfile = {
     currency: string;
     timezone: string;
     bookingWindowDays: number;
+    minNoticeHours?: number;
+    acceptingBookings?: boolean;
     cancellationHours: number;
     confirmationMode: string;
     allowsRecurrentBooking: boolean;
@@ -367,6 +369,10 @@ export type AgendaService = {
     kind?: AgendaServiceKind;
     capacity?: number | null;
     startsAt?: string | null;
+    sessionDates?: string[] | null;
+    sessionRepeatWeekly?: boolean;
+    /** Próxima fecha de una sesión grupal (solo en el listado del panel). */
+    nextSessionAt?: string | null;
     location?: string | null;
     meetingUrl?: string | null;
     sessionStatus?: AgendaGroupSessionStatus | null;
@@ -385,10 +391,18 @@ export async function fetchAgendaServices(): Promise<AgendaService[]> {
     return data.services ?? [];
 }
 
-export async function fetchAgendaService(id: string): Promise<{ service: AgendaService; attendees: AgendaGroupAttendee[] } | null> {
+/** Una fecha de una sesión grupal: quienes reservaron en línea y quienes se anotaron a mano. */
+export type AgendaGroupSession = {
+    startsAt: string;
+    past: boolean;
+    bookings: Array<{ id: string; clientName: string | null; clientEmail: string | null; clientPhone: string | null; status: string; paymentStatus: string }>;
+    attendees: AgendaGroupAttendee[];
+};
+
+export async function fetchAgendaService(id: string): Promise<{ service: AgendaService; attendees: AgendaGroupAttendee[]; sessions: AgendaGroupSession[] } | null> {
     try {
-        const data = await apiFetch<{ ok: boolean; service: AgendaService; attendees: AgendaGroupAttendee[] }>(`/api/agenda/services/${id}`);
-        return { service: data.service, attendees: data.attendees ?? [] };
+        const data = await apiFetch<{ ok: boolean; service: AgendaService; attendees: AgendaGroupAttendee[]; sessions?: AgendaGroupSession[] }>(`/api/agenda/services/${id}`);
+        return { service: data.service, attendees: data.attendees ?? [], sessions: data.sessions ?? [] };
     } catch {
         return null;
     }
@@ -417,6 +431,8 @@ export type AvailabilityRule = {
     breakStart: string | null;
     breakEnd: string | null;
     isActive: boolean;
+    /** 'both' (por defecto), 'online' o 'presential'. */
+    modality?: string;
 };
 
 export type BlockedSlot = {
@@ -788,8 +804,10 @@ export type AgendaAppointment = {
     status: string;
     /** not_required | pending | partial (abono pagado) | paid | refunded | waived (no se cobra). */
     paymentStatus?: string | null;
-    /** Cómo eligió pagar al reservar: mp | link | transfer | manual. */
+    /** Cómo eligió pagar al reservar: mp | link | transfer | cash | manual. */
     bookingPaymentMethod?: string | null;
+    /** Enlace de checkout de Mercado Pago si aplica. */
+    mpCheckoutUrl?: string | null;
     /** Abono pedido al reservar, si se pidió solo una parte. */
     depositAmount?: string | null;
     price: string | null;
@@ -800,6 +818,7 @@ export type AgendaAppointment = {
     cancelledBy: string | null;
     cancellationReason: string | null;
     whatsappReminderSentAt?: string | null;
+    whatsappReminderOptIn?: boolean;
     clientConfirmedAt?: string | null;
     clientConfirmedVia?: string | null;
     seriesId: string | null;
@@ -949,6 +968,8 @@ export type AgendaReceivable = {
     clientId: string | null;
     clientName: string | null;
     clientPhone: string | null;
+    clientEmail?: string | null;
+    transferNotifiedAt?: string | null;
     serviceName: string | null;
     startsAt: string | null;
     status: string | null;
@@ -995,9 +1016,29 @@ export type AgendaSessionNote = {
     updatedAt: string;
 };
 
+export type AgendaPreviousNote = {
+    appointmentId: string;
+    startsAt: string;
+    content: string;
+};
+
 export async function fetchAgendaNote(appointmentId: string): Promise<AgendaSessionNote | null> {
     const data = await apiFetch<{ ok: boolean; note: AgendaSessionNote | null }>(`/api/agenda/notes/${appointmentId}`);
     return data.note;
+}
+
+export async function fetchAgendaNoteWithHistory(
+    appointmentId: string,
+): Promise<{ note: AgendaSessionNote | null; previousNotes: AgendaPreviousNote[] }> {
+    const data = await apiFetch<{
+        ok: boolean;
+        note: AgendaSessionNote | null;
+        previousNotes?: AgendaPreviousNote[];
+    }>(`/api/agenda/notes/${appointmentId}`);
+    return {
+        note: data.note ?? null,
+        previousNotes: data.previousNotes ?? [],
+    };
 }
 
 export async function saveAgendaNote(appointmentId: string, content: string): Promise<{ ok: boolean; note?: AgendaSessionNote; error?: string }> {
@@ -1111,6 +1152,16 @@ export async function updateAgendaAppointment(id: string, body: Partial<AgendaAp
     return apiFetch(`/api/agenda/appointments/${id}`, { method: 'PUT', body: JSON.stringify(body) });
 }
 
+export async function resendAppointmentReminderEmail(
+    id: string,
+    email?: string | null,
+): Promise<{ ok: boolean; email?: string; delivered?: boolean; appointment?: AgendaAppointment; error?: string }> {
+    return apiFetch(`/api/agenda/appointments/${id}/resend-reminder`, {
+        method: 'POST',
+        body: JSON.stringify(email ? { email } : {}),
+    });
+}
+
 // ── Google Calendar ───────────────────────────────────────────────────────────
 
 export async function fetchGoogleCalendarStatus(): Promise<{ connected: boolean; calendarId: string | null }> {
@@ -1129,7 +1180,7 @@ export async function disconnectGoogleCalendar(): Promise<{ ok: boolean }> {
 export type NotificationEvent = {
     id: string;
     channel: 'email' | 'whatsapp' | 'push' | 'sms';
-    eventType: 'confirmation' | 'reminder_24h' | 'reminder_30min' | 'cancellation' | 'test' | 'professional_new_booking' | 'reschedule'
+    eventType: 'confirmation' | 'reminder_24h' | 'reminder_30min' | 'reminder_manual' | 'cancellation' | 'test' | 'professional_new_booking' | 'reschedule'
         | 'survey' | 'auto_birthday' | 'auto_winback' | 'auto_packEnding';
     recipient: string | null;
     status: 'sent' | 'failed' | 'skipped';
@@ -1176,6 +1227,20 @@ export async function disconnectMercadoPago(): Promise<{ ok: boolean }> {
 // ── Public booking slots ──────────────────────────────────────────────────────
 
 export type TimeSlot = { startsAt: string; endsAt: string };
+
+export async function joinPublicWaitlist(slug: string, body: { clientName: string; clientPhone: string; serviceId?: string; preferredTime: WaitlistPreferredTime }): Promise<{ ok: boolean; error?: string }> {
+    try {
+        const res = await fetch(`${API_BASE}/api/public/agenda/${slug}/waitlist`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+        });
+        const data = await res.json().catch(() => null) as { ok?: boolean; error?: string } | null;
+        return { ok: res.ok && data?.ok === true, error: data?.error };
+    } catch {
+        return { ok: false, error: 'No pudimos enviar tus datos. Inténtalo de nuevo.' };
+    }
+}
 
 export async function fetchPublicSlots(slug: string, date: string, serviceId?: string): Promise<TimeSlot[]> {
     const params = new URLSearchParams({ date });
@@ -1230,7 +1295,24 @@ export async function fetchPublicAvailableDays(
 
 export type PublicRescheduleAvailability = {
     ok: boolean;
+    status?: string;
+    clientConfirmedAt?: string | null;
+    clientConfirmedVia?: string | null;
     startsAt?: string;
+    endsAt?: string;
+    durationMinutes?: number;
+    professionalName?: string | null;
+    modality?: string | null;
+    location?: string | null;
+    meetingUrl?: string | null;
+    paymentStatus?: string | null;
+    bookingPaymentMethod?: string | null;
+    price?: string | null;
+    currency?: string;
+    depositAmount?: string | null;
+    bankTransferData?: BankTransferData | null;
+    paymentLinkUrl?: string | null;
+    mpCheckoutUrl?: string | null;
     timezone?: string;
     minimumDate?: string;
     maximumDate?: string;
@@ -1253,6 +1335,26 @@ export async function reschedulePublicAppointment(slug: string, appointmentId: s
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ expectedStartsAt, startsAt }),
     });
+}
+
+export async function confirmPublicAppointment(
+    slug: string,
+    appointmentId: string,
+): Promise<{ ok: boolean; clientConfirmedAt?: string; error?: string }> {
+    return publicFetchJson(
+        `${API_BASE}/api/public/agenda/${encodeURIComponent(slug)}/bookings/${encodeURIComponent(appointmentId)}/confirm`,
+        { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' },
+    );
+}
+
+export async function notifyPublicTransferSent(
+    slug: string,
+    appointmentId: string,
+): Promise<{ ok: boolean; error?: string }> {
+    return publicFetchJson(
+        `${API_BASE}/api/public/agenda/${encodeURIComponent(slug)}/bookings/${encodeURIComponent(appointmentId)}/notify-transfer`,
+        { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' },
+    );
 }
 
 // ── Notifications ─────────────────────────────────────────────────────────────
@@ -1411,7 +1513,7 @@ export async function bookAppointment(slug: string, body: {
     return publicFetchJson(`${API_BASE}/api/public/agenda/${encodeURIComponent(slug)}/book`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
+        body: JSON.stringify({ ...body, adRef: rememberedAdRef(slug) }),
     });
 }
 
@@ -1857,6 +1959,8 @@ export type AgendaGroupAttendee = {
     registeredAt: string;
     createdAt: string;
     updatedAt: string;
+    /** Fecha a la que se inscribió; las antiguas no la guardaban. */
+    sessionStartsAt?: string | null;
 };
 
 export type GroupAttendeeInput = {
@@ -1866,6 +1970,7 @@ export type GroupAttendeeInput = {
     clientPhone?: string | null;
     pricePaid?: number | null;
     notes?: string | null;
+    sessionStartsAt?: string;
 };
 
 export async function addServiceAttendee(serviceId: string, body: GroupAttendeeInput): Promise<{ ok: boolean; error?: string; attendee?: AgendaGroupAttendee }> {
@@ -1889,5 +1994,156 @@ export async function deleteGroupAttendee(id: string): Promise<{ ok: boolean; er
         return await apiFetch(`/api/agenda/group-attendees/${id}`, { method: 'DELETE' });
     } catch (err) {
         return { ok: false, error: err instanceof Error ? err.message : 'Error desconocido' };
+    }
+}
+
+export type ClientImportResult = {
+    ok: boolean;
+    error?: string;
+    dryRun?: boolean;
+    toCreate?: number;
+    created?: number;
+    duplicates?: number;
+    invalidCount?: number;
+    invalid?: Array<{ row: number; reason: string }>;
+};
+
+/** Importa pacientes desde otra agenda. Con dryRun solo cuenta lo que se crearía. */
+export async function importClients(body: { source: string; rows: unknown[]; dryRun?: boolean }): Promise<ClientImportResult> {
+    return apiFetch('/api/agenda/clients/import', { method: 'POST', body: JSON.stringify(body) });
+}
+
+// ── Publicidad en Instagram y Facebook (Simple publica por el profesional) ───────
+
+export type MetaAdCampaignStatus =
+    | 'draft' | 'pending_payment' | 'paid' | 'launching' | 'in_review' | 'active' | 'paused'
+    | 'completed' | 'rejected' | 'failed' | 'cancelled';
+
+export type AdChannel = 'meta' | 'google';
+
+export type AdChannelResult = { channel: AdChannel; status: string | null; spendClp: number; impressions: number; clicks: number };
+
+export type GoogleAdPreview = { headlines: string[]; descriptions: string[]; keywords: string[] };
+
+export function previewGoogleAd(body: { serviceId: string | null; primaryText: string; offerPercent: number | null }): Promise<{ ok: boolean; error?: string; assets?: GoogleAdPreview }> {
+    return agendaMutation('/api/agenda/meta-ads/google-preview', { method: 'POST', body: JSON.stringify(body) });
+}
+
+export type MetaAdCampaignView = {
+    channelResults?: AdChannelResult[];
+    channels?: AdChannel[];
+    waitingGoogleAccount?: boolean;
+    id: string;
+    status: MetaAdCampaignStatus;
+    paymentStatus: string;
+    headline: string;
+    primaryText: string;
+    imageUrl: string | null;
+    geo: MetaAdAudience;
+    dailyBudgetClp: number;
+    durationDays: number;
+    budgetClp: number;
+    feeClp: number;
+    chargeClp: number;
+    feePercent: number | null;
+    vatClp: number;
+    vatPercent: number | null;
+    creditAppliedClp: number;
+    serviceId: string | null;
+    offerPercent: number | null;
+    startAt: string | null;
+    endAt: string | null;
+    spendClp: number;
+    impressions: number;
+    clicks: number;
+    bookings: number;
+    bookedAmountClp: number;
+    lastError: string | null;
+    createdAt: string | null;
+};
+
+export type MetaAdAudience = { mode?: 'local' | 'country'; city?: string | null; radiusKm?: number | null; ageMin?: number | null; ageMax?: number | null };
+
+export type MetaAdsOverview = {
+    ok: boolean;
+    error?: string;
+    configured: boolean;
+    googleConfigured?: boolean;
+    canPromote: boolean;
+    canAdvertise?: boolean;
+    profile: { displayName: string | null; slug: string; city: string | null; profession?: string | null; adInterests?: { label: string; interests: Array<{ id: string; name: string }> } | null; servesPresential: boolean; servesOnline: boolean; imageUrl: string | null };
+    pricing: { minDailyClp: number; maxDailyClp: number; minDays: number; maxDays: number; feePercent: number; freePlanFeePercent: number; paidPlanFeePercent: number; vatPercent: number; paidPlan: boolean; offerOptions: number[] };
+    creditBalanceClp: number;
+    creditReservedClp?: number;
+    services: Array<{ id: string; name: string; price: number | null }>;
+    campaigns: MetaAdCampaignView[];
+};
+
+export function fetchMetaAdsOverview(): Promise<MetaAdsOverview> {
+    return apiFetch('/api/agenda/meta-ads');
+}
+
+export function suggestMetaAdCopy(serviceId?: string | null): Promise<{ ok: boolean; error?: string; copy?: { headline: string; primaryText: string; source: 'ai' | 'fallback' }; services?: Array<{ id: string; name: string }> }> {
+    return agendaMutation('/api/agenda/meta-ads/suggest-copy', { method: 'POST', body: JSON.stringify({ serviceId: serviceId ?? null }) });
+}
+
+export function createMetaAdCampaign(body: { channels?: AdChannel[]; headline: string; primaryText: string; dailyBudgetClp: number; durationDays: number; imageUrl?: string | null; instagramReelUrl?: string | null; serviceId?: string | null; offerPercent?: number | null; audience: { mode: 'local' | 'country'; city: string | null; radiusKm: number; ageMin: number; ageMax: number } }): Promise<{ ok: boolean; error?: string; campaign?: MetaAdCampaignView }> {
+    return agendaMutation('/api/agenda/meta-ads/campaigns', { method: 'POST', body: JSON.stringify(body) });
+}
+
+export type MetaAdBilling = {
+    ok: boolean;
+    error?: string;
+    balanceClp: number;
+    refundRequestedAt: string | null;
+    movements: Array<{ id: string; amountClp: number; reason: string; createdAt: string; campaignHeadline: string | null }>;
+    payments: Array<{ campaignId: string; headline: string; channels: AdChannel[]; paidAt: string; budgetClp: number; feeClp: number; vatClp: number; chargeClp: number; creditAppliedClp: number; paidClp: number }>;
+};
+
+export function fetchMetaAdBilling(): Promise<MetaAdBilling> {
+    return apiFetch('/api/agenda/meta-ads/billing');
+}
+
+export function requestMetaAdRefund(): Promise<{ ok: boolean; error?: string }> {
+    return agendaMutation('/api/agenda/meta-ads/refund-request', { method: 'POST' });
+}
+
+export function discardMetaAdCampaign(id: string): Promise<{ ok: boolean; error?: string }> {
+    return agendaMutation(`/api/agenda/meta-ads/campaigns/${encodeURIComponent(id)}/discard`, { method: 'POST' });
+}
+
+export function setMetaAdCampaignRunning(id: string, action: 'pause' | 'resume'): Promise<{ ok: boolean; error?: string }> {
+    return agendaMutation(`/api/agenda/meta-ads/campaigns/${encodeURIComponent(id)}/${action}`, { method: 'POST' });
+}
+
+export type MetaAdsEstimate = { audienceMin: number | null; audienceMax: number | null; dailyReach: number | null; dailyClicks: number | null };
+
+export function estimateMetaAds(body: { dailyBudgetClp: number; audience: MetaAdAudience }): Promise<{ ok: boolean; error?: string; estimate?: MetaAdsEstimate | null }> {
+    return agendaMutation('/api/agenda/meta-ads/estimate', { method: 'POST', body: JSON.stringify(body) });
+}
+
+export function startMetaAdsCheckout(campaignId: string, returnUrl: string): Promise<{ ok: boolean; error?: string; orderId?: string | null; checkoutUrl?: string | null; paidWithCredit?: boolean }> {
+    return agendaMutation('/api/payments/checkout', {
+        method: 'POST',
+        body: JSON.stringify({ kind: 'meta_ads', vertical: 'agenda', returnUrl, metaAds: { campaignId } }),
+    });
+}
+
+/** Guarda la referencia del anuncio (?ref=sa-…) para atribuir la reserva aunque la persona navegue por la página. */
+const AD_REF_KEY = 'simple:adRef';
+export function rememberAdRefFromUrl(slug: string): void {
+    if (typeof window === 'undefined') return;
+    const ref = new URLSearchParams(window.location.search).get('ref');
+    if (ref && /^sa-[0-9a-f-]{36}$/i.test(ref)) {
+        try { window.sessionStorage.setItem(AD_REF_KEY, JSON.stringify({ slug, ref })); } catch { /* sin almacenamiento */ }
+    }
+}
+function rememberedAdRef(slug: string): string | undefined {
+    if (typeof window === 'undefined') return undefined;
+    try {
+        const saved = JSON.parse(window.sessionStorage.getItem(AD_REF_KEY) ?? 'null') as { slug?: string; ref?: string } | null;
+        return saved?.slug === slug ? saved.ref : undefined;
+    } catch {
+        return undefined;
     }
 }

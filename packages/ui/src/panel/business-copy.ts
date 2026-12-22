@@ -309,6 +309,11 @@ export const BUSINESS_BOOKING_CANCELLATION_FIELD = {
     hint: 'Mínimo de horas antes del evento para que el cliente pueda cancelar.',
 } as const;
 
+export const BUSINESS_BOOKING_NOTICE_FIELD = {
+    label: 'Anticipación mínima (horas)',
+    hint: 'Con cuántas horas de aviso, como mínimo, pueden reservarte.',
+} as const;
+
 export const BUSINESS_BOOKING_RESPONSE_SLA_FIELD = {
     label: 'Tiempo de respuesta (horas)',
     hint: 'Plazo máximo para responder solicitudes pagadas del marketplace.',

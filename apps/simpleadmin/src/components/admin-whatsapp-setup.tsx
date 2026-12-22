@@ -423,7 +423,7 @@ export function AdminWhatsAppSetup({ user }: { user: AdminSessionUser }) {
                                             <td className="px-3 py-2.5">
                                                 {entry.professionalUserId ? (
                                                     <Link
-                                                        href={`/?q=${encodeURIComponent(entry.professionalSlug || entry.professionalName || '')}&user=${encodeURIComponent(entry.professionalUserId)}`}
+                                                        href={`/cuentas?q=${encodeURIComponent(entry.professionalSlug || entry.professionalName || '')}&user=${encodeURIComponent(entry.professionalUserId)}`}
                                                         className="font-medium text-[var(--fg)] underline decoration-[var(--border)] underline-offset-2 hover:decoration-[var(--fg)]"
                                                     >
                                                         {entry.professionalName || entry.professionalSlug || 'Sin nombre'}

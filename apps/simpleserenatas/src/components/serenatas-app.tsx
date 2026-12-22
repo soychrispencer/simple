@@ -26,7 +26,7 @@ export function SerenatasApp() {
         if (authLoading || isLoggedIn) return;
         const authAction = searchParams.get('auth');
         if (authAction !== 'register' && authAction !== 'login') return;
-        openAuth(authAction);
+        openAuth(authAction, { goToPanel: true });
         const params = new URLSearchParams(searchParams.toString());
         params.delete('auth');
         const query = params.toString();
@@ -37,8 +37,8 @@ export function SerenatasApp() {
         return (
             <ScreenShell>
                 <PublicLanding
-                    onLogin={() => openAuth('login')}
-                    onRegister={() => openAuth('register')}
+                    onLogin={() => openAuth('login', { goToPanel: true })}
+                    onRegister={() => openAuth('register', { goToPanel: true })}
                 />
             </ScreenShell>
         );
@@ -62,8 +62,8 @@ export function SerenatasApp() {
             <PublicLanding
                 isLoggedIn
                 header={<SerenatasChromeHeader mode={mode} profiles={profiles} />}
-                onLogin={() => openAuth('login')}
-                onRegister={() => openAuth('register')}
+                onLogin={() => openAuth('login', { goToPanel: true })}
+                onRegister={() => openAuth('register', { goToPanel: true })}
             />
         </ScreenShell>
     );

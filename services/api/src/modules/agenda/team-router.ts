@@ -19,6 +19,7 @@ import {
 import { canManageAccountRole } from '../accounts/permissions.js';
 import { runAccountManagerWrite, runAccountWorkspaceWrite } from '../accounts/write-access.js';
 import { createAgendaBookingSchedule, type AgendaRouterDeps } from './router.js';
+import { serviceModalities } from './day-modality.js';
 
 const receptionAssignments = pgTable('agenda_reception_assignments', {
     membershipId: uuid('membership_id').notNull().references(() => accountUsers.id, { onDelete: 'cascade' }),
@@ -450,7 +451,12 @@ export function createAgendaTeamRouter({
         const target = await schedulingTarget(db, profile.id, selection.data);
         if (!target) return c.json({ ok: false, error: 'Revisa el servicio o el estado de la cita.' }, 409);
         const { getPublicBookingSlots } = createAgendaBookingSchedule(scheduleDeps);
-        const slots = await getPublicBookingSlots(profile, date, target.duration, db, target.appointment?.id);
+        // Cada día puede ser solo online o solo presencial.
+        const requested = c.req.query('modality');
+        const modalities = target.appointment?.modality ? [target.appointment.modality]
+            : requested === 'online' || requested === 'presential' ? [requested]
+                : serviceModalities(target.service);
+        const slots = await getPublicBookingSlots({ ...profile, minNoticeHours: 0 }, date, target.duration, db, target.appointment?.id, modalities);
         c.header('Cache-Control', 'no-store');
         const now = Date.now();
         return c.json({ ok: true, slots: slots.filter((slot: { startsAt: string }) => {
@@ -499,7 +505,11 @@ export function createAgendaTeamRouter({
                 lastDay.setUTCDate(lastDay.getUTCDate() + profile.bookingWindowDays);
                 const date = localDateKey(startsAt, timezone);
                 if (date > lastDay.toISOString().slice(0, 10)) return { error: 'La fecha está fuera del período de reserva.' };
-                const slots = await getPublicBookingSlots(profile, date, target.duration, tx, target.appointment?.id);
+                const newModality = target.service ? resolveBookingModality(target.service, input.modality ?? null) : null;
+                if (target.service && !newModality) return { error: 'Elige una modalidad de atención.' };
+                const bookedModality = newModality ?? target.appointment?.modality;
+                const slots = await getPublicBookingSlots({ ...profile, minNoticeHours: 0 }, date, target.duration, tx, target.appointment?.id,
+                    bookedModality ? [bookedModality] : undefined);
                 const chosen = slots.find((slot: { startsAt: string; endsAt: string }) => new Date(slot.startsAt).getTime() === startsAt.getTime());
                 if (!chosen) return { error: 'La hora ya no está disponible.' };
                 const times = { startsAt, endsAt: new Date(chosen.endsAt), updatedAt: new Date() };
@@ -511,11 +521,9 @@ export function createAgendaTeamRouter({
                     return appointment ? { profile, appointment, rescheduled: true } : { error: 'La cita cambió. Vuelve a intentar.' };
                 }
                 const service = target.service!;
-                const modality = resolveBookingModality(service, input.modality ?? null);
-                if (!modality) return { error: 'Elige una modalidad de atención.' };
                 const [appointment] = await tx.insert(agendaAppointments).values({
                     ...times, professionalId: profile.id, serviceId: service.id, clientName: input.clientName,
-                    clientEmail: input.clientEmail, durationMinutes: target.duration, modality,
+                    clientEmail: input.clientEmail, durationMinutes: target.duration, modality: newModality!,
                     currency: profile.currency, price: service.price, status: 'confirmed',
                 }).returning();
                 return { profile, appointment, rescheduled: false };

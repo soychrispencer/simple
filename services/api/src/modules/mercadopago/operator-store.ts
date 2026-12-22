@@ -7,6 +7,8 @@ import {
     serenataProviderGroups,
 } from '../../db/schema.js';
 import { fansCreatorProfiles } from '../../db/schema/fans.js';
+import { ticketOrganizers } from '../../db/schema/tickets.js';
+import { tiendaStores } from '../../db/schema/tiendas.js';
 import { getAgendaProfile } from '../agenda/plan-limits.js';
 import {
     lockSocialIntegrationWriteAccess,
@@ -38,6 +40,28 @@ async function resolveSerenataProviderGroup(userId: string) {
     return db.query.serenataProviderGroups.findFirst({
         where: eq(serenataProviderGroups.ownerUserId, userId),
         orderBy: [desc(serenataProviderGroups.updatedAt)],
+    });
+}
+
+async function resolveDefaultTicketOrganizer(accountId?: string | null) {
+    if (!accountId) return null;
+    return db.query.ticketOrganizers.findFirst({
+        where: and(
+            eq(ticketOrganizers.accountId, accountId),
+            eq(ticketOrganizers.isDefault, true),
+        ),
+        orderBy: [desc(ticketOrganizers.createdAt)],
+    });
+}
+
+async function resolveDefaultTiendaStore(accountId?: string | null) {
+    if (!accountId) return null;
+    return db.query.tiendaStores.findFirst({
+        where: and(
+            eq(tiendaStores.accountId, accountId),
+            eq(tiendaStores.isDefault, true),
+        ),
+        orderBy: [desc(tiendaStores.createdAt)],
     });
 }
 
@@ -141,11 +165,19 @@ export async function userHasMercadoPagoOperatorTarget(
         const profile = await findMarketplaceOperatorProfile(userId, vertical, accountId);
         return Boolean(profile);
     }
+    if (vertical === 'tickets') {
+        const organizer = await resolveDefaultTicketOrganizer(accountId);
+        return Boolean(organizer);
+    }
     if (vertical === 'fans') {
         const profile = await resolveFansProfileForOperator(userId, accountId);
         return Boolean(profile);
     }
     if (vertical === 'resto') return accountId ? restoAccountHasLocation(db, accountId) : false;
+    if (vertical === 'tiendas') {
+        const store = await resolveDefaultTiendaStore(accountId);
+        return Boolean(store);
+    }
     const group = await resolveSerenataProviderGroup(userId);
     return Boolean(group);
 }
@@ -171,6 +203,14 @@ export async function getMercadoPagoOperatorStatus(
         };
     }
 
+    if (vertical === 'tickets') {
+        const organizer = await resolveDefaultTicketOrganizer(accountId);
+        return {
+            connected: Boolean(organizer?.mpAccessToken),
+            userId: organizer?.mpUserId ?? null,
+        };
+    }
+
     if (vertical === 'fans') {
         const profile = await resolveFansProfileForOperator(userId, accountId);
         return {
@@ -182,6 +222,13 @@ export async function getMercadoPagoOperatorStatus(
     if (vertical === 'resto') {
         const row = accountId ? await getRestoMercadoPagoAccount(db, accountId) : null;
         return { connected: Boolean(row), userId: row?.mpUserId ?? null };
+    }
+    if (vertical === 'tiendas') {
+        const store = await resolveDefaultTiendaStore(accountId);
+        return {
+            connected: Boolean(store?.mpAccessToken),
+            userId: store?.mpUserId ?? null,
+        };
     }
 
     const group = await resolveSerenataProviderGroup(userId);
@@ -209,6 +256,11 @@ export async function getMercadoPagoOperatorAccessToken(
         return profile?.mpAccessToken ?? null;
     }
 
+    if (vertical === 'tickets') {
+        const organizer = await resolveDefaultTicketOrganizer(accountId);
+        return organizer?.mpAccessToken ?? null;
+    }
+
     if (vertical === 'fans') {
         const profile = await resolveFansProfileForOperator(userId, accountId);
         return profile?.mpAccessToken ?? null;
@@ -216,6 +268,10 @@ export async function getMercadoPagoOperatorAccessToken(
 
     if (vertical === 'resto') {
         return accountId ? (await getRestoMercadoPagoAccount(db, accountId))?.mpAccessToken ?? null : null;
+    }
+    if (vertical === 'tiendas') {
+        const store = await resolveDefaultTiendaStore(accountId);
+        return store?.mpAccessToken ?? null;
     }
 
     const group = await resolveSerenataProviderGroup(userId);
@@ -241,7 +297,8 @@ export async function saveMercadoPagoOperatorTokens(
         const workspaceId = requireSocialIntegrationAccountId(accountId);
         await db.transaction(async (tx: any) => {
             const profileId = await lockAgendaOperatorProfile(tx, userId, workspaceId);
-            await tx.update(agendaProfessionalProfiles).set(patch).where(and(
+            // Conectar es para cobrar: queda activo sin tener que encender otro interruptor.
+            await tx.update(agendaProfessionalProfiles).set({ ...patch, acceptsMp: true }).where(and(
                 eq(agendaProfessionalProfiles.id, profileId),
                 eq(agendaProfessionalProfiles.userId, userId),
             ));
@@ -287,6 +344,35 @@ export async function saveMercadoPagoOperatorTokens(
         return;
     }
 
+    if (vertical === 'tickets') {
+        const workspaceId = requireSocialIntegrationAccountId(accountId);
+        const expiresAt = tokens.expiresInSeconds
+            ? new Date(Date.now() + tokens.expiresInSeconds * 1000)
+            : null;
+        await db.transaction(async (tx: any) => {
+            await lockSocialIntegrationWriteAccess(tx, { userId, accountId: workspaceId });
+            const [organizer] = await tx.select({ id: ticketOrganizers.id })
+                .from(ticketOrganizers)
+                .where(and(
+                    eq(ticketOrganizers.accountId, workspaceId),
+                    eq(ticketOrganizers.isDefault, true),
+                ))
+                .limit(1)
+                .for('update');
+            if (!organizer) {
+                throw new Error('Completa tu perfil de organizador antes de conectar MercadoPago.');
+            }
+            await tx.update(ticketOrganizers)
+                .set({
+                    ...patch,
+                    mpTokenExpiresAt: expiresAt,
+                    mpConnectedAt: now,
+                })
+                .where(eq(ticketOrganizers.id, organizer.id));
+        });
+        return;
+    }
+
     if (vertical === 'fans') {
         const profile = await resolveFansProfileForOperator(userId, accountId);
         if (!profile) throw new Error('Crea tu perfil en SimpleFans antes de conectar Mercado Pago.');
@@ -301,6 +387,34 @@ export async function saveMercadoPagoOperatorTokens(
         await db.transaction(async (tx: any) => {
             await lockSocialIntegrationWriteAccess(tx, { userId, accountId: workspaceId });
             await saveRestoMercadoPagoAccount(tx, workspaceId, userId, tokens);
+        });
+        return;
+    }
+    if (vertical === 'tiendas') {
+        const workspaceId = requireSocialIntegrationAccountId(accountId);
+        const expiresAt = tokens.expiresInSeconds
+            ? new Date(Date.now() + tokens.expiresInSeconds * 1000)
+            : null;
+        await db.transaction(async (tx: any) => {
+            await lockSocialIntegrationWriteAccess(tx, { userId, accountId: workspaceId });
+            const [store] = await tx.select({ id: tiendaStores.id })
+                .from(tiendaStores)
+                .where(and(
+                    eq(tiendaStores.accountId, workspaceId),
+                    eq(tiendaStores.isDefault, true),
+                ))
+                .limit(1)
+                .for('update');
+            if (!store) {
+                throw new Error('Configura el nombre de tu tienda antes de conectar Mercado Pago.');
+            }
+            await tx.update(tiendaStores)
+                .set({
+                    ...patch,
+                    mpTokenExpiresAt: expiresAt,
+                    mpConnectedAt: now,
+                })
+                .where(eq(tiendaStores.id, store.id));
         });
         return;
     }
@@ -371,6 +485,25 @@ export async function disconnectMercadoPagoOperator(
         return;
     }
 
+    if (vertical === 'tickets') {
+        const workspaceId = requireSocialIntegrationAccountId(accountId);
+        await db.transaction(async (tx: any) => {
+            await lockSocialIntegrationWriteAccess(tx, { userId, accountId: workspaceId });
+            await tx.update(ticketOrganizers)
+                .set({
+                    ...MP_NULL_FIELDS,
+                    mpTokenExpiresAt: null,
+                    mpConnectedAt: null,
+                    updatedAt: now,
+                })
+                .where(and(
+                    eq(ticketOrganizers.accountId, workspaceId),
+                    eq(ticketOrganizers.isDefault, true),
+                ));
+        });
+        return;
+    }
+
     if (vertical === 'fans') {
         const profile = await resolveFansProfileForOperator(userId, accountId);
         if (!profile) return;
@@ -385,6 +518,24 @@ export async function disconnectMercadoPagoOperator(
         await db.transaction(async (tx: any) => {
             await lockSocialIntegrationWriteAccess(tx, { userId, accountId: workspaceId });
             await deleteRestoMercadoPagoAccount(tx, workspaceId);
+        });
+        return;
+    }
+    if (vertical === 'tiendas') {
+        const workspaceId = requireSocialIntegrationAccountId(accountId);
+        await db.transaction(async (tx: any) => {
+            await lockSocialIntegrationWriteAccess(tx, { userId, accountId: workspaceId });
+            await tx.update(tiendaStores)
+                .set({
+                    ...MP_NULL_FIELDS,
+                    mpTokenExpiresAt: null,
+                    mpConnectedAt: null,
+                    updatedAt: now,
+                })
+                .where(and(
+                    eq(tiendaStores.accountId, workspaceId),
+                    eq(tiendaStores.isDefault, true),
+                ));
         });
         return;
     }

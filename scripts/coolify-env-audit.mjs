@@ -64,6 +64,7 @@ const BUILD_AND_RUNTIME_KEYS = new Set([
   'API_INTERNAL_URL',
   'NEXT_PUBLIC_API_URL',
   'NEXT_PUBLIC_APP_URL',
+  'NEXT_PUBLIC_RECAPTCHA_SITE_KEY',
 ]);
 
 const OBSOLETE_EXACT = new Set([
@@ -93,6 +94,7 @@ const EXPECTED = {
       // simpletickets.app es de un tercero y la API no usa esta variable: no debe existir.
       { key: 'TICKETS_APP_URL', expected: null, forbidden: true },
       { key: 'FANS_APP_URL', expected: 'https://simplefans.app' },
+      { key: 'TIENDAS_APP_URL', expected: 'https://simpletiendas.app' },
       // SimpleFans guarda el contenido de creadores en el bucket privado de R2.
       { key: 'CLOUDFLARE_R2_PRIVATE_BUCKET_NAME', expected: '__SET__' },
       // SimpleResto is not active: the owner deferred its unregistered domain.
@@ -123,6 +125,7 @@ const EXPECTED = {
       'AGENDA_APP_URL',
       'SERENATAS_APP_URL',
       'FANS_APP_URL',
+      'TIENDAS_APP_URL',
       'INSTAGRAM_REDIRECT_URI',
       'API_BASE_URL',
     ],
@@ -168,6 +171,13 @@ const EXPECTED = {
       { key: 'NEXT_PUBLIC_API_URL', expected: '' },
       { key: 'API_INTERNAL_URL', expected: API_INTERNAL },
       { key: 'NEXT_PUBLIC_APP_URL', expected: 'https://simplefans.app' },
+    ],
+  },
+  simpletiendas: {
+    checks: [
+      { key: 'NEXT_PUBLIC_API_URL', expected: '' },
+      { key: 'API_INTERNAL_URL', expected: API_INTERNAL },
+      { key: 'NEXT_PUBLIC_APP_URL', expected: 'https://simpletiendas.app' },
     ],
   },
   simpleadmin: {

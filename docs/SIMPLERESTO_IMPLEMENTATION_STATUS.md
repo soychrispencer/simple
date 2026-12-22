@@ -3,7 +3,7 @@
 Fuente de verdad del avance real de SimpleResto. Si otro documento contradice este, manda
 este archivo y el código enlazado. Cada estado "Hecho" debe apuntar a código existente.
 
-**Última auditoría:** 2026-12-21 · rama `feat/simpleresto-fundacion` (con `main` 8d885f3 fusionado).
+**Última auditoría:** 2026-12-21 · rama `feat/simpleresto-fundacion` (con `main` 475f7dd fusionado).
 
 > **Cambio de roadmap (2026-12-11):** el dueño definió `SimpleResto_Proyecto_Maestro.md` como roadmap. Sus fases
 > reemplazan a T4–T12 (ver §6). Decisiones tomadas al adoptarlo: la marca sigue en ámbar `#FAB42F` (no el
@@ -193,6 +193,13 @@ Leyenda: **Hecho** (código + pruebas + demo) · **En curso** · **Pendiente** �
   - 14 campos sin etiqueta para lectores de pantalla (`components/ui/field-control.tsx`) y contraste del número de pedidos atrasados en oscuro.
 - **Pruebas:** 218 de 221. Las 3 que fallan son las mismas de `modules/boost/quota.test.ts`, anteriores a esta rama. Typecheck, lint y `next build` sin errores.
 - **Sin probar:** un pago real de Mercado Pago, una llamada real a Uber Direct y teléfonos físicos (solo tamaño de pantalla emulado). `/panel/empezar` no se volvió a revisar a la vista en esta fase.
+
+**Preparación para fusionar con `main` (2026-12-21).**
+
+- `main` (475f7dd) ya está fusionado en esta rama. En los 13 archivos con choque ambas ramas habían agregado su app en el mismo sitio; quedaron las dos.
+- Migraciones renumeradas a `0240`–`0246` sin cambiar su contenido: una base que ya las tenía no las repite. En una base vacía se aplican las 198 y repetirlas no aplica ninguna.
+- Typecheck sin errores en la API y las 10 apps. Pruebas: 687 de 692; las 5 que fallan (`boost/quota`, `fans` por permisos de la carpeta temporal y el menú de SimplePropiedades) fallan igual en `main`.
+- Al desplegar la API, el arranque crea las tablas de Resto. Las funciones siguen apagadas: `RESTO_RELEASED_FLAGS` está vacío.
 
 ## 8. Dependencias externas
 

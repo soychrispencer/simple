@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import Link from 'next/link';
 import {
     IconArrowRight,
     IconBell,
@@ -12,7 +13,7 @@ import { PlanComparisonTable } from '@/components/landing/plan-comparison-table'
 import { MobileStickyCTA } from '@/components/landing/mobile-sticky-cta';
 import { AgendaCta } from '@/components/landing/agenda-cta';
 import { AgendaPricingPlans } from '@/components/landing/agenda-pricing-plans';
-import { AgendaFeaturesSection, AgendaReasonsSection } from '@/components/landing/agenda-value-sections';
+import { AgendaAdsSection, AgendaFeaturesSection, AgendaReasonsSection } from '@/components/landing/agenda-value-sections';
 import { TrackedLink } from '@/components/analytics/tracked-link';
 
 export type AgendaLandingHero = {
@@ -22,6 +23,8 @@ export type AgendaLandingHero = {
     signal: string;
     description: string;
     image: { src: string; width: number; height: number; alt: string; position?: string };
+    /** Varios rubros en vez de una sola foto (la portada general). */
+    mosaic?: Array<{ id: string; src: string; alt: string; label: string; href: string }>;
     booking: { title: string; detail: string };
 };
 
@@ -38,12 +41,31 @@ const questions = [
     ['¿Qué incluye el plan Gratis?', `Puedes recibir hasta ${AGENDA_PRICING.free.monthlyBookings} citas nuevas al mes. Las canceladas también cuentan. Tu perfil público y tus datos se mantienen sin límite de tiempo.`],
     ['¿Cómo reservan mis clientes?', 'Abren tu enlace, eligen un servicio y una hora disponible y completan sus datos. Tu agenda confirma automáticamente por defecto. Si pides un anticipo o prefieres aprobar a mano, verán el estado de su cita.'],
     ['¿Cómo puedo cobrar por una cita?', 'Con Pro o Negocios puedes conectar Mercado Pago. También puedes compartir instrucciones de transferencia o un enlace de pago desde tu agenda. SimpleAgenda no cobra comisión por cita. El proveedor de pago puede aplicar sus propias tarifas.'],
+    ['¿La publicidad tiene un costo aparte?', 'Sí. Está disponible en los planes Pro y Negocios, y cada campaña se paga por separado: tú eliges cuánto invertir al día y por cuántos días. Antes de pagar ves el total con la tarifa de servicio e IVA.'],
     ['¿Cómo se envían los recordatorios?', 'Los recordatorios automáticos llegan por correo cuando tu cliente deja su email y por WhatsApp automático según la cuota de tu plan. En Agenda también puedes abrir un mensaje listo en WhatsApp y enviarlo tú. Con Pro puedes además preparar mensajes para clientes que llevan 30, 60 o 90 días sin una atención.'],
 ];
 
 const businessQuoteMessage = 'Hola, quiero cotizar un plan a medida de SimpleAgenda. Somos ___ profesionales y tenemos ___ sucursales.';
 const salesWhatsAppHref = `https://wa.me/56978623828?text=${encodeURIComponent('Hola, tengo una duda sobre SimpleAgenda.')}`;
 const businessWhatsAppHref = `https://wa.me/56978623828?text=${encodeURIComponent(businessQuoteMessage)}`;
+
+/** Fotos de distintos rubros en tres columnas escalonadas; cada una lleva a su página. */
+function HeroMosaic({ tiles }: { tiles: NonNullable<AgendaLandingHero['mosaic']> }) {
+    return (
+        <div className="agenda-hero-mosaic">
+            {[0, 1, 2].map((column) => (
+                <div key={column} className="agenda-hero-mosaic__column">
+                    {tiles.slice(column * 2, column * 2 + 2).map((tile) => (
+                        <Link key={tile.label} href={tile.href} className={`agenda-hero-mosaic__tile agenda-hero-mosaic__tile--${tile.id}`}>
+                            <Image src={tile.src} alt={tile.alt} fill sizes="(min-width: 1120px) 190px, (min-width: 800px) 15vw, 31vw" priority />
+                            <span className="agenda-hero-mosaic__label">{tile.label}</span>
+                        </Link>
+                    ))}
+                </div>
+            ))}
+        </div>
+    );
+}
 
 /** Página de marketing: la portada (/) y cada página por rubro (/para/...). */
 export function AgendaLandingPage({ hero, initialIndustry, extraQuestions = [] }: AgendaLandingProps) {
@@ -76,7 +98,8 @@ export function AgendaLandingPage({ hero, initialIndustry, extraQuestions = [] }
                     </div>
                     {/* Foto real + el producto encima: el mismo lenguaje que usará la publicidad. */}
                     <div className="agenda-hero__visual">
-                        <figure className={`agenda-hero-photo${wide ? ' agenda-hero-photo--wide' : ''}`}>
+                        <figure className={`agenda-hero-photo${hero.mosaic ? ' agenda-hero-photo--mosaic' : wide ? ' agenda-hero-photo--wide' : ''}`}>
+                            {hero.mosaic ? <HeroMosaic tiles={hero.mosaic} /> : (
                             <Image
                                 src={hero.image.src}
                                 alt={hero.image.alt}
@@ -87,6 +110,7 @@ export function AgendaLandingPage({ hero, initialIndustry, extraQuestions = [] }
                                 style={hero.image.position ? { objectPosition: hero.image.position } : undefined}
                                 priority
                             />
+                            )}
                             <div className="agenda-hero-card agenda-hero-card--booking" aria-hidden="true">
                                 <span className="agenda-hero-card__check"><IconCheck size={14} stroke={2.6} /></span>
                                 <div className="min-w-0">
@@ -104,6 +128,8 @@ export function AgendaLandingPage({ hero, initialIndustry, extraQuestions = [] }
             </section>
 
             <AgendaHomepageExperience initialIndustry={initialIndustry} />
+
+            <AgendaAdsSection />
 
             <AgendaFeaturesSection />
 

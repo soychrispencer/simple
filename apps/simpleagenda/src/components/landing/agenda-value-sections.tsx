@@ -10,6 +10,8 @@ import {
     IconUserX,
 } from '@tabler/icons-react';
 import { AGENDA_PRICING } from '@simple/utils';
+import { AgendaCta } from './agenda-cta';
+import { AgendaAdsExample } from './agenda-ads-example';
 
 /*
  * Secciones de valor de la página principal (2026-12-07).
@@ -73,6 +75,41 @@ const TRUST = [
     { icon: IconDownload, text: 'Exporta tu información cuando quieras.' },
     { icon: IconUserX, text: 'Elimina los datos de un cliente si te lo pide.' },
 ] as const;
+
+const AD_STEPS = ['Elige Meta, Google o ambos', 'Escribimos el anuncio por ti', 'Decides cuánto invertir'] as const;
+
+/** Publicidad desde el panel: la misma pregunta y los mismos pasos que ve el profesional al crear su anuncio. */
+export function AgendaAdsSection() {
+    return (
+        <section id="publicidad" className="agenda-content-band scroll-mt-24">
+            <div className="container-app grid items-center gap-10 md:grid-cols-[1.25fr_1fr]">
+                <div>
+                    <p className="agenda-eyebrow mb-3">Publicidad</p>
+                    <h2 className="agenda-heading">
+                        ¿Te gustaría que tu agenda se{' '}
+                        <span className="box-decoration-clone rounded-lg bg-(--agenda-lime) px-2 text-(--agenda-ink)">llene sola?</span>
+                    </h2>
+                    <p className="agenda-section-description">
+                        Publica en Instagram, Facebook y Google desde SimpleAgenda. Las reservas llegan a tu agenda.
+                    </p>
+                    <ol className="mt-8 space-y-4">
+                        {AD_STEPS.map((step, index) => (
+                            <li key={step} className="flex items-center gap-3 font-semibold text-fg">
+                                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-fg text-sm font-bold text-(--bg)">{index + 1}</span>
+                                {step}
+                            </li>
+                        ))}
+                    </ol>
+                    <div className="mt-8">
+                        <AgendaCta location="publicidad" className="agenda-button agenda-button--signal" />
+                        <p className="mt-3 text-sm text-fg-muted">Incluida en Pro y Negocios. Los anuncios se pagan aparte, desde $3.000 al día.</p>
+                    </div>
+                </div>
+                <AgendaAdsExample />
+            </div>
+        </section>
+    );
+}
 
 export function AgendaFeaturesSection() {
     return (

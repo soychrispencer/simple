@@ -32,6 +32,7 @@ export const agendaProfessionalProfiles = pgTable('agenda_professional_profiles'
   currency: varchar('currency', { length: 10 }).notNull().default('CLP'),
   timezone: varchar('timezone', { length: 50 }).notNull().default('America/Santiago'),
   bookingWindowDays: integer('booking_window_days').notNull().default(30), // how far in advance clients can book
+  isDemo: boolean('is_demo').notNull().default(false), // cuenta de ejemplo para presentaciones
   cancellationHours: integer('cancellation_hours').notNull().default(24),  // min hours notice to cancel
   confirmationMode: varchar('confirmation_mode', { length: 20 }).notNull().default('auto'), // 'auto' | 'manual'
   allowsRecurrentBooking: boolean('allows_recurrent_booking').notNull().default(true), // patient can book a recurring series publicly
@@ -122,6 +123,8 @@ export const agendaServices = pgTable('agenda_services', {
   location: text('location'),
   meetingUrl: text('meeting_url'),
   sessionStatus: varchar('session_status', { length: 20 }),
+  sessionDates: jsonb('session_dates').$type<string[]>(),
+  sessionRepeatWeekly: boolean('session_repeat_weekly').notNull().default(false),
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 }, (table) => ({
@@ -456,6 +459,7 @@ export const agendaGroupAttendees = pgTable('agenda_group_attendees', {
   clientName: varchar('client_name', { length: 200 }).notNull(),
   clientEmail: varchar('client_email', { length: 200 }),
   clientPhone: varchar('client_phone', { length: 40 }),
+  sessionStartsAt: timestamp('session_starts_at'),
   status: varchar('status', { length: 20 }).notNull().default('registered'),
   pricePaid: decimal('price_paid', { precision: 10, scale: 2 }),
   paidAt: timestamp('paid_at'),

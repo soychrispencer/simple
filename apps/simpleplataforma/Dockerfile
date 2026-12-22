@@ -30,6 +30,9 @@ RUN pnpm install
 
 FROM deps AS builder
 
+ARG NEXT_PUBLIC_RECAPTCHA_SITE_KEY=
+ENV NEXT_PUBLIC_RECAPTCHA_SITE_KEY=${NEXT_PUBLIC_RECAPTCHA_SITE_KEY}
+
 RUN pnpm --filter=@simple/types run build
 RUN pnpm --filter=@simple/config run build
 RUN pnpm --filter=@simple/utils run build

@@ -31,9 +31,15 @@ RUN pnpm install
 
 FROM deps AS builder
 
-# API URL inyectada en Coolify para que next.config.ts la lea durante `next build`.
+# API URL, reCAPTCHA y analítica inyectadas en Coolify durante `next build`.
 ARG API_INTERNAL_URL=http://localhost:4000
+ARG NEXT_PUBLIC_RECAPTCHA_SITE_KEY=
+ARG NEXT_PUBLIC_GA_MEASUREMENT_ID=
+ARG NEXT_PUBLIC_META_PIXEL_ID=
 ENV API_INTERNAL_URL=${API_INTERNAL_URL}
+ENV NEXT_PUBLIC_RECAPTCHA_SITE_KEY=${NEXT_PUBLIC_RECAPTCHA_SITE_KEY}
+ENV NEXT_PUBLIC_GA_MEASUREMENT_ID=${NEXT_PUBLIC_GA_MEASUREMENT_ID}
+ENV NEXT_PUBLIC_META_PIXEL_ID=${NEXT_PUBLIC_META_PIXEL_ID}
 
 RUN pnpm --filter=@simple/types run build
 RUN pnpm --filter=@simple/config run build

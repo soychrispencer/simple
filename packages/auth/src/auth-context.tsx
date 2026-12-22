@@ -14,7 +14,8 @@ type SimplePlatformApp =
     | 'simpleadmin'
     | 'simpletickets'
     | 'simpleresto'
-    | 'simplefans';
+    | 'simplefans'
+    | 'simpletiendas';
 
 type PlatformAccess = {
     app: SimplePlatformApp;
@@ -68,6 +69,8 @@ type AuthActionResult = {
 type AuthOpenOptions = {
     returnTo?: string;
     contextLabel?: string;
+    /** Ingreso general desde la portada (no iba a nada en particular): al entrar, va a su panel. */
+    goToPanel?: boolean;
 };
 
 type AuthContextType = {
@@ -134,6 +137,7 @@ function resolveAppFromBrowser(): SimplePlatformApp | null {
     if (hostname.includes('simpletickets') || port === '3006') return 'simpletickets';
     if (hostname.includes('simpleresto') || port === '3007') return 'simpleresto';
     if (hostname.includes('simplefans') || port === '3008') return 'simplefans';
+    if (hostname.includes('simpletiendas') || port === '3009') return 'simpletiendas';
     if (hostname.includes('simpleadmin') || port === '3000') return 'simpleadmin';
     return null;
 }
@@ -265,9 +269,26 @@ export function AuthProvider({ children, appId }: { children: ReactNode; appId?:
     const register = useCallback(
         async (input: { name: string; phone: string; email: string; password: string; termsAccepted: boolean; captchaToken?: string | null; returnTo?: string }): Promise<AuthActionResult> => {
             const requestId = ++sessionRequestId.current;
+            let attribution: Record<string, string> | undefined;
+            if (typeof window !== 'undefined') {
+                try {
+                    const raw = window.sessionStorage.getItem('simple:utm');
+                    if (raw) {
+                        const parsed = JSON.parse(raw) as Record<string, unknown>;
+                        const cleaned: Record<string, string> = {};
+                        for (const key of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'landingPath']) {
+                            const val = parsed[key];
+                            if (typeof val === 'string' && val.trim()) cleaned[key] = val.trim().slice(0, key === 'landingPath' ? 180 : 120);
+                        }
+                        if (Object.keys(cleaned).length > 0) attribution = cleaned;
+                    }
+                } catch {
+                    // Sin atribución disponible.
+                }
+            }
             const { status, data } = await authRequest('/api/auth/register', {
                 method: 'POST',
-                body: JSON.stringify(input),
+                body: JSON.stringify(attribution ? { ...input, attribution } : input),
             }, appId);
 
             if (sessionRequestId.current !== requestId) {

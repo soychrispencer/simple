@@ -315,7 +315,7 @@ export type AdDestinationType = 'none' | 'custom_url' | 'listing' | 'profile';
 export type AdOverlayAlign = 'left' | 'center' | 'right';
 export type AdCampaignVerticalType = VerticalType | 'serenatas' | 'plataforma';
 export type AdPlacementSection = 'home' | 'ventas' | 'arriendos' | 'subastas' | 'proyectos';
-export type CheckoutKind = 'boost' | 'advertising' | 'subscription' | 'serenata_booking';
+export type CheckoutKind = 'boost' | 'advertising' | 'subscription' | 'serenata_booking' | 'meta_ads';
 export type PaymentOrderStatus = 'pending' | 'approved' | 'authorized' | 'rejected' | 'cancelled';
 export type SubscriptionPlanId = 'free' | 'pro' | 'pro_plus' | 'enterprise';
 export type ActiveSubscriptionStatus = 'active' | 'cancelled' | 'paused';
@@ -398,6 +398,13 @@ export type PaymentOrderMetadata =
         kind: 'serenata_booking';
         serenataId: string;
         recipientName: string;
+    }
+    | {
+        kind: 'meta_ads';
+        campaignId: string;
+        targetLabel: string;
+        budgetClp: number;
+        feeClp: number;
     };
 
 export type PaymentOrderRecord = {

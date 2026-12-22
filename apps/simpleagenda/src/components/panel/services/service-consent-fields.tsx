@@ -1,6 +1,7 @@
 'use client';
 
 import { IconFileCertificate } from '@tabler/icons-react';
+import { PanelSwitch } from '@simple/ui/panel';
 import { suggestedConsentText } from '@/lib/note-templates';
 
 /**
@@ -28,23 +29,19 @@ export function ServiceConsentFields({
     const suggestion = () => suggestedConsentText({ professionalName, serviceName, isHealth, isOnline });
 
     return (
-        <div className="space-y-3 rounded-2xl border p-4" style={{ borderColor: 'var(--border)' }}>
-            <label className="flex cursor-pointer items-start gap-3">
-                <input
-                    type="checkbox"
+        <div className="space-y-3 rounded-2xl border border-border p-3">
+            <div className="flex items-center gap-3">
+                <IconFileCertificate size={18} className="shrink-0 text-fg-muted" aria-hidden />
+                <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold text-fg">Consentimiento informado</p>
+                    <p className="text-xs text-fg-muted">La persona lo lee y lo firma antes de confirmar.</p>
+                </div>
+                <PanelSwitch
                     checked={enabled}
-                    onChange={(event) => onChange({ enabled: event.target.checked, text: event.target.checked && !text.trim() ? suggestion() : text })}
-                    className="mt-1 size-4 shrink-0 accent-(--accent)"
+                    ariaLabel="Pedir consentimiento informado"
+                    onChange={(next) => onChange({ enabled: next, text: next && !text.trim() ? suggestion() : text })}
                 />
-                <span className="min-w-0">
-                    <span className="flex items-center gap-1.5 text-sm font-semibold text-fg">
-                        <IconFileCertificate size={15} aria-hidden /> Pedir consentimiento informado
-                    </span>
-                    <span className="mt-0.5 block text-xs text-fg-muted">
-                        Al reservar, la persona lo lee y lo firma con su nombre (y RUT si quiere). Queda guardado en su ficha con fecha y hora.
-                    </span>
-                </span>
-            </label>
+            </div>
             {enabled && (
                 <div className="space-y-2">
                     <textarea

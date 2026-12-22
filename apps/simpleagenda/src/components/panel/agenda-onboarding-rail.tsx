@@ -37,13 +37,31 @@ export function AgendaOnboardingRail({ className = '' }: Props) {
     }
 
     if (!setupComplete) {
+        const readyToBookManually = steps
+            .filter((step) => step.id === 'servicios' || step.id === 'horarios')
+            .every((step) => step.complete);
         return (
             <div className={className}>
                 <PanelBusinessSetupCard
                     steps={steps}
                     billing={billing}
-                    title="Pon tu agenda en marcha"
+                    title={readyToBookManually ? 'Listo para agendar hoy' : 'Pon tu agenda en marcha en 3 pasos'}
                 />
+                {readyToBookManually && (
+                    <div
+                        className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs"
+                        style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)' }}
+                    >
+                        <span className="text-fg-secondary">
+                            Ya tienes servicio y horario listos: puedes agendar citas manualmente sin esperar a publicar tu página.
+                        </span>
+                        <Link href="/panel/agenda?new=1">
+                            <PanelButton type="button" variant="secondary" size="sm">
+                                Ir a agendar
+                            </PanelButton>
+                        </Link>
+                    </div>
+                )}
             </div>
         );
     }

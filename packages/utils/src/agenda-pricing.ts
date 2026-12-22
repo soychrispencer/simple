@@ -17,8 +17,8 @@ export const AGENDA_PRICING = {
     whatsappPackSize: 100,
     whatsappPackNetClp: 3_990,
     free: {
-        monthlyBookings: 30,
-        activeServices: 3,
+        monthlyBookings: 15,
+        activeServices: 2,
         activeLocations: 1,
         monthlyWhatsappReminders: 0,
     },
@@ -26,7 +26,7 @@ export const AGENDA_PRICING = {
         monthlyWhatsappReminders: 50,
     },
     proPlus: {
-        monthlyWhatsappReminders: 80,
+        monthlyWhatsappReminders: 50,
     },
 } as const;
 

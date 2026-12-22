@@ -79,6 +79,7 @@ export type AgendaPublicProfile = AgendaOperatorSiteProfile & {
     bookingTermsText?: string | null;
     /** Centro sin plan Negocios: la agenda de este profesional no recibe reservas nuevas. */
     bookingPaused?: boolean;
+    bookingClosed?: boolean;
     requiresAdvancePayment: boolean;
     advancePaymentInstructions: string | null;
     deposit?: { type: 'percent' | 'fixed'; value: number; noShowPolicy: string; cancellationHours: number } | null;
@@ -124,6 +125,8 @@ export type AgendaPublicProfile = AgendaOperatorSiteProfile & {
         id: string;
         name: string;
         description?: string | null;
+        kind?: string;
+        sessions?: Array<{ startsAt: string; seatsLeft: number }>;
         durationMinutes: number;
         price: string | null;
         currency: string;
@@ -215,7 +218,10 @@ export function AgendaPublicSite({ profile, previewMode = false }: { profile: Ag
         ? {
             alwaysOpen: profile.schedule.alwaysOpen,
             scheduleNote: profile.schedule.scheduleNote,
-            days: buildOperatorSiteScheduleDays(profile.schedule.rules, {
+            // La modalidad por día solo se anuncia si hay servicios de las dos formas.
+            days: buildOperatorSiteScheduleDays(profile.services.some((service) => service.isOnline) && profile.services.some((service) => service.isPresential)
+                ? profile.schedule.rules
+                : profile.schedule.rules.map((rule) => ({ ...rule, modality: undefined })), {
                 alwaysOpen: profile.schedule.alwaysOpen,
             }),
         }
@@ -270,7 +276,8 @@ export function AgendaPublicSite({ profile, previewMode = false }: { profile: Ag
     };
 
     // Próxima hora libre del servicio principal, para mostrarla en la portada.
-    const primaryService = profile.services[0] ?? null;
+    // Las sesiones grupales tienen sus propias fechas; la "próxima hora" es de las citas.
+    const primaryService = profile.services.find((service) => service.kind !== 'group_event') ?? null;
     const [nextDay, setNextDay] = useState<PublicAvailableDay | null>(null);
     useEffect(() => {
         if (previewMode || !primaryService) return;

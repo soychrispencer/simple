@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { IconLoader2, IconAlertCircle } from '@tabler/icons-react';
 import {
@@ -22,6 +23,7 @@ import {
 import {
     fetchAgendaAvailability,
     fetchAgendaProfile,
+    fetchAgendaServices,
     replaceAgendaAvailability,
     createBlockedSlot,
     deleteBlockedSlot,
@@ -35,6 +37,7 @@ type RuleDraft = {
     startTime: string;
     endTime: string;
     isActive: boolean;
+    modality: string;
 };
 
 function buildSnapshot(
@@ -56,6 +59,7 @@ function rulesFromAvailability(data: AvailabilityRule[]): RuleDraft[] {
         startTime: rule.startTime ?? BUSINESS_SCHEDULE_DEFAULTS.startTime,
         endTime: rule.endTime ?? BUSINESS_SCHEDULE_DEFAULTS.endTime,
         isActive: rule.isActive !== false,
+        modality: rule.modality ?? 'both',
     }));
 }
 
@@ -86,15 +90,22 @@ export function AgendaScheduleContent() {
         reason: '',
     });
     const [businessTimezone, setBusinessTimezone] = useState(DEFAULT_TIMEZONE);
+    // Cómo se puede atender según los servicios activos (sin servicios, según «Dónde atiendes»).
+    const [offered, setOffered] = useState({ online: false, presential: false });
 
     const load = async () => {
         setLoading(true);
         setLoadError('');
         try {
-            const [data, profile] = await Promise.all([
+            const [data, profile, services] = await Promise.all([
                 fetchAgendaAvailability(),
                 fetchAgendaProfile().catch(() => null),
+                fetchAgendaServices().catch(() => []),
             ]);
+            const active = services.filter((service) => service.isActive !== false);
+            setOffered(active.length > 0
+                ? { online: active.some((service) => service.isOnline), presential: active.some((service) => service.isPresential) }
+                : { online: Boolean(profile?.servesOnline), presential: Boolean(profile?.servesPresential) });
             if (profile?.timezone) setBusinessTimezone(profile.timezone);
             const nextRules = rulesFromAvailability(data.rules);
             const breakConfig = deriveCommonWeeklyBreak(data.rules);
@@ -143,6 +154,12 @@ export function AgendaScheduleContent() {
         setWeeklyStatus('');
     };
 
+    const handleModalityChange = (key: string, value: string) => {
+        const dayOfWeek = Number(key.replace('day-', ''));
+        setRules((prev) => prev.map((rule) => (rule.dayOfWeek === dayOfWeek ? { ...rule, modality: value } : rule)));
+        setWeeklyStatus('');
+    };
+
     const handleSaveWeeklyRules = async () => {
         const { ruleErrors: nextErrors, breakError: nextBreakError } = validateWeeklyScheduleState({
             alwaysOpen,
@@ -156,7 +173,10 @@ export function AgendaScheduleContent() {
         setWeeklySaving(true);
         setWeeklyStatus('');
         const result = await replaceAgendaAvailability(
-            mapWeeklyRulesForSave(rules, { alwaysOpen, weeklyBreak }),
+            mapWeeklyRulesForSave(rules, { alwaysOpen, weeklyBreak }).map((rule) => ({
+                ...rule,
+                modality: rules.find((item) => item.dayOfWeek === rule.dayOfWeek)?.modality ?? 'both',
+            })),
             { alwaysOpen, scheduleNote: scheduleNote.trim() || null },
         );
         setWeeklySaving(false);
@@ -271,6 +291,18 @@ export function AgendaScheduleContent() {
         [rules],
     );
 
+    const unbookable = (['online', 'presential'] as const).flatMap((value) => {
+        // Sin ninguna modalidad conocida no hay nada que comparar.
+        if (alwaysOpen || offered[value] || !(offered.online || offered.presential)) return [];
+        const names = scheduleDays
+            .filter((day) => day.isActive && rules.find((rule) => rule.dayOfWeek === day.dayOfWeek)?.modality === value)
+            .map((day) => day.dayLabel.toLowerCase());
+        return names.length > 0 ? [{ value, names: names.join(', ') }] : [];
+    });
+
+    // Se elige por día solo si hay servicios de las dos formas, o para corregir un día que quedó sin reservas.
+    const mixedModality = (offered.online && offered.presential) || unbookable.length > 0;
+
     if (loading) {
         return (
             <div className="flex items-center gap-2 text-sm text-fg-muted">
@@ -304,6 +336,16 @@ export function AgendaScheduleContent() {
                 </div>
             ) : null}
 
+            {unbookable.map((item) => (
+                <div key={item.value} role="status" className="flex items-start gap-2 rounded-2xl border border-(--color-warning-border) bg-(--color-warning-bg) px-4 py-3 text-sm text-fg">
+                    <IconAlertCircle size={16} className="mt-0.5 shrink-0" />
+                    <p>
+                        No recibirás reservas el {item.names}: está como solo {item.value === 'online' ? 'online' : 'presencial'} y
+                        ninguno de tus servicios activos se atiende así. <Link href="/panel/mis-servicios" className="underline underline-offset-2">Revisar servicios</Link>
+                    </p>
+                </div>
+            ))}
+
             <div id="agenda-availability" className="scroll-mt-24">
             <BusinessSchedulePanel
                 hideTitle
@@ -316,6 +358,8 @@ export function AgendaScheduleContent() {
                 onStartTimeChange={(key, value) => setDraft(key, 'startTime', value)}
                 onEndTimeChange={(key, value) => setDraft(key, 'endTime', value)}
                 onDayToggle={handleToggle}
+                onModalityChange={mixedModality && !alwaysOpen ? handleModalityChange : undefined}
+                dayModality={Object.fromEntries(rules.map((rule) => [ruleKeyFromDayOfWeek(rule.dayOfWeek), rule.modality]))}
                 weeklyBreak={{
                     enabled: weeklyBreak.enabled,
                     startTime: weeklyBreak.startTime,

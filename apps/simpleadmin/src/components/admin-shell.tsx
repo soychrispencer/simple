@@ -2,16 +2,13 @@
 
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import {
     IconArrowLeft,
-    IconBrandWhatsapp,
-    IconBuildingStore,
-    IconChartBar,
-    IconCreditCard,
+    IconInbox,
     IconLayoutDashboard,
-    IconMessageCircle,
-    IconSparkles,
+    IconSettings,
+    IconSpeakerphone,
     IconUsers,
 } from '@tabler/icons-react';
 import { MarketplaceHeader } from '@simple/marketplace-header';
@@ -19,19 +16,49 @@ import { PanelBottomNav, PanelShell, type PanelBottomNavItem } from '@simple/ui/
 import { logoutAdmin, type AdminSessionUser } from '@/lib/api';
 
 const ADMIN_NAV_BASE = [
-    { href: '/', label: 'Usuarios', icon: IconUsers },
-    { href: '/resumen', label: 'Resumen', icon: IconLayoutDashboard },
-    { href: '/publicaciones', label: 'Publicaciones', icon: IconBuildingStore },
-    { href: '/conversaciones', label: 'Conversaciones', icon: IconMessageCircle },
-    { href: '/fans', label: 'SimpleFans', icon: IconSparkles },
+    { href: '/', label: 'Inicio', shortLabel: 'Inicio', icon: IconLayoutDashboard },
+    { href: '/cuentas', label: 'Cuentas', shortLabel: 'Cuentas', icon: IconUsers },
+    { href: '/operacion', label: 'Operación', shortLabel: 'Operación', icon: IconInbox },
+];
+
+const ADMIN_NAV_SUPERADMIN = [
+    ...ADMIN_NAV_BASE,
+    { href: '/crecimiento', label: 'Crecimiento', shortLabel: 'Crecer', icon: IconSpeakerphone },
+    { href: '/configuracion', label: 'Configuración', shortLabel: 'Config.', icon: IconSettings },
 ];
 
 function adminRoleLabel(role: AdminSessionUser['role']) {
     return role === 'superadmin' ? 'Superadmin' : 'Admin';
 }
 
+function resolveSectionHref(pathname: string): string {
+    if (pathname === '/' || pathname.startsWith('/resumen') || pathname.startsWith('/uso') || pathname.startsWith('/sistema')) {
+        return '/';
+    }
+    if (pathname.startsWith('/cuentas') || pathname.startsWith('/planes')) {
+        return '/cuentas';
+    }
+    if (
+        pathname.startsWith('/operacion')
+        || pathname.startsWith('/conversaciones')
+        || pathname.startsWith('/publicaciones')
+        || pathname.startsWith('/fans')
+        || pathname.startsWith('/tickets')
+        || pathname.startsWith('/tiendas')
+    ) {
+        return '/operacion';
+    }
+    if (pathname.startsWith('/crecimiento') || pathname.startsWith('/publicidad') || pathname.startsWith('/novedades')) {
+        return '/crecimiento';
+    }
+    if (pathname.startsWith('/configuracion') || pathname.startsWith('/integraciones') || pathname.startsWith('/demo')) {
+        return '/configuracion';
+    }
+    return '/';
+}
+
 function isPanelNavActive(pathname: string, href: string) {
-    return pathname === href || (href !== '/' && pathname.startsWith(`${href}/`));
+    return resolveSectionHref(pathname) === href;
 }
 
 function getPlatformUrl() {
@@ -53,16 +80,11 @@ function getPlatformUrl() {
 
 export function AdminShell({ children, user }: { children: ReactNode; user: AdminSessionUser }) {
     const router = useRouter();
+    const pathname = usePathname() || '/';
     const roleLabel = adminRoleLabel(user.role);
     const platformUrl = getPlatformUrl();
-    const adminNav = user.role === 'superadmin'
-        ? [
-            ...ADMIN_NAV_BASE,
-            { href: '/planes', label: 'Planes', icon: IconCreditCard },
-            { href: '/uso', label: 'Uso del panel', icon: IconChartBar },
-            { href: '/integraciones/whatsapp', label: 'WhatsApp', icon: IconBrandWhatsapp },
-        ]
-        : ADMIN_NAV_BASE;
+    const adminNav = user.role === 'superadmin' ? ADMIN_NAV_SUPERADMIN : ADMIN_NAV_BASE;
+    const activeSectionHref = resolveSectionHref(pathname);
 
     const handleLogout = async () => {
         await logoutAdmin();
@@ -72,9 +94,9 @@ export function AdminShell({ children, user }: { children: ReactNode; user: Admi
 
     const bottomNavItems: PanelBottomNavItem[] = adminNav.map((item) => ({
         href: item.href,
-        label: item.label,
+        label: item.shortLabel,
         icon: item.icon,
-        active: false,
+        active: activeSectionHref === item.href,
     }));
 
     return (
@@ -92,6 +114,7 @@ export function AdminShell({ children, user }: { children: ReactNode; user: Admi
 
             <PanelShell
                 navItems={adminNav}
+                activePathname={activeSectionHref}
                 user={{
                     name: user.name || 'Administrador',
                     role: roleLabel,

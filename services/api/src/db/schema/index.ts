@@ -7,3 +7,5 @@ export * from './payments.js';
 export * from './serenatas.js';
 export * from './notifications.js';
 export * from './fans.js';
+export * from './tickets.js';
+export * from './tiendas.js';

@@ -7,7 +7,6 @@ import {
     AGENDA_BUSINESS_CATALOG_HREFS,
     BusinessCatalogServiceEditor,
     BusinessCatalogAgendaServiceFields,
-    BusinessCatalogAgendaPreconsultFields,
     AgendaServiceKindSelector,
     PanelConfirmProvider,
     PanelNotice,
@@ -27,11 +26,13 @@ import {
     type AgendaServiceKind,
     type AgendaPreconsultField,
     mercadoPagoFeeEstimate,
+    parseClpDigits,
 } from '@simple/utils';
 import { fmtCLPExact } from '@/lib/format';
 import { AgendaMisServiciosShell } from '@/components/panel/agenda-mis-servicios-shell';
 import { AgendaSetupTip } from '@/components/panel/agenda-setup-tip';
 import { ServiceConsentFields } from '@/components/panel/services/service-consent-fields';
+import { ServicePreconsultRow } from '@/components/panel/services/service-preconsult-row';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 import {
     fetchAgendaServices,
@@ -49,7 +50,8 @@ import {
 
 type AgendaServiceForm = BusinessCatalogServiceFormValues & {
     kind: AgendaServiceKind;
-    startsAt: string;
+    sessionDates: string[];
+    repeatWeekly: boolean;
     capacity: string;
     location: string;
     meetingUrl: string;
@@ -70,7 +72,8 @@ const AGENDA_EMPTY_SERVICE: AgendaServiceForm = {
     imageUrl: '',
     ...DEFAULT_BUSINESS_SERVICE_MODALITY_ONLINE_FIRST,
     kind: 'appointment',
-    startsAt: '',
+    sessionDates: [''],
+    repeatWeekly: false,
     capacity: '10',
     location: '',
     meetingUrl: '',
@@ -92,12 +95,13 @@ function serviceToForm(service: AgendaService): AgendaServiceForm {
         name: service.name,
         description: service.description ?? '',
         durationMinutes: String(service.durationMinutes),
-        price: service.price ?? '',
+        price: parseClpDigits(service.price),
         promoPrice: '',
         color: service.color ?? DEFAULT_BUSINESS_CALENDAR_COLOR,
         imageUrl: service.imageUrl ?? '',
         kind: service.kind ?? 'appointment',
-        startsAt: toDatetimeLocalValue(service.startsAt),
+        sessionDates: service.sessionDates?.length ? service.sessionDates : [toDatetimeLocalValue(service.startsAt)],
+        repeatWeekly: service.sessionRepeatWeekly === true,
         capacity: service.capacity != null ? String(service.capacity) : '10',
         location: service.location ?? '',
         meetingUrl: service.meetingUrl ?? '',
@@ -116,7 +120,8 @@ function validateAgendaServiceForm(form: AgendaServiceForm): string | null {
         return 'La duración mínima es 15 minutos.';
     }
     if (form.price.trim()) {
-        const price = Number(form.price);
+        const digits = parseClpDigits(form.price);
+        const price = digits ? Number(digits) : NaN;
         if (!Number.isFinite(price) || price < 0) {
             return 'El precio debe ser un monto válido.';
         }
@@ -124,14 +129,12 @@ function validateAgendaServiceForm(form: AgendaServiceForm): string | null {
     const modalityError = validateBusinessServiceModality(form);
     if (modalityError) return modalityError;
     if (form.kind === 'group_event') {
-        if (!form.startsAt || Number.isNaN(new Date(form.startsAt).getTime())) {
-            return 'Indica una fecha y hora válida para la sesión.';
-        }
+        if (!form.sessionDates.some(Boolean)) return 'Indica al menos una fecha para la sesión.';
         const capacity = Number(form.capacity);
         if (!Number.isFinite(capacity) || capacity < 1) return 'Cupo inválido.';
         if (form.isPresential && !form.location.trim()) return 'Indica la dirección del evento.';
     }
-    if (form.kind !== 'group_event' && form.consentEnabled && form.consentText.trim().length < 30) {
+    if (form.consentEnabled && form.consentText.trim().length < 30) {
         return 'Escribe el texto del consentimiento informado (o desactívalo).';
     }
     return null;
@@ -140,11 +143,11 @@ function validateAgendaServiceForm(form: AgendaServiceForm): string | null {
 function buildAgendaServicePayload(form: AgendaServiceForm) {
     const durationMinutes = Number(form.durationMinutes);
     const isGroup = form.kind === 'group_event';
-    const body: Partial<AgendaService> & { kind?: AgendaServiceKind; capacity?: number; startsAt?: string } = {
+    const body: Partial<AgendaService> = {
         name: form.name.trim(),
         description: form.description || null,
         durationMinutes,
-        price: form.price || null,
+        price: parseClpDigits(form.price) || null,
         color: form.color,
         imageUrl: form.imageUrl.trim() || null,
         kind: form.kind,
@@ -153,15 +156,14 @@ function buildAgendaServicePayload(form: AgendaServiceForm) {
     };
 
     if (isGroup) {
-        body.startsAt = new Date(form.startsAt).toISOString();
+        body.sessionDates = form.sessionDates.filter(Boolean);
+        body.sessionRepeatWeekly = form.repeatWeekly;
         body.capacity = Math.floor(Number(form.capacity));
         body.location = form.isPresential ? form.location.trim() : null;
         body.meetingUrl = form.isOnline ? form.meetingUrl.trim() || null : null;
-        body.preconsultFields = [];
-    } else {
-        body.preconsultFields = filterAgendaPreconsultFieldsForSave(form.preconsultFields);
-        body.consentText = form.consentEnabled ? form.consentText.trim() || null : null;
     }
+    body.preconsultFields = filterAgendaPreconsultFieldsForSave(form.preconsultFields);
+    body.consentText = form.consentEnabled ? form.consentText.trim() || null : null;
 
     return body;
 }
@@ -271,8 +273,8 @@ function ServiciosConfigPageContent() {
                 `${service.durationMinutes} min`,
                 formatAgendaServicePrice(service),
                 formatBusinessServiceModality(service),
-                isGroup && service.startsAt
-                    ? new Date(service.startsAt).toLocaleString('es-CL', {
+                isGroup && service.nextSessionAt
+                    ? new Date(service.nextSessionAt).toLocaleString('es-CL', {
                         day: 'numeric',
                         month: 'short',
                         hour: '2-digit',
@@ -280,7 +282,7 @@ function ServiciosConfigPageContent() {
                     })
                     : null,
                 isGroup && service.capacity != null
-                    ? `${service.attendeeCount ?? 0}/${service.capacity} asistentes`
+                    ? (service.nextSessionAt ? `${service.attendeeCount ?? 0}/${service.capacity} inscritos` : 'Sin fechas próximas')
                     : null,
             ].filter(Boolean);
 
@@ -340,26 +342,12 @@ function ServiciosConfigPageContent() {
                             return `${active} activo${active === 1 ? '' : 's'} de ${items.length}`;
                         }}
                         resolveFormFieldsProps={({ form, setForm }) => {
-                            const questionCount = form.preconsultFields.length;
-                            const hintParts = [
-                                questionCount > 0 ? `${questionCount} pregunta${questionCount === 1 ? '' : 's'} al reservar` : null,
-                                form.consentEnabled ? 'consentimiento informado' : null,
-                            ].filter(Boolean);
-                            const advancedSummaryHint = form.kind === 'group_event'
-                                ? 'Color e imagen'
-                                : hintParts.length > 0
-                                    ? hintParts.join(' · ')
-                                    : 'Opcional';
-
                             return {
                                 imageOptional: true,
                                 priceOptional: true,
                                 showPromoPrice: false,
                                 durationPresets: [30, 45, 50, 60, 90],
-                                collapseOptionalVisuals: true,
-                                defaultAdvancedOpen: questionCount > 0 || form.consentEnabled,
-                                advancedSummary: 'Color, imagen, preguntas y consentimiento',
-                                advancedSummaryHint,
+                                sections: true,
                                 topFields: (
                                     <AgendaServiceKindSelector
                                         value={form.kind}
@@ -374,9 +362,11 @@ function ServiciosConfigPageContent() {
                                         showPreconsult={false}
                                         groupDisabled={!hasFullAccess}
                                         savedLocations={activeSavedLocations}
+                                        defaultMeetingUrl={profile?.defaultMeetingUrl}
                                         values={{
                                             kind: form.kind,
-                                            startsAt: form.startsAt,
+                                            sessionDates: form.sessionDates,
+                                            repeatWeekly: form.repeatWeekly,
                                             capacity: form.capacity,
                                             location: form.location,
                                             meetingUrl: form.meetingUrl,
@@ -395,9 +385,9 @@ function ServiciosConfigPageContent() {
                                     })() : null}
                                     </>
                                 ),
-                                advancedExtraFields: form.kind !== 'group_event' ? (
-                                    <div className="space-y-5">
-                                        <BusinessCatalogAgendaPreconsultFields
+                                advancedExtraFields: (
+                                    <div className="space-y-3">
+                                        <ServicePreconsultRow
                                             fields={form.preconsultFields}
                                             onChange={(preconsultFields) => setForm((prev) => ({ ...prev, preconsultFields }))}
                                         />
@@ -411,7 +401,7 @@ function ServiciosConfigPageContent() {
                                             onChange={({ enabled, text }) => setForm((prev) => ({ ...prev, consentEnabled: enabled, consentText: text }))}
                                         />
                                     </div>
-                                ) : undefined,
+                                ),
                             };
                         }}
                         copy={{

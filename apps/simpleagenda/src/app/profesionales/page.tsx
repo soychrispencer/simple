@@ -34,6 +34,17 @@ import {
     type AgendaDirectoryFilters,
 } from '@/lib/operator-directory-search';
 
+const QUICK_PROFESSION_CHIPS = [
+    { label: 'Psicología', value: 'psicolog' },
+    { label: 'Estética', value: 'estetic' },
+    { label: 'Nutrición', value: 'nutrici' },
+    { label: 'Kinesiología', value: 'kinesi' },
+    { label: 'Dental', value: 'dental' },
+    { label: 'Barbería', value: 'barber' },
+    { label: 'Peluquería', value: 'peluquer' },
+    { label: 'Enfermería', value: 'enfermer' },
+] as const;
+
 function sortProfessionals(items: MarketplaceProfessional[], sort: AgendaDirectoryFilters['sort']) {
     if (sort === 'name_asc') {
         return [...items].sort((a, b) => (a.displayName ?? '').localeCompare(b.displayName ?? '', 'es'));
@@ -188,14 +199,37 @@ function ProfesionalesPageInner() {
             title="Encuentra un profesional"
                     description="Directorio de profesionales donde puedes agendar directamente desde su perfil público. Sin comisiones de Simple por cita."
             search={(
-                <OperatorSearchShell
-                    value={draft}
-                    onChange={(next) => setDraft({ ...draft, ...next })}
-                    onSubmit={submitSearch}
-                    fields={[...AGENDA_DIRECTORY_SEARCH_FIELDS]}
-                    copy={AGENDA_DIRECTORY_SEARCH_COPY}
-                    loading={loading}
-                />
+                <div className="flex flex-col gap-3">
+                    <OperatorSearchShell
+                        value={draft}
+                        onChange={(next) => setDraft({ ...draft, ...next })}
+                        onSubmit={submitSearch}
+                        fields={[...AGENDA_DIRECTORY_SEARCH_FIELDS]}
+                        copy={AGENDA_DIRECTORY_SEARCH_COPY}
+                        loading={loading}
+                    />
+                    <div className="flex flex-wrap items-center gap-1.5" aria-label="Rubros populares">
+                        {QUICK_PROFESSION_CHIPS.map((chip) => {
+                            const active = filters.profession.toLowerCase() === chip.value;
+                            return (
+                                <button
+                                    key={chip.value}
+                                    type="button"
+                                    aria-pressed={active}
+                                    onClick={() => applyFilters({ profession: active ? '' : chip.value })}
+                                    className="rounded-full border px-3 py-1 text-xs font-medium transition-colors"
+                                    style={{
+                                        borderColor: active ? 'var(--accent)' : 'var(--border)',
+                                        background: active ? 'var(--accent-soft)' : 'var(--surface)',
+                                        color: active ? 'var(--accent-ink)' : 'var(--fg-secondary)',
+                                    }}
+                                >
+                                    {chip.label}
+                                </button>
+                            );
+                        })}
+                    </div>
+                </div>
             )}
             resultsLabel={resultsLabel}
             filterChips={activeChips}

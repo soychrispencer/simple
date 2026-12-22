@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { use } from 'react';
 import {
     IconUserPlus, IconLoader2, IconTrash, IconCheck, IconAlertCircle, IconUsersGroup, IconCalendarEvent, IconMapPin, IconVideo, IconUser, IconUserCheck, IconUserX, IconMail, IconPhone, IconCurrencyDollar, IconEdit, IconPlayerStop, IconCircleCheck, IconArrowBackUp, } from '@tabler/icons-react';
@@ -21,6 +22,7 @@ import {
     fetchAgendaClients,
     type AgendaService,
     type AgendaGroupAttendee,
+    type AgendaGroupSession,
     type AgendaClient,
 } from '@/lib/agenda-api';
 
@@ -70,6 +72,19 @@ const statusTone: Record<AgendaGroupAttendeeStatus, { bg: string; color: string 
     cancelled: { bg: 'var(--bg-muted)', color: 'var(--fg-muted)' },
 };
 
+const paymentLabel: Record<string, string> = {
+    paid: 'Pagado',
+    partial: 'Abono pagado',
+    pending: 'Pago pendiente',
+    waived: 'No se cobra',
+};
+
+const formatChip = (iso: string): string =>
+    new Date(iso).toLocaleString('es-CL', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+const sameMoment = (a: string | null | undefined, b: string | null | undefined) =>
+    Boolean(a && b && new Date(a).getTime() === new Date(b).getTime());
+
 const sessionStatusLabel: Record<AgendaGroupSessionStatus, string> = {
     scheduled: 'Programada',
     completed: 'Finalizada',
@@ -91,6 +106,8 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
     const [service, setService] = useState<AgendaService | null>(null);
     const [attendees, setAttendees] = useState<AgendaGroupAttendee[]>([]);
     const [clients, setClients] = useState<AgendaClient[]>([]);
+    const [sessions, setSessions] = useState<AgendaGroupSession[]>([]);
+    const [selectedStart, setSelectedStart] = useState<string | null>(null);
     const [loading, setLoading] = useState(true);
     const [notFound, setNotFound] = useState(false);
 
@@ -111,6 +128,7 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
         }
         setService(data.service);
         setAttendees(data.attendees);
+        setSessions(data.sessions);
     };
 
     useEffect(() => {
@@ -123,17 +141,21 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
             }
             setService(data.service);
             setAttendees(data.attendees);
+            setSessions(data.sessions);
+            setSelectedStart(new URLSearchParams(window.location.search).get('fecha'));
             setClients(cls);
             setLoading(false);
         };
         void load();
     }, [id]);
 
-    const activeAttendees = useMemo(
-        () => attendees.filter((a) => a.status !== 'cancelled'),
-        [attendees]
+    const session = sessions.find((item) => sameMoment(item.startsAt, selectedStart)) ?? sessions[0] ?? null;
+    const bookings = session?.bookings ?? [];
+    const sessionAttendees = useMemo(
+        () => attendees.filter((a) => sameMoment(a.sessionStartsAt ?? service?.startsAt, session?.startsAt)),
+        [attendees, service?.startsAt, session?.startsAt]
     );
-    const taken = activeAttendees.length;
+    const taken = bookings.length + sessionAttendees.filter((a) => a.status !== 'cancelled').length;
     const capacityFull = service ? taken >= (service.capacity ?? 0) : false;
 
     const openNew = () => {
@@ -199,7 +221,7 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
         };
         const res = editingAttendeeId
             ? await patchGroupAttendee(editingAttendeeId, payload)
-            : await addServiceAttendee(id, { ...payload, clientId: form.clientId || null });
+            : await addServiceAttendee(id, { ...payload, clientId: form.clientId || null, sessionStartsAt: session?.startsAt });
         setSaving(false);
 
         if (!res.ok) { setError(res.error ?? 'No se pudo guardar.'); return; }
@@ -235,7 +257,7 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
         if (status === 'cancelled') {
             const ok = await confirm({
                 title: 'Cancelar la sesión',
-                message: 'No podrás agregar nuevos asistentes.',
+                message: 'Deja de publicarse y no podrás agregar asistentes. Las reservas ya hechas no se cancelan solas: cancélalas desde tu agenda.',
                 confirmLabel: 'Cancelar sesión',
                 cancelLabel: 'Volver',
                 tone: 'danger',
@@ -285,14 +307,14 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
     return (
         <AgendaMisServiciosShell
             title={service.name}
-            description={`${taken}/${service.capacity ?? 0} asistentes`}
+            description={session ? `${formatChip(session.startsAt)} · ${taken}/${service.capacity ?? 0} inscritos` : 'Sin fechas próximas'}
             subsectionBack={{ href: '/panel/mis-servicios', label: AGENDA_BUSINESS_SERVICIOS_PAGE.title }}
             headerActions={
                 <PanelButton
                     variant="accent"
                     size="sm"
                     onClick={openNew}
-                    disabled={capacityFull || sessionStatus !== 'scheduled'}
+                    disabled={!session || capacityFull || sessionStatus !== 'scheduled'}
                 >
                     <IconUserPlus size={14} /> Agregar
                 </PanelButton>
@@ -321,7 +343,7 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
                         </div>
                         <div className="flex items-center gap-3 flex-wrap text-xs mb-1" style={{ color: 'var(--fg-muted)' }}>
                             <span className="flex items-center gap-1">
-                                <IconCalendarEvent size={12} /> {service.startsAt ? formatDateTime(service.startsAt) : '—'} · {service.durationMinutes} min
+                                <IconCalendarEvent size={12} /> {session ? formatDateTime(session.startsAt) : '—'} · {service.durationMinutes} min{service.sessionRepeatWeekly ? ' · cada semana' : ''}
                             </span>
                             {service.isOnline ? (
                                 <span className="flex items-center gap-1">
@@ -379,20 +401,70 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
                 </div>
             </PanelCard>
 
-            {attendees.length === 0 ? (
+            {sessions.length > 1 ? (
+                <div className="mb-4 flex flex-wrap gap-2" role="tablist" aria-label="Fechas de la sesión">
+                    {sessions.map((item) => {
+                        const active = item === session;
+                        const count = item.bookings.length + attendees.filter((a) => a.status !== 'cancelled' && sameMoment(a.sessionStartsAt ?? service.startsAt, item.startsAt)).length;
+                        return (
+                            <button
+                                key={item.startsAt}
+                                type="button"
+                                role="tab"
+                                aria-selected={active}
+                                onClick={() => setSelectedStart(item.startsAt)}
+                                className={`rounded-full border px-3 py-1.5 text-xs transition-colors ${active
+                                    ? 'border-transparent bg-(--signal,var(--accent)) font-semibold text-[#101113]'
+                                    : `border-border hover:border-(--fg-muted)/50 ${item.past ? 'text-fg-muted' : ''}`}`}
+                            >
+                                {formatChip(item.startsAt)} · {count}/{service.capacity ?? 0}
+                            </button>
+                        );
+                    })}
+                </div>
+            ) : null}
+
+            {bookings.length > 0 ? (
+                <div className="mb-2 flex flex-col gap-2">
+                    {bookings.map((booking) => (
+                        <PanelCard key={booking.id} size="sm">
+                            <div className="flex items-start gap-3">
+                                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-(--bg-muted) text-fg-muted">
+                                    <IconUser size={14} />
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <span className="text-sm font-semibold">{booking.clientName ?? 'Sin nombre'}</span>
+                                        {paymentLabel[booking.paymentStatus] ? (
+                                            <span className="rounded-full bg-(--bg-muted) px-2 py-0.5 text-[11px] font-medium text-fg-muted">{paymentLabel[booking.paymentStatus]}</span>
+                                        ) : null}
+                                    </div>
+                                    <div className="mt-0.5 flex flex-wrap items-center gap-3 text-xs text-fg-muted">
+                                        {booking.clientEmail ? <span className="flex items-center gap-1"><IconMail size={11} /> {booking.clientEmail}</span> : null}
+                                        {booking.clientPhone ? <span className="flex items-center gap-1"><IconPhone size={11} /> {booking.clientPhone}</span> : null}
+                                    </div>
+                                </div>
+                                <Link href={`/panel/agenda?appt=${booking.id}&fecha=${new Date(session!.startsAt).toLocaleDateString('en-CA')}`} className="shrink-0 text-xs text-accent-ink hover:underline">Ver en agenda</Link>
+                            </div>
+                        </PanelCard>
+                    ))}
+                </div>
+            ) : null}
+
+            {sessionAttendees.length === 0 ? (bookings.length > 0 ? null : (
                 <PanelEmptyState
                     title="Aún no hay asistentes"
                     description={`Agrega ${vocab.clients} o personas externas a esta sesión.`}
                     illustration={<CalendarMascot className="h-auto w-20" />}
                     action={
-                        <PanelButton variant="accent" size="sm" onClick={openNew} disabled={capacityFull || sessionStatus !== 'scheduled'}>
+                        <PanelButton variant="accent" size="sm" onClick={openNew} disabled={!session || capacityFull || sessionStatus !== 'scheduled'}>
                             <IconUserPlus size={14} /> Agregar asistente
                         </PanelButton>
                     }
                 />
-            ) : (
+            )) : (
                 <div className="flex flex-col gap-2">
-                    {attendees.map((a) => {
+                    {sessionAttendees.map((a) => {
                         const tone = statusTone[a.status];
                         return (
                             <PanelCard key={a.id} size="sm">

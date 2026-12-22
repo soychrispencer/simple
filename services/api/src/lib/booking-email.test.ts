@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bookingEmailActionUrl, bookingEmailPolicies, bookingPolicyLines, buildBookingEmailPackage, getBookingEmailState, type BookingEmailData } from './booking-email.js';
+import { bookingEmailActionUrl, bookingEmailPolicies, bookingPolicyLines, buildAppointmentReminderEmailPackage, buildBookingEmailPackage, getBookingEmailState, type BookingEmailData } from './booking-email.js';
 
 const booking: BookingEmailData & { appUrl: string; cancelUrl: string } = {
     appointmentId: '8a5ec04c-ad3d-4b20-9e80-6f06c5c7ae02',
@@ -63,5 +63,61 @@ describe('condiciones en el correo de la reserva', () => {
         expect(policies.noShowSentence).toBeNull();
         expect(policies.policiesUrl).toBeNull();
         expect(bookingPolicyLines(policies)).toEqual(['Puedes cambiar la hora o cancelar hasta 24 h antes, desde el enlace de este correo.']);
+    });
+
+    it('el recordatorio manual usa un encabezado genérico e incluye políticas', () => {
+        const policies = bookingEmailPolicies(profile, 'https://simpleagenda.app', { paymentStatus: 'not_required' });
+        const { html } = buildAppointmentReminderEmailPackage({
+            clientName: 'Cliente de prueba',
+            professionalName: 'Agenda de prueba',
+            dateLabel: 'jueves 24 de diciembre a las 10:00',
+            modality: 'online',
+            meetingUrl: 'https://meet.google.com/abc-defg-hij',
+            cancelUrl: 'https://simpleagenda.app/mi-cita?appt=123&slug=agenda-de-prueba',
+            appUrl: 'https://simpleagenda.app',
+            kind: 'manual',
+            policies,
+        });
+        expect(html).toContain('Recordatorio de tu cita');
+        expect(html).not.toContain('Tu cita es mañana');
+        expect(html).toContain('jueves 24 de diciembre a las 10:00');
+        expect(html).toContain('Antes de tu cita');
+    });
+
+    it('el recordatorio manual incluye los datos de transferencia cuando el pago está pendiente', () => {
+        const { html } = buildAppointmentReminderEmailPackage({
+            clientName: 'Cliente de prueba',
+            professionalName: 'Vibeca',
+            dateLabel: 'jueves 24 de diciembre a las 10:00',
+            modality: 'presential',
+            location: 'Consulta Centro',
+            cancelUrl: 'https://simpleagenda.app/mi-cita?appt=123&slug=vibeca',
+            appUrl: 'https://simpleagenda.app',
+            kind: 'manual',
+            price: '35000',
+            currency: 'CLP',
+            paymentMethods: {
+                requiresAdvancePayment: true,
+                mpConnected: false,
+                paymentLinkUrl: null,
+                bankTransferData: {
+                    bank: 'Banco de Chile',
+                    accountType: 'Cuenta Corriente',
+                    accountNumber: '12345678',
+                    holderName: 'Vibeca SpA',
+                    holderRut: '77.123.456-7',
+                },
+            },
+        });
+        expect(html).toContain('Pago por transferencia');
+        expect(html).toContain('Banco de Chile');
+        expect(html).toContain('12345678');
+        expect(html).toContain('$35.000');
+    });
+
+    it('el correo de confirmación incluye enlace para agregar a Google Calendar', () => {
+        const { html } = buildBookingEmailPackage({ ...booking, paymentStatus: 'not_required' });
+        expect(html).toContain('calendar.google.com/calendar/render');
+        expect(html).toContain('Agregar a Google Calendar');
     });
 });

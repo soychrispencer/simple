@@ -10,7 +10,8 @@ export type SimpleAppId =
     | 'simpleserenatas'
     | 'simpletickets'
     | 'simpleresto'
-    | 'simplefans';
+    | 'simplefans'
+    | 'simpletiendas';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Storage Provider (abstraction layer for file uploads)
@@ -166,11 +167,11 @@ const SIMPLE_APP_BRANDS: Record<SimpleAppId, SimpleAppBrand> = {
         id: 'simpleplataforma',
         name: 'SimplePlataforma',
         shortName: 'SimplePlataforma',
-        title: 'SimplePlataforma | Ecosistema de Marketplaces',
-        description: 'SimplePlataforma conecta todos los marketplaces de Chile. Autos, propiedades, tiendas y más.',
+        title: 'Simple | Apps para lo de todos los días',
+        description: 'Apps hechas en Chile para agendar horas, comprar o arrendar autos y propiedades, regalar serenatas y seguir creadores. Con una sola cuenta.',
         category: 'business',
         siteUrl: 'http://localhost:3001',
-        keywords: ['SimplePlataforma', 'ecosistema', 'marketplaces', 'Chile', 'autos', 'propiedades', 'tiendas'],
+        keywords: ['Simple', 'SimplePlataforma', 'Chile', 'agenda online', 'autos', 'propiedades', 'serenatas'],
         accentLight: '#111111',
         accentDark: '#F4F4F5',
     },
@@ -245,6 +246,18 @@ const SIMPLE_APP_BRANDS: Record<SimpleAppId, SimpleAppBrand> = {
         keywords: ['SimpleFans', 'creadores', 'suscripciones', 'colaboraciones', 'LATAM', 'perfiles IA'],
         accentLight: '#0284C7',
         accentDark: '#38BDF8',
+    },
+    simpletiendas: {
+        id: 'simpletiendas',
+        name: 'SimpleTiendas',
+        shortName: 'Tiendas',
+        title: 'SimpleTiendas | Compra y vende sin comisiones',
+        description: 'El marketplace y vitrina online de Chile con 0% comisión por venta. Compras con cuenta verificada y pago directo a cada tienda.',
+        category: 'shopping',
+        siteUrl: 'https://simpletiendas.app',
+        keywords: ['SimpleTiendas', 'marketplace', 'tiendas online', 'comprar', 'vender sin comisión', 'Chile', 'Mercado Pago'],
+        accentLight: '#7C3AED',
+        accentDark: '#8B5CF6',
     },
 };
 

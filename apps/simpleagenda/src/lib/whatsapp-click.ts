@@ -88,6 +88,7 @@ export function buildAppointmentReminderWaMessage(input: {
     meetingUrl?: string | null;
     location?: string | null;
     cancelUrl?: string | null;
+    paymentInstructions?: string | null;
 }): string {
     const lines = [
         `Hola ${input.clientFirstName},`,
@@ -99,6 +100,9 @@ export function buildAppointmentReminderWaMessage(input: {
         lines.push('', `Enlace: ${input.meetingUrl}`);
     } else if (input.location) {
         lines.push('', `Lugar: ${input.location}`);
+    }
+    if (input.paymentInstructions?.trim()) {
+        lines.push('', input.paymentInstructions.trim());
     }
     if (input.cancelUrl) {
         lines.push('', `Cancelar o reprogramar: ${input.cancelUrl}`);

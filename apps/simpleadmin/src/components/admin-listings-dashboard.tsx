@@ -257,7 +257,7 @@ export function AdminListingsDashboard({ currentUser }: { currentUser: AdminSess
                                     <p className="truncate text-xs font-medium text-[var(--fg)]">{item.ownerName}</p>
                                     <p className="truncate text-xs text-[var(--fg-muted)]">{item.ownerEmail || 'Sin correo'}</p>
                                     <Link
-                                        href={`/?q=${encodeURIComponent(item.ownerEmail || item.ownerName)}&user=${encodeURIComponent(item.ownerId)}`}
+                                        href={`/cuentas?q=${encodeURIComponent(item.ownerEmail || item.ownerName)}&user=${encodeURIComponent(item.ownerId)}`}
                                         className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-[var(--fg)] underline decoration-[var(--border)] underline-offset-2 hover:decoration-[var(--fg)]"
                                     >
                                         <IconUserSearch size={12} /> Abrir ficha

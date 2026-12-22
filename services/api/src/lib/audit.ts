@@ -90,6 +90,7 @@ export type NotificationEventType =
     | 'confirmation'
     | 'reminder_24h'
     | 'reminder_30min'
+    | 'reminder_manual'
     | 'cancellation'
     | 'test'
     | 'professional_new_booking'

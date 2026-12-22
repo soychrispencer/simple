@@ -13,16 +13,20 @@ export async function generateGeminiText(
 ): Promise<string> {
     const total = options.timeoutMs ?? 30_000;
     const deadline = Date.now() + total;
-    // El principal tiene dos tercios del tiempo; lo que quede es para el respaldo.
-    const primaryDeadline = Date.now() + Math.round(total * 2 / 3);
+    // El principal tiene la mitad del tiempo; lo que quede es para el respaldo.
+    const started = Date.now();
+    const primaryDeadline = started + Math.round(total / 2);
     let response: Response | null = null;
     try {
-        response = await requestGemini(GEMINI_TEXT_MODEL, prompt, apiKey, options.responseSchema, primaryDeadline);
+        response = await requestGemini(GEMINI_TEXT_MODEL, prompt, apiKey, options.responseSchema, primaryDeadline, 'low');
     } catch (error) {
         if (!(error instanceof Error) || (error.name !== 'TimeoutError' && error.name !== 'AbortError')) throw error;
     }
-    if (!response || RETRYABLE_STATUS.has(response.status)) {
+    console.info(`[gemini] ${GEMINI_TEXT_MODEL} ${response?.status ?? 'sin respuesta a tiempo'} en ${Date.now() - started} ms`);
+    // 400: si el modelo dejara de aceptar el nivel de razonamiento, la IA sigue funcionando con el respaldo.
+    if (!response || response.status === 400 || RETRYABLE_STATUS.has(response.status)) {
         response = await requestGemini(GEMINI_FALLBACK_MODEL, prompt, apiKey, options.responseSchema, deadline);
+        console.info(`[gemini] ${GEMINI_FALLBACK_MODEL} ${response.status} en ${Date.now() - started} ms`);
     }
 
     if (!response.ok) {
@@ -43,6 +47,8 @@ function requestGemini(
     apiKey: string,
     responseSchema: Record<string, unknown> | undefined,
     deadline: number,
+    /** Por defecto el modelo principal razona en nivel medio, que demora mucho para textos cortos. */
+    thinkingLevel?: 'low',
 ): Promise<Response> {
     return fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
@@ -54,10 +60,10 @@ function requestGemini(
             },
             body: JSON.stringify({
                 contents: [{ parts: [{ text: prompt }] }],
-                ...(responseSchema ? {
+                ...(responseSchema || thinkingLevel ? {
                     generationConfig: {
-                        responseMimeType: 'application/json',
-                        responseSchema,
+                        ...(responseSchema ? { responseMimeType: 'application/json', responseSchema } : {}),
+                        ...(thinkingLevel ? { thinkingConfig: { thinkingLevel } } : {}),
                     },
                 } : {}),
             }),

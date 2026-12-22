@@ -50,9 +50,7 @@ export function BusinessCatalogAgendaPreconsultFields({
     return (
         <PanelField label={label} className={className}>
             <div className="flex flex-col gap-2">
-                <p className="text-xs text-fg-muted">
-                    {hint}
-                </p>
+                {hint ? <p className="text-xs text-fg-muted">{hint}</p> : null}
                 {fields.map((field, index) => (
                     <div key={field.id} className="flex flex-col gap-2 rounded-xl border border-border bg-bg-subtle p-3">
                         <div className="flex items-center gap-2">

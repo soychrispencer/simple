@@ -96,13 +96,13 @@ export function createAuthRouter(deps: AuthRouterDeps) {
     // Store cleanup function for graceful shutdown
     (app as any).cleanup = () => clearInterval(cleanupInterval);
 
-    type SimpleUserApp = 'simpleagenda' | 'simpleautos' | 'simplepropiedades' | 'simpleserenatas' | 'simplefans' | 'simpleresto';
+    type SimpleUserApp = 'simpleagenda' | 'simpleautos' | 'simplepropiedades' | 'simpleserenatas' | 'simplefans' | 'simpletiendas' | 'simpleresto';
     type SignupSource = {
         app: 'simpleadmin' | 'simpleplataforma' | SimpleUserApp | 'unknown';
         primaryVertical: 'agenda' | 'autos' | 'propiedades' | null;
     };
 
-    const userFacingApps: SimpleUserApp[] = ['simpleagenda', 'simpleautos', 'simplepropiedades', 'simpleserenatas', 'simplefans', 'simpleresto'];
+    const userFacingApps: SimpleUserApp[] = ['simpleagenda', 'simpleautos', 'simplepropiedades', 'simpleserenatas', 'simplefans', 'simpletiendas', 'simpleresto'];
 
     const appLabels: Record<SimpleUserApp, string> = {
         simpleagenda: 'SimpleAgenda',
@@ -111,6 +111,7 @@ export function createAuthRouter(deps: AuthRouterDeps) {
         simpleserenatas: 'SimpleSerenatas',
         simplefans: 'SimpleFans',
         simpleresto: 'SimpleResto',
+        simpletiendas: 'SimpleTiendas',
     };
 
     // Product-access labels only; business permissions come from profiles and account memberships.
@@ -121,6 +122,7 @@ export function createAuthRouter(deps: AuthRouterDeps) {
         simpleserenatas: 'user',
         simplefans: 'user',
         simpleresto: 'operator',
+        simpletiendas: 'user',
     };
 
     function resolveSignupSource(origin: string | null): SignupSource {
@@ -142,6 +144,7 @@ export function createAuthRouter(deps: AuthRouterDeps) {
         if (hostname.includes('simpleserenatas') || port === '3005') return { app: 'simpleserenatas', primaryVertical: null };
         if (hostname.includes('simplefans') || port === '3008') return { app: 'simplefans', primaryVertical: null };
         if (hostname.includes('simpleresto') || port === '3007') return { app: 'simpleresto', primaryVertical: null };
+        if (hostname.includes('simpletiendas') || port === '3009') return { app: 'simpletiendas', primaryVertical: null };
         if (hostname.includes('simpleplataforma') || port === '3001') return { app: 'simpleplataforma', primaryVertical: null };
         return { app: 'unknown', primaryVertical: null };
     }
@@ -236,8 +239,12 @@ export function createAuthRouter(deps: AuthRouterDeps) {
         provider: 'local' | 'google';
         origin: string | null;
         source: SignupSource;
+        attribution?: Record<string, string | undefined>;
     }): Promise<void> {
         try {
+            const attribution = input.attribution && Object.keys(input.attribution).length > 0
+                ? input.attribution
+                : undefined;
             await deps.db.execute(deps.sql`
                 INSERT INTO admin_audit_logs (actor_user_id, action, entity_type, entity_id, payload)
                 VALUES (
@@ -251,6 +258,7 @@ export function createAuthRouter(deps: AuthRouterDeps) {
                         origin: input.origin,
                         signupApp: input.source.app,
                         primaryVertical: input.source.primaryVertical,
+                        ...(attribution ? { attribution } : {}),
                     })}::jsonb
                 )
             `);
@@ -283,26 +291,59 @@ export function createAuthRouter(deps: AuthRouterDeps) {
         })();
     }
 
+    function resolveRecaptchaSiteKey(): string {
+        return deps.asString(process.env.RECAPTCHA_SITE_KEY).trim()
+            || deps.asString(process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY).trim();
+    }
+
     async function verifyCaptchaToken(token: unknown, remoteIp?: string): Promise<boolean> {
-        const secret = deps.asString(process.env.RECAPTCHA_SECRET_KEY);
+        const secret = deps.asString(process.env.RECAPTCHA_SECRET_KEY).trim();
         if (!secret) return true;
-        if (typeof token !== 'string' || !token.trim()) return false;
+        if (typeof token !== 'string' || !token.trim()) {
+            console.warn('[auth captcha] verification failed: missing token', {
+                hasSiteKeyConfigured: Boolean(resolveRecaptchaSiteKey()),
+            });
+            return false;
+        }
         try {
             const params = new URLSearchParams({
                 secret,
                 response: token.trim(),
             });
-            if (remoteIp) params.set('remoteip', remoteIp);
+            if (remoteIp && remoteIp !== 'unknown') params.set('remoteip', remoteIp);
             const response = await fetch('https://www.google.com/recaptcha/api/siteverify', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
                 body: params,
                 signal: AbortSignal.timeout(8_000),
             });
-            const data = await response.json().catch(() => null) as { success?: boolean; score?: number } | null;
-            if (!data?.success) return false;
-            const minScore = Number(process.env.RECAPTCHA_MIN_SCORE ?? '0.5');
-            return typeof data.score === 'number' ? data.score >= minScore : true;
+            const data = await response.json().catch(() => null) as {
+                success?: boolean;
+                score?: number;
+                action?: string;
+                hostname?: string;
+                'error-codes'?: string[];
+            } | null;
+            if (!data?.success) {
+                console.warn('[auth captcha] verification failed: google rejected token', {
+                    status: response.status,
+                    errorCodes: data?.['error-codes'] ?? [],
+                    hostname: data?.hostname ?? null,
+                });
+                return false;
+            }
+            const parsedMinScore = Number(process.env.RECAPTCHA_MIN_SCORE ?? '0.5');
+            const minScore = Number.isFinite(parsedMinScore) ? parsedMinScore : 0.5;
+            if (typeof data.score === 'number' && data.score < minScore) {
+                console.warn('[auth captcha] verification failed: low score', {
+                    score: data.score,
+                    minScore,
+                    action: data.action ?? null,
+                    hostname: data.hostname ?? null,
+                });
+                return false;
+            }
+            return true;
         } catch (error) {
             console.error('[auth captcha] verification error', error);
             return false;
@@ -460,6 +501,16 @@ export function createAuthRouter(deps: AuthRouterDeps) {
     }
 
     // â”€â”€ Routes â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+    app.get('/captcha-config', (c) => {
+        const secret = deps.asString(process.env.RECAPTCHA_SECRET_KEY).trim();
+        const siteKey = resolveRecaptchaSiteKey();
+        return c.json({
+            ok: true,
+            enabled: Boolean(secret),
+            siteKey: siteKey || null,
+        });
+    });
 
     app.post('/login', async (c) => {
         const payload = await c.req.json().catch(() => null);
@@ -636,6 +687,7 @@ export function createAuthRouter(deps: AuthRouterDeps) {
             provider: 'local',
             origin,
             source: signupSource,
+            attribution: parsed.data.attribution,
         });
         await upsertPlatformAccess({
             userId: newUser.id,

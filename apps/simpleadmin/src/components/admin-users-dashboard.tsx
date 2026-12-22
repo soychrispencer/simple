@@ -135,7 +135,7 @@ export function AdminUsersDashboard({ currentUser }: { currentUser: AdminSession
         if (nextPlan !== 'all') params.set('plan', nextPlan); else params.delete('plan');
         if (nextPage > 1) params.set('page', String(nextPage)); else params.delete('page');
         if (nextUser) params.set('user', nextUser); else params.delete('user');
-        router.replace(params.size ? `/?${params.toString()}` : '/');
+        router.replace(params.size ? `/cuentas?${params.toString()}` : '/cuentas');
     }, [page, plan, query, router, searchParams, selectedUserId, status, vertical]);
 
     const loadUsers = useCallback(async () => {

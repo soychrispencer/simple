@@ -1,5 +1,6 @@
 'use client';
 
+import { formatClpInput, parseClpDigits } from '@simple/utils';
 import { BusinessCatalogAppliesToField } from './business-catalog-applies-to-field.js';
 import { BusinessCatalogImageField } from './business-catalog-image-field.js';
 import { PanelField } from './panel-display.js';
@@ -106,22 +107,22 @@ export function BusinessCatalogPackFormFields({
             )}
             <PanelField label={membership ? 'Precio mensual (CLP)' : 'Precio (CLP)'} required>
                 <input
-                    type="number"
-                    min={0}
-                    step={showPromoPrice ? 1000 : 1}
-                    value={values.price}
-                    onChange={(event) => onChange('price', event.target.value)}
+                    type="text"
+                    inputMode="numeric"
+                    value={formatClpInput(values.price)}
+                    onChange={(event) => onChange('price', parseClpDigits(event.target.value))}
+                    placeholder="100.000"
                     className={PANEL_INPUT_CLASS}
                 />
             </PanelField>
             {showPromoPrice ? (
                 <PanelField label="Precio oferta (CLP)" hint="Opcional.">
                     <input
-                        type="number"
-                        min={1000}
-                        step={1000}
-                        value={values.promoPrice}
-                        onChange={(event) => onChange('promoPrice', event.target.value)}
+                        type="text"
+                        inputMode="numeric"
+                        value={formatClpInput(values.promoPrice)}
+                        onChange={(event) => onChange('promoPrice', parseClpDigits(event.target.value))}
+                        placeholder="Opcional"
                         className={PANEL_INPUT_CLASS}
                     />
                 </PanelField>

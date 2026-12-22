@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { IconCreditCard, IconExternalLink, IconRefresh, IconSearch, IconUsers } from '@tabler/icons-react';
+import { IconCreditCard, IconExternalLink, IconRefresh, IconSearch, IconTrash, IconUsers } from '@tabler/icons-react';
 import { AGENDA_PLAN_CATALOG, formatAgendaProMonthlyPrice, formatAgendaTeamsMonthlyPrice } from '@simple/utils';
 import { ModernSelect } from '@simple/ui';
 import {
@@ -19,6 +19,7 @@ import {
     SkeletonList,
 } from '@simple/ui/panel';
 import {
+    deleteAdminAgendaProfile,
     fetchAdminAgendaSubscriptions,
     type AdminAgendaSubscription,
     type AdminSessionUser,
@@ -51,7 +52,12 @@ const STATUS_FILTER_OPTIONS = [
     { value: 'active', label: 'Pagados (Pro / Negocios)' },
     { value: 'trial', label: 'Prueba Pro' },
     { value: 'free', label: 'Gratis / vencidos' },
+    { value: 'orphan', label: 'Sin usuario (huérfanos)' },
 ];
+
+function isOrphanProfile(item: AdminAgendaSubscription): boolean {
+    return !item.userEmail?.trim();
+}
 
 export function AdminAgendaPlansDashboard({ user }: { user: AdminSessionUser }) {
     const [subscriptions, setSubscriptions] = useState<AdminAgendaSubscription[]>([]);
@@ -59,6 +65,9 @@ export function AdminAgendaPlansDashboard({ user }: { user: AdminSessionUser }) 
     const [error, setError] = useState('');
     const [query, setQuery] = useState('');
     const [statusFilter, setStatusFilter] = useState('all');
+    const [deleteTarget, setDeleteTarget] = useState<AdminAgendaSubscription | null>(null);
+    const [deleteSlugInput, setDeleteSlugInput] = useState('');
+    const [deleting, setDeleting] = useState(false);
 
     const load = useCallback(async () => {
         setLoading(true);
@@ -74,12 +83,35 @@ export function AdminAgendaPlansDashboard({ user }: { user: AdminSessionUser }) 
 
     useEffect(() => { void load(); }, [load]);
 
+    const openDeleteDialog = (item: AdminAgendaSubscription) => {
+        setDeleteTarget(item);
+        setDeleteSlugInput('');
+        setError('');
+    };
+
+    const confirmDeleteProfile = async () => {
+        if (!deleteTarget) return;
+        setDeleting(true);
+        setError('');
+        try {
+            await deleteAdminAgendaProfile(deleteTarget.profileId, deleteSlugInput.trim());
+            setSubscriptions((current) => current.filter((row) => row.profileId !== deleteTarget.profileId));
+            setDeleteTarget(null);
+            setDeleteSlugInput('');
+        } catch (err) {
+            setError(err instanceof Error ? err.message : 'No se pudo eliminar el perfil.');
+        } finally {
+            setDeleting(false);
+        }
+    };
+
     const summary = useMemo(() => ({
         total: subscriptions.length,
         pro: subscriptions.filter((item) => item.status === 'active' && item.plan !== 'enterprise').length,
         negocios: subscriptions.filter((item) => item.status === 'active' && item.plan === 'enterprise').length,
         trial: subscriptions.filter((item) => item.status === 'trial').length,
         free: subscriptions.filter((item) => item.status === 'free' || item.status === 'expired').length,
+        orphans: subscriptions.filter(isOrphanProfile).length,
     }), [subscriptions]);
 
     const filtered = useMemo(() => {
@@ -88,6 +120,7 @@ export function AdminAgendaPlansDashboard({ user }: { user: AdminSessionUser }) 
             if (statusFilter === 'active' && item.status !== 'active') return false;
             if (statusFilter === 'trial' && item.status !== 'trial') return false;
             if (statusFilter === 'free' && item.status !== 'free' && item.status !== 'expired') return false;
+            if (statusFilter === 'orphan' && !isOrphanProfile(item)) return false;
             if (!q) return true;
             return [item.displayName, item.userName, item.userEmail, item.slug]
                 .filter(Boolean)
@@ -125,6 +158,19 @@ export function AdminAgendaPlansDashboard({ user }: { user: AdminSessionUser }) 
             </div>
 
             {error ? <PanelNotice tone="error" className="mb-5">{error}</PanelNotice> : null}
+
+            {summary.orphans > 0 && statusFilter !== 'orphan' ? (
+                <PanelNotice tone="warning" className="mb-5">
+                    Hay {summary.orphans} perfil(es) de SimpleAgenda sin usuario asociado (residuos de cuentas eliminadas).{' '}
+                    <button
+                        type="button"
+                        onClick={() => setStatusFilter('orphan')}
+                        className="font-semibold underline"
+                    >
+                        Ver solo huérfanos
+                    </button>
+                </PanelNotice>
+            ) : null}
 
             <div className="mb-8 grid gap-4 lg:grid-cols-3">
                 {VISIBLE_CATALOG_PLANS.map((plan) => (
@@ -175,11 +221,18 @@ export function AdminAgendaPlansDashboard({ user }: { user: AdminSessionUser }) 
                     <PanelListRow className="p-0"><SkeletonList count={5} /></PanelListRow>
                 ) : filtered.length === 0 ? (
                     <PanelListRow className="p-5"><PanelEmptyState title="Sin perfiles que coincidan" description="Ajusta los filtros de búsqueda o estado." /></PanelListRow>
-                ) : filtered.map((item) => (
+                ) : filtered.map((item) => {
+                    const orphan = isOrphanProfile(item);
+                    return (
                     <PanelListRow key={item.profileId} className="grid gap-3 p-4 md:grid-cols-[minmax(220px,1.2fr)_130px_150px_130px_150px] md:items-center">
                         <div className="min-w-0">
-                            <p className="truncate text-sm font-semibold text-[var(--fg)]">{item.displayName || item.userName}</p>
-                            <p className="truncate text-xs text-[var(--fg-muted)]">{item.userEmail}</p>
+                            <div className="flex flex-wrap items-center gap-2">
+                                <p className="truncate text-sm font-semibold text-[var(--fg)]">{item.displayName || item.userName}</p>
+                                {orphan ? <PanelStatusBadge label="Sin usuario" tone="warning" size="sm" /> : null}
+                            </div>
+                            <p className="truncate text-xs text-[var(--fg-muted)]">
+                                {item.userEmail || 'Cuenta eliminada'} · /{item.slug}
+                            </p>
                             {item.whatsappExtraCredits ? (
                                 <p className="mt-0.5 text-[11px] font-medium text-[var(--fg-secondary)]">+{item.whatsappExtraCredits} WA extra</p>
                             ) : null}
@@ -201,15 +254,65 @@ export function AdminAgendaPlansDashboard({ user }: { user: AdminSessionUser }) 
                                 </a>
                             ) : 'Privado'}
                         </div>
-                        <Link
-                            href={`/?vertical=agenda&q=${encodeURIComponent(item.userEmail)}&user=${encodeURIComponent(item.userId)}&tab=subscriptions`}
-                            className="inline-flex h-9 items-center justify-center rounded-lg border border-[var(--border)] px-3 text-xs font-medium text-[var(--fg)] transition-colors hover:bg-[var(--bg-subtle)]"
-                        >
-                            Gestionar plan
-                        </Link>
+                        <div className="grid gap-1.5">
+                            {!orphan ? (
+                                <Link
+                                    href={`/cuentas?vertical=agenda&q=${encodeURIComponent(item.userEmail)}&user=${encodeURIComponent(item.userId)}&tab=subscriptions`}
+                                    className="inline-flex h-9 items-center justify-center rounded-lg border border-[var(--border)] px-3 text-xs font-medium text-[var(--fg)] transition-colors hover:bg-[var(--bg-subtle)]"
+                                >
+                                    Gestionar plan
+                                </Link>
+                            ) : null}
+                            <button
+                                type="button"
+                                onClick={() => openDeleteDialog(item)}
+                                className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-medium text-[var(--danger)] transition-colors hover:bg-[var(--bg-subtle)]"
+                            >
+                                <IconTrash size={13} /> Eliminar perfil
+                            </button>
+                        </div>
                     </PanelListRow>
-                ))}
+                    );
+                })}
             </PanelList>
+
+            {deleteTarget ? (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-label="Confirmar eliminación de perfil">
+                    <PanelCard size="lg" className="w-full max-w-md space-y-4">
+                        <div className="space-y-1">
+                            <h3 className="text-base font-semibold text-[var(--fg)]">Eliminar perfil de SimpleAgenda</h3>
+                            <p className="text-xs leading-relaxed text-[var(--fg-muted)]">
+                                Se eliminará permanentemente <strong>{deleteTarget.displayName || deleteTarget.userName}</strong> ({deleteTarget.userEmail || 'sin usuario'}) con sus clientes, citas y servicios. Esta acción no se puede deshacer.
+                            </p>
+                        </div>
+                        <label className="block space-y-1.5">
+                            <span className="text-xs font-medium text-[var(--fg)]">
+                                Escribe <code className="rounded bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono">{deleteTarget.slug}</code> para confirmar
+                            </span>
+                            <input
+                                type="text"
+                                className="form-input w-full"
+                                value={deleteSlugInput}
+                                onChange={(e) => setDeleteSlugInput(e.target.value)}
+                                placeholder={deleteTarget.slug}
+                                autoFocus
+                            />
+                        </label>
+                        <div className="flex justify-end gap-2 pt-1">
+                            <PanelButton variant="secondary" onClick={() => setDeleteTarget(null)} disabled={deleting}>
+                                Cancelar
+                            </PanelButton>
+                            <PanelButton
+                                variant="danger"
+                                onClick={() => void confirmDeleteProfile()}
+                                disabled={deleting || deleteSlugInput.trim() !== deleteTarget.slug}
+                            >
+                                {deleting ? 'Eliminando…' : 'Eliminar perfil'}
+                            </PanelButton>
+                        </div>
+                    </PanelCard>
+                </div>
+            ) : null}
         </div>
     );
 }

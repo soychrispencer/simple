@@ -80,7 +80,17 @@ export type BusinessSchedulePanelProps = {
     ruleErrors?: Record<string, string>;
     fieldsDisabled?: boolean;
     className?: string;
+    /** Si se entrega, cada día abierto permite elegir online, presencial o ambas. */
+    onModalityChange?: (key: string, value: string) => void;
+    /** Modalidad actual por día (clave → 'both' | 'online' | 'presential'). */
+    dayModality?: Record<string, string>;
 };
+
+const MODALITY_OPTIONS = [
+    { value: 'online', label: 'Online' },
+    { value: 'presential', label: 'Presencial' },
+    { value: 'both', label: 'Ambas' },
+] as const;
 
 function CompactDayRow({
     day,
@@ -89,6 +99,8 @@ function CompactDayRow({
     onStartTimeChange,
     onEndTimeChange,
     error,
+    modality,
+    onModalityChange,
 }: {
     day: BusinessSchedulePanelDay;
     disabled?: boolean;
@@ -96,42 +108,79 @@ function CompactDayRow({
     onStartTimeChange: (value: string) => void;
     onEndTimeChange: (value: string) => void;
     error?: string | null;
+    modality?: string;
+    onModalityChange?: (value: string) => void;
 }) {
     const isActive = day.isActive !== false;
     const rowDisabled = disabled || !isActive;
     const overnight = isActive && scheduleCrossesMidnight(day.startTime, day.endTime);
+    const daySwitch = (
+        <div className="flex items-center">
+            {day.toggling ? (
+                <IconLoader2 size={14} className="animate-spin text-fg-muted" />
+            ) : (
+                <PanelSwitch
+                    checked={isActive}
+                    onChange={onToggle}
+                    disabled={disabled}
+                    size="sm"
+                    ariaLabel={isActive ? `Cerrar ${day.dayLabel}` : `Abrir ${day.dayLabel}`}
+                />
+            )}
+        </div>
+    );
+
+    if (!isActive) {
+        return (
+            <div className="flex min-h-16 items-center gap-3 py-2.5">
+                {daySwitch}
+                <span className="min-w-0 flex-1 truncate text-sm font-medium text-fg-muted">{day.dayLabel}</span>
+                <span className="text-sm text-fg-muted">Cerrado</span>
+            </div>
+        );
+    }
 
     return (
-        <div
-            className={`rounded-xl border border-border px-3 py-2.5 transition-opacity ${isActive ? '' : 'opacity-55'}`}
-        >
-            <div className="grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-2 sm:grid-cols-[auto_minmax(5rem,1fr)_7.5rem_7.5rem] sm:gap-3">
-                <div className="flex items-center">
-                    {day.toggling ? (
-                        <IconLoader2 size={14} className="animate-spin text-fg-muted" />
-                    ) : (
-                        <PanelSwitch
-                            checked={isActive}
-                            onChange={onToggle}
-                            disabled={disabled}
-                            size="sm"
-                            ariaLabel={isActive ? 'Cerrar día' : 'Abrir día'}
-                        />
-                    )}
+        <div className="py-2.5">
+            <div className={`grid min-h-11 grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 @md:grid-cols-[auto_minmax(5rem,1fr)_7.5rem_7.5rem] @md:gap-3 ${onModalityChange ? '@[38rem]:grid-cols-[auto_minmax(4rem,1fr)_6.75rem_6.75rem_auto]' : ''}`}>
+                {daySwitch}
+                <span className="col-span-2 truncate text-sm font-medium text-fg @md:col-span-1">{day.dayLabel}</span>
+                <div className="col-start-2 min-w-0 @md:col-start-auto">
+                    <BusinessScheduleTimeSelect
+                        value={day.startTime}
+                        onChange={onStartTimeChange}
+                        disabled={rowDisabled}
+                        aria-label={`Inicio ${day.dayLabel}`}
+                    />
                 </div>
-                <span className="truncate text-sm font-medium text-fg">{day.dayLabel}</span>
-                <BusinessScheduleTimeSelect
-                    value={day.startTime}
-                    onChange={onStartTimeChange}
-                    disabled={rowDisabled}
-                    aria-label={`Inicio ${day.dayLabel}`}
-                />
                 <BusinessScheduleTimeSelect
                     value={day.endTime}
                     onChange={onEndTimeChange}
                     disabled={rowDisabled}
                     aria-label={`Fin ${day.dayLabel}`}
                 />
+                {onModalityChange ? (
+                    <div role="radiogroup" aria-label={`Cómo atiendes el ${day.dayLabel}`} className="col-span-2 col-start-2 inline-flex w-fit items-center rounded-full border border-border p-0.5 @[38rem]:col-span-1 @[38rem]:col-start-5 @[38rem]:ml-1">
+                        {MODALITY_OPTIONS.map(({ value, label }) => {
+                            const selected = (modality ?? 'both') === value;
+                            return (
+                                <button
+                                    key={value}
+                                    type="button"
+                                    role="radio"
+                                    aria-checked={selected}
+                                    disabled={disabled}
+                                    onClick={() => onModalityChange(value)}
+                                    className={`h-7 rounded-full px-2.5 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${selected
+                                        ? 'bg-(--signal,var(--accent)) font-semibold text-[#101113]'
+                                        : 'text-fg-muted hover:text-fg'}`}
+                                >
+                                    {label}
+                                </button>
+                            );
+                        })}
+                    </div>
+                ) : null}
             </div>
             {overnight ? (
                 <p className="mt-1.5 pl-8 text-xs text-fg-muted sm:pl-9">
@@ -173,6 +222,8 @@ export function BusinessSchedulePanel({
     ruleErrors,
     fieldsDisabled,
     className,
+    onModalityChange,
+    dayModality,
 }: BusinessSchedulePanelProps) {
     const globalDisabled = fieldsDisabled || alwaysOpen;
     const hasActiveDays = days.some((day) => day.isActive !== false);
@@ -218,9 +269,10 @@ export function BusinessSchedulePanel({
                 </div>
             </div>
 
-            <div className="grid gap-8 lg:grid-cols-5 lg:items-start">
-                <section className="space-y-6 lg:col-span-3">
-                    <div className="space-y-2">
+            <div className="@container">
+            <div className="grid gap-8 @3xl:grid-cols-5 @3xl:items-start">
+                <section className="@container min-w-0 space-y-6 @3xl:col-span-3">
+                    <div className="divide-y divide-border">
                         {days.map((day) => (
                             <CompactDayRow
                                 key={day.key}
@@ -230,6 +282,8 @@ export function BusinessSchedulePanel({
                                 onStartTimeChange={(value) => onStartTimeChange(day.key, value)}
                                 onEndTimeChange={(value) => onEndTimeChange(day.key, value)}
                                 error={ruleErrors?.[day.key] ?? null}
+                                modality={dayModality?.[day.key]}
+                                onModalityChange={onModalityChange ? (value) => onModalityChange(day.key, value) : undefined}
                             />
                         ))}
                     </div>
@@ -300,7 +354,7 @@ export function BusinessSchedulePanel({
                     ) : null}
                 </section>
 
-                <section className="lg:col-span-2">
+                <section className="min-w-0 @3xl:col-span-2">
                     <BusinessBlockedDaysSection
                         title={BUSINESS_BLOCKED_DAYS_SECTION.title}
                         description={blockedDescription ?? BUSINESS_BLOCKED_DAYS_SECTION.description}
@@ -315,6 +369,7 @@ export function BusinessSchedulePanel({
                         deletingSlotId={deletingBlockedSlotId}
                     />
                 </section>
+            </div>
             </div>
             </PanelCard>
 

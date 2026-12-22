@@ -6,6 +6,7 @@ export type MarketplaceProfessional = {
     profession: string | null;
     headline: string | null;
     avatarUrl: string | null;
+    coverUrl?: string | null;
     city: string | null;
     region: string | null;
     countryCode: string;
