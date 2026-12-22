@@ -1,5 +1,7 @@
 # SimpleResto — Hoja de ruta 2 (fases 9 a 16)
 
+> **Estado 2026-12-22:** fases 9 a 16 construidas, salvo PedidosYa. Lo que falta para usarlas con proveedores reales está en `SIMPLERESTO_IMPLEMENTATION_STATUS.md` §6. La tabla de abajo describe el punto de partida.
+
 Investigación del 2026-12-21. Propuesta: cada fase se confirma con el dueño antes de empezar.
 Siguen vigentes los principios de `SIMPLERESTO_PRINCIPLES.md`: ser completo no significa mostrar más botones.
 Todo lo nuevo se activa cuando el local lo necesita, y la IA sugiere dentro de cada pantalla, sin menú propio.

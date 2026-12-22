@@ -2,12 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { IconCloudOff, IconCloudUp } from '@tabler/icons-react';
+import { useAuth } from '@simple/auth';
 import { formatMoney, type CurrencyCode } from '@simple/utils';
 import { PanelButton, PanelNotice, PanelScrollModal, usePanelConfirm, useToast } from '@simple/ui/panel';
 import { useOptionalLiveOrders } from '@/components/live-orders-context';
 import { clockLabel } from '@/components/orders/use-now';
 import { useResto } from '@/components/resto-context';
-import { useOffline } from '@/lib/connectivity';
+import { restoApi, restoCatalogApi, restoTillApi } from '@/lib/resto-api';
+import { useOffline } from '@/lib/use-offline';
 import { discardSale, syncSales, useQueuedSales, type QueuedSale } from '@/lib/offline-queue';
 
 const RETRY_MS = 15_000;
@@ -19,6 +21,7 @@ export function OfflineBar() {
     const { state, activeLocation, reload } = useResto();
     const live = useOptionalLiveOrders();
     const offline = useOffline();
+    const { refreshSession } = useAuth();
     const { toast } = useToast();
     const { confirm } = usePanelConfirm();
     const userId = state.status === 'ready' ? state.context.user.id : null;
@@ -38,6 +41,23 @@ export function OfflineBar() {
             .then((registration) => registration.active?.postMessage({ type: 'prepare', paths: WORK_PAGES }))
             .catch(() => undefined);
     }, []);
+
+    // Deja una copia reciente de lo que se necesita para vender, aunque hoy no se haya abierto esa pantalla.
+    const locationId = activeLocation?.id ?? null;
+    const { catalog, settlement } = activeLocation?.flags ?? {};
+    useEffect(() => {
+        if (process.env.NODE_ENV !== 'production' || !locationId || !('serviceWorker' in navigator)) return;
+        const save = () => void Promise.all([
+            refreshSession(),
+            restoApi.context(),
+            catalog ? restoCatalogApi.get(locationId) : null,
+            settlement ? restoTillApi.till(locationId) : null,
+        ]);
+        if (navigator.serviceWorker.controller) return save();
+        // En la primera visita lo ya cargado no pasó por el service worker.
+        navigator.serviceWorker.addEventListener('controllerchange', save, { once: true });
+        return () => navigator.serviceWorker.removeEventListener('controllerchange', save);
+    }, [catalog, locationId, refreshSession, settlement]);
 
     const refresh = live?.refresh;
     const send = useCallback(async (retryId?: string) => {

@@ -1,6 +1,6 @@
 # SimpleResto — Modelo de dominio, contratos y eventos
 
-> Estado: T0–T3 (Tenant y Catalog mínimo). Este documento describe **solo lo implementado y probado**.
+> Estado: fases 0 a 16 (2026-12-22). Las fases 9 a 16 están resumidas en §3 y §5; el detalle vive en el código enlazado. Este documento describe **solo lo implementado y probado**.
 > Arquitectura y decisiones: [SIMPLERESTO_ARCHITECTURE.md](./SIMPLERESTO_ARCHITECTURE.md).
 > Avance por fase: [SIMPLERESTO_IMPLEMENTATION_STATUS.md](./SIMPLERESTO_IMPLEMENTATION_STATUS.md).
 
@@ -28,6 +28,10 @@ Identity (users) → Membership (account_users) → Business (accounts) → Loca
 | `shift:manage` | ✓ | ✓ |
 | `sales:read` | ✓ | |
 | `sensitive:read` | ✓ | |
+| `stock:write` | ✓ | ✓ |
+| `customers:write` | ✓ | ✓ |
+| `customers:manage` | ✓ | |
+| `chats:reply` | ✓ | ✓ |
 
 ## 2. Infraestructura de dominio (reutilizable por cualquier vertical)
 
@@ -266,6 +270,49 @@ Reglas:
 - Frenos: máximo 5 pedidos sin tomar por mesa y 40 envíos por minuto por IP (holgado porque todo el salón comparte la IP del WiFi).
 - La app los sirve en `/{slug}/mesa/{token}` y `/{slug}/pedido/{trackingToken}`. Si el slug cambió, redirige: los QR impresos siguen sirviendo.
 
+### Fases 9 a 16 — dónde está cada cosa
+
+Todo en `services/api/src/modules/resto/`. Cada módulo valida con Zod, revisa el permiso y emite eventos por el outbox.
+
+| Fase | Módulo | Qué hace |
+|---|---|---|
+| 9 | `ordering/staff.ts`, `settlement/` | Venta del equipo, mover mesas, descuentos, cuenta dividida y propina |
+| 10 | `guest/` | Pago desde el teléfono, retiro programado, llamados de mesa y avisos push |
+| 11 | `fiscal/`, `modules/openfactura` | Boleta y nota de crédito con OpenFactura, con reintentos |
+| 12 | `inventory/` | Ingredientes, recetas, costos, compras, mermas y agotado automático |
+| 13 | `customers/` | Fidelidad, cupones, tarjetas de regalo, reservas, lista de espera y opiniones |
+| 14 | `messaging/` | WhatsApp con asistente; nada se crea sin que el cliente confirme |
+| 15 | `ai/` | Carta desde foto, traducciones, resumen del día y preguntas, con tope mensual |
+| 16 | `team/`, `tenant/` | Turnos, asistencia, invitaciones, varios locales y tótem |
+| 16 | `settlement/point.ts`, `modules/mercadopago/point.ts` | Cobro en terminales Mercado Pago Point |
+| 16 | `channels/`, `modules/delivery-apps` | Pedidos de Uber Eats y Rappi |
+| 16 | `open/` | API abierta y MCP |
+
+### API abierta y MCP (Fase 16)
+
+Cabecera `Authorization: Bearer srk_…`. La llave se crea en Ajustes, abre **un local** y solo lo que se eligió. Se guarda su SHA-256. Deja de valer si se anula, si se apaga el flag `api` o si quien la creó ya no administra el negocio. Límite: 120 peticiones por minuto por IP.
+
+| Método | Ruta | Operación | Alcance |
+|---|---|---|---|
+| GET | `/open/location` | `get_location` | `read` |
+| GET | `/open/menu` | `get_menu` | `read` |
+| GET | `/open/orders?status=` | `list_orders` | `read` |
+| GET | `/open/orders/:orderId` | `get_order` | `read` |
+| POST | `/open/orders` | `create_order` (exige `Idempotency-Key`) | `orders` |
+| POST | `/open/orders/:orderId/status` | `update_order` | `orders` |
+| PUT | `/open/products/:productId/availability` | `set_product_availability` | `catalog` |
+| GET | `/open/sales?from=&to=` | `get_sales` | `sales` |
+
+`POST /mcp` ofrece las mismas operaciones como herramientas. Habla la versión `2026-07-28` (sin sesión) y contesta el saludo de las tres anteriores. Rechaza peticiones con `Origin`: es para servidores y asistentes, no para páginas web. **No incluye OAuth**, así que no sirve para asistentes que solo aceptan ese inicio de sesión.
+
+### Venta sin internet (Fase 16)
+
+- `public/sw.js` guarda las pantallas de trabajo y la última copia de sesión, carta, mesas, pedidos y caja. Esa copia se borra al entrar o salir de la cuenta. Una respuesta guardada lleva `X-Resto-Offline: 1`.
+- `lib/offline-queue.ts` guarda en el navegador las ventas y los cobros en efectivo, con el cuerpo y la `Idempotency-Key` del primer intento. Al volver internet se envían en orden, desde una sola pestaña y solo con la sesión de quien los hizo.
+- El precio lo fija el servidor al recibir la venta. Si no coincide con lo cobrado, el pedido queda registrado sin cobrar y la venta pide revisión.
+- `X-Taken-At` dice cuándo se tomó: si pasaron más de 2 minutos, la nota del pedido lo indica.
+- **Necesitan internet:** tarjeta, Mercado Pago, boleta, abrir o cerrar la caja, avanzar pedidos en cocina y los pedidos de clientes. Otro equipo del local no ve la venta hasta que se envía.
+
 ## 4. Catálogo de eventos
 
 Envelope común: `id, type, version, occurredAt, vertical, businessId, locationId, aggregateType, aggregateId, actor {type,id}, correlationId, causationId, payload`. Los tipos siguen `dominio.accion`. Un cambio incompatible crea una nueva versión (`v2`); nunca se modifica una existente.
@@ -348,9 +395,26 @@ Envelope común: `id, type, version, occurredAt, vertical, businessId, locationI
 
 **Fase 7 no agrega tablas ni migraciones:** los reportes se calculan al consultar y el horario es configuración del local.
 
+**Fases 9 a 16** (el porqué de cada tabla está al inicio de su migración):
+
+| Migración | Tablas |
+|---|---|
+| `0247_simpleresto_sell` | `resto_payment_items` |
+| `0248_simpleresto_guest` | `resto_table_calls`, `resto_push_devices` |
+| `0249_simpleresto_fiscal` | `resto_fiscal_accounts`, `resto_fiscal_documents` |
+| `0253_simpleresto_inventory` | `resto_ingredients`, `resto_ingredient_stock`, `resto_recipe_items`, `resto_purchases`, `resto_stock_movements`, `resto_ai_runs` |
+| `0254_simpleresto_customers` | `resto_customers`, `resto_loyalty_entries`, `resto_coupons`, `resto_coupon_redemptions`, `resto_gift_cards`, `resto_gift_card_movements`, `resto_reservations`, `resto_feedback` |
+| `0255_simpleresto_messaging` | `resto_whatsapp_accounts`, `resto_chats`, `resto_chat_messages` |
+| `0256_simpleresto_growth` | `resto_work_shifts`, `resto_time_entries`, `resto_kiosks` |
+| `0257_simpleresto_point` | columnas de terminal en `resto_payments` y `resto_kiosks` |
+| `0258_simpleresto_channels` | `resto_channel_accounts`, `resto_channel_orders` |
+| `0259_simpleresto_api_keys` | `resto_api_keys` |
+
+Una tabla nueva de Resto con `account_id` se traslada sola cuando el negocio pasa a un espacio de empresa.
+
 ## 6. Feature flags (ADR-021)
 
-Flags: `catalog, ordering, settlement, pos, today, kitchen, customers, ai, public_menu, inventory, delivery`.
+Flags: `catalog, ordering, settlement, pos, today, kitchen, customers, messaging, ai, public_menu, inventory, delivery, team, kiosk, channels, api`.
 
 Para cada flag manda, en este orden:
 1. el override del local en `settings.flags`;
@@ -369,6 +433,10 @@ La navegación del panel solo muestra módulos con su flag activo.
 | `SIMPLE_TEST_DATABASE_URL` | tests | — | Habilita los tests de integración (crean y borran un esquema temporal `resto_test_*`) |
 | `RESTO_APP_URL` / `MERCADO_PAGO_PUBLIC_ORIGIN_RESTO` | API | `http://localhost:3007` | Origen al que vuelve la conexión de Mercado Pago |
 | `API_BASE_URL` | API | vacío | Origen público de la API. Sin él no hay dirección de webhook que darle a Uber Direct y el panel consulta el estado cada 20 s |
+| `RESTO_CREDENTIALS_KEY` | API | deriva de `SESSION_SECRET` | Cifra las credenciales de Mercado Pago, Uber, Rappi, OpenFactura y WhatsApp. Conviene definirla: si cambia, hay que reconectar |
+| `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` | API | vacío | Avisos en el teléfono. Sin ellas la opción no aparece |
+| `GOOGLE_AI_API_KEY` | API | vacío | Funciones de IA; la comparte con las demás apps |
+| `WHATSAPP_CLOUD_API_VERSION` | API | la del código | Versión de la API de Meta |
 | `API_INTERNAL_URL` | app | `http://127.0.0.1:4000` | Destino del rewrite `/api/*` de `apps/simpleresto` |
 | `NEXT_PUBLIC_SITE_URL` | app | `http://localhost:3007` | URL pública de la app |
 

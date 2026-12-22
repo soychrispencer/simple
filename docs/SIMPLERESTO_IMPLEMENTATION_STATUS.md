@@ -3,7 +3,7 @@
 Fuente de verdad del avance real de SimpleResto. Si otro documento contradice este, manda
 este archivo y el código enlazado. Cada estado "Hecho" debe apuntar a código existente.
 
-**Última auditoría:** 2026-12-21 · rama `feat/simpleresto-fundacion` (con `main` 475f7dd fusionado).
+**Última auditoría:** 2026-12-22 · rama `feat/simpleresto-fundacion` (con `main` 475f7dd fusionado).
 
 > **Cambio de roadmap (2026-12-11):** el dueño definió `SimpleResto_Proyecto_Maestro.md` como roadmap. Sus fases
 > reemplazan a T4–T12 (ver §6). Decisiones tomadas al adoptarlo: la marca sigue en ámbar `#FAB42F` (no el
@@ -106,6 +106,26 @@ Leyenda: **Hecho** (código + pruebas + demo) · **En curso** · **Pendiente** �
 | 6 | Delivery (Uber Direct) | **En curso** (código listo; falta una cotización real o de prueba de Uber) | `/panel/delivery`, pedido a domicilio desde `/[slug]`, despacho y seguimiento. La salida esperada pide una cotización de Uber y requiere credenciales del dueño |
 | 7 | Configuración, reportes y suscripción | **Hecho** (solo plan gratis; los planes pagados esperan precios del dueño) | `/panel/reportes`; horario, Uber Direct y plan en `/panel/ajustes` |
 | 8 | Pulido visual y QA | **Hecho en local** (no publicado) | Portada nueva, tres flujos críticos probados de punta a punta con Uber simulado. Falta para mostrarlo fuera de este equipo: dominio `simpleresto.app` y servicio Coolify |
+
+**Hoja de ruta 2 (`SIMPLERESTO_ROADMAP_V2.md`), cerrada el 2026-12-22.** "Hecho" = código, pruebas contra Postgres con los proveedores simulados y pantallas principales revisadas en local. Sin ver con datos: la espera de la terminal Point, las cuentas de Uber Eats y Rappi ya conectadas y el paso a un espacio de empresa.
+
+| Fase | Estado | Falta para usarla de verdad |
+|---|---|---|
+| 9 Vender | **Hecho** | Probar en una impresora de 80 mm |
+| 10 Teléfono del cliente | **Hecho** | Un pago real de Mercado Pago; llaves VAPID; probar avisos en teléfonos reales |
+| 11 Boleta electrónica | **Hecho** con OpenFactura | Cuenta de OpenFactura por razón social y emitir una boleta real. Hasta entonces la portada no promete boleta |
+| 12 Inventario | **Hecho** | Lectura de facturas con IA sin probar en vivo |
+| 13 Clientes | **Hecho** | — |
+| 14 WhatsApp | **Hecho** | App y número de Meta por local |
+| 15 IA | **Hecho** | La cuenta de Gemini respondió 402 (sin saldo): ninguna función de IA se ha visto con respuestas reales |
+| 16 Varios locales, equipo, tótem | **Hecho** | — |
+| 16 Mercado Pago Point | **Hecho** | Confirmar que Point admite Chile; activar el aviso `order` en el panel de Mercado Pago; una terminal real |
+| 16 Uber Eats y Rappi | **Hecho** | Aprobación de Uber y credenciales de Rappi. No publica la carta ni los agotados en esas apps. Uber no documenta un aviso de "listo" |
+| 16 PedidosYa | **Bloqueado** | Exige firmar un acuerdo antes de entregar la documentación |
+| 16 API y MCP | **Hecho** | Sin OAuth |
+| 16 Sin internet | **Hecho** | Solo venta y cobro en efectivo (ver `SIMPLERESTO_DOMAIN.md` §3) |
+
+**Verificación final (2026-12-22):** 201 pruebas de Resto y 4 de la cola sin internet pasan. Suite completa: 792 de 797; las 5 que fallan (`boost/quota`, `fans` y el menú de SimplePropiedades) fallan igual en `main`. La app compila para producción. La venta sin internet se probó con la app y la API apagadas: venta, cobro con vuelto y cobro de una mesa abierta, registrados una sola vez al encenderlas. Las 15 secciones del panel se revisaron en tamaño teléfono sin desbordes.
 
 ## 7. Detalle de la entrega actual
 
@@ -223,7 +243,8 @@ Leyenda: **Hecho** (código + pruebas + demo) · **En curso** · **Pendiente** �
 | Outbox nuevo en el Core afecta a otras verticales | Tablas y helpers nuevos, opt-in; nadie más los usa todavía |
 | Tiempo real con varias réplicas de la API | Hoy el aviso en vivo solo llega a los paneles conectados a la réplica que publica el evento. Con una sola réplica no afecta; antes de escalar, pasar el fanout a Redis o a `LISTEN/NOTIFY` |
 | Montos de Uber Direct en pesos chilenos sin ejemplo oficial | Conversión en un solo lugar, con rechazo de montos inverosímiles. Confirmar con la primera cotización de prueba |
-| Credenciales de Uber Direct y Mercado Pago guardadas sin cifrar en la base | Tablas aparte y nunca en las respuestas. No hay cifrado en el Core; agregarlo antes de abrir a clientes |
+| Perder `RESTO_CREDENTIALS_KEY` | Las credenciales de proveedores van cifradas; sin la llave, cada local debe reconectarlas |
+| Borrar los datos del navegador con ventas sin enviar | Se pierden: están solo en ese equipo. El panel lo advierte |
 | Publicador del outbox en varias réplicas | `FOR UPDATE SKIP LOCKED` + `platform_processed_events` |
 | Cron y publicador corriendo en dos APIs locales | Publicador idempotente; crons existentes ya están apagados fuera de producción |
 

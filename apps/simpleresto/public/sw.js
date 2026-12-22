@@ -30,8 +30,9 @@ self.addEventListener('fetch', (event) => {
 
 /** La red manda; si no responde a tiempo y hay copia, sirve la copia. */
 async function networkFirst(request, cached) {
-    const network = fetch(request);
-    if (!cached) return { response: await network, stale: false };
+    if (!cached) return { response: await fetch(request), stale: false };
+    // Un error sin JSON lo da un intermediario: el servidor no está disponible.
+    const network = fetch(request).then((response) => (response.status >= 500 && !response.headers.get('Content-Type')?.includes('json') ? null : response));
     const slow = new Promise((resolve) => { setTimeout(() => resolve(null), TIMEOUT_MS); });
     const response = await Promise.race([network.catch(() => null), slow]);
     return response ? { response, stale: false } : { response: cached, stale: true };

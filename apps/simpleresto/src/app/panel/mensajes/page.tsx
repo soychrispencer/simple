@@ -75,7 +75,7 @@ export default function MessagesPage() {
                                 </ul>
                             )}
                         </section>
-                        {openId ? <Thread key={openId} locationId={activeLocation.id} timezone={activeLocation.timezone} chatId={openId} revision={live.revision} assistantOn={assistant} onBack={() => setOpenId(null)} onChanged={load} /> : <div className="rw-thread place-content-center text-center text-sm text-fg-muted max-lg:hidden!">Elige una conversación.</div>}
+                        {openId ? <Thread key={openId} locationId={activeLocation.id} timezone={activeLocation.timezone} chatId={openId} revision={live.revision} assistantOn={assistant} onBack={() => setOpenId(null)} onChanged={load} /> : <div className="rw-thread grid-rows-none! place-content-center text-center text-sm text-fg-muted max-lg:hidden!">Elige una conversación.</div>}
                     </div>
                 </>
             )}

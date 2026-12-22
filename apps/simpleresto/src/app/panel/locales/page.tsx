@@ -97,11 +97,13 @@ export default function BranchesPage() {
                                         <span className="rp-quick-icon"><IconBuildingStore size={20} stroke={1.8} /></span>
                                         <div className="min-w-0">
                                             <h2 className="truncate text-base font-semibold tracking-tight">{branch.name}</h2>
-                                            {branch.id === activeLocation?.id ? <p className="text-[13px] text-fg-muted">Lo estás operando</p> : null}
+                                            <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-fg-muted">
+                                                <span className="rp-status" data-tone={branch.tillOpen ? 'success' : undefined}>{branch.tillOpen ? 'Caja abierta' : 'Caja cerrada'}</span>
+                                                {branch.id === activeLocation?.id ? 'Lo estás operando' : null}
+                                            </p>
                                         </div>
                                     </div>
-                                    <div className="flex items-center gap-2">
-                                        <span className="rp-status" data-tone={branch.tillOpen ? 'success' : undefined}>{branch.tillOpen ? 'Caja abierta' : 'Caja cerrada'}</span>
+                                    <div className="shrink-0">
                                         {rows.length > 1 && can('location:manage') ? <RowMenu label={`Más acciones de ${branch.name}`} items={[{ label: 'Cerrar local', tone: 'danger', onSelect: () => void archive(branch) }]} /> : null}
                                     </div>
                                 </div>

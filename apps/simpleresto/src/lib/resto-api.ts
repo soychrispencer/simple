@@ -160,6 +160,10 @@ export async function request<T>(method: string, path: string, options: { body?:
     if (options.body !== undefined) headers['Content-Type'] = 'application/json';
     if (options.idempotencyKey) headers['Idempotency-Key'] = options.idempotencyKey;
 
+    const unreachable = (): RestoResult<T> => {
+        markOffline(true);
+        return { ok: false, error: { code: 'network', status: 0, message: 'No pudimos conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.' } };
+    };
     let response: Response;
     try {
         response = await fetch(`${BASE}${path}`, {
@@ -171,12 +175,8 @@ export async function request<T>(method: string, path: string, options: { body?:
             body: options.body === undefined ? undefined : JSON.stringify(options.body),
         });
     } catch {
-        markOffline(true);
-        return { ok: false, error: { code: 'network', status: 0, message: 'No pudimos conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.' } };
+        return unreachable();
     }
-
-    // Sin internet, `sw.js` responde con la última copia y lo avisa aquí.
-    markOffline(response.headers.get('X-Resto-Offline') === '1');
 
     let payload: any;
     try {
@@ -184,6 +184,10 @@ export async function request<T>(method: string, path: string, options: { body?:
     } catch {
         payload = null;
     }
+    // El servidor siempre contesta JSON; si no, contestó un intermediario porque no está disponible.
+    if (response.status >= 500 && !payload) return unreachable();
+    // Sin internet, `sw.js` responde con la última copia y lo avisa aquí.
+    markOffline(response.headers.get('X-Resto-Offline') === '1');
 
     if (response.ok && payload?.ok) {
         return { ok: true, data: payload.data as T, replayed: response.headers.get('Idempotent-Replayed') === 'true' };
