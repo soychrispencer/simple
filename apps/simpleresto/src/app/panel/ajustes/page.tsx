@@ -20,6 +20,7 @@ import { FiscalCard } from '@/components/settings/fiscal-card';
 import { GuestExperienceCard } from '@/components/settings/guest-experience-card';
 import { NotificationsCard } from '@/components/settings/notifications-card';
 import { OpeningHoursCard } from '@/components/settings/opening-hours-card';
+import { ApiKeysCard } from '@/components/settings/api-keys-card';
 import { DeliveryAppsCard } from '@/components/settings/delivery-apps-card';
 import { KioskCard } from '@/components/settings/kiosk-card';
 import { WhatsappCard } from '@/components/settings/whatsapp-card';
@@ -382,6 +383,7 @@ export default function AjustesPage() {
                 {location.flags.ai ? <AiSettingsCard key={location.id} location={location} canManage={canManage} onUpdated={upsertLocation} /> : null}
 
                 {location.flags.kiosk && location.flags.ordering && canManage ? <KioskCard key={`totem-${location.id}`} locationId={location.id} charges={Boolean(location.flags.settlement)} /> : null}
+                {location.flags.api && canManage ? <ApiKeysCard key={`api-${location.id}`} locationId={location.id} /> : null}
                 {canManage ? (
                     <SettingsSection title="Locales" description="Suma otro local con su propia carta, caja y equipo. Puedes copiar los precios de este.">
                         <Link href="/panel/locales" className="rp-text-button">Ver y agregar locales</Link>

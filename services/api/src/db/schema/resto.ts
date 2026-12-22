@@ -1018,3 +1018,25 @@ export const restoChannelOrders = pgTable('resto_channel_orders', {
   stateCheck: check('resto_channel_orders_state_check', sql`${table.state} IN ('new', 'accepted', 'ready', 'cancelled')`),
   wantedCheck: check('resto_channel_orders_wanted_check', sql`${table.wanted} IS NULL OR ${table.wanted} IN ('accepted', 'ready', 'cancelled')`),
 }));
+
+/** Qué abre una llave: `read` siempre va. */
+export const RESTO_API_SCOPES = ['read', 'orders', 'catalog', 'sales'] as const;
+export type RestoApiScope = (typeof RESTO_API_SCOPES)[number];
+
+/** Llaves para integraciones y asistentes (Fase 16). Se guarda su huella, no la llave. */
+export const restoApiKeys = pgTable('resto_api_keys', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'cascade' }).notNull(),
+  locationId: uuid('location_id').references(() => restoLocations.id, { onDelete: 'cascade' }).notNull(),
+  name: varchar('name', { length: 60 }).notNull(),
+  prefix: varchar('prefix', { length: 16 }).notNull(),
+  keyHash: varchar('key_hash', { length: 64 }).notNull(),
+  scopes: jsonb('scopes').$type<RestoApiScope[]>().notNull().default(sql`'[]'::jsonb`),
+  createdByUserId: uuid('created_by_user_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
+  revokedAt: timestamp('revoked_at', { withTimezone: true }),
+}, (table) => ({
+  hashIdx: uniqueIndex('resto_api_keys_hash_idx').on(table.keyHash),
+  locationIdx: index('resto_api_keys_location_idx').on(table.locationId),
+}));

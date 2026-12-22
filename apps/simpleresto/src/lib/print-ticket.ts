@@ -80,6 +80,16 @@ export function printKitchenTicket(location: RestoLocation, order: RestoOrder): 
         ${order.note ? `<div class="rule"></div><p class="big">${escape(order.note)}</p>` : ''}`);
 }
 
+/** Comanda de una venta sin internet: aún no tiene número. */
+export function printOfflineTicket(location: RestoLocation, sale: { title: string; createdAt: string; lines: string[]; note: string | null }): Promise<boolean> {
+    return printDocument('Comanda', `
+        <h1>${escape(sale.title)}</h1>
+        <p class="big">Sin internet · sin número</p>
+        <p>${when(sale.createdAt, location.timezone)}</p>
+        <div class="rule"></div>${sale.lines.map((line) => `<div class="item"><p class="kitchen">${escape(line)}</p></div>`).join('')}
+        ${sale.note ? `<div class="rule"></div><p class="big">${escape(sale.note)}</p>` : ''}`);
+}
+
 /** Precuenta: lo que debe la mesa, con la propina sugerida. No es una boleta. */
 export function printBill(location: RestoLocation, title: string, orders: RestoOrder[]): Promise<boolean> {
     const money = (amountMinor: number) => escape(formatMoney({ amountMinor, currency: location.currency as CurrencyCode }));

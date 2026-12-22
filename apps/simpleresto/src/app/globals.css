@@ -1296,3 +1296,10 @@ button.form-input > span:last-child { translate: none; }
     .rz-products { padding: 16px; }
     .rz-grid { gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* Sin internet: aviso y ventas por enviar */
+.rf-bar { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 16px; padding: 6px 8px 6px 16px; border-radius: 14px; font-size: 14px; font-weight: 600; background: var(--accent-soft); color: var(--fg); }
+.rf-bar[data-tone='offline'] { background: var(--fg); color: var(--bg); }
+.rf-bar[data-tone='danger'] { background: rgba(220, 38, 38, 0.1); color: #B91C1C; }
+.dark .rf-bar[data-tone='danger'] { background: rgba(248, 113, 113, 0.14); color: #FCA5A5; }
+.rf-bar button { height: 32px; padding: 0 14px; border: 1px solid currentColor; border-radius: 10px; font-size: 13px; font-weight: 600; }

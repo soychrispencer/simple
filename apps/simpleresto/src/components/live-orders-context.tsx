@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useToast } from '@simple/ui/panel';
 import { orderPlace } from '@/components/orders/order-place';
+import { useQueuedSales } from '@/lib/offline-queue';
 import { OPEN_ORDER_STATUSES, restoOrderingApi, type RestoApiError, type RestoOrder, type RestoOrderStatus, type RestoTable, type RestoTableCall } from '@/lib/resto-api';
 
 type Connection = 'connecting' | 'live' | 'polling';
@@ -42,7 +43,13 @@ const RECONNECT_MS = 5_000;
 export function LiveOrdersProvider({ locationId, children }: { locationId: string; children: ReactNode }) {
     const { toast } = useToast();
     const [tables, setTables] = useState<RestoTable[]>([]);
-    const [orders, setOrders] = useState<RestoOrder[]>([]);
+    const [serverOrders, setOrders] = useState<RestoOrder[]>([]);
+    const queued = useQueuedSales();
+    /** Lo cobrado en efectivo sin internet se ve pagado, para no cobrarlo dos veces. */
+    const orders = useMemo(() => {
+        const paid = new Map(queued.filter((sale) => !sale.error).flatMap((sale) => (sale.payment?.body.orderIds ?? []).map((id) => [id, sale.createdAt] as const)));
+        return paid.size === 0 ? serverOrders : serverOrders.map((order) => (paid.has(order.id) && !order.paidAt ? { ...order, paidAt: paid.get(order.id)!, paidMinor: order.totalMinor, dueMinor: 0 } : order));
+    }, [queued, serverOrders]);
     const [calls, setCalls] = useState<RestoTableCall[]>([]);
     const knownCalls = useRef<Set<string> | null>(null);
     const [status, setStatus] = useState<LiveOrdersValue['status']>('loading');

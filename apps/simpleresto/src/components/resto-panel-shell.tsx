@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { IconArmchair, IconBuildingStore, IconCalendarEvent, IconClockHour4, IconCashRegister, IconChartBar, IconChefHat, IconHome, IconListDetails, IconMessageCircle, IconMoped, IconPackage, IconReceipt, IconSettings, IconShoppingBagPlus, IconUsers } from '@tabler/icons-react';
 import { MarketplaceHeader } from '@simple/marketplace-header';
 import { PanelButton, PanelNotice, PanelShell, SkeletonCard } from '@simple/ui/panel';
+import { OfflineBar } from '@/components/offline/offline-bar';
 import { LocationSwitcher } from '@/components/locations/location-switcher';
 import { LiveOrdersProvider, useOptionalLiveOrders } from '@/components/live-orders-context';
 import { useResto } from '@/components/resto-context';
@@ -166,7 +167,7 @@ function ShellFrame({ userName, role, drawerTitle, children }: { userName: strin
                 collapsedStorageKey="simpleresto:panel:collapsed"
                 mobileDrawerTitle={drawerTitle}
             >
-                <div className="container-app print:hidden"><LocationSwitcher /></div>
+                <div className="container-app print:hidden"><LocationSwitcher /><OfflineBar /></div>
                 {children}
             </PanelShell>
         </div>

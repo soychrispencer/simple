@@ -37,6 +37,8 @@ export const RESTO_COUNTRIES = [
 export type RestoCountryCode = (typeof RESTO_COUNTRIES)[number]['code'];
 
 export type RestoCapability = 'hasTables' | 'hasDelivery' | 'hasInventory' | 'hasKitchen';
+import { markOffline } from './connectivity';
+
 export type RestoRole = 'owner' | 'staff';
 
 export const RESTO_CAPABILITY_COPY: Record<RestoCapability, { label: string; description: string; available: boolean }> = {
@@ -135,6 +137,8 @@ export type RestoApiError = {
 export type RestoResult<T> = { ok: true; data: T; replayed: boolean } | { ok: false; error: RestoApiError };
 
 const BASE = '/api/resto/v1';
+/** Con mala señal, pasado este tiempo la venta se guarda y se reintenta con la misma clave. */
+const SALE_TIMEOUT_MS = 12_000;
 
 function newId(): string {
     if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) return crypto.randomUUID();
@@ -146,11 +150,12 @@ export function createIdempotencyKey(scope: string): string {
     return `${scope}:${newId()}`.slice(0, 200);
 }
 
-export async function request<T>(method: string, path: string, options: { body?: unknown; idempotencyKey?: string } = {}): Promise<RestoResult<T>> {
+export async function request<T>(method: string, path: string, options: { body?: unknown; idempotencyKey?: string; headers?: Record<string, string>; timeoutMs?: number } = {}): Promise<RestoResult<T>> {
     const headers: Record<string, string> = {
         Accept: 'application/json',
         'X-Simple-App': 'simpleresto',
         'X-Correlation-Id': newId(),
+        ...options.headers,
     };
     if (options.body !== undefined) headers['Content-Type'] = 'application/json';
     if (options.idempotencyKey) headers['Idempotency-Key'] = options.idempotencyKey;
@@ -162,11 +167,16 @@ export async function request<T>(method: string, path: string, options: { body?:
             headers,
             credentials: 'include',
             cache: 'no-store',
+            signal: options.timeoutMs ? AbortSignal.timeout(options.timeoutMs) : undefined,
             body: options.body === undefined ? undefined : JSON.stringify(options.body),
         });
     } catch {
+        markOffline(true);
         return { ok: false, error: { code: 'network', status: 0, message: 'No pudimos conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.' } };
     }
+
+    // Sin internet, `sw.js` responde con la última copia y lo avisa aquí.
+    markOffline(response.headers.get('X-Resto-Offline') === '1');
 
     let payload: any;
     try {
@@ -438,8 +448,9 @@ export const restoOrderingApi = {
     /** `allowUnpaid`: liberar aunque falte cobrar (solo quien administra el local). */
     closeTable: (locationId: string, tableId: string, allowUnpaid: boolean, key: string) =>
         request<RestoTable>('POST', `${loc(locationId)}/tables/${tableId}/close`, { body: { allowUnpaid }, idempotencyKey: key }),
-    placeOrder: (locationId: string, input: PlaceStaffOrderInput, key: string) =>
-        request<RestoOrder>('POST', `${loc(locationId)}/orders`, { body: input, idempotencyKey: key }),
+    /** `takenAt`: cuándo se tomó, si se envía después por falta de internet. */
+    placeOrder: (locationId: string, input: PlaceStaffOrderInput, key: string, takenAt?: string) =>
+        request<RestoOrder>('POST', `${loc(locationId)}/orders`, { body: input, idempotencyKey: key, timeoutMs: SALE_TIMEOUT_MS, headers: takenAt ? { 'X-Taken-At': takenAt } : undefined }),
     /** Pasa lo abierto a otra mesa; si está ocupada, une las cuentas. Devuelve la mesa de destino. */
     moveTable: (locationId: string, tableId: string, targetTableId: string, key: string) =>
         request<RestoTable>('POST', `${loc(locationId)}/tables/${tableId}/move`, { body: { targetTableId }, idempotencyKey: key }),
@@ -608,8 +619,8 @@ export const restoTillApi = {
         request<RestoShift>('POST', `${loc(locationId)}/shifts/${shiftId}/close`, { body: input, idempotencyKey: key }),
     recordCashMovement: (locationId: string, input: { kind: 'in' | 'out'; amountMinor: number; reason: string }, key: string) =>
         request<RestoShift>('POST', `${loc(locationId)}/cash-movements`, { body: input, idempotencyKey: key }),
-    capture: (locationId: string, input: ChargeInput & { method: Exclude<RestoPaymentMethod, 'mercadopago' | 'platform'>; receivedMinor: number | null; giftCardCode?: string | null }, key: string) =>
-        request<RestoPayment>('POST', `${loc(locationId)}/payments`, { body: input, idempotencyKey: key }),
+    capture: (locationId: string, input: CapturePaymentInput, key: string) =>
+        request<RestoPayment>('POST', `${loc(locationId)}/payments`, { body: input, idempotencyKey: key, timeoutMs: SALE_TIMEOUT_MS }),
     paymentLink: (locationId: string, input: ChargeInput, key: string) =>
         request<RestoPayment>('POST', `${loc(locationId)}/payments/link`, { body: input, idempotencyKey: key }),
     terminals: (locationId: string) => request<PointTerminal[]>('GET', `${loc(locationId)}/point/terminals`),
@@ -745,6 +756,7 @@ export type PlaceTableOrderInput = {
     couponCode?: string | null;
 };
 
+export type CapturePaymentInput = ChargeInput & { method: Exclude<RestoPaymentMethod, 'mercadopago' | 'platform'>; receivedMinor: number | null; giftCardCode?: string | null };
 export type PlaceStaffOrderInput = PlaceTableOrderInput & { channel: 'table' | 'counter' | 'takeaway'; tableId: string | null };
 
 export type DeliveryRecipient = { name: string; phone: string; street: string; unit: string | null; city: string; notes: string | null };

@@ -15,10 +15,12 @@ import { SheetFrame } from '@/components/public-menu/sheet-frame';
 import { CheckoutModal } from '@/components/till/checkout-modal';
 import { RestoPageHeader } from '@/components/ui/resto-page-header';
 import type { PublicMenu, PublicMenuProduct } from '@/lib/public-menu';
-import { createIdempotencyKey, restoCatalogApi, restoOrderingApi, type RestoLocation, type RestoOrder } from '@/lib/resto-api';
+import { createIdempotencyKey, restoCatalogApi, restoOrderingApi, type PlaceStaffOrderInput, type RestoLocation, type RestoOrder } from '@/lib/resto-api';
+import { enqueueSale, releaseSale, type QueuedSale } from '@/lib/offline-queue';
 import { toStaffMenu } from '@/lib/staff-menu';
 import { SaleCart, type SaleDestination } from './sale-cart';
 import { SaleDone } from './sale-done';
+import { OfflineSale } from './offline-sale';
 
 const normalize = (value: string) => value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
@@ -62,7 +64,7 @@ export function SellScreen() {
 }
 
 function SellBoard({ location, menu, onStaleMenu }: { location: RestoLocation; menu: PublicMenu; onStaleMenu: () => Promise<void> }) {
-    const { can } = useResto();
+    const { can, state } = useResto();
     const live = useLiveOrders();
     const { toast } = useToast();
     const cart = useOrderCart(null, menu, 'venta');
@@ -79,6 +81,7 @@ function SellBoard({ location, menu, onStaleMenu }: { location: RestoLocation; m
     const [lineErrors, setLineErrors] = useState<Record<string, string>>({});
     const [placed, setPlaced] = useState<RestoOrder | null>(null);
     const [charging, setCharging] = useState(false);
+    const [offline, setOffline] = useState<QueuedSale | null>(null);
 
     const money = (amountMinor: number) => formatMoney({ amountMinor, currency: location.currency as CurrencyCode });
     const canCharge = location.flags.settlement && can('payments:capture');
@@ -94,9 +97,35 @@ function SellBoard({ location, menu, onStaleMenu }: { location: RestoLocation; m
     function pick(product: PublicMenuProduct) {
         if (!product.available) return;
         setPlaced(null);
+        closeOffline();
         if (product.modifierGroups.length > 0) setSheet(product);
         else if (cart.full && !cart.quantities.has(product.id)) toast('El pedido llegó al máximo de productos.', 'error');
         else cart.add({ productId: product.id, optionIds: [], quantity: 1, note: null });
+    }
+
+    /** Deja que la venta guardada se envíe. */
+    function closeOffline() {
+        if (offline) releaseSale(offline.id);
+        setOffline(null);
+    }
+
+    function keepOffline(body: PlaceStaffOrderInput): boolean {
+        if (state.status !== 'ready') return false;
+        const { pricesIncludeTax, taxRateBasisPoints } = location.settings;
+        const table = live.tables.find((item) => item.id === body.tableId);
+        const sale: QueuedSale = {
+            id: crypto.randomUUID(), userId: state.context.user.id, locationId: location.id, createdAt: new Date().toISOString(),
+            title: table?.name ?? body.customerName ?? (body.channel === 'takeaway' ? 'Para llevar' : 'En el local'),
+            lines: cart.lines.map((line) => `${line.quantity} × ${line.name}${line.options.length > 0 ? ` (${line.options.join(', ')})` : ''}${line.note ? ` · ${line.note}` : ''}`),
+            totalMinor: cart.estimateMinor + (pricesIncludeTax ? 0 : Math.round((cart.estimateMinor * taxRateBasisPoints) / 10_000)),
+            order: { body, key: cart.keyFor(body) }, sent: null, payment: null, error: null,
+        };
+        if (!enqueueSale(sale, true)) return false;
+        cart.clear();
+        setCustomerName('');
+        setNote('');
+        setOffline(sale);
+        return true;
     }
 
     async function send(thenCharge: boolean) {
@@ -116,6 +145,7 @@ function SellBoard({ location, menu, onStaleMenu }: { location: RestoLocation; m
         };
         const result = await restoOrderingApi.placeOrder(location.id, body, cart.keyFor(body));
         setBusy(false);
+        if (!result.ok && result.error.code === 'network' && keepOffline(body)) return;
         if (!result.ok) {
             setLineErrors(errorsByLine(cart.lines, result.error));
             setError(result.error.message);
@@ -147,10 +177,13 @@ function SellBoard({ location, menu, onStaleMenu }: { location: RestoLocation; m
     }
 
     const reset = () => {
+        closeOffline();
         setPlaced(null);
         setCartOpen(false);
     };
-    const side = current ? (
+    const side = offline ? (
+        <OfflineSale sale={offline} location={location} canCharge={canCharge && offline.order?.body.channel !== 'table'} money={money} onNew={reset} />
+    ) : current ? (
         <SaleDone order={current} location={location} busy={busy} canCharge={canCharge} money={money} onCharge={() => setCharging(true)} onServe={() => void serve(current)} onNew={reset} />
     ) : (
         <SaleCart
@@ -229,7 +262,7 @@ function SellBoard({ location, menu, onStaleMenu }: { location: RestoLocation; m
             ) : null}
             {cartOpen && !charging ? (
                 <div className="lg:hidden">
-                    <SheetFrame label="Pedido" onClose={current ? reset : () => setCartOpen(false)}>
+                    <SheetFrame label="Pedido" onClose={current || offline ? reset : () => setCartOpen(false)}>
                         <div className="overflow-y-auto p-5 pt-16">{side}</div>
                     </SheetFrame>
                 </div>

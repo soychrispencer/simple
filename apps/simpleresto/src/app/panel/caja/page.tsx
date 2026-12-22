@@ -34,7 +34,7 @@ const METHOD_ICON: Record<RestoPaymentMethod, typeof IconCash> = { cash: IconCas
 
 /** Una cuenta por cobrar: todo lo que debe una mesa. */
 type Account = { key: string; title: string; tableId: string | null; orders: RestoOrder[]; total: number; since: string; served: boolean };
-type Charging = { orderIds: string[]; tableId: string | null; method: RestoPaymentMethod };
+type Charging = { orderIds: string[]; tableId: string | null; method: Exclude<RestoPaymentMethod, 'platform'> };
 type Entry = { at: string; payment?: RestoPayment; movement?: RestoCashMovement };
 
 function dayLabel(iso: string, timezone: string): string {

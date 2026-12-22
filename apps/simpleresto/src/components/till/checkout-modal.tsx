@@ -21,6 +21,7 @@ import {
     type RestoTill,
 } from '@/lib/resto-api';
 import { ReceiptPanel } from '@/components/fiscal/receipt-panel';
+import { enqueueSale } from '@/lib/offline-queue';
 import { useIdempotentKey } from '@/lib/use-idempotent-key';
 import { amountText, MoneyInput, parseAmount } from './money-input';
 import { accountDue, previewCharge } from '@/lib/account';
@@ -68,7 +69,7 @@ export function CheckoutModal({ open, location, orders, table, initialMethod = '
 }) {
     const live = useLiveOrders();
     const { toast } = useToast();
-    const { can } = useResto();
+    const { can, state } = useResto();
     const captureKey = useIdempotentKey('capture-payment');
     const [till, setTill] = useState<RestoTill | null>(null);
     const [loadError, setLoadError] = useState<string | null>(null);
@@ -200,6 +201,19 @@ export function CheckoutModal({ open, location, orders, table, initialMethod = '
         const body = { orderIds: chosenIds.split(','), split: charge, tipMinor: tipMinor ?? 0, expectedAmountMinor: sale, method, receivedMinor: method === 'cash' ? receivedMinor : null, ...(method === 'gift_card' ? { giftCardCode: giftCode.trim() } : {}) };
         const result = await restoTillApi.capture(locationId, body, captureKey.keyFor(body));
         setBusy(false);
+        if (!result.ok && result.error.code === 'network' && method === 'cash' && charge === null && state.status === 'ready') {
+            // El efectivo ya está en la mano: se guarda con la misma clave y se registra al volver internet.
+            const saved = enqueueSale({
+                id: crypto.randomUUID(), userId: state.context.user.id, locationId, createdAt: new Date().toISOString(), title: `Cobro de ${title}`, lines: chosen.map((order) => `Pedido #${order.number}`),
+                totalMinor: total, order: null, sent: null, payment: { body: { ...body, method }, key: captureKey.keyFor(body) }, error: null,
+            });
+            if (saved) {
+                captureKey.reset();
+                toast(`Cobro guardado sin internet.${change ? ` Vuelto ${money(change)}.` : ''}`, 'success');
+                onClose();
+                return;
+            }
+        }
         if (!result.ok) {
             setError(result.error.message);
             const balance = method === 'gift_card' ? Number(result.error.details?.balanceMinor) : 0;

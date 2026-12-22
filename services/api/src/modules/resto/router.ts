@@ -138,6 +138,8 @@ import { registerAiRoutes } from './ai/routes.js';
 import { activateTerminal, cancelTerminalCharge, handlePointNotification, listTerminals } from './settlement/point.js';
 import { channelGateways, type ChannelGateways } from './channels/accounts.js';
 import { registerChannelRoutes } from './channels/routes.js';
+import { registerOpenRoutes } from './open/routes.js';
+import { lateOrderNote } from './ordering/late.js';
 import { registerTeamRoutes } from './team/routes.js';
 import { registerKioskRoutes } from './kiosk/routes.js';
 import { RESTO_FLAGS } from './shared/flags.js';
@@ -257,6 +259,7 @@ export function createRestoRouter(deps: RestoRouterDeps) {
     registerAiRoutes(app, kit, ai);
     registerTeamRoutes(app, kit, deps.loadSubscription);
     registerKioskRoutes(app, kit, gateway);
+    registerOpenRoutes(app, kit);
     registerChannelRoutes(app, kit, deps.channels ?? channelGateways);
     registerCustomerRoutes(app, kit, deps.sendMail);
     registerMessagingRoutes(app, kit, deps.whatsapp ?? whatsappGateway);
@@ -694,7 +697,9 @@ export function createRestoRouter(deps: RestoRouterDeps) {
         const input = parseBody(placeStaffOrderSchema, await readJson(c));
         return runCommand(c, { scope: `PlaceStaffOrder:${locationId}`, request: input, status: 201 }, async (tx, actor) => {
             const location = await loadOrderingLocation(tx, actor, locationId, { forUpdate: true });
-            return placeStaffOrderCommand(tx, actor, commandContext(c, actor, locationId), location, input);
+            // Va en cabecera: el reintento debe ser idéntico al primer envío para no duplicar el pedido.
+            const note = lateOrderNote(input.note, c.req.header('x-taken-at'), location.timezone);
+            return placeStaffOrderCommand(tx, actor, commandContext(c, actor, locationId), location, { ...input, note });
         });
     });
 

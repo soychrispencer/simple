@@ -55,6 +55,13 @@ export const deliveryAppsApi = {
     update: (locationId: string, provider: DeliveryApp['provider'], input: { autoAccept?: boolean; prepMinutes?: number }) => request<DeliveryApp[]>('PATCH', at(locationId, `/channels/${provider}`), { body: input }),
     disconnect: (locationId: string, provider: DeliveryApp['provider']) => request<DeliveryApp[]>('DELETE', at(locationId, `/channels/${provider}`)),
 };
+export type ApiScope = 'read' | 'orders' | 'catalog' | 'sales';
+export type ApiKey = { id: string; name: string; prefix: string; scopes: ApiScope[]; createdAt: string; lastUsedAt: string | null };
+export const apiKeysApi = {
+    list: (locationId: string) => request<ApiKey[]>('GET', at(locationId, '/api-keys')),
+    create: (locationId: string, input: { name: string; scopes: ApiScope[] }) => request<ApiKey & { token: string }>('POST', at(locationId, '/api-keys'), { body: input }),
+    revoke: (locationId: string, id: string) => request<{ revoked: boolean }>('DELETE', at(locationId, `/api-keys/${id}`)),
+};
 export const kioskApi = {
     list: (locationId: string) => request<RestoKiosk[]>('GET', at(locationId, '/kiosks')),
     create: (locationId: string, name: string) => request<RestoKiosk>('POST', at(locationId, '/kiosks'), { body: { name } }),
