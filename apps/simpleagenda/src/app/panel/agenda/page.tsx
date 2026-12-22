@@ -69,6 +69,7 @@ import {
 } from '@/lib/agenda-api';
 import { fmtCLP, fmtCLPExact, fmtDateShort as formatDate, fmtTime as formatTime, fmtDateTz } from '@/lib/format';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
+import { AppointmentMeetingLink } from '@/components/panel/appointment-meeting-link';
 import { AgendaScrollModal } from '@/components/panel/agenda-scroll-modal';
 import { ModernDateInput, ModernTimeSelect, buildTimeSlotOptions } from '@simple/ui';
 import { usePanelUndo } from '@simple/ui/panel';
@@ -2094,6 +2095,16 @@ export default function AgendaPage() {
                                     {appointmentTime(appt.startsAt)} – {appointmentTime(appt.endsAt)}
                                 </p>
                             </div>
+                            {appt.modality === 'online' && !appt.meetingUrl && isOpenStatus && (
+                                <AppointmentMeetingLink
+                                    key={appt.id}
+                                    appointmentId={appt.id}
+                                    onSaved={(meetingUrl) => {
+                                        setSelectedAppt((prev) => prev?.id === appt.id ? { ...prev, meetingUrl } : prev);
+                                        setAppointments((prev) => prev.map((a) => a.id === appt.id ? { ...a, meetingUrl } : a));
+                                    }}
+                                />
+                            )}
                             {appt.modality === 'online' && appt.meetingUrl && (
                                 <a
                                     href={appt.meetingUrl}

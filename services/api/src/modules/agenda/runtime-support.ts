@@ -52,6 +52,28 @@ export function createAgendaPushSender(deps: {
     };
 }
 
+type GoogleEventData = {
+    id?: string | null;
+    hangoutLink?: string | null;
+    conferenceData?: { entryPoints?: Array<{ entryPointType?: string | null; uri?: string | null }> | null } | null;
+};
+
+/** Enlace de video del evento (no el teléfono, que Google también puede listar). */
+export function meetingUrlFromGoogleEvent(event: GoogleEventData): string | null {
+    const video = event.conferenceData?.entryPoints?.find((entry) => entry.entryPointType === 'video');
+    return video?.uri ?? event.hangoutLink ?? null;
+}
+
+function googleErrorStatus(error: unknown): number {
+    const { code, response } = error as { code?: unknown; response?: { status?: unknown } };
+    return Number(response?.status ?? code) || 0;
+}
+
+/** Google ya no acepta la conexión guardada: hay que volver a conectar la cuenta. */
+export function isGoogleConnectionExpired(error: unknown): boolean {
+    return googleErrorStatus(error) === 401 || /invalid_grant|invalid credentials/i.test(error instanceof Error ? error.message : '');
+}
+
 export function createAgendaGoogleCalendarSync(deps: { db: any; agendaAppointments: any; agendaServices?: any }) {
     const { db, agendaAppointments, agendaServices } = deps;
 
@@ -91,7 +113,7 @@ export function createAgendaGoogleCalendarSync(deps: { db: any; agendaAppointmen
             serviceId?: string | null;
         },
         action: 'create' | 'update' | 'delete',
-        options?: { persistMeetingUrl?: boolean },
+        options?: { persistMeetingUrl?: boolean; throwOnError?: boolean },
     ): Promise<{ eventId: string | null; meetingUrl: string | null } | null> {
         if (!profile.googleAccessToken || !profile.googleCalendarId) return null;
         try {
@@ -143,38 +165,45 @@ export function createAgendaGoogleCalendarSync(deps: { db: any; agendaAppointmen
                 };
             }
 
-            let eventId: string | null = null;
-            let meetingUrl: string | null = null;
+            const calendarId = profile.googleCalendarId;
+            const write = { calendarId, requestBody: resource, conferenceDataVersion: 1, sendUpdates: 'none' };
+            let event: GoogleEventData | null = null;
+            if (appointment.googleEventId) {
+                try {
+                    event = (await calApi.events.update({ ...write, eventId: appointment.googleEventId })).data;
+                } catch (error) {
+                    // Si borraron el evento en Google, se crea de nuevo.
+                    if (![404, 410].includes(googleErrorStatus(error))) throw error;
+                }
+            }
+            if (!event) event = (await calApi.events.insert(write)).data;
 
-            if (!appointment.googleEventId) {
-                const res = await calApi.events.insert({
-                    calendarId: profile.googleCalendarId,
-                    requestBody: resource,
-                    conferenceDataVersion: 1,
-                    sendUpdates: 'none',
-                });
-                eventId = res.data.id ?? null;
-                meetingUrl = res.data.conferenceData?.entryPoints?.[0]?.uri ?? null;
-            } else {
-                const res = await calApi.events.update({
-                    calendarId: profile.googleCalendarId,
-                    eventId: appointment.googleEventId,
-                    requestBody: resource,
-                    conferenceDataVersion: 1,
-                    sendUpdates: 'none',
-                });
-                eventId = appointment.googleEventId;
-                meetingUrl = res.data.conferenceData?.entryPoints?.[0]?.uri ?? null;
+            const eventId = event.id ?? appointment.googleEventId;
+            let meetingUrl = fixedMeetingUrl ?? meetingUrlFromGoogleEvent(event);
+            // Google a veces crea el Meet unos segundos después que el evento.
+            for (let attempt = 0; isOnline && !meetingUrl && eventId && attempt < 3; attempt += 1) {
+                await new Promise((resolve) => setTimeout(resolve, 1000));
+                meetingUrl = meetingUrlFromGoogleEvent((await calApi.events.get({ calendarId, eventId })).data);
             }
 
-            if (fixedMeetingUrl) meetingUrl = fixedMeetingUrl;
-
-            if (isOnline && meetingUrl && options?.persistMeetingUrl !== false) {
-                await db.update(agendaAppointments).set({ meetingUrl }).where(eq(agendaAppointments.id, appointment.id));
+            if (options?.persistMeetingUrl !== false) {
+                const patch = {
+                    ...(eventId && eventId !== appointment.googleEventId ? { googleEventId: eventId } : {}),
+                    ...(isOnline && meetingUrl ? { meetingUrl } : {}),
+                };
+                if (Object.keys(patch).length > 0) {
+                    await db.update(agendaAppointments).set(patch).where(eq(agendaAppointments.id, appointment.id));
+                }
             }
 
             return { eventId, meetingUrl };
-        } catch {
+        } catch (error) {
+            console.error('[agenda] Google Calendar sync failed', {
+                appointmentId: appointment.id,
+                action,
+                error: error instanceof Error ? error.message : String(error),
+            });
+            if (options?.throwOnError) throw error;
             return null;
         }
     };

@@ -1152,6 +1152,13 @@ export async function updateAgendaAppointment(id: string, body: Partial<AgendaAp
     return apiFetch(`/api/agenda/appointments/${id}`, { method: 'PUT', body: JSON.stringify(body) });
 }
 
+export async function createAppointmentMeetingLink(id: string, meetingUrl?: string): Promise<{ ok: boolean; meetingUrl?: string; error?: string }> {
+    return apiFetch(`/api/agenda/appointments/${id}/meeting-link`, {
+        method: 'POST',
+        body: JSON.stringify(meetingUrl ? { meetingUrl } : {}),
+    });
+}
+
 export async function resendAppointmentReminderEmail(
     id: string,
     email?: string | null,

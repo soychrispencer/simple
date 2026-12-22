@@ -1,3 +1,4 @@
+import { isGoogleConnectionExpired } from './runtime-support.js';
 import { MAX_SESSION_DATES, bookedForSession, normalizeSessionDates, sessionStarts } from './group-sessions.js';
 import { Hono } from 'hono';
 import { bookingEmailPolicies } from '../../lib/booking-email.js';
@@ -155,7 +156,7 @@ export interface AgendaRouterDeps {
     RESERVED_SLUGS: Set<string>;
     logAudit: (opts: any) => Promise<void>;
     logNotification: (opts: any) => Promise<void>;
-    syncToGoogleCalendar: (profile: any, appt: any, action: 'create' | 'update' | 'delete', options?: { persistMeetingUrl?: boolean }) => Promise<any>;
+    syncToGoogleCalendar: (profile: any, appt: any, action: 'create' | 'update' | 'delete', options?: { persistMeetingUrl?: boolean; throwOnError?: boolean }) => Promise<any>;
     syncPropertyVisitToGoogleCalendar: (input: {
         visit: {
             id: string;
@@ -4616,6 +4617,13 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             firstAppt = { ...firstAppt, meetingUrl: calendarEvent.meetingUrl };
             appointmentsList[0] = firstAppt;
         }
+        // Las demás citas de la serie también necesitan su evento y su enlace.
+        if (appointmentsList.length > 1) {
+            const remaining = appointmentsList.slice(1);
+            void (async () => {
+                for (const entry of remaining) await syncToGoogleCalendar(profile, entry, 'create');
+            })();
+        }
         if (consumedPack) {
             emitTimelineEvent(db, timelineEvents, {
                 type: 'pack.session_consumed',
@@ -4779,6 +4787,41 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         if (result.kind === 'appointment_missing') return c.json({ ok: false, error: 'Cita no encontrada' }, 404);
         void syncToGoogleCalendar(profile, result.appointment, 'update');
         return c.json({ ok: true, appointment: result.appointment });
+    });
+
+    /** Crea el enlace de videollamada de una cita online, o guarda uno propio. */
+    app.post('/appointments/:id/meeting-link', requireVerifiedSession, async (c) => {
+        const user = await authUser(c);
+        if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        const profile = await getCurrentAgendaProfile(user.id);
+        if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
+        const owned = and(eq(agendaAppointments.id, c.req.param('id') ?? ''), eq(agendaAppointments.professionalId, profile.id));
+        const [appointment] = await db.select().from(agendaAppointments).where(owned).limit(1);
+        if (!appointment) return c.json({ ok: false, error: 'Cita no encontrada' }, 404);
+        if (appointment.modality !== 'online') return c.json({ ok: false, error: 'Esta cita no es online.' }, 400);
+
+        const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
+        const ownUrl = typeof body.meetingUrl === 'string' ? body.meetingUrl.trim() : '';
+        if (ownUrl) {
+            if (ownUrl.length > 500 || !/^https:\/\/[^\s/]+\.[^\s]+$/i.test(ownUrl)) {
+                return c.json({ ok: false, error: 'Pega un enlace completo, que empiece con https://' }, 400);
+            }
+            await db.update(agendaAppointments).set({ meetingUrl: ownUrl, updatedAt: new Date() }).where(owned);
+            return c.json({ ok: true, meetingUrl: ownUrl });
+        }
+        if (appointment.meetingUrl) return c.json({ ok: true, meetingUrl: appointment.meetingUrl });
+        if (!profile.googleAccessToken || !profile.googleCalendarId) {
+            return c.json({ ok: false, error: 'Google Calendar no está conectado. Conéctalo en Configuración → Integraciones o pega aquí tu enlace.' }, 409);
+        }
+        try {
+            const result = await syncToGoogleCalendar(profile, appointment, 'update', { throwOnError: true });
+            if (result?.meetingUrl) return c.json({ ok: true, meetingUrl: result.meetingUrl });
+        } catch (error) {
+            if (isGoogleConnectionExpired(error)) {
+                return c.json({ ok: false, error: 'Google cerró la conexión con tu calendario. Vuelve a conectarlo en Configuración → Integraciones o pega aquí tu enlace.' }, 409);
+            }
+        }
+        return c.json({ ok: false, error: 'Google no entregó el enlace. Intenta de nuevo o pega aquí el tuyo.' }, 502);
     });
 
     app.post('/appointments/:id/resend-reminder', requireVerifiedSession, async (c) => {
