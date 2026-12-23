@@ -52,6 +52,7 @@ const DICTIONARY: Record<string, Record<MenuLanguage, string>> = {
     'Teléfono': { en: 'Phone', pt: 'Telefone' },
     'Acepto que {name} guarde mi nombre y teléfono para sumar mis compras. Puedo pedir que los borren cuando quiera.': { en: 'I agree that {name} keeps my name and phone number to track my purchases. I can ask to have them deleted at any time.', pt: 'Aceito que {name} guarde meu nome e telefone para somar minhas compras. Posso pedir a exclusão quando quiser.' },
     'También quiero recibir sus promociones.': { en: 'I also want to receive their promotions.', pt: 'Também quero receber promoções.' },
+    'Correo para las promociones': { en: 'Email for promotions', pt: 'E-mail para as promoções' },
     'Sumarme': { en: 'Join', pt: 'Participar' },
     'Dejar una reseña en Google': { en: 'Leave a review on Google', pt: 'Deixar uma avaliação no Google' },
     'Gracias por tu opinión': { en: 'Thank you for your feedback', pt: 'Obrigado pela sua opinião' },

@@ -69,7 +69,8 @@ export async function receiptsOfOrder(db: any, orderId: string): Promise<Array<{
     return rows.map((row) => ({ token: row.publicToken, folio: row.folio as number, kind: row.kind }));
 }
 
-export type SendReceiptMail = (mail: { to: string; subject: string; text: string; html: string; attachments?: unknown[] }) => Promise<void>;
+/** `fromName`: el local firma el correo en vez de SimpleResto. */
+export type SendReceiptMail = (mail: { fromName?: string; to: string; subject: string; text: string; html: string; attachments?: unknown[]; headers?: Record<string, string> }) => Promise<void>;
 
 export async function emailReceipt(db: any, send: SendReceiptMail, location: RestoLocationRow, paymentId: string, email: string): Promise<void> {
     const [document]: FiscalDocumentRow[] = await db.select().from(restoFiscalDocuments)

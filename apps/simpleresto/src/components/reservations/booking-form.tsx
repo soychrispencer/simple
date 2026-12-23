@@ -23,6 +23,7 @@ export function BookingForm({ info, today }: { info: PublicBookingInfo; today: s
     const [email, setEmail] = useState('');
     const [note, setNote] = useState('');
     const [consent, setConsent] = useState(false);
+    const [marketing, setMarketing] = useState(false);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [version, setVersion] = useState(0);
@@ -50,7 +51,7 @@ export function BookingForm({ info, today }: { info: PublicBookingInfo; today: s
         setBusy(true);
         setError(null);
         const person = { name: name.trim(), phone: phone.trim(), partySize: party, note: note.trim() || null };
-        const body = { ...person, email: email.trim() || null, startsAt: slot ?? '', consent, marketing: false };
+        const body = { ...person, email: email.trim() || null, startsAt: slot ?? '', consent, marketing: consent && marketing && email.trim() !== '' };
         const result = mode === 'booking' ? await guestApi.book(location.slug, body, keyFor(body)) : await guestApi.joinWaitlist(location.slug, person, keyFor(person));
         if (result.ok) {
             router.push(`/${location.slug}/reserva/${result.data.token}`);
@@ -93,6 +94,7 @@ export function BookingForm({ info, today }: { info: PublicBookingInfo; today: s
                 {mode === 'booking' ? <label className="text-sm font-semibold"><span>Correo <span className="font-normal text-fg-muted">(opcional, para la confirmación)</span></span><input type="email" className="form-input mt-2 font-normal" value={email} maxLength={160} autoComplete="email" onChange={(event) => setEmail(event.target.value)} /></label> : null}
                 <label className="text-sm font-semibold"><span>Nota <span className="font-normal text-fg-muted">(opcional)</span></span><input className="form-input mt-2 font-normal" value={note} maxLength={280} placeholder="Ej.: silla de bebé" onChange={(event) => setNote(event.target.value)} /></label>
                 {mode === 'booking' ? <label className="flex items-start gap-3 text-sm"><input type="checkbox" className="rt-check mt-0.5" checked={consent} onChange={(event) => setConsent(event.target.checked)} /><span>Quiero que {location.name} recuerde mis datos para la próxima vez. <span className="text-fg-muted">(opcional)</span></span></label> : null}
+                {mode === 'booking' && consent && email.trim() ? <label className="flex items-start gap-3 text-sm"><input type="checkbox" className="rt-check mt-0.5" checked={marketing} onChange={(event) => setMarketing(event.target.checked)} /><span>También quiero recibir sus promociones por correo. <span className="text-fg-muted">(opcional)</span></span></label> : null}
             </div>
             <div className="grid gap-3">
                 <SheetAlert>{error}</SheetAlert>

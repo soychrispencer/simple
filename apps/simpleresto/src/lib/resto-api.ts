@@ -877,7 +877,7 @@ export const restoPublicApi = {
         request<PublicOrder>('POST', `/public/menus/${encodeURIComponent(slug)}/pickup/orders`, { body: input, idempotencyKey: key }),
     placeTableOrder: (tableToken: string, input: PlaceTableOrderInput, key: string) =>
         request<PublicOrder>('POST', `/public/tables/${encodeURIComponent(tableToken)}/orders`, { body: input, idempotencyKey: key }),
-    joinLoyalty: (trackingToken: string, input: { name: string; phone: string; marketing: boolean; consent: boolean }) => request<PublicOrder>('POST', `/public/orders/${encodeURIComponent(trackingToken)}/loyalty`, { body: input }),
+    joinLoyalty: (trackingToken: string, input: { name: string; phone: string; email: string | null; marketing: boolean; consent: boolean }) => request<PublicOrder>('POST', `/public/orders/${encodeURIComponent(trackingToken)}/loyalty`, { body: input }),
     sendFeedback: (trackingToken: string, input: { rating: number; comment: string | null }) => request<PublicOrder>('POST', `/public/orders/${encodeURIComponent(trackingToken)}/feedback`, { body: input }),
     order: (trackingToken: string) => request<PublicOrder>('GET', `/public/orders/${encodeURIComponent(trackingToken)}`),
 };

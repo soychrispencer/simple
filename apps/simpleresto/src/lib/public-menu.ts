@@ -1,4 +1,4 @@
-import type { PublicBookingInfo, PublicGiftCard, PublicReservation } from './customers-api';
+import type { PublicBookingInfo, PublicGiftCard, PublicReservation, PublicSubscription } from './customers-api';
 import type { PublicHours, PublicOrder, PublicReceipt, RestoTranslations } from './resto-api';
 
 export type MenuLanguage = 'en' | 'pt';
@@ -102,4 +102,5 @@ async function fetchByToken<T>(path: string, token: string): Promise<T | null> {
 export const fetchPublicTable = (token: string) => fetchByToken<PublicTable>('tables', token);
 export const fetchPublicOrder = (trackingToken: string) => fetchByToken<PublicOrder>('orders', trackingToken);
 export const fetchPublicReservation = (token: string) => fetchByToken<PublicReservation>('bookings', token);
+export const fetchSubscription = (token: string) => fetchByToken<PublicSubscription>('subscriptions', token);
 export const fetchPublicReceipt = (token: string) => fetchByToken<PublicReceipt>('receipts', token);

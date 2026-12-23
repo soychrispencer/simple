@@ -1,6 +1,8 @@
 import { startOutboxPublisher, type OutboxHandler, type OutboxPublisher } from '../platform/domain/outbox.js';
 import { openFacturaGateway } from '../openfactura/client.js';
+import { startCampaignWorker } from './customers/campaigns.js';
 import { restoFiscalHandler, startFiscalWorker } from './fiscal/documents.js';
+import type { SendReceiptMail } from './fiscal/public.js';
 import { restoLoyaltyHandler } from './customers/loyalty.js';
 import { restoPushHandler } from './guest/devices.js';
 import { restoStockHandler } from './inventory/consumption.js';
@@ -23,8 +25,9 @@ let fiscalWorker: { stop: () => void } | null = null;
 let messagingWorker: { stop: () => void } | null = null;
 let pointWorker: { stop: () => void } | null = null;
 let channelWorker: { stop: () => void } | null = null;
+let campaignWorker: { stop: () => void } | null = null;
 
-export function startPlatformOutbox(db: any): void {
+export function startPlatformOutbox(db: any, options: { sendMail?: SendReceiptMail } = {}): void {
     if (publisher) return;
     if (process.env.PLATFORM_OUTBOX_PUBLISHER === 'false') {
         console.info('[outbox] publicador desactivado (PLATFORM_OUTBOX_PUBLISHER=false)');
@@ -37,6 +40,9 @@ export function startPlatformOutbox(db: any): void {
     messagingWorker = startMessagingWorker({ db, gateway: whatsappGateway, ai: defaultRestoAi() }, { onProcessed: kickPlatformOutbox });
     pointWorker = startPointWorker(db, mercadoPagoGateway, { onProcessed: kickPlatformOutbox });
     channelWorker = startChannelWorker(db, channelGateways, { onProcessed: kickPlatformOutbox });
+    // Fuera de producción el correo configurado también es real: una prueba no puede escribirle a nadie.
+    if (options.sendMail && (process.env.NODE_ENV === 'production' || process.env.RESTO_CAMPAIGNS_SEND === 'true')) campaignWorker = startCampaignWorker(db, options.sendMail);
+    else console.info('[resto] campañas por correo en pausa (solo salen en producción o con RESTO_CAMPAIGNS_SEND=true)');
     console.info('[outbox] publicador iniciado');
 }
 
@@ -54,6 +60,8 @@ export function stopPlatformOutbox(): void {
     pointWorker = null;
     channelWorker?.stop();
     channelWorker = null;
+    campaignWorker?.stop();
+    campaignWorker = null;
     publisher?.stop();
     publisher = null;
 }

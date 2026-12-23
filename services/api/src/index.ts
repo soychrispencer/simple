@@ -255,7 +255,7 @@ import {
 } from './modules/agenda/business-plan.js';
 import { createAdminRouter, listAdminUsersSnapshot, listAdminListingsSnapshot } from './modules/admin/index.js';
 import { createAdminFansRouter, createFansRouter } from './modules/fans/index.js';
-import { createRestoRouter, kickPlatformOutbox, restoAccountHasLocation } from './modules/resto/index.js';
+import { createRestoRouter, kickPlatformOutbox, restoAccountHasLocation, type SendReceiptMail } from './modules/resto/index.js';
 import { createAdminTicketsRouter, createPublicTicketsRouter, createTicketsPublicApiV1Router, createTicketsRouter, ensureDefaultTicketOrganizer } from './modules/tickets/index.js';
 import { createAdminTiendasRouter, createPublicTiendasRouter, createTiendasRouter, ensureDefaultTiendaStore, resolveEffectiveTiendaPlanId } from './modules/tiendas/index.js';
 import { createPermanentlyDeleteUser } from './modules/admin/permanently-delete-user.js';
@@ -3387,16 +3387,19 @@ app.route('/api/fans', createFansRouter({
     requireVerifiedSession,
     setSession,
 }));
+/** Correo de SimpleResto. `fromName` firma con el nombre del local; la dirección es siempre la nuestra. */
+export const sendRestoMail: SendReceiptMail = async ({ fromName, ...mail }) => {
+    const transporter = getAuthMailerTransporter();
+    if (!transporter) throw new Error('El correo no está configurado.');
+    const from = formatAuthFromAddress(getEmailBrandProfile('https://simpleresto.app'));
+    await transporter.sendMail({ from: fromName ? { name: fromName, address: from.match(/<([^>]+)>/)?.[1] ?? from } : from, ...mail, attachments: mail.attachments as [] });
+};
 app.route('/api/resto/v1', createRestoRouter({
     db,
     authUser,
     onEventsCommitted: kickPlatformOutbox,
     loadSubscription: (userId, accountId) => loadCurrentSubscriptionFromDb(userId, 'resto', accountId),
-    sendMail: async (mail) => {
-        const transporter = getAuthMailerTransporter();
-        if (!transporter) throw new Error('El correo no está configurado.');
-        await transporter.sendMail({ from: formatAuthFromAddress(getEmailBrandProfile('https://simpleresto.app')), ...mail, attachments: mail.attachments as [] });
-    },
+    sendMail: sendRestoMail,
 }));
 app.route('/api/admin/fans', createAdminFansRouter({
     db,

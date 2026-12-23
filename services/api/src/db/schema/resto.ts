@@ -876,6 +876,51 @@ export const restoCouponRedemptions = pgTable('resto_coupon_redemptions', {
   couponIdx: index('resto_coupon_redemptions_coupon_idx').on(table.couponId),
 }));
 
+/** Fase 23 — campañas por correo. `once`: vino una sola vez; `inactive`: hace más de un mes que no viene. */
+export const RESTO_CAMPAIGN_SEGMENTS = ['all', 'frequent', 'inactive', 'once'] as const;
+export type RestoCampaignSegment = (typeof RESTO_CAMPAIGN_SEGMENTS)[number];
+
+export const restoCampaigns = pgTable('resto_campaigns', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'cascade' }).notNull(),
+  locationId: uuid('location_id').references(() => restoLocations.id, { onDelete: 'cascade' }).notNull(),
+  segment: varchar('segment', { length: 20 }).$type<RestoCampaignSegment>().notNull(),
+  subject: varchar('subject', { length: 90 }).notNull(),
+  body: varchar('body', { length: 1500 }).notNull(),
+  couponId: uuid('coupon_id').references(() => restoCoupons.id, { onDelete: 'set null' }),
+  /** `queued`: programada o saliendo. */
+  status: varchar('status', { length: 20 }).$type<'queued' | 'sent' | 'cancelled'>().notNull().default('queued'),
+  sendAt: timestamp('send_at', { withTimezone: true }).notNull(),
+  finishedAt: timestamp('finished_at', { withTimezone: true }),
+  createdByUserId: uuid('created_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => ({
+  locationIdx: index('resto_campaigns_location_idx').on(table.locationId, table.createdAt),
+  statusCheck: check('resto_campaigns_status_check', sql`${table.status} IN ('queued', 'sent', 'cancelled')`),
+  segmentCheck: check('resto_campaigns_segment_check', sql`${table.segment} IN ('all', 'frequent', 'inactive', 'once')`),
+}));
+
+/** Cola de envío, una fila por persona. No guarda el correo: se lee de la ficha al enviar. */
+export const restoCampaignRecipients = pgTable('resto_campaign_recipients', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  campaignId: uuid('campaign_id').references(() => restoCampaigns.id, { onDelete: 'cascade' }).notNull(),
+  customerId: uuid('customer_id').references(() => restoCustomers.id, { onDelete: 'cascade' }).notNull(),
+  /** Credencial del enlace para darse de baja. */
+  token: varchar('token', { length: 40 }).notNull(),
+  /** `skipped`: se dio de baja, se quedó sin correo o la campaña se canceló. */
+  status: varchar('status', { length: 20 }).$type<'queued' | 'sent' | 'failed' | 'skipped'>().notNull().default('queued'),
+  attempts: integer('attempts').notNull().default(0),
+  nextAttemptAt: timestamp('next_attempt_at', { withTimezone: true }),
+  sentAt: timestamp('sent_at', { withTimezone: true }),
+  unsubscribedAt: timestamp('unsubscribed_at', { withTimezone: true }),
+}, (table) => ({
+  personIdx: uniqueIndex('resto_campaign_recipients_person_idx').on(table.campaignId, table.customerId),
+  tokenIdx: uniqueIndex('resto_campaign_recipients_token_idx').on(table.token),
+  customerIdx: index('resto_campaign_recipients_customer_idx').on(table.customerId, table.sentAt),
+  dueIdx: index('resto_campaign_recipients_due_idx').on(table.nextAttemptAt).where(sql`${table.status} = 'queued'`),
+  statusCheck: check('resto_campaign_recipients_status_check', sql`${table.status} IN ('queued', 'sent', 'failed', 'skipped')`),
+}));
+
 /** Dinero ya recibido que se debe en comida; el código es la credencial. */
 export const restoGiftCards = pgTable('resto_gift_cards', {
   id: uuid('id').primaryKey().defaultRandom(),

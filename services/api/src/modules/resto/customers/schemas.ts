@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { RESTO_CAMPAIGN_SEGMENTS } from '../../../db/schema/resto.js';
 
 const text = (max: number) => z.string().trim().max(max, `Usa hasta ${max} caracteres.`).nullable().optional().transform((value) => value || null);
 const name = z.string().trim().min(2, 'Escribe el nombre.').max(80, 'Usa hasta 80 caracteres.');
@@ -16,7 +17,7 @@ export const saveCustomerSchema = z.object({
 export type SaveCustomerInput = z.infer<typeof saveCustomerSchema>;
 export const updateCustomerSchema = saveCustomerSchema.omit({ consent: true });
 export type UpdateCustomerInput = z.infer<typeof updateCustomerSchema>;
-export const joinSchema = z.object({ name, phone, marketing: z.boolean().default(false), consent: z.literal(true, { error: 'Marca la casilla para continuar.' }) });
+export const joinSchema = z.object({ name, phone, email, marketing: z.boolean().default(false), consent: z.literal(true, { error: 'Marca la casilla para continuar.' }) });
 export type JoinInput = z.infer<typeof joinSchema>;
 export const adjustPointsSchema = z.object({ points: z.number().int().min(-100_000).max(100_000).refine((value) => value !== 0, 'Escribe cuánto sumar o restar.'), reason: z.string().trim().min(2, 'Escribe el motivo.').max(120) });
 export const orderCustomerSchema = z.object({ customerId: z.uuid().nullable() });
@@ -37,6 +38,21 @@ export const createCouponSchema = z.object({
 });
 export type CreateCouponInput = z.infer<typeof createCouponSchema>;
 export const couponActiveSchema = z.object({ active: z.boolean() });
+
+const campaignText = {
+    subject: z.string().trim().min(3, 'Escribe el asunto.').max(90, 'Usa hasta 90 caracteres.').regex(/^[^\r\n]*$/, 'Escribe el asunto en una línea.'),
+    body: z.string().trim().min(10, 'Escribe el mensaje.').max(1500, 'Usa hasta 1.500 caracteres.'),
+    couponId: z.uuid().nullable().default(null),
+};
+export const campaignTestSchema = z.object(campaignText);
+export type CampaignTestInput = z.infer<typeof campaignTestSchema>;
+export const createCampaignSchema = z.object({
+    ...campaignText,
+    segment: z.enum(RESTO_CAMPAIGN_SEGMENTS),
+    /** Hora del local, sin zona: `2026-12-24T19:00`. null = ahora. */
+    sendAt: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, 'Revisa la fecha.').nullable().default(null),
+});
+export type CreateCampaignInput = z.infer<typeof createCampaignSchema>;
 
 export const issueGiftCardSchema = z.object({ amountMinor: amount, saleMethod: z.enum(['cash', 'card_manual', 'other']), recipientName: text(80), message: text(200) });
 export type IssueGiftCardInput = z.infer<typeof issueGiftCardSchema>;

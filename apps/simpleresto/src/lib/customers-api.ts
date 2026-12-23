@@ -86,6 +86,15 @@ export type RestoFeedbackList = {
     items: Array<{ orderId: string; orderNumber: number; rating: number; comment: string | null; customerId: string | null; customerName: string | null; tableName: string | null; createdAt: string; reviewed: boolean }>;
 };
 
+export type CampaignSegment = 'all' | 'frequent' | 'inactive' | 'once';
+export type RestoCampaign = {
+    id: string; segment: CampaignSegment; subject: string; body: string; couponCode: string | null;
+    status: 'scheduled' | 'sending' | 'sent' | 'cancelled'; sendAt: string; by: string | null;
+    recipients: number; sent: number; failed: number; unsubscribed: number; returned: number; returnedMinor: number;
+};
+export type CampaignBoard = { items: RestoCampaign[]; audiences: { segments: Record<CampaignSegment, number>; withoutEmail: number; resting: number; remaining: number } };
+export type CampaignContent = { subject: string; body: string; couponId: string | null };
+
 const base = (locationId: string) => `/locations/${encodeURIComponent(locationId)}`;
 
 export const customersApi = {
@@ -104,6 +113,11 @@ export const customersApi = {
     coupons: (locationId: string) => request<RestoCoupon[]>('GET', `${base(locationId)}/coupons`),
     createCoupon: (locationId: string, input: CouponInput) => request<RestoCoupon>('POST', `${base(locationId)}/coupons`, { body: input }),
     toggleCoupon: (locationId: string, id: string, active: boolean) => request<{ id: string; active: boolean }>('PATCH', `${base(locationId)}/coupons/${id}`, { body: { active } }),
+
+    campaigns: (locationId: string) => request<CampaignBoard>('GET', `${base(locationId)}/campaigns`),
+    testCampaign: (locationId: string, input: CampaignContent) => request<undefined>('POST', `${base(locationId)}/campaigns/test`, { body: input }),
+    createCampaign: (locationId: string, input: CampaignContent & { segment: CampaignSegment; sendAt: string | null }, key: string) => request<RestoCampaign>('POST', `${base(locationId)}/campaigns`, { body: input, idempotencyKey: key }),
+    cancelCampaign: (locationId: string, id: string) => request<RestoCampaign>('POST', `${base(locationId)}/campaigns/${id}/cancel`, { body: {} }),
 
     giftCards: (locationId: string) => request<{ outstandingMinor: number; items: RestoGiftCard[] }>('GET', `${base(locationId)}/gift-cards`),
     issueGiftCard: (locationId: string, input: { amountMinor: number; saleMethod: RestoGiftCard['saleMethod']; recipientName: string | null; message: string | null }, key: string) =>
@@ -141,6 +155,7 @@ export type PublicReservation = {
     canCancel: boolean;
     location: { name: string; slug: string; timezone: string; phone: string | null; addressLine: string | null };
 };
+export type PublicSubscription = { token: string; subscribed: boolean; location: { name: string; slug: string } };
 export type PublicGiftCard = { code: string; initialMinor: number; balanceMinor: number; currency: string; recipientName: string | null; message: string | null; location: { name: string; slug: string } };
 
 const slugPath = (slug: string) => `/public/reservations/${encodeURIComponent(slug)}`;
@@ -152,5 +167,6 @@ export const guestApi = {
     joinWaitlist: (slug: string, input: { name: string; phone: string; partySize: number; note: string | null }, key: string) =>
         request<PublicReservation>('POST', `${slugPath(slug)}/waitlist`, { body: input, idempotencyKey: key }),
     reservation: (token: string) => request<PublicReservation>('GET', `/public/bookings/${encodeURIComponent(token)}`),
+    unsubscribe: (token: string) => request<PublicSubscription>('POST', `/public/subscriptions/${encodeURIComponent(token)}/unsubscribe`, { body: {} }),
     cancelReservation: (token: string) => request<PublicReservation>('POST', `/public/bookings/${encodeURIComponent(token)}/cancel`, { body: {} }),
 };

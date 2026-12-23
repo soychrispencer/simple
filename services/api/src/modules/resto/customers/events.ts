@@ -7,6 +7,10 @@ export const customerDeletedV1 = defineEvent('customer.deleted', 1, 'customer', 
 export const pointsAdjustedV1 = defineEvent('customer.points_adjusted', 1, 'customer', z.object({ points: z.number().int(), balance: z.number().int(), reason: z.string() }));
 export const orderCustomerSetV1 = defineEvent('order.customer_set', 1, 'order', z.object({ customerId: z.string().nullable() }));
 export const couponCreatedV1 = defineEvent('coupon.created', 1, 'coupon', z.object({ code: z.string(), kind: z.enum(['percent', 'amount']), value: z.number().int() }));
+/** `label`: el asunto. */
+export const campaignCreatedV1 = defineEvent('campaign.created', 1, 'campaign', z.object({ label: z.string(), segment: z.string(), recipients: z.number().int().positive() }));
+export const campaignCancelledV1 = defineEvent('campaign.cancelled', 1, 'campaign', z.object({ label: z.string(), pending: z.number().int().min(0) }));
+export const customerUnsubscribedV1 = defineEvent('customer.unsubscribed', 1, 'customer', z.object({ campaignId: z.string() }));
 export const couponToggledV1 = defineEvent('coupon.toggled', 1, 'coupon', z.object({ active: z.boolean() }));
 export const giftCardIssuedV1 = defineEvent('gift_card.issued', 1, 'gift_card', z.object({ amountMinor: z.number().int(), currency: z.string().length(3), saleMethod: z.string() }));
 export const giftCardVoidedV1 = defineEvent('gift_card.voided', 1, 'gift_card', z.object({ balanceMinor: z.number().int() }));

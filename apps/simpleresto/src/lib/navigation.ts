@@ -51,7 +51,7 @@ export function buildAreas({ flags, hasKitchen, hasInventory, seesSales, seesCus
             tabs: [
                 ...when(ordering && flags.customers, { href: '/panel/reservas', label: 'Reservas', keywords: 'lista de espera' }),
                 ...when(ordering && flags.messaging, { href: '/panel/mensajes', label: 'Mensajes', keywords: 'whatsapp chat' }),
-                ...when(ordering && flags.customers && seesCustomers, { href: '/panel/clientes', label: 'Clientes', keywords: 'fidelidad puntos cupones regalo opiniones' }),
+                ...when(ordering && flags.customers && seesCustomers, { href: '/panel/clientes', label: 'Clientes', keywords: 'fidelidad puntos campañas promociones cupones regalo opiniones' }),
             ],
         },
         {

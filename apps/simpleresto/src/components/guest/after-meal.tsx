@@ -14,6 +14,7 @@ export function LoyaltyCard({ order, onChange }: { order: PublicOrder; onChange:
     const [phone, setPhone] = useState('');
     const [consent, setConsent] = useState(false);
     const [marketing, setMarketing] = useState(false);
+    const [email, setEmail] = useState('');
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const program = order.loyalty;
@@ -26,7 +27,7 @@ export function LoyaltyCard({ order, onChange }: { order: PublicOrder; onChange:
         if (busy) return;
         setBusy(true);
         setError(null);
-        const result = await restoPublicApi.joinLoyalty(order.trackingToken, { name: name.trim(), phone: phone.trim(), marketing, consent });
+        const result = await restoPublicApi.joinLoyalty(order.trackingToken, { name: name.trim(), phone: phone.trim(), email: marketing ? email.trim() || null : null, marketing, consent });
         setBusy(false);
         if (result.ok) onChange(result.data);
         else setError(result.error.message);
@@ -47,6 +48,7 @@ export function LoyaltyCard({ order, onChange }: { order: PublicOrder; onChange:
                     <label className="text-sm font-semibold">{t('Teléfono')}<input className="form-input mt-2 font-normal" type="tel" inputMode="tel" value={phone} maxLength={30} autoComplete="tel" required onChange={(event) => setPhone(event.target.value)} /></label>
                     <label className="flex items-start gap-3 text-sm"><input type="checkbox" className="rt-check mt-0.5" checked={consent} required onChange={(event) => setConsent(event.target.checked)} /><span>{t('Acepto que {name} guarde mi nombre y teléfono para sumar mis compras. Puedo pedir que los borren cuando quiera.', { name: order.location.name })}</span></label>
                     <label className="flex items-start gap-3 text-sm"><input type="checkbox" className="rt-check mt-0.5" checked={marketing} onChange={(event) => setMarketing(event.target.checked)} /><span>{t('También quiero recibir sus promociones.')} <span className="text-fg-muted">({t('opcional')})</span></span></label>
+                    {marketing ? <label className="text-sm font-semibold">{t('Correo para las promociones')}<input className="form-input mt-2 font-normal" type="email" value={email} maxLength={160} autoComplete="email" required onChange={(event) => setEmail(event.target.value)} /></label> : null}
                     {error ? <p role="alert" className="text-sm font-medium text-(--color-error)">{error}</p> : null}
                     <button type="submit" className="rm-cta w-full" disabled={busy || !consent}>{t(busy ? 'Enviando…' : 'Sumarme')}</button>
                 </form>

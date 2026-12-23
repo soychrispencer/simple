@@ -10,7 +10,7 @@ const GROUPS = {
     orders: ['order.cancelled', 'order.discounted', 'payment.refunded'],
     cash: ['shift.closed', 'cash_movement.recorded', 'gift_card.voided', 'expense.recorded', 'expense.updated', 'expense.paid', 'expense.reopened', 'expense.deleted', 'credit.limit_changed', 'credit.paid', 'credit.payment_voided'],
     menu: ['offer.changed', 'price_rule.changed', 'product.archived', 'ingredient.wasted', 'ingredient.counted', 'stock_transfer.sent', 'stock_transfer.received', 'stock_transfer.cancelled'],
-    settings: ['location.settings_updated', 'location.capability_changed', 'customer.points_adjusted', 'customer.deleted'],
+    settings: ['location.settings_updated', 'location.capability_changed', 'customer.points_adjusted', 'customer.deleted', 'campaign.created', 'campaign.cancelled'],
 } as const;
 const PAGE = 50;
 

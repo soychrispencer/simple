@@ -3,14 +3,16 @@
 import { useState } from 'react';
 import { formatMoney, type CurrencyCode } from '@simple/utils';
 import { PanelNotice, PanelPageFrame } from '@simple/ui/panel';
+import { CampaignsTab } from '@/components/customers/campaigns-tab';
 import { CustomersTab } from '@/components/customers/customers-tab';
 import { CouponsTab, FeedbackTab, GiftCardsTab } from '@/components/customers/promotions-tabs';
 import { useResto } from '@/components/resto-context';
 import { RestoPageHeader } from '@/components/ui/resto-page-header';
 
-type Tab = 'customers' | 'coupons' | 'gifts' | 'feedback';
+type Tab = 'customers' | 'campaigns' | 'coupons' | 'gifts' | 'feedback';
 const TABS: Array<{ id: Tab; label: string; needs?: string }> = [
     { id: 'customers', label: 'Clientes' },
+    { id: 'campaigns', label: 'Campañas' },
     { id: 'coupons', label: 'Cupones' },
     { id: 'gifts', label: 'Tarjetas de regalo', needs: 'settlement' },
     { id: 'feedback', label: 'Opiniones' },
@@ -31,6 +33,7 @@ export default function CustomersPage() {
                 {TABS.filter((item) => !item.needs || location.flags[item.needs]).map((item) => <button key={item.id} type="button" role="tab" className="whitespace-nowrap" aria-selected={tab === item.id} onClick={() => setTab(item.id)}>{item.label}</button>)}
             </div></div>
             {tab === 'customers' ? <CustomersTab key={location.id} location={location} money={money} />
+                : tab === 'campaigns' ? <CampaignsTab key={location.id} location={location} money={money} />
                 : tab === 'coupons' ? <CouponsTab location={location} money={money} />
                     : tab === 'gifts' ? <GiftCardsTab location={location} money={money} />
                         : <FeedbackTab location={location} />}

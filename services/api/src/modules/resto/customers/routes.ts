@@ -13,6 +13,7 @@ import { localDate } from '../reports/service.js';
 import { commandContext, correlationOf, parseBody, parseUuid, readJson, requireIdempotencyKey, type RestoRouteKit } from '../shared/http.js';
 import { RESTO_VERTICAL, requirePermission, type RestoActor, type RestoLocationRow } from '../tenant/service.js';
 import { resolveCoupon } from './benefits.js';
+import { cancelCampaignCommand, createCampaignCommand, getAudiences, getSubscription, listCampaigns, sendCampaignTest, unsubscribeCommand } from './campaigns.js';
 import { feedbackReceivedV1 } from './events.js';
 import { insertFeedback, listFeedback, reviewFeedback } from './feedback.js';
 import { getPublicGiftCard, issueGiftCardCommand, listGiftCards, lookupGiftCard, voidGiftCardCommand } from './gift-cards.js';
@@ -22,7 +23,7 @@ import {
     notifyReservationCommand, publicBookingCommand, setReservationStatusCommand, updateReservationCommand,
 } from './reservations.js';
 import {
-    adjustPointsSchema, couponActiveSchema, couponCodeSchema, createCouponSchema, customerSearchSchema, feedbackInputSchema, giftCardLookupSchema, issueGiftCardSchema, joinSchema,
+    adjustPointsSchema, campaignTestSchema, couponActiveSchema, couponCodeSchema, createCampaignSchema, createCouponSchema, customerSearchSchema, feedbackInputSchema, giftCardLookupSchema, issueGiftCardSchema, joinSchema,
     orderCustomerSchema, publicBookingSchema, reservationStatusSchema, saveCustomerSchema, slotsQuerySchema, staffReservationSchema, updateCustomerSchema, updateReservationSchema, waitlistSchema,
 } from './schemas.js';
 import {
@@ -88,6 +89,19 @@ export function registerCustomerRoutes(app: Hono, { db, readActor, runCommand, a
     });
     command('post', '/coupons', 'CreateCoupon', createCouponSchema, (tx, actor, context, location, input) => createCouponCommand(tx, actor, context, location, input), { status: 201 });
     command('patch', '/coupons/:id', 'ToggleCoupon', couponActiveSchema, (tx, actor, context, location, input, id) => toggleCouponCommand(tx, actor, context, location, id, input.active));
+    // ── Campañas ──
+    app.get(`${base}/campaigns`, async (c) => {
+        const { actor, location } = await read(c);
+        return c.json({ ok: true, data: { items: await listCampaigns(db, actor, location), audiences: await getAudiences(db, actor) } });
+    });
+    app.post(`${base}/campaigns/test`, rateLimit({ name: 'resto-campaign-test', limit: 5, windowMs: 60_000 }), async (c) => {
+        const { actor, location } = await read(c);
+        await sendCampaignTest(db, sendMail, actor, location, parseBody(campaignTestSchema, await readJson(c)));
+        return c.json({ ok: true });
+    });
+    command('post', '/campaigns', 'CreateCampaign', createCampaignSchema, (tx, actor, context, location, input) => createCampaignCommand(tx, actor, context, location, input), { keyed: true, status: 201 });
+    command('post', '/campaigns/:id/cancel', 'CancelCampaign', nothing, (tx, actor, context, location, _input, id) => cancelCampaignCommand(tx, actor, context, location, id));
+
     app.get(`${base}/gift-cards`, async (c) => {
         const { actor } = await read(c);
         return c.json({ ok: true, data: await listGiftCards(db, actor) });
@@ -183,6 +197,17 @@ export function registerCustomerRoutes(app: Hono, { db, readActor, runCommand, a
     });
     app.post('/public/bookings/:token/cancel', rateLimit({ name: 'resto-booking-cancel', limit: 10, windowMs: 60_000 }), async (c) => {
         const result = await db.transaction((tx: any) => cancelPublicReservationCommand(tx, c.req.param('token') ?? '', publicBase(c)));
+        afterCommit(result.events);
+        return c.json({ ok: true, data: result.value });
+    });
+
+    app.get('/public/subscriptions/:token', rateLimit({ name: 'resto-subscription', limit: 30, windowMs: 60_000 }), async (c) => {
+        c.header('Cache-Control', 'no-store');
+        return c.json({ ok: true, data: await getSubscription(db, c.req.param('token') ?? '') });
+    });
+    // El botón "Cancelar suscripción" de Gmail y otros envía este POST con un formulario: no se lee el cuerpo.
+    app.post('/public/subscriptions/:token/unsubscribe', rateLimit({ name: 'resto-unsubscribe', limit: 30, windowMs: 60_000 }), async (c) => {
+        const result = await db.transaction((tx: any) => unsubscribeCommand(tx, c.req.param('token') ?? '', publicBase(c)));
         afterCommit(result.events);
         return c.json({ ok: true, data: result.value });
     });

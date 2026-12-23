@@ -15,7 +15,7 @@ type Props = { location: RestoLocation; money: (amountMinor: number) => string }
 const day = (iso: string, timezone: string) => new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'short', timeZone: timezone }).format(new Date(iso));
 const plainDay = (date: string) => day(`${date}T12:00:00Z`, 'UTC');
 
-function useLoad<T>(fetcher: () => Promise<RestoResult<T>>) {
+export function useLoad<T>(fetcher: () => Promise<RestoResult<T>>) {
     const [data, setData] = useState<T | null>(null);
     const [error, setError] = useState<string | null>(null);
     const load = useCallback(async () => {
@@ -27,12 +27,12 @@ function useLoad<T>(fetcher: () => Promise<RestoResult<T>>) {
     return { data, error, load };
 }
 
-function Loading({ error, onRetry }: { error: string | null; onRetry: () => void }) {
+export function Loading({ error, onRetry }: { error: string | null; onRetry: () => void }) {
     return error ? <div className="mt-6 grid justify-items-start gap-3"><PanelNotice tone="error">{error}</PanelNotice><PanelButton variant="secondary" onClick={onRetry}>Reintentar</PanelButton></div>
         : <div className="mt-6" role="status"><span className="sr-only">Cargando…</span><SkeletonList /></div>;
 }
 
-function Empty({ icon: Icon, title, text, action, onAction }: { icon: typeof IconGift; title: string; text: string; action?: string; onAction?: () => void }) {
+export function Empty({ icon: Icon, title, text, action, onAction }: { icon: typeof IconGift; title: string; text: string; action?: string; onAction?: () => void }) {
     return (
         <div className="rp-empty-hero mt-6 grid justify-items-center gap-2 px-6 py-14 text-center">
             <span className="rp-empty-icon"><Icon size={26} stroke={1.6} /></span>
