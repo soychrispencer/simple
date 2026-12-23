@@ -659,6 +659,8 @@ export type TicketSaleOrderView = {
 export type TicketSaleOrderDetail = TicketSaleOrderView & {
     buyerPhone?: string | null;
     platformFee: number;
+    /** Lo que realmente pagó la persona; puede diferir del total si la orden está en revisión. */
+    receivedAmount?: number | null;
     refundedAt?: string | null;
     items: Array<{
         id: string;

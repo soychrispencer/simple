@@ -408,6 +408,41 @@ async function run() {
     const { cancelTicketEventWithRefunds } = await import('../src/modules/tickets/refunds-and-cancellation.js');
     const cancelled = await cancelTicketEventWithRefunds({ accountId: account!.id, actorUserId: user!.id, eventId: strict.id, reason: 'Prueba', refundPaidOrders: true, gateway });
     check('cancelar devuelve todo', cancelled.summary.refundsApproved === 1 && cancelled.summary.freeOrdersVoided === 2 && (await view(s1.order)).status === 'refunded', cancelled.summary);
+    // ── Pago por un monto distinto al de la orden ──
+    const { handleMercadoPagoTicketsWebhook } = await import('../src/modules/tickets/payments-webhook.js');
+    process.env.MERCADO_PAGO_WEBHOOK_ALLOW_UNSIGNED = 'true';
+    const odd = await makeEvent('Monto distinto', { ticketTypes: [{ name: 'General', kind: 'paid', price: 10_000, quantity: 1 }] });
+    const oddType = odd.ticketTypes[0].id;
+    const { code: cardCode } = (await P('POST', '/gift-cards', { amount: 3_000 })).data.giftCard;
+    const oddOrder: any = (await buy(odd.slug, { items: [{ ticketTypeId: oddType, quantity: 1 }], giftCardCode: cardCode })).order;
+    const oddRow = await orderRow(oddOrder.publicId);
+    const balance = async () => (await db.select().from(T.ticketGiftCards).where(eq(T.ticketGiftCards.id, oddRow.giftCardId!)))[0]!.balance;
+    const notice = (id: number, amount: number, fail = false) => handleMercadoPagoTicketsWebhook({
+        orderPublicId: oddOrder.publicId, body: { id, type: 'payment', data: { id: `mp-${tag}-${amount}` } },
+        gateway: { verifyPaymentServerToServer: async () => {
+            if (fail) throw new Error('Mercado Pago caído');
+            return { status: 'approved', transaction_amount: amount, currency_id: 'CLP', external_reference: oddRow.id };
+        } } as any,
+    });
+    const noticeId = Date.now();
+    check('un aviso que falla pide reintento', oddRow.totalAmount === 7_000 && (await notice(noticeId, 500, true)).statusCode === 500);
+    check('al reintentar, el monto distinto se da por recibido', (await notice(noticeId, 500)).statusCode === 200);
+    check('la orden queda en revisión sin entradas', (await orderRow(oddOrder.publicId)).status === 'payment_review' && (await ticketsOf(oddOrder.publicId)).length === 0);
+    check('el cupo y la tarjeta quedan libres', (await typeRow(oddType)).reservedCount === 0 && (await balance()) === 3_000);
+    await notice(noticeId + 1, 500);
+    await releaseExpiredTicketReservations();
+    check('repetir el aviso no libera dos veces', (await orderRow(oddOrder.publicId)).status === 'payment_review' && (await typeRow(oddType)).reservedCount === 0 && (await balance()) === 3_000);
+    const oddDetail = (await P('GET', `/sales/${oddOrder.publicId}`)).data;
+    const oddSale = oddDetail.order ?? oddDetail.sale;
+    check('el panel muestra lo recibido y permite devolver', oddSale?.receivedAmount === 500 && oddSale.refundEligibility.allowed, oddDetail);
+    const nextBuyer: any = (await buy(odd.slug, { items: [{ ticketTypeId: oddType, quantity: 1 }], buyerEmail: `otro-${tag}@example.test` })).order;
+    await pay(nextBuyer.publicId);
+    check('otra persona puede comprar ese cupo', (await orderRow(nextBuyer.publicId)).status === 'paid');
+    refunds.length = 0;
+    const oddRefund = await refundTicketOrder({ order: await orderRow(oddOrder.publicId), reason: 'Monto distinto', actorUserId: user!.id, gateway });
+    check('se devuelve lo recibido, no el total', oddRefund.amount === 500 && oddRefund.giftCardAmount === 0 && refunds.length === 1 && refunds[0]!.amount === undefined && (await balance()) === 3_000, { oddRefund, refunds });
+    check('la orden queda devuelta', (await orderRow(oddOrder.publicId)).status === 'refunded' && (await typeRow(oddType)).soldCount === 1);
+
     const drift = await db.execute(sql`SELECT t.name, t.sold_count, t.reserved_count FROM ticket_types t JOIN ticket_events e ON e.id = t.event_id WHERE e.account_id = ${account!.id} AND (t.sold_count < 0 OR t.reserved_count < 0 OR t.sold_count + t.reserved_count > t.quota)`);
     check('ningún cupo queda negativo ni sobrevendido', ((drift as any).rows ?? drift).length === 0);
 }

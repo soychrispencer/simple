@@ -18,13 +18,14 @@ export function RefundForm({ order, onDone }: { order: TicketSaleOrderDetail; on
     const [reason, setReason] = useState('');
     const [busy, setBusy] = useState(false);
     const all = selected.length === options.length;
-    const amount = all ? order.total - (order.refundedAmount ?? 0) : options.filter((t) => selected.includes(t.id)).reduce((sum, t) => sum + t.refundable, 0);
+    const inReview = order.status === 'payment_review';
+    const amount = inReview ? order.receivedAmount ?? order.total : all ? order.total - (order.refundedAmount ?? 0) : options.filter((t) => selected.includes(t.id)).reduce((sum, t) => sum + t.refundable, 0);
     const manual = order.paymentMethod !== 'mercadopago' && !asCredit;
 
     async function refund() {
         if (!await confirm({
             title: `Devolver ${formatClp(amount)}`,
-            message: `${all ? 'Todas las entradas' : `${plural(selected.length, 'entrada')}`} dejarán de servir. ${asCredit ? 'La persona recibe una tarjeta de regalo por ese monto.' : manual ? 'El pago no fue por Mercado Pago: debes devolver el dinero tú.' : 'El dinero vuelve por Mercado Pago al mismo medio de pago.'}`,
+            message: `${inReview ? 'No se entregaron entradas.' : `${all ? 'Todas las entradas' : `${plural(selected.length, 'entrada')}`} dejarán de servir.`} ${asCredit ? 'La persona recibe una tarjeta de regalo por ese monto.' : manual ? 'El pago no fue por Mercado Pago: debes devolver el dinero tú.' : 'El dinero vuelve por Mercado Pago al mismo medio de pago.'}`,
             confirmLabel: 'Devolver', tone: 'danger',
         })) return;
         setBusy(true);
@@ -38,10 +39,11 @@ export function RefundForm({ order, onDone }: { order: TicketSaleOrderDetail; on
         }
     }
 
-    if (!open) return <div className="flex justify-end"><PanelButton size="sm" onClick={() => setOpen(true)}>{retry ? 'Reintentar devolución' : 'Devolver'}</PanelButton></div>;
+    if (!open) return <div className="flex justify-end"><PanelButton size="sm" onClick={() => setOpen(true)}>{retry && !inReview ? 'Reintentar devolución' : 'Devolver'}</PanelButton></div>;
     return (
         <section className="tk-panel space-y-3">
             <h4 className="text-sm font-semibold text-(--fg)">Devolver</h4>
+            {inReview ? <p className="tk-hint">{amount === order.total ? 'El pago llegó cuando ya no quedaban entradas.' : `Se recibieron ${formatClp(amount)} y la orden era por ${formatClp(order.total)}.`} No se entregaron entradas.</p> : null}
             {!retry && options.length > 1 ? <div className="space-y-2">{options.map((t) => <label key={t.id} className="tk-check justify-between"><span className="flex gap-2"><input type="checkbox" className="h-4 w-4 accent-(--accent)" checked={selected.includes(t.id)} onChange={(e) => setSelected((prev) => (e.target.checked ? [...prev, t.id] : prev.filter((id) => id !== t.id)))} />{t.attendeeName} · {t.typeName}{t.seatLabel ? ` · ${t.seatLabel}` : ''}{t.status === 'used' ? ' · Ya entró' : ''}</span><span className="tickets-nums">{formatClp(t.refundable)}</span></label>)}</div> : null}
             {!retry && order.total > 0 ? <Toggle label="Devolver como tarjeta de regalo" hint="Conserva la venta y la persona la usa en otro evento tuyo. Ofrécela solo si la acepta." checked={asCredit} onChange={setAsCredit} /> : null}
             <Field label="Motivo" value={reason} onChange={setReason} />

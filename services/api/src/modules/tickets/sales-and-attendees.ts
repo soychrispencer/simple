@@ -194,6 +194,7 @@ export async function getOrganizerSaleDetail(accountId: string, publicId: string
         currency: order.currency,
         paymentMethod: (order.paymentMethod || 'mercadopago') as TicketSaleOrderDetail['paymentMethod'],
         transferReference: order.transferReference ?? null,
+        receivedAmount: payment?.status === 'approved' ? payment.amount : null,
         providerFee: payment?.providerFeeAmount ?? null,
         netAmount: payment?.netReceivedAmount ?? null,
         providerPaymentId: payment?.providerPaymentId ?? null,

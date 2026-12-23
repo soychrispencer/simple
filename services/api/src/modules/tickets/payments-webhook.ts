@@ -11,7 +11,7 @@ import { verifyMercadoPagoWebhookSignature } from '../mercadopago/service.js';
 import { refundOrderAddonsTx } from './addons.js';
 import { deliverSingleTicketEmail } from './deliveries.js';
 import { TicketDomainError } from './events.js';
-import { fulfillPaidOrderTx } from './fulfillment.js';
+import { fulfillPaidOrderTx, releaseOrderHoldsTx } from './fulfillment.js';
 import { restockTicketsTx } from './inventory.js';
 import { isPaidOrderStatus } from './pricing.js';
 import { settleResaleSeller } from './resale.js';
@@ -57,14 +57,48 @@ export async function applyVerifiedPaymentConfirmation(input: {
 
         if (mpStatus === 'approved') {
             if (mpCurrency !== order.currency.toUpperCase() || mpAmount !== order.totalAmount) {
+                const [current] = await tx.select().from(ticketPayments)
+                    .where(eq(ticketPayments.orderId, order.id)).limit(1).for('update');
+                if (order.status === 'refunded' && current?.providerPaymentId === input.providerPaymentId) {
+                    return { status: order.status, issuedCount: 0, deliveryIds: [] as string[] };
+                }
+                // Un cobro extra no puede tapar el pago que ya tiene la orden: el aviso queda fallido para revisarlo a mano.
+                const hasOtherPayment = current?.status === 'approved' && current.providerPaymentId !== input.providerPaymentId;
+                if (isPaidOrderStatus(order.status) || order.status === 'refunded' || order.status === 'refund_pending' || hasOtherPayment) {
+                    throw new TicketDomainError(
+                        `Monto o moneda inconsistentes (esperado ${order.totalAmount} ${order.currency}, recibido ${mpAmount} ${mpCurrency}).`,
+                        'PAYMENT_AMOUNT_MISMATCH',
+                        409,
+                    );
+                }
+
+                // El dinero llegó, pero no es el de la orden: se registra lo recibido para poder devolverlo y no se entregan entradas.
+                const received = {
+                    providerPaymentId: input.providerPaymentId,
+                    amount: mpAmount,
+                    currency: mpCurrency,
+                    providerFeeAmount,
+                    netReceivedAmount,
+                    status: 'approved',
+                    providerStatusDetail: String(input.providerPayload.status_detail ?? ''),
+                    confirmedVia: input.confirmedVia,
+                    rawResponse: sanitized,
+                    confirmedAt: new Date(),
+                    updatedAt: new Date(),
+                };
+                if (current) await tx.update(ticketPayments).set(received).where(eq(ticketPayments.id, current.id));
+                else await tx.insert(ticketPayments).values({ accountId: order.accountId, orderId: order.id, provider: input.provider, ...received });
+                await releaseOrderHoldsTx(tx, order);
                 await tx.update(ticketOrders)
                     .set({ status: 'payment_review', updatedAt: new Date() })
                     .where(eq(ticketOrders.id, order.id));
-                throw new TicketDomainError(
-                    `Monto o moneda inconsistentes (esperado ${order.totalAmount} ${order.currency}, recibido ${mpAmount} ${mpCurrency}).`,
-                    'PAYMENT_AMOUNT_MISMATCH',
-                    409,
-                );
+                return {
+                    status: 'payment_review', issuedCount: 0, deliveryIds: [] as string[],
+                    mismatch: order.status === 'payment_review' ? null : {
+                        accountId: order.accountId, eventId: order.eventId, publicId: order.publicId,
+                        expected: order.totalAmount, received: mpAmount, currency: mpCurrency,
+                    },
+                };
             }
 
             // Un aviso repetido no debe revivir una orden ya devuelta.
@@ -83,6 +117,8 @@ export async function applyVerifiedPaymentConfirmation(input: {
             if (existingPaymentByOrder.length > 0) {
                 await tx.update(ticketPayments).set({
                     providerPaymentId: input.providerPaymentId,
+                    amount: order.totalAmount,
+                    currency: order.currency,
                     providerFeeAmount,
                     netReceivedAmount,
                     status: 'approved',
@@ -176,6 +212,14 @@ export async function applyVerifiedPaymentConfirmation(input: {
         return { status: 'payment_pending', issuedCount: 0, deliveryIds: [] as string[] };
     });
 
+    if ('mismatch' in result && result.mismatch) {
+        const { accountId, eventId, ...metadata } = result.mismatch;
+        console.error('[simpletickets] Pago por un monto distinto al de la orden', metadata);
+        await logTicketAudit({
+            accountId, eventId, entityType: 'order', entityId: input.orderId, action: 'payment_amount_mismatch',
+            metadata: { ...metadata, providerPaymentId: input.providerPaymentId },
+        });
+    }
     for (const id of result.deliveryIds) void deliverSingleTicketEmail(id);
     if ('resaleListingId' in result && result.resaleListingId) void settleResaleSeller(result.resaleListingId);
 

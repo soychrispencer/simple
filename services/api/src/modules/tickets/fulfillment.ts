@@ -37,9 +37,10 @@ const CLOSED_UNPAID = ['expired', 'failed', 'cancelled'];
  * Devuelve todo lo que una orden sin pagar tenía tomado: cupos, butacas, adicionales,
  * uso del cupón, saldo de tarjeta de regalo, reventa y pase de acceso.
  * Debe llamarse con la orden bloqueada y antes de cambiarle el estado.
+ * Una orden en revisión ya no retiene nada: se liberó al pasar a ese estado.
  */
 export async function releaseOrderHoldsTx(tx: any, order: OrderRow, target: 'released' | 'expired' = 'released'): Promise<number> {
-    if (isPaidOrderStatus(order.status) || CLOSED_UNPAID.includes(order.status) || order.status === 'refunded') return 0;
+    if (isPaidOrderStatus(order.status) || CLOSED_UNPAID.includes(order.status) || ['refunded', 'payment_review'].includes(order.status)) return 0;
     const released = await releaseOrderReservationsTx(tx, order.id, target);
     await releaseOrderSeatsTx(tx, order.id);
     await releaseOrderAddonsTx(tx, order.id);
@@ -121,6 +122,7 @@ export async function fulfillPaidOrderTx(tx: any, orderId: string, options?: { s
         });
     } catch (error) {
         if (!(error instanceof TicketInventoryError) && !(error instanceof TicketDomainError)) throw error;
+        await releaseOrderHoldsTx(tx, order);
         await tx.update(ticketOrders).set({ status: 'payment_review', updatedAt: now }).where(eq(ticketOrders.id, order.id));
         return { ok: false, reason: error.message };
     }

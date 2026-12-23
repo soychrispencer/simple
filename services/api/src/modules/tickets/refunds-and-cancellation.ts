@@ -50,6 +50,7 @@ export async function refundTicketOrder(input: {
         const [order]: OrderRow[] = await tx.select().from(ticketOrders).where(eq(ticketOrders.id, input.order.id)).for('update');
         if (!order) throw new TicketDomainError('Orden no encontrada.', 'ORDER_NOT_FOUND', 404);
         const lateReview = order.status === 'payment_review';
+        if (lateReview && input.asCredit) throw new TicketDomainError('Un pago en revisión se devuelve al medio de pago original.', 'REVIEW_REFUND_AS_CREDIT', 409);
         if (!isPaidOrderStatus(order.status) && !lateReview && order.status !== 'refund_pending') {
             throw new TicketDomainError('Solo se pueden devolver órdenes pagadas.', 'ORDER_NOT_REFUNDABLE', 409);
         }
@@ -88,15 +89,16 @@ export async function refundTicketOrder(input: {
         const giftLeft = Math.max(0, order.giftCardAmount - (paidValue > 0 && order.totalAmount > 0
             ? Math.round(((done?.money ?? 0) * order.giftCardAmount) / order.totalAmount) : 0));
         const value = selected.reduce((sum, t) => sum + computeTicketPaidValue(order, t.unitPrice) / Math.max(1, t.admits), 0);
-        const split = closes ? { money: moneyLeft, giftCard: giftLeft } : splitRefundAmount(order, value);
-        const money = Math.min(split.money, moneyLeft);
+        // En revisión no hay entradas ni saldo retenido: se devuelve lo que realmente se recibió.
+        const split = lateReview ? { money: payment.amount, giftCard: 0 } : closes ? { money: moneyLeft, giftCard: giftLeft } : splitRefundAmount(order, value);
+        const money = lateReview ? split.money : Math.min(split.money, moneyLeft);
         const giftCard = Math.min(split.giftCard, giftLeft);
 
         // La clave depende de las entradas: reintentar la misma devolución no duplica el reembolso.
         const key = `st-refund:${order.id}:${closes ? 'all' : [...selectedIds].sort().map((id) => id.slice(0, 8)).join('')}`.slice(0, 250);
         const [refund] = await tx.insert(ticketRefunds).values({
             accountId: order.accountId, orderId: order.id, paymentId: payment.id, requestedByUserId: input.actorUserId,
-            amount: money, currency: order.currency, reason, status: 'processing', attempts: 1,
+            amount: money, currency: payment.currency, reason, status: 'processing', attempts: 1,
             ticketIds: selectedIds, idempotencyKey: key, requestedAt: new Date(),
         }).onConflictDoUpdate({
             target: ticketRefunds.idempotencyKey,
@@ -105,7 +107,7 @@ export async function refundTicketOrder(input: {
         }).returning();
         if (!refund) throw new TicketDomainError('Esta devolución ya se está procesando.', 'REFUND_IN_PROGRESS', 409);
         const [event] = await tx.select({ organizerId: ticketEvents.organizerId }).from(ticketEvents).where(eq(ticketEvents.id, order.eventId));
-        return { order, payment, refund, selectedIds, closes, money, giftCard, organizerId: event!.organizerId };
+        return { order, payment, refund, lateReview, selectedIds, closes, money, giftCard, organizerId: event!.organizerId };
     });
 
     const asCredit = Boolean(input.asCredit) && plan.money > 0;
@@ -117,7 +119,7 @@ export async function refundTicketOrder(input: {
                 paymentId: plan.payment.providerPaymentId!,
                 organizerId: plan.organizerId,
                 idempotencyKey: plan.refund.idempotencyKey,
-                ...(plan.money < plan.order.totalAmount ? { amount: plan.money } : {}),
+                ...(!plan.lateReview && plan.money < plan.order.totalAmount ? { amount: plan.money } : {}),
             });
             providerRefundId = res?.id != null ? String(res.id) : null;
         } catch (error) {
