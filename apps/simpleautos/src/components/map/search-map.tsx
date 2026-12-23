@@ -2,7 +2,7 @@
 
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import L from 'leaflet';
-import { useEffect, useState, useRef, useMemo, useCallback } from 'react';
+import { useEffect, useState, useMemo, useCallback } from 'react';
 import 'leaflet/dist/leaflet.css';
 
 interface Publication {
@@ -131,33 +131,23 @@ const createCustomIcon = (brandColor: string = 'var(--accent)') => {
 
 function MapView({ center }: { center: [number, number] }) {
     const map = useMap();
-    const initializedRef = useRef(false);
-    const centerRef = useRef(center);
-    
+
+    // Leaflet solo usa `center` al montar: cuando llegan los resultados hay que mover la vista.
     useEffect(() => {
-        // Actualizar ref cuando cambia el centro
-        centerRef.current = center;
-    }, [center]);
-    
-    useEffect(() => {
-        // Solo setear la vista cuando cambia significativamente
-        const currentCenter = map.getCenter();
-        const distance = map.distance(currentCenter, centerRef.current);
-        
-        // Solo actualizar si la distancia es mayor a 1000 metros
-        if (distance > 1000) {
-            map.setView(centerRef.current, 12);
+        if (map.distance(map.getCenter(), center) > 1000) {
+            map.setView(center, 12);
         }
-    }, [map]);
+    }, [map, center]);
 
     return null;
 }
+
+const SANTIAGO_COORDS: [number, number] = [-33.4489, -70.6693];
 
 export default function SearchMap({ showMap, publications = [], brandColor = 'var(--accent)' }: SearchMapProps) {
     const [isDarkMode, setIsDarkMode] = useState(false);
     const [geocodedPublications, setGeocodedPublications] = useState<Publication[]>([]);
     const [isGeocoding, setIsGeocoding] = useState(false);
-    const santiagoCoords: [number, number] = [-33.4489, -70.6693];
 
     // Memoizar icono personalizado
     const customIcon = useMemo(() => createCustomIcon(brandColor), [brandColor]);
@@ -167,7 +157,7 @@ export default function SearchMap({ showMap, publications = [], brandColor = 'va
         if (geocodedPublications.length > 0 && geocodedPublications[0].coords) {
             return geocodedPublications[0].coords;
         }
-        return santiagoCoords;
+        return SANTIAGO_COORDS;
     }, [geocodedPublications]);
 
     useEffect(() => {
@@ -304,7 +294,7 @@ export default function SearchMap({ showMap, publications = [], brandColor = 'va
                         )
                     ))
                 ) : (
-                    <Marker position={santiagoCoords} icon={customIcon}>
+                    <Marker position={SANTIAGO_COORDS} icon={customIcon}>
                         <Popup>
                             <div className="p-2 text-sm" style={{ color: 'var(--fg)' }}>
                                 <p className="font-medium">Santiago, Chile</p>

@@ -113,7 +113,7 @@ export function AgendaBusinessLocationsContent() {
         dispatchAgendaLocationsChanged();
         setMessage(draft.id ? 'Dirección actualizada.' : 'Dirección agregada.');
         return true;
-    }, [loadLocations]);
+    }, [activeLocationsCount, hasFullAccess, loadLocations]);
 
     const onDeleteEntry = useCallback(async (entryId: string) => {
         const entry = entries.find((item) => item.id === entryId);

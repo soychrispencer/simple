@@ -93,7 +93,7 @@ export function AgendaView({
                 || (item.comuna ?? '').toLowerCase().includes(normalizedQuery);
             return matchesFilter && matchesQuery;
         });
-    }, [filter, items, pending, query]);
+    }, [businessTimezone, filter, items, pending, query]);
 
     return (
         <div className="grid gap-5">

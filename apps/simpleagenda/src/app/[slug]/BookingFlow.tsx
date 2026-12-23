@@ -520,7 +520,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
         setPromoError(null);
         setAppliedPromo(null);
         if (!isDemo) track('public_booking_start');
-    }, [isDemo, todayY, todayM]);
+    }, [isDemo, profile.locations, todayY, todayM]);
 
     const [waitlistServiceId, setWaitlistServiceId] = useState('');
     useImperativeHandle(ref, () => ({
