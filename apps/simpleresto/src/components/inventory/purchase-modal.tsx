@@ -8,6 +8,7 @@ import { FormSubmit } from '@/components/ui/form-submit';
 import { FieldControl } from '@/components/ui/field-control';
 import { inventoryApi, type InvoiceProposal, type RestoAiUsage, type RestoIngredient, type RestoUnit } from '@/lib/inventory-api';
 import { readDocument } from '@/lib/read-document';
+import { EXPENSE_SOURCE, type ExpenseSource } from '@/lib/finance-api';
 import type { RestoLocation } from '@/lib/resto-api';
 import { bestUnit, displayUnit, parseQuantity, quantityText, unitsFor } from '@/lib/units';
 import { useIdempotentKey } from '@/lib/use-idempotent-key';
@@ -36,6 +37,10 @@ export function PurchaseModal({ location, ingredients, ai, today, onClose, onSav
     const [documentNumber, setDocumentNumber] = useState('');
     const [purchasedOn, setPurchasedOn] = useState(today);
     const [lines, setLines] = useState<Line[]>(() => [emptyLine(ingredients[0])]);
+    /** Total de la factura si no es el calculado, y cómo se paga ('' = queda por pagar). */
+    const [billed, setBilled] = useState<string | null>(null);
+    const [paidFrom, setPaidFrom] = useState<ExpenseSource | ''>('transfer');
+    const [dueOn, setDueOn] = useState('');
     const [proposal, setProposal] = useState<InvoiceProposal | null>(null);
     const [edited, setEdited] = useState(false);
     const [busy, setBusy] = useState<'read' | 'save' | null>(null);
@@ -47,6 +52,8 @@ export function PurchaseModal({ location, ingredients, ai, today, onClose, onSav
         setLines((current) => current.map((line) => (line.key === key ? { ...line, ...patch } : line)));
     };
     const total = lines.reduce((sum, line) => sum + (parseAmount(line.total, location.currency) ?? 0), 0);
+    const withTax = Math.round((total * (10_000 + location.settings.taxRateBasisPoints)) / 10_000);
+    const billedMinor = billed === null ? withTax : parseAmount(billed, location.currency);
 
     async function readFile(selected: File | undefined) {
         if (!selected || busy) return;
@@ -84,9 +91,10 @@ export function PurchaseModal({ location, ingredients, ai, today, onClose, onSav
             else if (totalMinor === null) found[`lines.${index}`] = 'Escribe cuánto costó.';
             return { ingredientId: line.ingredientId === NEW ? null : line.ingredientId, name: line.name.trim(), unit: line.unit, quantity: quantity ?? 0, totalMinor: totalMinor ?? 0 };
         });
+        if (billedMinor === null || billedMinor < total) found['payment.totalMinor'] = 'No puede ser menor que la suma sin IVA.';
         setErrors(found);
         if (Object.keys(found).length > 0) return;
-        const body = { supplier: supplier.trim() || null, documentNumber: documentNumber.trim() || null, purchasedOn, lines: items, aiRunId: proposal?.aiRunId ?? null, aiEdited: edited };
+        const body = { supplier: supplier.trim() || null, documentNumber: documentNumber.trim() || null, purchasedOn, lines: items, aiRunId: proposal?.aiRunId ?? null, aiEdited: edited, payment: { totalMinor: billedMinor ?? total, dueOn: paidFrom ? null : dueOn || null, paidFrom: paidFrom || null } };
         setBusy('save');
         setError(null);
         const result = await inventoryApi.purchase(location.id, body, keyFor(body));
@@ -172,6 +180,11 @@ export function PurchaseModal({ location, ingredients, ai, today, onClose, onSav
                     ))}
                 </ul>
                 <div className="-ml-2 -mt-3"><button type="button" className="rp-text-button" disabled={busy !== null} onClick={() => { setEdited(true); setLines((current) => [...current, emptyLine(ingredients.find((item) => !current.some((line) => line.ingredientId === item.id)))]); }}><IconPlus size={16} stroke={2} /> Agregar línea</button></div>
+                <div className="grid gap-5 border-t border-border pt-6 sm:grid-cols-2">
+                    <div className="rt-money-compact"><PanelField label="Total con IVA"><MoneyInput value={billed ?? (withTax > 0 ? amountText(withTax, location.currency) : '')} currency={location.currency} label="Total de la factura con IVA" invalid={Boolean(errors['payment.totalMinor'])} disabled={busy !== null} onChange={setBilled} /></PanelField>{errors['payment.totalMinor'] ? <FormError className="mt-1.5">{errors['payment.totalMinor']}</FormError> : null}</div>
+                    <PanelField label="Pago"><PanelSelect value={paidFrom} disabled={busy !== null} onChange={(event) => setPaidFrom(event.target.value as ExpenseSource | '')}><option value="">Queda por pagar</option>{(Object.keys(EXPENSE_SOURCE) as ExpenseSource[]).map((id) => <option key={id} value={id}>{EXPENSE_SOURCE[id]}</option>)}</PanelSelect></PanelField>
+                    {paidFrom ? null : <PanelField label="Vence"><input type="date" className="form-input" value={dueOn} disabled={busy !== null} onChange={(event) => setDueOn(event.target.value)} /></PanelField>}
+                </div>
             </form>
         </PanelScrollModal>
     );

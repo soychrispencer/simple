@@ -59,6 +59,7 @@ export function buildAreas({ flags, hasKitchen, hasInventory, seesSales, seesCus
             label: 'Negocio',
             tabs: [
                 ...when(ordering && flags.settlement && seesSales, { href: '/panel/reportes', label: 'Reportes', keywords: 'ventas estadisticas' }),
+                ...when(ordering && flags.settlement && seesSales, { href: '/panel/finanzas', label: 'Finanzas', keywords: 'gastos proveedores deudas cuenta corriente fiado ganancia flujo auditoria' }),
                 ...when(flags.team, { href: '/panel/equipo', label: 'Equipo', keywords: 'turnos horas personas' }),
                 ...when(manyLocations && seesSales, { href: '/panel/locales', label: 'Locales', keywords: 'sucursales' }),
             ],

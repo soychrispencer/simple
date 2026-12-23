@@ -13,14 +13,14 @@ export const MAX_REPORT_DAYS = 92;
 const TOP_PRODUCTS = 10;
 const DAY_MS = 24 * 60 * 60_000;
 
-const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Usa una fecha como 2026-12-21.')
+export const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Usa una fecha como 2026-12-21.')
     .refine((value) => {
         const date = new Date(`${value}T00:00:00Z`);
         return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
     }, 'Esa fecha no existe.');
 
 const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / DAY_MS) + 1;
-const addDays = (date: string, days: number) => new Date(Date.parse(date) + days * DAY_MS).toISOString().slice(0, 10);
+export const addDays = (date: string, days: number) => new Date(Date.parse(date) + days * DAY_MS).toISOString().slice(0, 10);
 
 export const reportRangeSchema = z.object({ from: dateSchema, to: dateSchema })
     .refine(({ from, to }) => from <= to, 'La fecha inicial debe ser anterior a la final.')

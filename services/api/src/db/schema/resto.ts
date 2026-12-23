@@ -393,7 +393,7 @@ export const restoShifts = pgTable('resto_shifts', {
   statusCheck: check('resto_shifts_status_check', sql`${table.status} IN ('open', 'closed')`),
 }));
 
-export const RESTO_PAYMENT_METHODS = ['cash', 'card_manual', 'mercadopago', 'other', 'gift_card', 'platform'] as const;
+export const RESTO_PAYMENT_METHODS = ['cash', 'card_manual', 'mercadopago', 'other', 'gift_card', 'platform', 'customer_credit'] as const;
 export type RestoPaymentMethod = (typeof RESTO_PAYMENT_METHODS)[number];
 export const RESTO_PAYMENT_STATUSES = ['pending', 'captured', 'refunded', 'failed', 'cancelled'] as const;
 export type RestoPaymentStatus = (typeof RESTO_PAYMENT_STATUSES)[number];
@@ -446,7 +446,7 @@ export const restoPayments = pgTable('resto_payments', {
   shiftIdx: index('resto_payments_shift_idx').on(table.shiftId),
   refundShiftIdx: index('resto_payments_refund_shift_idx').on(table.refundShiftId).where(sql`${table.refundShiftId} IS NOT NULL`),
   locationIdx: index('resto_payments_location_idx').on(table.locationId, table.status, table.createdAt),
-  methodCheck: check('resto_payments_method_check', sql`${table.method} IN ('cash', 'card_manual', 'mercadopago', 'other', 'gift_card', 'platform')`),
+  methodCheck: check('resto_payments_method_check', sql`${table.method} IN ('cash', 'card_manual', 'mercadopago', 'other', 'gift_card', 'platform', 'customer_credit')`),
   tipCheck: check('resto_payments_tip_check', sql`${table.tipMinor} >= 0`),
   statusCheck: check('resto_payments_status_check', sql`${table.status} IN ('pending', 'captured', 'refunded', 'failed', 'cancelled')`),
 }));
@@ -756,6 +756,10 @@ export const restoCustomers = pgTable('resto_customers', {
   points: integer('points').notNull().default(0),
   consentAt: timestamp('consent_at', { withTimezone: true }).notNull(),
   consentSource: varchar('consent_source', { length: 20 }).$type<'guest' | 'staff' | 'whatsapp'>().notNull(),
+  /** Cuenta corriente: cuánto puede deber; null = paga al momento. El saldo solo lo escribe `finance/credit.ts`. */
+  creditLimitMinor: integer('credit_limit_minor'),
+  creditBalanceMinor: integer('credit_balance_minor').notNull().default(0),
+  creditCurrency: varchar('credit_currency', { length: 3 }),
   /** Aceptó recibir promociones; null = no. */
   marketingAt: timestamp('marketing_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -839,6 +843,65 @@ export const restoGiftCardMovements = pgTable('resto_gift_card_movements', {
 }, (table) => ({
   cardIdx: index('resto_gift_card_movements_card_idx').on(table.giftCardId, table.createdAt),
   paymentIdx: uniqueIndex('resto_gift_card_movements_payment_idx').on(table.paymentId, table.kind).where(sql`${table.paymentId} IS NOT NULL`),
+}));
+
+export const RESTO_EXPENSE_CATEGORIES = ['purchases', 'payroll', 'rent', 'utilities', 'supplies', 'marketing', 'maintenance', 'fees', 'taxes', 'other'] as const;
+export type RestoExpenseCategory = (typeof RESTO_EXPENSE_CATEGORIES)[number];
+/** De dónde salió el dinero. `till` = de la caja abierta, y descuenta su efectivo. */
+export const RESTO_EXPENSE_SOURCES = ['till', 'cash', 'transfer', 'card'] as const;
+export type RestoExpenseSource = (typeof RESTO_EXPENSE_SOURCES)[number];
+
+/** Fase 20 — gasto o cuenta por pagar. Pendiente mientras `paidOn` es null. */
+export const restoExpenses = pgTable('resto_expenses', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'cascade' }).notNull(),
+  locationId: uuid('location_id').references(() => restoLocations.id, { onDelete: 'cascade' }).notNull(),
+  /** Compra de inventario que la originó: su costo llega al resultado al vender, no aquí. */
+  purchaseId: uuid('purchase_id').references(() => restoPurchases.id, { onDelete: 'cascade' }),
+  category: varchar('category', { length: 20 }).$type<RestoExpenseCategory>().notNull(),
+  supplier: varchar('supplier', { length: 120 }),
+  description: varchar('description', { length: 160 }),
+  documentNumber: varchar('document_number', { length: 40 }),
+  currency: varchar('currency', { length: 3 }).notNull(),
+  /** Lo que se paga, con impuesto; `taxMinor` es la parte que se recupera. */
+  amountMinor: integer('amount_minor').notNull(),
+  taxMinor: integer('tax_minor').notNull().default(0),
+  incurredOn: varchar('incurred_on', { length: 10 }).notNull(),
+  dueOn: varchar('due_on', { length: 10 }),
+  paidOn: varchar('paid_on', { length: 10 }),
+  paidFrom: varchar('paid_from', { length: 10 }).$type<RestoExpenseSource>(),
+  /** Mensual: al pagarla se crea la del mes siguiente, que hereda la marca. */
+  repeats: boolean('repeats').notNull().default(false),
+  createdByUserId: uuid('created_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => ({
+  purchaseIdx: uniqueIndex('resto_expenses_purchase_idx').on(table.purchaseId).where(sql`${table.purchaseId} IS NOT NULL`),
+  incurredIdx: index('resto_expenses_incurred_idx').on(table.locationId, table.incurredOn),
+  paidIdx: index('resto_expenses_paid_idx').on(table.locationId, table.paidOn),
+  amountCheck: check('resto_expenses_amount_check', sql`${table.amountMinor} >= 0 AND ${table.taxMinor} >= 0 AND ${table.taxMinor} <= ${table.amountMinor}`),
+}));
+
+/** Fase 20 — cargos y abonos de la cuenta corriente de un cliente. `payment` es un abono. */
+export const restoCreditEntries = pgTable('resto_credit_entries', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'cascade' }).notNull(),
+  locationId: uuid('location_id').references(() => restoLocations.id, { onDelete: 'cascade' }).notNull(),
+  customerId: uuid('customer_id').references(() => restoCustomers.id, { onDelete: 'set null' }),
+  /** Cobro de la cuenta que se cargó o se anuló. */
+  paymentId: uuid('payment_id').references(() => restoPayments.id, { onDelete: 'set null' }),
+  kind: varchar('kind', { length: 10 }).$type<'charge' | 'refund' | 'payment'>().notNull(),
+  amountMinor: integer('amount_minor').notNull(),
+  currency: varchar('currency', { length: 3 }).notNull(),
+  method: varchar('method', { length: 10 }).$type<'cash' | 'card' | 'transfer'>(),
+  /** Abono registrado por error. */
+  voidedAt: timestamp('voided_at', { withTimezone: true }),
+  createdByUserId: uuid('created_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => ({
+  customerIdx: index('resto_credit_entries_customer_idx').on(table.customerId, table.createdAt),
+  locationIdx: index('resto_credit_entries_location_idx').on(table.locationId, table.kind, table.createdAt),
+  paymentIdx: uniqueIndex('resto_credit_entries_payment_idx').on(table.paymentId, table.kind).where(sql`${table.paymentId} IS NOT NULL`),
 }));
 
 export type RestoReservationStatus = 'pending' | 'confirmed' | 'seated' | 'completed' | 'cancelled' | 'no_show';

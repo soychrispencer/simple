@@ -25,7 +25,7 @@ const PRESETS: Array<{ key: Preset; label: string }> = [
     { key: 'month', label: '30 días' },
     { key: 'custom', label: 'Fechas' },
 ];
-const METHOD_LABEL: Record<RestoPaymentMethod, string> = { cash: 'Efectivo', card_manual: 'Tarjeta', mercadopago: 'Mercado Pago', other: 'Otro medio', gift_card: 'Tarjeta de regalo', platform: 'Apps de delivery' };
+const METHOD_LABEL: Record<RestoPaymentMethod, string> = { cash: 'Efectivo', card_manual: 'Tarjeta', mercadopago: 'Mercado Pago', other: 'Otro medio', gift_card: 'Tarjeta de regalo', platform: 'Apps de delivery', customer_credit: 'A cuenta' };
 const CHANNEL_LABEL: Record<string, string> = { table: 'En mesa', counter: 'En el local', takeaway: 'Para llevar', delivery: 'Delivery' };
 
 const localToday = (timezone: string) => new Intl.DateTimeFormat('en-CA', { timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
@@ -109,7 +109,7 @@ export default function ReportesPage() {
                 }} />}
             />
 
-            <div className="mt-6 overflow-x-auto"><div className="ro-segment" role="tablist" aria-label="Reportes">
+            <div className="mt-6 overflow-x-auto [scrollbar-width:none]"><div className="ro-segment" role="tablist" aria-label="Reportes">
                 {([['sales', 'Ventas'], ['products', 'Platos'], ...(activeLocation.flags.ai ? [['ask', 'Preguntar']] : [])] as Array<[typeof view, string]>).map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={view === key} onClick={() => setView(key)}>{label}</button>)}
             </div></div>
 

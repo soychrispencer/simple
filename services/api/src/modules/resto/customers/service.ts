@@ -156,6 +156,7 @@ export async function deleteCustomerCommand(tx: any, actor: RestoActor, context:
     const [open] = await tx.select({ id: restoOrders.id }).from(restoOrders)
         .where(and(eq(restoOrders.customerId, id), inArray(restoOrders.status, ['received', 'preparing', 'ready', 'served']))).limit(1);
     if (open) throw new DomainError('conflict', 'Este cliente tiene un pedido abierto. Ciérralo antes de borrar sus datos.');
+    if (row.creditBalanceMinor !== 0) throw new DomainError('conflict', 'Este cliente tiene saldo pendiente en su cuenta. Regístralo como pagado antes de borrar sus datos.');
     await tx.update(restoOrders).set({ customerName: null, customerPhone: null }).where(and(eq(restoOrders.accountId, actor.businessId), or(eq(restoOrders.customerId, id), eq(restoOrders.customerPhone, row.phone))));
     await tx.delete(restoReservations).where(and(eq(restoReservations.accountId, actor.businessId), or(eq(restoReservations.customerId, id), eq(restoReservations.phone, row.phone))));
     await deleteChatsByPhone(tx, actor.businessId, row.phone);

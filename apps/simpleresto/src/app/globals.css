@@ -297,7 +297,7 @@
     height: 1px;
     background: var(--border);
 }
-.rp-list { display: grid; gap: 1px; }
+.rp-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; }
 .rp-row:hover { background: color-mix(in srgb, var(--bg-muted) 60%, transparent); }
 .rp-row[data-busy='true'] { opacity: 0.55; }
 .rp-thumb {
@@ -1117,6 +1117,13 @@ a.rp-step:hover .rp-step-arrow, .rp-quick:hover .rp-step-arrow { transform: tran
 .rr-meter { display: block; width: 100%; height: 6px; }
 .rr-meter-track { fill: var(--bg-muted); }
 .rr-meter-fill { fill: var(--chart-bar); }
+.rr-result { fill: var(--chart-bar); }
+.rr-result[data-negative='true'] { fill: #B91C1C; }
+.dark .rr-result[data-negative='true'] { fill: #EF6B6B; }
+.rr-zero { stroke: var(--border-strong); stroke-width: 1; }
+.rr-dot { width: 8px; height: 8px; flex-shrink: 0; border-radius: 9999px; background: var(--border-strong); }
+.rr-dot[data-tone='danger'] { background: #DC2626; }
+.rr-dot[data-tone='info'] { background: var(--accent); }
 .dark input[type='date'], .dark input[type='time'] { color-scheme: dark; }
 
 /* ── Portada ───────────────────────────────────────────────────────────────── */
@@ -1374,4 +1381,3 @@ button.form-input > span:last-child { translate: none; }
 .rf-days { display: flex; flex-wrap: wrap; gap: 6px; }
 .rf-days button { width: 40px; height: 40px; border: 1px solid var(--border); border-radius: 9999px; background: var(--surface); font-size: 14px; font-weight: 600; }
 .rf-days button[aria-pressed='true'] { border-color: var(--accent); background: var(--accent); color: var(--accent-contrast); }
-

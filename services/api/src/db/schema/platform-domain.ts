@@ -43,6 +43,7 @@ export const platformOutbox = pgTable('platform_outbox', {
   pendingIdx: index('platform_outbox_pending_idx').on(table.seq).where(sql`${table.publishedAt} IS NULL`),
   aggregateIdx: index('platform_outbox_aggregate_idx').on(table.aggregateType, table.aggregateId, table.seq),
   businessIdx: index('platform_outbox_business_idx').on(table.businessId, table.occurredAt),
+  locationIdx: index('platform_outbox_location_idx').on(table.locationId, table.seq).where(sql`${table.locationId} IS NOT NULL`),
 }));
 
 export const platformProcessedEvents = pgTable('platform_processed_events', {

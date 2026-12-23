@@ -41,7 +41,7 @@ export function CustomersTab({ location, money }: Props) {
                 <a href={customersApi.exportUrl(location.id)} className="rp-ghost-link" title="Solo quienes aceptaron promociones"><IconDownload size={16} stroke={1.8} /> Exportar</a>
                 <PanelButton variant="primary" className="h-11 px-4" onClick={() => setCreating(true)}><IconPlus size={18} /> Agregar cliente</PanelButton>
             </div>
-            <div className="overflow-x-auto"><div className="ro-segment" role="tablist" aria-label="Ordenar clientes">{SORTS.map((item) => <button key={item.id} type="button" role="tab" className="whitespace-nowrap" aria-selected={sort === item.id} onClick={() => setSort(item.id)}>{item.label}</button>)}</div></div>
+            <div className="overflow-x-auto [scrollbar-width:none]"><div className="ro-segment" role="tablist" aria-label="Ordenar clientes">{SORTS.map((item) => <button key={item.id} type="button" role="tab" className="whitespace-nowrap" aria-selected={sort === item.id} onClick={() => setSort(item.id)}>{item.label}</button>)}</div></div>
             {error ? <PanelNotice tone="error">{error}</PanelNotice> : null}
             {!data ? error ? <PanelButton variant="secondary" className="justify-self-start" onClick={reload}>Reintentar</PanelButton> : <div role="status"><span className="sr-only">Cargando clientes…</span><SkeletonList /></div> : data.items.length === 0 ? query ? <p className="ro-empty">No encontramos a nadie con “{query}”.</p> : (
                 <div className="rp-empty-hero grid justify-items-center gap-2 px-6 py-14 text-center">

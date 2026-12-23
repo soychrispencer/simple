@@ -16,7 +16,7 @@ import { suggest, type RestoAi } from './runs.js';
 export type SourceDto = { title: string; period: string; facts: string[] };
 type Range = { from: string; to: string };
 
-const METHOD: Record<string, string> = { cash: 'efectivo', card_manual: 'tarjeta', mercadopago: 'Mercado Pago', other: 'otro medio', gift_card: 'tarjeta de regalo', platform: 'apps de delivery' };
+const METHOD: Record<string, string> = { cash: 'efectivo', card_manual: 'tarjeta', mercadopago: 'Mercado Pago', other: 'otro medio', gift_card: 'tarjeta de regalo', platform: 'apps de delivery', customer_credit: 'a cuenta del cliente' };
 const CHANNEL: Record<string, string> = { table: 'en mesa', counter: 'en el local', takeaway: 'para llevar', delivery: 'delivery' };
 const ADVICE = { star: 'se vende y deja buen margen', promote: 'deja buen margen, pero se vende poco', adjust: 'se vende mucho, pero deja poco margen', remove: 'se vende poco o nada', none: '' } as const;
 const dayLabel = (date: string) => new Intl.DateTimeFormat('es-CL', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(date));
@@ -82,7 +82,7 @@ async function loadSource(db: any, actor: RestoActor, location: RestoLocationRow
     // Solo totales: los datos de cada persona no salen de Clientes.
     const [row]: Array<{ orders: number; known: number; people: number; repeat: number }> = await db.select({
         orders: sql<number>`count(*)::int`, known: sql<number>`count(${restoOrders.customerId})::int`, people: sql<number>`count(distinct ${restoOrders.customerId})::int`,
-        repeat: sql<number>`(count(distinct ${restoOrders.customerId}) filter (where exists (select 1 from resto_orders earlier where earlier.customer_id = ${restoOrders.customerId} and earlier.placed_at < ${start.toISOString()}::timestamptz)))::int`,
+        repeat: sql<number>`(count(distinct ${restoOrders.customerId}) filter (where exists (select 1 from resto_orders earlier where earlier.customer_id = resto_orders.customer_id and earlier.placed_at < ${start.toISOString()}::timestamptz)))::int`,
     }).from(restoOrders).where(and(eq(restoOrders.locationId, location.id), ne(restoOrders.status, 'cancelled'), gte(restoOrders.placedAt, start), lt(restoOrders.placedAt, end)));
     return { title: 'Clientes', period, facts: [`${row.known} de ${row.orders} pedidos tienen un cliente identificado.`, `Son ${row.people} clientes distintos; ${row.repeat} ya habían comprado antes de este período.`] };
 }

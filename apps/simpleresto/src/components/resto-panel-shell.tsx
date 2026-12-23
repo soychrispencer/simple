@@ -26,6 +26,7 @@ const SECTION_FLAGS: Array<{ path: string; flags: string[] }> = [
     { path: '/panel/cocina', flags: ['ordering', 'kitchen'] },
     { path: '/panel/caja', flags: ['ordering', 'settlement'] },
     { path: '/panel/reportes', flags: ['ordering', 'settlement'] },
+    { path: '/panel/finanzas', flags: ['ordering', 'settlement'] },
     { path: '/panel/delivery', flags: ['ordering', 'delivery'] },
     { path: '/panel/reservas', flags: ['ordering', 'customers'] },
     { path: '/panel/mensajes', flags: ['ordering', 'messaging'] },

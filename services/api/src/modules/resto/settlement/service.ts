@@ -26,6 +26,7 @@ import {
     shiftOpenedV1,
 } from './events.js';
 import { lockGiftCardFor, redeemGiftCard, returnToGiftCard } from '../customers/gift-cards.js';
+import { chargeToAccount, lockCreditFor, returnToAccount } from '../finance/credit.js';
 import { cancelPendingLinks, guestReservations, orderIdsOf, paidQuantities, refreshPaid, type PaymentRow } from './ledger.js';
 import { getRestoMercadoPagoAccount } from './mercadopago-account.js';
 import type { CapturePaymentInput, CashMovementInput, ChargeInput, CloseShiftInput, OpenShiftInput, RefundPaymentInput } from './schemas.js';
@@ -155,7 +156,7 @@ export async function paymentView(dbOrTx: any, paymentId: string): Promise<Payme
     return (await toPaymentDtos(dbOrTx, rows))[0];
 }
 
-const emptyTotals = (): MethodTotals => ({ cash: 0, card_manual: 0, mercadopago: 0, other: 0, gift_card: 0, platform: 0 });
+const emptyTotals = (): MethodTotals => ({ cash: 0, card_manual: 0, mercadopago: 0, other: 0, gift_card: 0, platform: 0, customer_credit: 0 });
 
 async function toShiftDtos(dbOrTx: any, rows: ShiftRow[]): Promise<ShiftDto[]> {
     if (rows.length === 0) return [];
@@ -507,6 +508,7 @@ export async function capturePaymentCommand(
     const shift = await requireOpenShift(tx, location.id, 'share');
     const now = context.now ?? new Date();
     const giftCard = input.method === 'gift_card' ? await lockGiftCardFor(tx, location, input.giftCardCode, amountMinor, tipMinor) : null;
+    const debtor = input.method === 'customer_credit' ? await lockCreditFor(tx, location, input.customerId, amountMinor, tipMinor) : null;
     const [payment]: PaymentRow[] = await tx.insert(restoPayments).values({
         accountId: actor.businessId,
         locationId: location.id,
@@ -525,6 +527,7 @@ export async function capturePaymentCommand(
         updatedAt: now,
     }).returning();
     if (giftCard) await redeemGiftCard(tx, giftCard, payment.id, amountMinor, now);
+    if (debtor) await chargeToAccount(tx, location, debtor, payment.id, amountMinor, actor.userId, now);
     await insertPaymentLines(tx, payment.id, charge);
     await refreshPaid(tx, orderIds, now);
     const events: DomainEventEnvelope[] = [...cancelledLinks, buildEvent(paymentCapturedV1, { ...context, locationId: location.id }, {
@@ -593,6 +596,7 @@ export async function markRefunded(
         updatedAt: now,
     }).where(eq(restoPayments.id, payment.id));
     if (payment.method === 'gift_card') await returnToGiftCard(tx, payment.id, now);
+    if (payment.method === 'customer_credit') await returnToAccount(tx, payment.id, input.userId, now);
     await refreshPaid(tx, orderIds, now);
     return buildEvent(paymentRefundedV1, { ...context, locationId: payment.locationId }, {
         aggregateId: payment.id,

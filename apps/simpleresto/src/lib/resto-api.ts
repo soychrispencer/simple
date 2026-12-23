@@ -539,7 +539,7 @@ export const restoPushApi = {
 
 // ── Caja y cobros (Fase 5) ──────────────────────────────────────────────────
 
-export type RestoPaymentMethod = 'cash' | 'card_manual' | 'mercadopago' | 'other' | 'gift_card' | 'platform';
+export type RestoPaymentMethod = 'cash' | 'card_manual' | 'mercadopago' | 'other' | 'gift_card' | 'platform' | 'customer_credit';
 
 export type RestoShift = {
     id: string;
@@ -813,7 +813,7 @@ export type PlaceTableOrderInput = {
     expectedSubtotalMinor?: number;
 };
 
-export type CapturePaymentInput = ChargeInput & { method: Exclude<RestoPaymentMethod, 'mercadopago' | 'platform'>; receivedMinor: number | null; giftCardCode?: string | null };
+export type CapturePaymentInput = ChargeInput & { method: Exclude<RestoPaymentMethod, 'mercadopago' | 'platform'>; receivedMinor: number | null; giftCardCode?: string | null; customerId?: string | null };
 export type PlaceStaffOrderInput = PlaceTableOrderInput & { channel: 'table' | 'counter' | 'takeaway'; tableId: string | null; courses?: number[] };
 
 export type DeliveryRecipient = { name: string; phone: string; street: string; unit: string | null; city: string; notes: string | null };

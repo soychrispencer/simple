@@ -27,7 +27,7 @@ export default function CustomersPage() {
     return (
         <PanelPageFrame>
             {header}
-            <div className="mt-6 overflow-x-auto"><div className="ro-segment" role="tablist" aria-label="Secciones de clientes">
+            <div className="mt-6 overflow-x-auto [scrollbar-width:none]"><div className="ro-segment" role="tablist" aria-label="Secciones de clientes">
                 {TABS.filter((item) => !item.needs || location.flags[item.needs]).map((item) => <button key={item.id} type="button" role="tab" className="whitespace-nowrap" aria-selected={tab === item.id} onClick={() => setTab(item.id)}>{item.label}</button>)}
             </div></div>
             {tab === 'customers' ? <CustomersTab key={location.id} location={location} money={money} />

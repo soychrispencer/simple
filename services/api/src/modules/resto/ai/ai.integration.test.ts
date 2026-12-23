@@ -139,11 +139,17 @@ describe.skipIf(!databaseUrl)('SimpleResto IA (Postgres)', () => {
 
     it('responde preguntas con datos que busca el servidor', async () => {
         const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santiago' }).format(new Date());
+        const people = await harness.client`INSERT INTO resto_customers (account_id, name, phone, consent_at, consent_source) VALUES (${owner.accountId}, 'Ana', '+56911111111', now(), 'staff'), (${owner.accountId}, 'Beto', '+56922222222', now(), 'staff') RETURNING id`;
+        const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+        const order = (number: number, customerId: string, at: string) => harness.client`INSERT INTO resto_orders (account_id, location_id, number, channel, tracking_token, currency, prices_include_tax, subtotal_minor, tax_minor, total_minor, item_count, customer_id, placed_at) VALUES (${owner.accountId}, ${location.id}, ${number}, 'counter', ${'prueba-' + number}, 'CLP', true, 1000, 160, 1000, 1, ${customerId}, ${at}::timestamptz)`;
+        await order(9001, people[0].id, daysAgo(300)); await order(9002, people[0].id, daysAgo(3)); await order(9003, people[1].id, daysAgo(2));
         answers = [{ queries: [{ source: 'sales', from: today, to: today }, { source: 'customers', from: '2020-01-01', to: '2099-01-01' }, { source: 'feedback', from: today, to: today }] }, { answer: 'Hoy vendiste $7.000.', sources: [1] }];
         const res = await call('POST', '/ai/ask', owner, { question: '¿Cuánto vendí hoy?' });
         expect(res.status).toBe(200);
         expect((await json(res)).data).toMatchObject({ answer: 'Hoy vendiste $7.000.', unverified: [], sources: [{ title: 'Ventas' }] });
         expect(prompts[1]).toContain('$7.000');
+        // Solo Ana había comprado antes del período: la compra antigua de una persona no cuenta para las demás.
+        expect(prompts[1]).toContain('Son 2 clientes distintos; 1 ya habían comprado');
         answers = [{ queries: [] }];
         expect((await json(await call('POST', '/ai/ask', owner, { question: '¿Quién ganó el partido?' }))).data.sources).toEqual([]);
         expect((await call('POST', '/ai/ask', staff, { question: '¿Cuánto vendí hoy?' })).status).toBe(403);

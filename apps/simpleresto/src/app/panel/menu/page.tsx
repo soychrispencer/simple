@@ -347,7 +347,7 @@ export default function MenuPage() {
                                     aria-label="Buscar producto"
                                 />
                             </label>
-                            <div className="overflow-x-auto"><div className="ro-segment" role="group" aria-label="Filtrar productos">
+                            <div className="overflow-x-auto [scrollbar-width:none]"><div className="ro-segment" role="group" aria-label="Filtrar productos">
                                 {([['all', 'Todos'], ['sellable', 'A la venta'], ['soldout', 'Agotados'], ['draft', 'Borradores']] as const).map(([id, label]) => (
                                     <button key={id} type="button" className="whitespace-nowrap" aria-selected={filter === id} aria-pressed={filter === id} onClick={() => setFilter(id)}>{label} <span className="ml-1 tabular-nums text-fg-muted">{counts[id]}</span></button>
                                 ))}

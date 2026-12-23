@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { IconArrowDownLeft, IconArrowUpRight, IconArrowsExchange, IconCash, IconCashRegister, IconCreditCard, IconDots, IconGift, IconMoped, IconQrcode, IconReceipt, IconReceiptRefund, IconRefresh } from '@tabler/icons-react';
+import { IconArrowDownLeft, IconArrowUpRight, IconArrowsExchange, IconCash, IconCashRegister, IconCreditCard, IconDots, IconGift, IconUserDollar, IconMoped, IconQrcode, IconReceipt, IconReceiptRefund, IconRefresh } from '@tabler/icons-react';
 import { formatMoney, type CurrencyCode } from '@simple/utils';
 import { PanelButton, PanelNotice, PanelPageFrame, SkeletonList, usePanelConfirm, useToast } from '@simple/ui/panel';
 import { isOpenOrder, useLiveOrders } from '@/components/live-orders-context';
@@ -29,8 +29,8 @@ import {
     type RestoTill,
 } from '@/lib/resto-api';
 
-const METHOD_LABEL: Record<RestoPaymentMethod, string> = { cash: 'Efectivo', card_manual: 'Tarjeta', mercadopago: 'Mercado Pago', other: 'Otro medio', gift_card: 'Tarjeta de regalo', platform: 'App de delivery' };
-const METHOD_ICON: Record<RestoPaymentMethod, typeof IconCash> = { cash: IconCash, card_manual: IconCreditCard, mercadopago: IconQrcode, other: IconDots, gift_card: IconGift, platform: IconMoped };
+const METHOD_LABEL: Record<RestoPaymentMethod, string> = { cash: 'Efectivo', card_manual: 'Tarjeta', mercadopago: 'Mercado Pago', other: 'Otro medio', gift_card: 'Tarjeta de regalo', platform: 'App de delivery', customer_credit: 'A cuenta' };
+const METHOD_ICON: Record<RestoPaymentMethod, typeof IconCash> = { cash: IconCash, card_manual: IconCreditCard, mercadopago: IconQrcode, other: IconDots, customer_credit: IconUserDollar, gift_card: IconGift, platform: IconMoped };
 
 /** Una cuenta por cobrar: todo lo que debe una mesa. */
 type Account = { key: string; title: string; tableId: string | null; orders: RestoOrder[]; total: number; since: string; served: boolean };

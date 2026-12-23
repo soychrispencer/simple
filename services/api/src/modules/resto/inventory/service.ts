@@ -19,6 +19,7 @@ import { DomainError } from '../../platform/domain/errors.js';
 import { buildEvent, type CommandContext, type DomainEventEnvelope } from '../../platform/domain/events.js';
 import { writeOutbox } from '../../platform/domain/outbox.js';
 import { decideAiRun } from '../ai/runs.js';
+import { expenseFromPurchase } from '../finance/expenses.js';
 import { isRestoFeatureEnabled, parseLocationSettings } from '../shared/flags.js';
 import { nameOf, userNames } from '../shared/users.js';
 import { loadLocationForActor, requirePermission, type RestoActor, type RestoLocationRow } from '../tenant/service.js';
@@ -396,6 +397,7 @@ export async function recordPurchaseCommand(tx: any, actor: RestoActor, context:
     }));
     events.push(...await moveStock(tx, context, location, [...byIngredient].map(([ingredientId, { quantity }]) => ({ ingredientId, quantity })), { kind: 'purchase', purchaseId: purchase.id, userId: actor.userId }, { locked, costs }));
     events.push(buildEvent(purchaseRecordedV1, context, { aggregateId: purchase.id, payload: { supplier: purchase.supplier, lines: lines.length, totalMinor, currency: location.currency } }));
+    await expenseFromPurchase(tx, actor, context, location, purchase, input.payment);
     if (input.aiRunId) await decideAiRun(tx, location.id, input.aiRunId, input.aiEdited ? 'edited' : 'accepted');
     await writeOutbox(tx, events);
     const names = await userNames(tx, [actor.userId]);

@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { RESTO_UNITS } from '../../../db/schema/resto.js';
+import { RESTO_EXPENSE_SOURCES, RESTO_UNITS } from '../../../db/schema/resto.js';
+import { dateSchema } from '../reports/service.js';
 
 const MAX_QUANTITY = 1_000_000_000;
 const round3 = (value: number) => Math.round(value * 1000) / 1000;
@@ -47,10 +48,7 @@ export type RecipeInput = z.infer<typeof recipeSchema>;
 export const purchaseSchema = z.object({
     supplier: optionalText(120),
     documentNumber: optionalText(40),
-    purchasedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Elige la fecha.').refine((value) => {
-        const date = new Date(`${value}T00:00:00Z`);
-        return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
-    }, 'Esa fecha no existe.'),
+    purchasedOn: dateSchema,
     lines: z.array(z.object({
         ingredientId: z.string().uuid().nullable(),
         /** Si el ingrediente aún no existe, se crea con estos datos. */
@@ -59,6 +57,8 @@ export const purchaseSchema = z.object({
         quantity,
         totalMinor: total,
     })).min(1, 'Agrega al menos un producto.').max(100),
+    /** Cómo se paga la factura. Sin esto queda pagada el día de la compra. */
+    payment: z.object({ totalMinor: total, dueOn: dateSchema.nullable().default(null), paidFrom: z.enum(RESTO_EXPENSE_SOURCES).nullable().default(null) }).nullable().default(null),
     /** Propuesta de la IA que originó la compra. */
     aiRunId: z.string().uuid().nullable().default(null),
     aiEdited: z.boolean().default(false),

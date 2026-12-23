@@ -48,8 +48,10 @@ export type CashMovementInput = z.infer<typeof cashMovementSchema>;
 /** Cobro hecho en el mostrador. Mercado Pago tiene su propio flujo (enlace). */
 export const capturePaymentSchema = z.object({
     ...chargeFields,
-    method: z.enum(['cash', 'card_manual', 'other', 'gift_card']),
+    method: z.enum(['cash', 'card_manual', 'other', 'gift_card', 'customer_credit']),
     giftCardCode: z.string().trim().max(30).nullable().optional().transform((value) => value || null),
+    /** Solo a cuenta: el cliente que queda debiendo. */
+    customerId: z.string().uuid().nullable().optional().transform((value) => value ?? null),
     /** Solo efectivo: cuánto entregó el cliente, para calcular el vuelto. */
     receivedMinor: amount.nullable().optional().transform((value) => value ?? null),
 });

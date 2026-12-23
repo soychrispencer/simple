@@ -1,3 +1,4 @@
+import type { ExpenseSource } from './finance-api';
 import { request, type RestoResult } from './resto-api';
 
 /** Inventario (Fase 12). Cantidades en unidad base; costos en unidad mínima por unidad base. */
@@ -45,7 +46,7 @@ export type RestoStockMovement = {
 
 export type RestoPurchaseLineInput = { ingredientId: string | null; name: string; unit: RestoUnit; quantity: number; totalMinor: number };
 export type RestoPurchase = { id: string; supplier: string | null; documentNumber: string | null; purchasedOn: string; totalMinor: number; lines: RestoPurchaseLineInput[]; by: string | null; createdAt: string };
-export type PurchaseInput = { supplier: string | null; documentNumber: string | null; purchasedOn: string; lines: RestoPurchaseLineInput[]; aiRunId: string | null; aiEdited: boolean };
+export type PurchaseInput = { supplier: string | null; documentNumber: string | null; purchasedOn: string; lines: RestoPurchaseLineInput[]; aiRunId: string | null; aiEdited: boolean; payment: { totalMinor: number; dueOn: string | null; paidFrom: ExpenseSource | null } };
 export type InvoiceProposal = { aiRunId: string; supplier: string | null; documentNumber: string | null; purchasedOn: string | null; lines: RestoPurchaseLineInput[] };
 
 export type RestoShoppingList = {

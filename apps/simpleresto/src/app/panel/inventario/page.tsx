@@ -73,7 +73,7 @@ export default function InventoryPage() {
     return (
         <PanelPageFrame>
             {header}
-            <div className="mt-6 overflow-x-auto"><div className="ro-segment" role="tablist" aria-label="Secciones del inventario">
+            <div className="mt-6 overflow-x-auto [scrollbar-width:none]"><div className="ro-segment" role="tablist" aria-label="Secciones del inventario">
                 {tabs.map((item) => <button key={item.id} type="button" role="tab" className="whitespace-nowrap" aria-selected={tab === item.id} onClick={() => setTab(item.id)}>{item.label}</button>)}
             </div></div>
             {!inventory ? error ? (

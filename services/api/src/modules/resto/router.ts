@@ -136,6 +136,7 @@ import { getSalesReport, localDate, reportRangeSchema } from './reports/service.
 import { subscribeLocationEvents } from './reactions/realtime.js';
 import { registerInventoryRoutes } from './inventory/routes.js';
 import { registerCustomerRoutes } from './customers/routes.js';
+import { registerFinanceRoutes } from './finance/routes.js';
 import { registerMessagingRoutes } from './messaging/routes.js';
 import { whatsappGateway, type WhatsappGateway } from './messaging/whatsapp.js';
 import { defaultRestoAi, type RestoAi } from './ai/runs.js';
@@ -267,6 +268,7 @@ export function createRestoRouter(deps: RestoRouterDeps) {
     registerOpenRoutes(app, kit);
     registerChannelRoutes(app, kit, deps.channels ?? channelGateways);
     registerCustomerRoutes(app, kit, deps.sendMail);
+    registerFinanceRoutes(app, kit);
     registerMessagingRoutes(app, kit, deps.whatsapp ?? whatsappGateway);
 
     // ── Público (sin sesión) ──────────────────────────────────────────────────
