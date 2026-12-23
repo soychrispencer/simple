@@ -69,7 +69,7 @@ export function SerenataRejectModal({
                                 onClick={() => setTemplateId(template.id)}
                                 className={`rounded-full border px-3 py-1.5 text-left text-xs font-semibold transition-colors ${
                                     templateId === template.id
-                                        ? 'border-accent-border bg-accent-soft text-accent'
+                                        ? 'border-accent-border bg-accent-soft text-(--accent-ink)'
                                         : 'border-border bg-surface text-fg-muted hover:border-accent-border hover:text-fg'
                                 }`}
                             >
@@ -82,7 +82,7 @@ export function SerenataRejectModal({
                             onClick={() => setTemplateId(SERENATA_REJECT_OTHER_ID)}
                             className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
                                 templateId === SERENATA_REJECT_OTHER_ID
-                                    ? 'border-accent-border bg-accent-soft text-accent'
+                                    ? 'border-accent-border bg-accent-soft text-(--accent-ink)'
                                     : 'border-border bg-surface text-fg-muted hover:border-accent-border hover:text-fg'
                             }`}
                         >

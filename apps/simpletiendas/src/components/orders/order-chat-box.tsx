@@ -65,13 +65,13 @@ export function OrderChatBox({
         <section className="rounded-2xl border border-(--border) bg-(--surface) p-5">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-(--border) pb-3">
                 <div className="flex items-center gap-2">
-                    <IconMessage size={18} className="text-(--accent)" />
+                    <IconMessage size={18} className="text-(--accent-ink)" />
                     <h3 className="text-sm font-bold text-(--fg)">
                         Canal directo con {counterpartName}
                     </h3>
                 </div>
                 <span className="inline-flex items-center gap-1 text-[11px] text-(--fg-muted)">
-                    <IconShieldCheck size={13} className="text-(--accent)" />
+                    <IconShieldCheck size={13} className="text-(--accent-ink)" />
                     Respaldo verificable del pedido
                 </span>
             </div>

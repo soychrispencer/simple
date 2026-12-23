@@ -65,7 +65,7 @@ export default function VenderEnSimpleTiendasPage() {
                         </span>
                         <h1 className="text-3xl font-extrabold tracking-tight text-(--fg) sm:text-5xl">
                             Vende en un marketplace real con{' '}
-                            <span className="text-(--accent)">0% comisión por venta</span>
+                            <span className="text-(--accent-ink)">0% comisión por venta</span>
                         </h1>
                         <p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-(--fg-muted) sm:text-base">
                             En otros portales entregas entre el 13% y el 19% de cada producto vendido y esperan semanas para liberar tu dinero. En SimpleTiendas el pago entra directo a tu Mercado Pago o cuenta bancaria.
@@ -98,7 +98,7 @@ export default function VenderEnSimpleTiendasPage() {
                             </div>
                             <div className="rounded-xl bg-(--accent-subtle) px-5 py-3 text-right">
                                 <p className="text-xs font-semibold text-(--accent-ink)">Ahorro neto frente a 16% de comisión:</p>
-                                <p className="text-2xl font-extrabold text-(--accent)">{formatClp(netSavingsVsPro)} / mes</p>
+                                <p className="text-2xl font-extrabold text-(--accent-ink)">{formatClp(netSavingsVsPro)} / mes</p>
                             </div>
                         </div>
                         <input
@@ -145,7 +145,7 @@ export default function VenderEnSimpleTiendasPage() {
                                 <ul className="mb-6 flex-1 space-y-2.5 text-xs text-(--fg)">
                                     {plan.features.map((feat) => (
                                         <li key={feat} className="flex items-start gap-2">
-                                            <IconCheck size={15} className="mt-0.5 shrink-0 text-(--accent)" />
+                                            <IconCheck size={15} className="mt-0.5 shrink-0 text-(--accent-ink)" />
                                             <span>{feat}</span>
                                         </li>
                                     ))}
@@ -165,7 +165,7 @@ export default function VenderEnSimpleTiendasPage() {
                     </div>
 
                     <div className="mt-8 flex items-center justify-center gap-2 text-xs text-(--fg-muted)">
-                        <IconShieldCheck size={16} className="text-(--accent)" />
+                        <IconShieldCheck size={16} className="text-(--accent-ink)" />
                         <span>Todos los compradores compran con Cuenta Simple verificada para proteger a tu tienda de fraude.</span>
                     </div>
                 </section>

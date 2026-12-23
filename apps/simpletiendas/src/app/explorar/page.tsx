@@ -220,7 +220,7 @@ function ExplorarContent() {
                     }}
                     label="Oportunidades directas"
                     sublabel="Con rebaja publicada"
-                    icon={<IconBolt size={14} className="text-(--accent)" />}
+                    icon={<IconBolt size={14} className="text-(--accent-ink)" />}
                 />
                 <ToggleSwitch
                     checked={verifiedOnly}
@@ -230,7 +230,7 @@ function ExplorarContent() {
                     }}
                     label="Vitrinas Verificadas"
                     sublabel="RUT auditado en Chile"
-                    icon={<IconShieldCheck size={14} className="text-(--accent)" />}
+                    icon={<IconShieldCheck size={14} className="text-(--accent-ink)" />}
                 />
                 <ToggleSwitch
                     checked={pickupOnly}
@@ -240,7 +240,7 @@ function ExplorarContent() {
                     }}
                     label="Retiro presencial"
                     sublabel="Sin costo en tienda"
-                    icon={<IconMapPin size={14} className="text-(--accent)" />}
+                    icon={<IconMapPin size={14} className="text-(--accent-ink)" />}
                 />
             </div>
 
@@ -269,7 +269,7 @@ function ExplorarContent() {
                             setRegionFilter(deliveryLocation.regionId);
                             setPage(1);
                         }}
-                        className="mt-1.5 text-[11px] font-bold text-(--accent) hover:underline"
+                        className="mt-1.5 text-[11px] font-bold text-(--accent-ink) hover:underline"
                     >
                         Filtrar en mi región ({deliveryLocation.communeName})
                     </button>
@@ -331,7 +331,7 @@ function ExplorarContent() {
                             setMinPrice('');
                             setMaxPrice('25000');
                         }}
-                        className="block hover:text-(--accent)"
+                        className="block hover:text-(--accent-ink)"
                     >
                         Hasta $25.000
                     </button>
@@ -341,7 +341,7 @@ function ExplorarContent() {
                             setMinPrice('25000');
                             setMaxPrice('55000');
                         }}
-                        className="block hover:text-(--accent)"
+                        className="block hover:text-(--accent-ink)"
                     >
                         $25.000 a $55.000
                     </button>
@@ -351,7 +351,7 @@ function ExplorarContent() {
                             setMinPrice('55000');
                             setMaxPrice('');
                         }}
-                        className="block hover:text-(--accent)"
+                        className="block hover:text-(--accent-ink)"
                     >
                         Más de $55.000
                     </button>
@@ -412,7 +412,7 @@ function ExplorarContent() {
                 <div className="mb-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                     <div>
                         <div className="flex items-center gap-1.5 text-xs text-(--fg-muted)">
-                            <Link href="/" className="hover:text-(--accent)">Inicio</Link>
+                            <Link href="/" className="hover:text-(--accent-ink)">Inicio</Link>
                             <span>/</span>
                             <span className="font-medium text-(--fg)">
                                 {activeCategoryObj ? activeCategoryObj.name : 'Catálogo'}
@@ -527,7 +527,7 @@ function ExplorarContent() {
                         <button
                             type="button"
                             onClick={clearAllFilters}
-                            className="ml-1 text-xs font-bold text-(--accent) hover:underline"
+                            className="ml-1 text-xs font-bold text-(--accent-ink) hover:underline"
                         >
                             Limpiar filtros
                         </button>

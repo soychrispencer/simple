@@ -556,7 +556,7 @@ export function PublicProfileEditor({ vertical, section, publicLinkBelowBrand }:
                                 <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>
                                     {resolveOperatorDisplayLabel(vertical, form.accountKind, form.operatorSubtype, form.operatorSubtypeCustom)}
                                 </p>
-                                <Link href="/panel/mi-negocio" className="text-xs font-semibold underline underline-offset-2" style={{ color: 'var(--accent)' }}>
+                                <Link href="/panel/mi-negocio" className="text-xs font-semibold underline underline-offset-2" style={{ color: 'var(--accent-ink)' }}>
                                     Cambiar en Mi negocio
                                 </Link>
                             </div>

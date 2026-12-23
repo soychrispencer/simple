@@ -430,7 +430,7 @@ export default function SimuladorHipotecario({
                     </span>
                     {tieneDatos ? (
                         <span className="inline-flex items-center gap-1 text-[var(--fg)]">
-                            <IconCalculator size={14} className="text-[var(--accent)]" />
+                            <IconCalculator size={14} className="text-[var(--accent-ink)]" />
                             {formatCLP(Math.round(mercado.dividendoTotalMensual))}/mes
                         </span>
                     ) : null}
@@ -693,7 +693,7 @@ export default function SimuladorHipotecario({
                         </>
                     ) : (
                         <div className="marketplace-flow-section flex min-h-[220px] flex-col items-center justify-center gap-2 p-8 text-center">
-                            <IconCalculator size={22} className="text-[var(--accent)]" />
+                            <IconCalculator size={22} className="text-[var(--accent-ink)]" />
                             <p className="text-sm font-medium text-[var(--fg)]">
                                 Ingresa el valor de la propiedad
                             </p>

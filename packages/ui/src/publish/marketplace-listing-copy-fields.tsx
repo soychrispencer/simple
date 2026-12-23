@@ -45,7 +45,7 @@ export function MarketplaceListingCopyFields({
                     <button
                         type="button"
                         onClick={onRegenerateTitle}
-                        className="inline-flex items-center gap-1 text-xs text-(--accent) hover:underline"
+                        className="inline-flex items-center gap-1 text-xs text-(--accent-ink) hover:underline"
                     >
                         <IconSparkles size={12} />
                         Regenerar
@@ -68,7 +68,7 @@ export function MarketplaceListingCopyFields({
                     <button
                         type="button"
                         onClick={onRegenerateDescription}
-                        className="inline-flex items-center gap-1 text-xs text-(--accent) hover:underline"
+                        className="inline-flex items-center gap-1 text-xs text-(--accent-ink) hover:underline"
                     >
                         <IconSparkles size={12} />
                         Regenerar

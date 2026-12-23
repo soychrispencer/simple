@@ -63,7 +63,7 @@ export function KycAutoChecksPanel({
             disabled={running}
             onClick={() => void rerun()}
             className="font-semibold underline disabled:opacity-50"
-            style={{ color: 'var(--accent)' }}
+            style={{ color: 'var(--accent-ink)' }}
         >
             {running ? 'Analizando…' : checks ? 'Analizar de nuevo' : 'Analizar ahora'}
         </button>

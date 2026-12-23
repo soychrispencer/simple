@@ -39,7 +39,7 @@ export default function CarritoPage() {
 
                 {groupsByStore.length === 0 ? (
                     <div className="rounded-2xl border border-dashed border-(--border) bg-(--surface) p-12 text-center">
-                        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-(--accent-subtle) text-(--accent)">
+                        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-(--accent-subtle) text-(--accent-ink)">
                             <IconShoppingBag size={26} />
                         </div>
                         <h2 className="mb-1 text-base font-semibold">Tu bolsa está vacía</h2>
@@ -58,11 +58,11 @@ export default function CarritoPage() {
                                 <div className="flex items-center justify-between border-b border-(--border) bg-(--bg-subtle) px-5 py-3.5">
                                     <Link
                                         href={`/tienda/${group.storeSlug}`}
-                                        className="inline-flex items-center gap-1.5 text-sm font-bold hover:text-(--accent)"
+                                        className="inline-flex items-center gap-1.5 text-sm font-bold hover:text-(--accent-ink)"
                                     >
                                         <span>{group.storeName}</span>
                                         {group.storeIsVerified ? (
-                                            <IconShieldCheck size={16} className="text-(--accent)" />
+                                            <IconShieldCheck size={16} className="text-(--accent-ink)" />
                                         ) : null}
                                     </Link>
                                     <span className="text-xs text-(--fg-muted)">{group.totalUnits} artículo(s)</span>
@@ -77,7 +77,7 @@ export default function CarritoPage() {
                                                 ) : null}
                                             </div>
                                             <div className="min-w-0 flex-1">
-                                                <Link href={`/producto/${item.productSlug}`} className="truncate text-sm font-semibold hover:text-(--accent)">
+                                                <Link href={`/producto/${item.productSlug}`} className="truncate text-sm font-semibold hover:text-(--accent-ink)">
                                                     {item.title}
                                                 </Link>
                                                 {item.variantTitle ? (

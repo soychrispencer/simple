@@ -342,7 +342,7 @@ function WorkHome(props: Parameters<typeof HomeView>[0]) {
                                                     {item.eventTime} · {item.comuna ?? 'Sin comuna'}
                                                 </p>
                                             </div>
-                                            <span className="shrink-0 text-sm font-semibold text-accent">{money(item.price)}</span>
+                                            <span className="shrink-0 text-sm font-semibold text-(--accent-ink)">{money(item.price)}</span>
                                         </button>
                                     </PanelListRow>
                                 ))}
@@ -395,7 +395,7 @@ function WorkHome(props: Parameters<typeof HomeView>[0]) {
                                                     {item.comuna ? ` · ${item.comuna}` : ''}
                                                 </p>
                                             </div>
-                                            <span className="shrink-0 text-xs font-semibold text-accent">
+                                            <span className="shrink-0 text-xs font-semibold text-(--accent-ink)">
                                                 {item.instrument ?? 'Instrumento'}
                                             </span>
                                         </button>
@@ -434,7 +434,7 @@ function WorkHome(props: Parameters<typeof HomeView>[0]) {
                                             <p className="truncate text-sm font-semibold text-fg">{item.recipientName}</p>
                                             <p className="mt-1 text-xs text-fg-muted">{fmt.formatShortSerenataDate(item)}</p>
                                         </div>
-                                        <span className="shrink-0 text-sm font-semibold text-accent">Conformar</span>
+                                        <span className="shrink-0 text-sm font-semibold text-(--accent-ink)">Conformar</span>
                                     </button>
                                 </PanelListRow>
                             ))}

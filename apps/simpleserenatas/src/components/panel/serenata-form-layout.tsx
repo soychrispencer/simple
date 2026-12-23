@@ -37,7 +37,7 @@ export function SerenataFormStepIndicator<T extends number>({
                         key={String(item.id)}
                         className={`flex flex-1 items-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium ${
                             active
-                                ? 'border-accent-border bg-accent-soft text-accent'
+                                ? 'border-accent-border bg-accent-soft text-(--accent-ink)'
                                 : done
                                   ? 'border-border bg-bg-subtle text-fg'
                                   : 'border-border text-fg-muted'
@@ -121,7 +121,7 @@ function FormSectionHeader({
     return (
         <header className="mb-5 flex items-start gap-3 border-b border-border pb-4">
             <span
-                className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent-soft text-xs font-bold text-accent"
+                className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent-soft text-xs font-bold text-(--accent-ink)"
                 aria-hidden
             >
                 {stepNumber}
@@ -355,7 +355,7 @@ export function CollapsibleRepertoireSection({
                 </div>
                 <button
                     type="button"
-                    className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-accent hover:underline disabled:opacity-50"
+                    className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-(--accent-ink) hover:underline disabled:opacity-50"
                     disabled={disabled}
                     onClick={() => setExpanded((value) => !value)}
                 >
@@ -380,7 +380,7 @@ export function CollapsibleRepertoireSection({
                             {repertorioManageHref ? (
                                 <>
                                     Aún no hay canciones en el catálogo.{' '}
-                                    <Link href={repertorioManageHref} className="font-medium text-accent underline">
+                                    <Link href={repertorioManageHref} className="font-medium text-(--accent-ink) underline">
                                         Gestionar repertorio
                                     </Link>
                                 </>

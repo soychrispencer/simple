@@ -50,7 +50,7 @@ export default function BuyerOrdersPage() {
                                     <div className="flex items-center gap-2">
                                         <span className="text-sm font-bold">{order.orderNumber}</span>
                                         <span className="text-xs text-(--fg-muted)">· {order.storeName}</span>
-                                        {order.storeIsVerified ? <IconShieldCheck size={15} className="text-(--accent)" /> : null}
+                                        {order.storeIsVerified ? <IconShieldCheck size={15} className="text-(--accent-ink)" /> : null}
                                     </div>
                                     <span className="rounded-full bg-(--accent-subtle) px-3 py-1 text-xs font-semibold text-(--accent-ink)">
                                         {meta.label}
@@ -59,7 +59,7 @@ export default function BuyerOrdersPage() {
                                 <div className="mt-2 flex items-center justify-between text-xs text-(--fg-muted)">
                                     <span>{order.items.length} producto(s) · {new Date(order.createdAt).toLocaleDateString('es-CL')}</span>
                                     <span className="inline-flex items-center gap-1 text-sm font-extrabold text-(--fg)">
-                                        {formatClp(order.totalClp)} <IconArrowRight size={15} className="text-(--accent)" />
+                                        {formatClp(order.totalClp)} <IconArrowRight size={15} className="text-(--accent-ink)" />
                                     </span>
                                 </div>
                             </Link>

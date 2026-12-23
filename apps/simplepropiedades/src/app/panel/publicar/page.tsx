@@ -1570,7 +1570,7 @@ function StepSetup(props: {
                                 </span>
                                 <span className="text-xs font-medium leading-none">{card.label}</span>
                                 {recommendedOperation === card.value ? (
-                                    <span className="text-[9px] font-medium uppercase tracking-wide text-(--accent)">Recomendado</span>
+                                    <span className="text-[9px] font-medium uppercase tracking-wide text-(--accent-ink)">Recomendado</span>
                                 ) : null}
                             </div>
                         </PanelChoiceCard>

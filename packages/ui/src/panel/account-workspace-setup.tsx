@@ -132,7 +132,7 @@ export function AccountWorkspaceSetup({
     return (
         <PanelCard size="lg" className="space-y-5 overflow-hidden">
             <div className="max-w-3xl">
-                <p className="text-xs font-semibold uppercase tracking-[0.14em]" style={{ color: 'var(--accent)' }}>
+                <p className="text-xs font-semibold uppercase tracking-[0.14em]" style={{ color: 'var(--accent-ink)' }}>
                     Simple se adapta a ti
                 </p>
                 <h2 className="mt-2 text-xl font-semibold tracking-tight sm:text-2xl" style={{ color: 'var(--fg)' }}>

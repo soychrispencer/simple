@@ -317,7 +317,7 @@ function CheckoutInner() {
         return (
             <div className="mx-auto max-w-2xl py-16 text-center">
                 <h1 className="mb-2 text-xl font-bold">No tienes productos pendientes para esta tienda</h1>
-                <Link href="/explorar" className="text-sm font-semibold text-(--accent) hover:underline">
+                <Link href="/explorar" className="text-sm font-semibold text-(--accent-ink) hover:underline">
                     Volver a explorar
                 </Link>
             </div>
@@ -332,7 +332,7 @@ function CheckoutInner() {
             <div className="space-y-6 lg:col-span-7">
                 {groupsByStore.length > 1 ? (
                     <div className="rounded-2xl border border-(--accent-border) bg-(--surface) px-5 py-3.5 text-xs text-(--fg)">
-                        <p className="font-bold text-(--accent)">
+                        <p className="font-bold text-(--accent-ink)">
                             Compra multi-tienda en Mi Bolsa ({groupsByStore.length} vitrinas independientes)
                         </p>
                         <p className="mt-0.5 text-(--fg-muted)">
@@ -344,7 +344,7 @@ function CheckoutInner() {
                 {/* Identidad verificada del comprador */}
                 <div className="flex items-center justify-between rounded-2xl border border-(--accent-border) bg-(--accent-soft) px-5 py-3.5 text-xs">
                     <span className="inline-flex items-center gap-2 font-medium text-(--fg)">
-                        <IconShieldCheck size={17} className="text-(--accent)" />
+                        <IconShieldCheck size={17} className="text-(--accent-ink)" />
                         Comprando con cuenta verificada: <strong>{user?.email}</strong>
                     </span>
                     <span className="inline-flex items-center gap-1 text-(--fg-muted)">
@@ -366,7 +366,7 @@ function CheckoutInner() {
                                         : 'border-(--border)'
                                 }`}
                             >
-                                <IconTruck size={18} className="mt-0.5 shrink-0 text-(--accent)" />
+                                <IconTruck size={18} className="mt-0.5 shrink-0 text-(--accent-ink)" />
                                 <div>
                                     <p className="font-semibold text-(--fg)">Despacho a domicilio</p>
                                     <p className="text-(--fg-muted)">{storeDetail?.shippingConfig.estimatedDaysLabel || '2 a 4 días hábiles'}</p>
@@ -384,7 +384,7 @@ function CheckoutInner() {
                                         : 'border-(--border)'
                                 }`}
                             >
-                                <IconMapPin size={18} className="mt-0.5 shrink-0 text-(--accent)" />
+                                <IconMapPin size={18} className="mt-0.5 shrink-0 text-(--accent-ink)" />
                                 <div>
                                     <p className="font-semibold text-(--fg)">Retiro gratis en tienda</p>
                                     <p className="text-(--fg-muted)">
@@ -503,7 +503,7 @@ function CheckoutInner() {
                                         onChange={() => setPaymentMethod('mercadopago')}
                                         className="mt-1 accent-(--accent)"
                                     />
-                                    <IconCreditCard size={18} className="mt-0.5 shrink-0 text-(--accent)" />
+                                    <IconCreditCard size={18} className="mt-0.5 shrink-0 text-(--accent-ink)" />
                                     <div>
                                         <p className="font-semibold text-(--fg)">Mercado Pago (Tarjetas débito, crédito, cuotas)</p>
                                         <p className="text-(--fg-muted)">Confirmación automática e inmediata directo en la cuenta de la tienda.</p>
@@ -520,7 +520,7 @@ function CheckoutInner() {
                                         onChange={() => setPaymentMethod('bank_transfer')}
                                         className="mt-1 accent-(--accent)"
                                     />
-                                    <IconBuildingBank size={18} className="mt-0.5 shrink-0 text-(--accent)" />
+                                    <IconBuildingBank size={18} className="mt-0.5 shrink-0 text-(--accent-ink)" />
                                     <div>
                                         <p className="font-semibold text-(--fg)">Transferencia bancaria electrónica</p>
                                         <p className="text-(--fg-muted)">Verás los datos bancarios de la tienda y podrás adjuntar el comprobante.</p>
@@ -667,7 +667,7 @@ function CheckoutInner() {
                             <span className="text-(--fg-muted)">Entrega</span>
                             <span>{quote ? (quote.shippingCostClp === 0 ? 'Gratis' : formatClp(quote.shippingCostClp)) : 'Calculando…'}</span>
                         </div>
-                        <div className="flex justify-between text-(--accent)">
+                        <div className="flex justify-between text-(--accent-ink)">
                             <span>Comisión SimpleTiendas</span>
                             <span className="font-semibold">$0 (0%)</span>
                         </div>

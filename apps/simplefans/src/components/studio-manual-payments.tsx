@@ -134,7 +134,7 @@ export function ManualPaymentMethodsCard({
             <div className="space-y-3">
                 <div className="flex items-center justify-between gap-3">
                     <div className="flex items-start gap-2.5">
-                        <IconBuildingBank size={18} style={{ color: 'var(--accent)' }} className="shrink-0 mt-0.5" />
+                        <IconBuildingBank size={18} style={{ color: 'var(--accent-ink)' }} className="shrink-0 mt-0.5" />
                         <div>
                             <div className="text-xs font-bold">Transferencia bancaria</div>
                             <div className="mt-1"><PaymentFeeBadge fee={PAYMENT_METHOD_FEES.bank_transfer} /></div>
@@ -177,7 +177,7 @@ export function ManualPaymentMethodsCard({
             <div className="space-y-3 border-t pt-4" style={{ borderColor: 'var(--border)' }}>
                 <div className="flex items-center justify-between gap-3">
                     <div className="flex items-start gap-2.5">
-                        <IconLink size={18} style={{ color: 'var(--accent)' }} className="shrink-0 mt-0.5" />
+                        <IconLink size={18} style={{ color: 'var(--accent-ink)' }} className="shrink-0 mt-0.5" />
                         <div>
                             <div className="text-xs font-bold">Link de pago</div>
                             <div className="mt-1"><PaymentFeeBadge fee={PAYMENT_METHOD_FEES.payment_link} /></div>
@@ -317,7 +317,7 @@ export function PendingManualPaymentsCard({
         <div className="rounded-(--radius-card) border p-5 space-y-4" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
             <div className="flex items-center justify-between gap-2">
                 <h3 className="text-sm font-bold flex items-center gap-2">
-                    <IconReceipt size={18} style={{ color: 'var(--accent)' }} />
+                    <IconReceipt size={18} style={{ color: 'var(--accent-ink)' }} />
                     Pagos por confirmar
                 </h3>
                 {pending.length > 0 ? (
@@ -396,7 +396,7 @@ export function PendingManualPaymentsCard({
                                         type="button"
                                         onClick={() => setProofOpenId(proofOpenId === o.id ? null : o.id)}
                                         className="inline-flex items-center gap-1.5 text-[11px] font-bold"
-                                        style={{ color: 'var(--accent)' }}
+                                        style={{ color: 'var(--accent-ink)' }}
                                     >
                                         <IconPhoto size={14} />
                                         {proofOpenId === o.id ? 'Ocultar comprobante' : 'Ver comprobante'}

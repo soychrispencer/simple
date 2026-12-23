@@ -200,14 +200,14 @@ export default function SellerProductsPage() {
             {boostQuota ? (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-(--accent-border) bg-(--accent-soft) px-4 py-3 text-xs">
                     <span className="inline-flex items-center gap-1.5 font-semibold text-(--fg)">
-                        <IconRocket size={16} className="text-(--accent)" />
+                        <IconRocket size={16} className="text-(--accent-ink)" />
                         Impulsos destacados (Plan {boostQuota.planName}):{' '}
                         <strong>
                             {boostQuota.remaining} de {boostQuota.monthlyAllowance} disponibles este mes
                         </strong>
                     </span>
                     {boostQuota.monthlyAllowance === 0 ? (
-                        <Link href="/panel/planes" className="font-bold text-(--accent) hover:underline">
+                        <Link href="/panel/planes" className="font-bold text-(--accent-ink) hover:underline">
                             Subir a Plan Pro (incluye 2 impulsos/mes) →
                         </Link>
                     ) : null}
@@ -296,7 +296,7 @@ export default function SellerProductsPage() {
                                     · {previewData.totalDetected} producto(s) listos
                                 </span>
                                 {previewData.requiresProUpgrade ? (
-                                    <Link href="/panel/planes" className="font-bold text-(--accent) hover:underline">
+                                    <Link href="/panel/planes" className="font-bold text-(--accent-ink) hover:underline">
                                         Requiere Plan Pro para confirmar importación →
                                     </Link>
                                 ) : null}
@@ -405,7 +405,7 @@ export default function SellerProductsPage() {
                                             <div>
                                                 <Link
                                                     href={`/producto/${item.slug}`}
-                                                    className="inline-flex items-center gap-1 font-semibold text-(--fg) hover:text-(--accent)"
+                                                    className="inline-flex items-center gap-1 font-semibold text-(--fg) hover:text-(--accent-ink)"
                                                 >
                                                     <span>{item.title}</span>
                                                     <IconExternalLink size={12} />
@@ -480,7 +480,7 @@ export default function SellerProductsPage() {
                                             ) : null}
                                             <Link
                                                 href={`/panel/publicar?edit=${encodeURIComponent(item.id)}`}
-                                                className="inline-flex items-center gap-1 rounded-lg border border-(--border) bg-(--bg) px-2.5 py-1 text-[11px] font-semibold text-(--fg) hover:border-(--accent) hover:text-(--accent)"
+                                                className="inline-flex items-center gap-1 rounded-lg border border-(--border) bg-(--bg) px-2.5 py-1 text-[11px] font-semibold text-(--fg) hover:border-(--accent) hover:text-(--accent-ink)"
                                             >
                                                 <IconEdit size={13} /> Editar ficha
                                             </Link>

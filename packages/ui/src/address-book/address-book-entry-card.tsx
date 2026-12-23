@@ -59,7 +59,7 @@ export function AddressBookEntryCard({
                             className="rounded-full px-2 py-1 text-[11px] font-medium"
                             style={{
                                 background: featuredOnProfile ? 'var(--accent-soft)' : 'var(--bg-muted)',
-                                color: featuredOnProfile ? 'var(--accent)' : 'var(--fg-secondary)',
+                                color: featuredOnProfile ? 'var(--accent-ink)' : 'var(--fg-secondary)',
                             }}
                         >
                             {featuredOnProfile ? `${defaultBadgeLabel} · ${profileBadgeLabel}` : defaultBadgeLabel}

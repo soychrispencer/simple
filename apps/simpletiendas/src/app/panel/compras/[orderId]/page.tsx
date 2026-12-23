@@ -193,7 +193,7 @@ export default function BuyerOrderDetailPage() {
                         <h1 className="text-xl font-bold">Pedido {order.orderNumber}</h1>
                         <p className="text-xs text-(--fg-muted)">
                             Tienda:{' '}
-                            <Link href={`/tienda/${order.storeSlug}`} className="inline-flex items-center gap-1 font-semibold text-(--accent) hover:underline">
+                            <Link href={`/tienda/${order.storeSlug}`} className="inline-flex items-center gap-1 font-semibold text-(--accent-ink) hover:underline">
                                 {order.storeName} {order.storeIsVerified ? <IconShieldCheck size={14} /> : null}
                             </Link>
                         </p>
@@ -274,7 +274,7 @@ export default function BuyerOrderDetailPage() {
                 {order.trackingCode ? (
                     <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-(--accent-soft) p-3.5 text-xs">
                         <span className="inline-flex items-center gap-2">
-                            <IconTruck size={18} className="text-(--accent)" />
+                            <IconTruck size={18} className="text-(--accent-ink)" />
                             <span>
                                 Despachado vía <strong>{order.courierName || 'Courier'}</strong> · Código:{' '}
                                 <strong className="font-mono">{order.trackingCode}</strong>
@@ -297,7 +297,7 @@ export default function BuyerOrderDetailPage() {
                 {order.billingDocument?.folio || order.billingDocument?.documentUrl ? (
                     <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-(--border) bg-(--bg-subtle) p-3.5 text-xs">
                         <span className="inline-flex items-center gap-2">
-                            <IconFileInvoice size={17} className="text-(--accent)" />
+                            <IconFileInvoice size={17} className="text-(--accent-ink)" />
                             <span>
                                 {order.billingDocument.type === 'factura' ? 'Factura Electrónica SII' : 'Boleta Electrónica SII'}
                                 {order.billingDocument.folio ? ` · Folio #${order.billingDocument.folio}` : ''}
@@ -308,7 +308,7 @@ export default function BuyerOrderDetailPage() {
                                 href={order.billingDocument.documentUrl}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="inline-flex items-center gap-1 font-bold text-(--accent) hover:underline"
+                                className="inline-flex items-center gap-1 font-bold text-(--accent-ink) hover:underline"
                             >
                                 Ver documento PDF <IconExternalLink size={13} />
                             </a>
@@ -382,7 +382,7 @@ export default function BuyerOrderDetailPage() {
                         <span>Envío</span>
                         <span>{order.shippingCostClp === 0 ? 'Gratis' : formatClp(order.shippingCostClp)}</span>
                     </div>
-                    <div className="flex justify-between text-(--accent)">
+                    <div className="flex justify-between text-(--accent-ink)">
                         <span>Comisión SimpleTiendas</span>
                         <span>$0 (0%)</span>
                     </div>

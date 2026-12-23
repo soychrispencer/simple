@@ -332,7 +332,7 @@ export function AccountTeamManager({ vertical, invitationToken, user, openAuth, 
                         {preview ? (
                             <>
                                 <div className="flex items-start gap-3">
-                                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl" style={{ background: 'var(--bg-muted)', color: 'var(--accent)' }}>
+                                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl" style={{ background: 'var(--bg-muted)', color: 'var(--accent-ink)' }}>
                                         <IconBuildingStore size={19} />
                                     </span>
                                     <div>
@@ -556,7 +556,7 @@ export function AccountTeamManager({ vertical, invitationToken, user, openAuth, 
 
                 <PanelCard size="md" className="h-fit space-y-4">
                     <div className="flex items-start gap-3">
-                        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl" style={{ background: 'var(--bg-muted)', color: 'var(--accent)' }}>
+                        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl" style={{ background: 'var(--bg-muted)', color: 'var(--accent-ink)' }}>
                             <IconUserPlus size={19} />
                         </span>
                         <div>

@@ -499,7 +499,7 @@ export function PostRegistrationRoleWizard({
                     <div className="grid lg:h-full lg:min-h-0 lg:grid-cols-[0.9fr_1.1fr] lg:grid-rows-[minmax(0,1fr)]">
                         <div className="hidden flex-col justify-between gap-7 p-6 sm:p-8 lg:flex lg:p-10" style={{ background: 'color-mix(in srgb, var(--accent) 7%, var(--surface))' }}>
                             <div>
-                                <p className="text-xs font-semibold uppercase tracking-[0.14em]" style={{ color: 'var(--accent)' }}>
+                                <p className="text-xs font-semibold uppercase tracking-[0.14em]" style={{ color: 'var(--accent-ink)' }}>
                                     Empecemos por lo que necesitas
                                 </p>
                                 <h1 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl" style={{ color: 'var(--fg)' }}>
@@ -519,7 +519,7 @@ export function PostRegistrationRoleWizard({
 
                         <div className="p-6 pb-28 sm:p-8 sm:pb-28 lg:flex lg:min-h-0 lg:flex-col lg:p-10 lg:pb-0">
                             <div className="mb-5 lg:hidden">
-                                <p className="text-xs font-semibold uppercase tracking-[0.14em]" style={{ color: 'var(--accent)' }}>
+                                <p className="text-xs font-semibold uppercase tracking-[0.14em]" style={{ color: 'var(--accent-ink)' }}>
                                     Empecemos por lo que necesitas
                                 </p>
                                 <p className="mt-1 text-sm font-semibold" style={{ color: 'var(--fg)' }}>
@@ -564,16 +564,16 @@ export function PostRegistrationRoleWizard({
                                                     : 'Elige la opción que más se parece a tu trabajo de hoy.'}
                                         </p>
                                         {savedSerenataRoleAnswer ? (
-                                            <p className="mt-2 text-sm leading-5" style={{ color: 'var(--accent)' }}>
+                                            <p className="mt-2 text-sm leading-5" style={{ color: 'var(--accent-ink)' }}>
                                                 Tu respuesta guardada: {savedSerenataRoleAnswer}. Puedes confirmarla o elegir otra.
                                             </p>
                                         ) : null}
                                         {savedAccountKindAnswer ? (
-                                            <p className="mt-2 text-sm leading-5" style={{ color: 'var(--accent)' }}>
+                                            <p className="mt-2 text-sm leading-5" style={{ color: 'var(--accent-ink)' }}>
                                                 Tu respuesta guardada: {savedAccountKindAnswer}. Puedes confirmarla o cambiarla.
                                             </p>
                                         ) : savedAccountKindSuggestion ? (
-                                            <p className="mt-2 text-sm leading-5" style={{ color: 'var(--accent)' }}>
+                                            <p className="mt-2 text-sm leading-5" style={{ color: 'var(--accent-ink)' }}>
                                                 Por la información guardada en tu espacio, te sugerimos {savedAccountKindSuggestion}. Puedes confirmarlo o elegir otra opción.
                                             </p>
                                         ) : null}
@@ -657,11 +657,11 @@ export function PostRegistrationRoleWizard({
                                             Con esto ordenamos las herramientas que verás primero. No es un permiso ni define quién puede administrar el espacio.
                                         </p>
                                         {savedSubtypeAnswer ? (
-                                            <p className="mt-2 text-sm leading-5" style={{ color: 'var(--accent)' }}>
+                                            <p className="mt-2 text-sm leading-5" style={{ color: 'var(--accent-ink)' }}>
                                                 Tu respuesta guardada: {savedSubtypeAnswer}. Puedes confirmarla o cambiarla.
                                             </p>
                                         ) : savedSubtypeSuggestion ? (
-                                            <p className="mt-2 text-sm leading-5" style={{ color: 'var(--accent)' }}>
+                                            <p className="mt-2 text-sm leading-5" style={{ color: 'var(--accent-ink)' }}>
                                                 Según la actividad guardada, te sugerimos {savedSubtypeSuggestion}. Puedes mantenerla o elegir otra.
                                             </p>
                                         ) : null}
@@ -723,7 +723,7 @@ export function PostRegistrationRoleWizard({
                                             Elegiremos una primera vista útil. Después podrás acceder al resto de Simple.
                                         </p>
                                         {savedFirstTaskAnswer ? (
-                                            <p className="mt-2 text-sm leading-5" style={{ color: 'var(--accent)' }}>
+                                            <p className="mt-2 text-sm leading-5" style={{ color: 'var(--accent-ink)' }}>
                                                 Tu primera tarea guardada: {savedFirstTaskAnswer}. Puedes confirmarla o elegir otra.
                                             </p>
                                         ) : null}

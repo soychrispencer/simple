@@ -111,7 +111,7 @@ function PlatformPaymentsSection({ onNotice, onError }: { onNotice: (msg: string
                                     <button
                                         type="button"
                                         className="font-semibold underline"
-                                        style={{ color: 'var(--accent)' }}
+                                        style={{ color: 'var(--accent-ink)' }}
                                         onClick={() => setOpenProofId(openProofId === o.id ? null : o.id)}
                                     >
                                         {openProofId === o.id ? 'Ocultar comprobante' : 'Ver comprobante'}
@@ -320,12 +320,12 @@ export function AdminFansDashboard() {
                                             {v.documentFrontUrl || v.selfieUrl ? (
                                                 <div className="flex flex-wrap gap-3 pt-1">
                                                     {v.documentFrontUrl ? (
-                                                        <a href={v.documentFrontUrl} target="_blank" rel="noreferrer" className="font-semibold underline" style={{ color: 'var(--accent)' }}>
+                                                        <a href={v.documentFrontUrl} target="_blank" rel="noreferrer" className="font-semibold underline" style={{ color: 'var(--accent-ink)' }}>
                                                             Ver documento adjunto ↗
                                                         </a>
                                                     ) : null}
                                                     {v.selfieUrl ? (
-                                                        <a href={v.selfieUrl} target="_blank" rel="noreferrer" className="font-semibold underline" style={{ color: 'var(--accent)' }}>
+                                                        <a href={v.selfieUrl} target="_blank" rel="noreferrer" className="font-semibold underline" style={{ color: 'var(--accent-ink)' }}>
                                                             Ver selfie adjunta ↗
                                                         </a>
                                                     ) : null}

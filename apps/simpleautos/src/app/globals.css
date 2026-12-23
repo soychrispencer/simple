@@ -97,18 +97,12 @@ html[data-theme="dark"] body:has(.simpleautos-explore-page) {
 
 :root {
     --accent: #E84A1F;
-    --accent-subtle: rgba(232, 74, 31, 0.12);
-    --accent-soft: rgba(232, 74, 31, 0.08);
-    --accent-border: rgba(232, 74, 31, 0.20);
     --accent-contrast: #ffffff;
 }
 
 .dark,
 [data-theme="dark"] {
     --accent: #E84A1F;
-    --accent-subtle: rgba(232, 74, 31, 0.18);
-    --accent-soft: rgba(232, 74, 31, 0.10);
-    --accent-border: rgba(232, 74, 31, 0.34);
     --accent-contrast: #ffffff;
 }
 
@@ -441,7 +435,7 @@ html[data-theme="dark"] body:has(.simpleautos-explore-page) {
 .autos-financing-pill--active {
     border-color: var(--accent);
     background: var(--accent-subtle);
-    color: var(--accent);
+    color: var(--accent-ink);
     font-weight: 600;
 }
 .autos-financing-result {

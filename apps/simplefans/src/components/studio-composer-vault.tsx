@@ -533,7 +533,7 @@ export function PublishComposerForm({
                                     className="h-7 rounded-lg px-2.5 text-[11px] font-bold transition"
                                     style={{
                                         background: postType === t.id ? 'var(--surface)' : 'transparent',
-                                        color: postType === t.id ? 'var(--accent)' : 'var(--fg-muted)',
+                                        color: postType === t.id ? 'var(--accent-ink)' : 'var(--fg-muted)',
                                     }}
                                 >
                                     {t.label}
@@ -599,7 +599,7 @@ export function PublishComposerForm({
                                     style={{
                                         borderColor: freePreviewCount > 0 ? 'var(--accent)' : 'var(--border)',
                                         background: freePreviewCount > 0 ? 'var(--accent-soft)' : 'var(--bg)',
-                                        color: freePreviewCount > 0 ? 'var(--accent)' : 'var(--fg-muted)',
+                                        color: freePreviewCount > 0 ? 'var(--accent-ink)' : 'var(--fg-muted)',
                                     }}
                                 >
                                     {freePreviewCount > 0 ? <IconLockOpen size={11} /> : <IconLock size={11} />}
@@ -708,9 +708,9 @@ export function PublishComposerForm({
                     }}
                 >
                     <div className="flex items-center gap-2 text-xs">
-                        <IconUpload size={15} style={{ color: 'var(--accent)' }} />
+                        <IconUpload size={15} style={{ color: 'var(--accent-ink)' }} />
                         {uploading ? (
-                            <span className="font-semibold" style={{ color: 'var(--accent)' }}>
+                            <span className="font-semibold" style={{ color: 'var(--accent-ink)' }}>
                                 {uploadingLabel || 'Subiendo…'} {uploadProgress !== null ? `${uploadProgress}%` : ''}
                             </span>
                         ) : (
@@ -719,7 +719,7 @@ export function PublishComposerForm({
                             </span>
                         )}
                     </div>
-                    <span className="rounded-lg px-2 py-0.5 text-[11px] font-bold" style={{ background: 'var(--surface)', color: 'var(--accent)' }}>
+                    <span className="rounded-lg px-2 py-0.5 text-[11px] font-bold" style={{ background: 'var(--surface)', color: 'var(--accent-ink)' }}>
                         + Elegir archivos
                     </span>
                 </div>
@@ -752,7 +752,7 @@ export function PublishComposerForm({
                                     style={{
                                         borderColor: active ? 'var(--accent)' : 'var(--border)',
                                         background: active ? 'var(--accent-subtle)' : 'var(--bg)',
-                                        color: active ? 'var(--accent)' : 'var(--fg-muted)',
+                                        color: active ? 'var(--accent-ink)' : 'var(--fg-muted)',
                                     }}
                                 >
                                     {opt.label}
@@ -774,7 +774,7 @@ export function PublishComposerForm({
                                         style={{
                                             borderColor: active ? 'var(--accent)' : 'var(--border)',
                                             background: active ? 'var(--accent-soft)' : 'var(--bg)',
-                                            color: active ? 'var(--accent)' : 'var(--fg-muted)',
+                                            color: active ? 'var(--accent-ink)' : 'var(--fg-muted)',
                                         }}
                                     >
                                         {formatFansMoney(amt, profile?.currency)}
@@ -802,7 +802,7 @@ export function PublishComposerForm({
                                 style={{
                                     borderColor: minTierId === '' ? 'var(--accent)' : 'var(--border)',
                                     background: minTierId === '' ? 'var(--accent-soft)' : 'var(--bg)',
-                                    color: minTierId === '' ? 'var(--accent)' : 'var(--fg-muted)',
+                                    color: minTierId === '' ? 'var(--accent-ink)' : 'var(--fg-muted)',
                                 }}
                             >
                                 Cualquier plan
@@ -816,7 +816,7 @@ export function PublishComposerForm({
                                     style={{
                                         borderColor: minTierId === t.id ? 'var(--accent)' : 'var(--border)',
                                         background: minTierId === t.id ? 'var(--accent-soft)' : 'var(--bg)',
-                                        color: minTierId === t.id ? 'var(--accent)' : 'var(--fg-muted)',
+                                        color: minTierId === t.id ? 'var(--accent-ink)' : 'var(--fg-muted)',
                                     }}
                                 >
                                     {t.name}
@@ -866,7 +866,7 @@ export function PublishComposerForm({
                         <div className="rounded-2xl border p-3 space-y-2" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
                             <div className="flex items-center justify-between">
                                 <span className="text-xs font-bold flex items-center gap-1.5">
-                                    <IconChartBar size={14} style={{ color: 'var(--accent)' }} /> Encuesta interactiva
+                                    <IconChartBar size={14} style={{ color: 'var(--accent-ink)' }} /> Encuesta interactiva
                                 </span>
                                 {(storyQuestion || storyOpt1 || storyOpt2) ? (
                                     <button
@@ -930,7 +930,7 @@ export function PublishComposerForm({
                                         style={{
                                             borderColor: reuseMediaFilter === mf.id ? 'var(--accent)' : 'var(--border)',
                                             background: reuseMediaFilter === mf.id ? 'var(--surface)' : 'transparent',
-                                            color: reuseMediaFilter === mf.id ? 'var(--accent)' : 'var(--fg-muted)',
+                                            color: reuseMediaFilter === mf.id ? 'var(--accent-ink)' : 'var(--fg-muted)',
                                         }}
                                     >
                                         {mf.label}
@@ -990,7 +990,7 @@ export function PublishComposerForm({
                 {activeDrawer === 'schedule' || scheduledFor ? (
                     <div className="rounded-2xl border p-3 flex flex-wrap items-center justify-between gap-2" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
                         <span className="text-xs font-bold flex items-center gap-1.5">
-                            <IconCalendar size={14} style={{ color: 'var(--accent)' }} /> Fecha programada
+                            <IconCalendar size={14} style={{ color: 'var(--accent-ink)' }} /> Fecha programada
                         </span>
                         <div className="flex items-center gap-2">
                             <input
@@ -1019,7 +1019,7 @@ export function PublishComposerForm({
                 {activeDrawer === 'collab' || collabs.length > 0 ? (
                     <div className="rounded-2xl border p-3 space-y-2" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
                         <div className="text-xs font-bold flex items-center gap-1.5">
-                            <IconUsers size={14} style={{ color: 'var(--accent)' }} /> Colaboradores y reparto (%)
+                            <IconUsers size={14} style={{ color: 'var(--accent-ink)' }} /> Colaboradores y reparto (%)
                         </div>
                         <div className="flex gap-1.5 items-center min-w-0">
                             <input
@@ -1043,7 +1043,7 @@ export function PublishComposerForm({
                                 type="button"
                                 onClick={addCollaborator}
                                 className="h-8 shrink-0 rounded-(--radius-button) px-2.5 text-xs font-semibold"
-                                style={{ background: 'var(--accent-subtle)', color: 'var(--accent)' }}
+                                style={{ background: 'var(--accent-subtle)', color: 'var(--accent-ink)' }}
                             >
                                 <IconPlus size={14} />
                             </button>
@@ -1099,7 +1099,7 @@ export function PublishComposerForm({
                             className="h-8 rounded-(--radius-button) px-2.5 text-xs font-semibold inline-flex items-center gap-1.5 transition"
                             style={{
                                 background: activeDrawer === 'reuse' ? 'var(--accent-subtle)' : 'transparent',
-                                color: activeDrawer === 'reuse' ? 'var(--accent)' : 'var(--fg-muted)',
+                                color: activeDrawer === 'reuse' ? 'var(--accent-ink)' : 'var(--fg-muted)',
                             }}
                         >
                             <IconPhoto size={15} /> Reutilizar media ({vaultItems.length})
@@ -1111,7 +1111,7 @@ export function PublishComposerForm({
                         className="h-8 rounded-(--radius-button) px-2.5 text-xs font-semibold inline-flex items-center gap-1.5 transition"
                         style={{
                             background: activeDrawer === 'poll' || hasValidPoll ? 'var(--accent-subtle)' : 'transparent',
-                            color: activeDrawer === 'poll' || hasValidPoll ? 'var(--accent)' : 'var(--fg-muted)',
+                            color: activeDrawer === 'poll' || hasValidPoll ? 'var(--accent-ink)' : 'var(--fg-muted)',
                         }}
                     >
                         <IconChartBar size={15} /> Encuesta
@@ -1122,7 +1122,7 @@ export function PublishComposerForm({
                         className="h-8 rounded-(--radius-button) px-2.5 text-xs font-semibold inline-flex items-center gap-1.5 transition"
                         style={{
                             background: activeDrawer === 'schedule' || scheduledFor ? 'var(--accent-subtle)' : 'transparent',
-                            color: activeDrawer === 'schedule' || scheduledFor ? 'var(--accent)' : 'var(--fg-muted)',
+                            color: activeDrawer === 'schedule' || scheduledFor ? 'var(--accent-ink)' : 'var(--fg-muted)',
                         }}
                     >
                         <IconCalendar size={15} /> Programar
@@ -1133,7 +1133,7 @@ export function PublishComposerForm({
                         className="h-8 rounded-(--radius-button) px-2.5 text-xs font-semibold inline-flex items-center gap-1.5 transition"
                         style={{
                             background: activeDrawer === 'collab' || collabs.length > 0 ? 'var(--accent-subtle)' : 'transparent',
-                            color: activeDrawer === 'collab' || collabs.length > 0 ? 'var(--accent)' : 'var(--fg-muted)',
+                            color: activeDrawer === 'collab' || collabs.length > 0 ? 'var(--accent-ink)' : 'var(--fg-muted)',
                         }}
                     >
                         <IconUsers size={15} /> Colaborar {collabs.length > 0 ? `(${collabs.length})` : ''}
@@ -1144,7 +1144,7 @@ export function PublishComposerForm({
                         className="h-8 rounded-(--radius-button) px-2.5 text-xs font-semibold inline-flex items-center gap-1.5 transition"
                         style={{
                             background: activeDrawer === 'goal' || goalTitle.trim() ? 'var(--accent-subtle)' : 'transparent',
-                            color: activeDrawer === 'goal' || goalTitle.trim() ? 'var(--accent)' : 'var(--fg-muted)',
+                            color: activeDrawer === 'goal' || goalTitle.trim() ? 'var(--accent-ink)' : 'var(--fg-muted)',
                         }}
                     >
                         <IconFlame size={15} /> Meta
@@ -1291,7 +1291,7 @@ export function StudioPostsManager({
                                 style={{
                                     borderColor: filterKind === f.id ? 'var(--accent)' : 'var(--border)',
                                     background: filterKind === f.id ? 'var(--accent-subtle)' : 'var(--bg)',
-                                    color: filterKind === f.id ? 'var(--accent)' : 'var(--fg-muted)',
+                                    color: filterKind === f.id ? 'var(--accent-ink)' : 'var(--fg-muted)',
                                 }}
                             >
                                 {f.label}
@@ -1366,7 +1366,7 @@ export function StudioPostsManager({
                                                 ) : firstMedia?.previewUrl && firstMedia?.mediaType === 'video' ? (
                                                     <img src={firstMedia.previewUrl} alt="" className="h-full w-full object-cover" />
                                                 ) : post.postType === 'story' ? (
-                                                    <IconSparkles size={18} style={{ color: 'var(--accent)' }} />
+                                                    <IconSparkles size={18} style={{ color: 'var(--accent-ink)' }} />
                                                 ) : (
                                                     <IconPhoto size={18} style={{ color: 'var(--fg-muted)' }} />
                                                 )}
@@ -1386,7 +1386,7 @@ export function StudioPostsManager({
                                                         </span>
                                                     ) : null}
                                                     {post.isPinned ? (
-                                                        <span className="rounded-full px-2 py-0.5 text-[10px] font-bold" style={{ background: 'var(--accent-subtle)', color: 'var(--accent)' }}>
+                                                        <span className="rounded-full px-2 py-0.5 text-[10px] font-bold" style={{ background: 'var(--accent-subtle)', color: 'var(--accent-ink)' }}>
                                                             Fijado
                                                         </span>
                                                     ) : null}
@@ -1396,7 +1396,7 @@ export function StudioPostsManager({
                                                         </span>
                                                     ) : null}
                                                     {post.visibility === 'ppv' ? (
-                                                        <span className="text-[10px] font-bold" style={{ color: 'var(--accent)' }}>
+                                                        <span className="text-[10px] font-bold" style={{ color: 'var(--accent-ink)' }}>
                                                             Precio {formatApproximateCurrency(post.ppvPriceAmount, post.currency || baseCurrency, displayCurrency)}
                                                         </span>
                                                     ) : null}
@@ -1416,7 +1416,7 @@ export function StudioPostsManager({
                                                     </span>
                                                     {post.visibility === 'ppv' ? (
                                                         <span className="inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 font-semibold" style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }}>
-                                                            <IconLockOpen size={12} style={{ color: 'var(--accent)' }} />
+                                                            <IconLockOpen size={12} style={{ color: 'var(--accent-ink)' }} />
                                                             {unlocks} desbloqueos{convPct !== null ? ` (${convPct}%)` : ''}
                                                         </span>
                                                     ) : null}
@@ -1426,7 +1426,7 @@ export function StudioPostsManager({
                                                         </span>
                                                     ) : null}
                                                     {goalTarget > 0 ? (
-                                                        <span className="inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 font-semibold" style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--accent)' }}>
+                                                        <span className="inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 font-semibold" style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--accent-ink)' }}>
                                                             <IconFlame size={12} /> Meta {goalPct}% ({formatApproximateCurrency(goalRaised, post.currency || baseCurrency, displayCurrency)})
                                                         </span>
                                                     ) : null}
@@ -1456,7 +1456,7 @@ export function StudioPostsManager({
                                             className="h-7 w-7 rounded-lg border flex items-center justify-center"
                                             style={{
                                                 borderColor: post.isPinned ? 'var(--accent)' : 'var(--border)',
-                                                color: post.isPinned ? 'var(--accent)' : 'var(--fg-muted)',
+                                                color: post.isPinned ? 'var(--accent-ink)' : 'var(--fg-muted)',
                                             }}
                                         >
                                             <IconPin size={13} />

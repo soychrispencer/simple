@@ -59,7 +59,7 @@ export default function SellerQuestionsPage() {
                     {questions.map((q) => (
                         <div key={q.id} className="rounded-2xl border border-(--border) bg-(--surface) p-5 text-xs">
                             <div className="mb-1 flex items-center justify-between text-(--fg-muted)">
-                                <Link href={`/producto/${q.productSlug}`} className="font-semibold text-(--accent) hover:underline">
+                                <Link href={`/producto/${q.productSlug}`} className="font-semibold text-(--accent-ink) hover:underline">
                                     {q.productTitle}
                                 </Link>
                                 <span>{q.authorName}</span>

@@ -247,7 +247,7 @@ export function SerenatasView({ serenatas, groups, musicians, packages: packages
                         <p className="mt-1 text-sm text-fg-muted">{solicitudesListCaption}</p>
                     </div>
                     {isSolicitudesMode && solicitudesPendingCount > 0 ? (
-                        <span className="inline-flex items-center gap-1.5 self-start rounded-full border border-accent-border bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent sm:self-auto">
+                        <span className="inline-flex items-center gap-1.5 self-start rounded-full border border-accent-border bg-accent-soft px-2.5 py-1 text-xs font-semibold text-(--accent-ink) sm:self-auto">
                             <IconBell size={14} className="animate-pulse" />
                             {solicitudesPendingCount} por responder
                         </span>
@@ -369,9 +369,9 @@ export function SerenatasView({ serenatas, groups, musicians, packages: packages
                                             ) : (
                                                 <PanelStatusBadge tone={serenataStatusTone(item.status)} label={serenataStatusLabel(item.status)} size="sm" />
                                             )}
-                                            <p className="text-lg font-bold text-accent">{money(item.price)}</p>
+                                            <p className="text-lg font-bold text-(--accent-ink)">{money(item.price)}</p>
                                             {needsGroup ? (
-                                                <span className="text-xs font-semibold text-accent">Sin grupo</span>
+                                                <span className="text-xs font-semibold text-(--accent-ink)">Sin grupo</span>
                                             ) : null}
                                         </div>
                                     </div>
@@ -516,7 +516,7 @@ function SerenataDetail({ item, groups, ownerPlan, refresh, onEdit }: { item: Se
                     <p className="mt-2 text-sm text-fg-muted">{serviceLabel}</p>
                 </div>
                 <div className="shrink-0 text-left sm:text-right">
-                    <p className="text-3xl font-bold text-accent lg:text-4xl">{money(item.price)}</p>
+                    <p className="text-3xl font-bold text-(--accent-ink) lg:text-4xl">{money(item.price)}</p>
                     <p className="mt-1 text-sm text-fg-muted">por serenata</p>
                 </div>
             </div>
@@ -554,7 +554,7 @@ function SerenataDetail({ item, groups, ownerPlan, refresh, onEdit }: { item: Se
                                 href={googleMapsUrl(item)}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline"
+                                className="inline-flex items-center gap-1 text-xs font-semibold text-(--accent-ink) hover:underline"
                             >
                                 <IconMapPin size={14} />
                                 Ver en mapa
@@ -670,7 +670,7 @@ function MoneyMetric({ label, value, strong = false }: { label: string; value: n
     return (
         <div className="min-w-0 rounded-xl border border-border bg-surface p-4">
             <p className="text-xs text-fg-muted">{label}</p>
-            <p className={`${strong ? 'font-bold text-accent' : 'font-semibold text-fg'} mt-2 truncate text-base lg:text-lg`}>
+            <p className={`${strong ? 'font-bold text-(--accent-ink)' : 'font-semibold text-fg'} mt-2 truncate text-base lg:text-lg`}>
                 {money(value)}
             </p>
         </div>
@@ -682,7 +682,7 @@ function SerenataSourceBadge({ source, size = 'md' }: { source: Serenata['source
     return (
         <span
             className={`${size === 'sm' ? 'px-2 py-0.5 text-[11px]' : 'px-2.5 py-1 text-xs'} rounded-full font-medium ${
-                isOwn ? 'bg-bg-muted text-fg-muted' : 'bg-accent-soft text-accent'
+                isOwn ? 'bg-bg-muted text-fg-muted' : 'bg-accent-soft text-(--accent-ink)'
             }`}
         >
             {isOwn ? 'Propia' : 'Aplicación'}

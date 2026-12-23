@@ -27,7 +27,7 @@ export function SimplePublishPhotoProcessNotice({
             aria-live="polite"
         >
             <div className="flex items-center gap-2 text-sm font-medium text-(--fg)">
-                <IconLoader2 size={16} className="shrink-0 animate-spin text-(--accent)" aria-hidden />
+                <IconLoader2 size={16} className="shrink-0 animate-spin text-(--accent-ink)" aria-hidden />
                 <span className="min-w-0">
                     Optimizando foto {progress.current} de {progress.total}…
                 </span>

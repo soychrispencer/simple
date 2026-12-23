@@ -150,7 +150,7 @@
 
 .sp-btn--invert {
     background: var(--accent-contrast);
-    color: var(--accent);
+    color: var(--accent-ink);
 }
 
 .sp-btn--invert:hover {

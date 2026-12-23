@@ -70,7 +70,7 @@ export function PublicProviderGroupCard({
             name={group.name}
             coverUrl={group.coverUrl}
             coverFallback={
-                <div className="flex h-full w-full items-center justify-center bg-accent-soft text-sm font-semibold text-accent">
+                <div className="flex h-full w-full items-center justify-center bg-accent-soft text-sm font-semibold text-(--accent-ink)">
                     Portada pendiente
                 </div>
             }
@@ -138,7 +138,7 @@ export function PublicProviderGroupCard({
                     label="Servicio principal"
                     empty={
                         <>
-                            <IconMusic size={16} className="shrink-0 text-accent" aria-hidden />
+                            <IconMusic size={16} className="shrink-0 text-(--accent-ink)" aria-hidden />
                             Servicios pendientes de publicar
                         </>
                     }

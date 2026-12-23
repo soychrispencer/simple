@@ -6,7 +6,7 @@ export default function TerminosPage() {
         <>
             <Header />
             <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-12">
-                <p className="mb-2 text-xs font-semibold tracking-wider text-(--accent) uppercase">
+                <p className="mb-2 text-xs font-semibold tracking-wider text-(--accent-ink) uppercase">
                     SimpleTiendas · Ecosistema Simple
                 </p>
                 <h1 className="mb-2 text-3xl font-bold tracking-tight">Términos y Condiciones</h1>
@@ -52,7 +52,7 @@ export default function TerminosPage() {
                         <h2 className="mb-1.5 text-base font-bold text-(--fg)">6. Contacto y Reclamos</h2>
                         <p>
                             Para reportar incidencias, disputas entre usuarios o consultas legales, escríbenos a{' '}
-                            <a href="mailto:hola@simpleplataforma.app" className="font-semibold text-(--accent) hover:underline">
+                            <a href="mailto:hola@simpleplataforma.app" className="font-semibold text-(--accent-ink) hover:underline">
                                 hola@simpleplataforma.app
                             </a>
                             .

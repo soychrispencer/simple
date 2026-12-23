@@ -135,7 +135,7 @@ export default function PlanesPage() {
                             <ul className="mb-5 flex-1 space-y-2 text-xs">
                                 {plan.features.map((feat) => (
                                     <li key={feat} className="flex items-start gap-2">
-                                        <IconCheck size={14} className="mt-0.5 shrink-0 text-(--accent)" />
+                                        <IconCheck size={14} className="mt-0.5 shrink-0 text-(--accent-ink)" />
                                         <span>{feat}</span>
                                     </li>
                                 ))}

@@ -50,7 +50,7 @@ export function CreatorKindBadge({
             className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold"
             style={{
                 background: verificationStatus === 'verified' ? 'var(--accent-subtle)' : 'rgba(148,163,184,0.16)',
-                color: verificationStatus === 'verified' ? 'var(--accent)' : 'var(--fg-muted)',
+                color: verificationStatus === 'verified' ? 'var(--accent-ink)' : 'var(--fg-muted)',
             }}
             title="Persona física verificada"
         >
@@ -98,7 +98,7 @@ export function CreatorTrustMarks({
             {creatorKind === 'human_verified' ? (
                 verificationStatus === 'verified' ? (
                     <span title="Creador verificado" aria-label="Creador verificado" className="inline-flex">
-                        <IconRosetteDiscountCheckFilled size={iconSize} style={{ color: 'var(--accent)' }} aria-hidden />
+                        <IconRosetteDiscountCheckFilled size={iconSize} style={{ color: 'var(--accent-ink)' }} aria-hidden />
                     </span>
                 ) : null
             ) : (

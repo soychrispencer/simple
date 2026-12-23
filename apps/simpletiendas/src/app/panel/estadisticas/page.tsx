@@ -126,7 +126,7 @@ export default function SellerAnalyticsPage() {
                                             <td className="py-2.5 pr-3">
                                                 <Link
                                                     href={`/producto/${prod.slug}`}
-                                                    className="inline-flex items-center gap-1 font-semibold text-(--fg) hover:text-(--accent)"
+                                                    className="inline-flex items-center gap-1 font-semibold text-(--fg) hover:text-(--accent-ink)"
                                                 >
                                                     <span className="line-clamp-1">{prod.title}</span>
                                                     <IconExternalLink size={12} className="shrink-0" />

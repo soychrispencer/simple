@@ -176,7 +176,7 @@ export function PublicLanding({
                     <div className="container-app max-w-6xl">
                         <div className="grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-start">
                             <div>
-                                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
+                                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-(--accent-ink)">
                                     Cómo funciona
                                 </p>
                                 <h2 className="mt-2 text-3xl font-bold tracking-tight text-fg sm:text-4xl">
@@ -196,7 +196,7 @@ export function PublicLanding({
                     <div className="container-app max-w-6xl">
                         <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
                             <div className="max-w-xl">
-                                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
+                                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-(--accent-ink)">
                                     Para cada ocasión
                                 </p>
                                 <h2 className="mt-3 text-3xl font-bold leading-tight tracking-tight text-fg sm:text-4xl">
@@ -209,7 +209,7 @@ export function PublicLanding({
                                         key={occasion}
                                         className="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium border-border bg-surface text-fg-secondary"
                                     >
-                                        <IconHeart size={15} className="text-accent" />
+                                        <IconHeart size={15} className="text-(--accent-ink)" />
                                         {occasion}
                                     </span>
                                 ))}
@@ -221,7 +221,7 @@ export function PublicLanding({
                 <section id="para-duenos" className="border-b py-14 border-border bg-bg-subtle scroll-mt-20 sm:py-18">
                     <div className="container-app max-w-6xl">
                         <div className="mx-auto max-w-2xl text-center">
-                            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
+                            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-(--accent-ink)">
                                 {copy.sectionEyebrow}
                             </p>
                             <h2 className="mt-2 text-3xl font-bold tracking-tight text-fg sm:text-4xl">
@@ -237,7 +237,7 @@ export function PublicLanding({
                                     key={item.title}
                                     className="rounded-card border p-5 text-center border-border bg-surface"
                                 >
-                                    <div className="mx-auto mb-3 flex size-10 items-center justify-center rounded-button bg-accent-soft text-accent">
+                                    <div className="mx-auto mb-3 flex size-10 items-center justify-center rounded-button bg-accent-soft text-(--accent-ink)">
                                         <item.icon size={20} />
                                     </div>
                                     <h3 className="text-sm font-semibold text-fg">{item.title}</h3>
@@ -299,7 +299,7 @@ function StepCard({
     return (
         <div className="rounded-card border p-5 border-border bg-surface">
             <div className="mb-5 flex items-center justify-between">
-                <div className="flex size-11 items-center justify-center rounded-button bg-accent-soft text-accent">
+                <div className="flex size-11 items-center justify-center rounded-button bg-accent-soft text-(--accent-ink)">
                     <step.icon size={22} />
                 </div>
                 <span className="text-sm font-bold text-fg-muted">{String(index).padStart(2, '0')}</span>
@@ -329,7 +329,7 @@ function AudienceCard({
 }) {
     const content = (
         <>
-            <div className="flex size-12 shrink-0 items-center justify-center rounded-button bg-accent-soft text-accent">
+            <div className="flex size-12 shrink-0 items-center justify-center rounded-button bg-accent-soft text-(--accent-ink)">
                 <Icon size={24} />
             </div>
             <div className="min-w-0 flex-1">

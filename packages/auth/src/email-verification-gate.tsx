@@ -65,7 +65,7 @@ export function EmailVerificationGate({ appLabel, email, logout, refreshSession 
         <div className="container-app flex min-h-[400px] max-w-xl flex-col items-center justify-center py-20 text-center">
             <div
                 className="mb-6 flex size-16 items-center justify-center rounded-full"
-                style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}
+                style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}
             >
                 <IconMail size={32} />
             </div>

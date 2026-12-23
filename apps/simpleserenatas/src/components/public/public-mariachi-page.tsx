@@ -29,7 +29,7 @@ export function PublicMariachiPage({
                         <PanelNotice tone="warning">
                             {error ?? 'Este mariachi no está disponible o aún no se publica en el marketplace.'}
                         </PanelNotice>
-                        <Link href="/" className="inline-flex items-center gap-2 text-sm font-medium text-accent">
+                        <Link href="/" className="inline-flex items-center gap-2 text-sm font-medium text-(--accent-ink)">
                             <BrandLogo appId="simpleserenatas" size="sm" />
                             Volver al inicio
                         </Link>

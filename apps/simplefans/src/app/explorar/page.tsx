@@ -88,7 +88,7 @@ function ExploreDirectoryContent() {
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                         <h1 className="text-xl font-extrabold flex items-center gap-2 tracking-tight">
-                            <IconSparkles size={20} style={{ color: 'var(--accent)' }} /> Explorar creadores
+                            <IconSparkles size={20} style={{ color: 'var(--accent-ink)' }} /> Explorar creadores
                         </h1>
                         <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
                             Creadores reales verificados, perfiles IA y salas activas sin comisiones ocultas.
@@ -126,7 +126,7 @@ function ExploreDirectoryContent() {
                             style={{
                                 borderColor: filtersOpen || activeFilterCount > 0 ? 'var(--accent)' : 'var(--border)',
                                 background: filtersOpen || activeFilterCount > 0 ? 'var(--accent-subtle)' : 'var(--bg)',
-                                color: filtersOpen || activeFilterCount > 0 ? 'var(--accent)' : 'var(--fg-muted)',
+                                color: filtersOpen || activeFilterCount > 0 ? 'var(--accent-ink)' : 'var(--fg-muted)',
                             }}
                             aria-expanded={filtersOpen}
                         >
@@ -165,7 +165,7 @@ function ExploreDirectoryContent() {
                                         style={{
                                             borderColor: category === cat.id ? 'var(--accent)' : 'var(--border)',
                                             background: category === cat.id ? 'var(--accent-subtle)' : 'transparent',
-                                            color: category === cat.id ? 'var(--accent)' : 'var(--fg-muted)',
+                                            color: category === cat.id ? 'var(--accent-ink)' : 'var(--fg-muted)',
                                         }}
                                     >
                                         {cat.label}
@@ -191,7 +191,7 @@ function ExploreDirectoryContent() {
                                                 style={{
                                                     borderColor: active ? 'var(--accent)' : 'var(--border)',
                                                     background: active ? 'var(--accent-subtle)' : 'transparent',
-                                                    color: active ? 'var(--accent)' : 'var(--fg-muted)',
+                                                    color: active ? 'var(--accent-ink)' : 'var(--fg-muted)',
                                                 }}
                                             >
                                                 <Icon size={13} /> {f.label}
@@ -219,7 +219,7 @@ function ExploreDirectoryContent() {
                                         style={{
                                             borderColor: onlyAgenda ? 'var(--accent)' : 'var(--border)',
                                             background: onlyAgenda ? 'var(--accent-subtle)' : 'transparent',
-                                            color: onlyAgenda ? 'var(--accent)' : 'var(--fg-muted)',
+                                            color: onlyAgenda ? 'var(--accent-ink)' : 'var(--fg-muted)',
                                         }}
                                     >
                                         <IconCalendar size={13} /> Sesiones 1 a 1
@@ -276,7 +276,7 @@ function ExploreDirectoryContent() {
                                     <h2 className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5" style={{ color: 'var(--fg)' }}>
                                         <IconStarFilled size={13} className="text-amber-500" /> Creadores destacados
                                     </h2>
-                                    <Link href="/studio?tab=wallet" className="text-xs font-semibold hover:underline" style={{ color: 'var(--accent)' }}>
+                                    <Link href="/studio?tab=wallet" className="text-xs font-semibold hover:underline" style={{ color: 'var(--accent-ink)' }}>
                                         Destacar mi perfil →
                                     </Link>
                                 </div>
@@ -300,7 +300,7 @@ function ExploreDirectoryContent() {
                                         {featuredCreators.length > 0 ? 'Más creadores' : 'Creadores en Simple'}
                                     </h2>
                                     {featuredCreators.length === 0 ? (
-                                        <Link href="/studio?tab=wallet" className="text-xs font-semibold hover:underline" style={{ color: 'var(--accent)' }}>
+                                        <Link href="/studio?tab=wallet" className="text-xs font-semibold hover:underline" style={{ color: 'var(--accent-ink)' }}>
                                             Destacar mi perfil →
                                         </Link>
                                     ) : null}

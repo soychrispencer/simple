@@ -176,7 +176,7 @@ export function FeaturedMariachisSection({
             <div className="container-app max-w-6xl">
                 <div className="mb-7 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                     <div>
-                        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
+                        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-(--accent-ink)">
                             Catálogo
                         </p>
                         <h2 className="mt-2 text-3xl font-bold tracking-tight text-fg sm:text-4xl">

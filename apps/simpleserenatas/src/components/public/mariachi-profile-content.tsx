@@ -73,7 +73,7 @@ export function MariachiProfileContent({
                 <MariachiProfilePacksList packs={packs} />
 
                 <p className="text-center">
-                    <Link href="/mariachis" className="text-sm font-medium text-accent hover:underline">
+                    <Link href="/mariachis" className="text-sm font-medium text-(--accent-ink) hover:underline">
                         Explorar más mariachis
                     </Link>
                 </p>

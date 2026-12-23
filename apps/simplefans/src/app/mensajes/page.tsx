@@ -567,7 +567,7 @@ function MessagesContent() {
                 ) : (
                     <>
                         {statusNote && !activeConv ? (
-                            <div className="rounded-2xl border px-4 py-2.5 text-xs font-semibold flex items-center justify-between" style={{ borderColor: 'var(--accent)', background: 'var(--accent-subtle)', color: 'var(--accent)' }}>
+                            <div className="rounded-2xl border px-4 py-2.5 text-xs font-semibold flex items-center justify-between" style={{ borderColor: 'var(--accent)', background: 'var(--accent-subtle)', color: 'var(--accent-ink)' }}>
                                 <span>{statusNote}</span>
                                 <button type="button" onClick={() => setStatusNote(null)}>Cerrar</button>
                             </div>
@@ -587,7 +587,7 @@ function MessagesContent() {
                                             style={{
                                                 borderColor: creatorToolsOpen === 'broadcast' ? 'var(--accent)' : 'var(--border)',
                                                 background: creatorToolsOpen === 'broadcast' ? 'var(--accent-subtle)' : 'var(--bg)',
-                                                color: creatorToolsOpen === 'broadcast' ? 'var(--accent)' : 'var(--fg)',
+                                                color: creatorToolsOpen === 'broadcast' ? 'var(--accent-ink)' : 'var(--fg)',
                                             }}
                                         >
                                             <IconSend size={13} /> Difusión masiva
@@ -599,7 +599,7 @@ function MessagesContent() {
                                             style={{
                                                 borderColor: creatorToolsOpen === 'top_fans' ? 'var(--accent)' : 'var(--border)',
                                                 background: creatorToolsOpen === 'top_fans' ? 'var(--accent-subtle)' : 'var(--bg)',
-                                                color: creatorToolsOpen === 'top_fans' ? 'var(--accent)' : 'var(--fg)',
+                                                color: creatorToolsOpen === 'top_fans' ? 'var(--accent-ink)' : 'var(--fg)',
                                             }}
                                         >
                                             <IconUsers size={13} /> Fans destacados ({crmFans.length})
@@ -636,7 +636,7 @@ function MessagesContent() {
                                                 </select>
                                                 <label
                                                     className="h-8 shrink-0 rounded-xl border px-2.5 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
-                                                    style={{ borderColor: 'var(--accent)', color: 'var(--accent)', background: 'var(--surface)' }}
+                                                    style={{ borderColor: 'var(--accent)', color: 'var(--accent-ink)', background: 'var(--surface)' }}
                                                     title="Subir archivo directo"
                                                 >
                                                     <IconUpload size={12} /> {uploadingBroadcastMedia ? 'Subiendo…' : 'Subir'}
@@ -701,7 +701,7 @@ function MessagesContent() {
                                                                 </div>
                                                             </div>
                                                         </div>
-                                                        <div className="font-extrabold shrink-0" style={{ color: 'var(--accent)' }}>
+                                                        <div className="font-extrabold shrink-0" style={{ color: 'var(--accent-ink)' }}>
                                                             {formatApproximateCurrency(f.ltvAmount, studioProfile.currency || 'USD', currency)}
                                                         </div>
                                                     </div>
@@ -764,7 +764,7 @@ function MessagesContent() {
                                                     {conv.lastMessagePreview || 'Sin mensajes'}
                                                 </div>
                                                 {conv.isCreatorView ? (
-                                                    <div className="text-[10px] font-semibold mt-0.5" style={{ color: 'var(--accent)' }}>
+                                                    <div className="text-[10px] font-semibold mt-0.5" style={{ color: 'var(--accent-ink)' }}>
                                                         Total: {formatApproximateCurrency(conv.fanLtvAmount, conv.creator?.currency ?? 'USD', currency)}
                                                     </div>
                                                 ) : null}
@@ -805,7 +805,7 @@ function MessagesContent() {
                                                         </span>
                                                     ) : null}
                                                     {typingLabel ? (
-                                                        <span className="text-[11px] font-semibold animate-pulse" style={{ color: 'var(--accent)' }}>
+                                                        <span className="text-[11px] font-semibold animate-pulse" style={{ color: 'var(--accent-ink)' }}>
                                                             · {typingLabel}
                                                         </span>
                                                     ) : null}
@@ -819,7 +819,7 @@ function MessagesContent() {
                                         </div>
                                         {activeConv.isCreatorView ? (
                                             <div className="flex items-center gap-1.5">
-                                                <span className="rounded-full px-2.5 py-1 text-[10px] font-bold" style={{ background: 'var(--accent-subtle)', color: 'var(--accent)' }}>
+                                                <span className="rounded-full px-2.5 py-1 text-[10px] font-bold" style={{ background: 'var(--accent-subtle)', color: 'var(--accent-ink)' }}>
                                                     Total: {formatApproximateCurrency(activeConv.fanLtvAmount, activeConv.creator?.currency ?? 'USD', currency)}
                                                 </span>
                                                 <span className="rounded-full border border-(--border) px-2.5 py-1 text-[10px] font-semibold">
@@ -901,7 +901,7 @@ function MessagesContent() {
                                     </div>
 
                                     {statusNote ? (
-                                        <div className="mx-3.5 mb-2 rounded-xl px-3 py-1.5 text-[11px] font-medium flex items-center gap-1.5" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}>
+                                        <div className="mx-3.5 mb-2 rounded-xl px-3 py-1.5 text-[11px] font-medium flex items-center gap-1.5" style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}>
                                             <IconAlertTriangle size={13} /> {statusNote}
                                         </div>
                                     ) : null}
@@ -947,7 +947,7 @@ function MessagesContent() {
                                                         type="button"
                                                         onClick={() => setShowReplyBuilder((v) => !v)}
                                                         className="inline-flex items-center gap-1 rounded-full border border-dashed px-2.5 py-1 text-[11px] font-semibold"
-                                                        style={{ borderColor: 'var(--accent)', color: 'var(--accent)' }}
+                                                        style={{ borderColor: 'var(--accent)', color: 'var(--accent-ink)' }}
                                                     >
                                                         <IconPlus size={11} /> Respuesta rápida
                                                     </button>
@@ -1033,7 +1033,7 @@ function MessagesContent() {
                                                     </select>
                                                     <label
                                                         className="h-8 rounded-xl border px-2.5 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
-                                                        style={{ borderColor: 'var(--accent)', color: 'var(--accent)', background: 'var(--bg)' }}
+                                                        style={{ borderColor: 'var(--accent)', color: 'var(--accent-ink)', background: 'var(--bg)' }}
                                                         title="Subir foto o video directo"
                                                     >
                                                         <IconUpload size={13} /> {uploadingDmMedia ? 'Subiendo…' : 'Subir'}
@@ -1157,7 +1157,7 @@ function MessagesContent() {
                         {activeConv?.isCreatorView ? (
                             <aside className="md:col-span-3 border-t md:border-t-0 md:border-l p-3.5 space-y-3" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
                                 <div className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5" style={{ color: 'var(--fg-muted)' }}>
-                                    <IconUserCheck size={14} style={{ color: 'var(--accent)' }} /> Ficha del fan
+                                    <IconUserCheck size={14} style={{ color: 'var(--accent-ink)' }} /> Ficha del fan
                                 </div>
                                 <div className="rounded-2xl border p-3 space-y-2 text-xs" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                                     <div className="font-bold text-sm truncate">{activeConv.fan.name}</div>
@@ -1177,7 +1177,7 @@ function MessagesContent() {
                                     </div>
                                     <div className="flex flex-wrap items-center justify-between gap-1.5">
                                         <span style={{ color: 'var(--fg-muted)' }}>Total gastado</span>
-                                        <span className="font-extrabold" style={{ color: 'var(--accent)' }}>
+                                        <span className="font-extrabold" style={{ color: 'var(--accent-ink)' }}>
                                             {formatApproximateCurrency(fanCrm?.ltvAmount ?? activeConv.fanLtvAmount, activeConv.creator?.currency ?? 'USD', currency)}
                                         </span>
                                     </div>

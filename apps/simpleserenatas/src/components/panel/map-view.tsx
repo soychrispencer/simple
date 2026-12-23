@@ -50,7 +50,7 @@ export function MapView({ date, setDate, items }: { date: string; setDate: (date
                     {sortedItems.length === 0 ? null : sortedItems.map((item, index) => (
                         <PanelCard key={item.id} className="p-4">
                             <div className="flex items-start gap-3">
-                                <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent-soft text-sm font-bold text-accent">
+                                <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent-soft text-sm font-bold text-(--accent-ink)">
                                     {index + 1}
                                 </div>
                                 <div className="min-w-0 flex-1">
@@ -59,11 +59,11 @@ export function MapView({ date, setDate, items }: { date: string; setDate: (date
                                             <p className="truncate text-sm font-semibold text-fg">{item.recipientName}</p>
                                             <p className="mt-1 text-xs text-fg-muted">{item.eventTime} · {item.comuna ?? 'Sin comuna'}</p>
                                         </div>
-                                        <p className="shrink-0 text-sm font-semibold text-accent">{money(item.price)}</p>
+                                        <p className="shrink-0 text-sm font-semibold text-(--accent-ink)">{money(item.price)}</p>
                                     </div>
                                     <p className="mt-2 line-clamp-2 text-xs text-fg-muted">{item.address}</p>
                                     <div className="mt-3 flex flex-wrap items-center gap-3">
-                                        <a className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent" href={googleMapsUrl(item)} target="_blank" rel="noreferrer">
+                                        <a className="inline-flex items-center gap-1.5 text-xs font-semibold text-(--accent-ink)" href={googleMapsUrl(item)} target="_blank" rel="noreferrer">
                                             <IconMapPin size={14} />
                                             Abrir punto
                                         </a>

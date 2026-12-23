@@ -249,7 +249,7 @@ export default function ConfigurarMiTiendaPage() {
                 {/* Mercado Pago OAuth */}
                 <div className="flex flex-col justify-between gap-3 rounded-xl border border-(--accent-border) bg-(--accent-soft) p-4 sm:flex-row sm:items-center">
                     <div className="flex items-start gap-3">
-                        <IconCreditCard size={22} className="mt-0.5 shrink-0 text-(--accent)" />
+                        <IconCreditCard size={22} className="mt-0.5 shrink-0 text-(--accent-ink)" />
                         <div className="text-xs">
                             <p className="font-bold text-(--fg)">
                                 Mercado Pago OAuth · {mpStatus?.connected ? 'Conectado' : 'Sin conectar'}
@@ -433,7 +433,7 @@ export default function ConfigurarMiTiendaPage() {
             <section className="space-y-4 rounded-2xl border border-(--border) bg-(--surface) p-6">
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                        <IconShieldCheck size={20} className="text-(--accent)" />
+                        <IconShieldCheck size={20} className="text-(--accent-ink)" />
                         <h2 className="text-lg font-bold">4. Sello Tienda Verificada (Antifraude)</h2>
                     </div>
                     <span className="rounded-full bg-(--accent-subtle) px-3 py-1 text-xs font-semibold text-(--accent-ink)">

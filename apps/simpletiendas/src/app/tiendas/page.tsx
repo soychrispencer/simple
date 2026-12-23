@@ -83,7 +83,7 @@ export default function OfficialStoresDirectoryPage() {
 
                     <div className="mt-10 rounded-2xl border border-(--accent-border) bg-(--surface) p-5 text-center text-xs text-(--fg-muted)">
                         ¿Quieres sumar tu marca al directorio oficial?{' '}
-                        <Link href="/vender" className="font-bold text-(--accent) hover:underline">
+                        <Link href="/vender" className="font-bold text-(--accent-ink) hover:underline">
                             Abre tu Tienda Oficial con 0% comisión →
                         </Link>
                     </div>

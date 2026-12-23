@@ -334,7 +334,7 @@ export function FinanzasView({
                                                 </td>
                                             ) : null}
                                             <td className="py-2.5 pr-3 text-right tabular-nums">{money(row.price)}</td>
-                                            <td className="py-2.5 pr-3 text-right tabular-nums" style={{ color: 'var(--accent)' }}>{money(row.netClp)}</td>
+                                            <td className="py-2.5 pr-3 text-right tabular-nums" style={{ color: 'var(--accent-ink)' }}>{money(row.netClp)}</td>
                                             <td className="py-2.5" style={{ color: 'var(--fg-muted)' }}>{row.collectionMethod ?? '—'}</td>
                                         </tr>
                                     ))}

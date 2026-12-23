@@ -56,7 +56,7 @@ export function resolveInstrumentIcon(instrument: string): IconType {
 export function MusicianInstrumentIcon({
     instrument,
     size = 14,
-    className = 'shrink-0 text-accent',
+    className = 'shrink-0 text-(--accent-ink)',
 }: {
     instrument: string;
     size?: number;

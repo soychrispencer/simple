@@ -99,7 +99,7 @@ export default function SellerDifusionPage() {
             <div className="grid gap-6 lg:grid-cols-12">
                 <PanelCard size="md" className="space-y-4 lg:col-span-7">
                     <div className="flex items-center gap-2">
-                        <IconBrandInstagram size={20} className="text-(--accent)" />
+                        <IconBrandInstagram size={20} className="text-(--accent-ink)" />
                         <h2 className="text-base font-bold">Generador de publicación en 1 clic</h2>
                     </div>
 

@@ -345,24 +345,22 @@ function CreatorProfileContent() {
     const themedStyle = themeAccent
         ? ({
             '--accent': themeAccent,
-            '--accent-subtle': `${themeAccent}1f`,
-            '--accent-soft': `${themeAccent}33`,
             '--accent-contrast': '#ffffff',
         } as React.CSSProperties)
         : undefined;
 
     return (
         <FansShell currency={currency} onCurrencyChange={setCurrency}>
-            <div className="mx-auto max-w-2xl px-3 sm:px-0 py-4 space-y-4" style={themedStyle}>
+            <div className={`mx-auto max-w-2xl space-y-4 px-3 py-4 sm:px-0 ${themedStyle ? 'accent-scope' : ''}`} style={themedStyle}>
                 {asFanPreview ? (
-                    <div className="rounded-2xl border px-4 py-2.5 text-xs font-semibold flex items-center gap-1.5" style={{ borderColor: 'var(--accent)', background: 'var(--accent-subtle)', color: 'var(--accent)' }}>
+                    <div className="rounded-2xl border px-4 py-2.5 text-xs font-semibold flex items-center gap-1.5" style={{ borderColor: 'var(--accent)', background: 'var(--accent-subtle)', color: 'var(--accent-ink)' }}>
                         <IconEye size={15} /> Vista previa: así ve tu página un visitante sin suscripción.
                     </div>
                 ) : null}
                 {toast ? (
                     <div
                         className="rounded-2xl border px-4 py-2.5 text-xs font-semibold flex items-center justify-between"
-                        style={{ borderColor: 'var(--accent)', background: 'var(--accent-subtle)', color: 'var(--accent)' }}
+                        style={{ borderColor: 'var(--accent)', background: 'var(--accent-subtle)', color: 'var(--accent-ink)' }}
                     >
                         <span className="flex items-center gap-1.5"><IconCheck size={15} /> {toast}</span>
                         <button type="button" onClick={() => setToast(null)}>Cerrar</button>
@@ -595,7 +593,7 @@ function CreatorProfileContent() {
                                             </>
                                         ) : null}
                                         {creator.customDomain ? (
-                                            <span className="inline-flex items-center gap-1 rounded-full border border-(--border) px-2 py-0.5 text-[10px] font-bold" style={{ color: 'var(--accent)' }}>
+                                            <span className="inline-flex items-center gap-1 rounded-full border border-(--border) px-2 py-0.5 text-[10px] font-bold" style={{ color: 'var(--accent-ink)' }}>
                                                 <IconWorld size={11} /> {creator.customDomain} {creator.customDomainVerified ? '✓' : ''}
                                             </span>
                                         ) : null}
@@ -603,7 +601,7 @@ function CreatorProfileContent() {
                                     {(creator.activity?.newSubscribersLast7d ?? 0) >= 2 || (creator.activity?.postsLast30d ?? 0) >= 3 ? (
                                         <div className={`flex flex-wrap items-center gap-1.5 text-[11px] font-semibold ${themeLayout === 'minimal' ? 'justify-center' : ''}`}>
                                             {(creator.activity?.newSubscribersLast7d ?? 0) >= 2 ? (
-                                                <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5" style={{ background: 'var(--accent-subtle)', color: 'var(--accent)' }}>
+                                                <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5" style={{ background: 'var(--accent-subtle)', color: 'var(--accent-ink)' }}>
                                                     <IconTrendingUp size={12} /> {creator.activity!.newSubscribersLast7d} se unieron esta semana
                                                 </span>
                                             ) : null}
@@ -641,7 +639,7 @@ function CreatorProfileContent() {
                                                                     platform={lnk.label}
                                                                     url={lnk.url}
                                                                     size={13}
-                                                                    style={{ color: 'var(--accent)' }}
+                                                                    style={{ color: 'var(--accent-ink)' }}
                                                                 />
                                                                 <span>{lnk.label}</span>
                                                             </a>
@@ -658,7 +656,7 @@ function CreatorProfileContent() {
                                                                 rel="noreferrer"
                                                                 className="inline-flex items-center gap-1.5 rounded-full border border-(--border) bg-(--bg) px-3 py-1 text-[11px] font-semibold hover:opacity-80 transition"
                                                             >
-                                                                <IconExternalLink size={12} style={{ color: 'var(--accent)' }} />
+                                                                <IconExternalLink size={12} style={{ color: 'var(--accent-ink)' }} />
                                                                 <span>{lnk.label}</span>
                                                             </a>
                                                         ))}
@@ -719,7 +717,7 @@ function CreatorProfileContent() {
                                 style={{ borderColor: 'var(--accent)', background: 'var(--accent-subtle)' }}
                             >
                                 <div className="flex items-center gap-2">
-                                    <IconGift size={18} style={{ color: 'var(--accent)' }} />
+                                    <IconGift size={18} style={{ color: 'var(--accent-ink)' }} />
                                     <div>
                                         <div className="font-bold">Tienes un acceso exclusivo de regalo ({passCode})</div>
                                         <div style={{ color: 'var(--fg-muted)' }}>
@@ -760,7 +758,7 @@ function CreatorProfileContent() {
                                 <div className="flex items-center justify-between gap-2 flex-wrap">
                                     <div>
                                         <h2 className="text-sm font-bold flex items-center gap-1.5">
-                                            <IconCalendar size={16} style={{ color: 'var(--accent)' }} /> Reserva una sesión 1 a 1
+                                            <IconCalendar size={16} style={{ color: 'var(--accent-ink)' }} /> Reserva una sesión 1 a 1
                                         </h2>
                                         <p className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
                                             Videollamada o asesoría directa con {agendaIntegration.displayName} con horarios reales.
@@ -791,7 +789,7 @@ function CreatorProfileContent() {
                                                     {svc.durationMinutes} min · {svc.isOnline ? 'Online' : 'Presencial'}
                                                 </div>
                                             </div>
-                                            <span className="text-xs font-extrabold shrink-0" style={{ color: 'var(--accent)' }}>
+                                            <span className="text-xs font-extrabold shrink-0" style={{ color: 'var(--accent-ink)' }}>
                                                 {formatFansMoney(svc.price, (svc.currency as FansCurrencyCode) || currency)}
                                             </span>
                                         </a>
@@ -852,7 +850,7 @@ function CreatorProfileContent() {
                                                 className="h-7 px-2.5 rounded-lg text-[11px] font-bold inline-flex items-center gap-1"
                                                 style={{
                                                     background: postsView === 'list' ? 'var(--accent-subtle)' : 'transparent',
-                                                    color: postsView === 'list' ? 'var(--accent)' : 'var(--fg-muted)',
+                                                    color: postsView === 'list' ? 'var(--accent-ink)' : 'var(--fg-muted)',
                                                 }}
                                             >
                                                 <IconLayoutList size={13} /> Lista
@@ -863,7 +861,7 @@ function CreatorProfileContent() {
                                                 className="h-7 px-2.5 rounded-lg text-[11px] font-bold inline-flex items-center gap-1"
                                                 style={{
                                                     background: postsView === 'grid' ? 'var(--accent-subtle)' : 'transparent',
-                                                    color: postsView === 'grid' ? 'var(--accent)' : 'var(--fg-muted)',
+                                                    color: postsView === 'grid' ? 'var(--accent-ink)' : 'var(--fg-muted)',
                                                 }}
                                             >
                                                 <IconLayoutGrid size={13} /> Cuadrícula
@@ -873,7 +871,7 @@ function CreatorProfileContent() {
                                 ) : null}
                                 {posts.length === 0 ? (
                                     <div className="rounded-3xl border p-8 text-center space-y-2" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
-                                        <div className="mx-auto h-12 w-12 rounded-full flex items-center justify-center" style={{ background: 'var(--accent-subtle)', color: 'var(--accent)' }}>
+                                        <div className="mx-auto h-12 w-12 rounded-full flex items-center justify-center" style={{ background: 'var(--accent-subtle)', color: 'var(--accent-ink)' }}>
                                             <IconSparkles size={22} />
                                         </div>
                                         <p className="text-sm font-bold">{creator.displayName} está preparando su primer contenido</p>
@@ -989,7 +987,7 @@ function CreatorProfileContent() {
                             <div className="space-y-3">
                                 {collections.length === 0 ? (
                                     <div className="rounded-3xl border p-8 text-center space-y-1" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
-                                        <IconPackage size={22} className="mx-auto" style={{ color: 'var(--accent)' }} />
+                                        <IconPackage size={22} className="mx-auto" style={{ color: 'var(--accent-ink)' }} />
                                         <p className="text-sm font-bold">Todavía no hay packs</p>
                                         <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Los packs son colecciones que se compran una vez y quedan para siempre.</p>
                                     </div>
@@ -1019,7 +1017,7 @@ function CreatorProfileContent() {
                                             <div className="flex items-center gap-2 flex-wrap">
                                                 <h3 className="text-base font-bold">{col.title}</h3>
                                                 {col.salesCount > 0 ? (
-                                                    <span className="rounded-full px-2 py-0.5 text-[10px] font-bold" style={{ background: 'var(--accent-subtle)', color: 'var(--accent)' }}>
+                                                    <span className="rounded-full px-2 py-0.5 text-[10px] font-bold" style={{ background: 'var(--accent-subtle)', color: 'var(--accent-ink)' }}>
                                                         {col.salesCount} vendido{col.salesCount === 1 ? '' : 's'}
                                                     </span>
                                                 ) : null}
@@ -1076,7 +1074,7 @@ function CreatorProfileContent() {
                             if (tiers.length === 0) {
                                 return (
                                     <div className="rounded-3xl border p-8 text-center space-y-1" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
-                                        <IconSparkles size={22} className="mx-auto" style={{ color: 'var(--accent)' }} />
+                                        <IconSparkles size={22} className="mx-auto" style={{ color: 'var(--accent-ink)' }} />
                                         <p className="text-sm font-bold">Aún no hay planes de suscripción</p>
                                         <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Síguelo gratis para enterarte cuando abra su club.</p>
                                     </div>
@@ -1141,7 +1139,7 @@ function CreatorProfileContent() {
                                                     <ul className="space-y-1.5 text-xs flex-1">
                                                         {tier.perksJson.map((perk) => (
                                                             <li key={perk} className="flex items-start gap-1.5">
-                                                                <IconCheck size={14} className="shrink-0 mt-px" style={{ color: 'var(--accent)' }} /> {perk}
+                                                                <IconCheck size={14} className="shrink-0 mt-px" style={{ color: 'var(--accent-ink)' }} /> {perk}
                                                             </li>
                                                         ))}
                                                     </ul>
@@ -1182,7 +1180,7 @@ function CreatorProfileContent() {
                             <div className="space-y-2.5">
                                 {tipMenu.length === 0 ? (
                                     <div className="rounded-3xl border p-8 text-center space-y-1" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
-                                        <IconCoin size={22} className="mx-auto" style={{ color: 'var(--accent)' }} />
+                                        <IconCoin size={22} className="mx-auto" style={{ color: 'var(--accent-ink)' }} />
                                         <p className="text-sm font-bold">Sin aportes configurados por ahora</p>
                                         <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Puedes apoyarlo con una suscripción o pidiéndole contenido a medida.</p>
                                     </div>
@@ -1194,7 +1192,7 @@ function CreatorProfileContent() {
                                     >
                                         <div>
                                             <div className="text-sm font-bold flex items-center gap-1.5">
-                                                <IconSparkles size={15} style={{ color: 'var(--accent)' }} /> {item.title}
+                                                <IconSparkles size={15} style={{ color: 'var(--accent-ink)' }} /> {item.title}
                                             </div>
                                             {item.description ? <p className="text-xs mt-0.5" style={{ color: 'var(--fg-muted)' }}>{item.description}</p> : null}
                                         </div>
@@ -1228,7 +1226,7 @@ function CreatorProfileContent() {
                                 style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
                             >
                                 <div className="flex items-center gap-2 font-bold text-sm">
-                                    <IconUsers size={17} style={{ color: 'var(--accent)' }} /> Pedir contenido personalizado
+                                    <IconUsers size={17} style={{ color: 'var(--accent-ink)' }} /> Pedir contenido personalizado
                                 </div>
                                 <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
                                     Pago directo al creador por Mercado Pago o Dólar Digital (USDC).

@@ -32,7 +32,7 @@ export class ErrorBoundary extends Component<Props, State> {
             return (
                 <div className="flex min-h-screen items-center justify-center p-4" style={{ background: 'var(--bg)' }}>
                     <PanelCard className="max-w-md text-center">
-                        <div className="mx-auto flex size-14 items-center justify-center rounded-2xl" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}>
+                        <div className="mx-auto flex size-14 items-center justify-center rounded-2xl" style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}>
                             <IconAlertTriangle size={32} />
                         </div>
                         <h1 className="mt-6 text-xl font-bold" style={{ color: 'var(--fg)' }}>Algo salió mal</h1>

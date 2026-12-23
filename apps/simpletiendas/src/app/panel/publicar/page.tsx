@@ -306,7 +306,7 @@ function PublicarProductoForm() {
                             </button>
                         </div>
                     ))}
-                    <label className="flex h-22 w-28 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-(--accent-border) bg-(--accent-soft) text-xs font-semibold text-(--accent)">
+                    <label className="flex h-22 w-28 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-(--accent-border) bg-(--accent-soft) text-xs font-semibold text-(--accent-ink)">
                         <IconPhotoPlus size={22} />
                         <span>{uploading ? 'Subiendo…' : 'Subir fotos'}</span>
                         <input type="file" accept="image/*" multiple onChange={handleFileSelect} className="hidden" />
@@ -392,7 +392,7 @@ function PublicarProductoForm() {
                         placeholder="24990"
                         className="h-10 w-full rounded-xl border border-(--border) bg-(--bg) px-3.5 text-sm"
                     />
-                    <p className="mt-1 text-[11px] text-(--accent)">Recibes el 100% (0% comisión Simple).</p>
+                    <p className="mt-1 text-[11px] text-(--accent-ink)">Recibes el 100% (0% comisión Simple).</p>
                 </div>
 
                 <div>

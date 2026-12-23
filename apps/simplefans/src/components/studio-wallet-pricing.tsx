@@ -230,7 +230,7 @@ export function StudioWalletPricing({
                 style={{ borderColor: 'var(--border)', background: 'var(--accent-soft)' }}
             >
                 <div className="flex items-start gap-3">
-                    <IconShieldCheck size={22} style={{ color: 'var(--accent)' }} className="shrink-0 mt-0.5" />
+                    <IconShieldCheck size={22} style={{ color: 'var(--accent-ink)' }} className="shrink-0 mt-0.5" />
                     <div>
                         <h3 className="text-sm font-bold">Tus ventas van directo a tus cuentas · 0% comisión siempre</h3>
                         <p className="text-xs mt-0.5" style={{ color: 'var(--fg-muted)' }}>
@@ -255,7 +255,7 @@ export function StudioWalletPricing({
 
                 <div className="rounded-2xl border p-3.5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                     <div className="text-[11px] font-medium" style={{ color: 'var(--fg-muted)' }}>Vía Mercado Pago</div>
-                    <div className="mt-1 text-lg font-bold" style={{ color: 'var(--accent)' }}>
+                    <div className="mt-1 text-lg font-bold" style={{ color: 'var(--accent-ink)' }}>
                         {fmt(wallet?.mercadoPagoTotal ?? 0)}
                     </div>
                     <div className="text-[10px]" style={{ color: 'var(--fg-muted)' }}>Liquidado directo en tu cuenta MP</div>
@@ -297,7 +297,7 @@ export function StudioWalletPricing({
                     <div className="space-y-2">
                         <div className="flex items-center justify-between gap-2">
                             <h3 className="text-sm font-bold flex items-center gap-2">
-                                <IconCreditCard size={18} style={{ color: 'var(--accent)' }} />
+                                <IconCreditCard size={18} style={{ color: 'var(--accent-ink)' }} />
                                 Mercado Pago directo
                             </h3>
                             {profile.mpConnected ? (
@@ -402,7 +402,7 @@ export function StudioWalletPricing({
                         {profile.usdcConnected && !editingUsdc ? (
                             <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border px-3 py-2.5 text-xs" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
                                 <div className="min-w-0 truncate">
-                                    <span className="uppercase font-bold mr-1.5" style={{ color: 'var(--accent)' }}>{usdcNetwork}</span>
+                                    <span className="uppercase font-bold mr-1.5" style={{ color: 'var(--accent-ink)' }}>{usdcNetwork}</span>
                                     <span className="font-mono">
                                         {usdcAddress.length > 16 ? `${usdcAddress.slice(0, 8)}…${usdcAddress.slice(-6)}` : usdcAddress}
                                     </span>
@@ -521,7 +521,7 @@ export function StudioWalletPricing({
                         ) : null}
                         <span
                             className="rounded-full px-3 py-1 text-xs font-bold"
-                            style={{ background: 'var(--accent-subtle)', color: 'var(--accent)' }}
+                            style={{ background: 'var(--accent-subtle)', color: 'var(--accent-ink)' }}
                         >
                             {billingState?.effectiveStatus === 'trialing'
                                 ? `Prueba gratis · ${billingState.daysRemaining ?? 14}d restantes`
@@ -585,7 +585,7 @@ export function StudioWalletPricing({
                                     <div className="flex items-center justify-between">
                                         <span className="font-bold text-sm">{p.name}</span>
                                         {p.popular ? (
-                                            <span className="rounded-full px-2 py-0.5 text-[10px] font-bold" style={{ background: 'var(--accent-subtle)', color: 'var(--accent)' }}>
+                                            <span className="rounded-full px-2 py-0.5 text-[10px] font-bold" style={{ background: 'var(--accent-subtle)', color: 'var(--accent-ink)' }}>
                                                 Popular
                                             </span>
                                         ) : null}
@@ -695,7 +695,7 @@ export function StudioWalletPricing({
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
                             <h4 className="text-sm font-bold flex items-center gap-1.5">
-                                <IconSparkles size={16} style={{ color: 'var(--accent)' }} /> Destaca tu perfil en Explorar
+                                <IconSparkles size={16} style={{ color: 'var(--accent-ink)' }} /> Destaca tu perfil en Explorar
                             </h4>
                             <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
                                 Aparece primero en la vitrina principal de Creadores destacados y capta nuevos fans.
@@ -780,7 +780,7 @@ export function StudioWalletPricing({
                 <div className="rounded-(--radius-card) border p-4 space-y-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <h4 className="text-sm font-bold flex items-center gap-2">
-                            <IconBrandTelegram size={16} style={{ color: 'var(--accent)' }} />
+                            <IconBrandTelegram size={16} style={{ color: 'var(--accent-ink)' }} />
                             Historial de pagos directos confirmados ({filteredEntries.length})
                         </h4>
                         <div className="flex flex-wrap items-center gap-1.5">
@@ -797,7 +797,7 @@ export function StudioWalletPricing({
                                     style={{
                                         borderColor: ledgerFilter === f.id ? 'var(--accent)' : 'var(--border)',
                                         background: ledgerFilter === f.id ? 'var(--accent-subtle)' : 'var(--bg)',
-                                        color: ledgerFilter === f.id ? 'var(--accent)' : 'var(--fg-muted)',
+                                        color: ledgerFilter === f.id ? 'var(--accent-ink)' : 'var(--fg-muted)',
                                     }}
                                 >
                                     {f.label}

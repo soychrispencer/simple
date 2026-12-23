@@ -114,7 +114,7 @@ export function MarketplacePublishSharePanel({
     return (
         <div className="space-y-4">
             <div className="rounded-2xl border border-(--border) bg-(--accent-subtle)/40 p-4">
-                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-(--accent)">
+                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-(--accent-ink)">
                     Publicado en {brandName}
                 </p>
                 <p className="mt-1 text-sm font-medium text-(--fg)">{listingTitle}</p>

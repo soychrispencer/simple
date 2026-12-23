@@ -11,18 +11,12 @@
 
 :root {
     --accent: #E11D48;
-    --accent-subtle: rgba(225, 29, 72, 0.12);
-    --accent-soft: rgba(225, 29, 72, 0.08);
-    --accent-border: rgba(225, 29, 72, 0.20);
     --accent-contrast: #ffffff;
 }
 
 .dark,
 [data-theme="dark"] {
     --accent: #E11D48;
-    --accent-subtle: rgba(225, 29, 72, 0.18);
-    --accent-soft: rgba(225, 29, 72, 0.10);
-    --accent-border: rgba(225, 29, 72, 0.34);
     --accent-contrast: #ffffff;
 }
 
@@ -95,7 +89,7 @@
 .solicitud-wait--ok {
     border-color: var(--accent-border);
     background: var(--surface);
-    color: var(--accent);
+    color: var(--accent-ink);
 }
 
 .solicitud-wait--ok .solicitud-wait-dot {
@@ -185,7 +179,7 @@
 
 .panel-accent-soft {
     background: var(--accent-soft);
-    color: var(--accent);
+    color: var(--accent-ink);
 }
 
 .panel-accent-btn {
@@ -227,7 +221,7 @@
 
 .auth-icon-accent {
     background: var(--accent-soft);
-    color: var(--accent);
+    color: var(--accent-ink);
 }
 
 .auth-icon-muted {
@@ -237,7 +231,7 @@
 
 .auth-icon-success {
     background: color-mix(in oklab, var(--accent) 14%, transparent);
-    color: var(--accent);
+    color: var(--accent-ink);
 }
 
 .auth-icon-error {

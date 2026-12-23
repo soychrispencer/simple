@@ -57,10 +57,11 @@
     --fg-muted: var(--mute);
     --fg-faint: var(--line-strong);
     --accent: var(--ink);
-    --accent-ink: var(--accent);
-    --accent-subtle: rgba(17, 17, 17, 0.08);
-    --accent-soft: rgba(17, 17, 17, 0.06);
-    --accent-border: rgba(17, 17, 17, 0.14);
+    /* Cada app define solo --accent; lo demás se deriva. --accent-ink es el tono legible (≥ 4.5:1) para textos e íconos. */
+    --accent-ink: color-mix(in oklab, var(--accent) 84%, #000000);
+    --accent-subtle: color-mix(in srgb, var(--accent) 12%, transparent);
+    --accent-soft: color-mix(in srgb, var(--accent) 8%, transparent);
+    --accent-border: color-mix(in srgb, var(--accent) 20%, transparent);
     --accent-contrast: var(--white);
     /*
      * SUPERFICIE DE ACENTO: para tarjetas, tiles y estados que ocupan área.
@@ -168,6 +169,14 @@
     --text-3xl: clamp(2rem, 1.15rem + 2.4vw, 3rem);
 }
 
+/* Contenedor que cambia --accent (p. ej. un perfil con color propio): recalcula los tonos derivados. */
+.accent-scope {
+    --accent-ink: color-mix(in oklab, var(--accent) 84%, #000000);
+    --accent-subtle: color-mix(in srgb, var(--accent) 12%, transparent);
+    --accent-soft: color-mix(in srgb, var(--accent) 8%, transparent);
+    --accent-border: color-mix(in srgb, var(--accent) 20%, transparent);
+}
+
 /* ── Dark ─────────────────────────────────────────────────────────────────── */
 .dark,
 [data-theme="dark"] {
@@ -184,10 +193,10 @@
     --fg-muted: #92929A;
     --fg-faint: #2E2E34;
     --accent: #ffffff;
-    --accent-ink: var(--accent);
-    --accent-subtle: rgba(255, 255, 255, 0.12);
-    --accent-soft: rgba(255, 255, 255, 0.08);
-    --accent-border: rgba(255, 255, 255, 0.22);
+    --accent-ink: color-mix(in oklab, var(--accent) 68%, #ffffff);
+    --accent-subtle: color-mix(in srgb, var(--accent) 18%, transparent);
+    --accent-soft: color-mix(in srgb, var(--accent) 10%, transparent);
+    --accent-border: color-mix(in srgb, var(--accent) 34%, transparent);
     --accent-contrast: #111111;
     --button-primary-bg: var(--accent);
     --button-primary-color: var(--accent-contrast);
@@ -227,6 +236,14 @@
     --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.46);
     --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.56);
     --shadow-xl: 0 20px 60px rgba(0, 0, 0, 0.65);
+}
+
+.dark .accent-scope,
+[data-theme="dark"] .accent-scope {
+    --accent-ink: color-mix(in oklab, var(--accent) 68%, #ffffff);
+    --accent-subtle: color-mix(in srgb, var(--accent) 18%, transparent);
+    --accent-soft: color-mix(in srgb, var(--accent) 10%, transparent);
+    --accent-border: color-mix(in srgb, var(--accent) 34%, transparent);
 }
 
 /* ── Base ─────────────────────────────────────────────────────────────────── */

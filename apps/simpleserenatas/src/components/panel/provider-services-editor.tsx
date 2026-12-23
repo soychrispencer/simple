@@ -167,7 +167,7 @@ export function ProviderServicesEditor({
                     <>
                         <span className="line-through opacity-70">{money(service.price)}</span>
                         {' '}
-                        <span className="font-semibold text-accent">{money(displayPrice)}</span>
+                        <span className="font-semibold text-(--accent-ink)">{money(displayPrice)}</span>
                     </>
                 ) : money(service.price),
                 service.eventType || null,

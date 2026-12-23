@@ -282,7 +282,7 @@ export function FansGuestLanding({
                     <div className="relative mx-auto max-w-6xl px-4 sm:px-6 pt-7 pb-12 sm:pt-14 sm:pb-20 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-10 lg:gap-12 items-center">
                         <div className="space-y-5 sm:space-y-6">
                             <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[11px] font-bold text-white/85">
-                                <IconSparkles size={13} style={{ color: 'var(--accent)' }} />
+                                <IconSparkles size={13} style={{ color: 'var(--accent-ink)' }} />
                                 La plataforma de creadores hecha para Latinoamérica
                             </div>
                             <h1 className="text-[2.5rem] sm:text-6xl font-extrabold tracking-tight leading-[1.02]">
@@ -290,7 +290,7 @@ export function FansGuestLanding({
                                 <br />
                                 Tus fans.
                                 <br />
-                                <span style={{ color: 'var(--accent)' }}>El 100% de tus ventas.</span>
+                                <span style={{ color: 'var(--accent-ink)' }}>El 100% de tus ventas.</span>
                             </h1>
                             <p className="text-base sm:text-lg max-w-lg leading-relaxed text-white/70">
                                 Vende suscripciones, contenido exclusivo y sesiones 1 a 1. Tus fans te pagan directo y nosotros no nos quedamos con ninguna comisión.
@@ -315,7 +315,7 @@ export function FansGuestLanding({
                             <ul className="flex flex-wrap gap-x-5 gap-y-2 text-xs sm:text-sm font-semibold text-white/80">
                                 {['14 días gratis', 'Sin tarjeta para empezar', '0% de comisión por venta'].map((t) => (
                                     <li key={t} className="inline-flex items-center gap-1.5">
-                                        <IconCheck size={15} strokeWidth={3} style={{ color: 'var(--accent)' }} />
+                                        <IconCheck size={15} strokeWidth={3} style={{ color: 'var(--accent-ink)' }} />
                                         {t}
                                     </li>
                                 ))}
@@ -340,7 +340,7 @@ export function FansGuestLanding({
                                 { icon: IconCurrencyDollar, label: 'USDC', fee: 'usdc_direct' },
                             ] as const).map(({ icon: Icon, label, fee }) => (
                                 <span key={label} className="inline-flex items-center gap-2">
-                                    <Icon size={18} style={{ color: 'var(--accent)' }} />
+                                    <Icon size={18} style={{ color: 'var(--accent-ink)' }} />
                                     {label}
                                     <PaymentFeeBadge fee={PAYMENT_METHOD_FEES[fee]} showDetail={false} />
                                 </span>
@@ -386,7 +386,7 @@ export function FansGuestLanding({
                 <section id="explorar" className="mx-auto max-w-6xl px-4 sm:px-6 pt-14 sm:pt-20 scroll-mt-16">
                     <div className="flex flex-wrap items-end justify-between gap-3 mb-5">
                         <div>
-                            <div className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--accent)' }}>Para fans</div>
+                            <div className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--accent-ink)' }}>Para fans</div>
                             <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">Descubre creadores</h2>
                             <p className="text-sm mt-1" style={{ color: 'var(--fg-muted)' }}>
                                 Perfiles verificados y creadores IA identificados. Mira sus vistas previas sin crear cuenta.
@@ -453,7 +453,7 @@ export function FansGuestLanding({
 
                     <div className="mt-5 flex flex-col sm:flex-row items-center justify-center gap-2 text-sm">
                         <span style={{ color: 'var(--fg-muted)' }}>¿Quieres seguir a tus creadores favoritos?</span>
-                        <button type="button" onClick={openFanSignup} className="font-bold hover:underline cursor-pointer" style={{ color: 'var(--accent)' }}>
+                        <button type="button" onClick={openFanSignup} className="font-bold hover:underline cursor-pointer" style={{ color: 'var(--accent-ink)' }}>
                             Crea tu cuenta de fan gratis →
                         </button>
                     </div>
@@ -462,7 +462,7 @@ export function FansGuestLanding({
                 {/* Cómo funciona */}
                 <section id="como-funciona" className="mx-auto max-w-6xl px-4 sm:px-6 pt-16 sm:pt-24 scroll-mt-16">
                     <div className="text-center max-w-2xl mx-auto mb-8">
-                        <div className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--accent)' }}>Para creadores</div>
+                        <div className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--accent-ink)' }}>Para creadores</div>
                         <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight mt-1">Empieza a vender en 3 pasos</h2>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -477,7 +477,7 @@ export function FansGuestLanding({
                                 style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
                             >
                                 <div className="flex items-center justify-between">
-                                    <span className="h-11 w-11 rounded-2xl inline-flex items-center justify-center" style={{ background: 'var(--accent-subtle)', color: 'var(--accent)' }}>
+                                    <span className="h-11 w-11 rounded-2xl inline-flex items-center justify-center" style={{ background: 'var(--accent-subtle)', color: 'var(--accent-ink)' }}>
                                         <step.icon size={22} />
                                     </span>
                                     <span className="text-4xl font-extrabold opacity-10">0{idx + 1}</span>
@@ -500,7 +500,7 @@ export function FansGuestLanding({
                             { icon: IconShieldCheck, label: 'Identidad verificada' },
                         ].map(({ icon: Icon, label }) => (
                             <div key={label} className="flex items-center gap-2.5 rounded-2xl border px-3.5 py-3 text-sm font-semibold" style={{ borderColor: 'var(--border)' }}>
-                                <Icon size={18} className="shrink-0" style={{ color: 'var(--accent)' }} />
+                                <Icon size={18} className="shrink-0" style={{ color: 'var(--accent-ink)' }} />
                                 {label}
                             </div>
                         ))}
@@ -518,7 +518,7 @@ export function FansGuestLanding({
                             <h2 className="relative text-3xl sm:text-4xl font-extrabold tracking-tight leading-[1.08]">
                                 Otras plataformas se quedan con el 20%.
                                 <br />
-                                <span style={{ color: 'var(--accent)' }}>Aquí, 0%.</span>
+                                <span style={{ color: 'var(--accent-ink)' }}>Aquí, 0%.</span>
                             </h2>
 
                             <div className="relative rounded-2xl border border-white/10 bg-white/5 p-4 sm:p-5 space-y-4">
@@ -613,7 +613,7 @@ export function FansGuestLanding({
                             <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.05]">
                                 Tu comunidad ya existe.
                                 <br />
-                                <span style={{ color: 'var(--accent)' }}>Empieza a cobrarle hoy.</span>
+                                <span style={{ color: 'var(--accent-ink)' }}>Empieza a cobrarle hoy.</span>
                             </h2>
                             <p className="text-sm sm:text-base text-white/75 max-w-lg mx-auto">
                                 Abre tu página gratis, verifica tu identidad y publica tu primer contenido exclusivo.
@@ -730,7 +730,7 @@ function NotificationCard({
             ? { background: 'rgba(16,185,129,0.15)', color: '#059669' }
             : tone === 'violet'
               ? { background: 'rgba(124,58,237,0.15)', color: '#7C3AED' }
-              : { background: 'var(--accent-subtle)', color: 'var(--accent)' };
+              : { background: 'var(--accent-subtle)', color: 'var(--accent-ink)' };
     return (
         <div className="flex items-center gap-2.5 rounded-2xl bg-white px-3 py-2.5 text-zinc-900 shadow-2xl ring-1 ring-black/5">
             <span className="h-8 w-8 shrink-0 rounded-xl inline-flex items-center justify-center" style={toneStyle}>

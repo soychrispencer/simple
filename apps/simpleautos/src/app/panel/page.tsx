@@ -145,7 +145,7 @@ export default function PanelHomePage() {
                 {workspaceReady ? (
                     <>
                         {isCompany && workspaceState?.canManage ? (
-                            <Link href="/panel/equipo" className="inline-flex items-center justify-end gap-1 text-sm font-medium" style={{ color: 'var(--accent)' }}>
+                            <Link href="/panel/equipo" className="inline-flex items-center justify-end gap-1 text-sm font-medium" style={{ color: 'var(--accent-ink)' }}>
                                 Gestionar equipo <IconChevronRight size={14} />
                             </Link>
                         ) : null}

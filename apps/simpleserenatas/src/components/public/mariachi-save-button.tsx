@@ -38,7 +38,7 @@ export function MariachiSaveButton({
     const surfaceClass =
         variant === 'overlay'
             ? 'border-white/20 bg-black/40 text-white hover:bg-black/55'
-            : 'border-border bg-surface text-fg-muted hover:bg-bg-subtle hover:text-accent';
+            : 'border-border bg-surface text-fg-muted hover:bg-bg-subtle hover:text-(--accent-ink)';
 
     return (
         <button

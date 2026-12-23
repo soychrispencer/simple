@@ -762,7 +762,7 @@ function StudioContent() {
                     <div className="rounded-(--radius-card) border p-8 text-center space-y-4" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                         <span
                             className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold"
-                            style={{ background: 'var(--accent-subtle)', color: 'var(--accent)' }}
+                            style={{ background: 'var(--accent-subtle)', color: 'var(--accent-ink)' }}
                         >
                             <IconSparkles size={13} /> Para creadores
                         </span>
@@ -861,7 +861,7 @@ function StudioContent() {
                                         <Link
                                             href={`/creador/${activeProfile.handle}`}
                                             className="inline-flex items-center gap-1 text-xs font-semibold hover:underline pl-1"
-                                            style={{ color: 'var(--accent)' }}
+                                            style={{ color: 'var(--accent-ink)' }}
                                         >
                                             Ver perfil <IconExternalLink size={13} />
                                         </Link>
@@ -874,7 +874,7 @@ function StudioContent() {
                                 <div className="space-y-2 max-w-2xl">
                                     <span
                                         className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold"
-                                        style={{ background: 'var(--accent-subtle)', color: 'var(--accent)' }}
+                                        style={{ background: 'var(--accent-subtle)', color: 'var(--accent-ink)' }}
                                     >
                                         <IconSparkles size={13} /> Conviértete en creador
                                     </span>
@@ -888,19 +888,19 @@ function StudioContent() {
 
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                     <div className="rounded-2xl p-3.5 space-y-1 bg-(--bg-subtle)">
-                                        <div className="text-xs font-bold" style={{ color: 'var(--accent)' }}>0% comisión siempre</div>
+                                        <div className="text-xs font-bold" style={{ color: 'var(--accent-ink)' }}>0% comisión siempre</div>
                                         <p className="text-[11px] leading-relaxed" style={{ color: 'var(--fg-muted)' }}>
                                             Cada venta de suscripciones, packs, aportes o pedidos va directo para ti.
                                         </p>
                                     </div>
                                     <div className="rounded-2xl p-3.5 space-y-1 bg-(--bg-subtle)">
-                                        <div className="text-xs font-bold" style={{ color: 'var(--accent)' }}>Cobro directo</div>
+                                        <div className="text-xs font-bold" style={{ color: 'var(--accent-ink)' }}>Cobro directo</div>
                                         <p className="text-[11px] leading-relaxed" style={{ color: 'var(--fg-muted)' }}>
                                             Tus fans te pagan por transferencia, link de pago, Mercado Pago o USDC, directo a tu cuenta.
                                         </p>
                                     </div>
                                     <div className="rounded-2xl p-3.5 space-y-1 bg-(--bg-subtle)">
-                                        <div className="text-xs font-bold" style={{ color: 'var(--accent)' }}>14 días de prueba gratis</div>
+                                        <div className="text-xs font-bold" style={{ color: 'var(--accent-ink)' }}>14 días de prueba gratis</div>
                                         <p className="text-[11px] leading-relaxed" style={{ color: 'var(--fg-muted)' }}>
                                             Diseña tu página y catálogo sin pagar por adelantado hasta aprobar tu verificación.
                                         </p>
@@ -1003,7 +1003,7 @@ function StudioContent() {
                                             style={{
                                                 borderColor: creatorKind === opt.id ? 'var(--accent)' : 'var(--border)',
                                                 background: creatorKind === opt.id ? 'var(--accent-subtle)' : 'var(--bg)',
-                                                color: creatorKind === opt.id ? 'var(--accent)' : 'var(--fg)',
+                                                color: creatorKind === opt.id ? 'var(--accent-ink)' : 'var(--fg)',
                                             }}
                                         >
                                             {opt.label}
@@ -1088,7 +1088,7 @@ function StudioContent() {
                         {/* Pending Collaboration Consent Inbox */}
                         {overview?.pendingCollabInvites?.length > 0 ? (
                             <div className="rounded-(--radius-card) border p-4 space-y-2.5" style={{ borderColor: 'var(--accent)', background: 'var(--accent-soft)' }}>
-                                <div className="text-xs font-bold flex items-center gap-1.5" style={{ color: 'var(--accent)' }}>
+                                <div className="text-xs font-bold flex items-center gap-1.5" style={{ color: 'var(--accent-ink)' }}>
                                     <IconUsers size={16} /> Invitaciones de colaboración pendientes ({overview.pendingCollabInvites.length})
                                 </div>
                                 {overview.pendingCollabInvites.map((inv: any) => (
@@ -1240,7 +1240,7 @@ function StudioContent() {
                                                 <div className="flex items-center gap-3 text-[11px]" style={{ color: 'var(--fg-muted)' }}>
                                                     <span><strong>{totalTierSubscribers}</strong> suscriptor{totalTierSubscribers === 1 ? '' : 'es'} activo{totalTierSubscribers === 1 ? '' : 's'}</span>
                                                     <span>·</span>
-                                                    <Link href="/mensajes?broadcast=1" className="font-semibold hover:underline" style={{ color: 'var(--accent)' }}>
+                                                    <Link href="/mensajes?broadcast=1" className="font-semibold hover:underline" style={{ color: 'var(--accent-ink)' }}>
                                                         Difusión masiva y Top fans →
                                                     </Link>
                                                 </div>
@@ -1260,7 +1260,7 @@ function StudioContent() {
                                                             type="button"
                                                             onClick={() => setActiveCreateModal('tier')}
                                                             className="h-8 sm:h-9 shrink-0 rounded-(--radius-button) px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap border transition hover:opacity-85"
-                                                            style={{ background: 'var(--accent-subtle)', color: 'var(--accent)', borderColor: 'var(--accent-border)' }}
+                                                            style={{ background: 'var(--accent-subtle)', color: 'var(--accent-ink)', borderColor: 'var(--accent-border)' }}
                                                         >
                                                             <IconPlus size={14} /> Nueva suscripción
                                                         </button>
@@ -1391,7 +1391,7 @@ function StudioContent() {
                                                                                             setEditTierDesc(t.description || '');
                                                                                             setEditTierPerksInput(perksList.join(', '));
                                                                                         }}
-                                                                                        style={{ color: 'var(--accent)' }}
+                                                                                        style={{ color: 'var(--accent-ink)' }}
                                                                                     >
                                                                                         <IconPencil size={14} />
                                                                                     </button>
@@ -1431,7 +1431,7 @@ function StudioContent() {
                                                     <div className="flex items-center justify-between gap-3">
                                                         <div className="min-w-0">
                                                             <h3 className="text-sm font-bold flex items-center gap-1.5">
-                                                                <IconPackage size={15} style={{ color: 'var(--accent)' }} /> Packs de contenido ({overview?.collections?.length ?? 0})
+                                                                <IconPackage size={15} style={{ color: 'var(--accent-ink)' }} /> Packs de contenido ({overview?.collections?.length ?? 0})
                                                             </h3>
                                                             <p className="text-[11px] truncate" style={{ color: 'var(--fg-muted)' }}>
                                                                 Sets completos de fotos, videos o audios para venta única en tu perfil.
@@ -1441,7 +1441,7 @@ function StudioContent() {
                                                             type="button"
                                                             onClick={() => setActiveCreateModal('collection')}
                                                             className="h-8 sm:h-9 shrink-0 rounded-(--radius-button) px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap border transition hover:opacity-85"
-                                                            style={{ background: 'var(--accent-subtle)', color: 'var(--accent)', borderColor: 'var(--accent-border)' }}
+                                                            style={{ background: 'var(--accent-subtle)', color: 'var(--accent-ink)', borderColor: 'var(--accent-border)' }}
                                                         >
                                                             <IconPlus size={14} /> Nuevo pack
                                                         </button>
@@ -1529,7 +1529,7 @@ function StudioContent() {
                                                                                 <div className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
                                                                                     {col.itemsCount} archivos · {formatApproximateCurrency(col.priceAmount, colCurr, currency)}
                                                                                 </div>
-                                                                                <div className="text-[10px] font-semibold" style={{ color: 'var(--accent)' }}>
+                                                                                <div className="text-[10px] font-semibold" style={{ color: 'var(--accent-ink)' }}>
                                                                                     {col.salesCount ?? 0} vendido(s){rev > 0 ? ` · ${formatApproximateCurrency(rev, colCurr, currency)}` : ''}
                                                                                 </div>
                                                                             </div>
@@ -1552,7 +1552,7 @@ function StudioContent() {
                                                                                     setEditCollectionDesc(col.description || '');
                                                                                     setEditCollectionPrice(String(col.priceAmount));
                                                                                 }}
-                                                                                style={{ color: 'var(--accent)' }}
+                                                                                style={{ color: 'var(--accent-ink)' }}
                                                                             >
                                                                                 <IconPencil size={14} />
                                                                             </button>
@@ -1585,7 +1585,7 @@ function StudioContent() {
                                                             type="button"
                                                             onClick={() => setActiveCreateModal('tip')}
                                                             className="h-8 sm:h-9 shrink-0 rounded-(--radius-button) px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap border transition hover:opacity-85"
-                                                            style={{ background: 'var(--accent-subtle)', color: 'var(--accent)', borderColor: 'var(--accent-border)' }}
+                                                            style={{ background: 'var(--accent-subtle)', color: 'var(--accent-ink)', borderColor: 'var(--accent-border)' }}
                                                         >
                                                             <IconPlus size={14} /> Nuevo aporte
                                                         </button>
@@ -1668,7 +1668,7 @@ function StudioContent() {
                                                                                         setEditTipPrice(String(m.priceAmount));
                                                                                         setEditTipDesc(m.description || '');
                                                                                     }}
-                                                                                    style={{ color: 'var(--accent)' }}
+                                                                                    style={{ color: 'var(--accent-ink)' }}
                                                                                 >
                                                                                     <IconPencil size={14} />
                                                                                 </button>
@@ -1695,7 +1695,7 @@ function StudioContent() {
                                                     <div className="rounded-(--radius-card) border p-4 sm:p-5 space-y-2.5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                                                         <div className="flex flex-wrap items-center justify-between gap-2">
                                                             <h3 className="text-sm font-bold flex items-center gap-1.5">
-                                                                <IconCalendar size={15} style={{ color: 'var(--accent)' }} /> Sesiones y reservas 1 a 1
+                                                                <IconCalendar size={15} style={{ color: 'var(--accent-ink)' }} /> Sesiones y reservas 1 a 1
                                                             </h3>
                                                             {activeProfile.agendaSlug ? (
                                                                 <span className="rounded-full bg-emerald-500/15 text-emerald-500 px-2 py-0.5 text-[10px] font-bold">
@@ -1722,7 +1722,7 @@ function StudioContent() {
                                                                         void handleSaveAgendaIntegration(overview.availableAgendaProfile.slug);
                                                                     }}
                                                                     className="h-9 rounded-(--radius-button) border px-3 text-xs font-semibold"
-                                                                    style={{ borderColor: 'var(--accent)', color: 'var(--accent)' }}
+                                                                    style={{ borderColor: 'var(--accent)', color: 'var(--accent-ink)' }}
                                                                 >
                                                                     Usar {overview.availableAgendaProfile.slug}
                                                                 </button>
@@ -1793,7 +1793,7 @@ function StudioContent() {
                                                             </div>
                                                             <div className="rounded-2xl border px-3.5 py-2.5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                                                                 <div className="text-[11px] font-semibold" style={{ color: 'var(--fg-muted)' }}>Conversión media</div>
-                                                                <div className="text-base font-bold" style={{ color: 'var(--accent)' }}>{avgConvPct}%</div>
+                                                                <div className="text-base font-bold" style={{ color: 'var(--accent-ink)' }}>{avgConvPct}%</div>
                                                             </div>
                                                         </div>
                                                     ) : null}
@@ -1809,7 +1809,7 @@ function StudioContent() {
                                                                 type="button"
                                                                 onClick={() => setActiveCreateModal('promo')}
                                                                 className="h-8 sm:h-9 shrink-0 rounded-(--radius-button) px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap border transition hover:opacity-85"
-                                                                style={{ background: 'var(--accent-subtle)', color: 'var(--accent)', borderColor: 'var(--accent-border)' }}
+                                                                style={{ background: 'var(--accent-subtle)', color: 'var(--accent-ink)', borderColor: 'var(--accent-border)' }}
                                                             >
                                                                 <IconPlus size={14} /> Nueva campaña
                                                             </button>
@@ -1848,7 +1848,7 @@ function StudioContent() {
                                                                                         <span className="font-bold text-sm tracking-tight">{pl.code}</span>
                                                                                         <span
                                                                                             className="rounded-full px-2 py-0.5 text-[10px] font-extrabold whitespace-nowrap"
-                                                                                            style={{ background: 'var(--accent-subtle)', color: 'var(--accent)' }}
+                                                                                            style={{ background: 'var(--accent-subtle)', color: 'var(--accent-ink)' }}
                                                                                         >
                                                                                             {pl.discountPct > 0 ? `-${pl.discountPct}%` : 'Solo link'}
                                                                                         </span>
@@ -1872,7 +1872,7 @@ function StudioContent() {
                                                                                     <span className="rounded-lg border px-2 py-0.5 font-semibold" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                                                                                         {uses} usos
                                                                                     </span>
-                                                                                    <span className="rounded-lg border px-2 py-0.5 font-bold" style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--accent)' }}>
+                                                                                    <span className="rounded-lg border px-2 py-0.5 font-bold" style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--accent-ink)' }}>
                                                                                         {convPct}% conv.
                                                                                     </span>
                                                                                 </div>
@@ -1970,7 +1970,7 @@ function StudioContent() {
                                                         <div className="flex items-center justify-between gap-3">
                                                             <div className="min-w-0">
                                                                 <h3 className="text-sm font-bold flex items-center gap-1.5">
-                                                                    <IconGift size={15} style={{ color: 'var(--accent)' }} /> Pases de acceso exclusivo
+                                                                    <IconGift size={15} style={{ color: 'var(--accent-ink)' }} /> Pases de acceso exclusivo
                                                                 </h3>
                                                                 <p className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>Invita gratis por tiempo limitado (24h, 48h o 72h) para que conozcan tu contenido exclusivo.</p>
                                                             </div>
@@ -1978,7 +1978,7 @@ function StudioContent() {
                                                                 type="button"
                                                                 onClick={() => setActiveCreateModal('vip_pass')}
                                                                 className="h-8 sm:h-9 shrink-0 rounded-(--radius-button) px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap border transition hover:opacity-85"
-                                                                style={{ background: 'var(--accent-subtle)', color: 'var(--accent)', borderColor: 'var(--accent-border)' }}
+                                                                style={{ background: 'var(--accent-subtle)', color: 'var(--accent-ink)', borderColor: 'var(--accent-border)' }}
                                                             >
                                                                 <IconPlus size={14} /> Nuevo pase
                                                             </button>
@@ -2014,7 +2014,7 @@ function StudioContent() {
                                                                                         <span className="font-bold text-sm tracking-tight">{vp.code}</span>
                                                                                         <span
                                                                                             className="rounded-full px-2 py-0.5 text-[10px] font-extrabold whitespace-nowrap"
-                                                                                            style={{ background: 'var(--accent-subtle)', color: 'var(--accent)' }}
+                                                                                            style={{ background: 'var(--accent-subtle)', color: 'var(--accent-ink)' }}
                                                                                         >
                                                                                             {vp.durationHours}h gratis
                                                                                         </span>
@@ -2168,7 +2168,7 @@ function StudioContent() {
                                                                         style={{
                                                                             borderColor: active ? 'var(--accent)' : 'var(--border)',
                                                                             background: active ? 'var(--accent-subtle)' : 'var(--bg)',
-                                                                            color: active ? 'var(--accent)' : 'var(--fg-muted)',
+                                                                            color: active ? 'var(--accent-ink)' : 'var(--fg-muted)',
                                                                         }}
                                                                     >
                                                                         {pill.label}
@@ -2213,7 +2213,7 @@ function StudioContent() {
                                                                                     <span className="text-sm font-bold">{req.fanName || 'Fan'}</span>
                                                                                     <span
                                                                                         className="rounded-full px-2.5 py-0.5 text-[11px] font-extrabold"
-                                                                                        style={{ background: 'var(--accent-subtle)', color: 'var(--accent)' }}
+                                                                                        style={{ background: 'var(--accent-subtle)', color: 'var(--accent-ink)' }}
                                                                                     >
                                                                                         {formatApproximateCurrency(req.offeredAmount, reqCurr, currency)}
                                                                                     </span>
@@ -2295,7 +2295,7 @@ function StudioContent() {
                                                                                 <div className="space-y-0.5 min-w-0">
                                                                                     {isDelivered && req.deliveredVaultItemTitle ? (
                                                                                         <div className="font-semibold">
-                                                                                            Archivo entregado: <span style={{ color: 'var(--accent)' }}>{req.deliveredVaultItemTitle}</span>
+                                                                                            Archivo entregado: <span style={{ color: 'var(--accent-ink)' }}>{req.deliveredVaultItemTitle}</span>
                                                                                         </div>
                                                                                     ) : null}
                                                                                     {req.creatorNote ? (
@@ -2557,7 +2557,7 @@ function StudioContent() {
                                         </span>
                                         <label
                                             className="h-8 rounded-(--radius-button) border px-3 text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                                            style={{ borderColor: 'var(--accent)', color: 'var(--accent)', background: 'var(--bg)' }}
+                                            style={{ borderColor: 'var(--accent)', color: 'var(--accent-ink)', background: 'var(--bg)' }}
                                         >
                                             <IconUpload size={13} /> {uploadingOfferMedia ? 'Subiendo…' : 'Subir media'}
                                             <input
@@ -2589,7 +2589,7 @@ function StudioContent() {
                                                         style={{
                                                             borderColor: picked ? 'var(--accent)' : 'var(--border)',
                                                             background: picked ? 'var(--accent-subtle)' : 'var(--surface)',
-                                                            color: picked ? 'var(--accent)' : 'var(--fg-muted)',
+                                                            color: picked ? 'var(--accent-ink)' : 'var(--fg-muted)',
                                                         }}
                                                     >
                                                         {picked ? '✓ ' : ''}{vi.title}
@@ -2815,7 +2815,7 @@ function StudioContent() {
                                             </label>
                                             <label
                                                 className="h-8 rounded-(--radius-button) border px-3 text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                                                style={{ borderColor: 'var(--accent)', color: 'var(--accent)', background: 'var(--accent-subtle)' }}
+                                                style={{ borderColor: 'var(--accent)', color: 'var(--accent-ink)', background: 'var(--accent-subtle)' }}
                                             >
                                                 <IconUpload size={13} /> {uploadingOfferMedia ? 'Subiendo archivo…' : 'Subir video, foto o audio'}
                                                 <input

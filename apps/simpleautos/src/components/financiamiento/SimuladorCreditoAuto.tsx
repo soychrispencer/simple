@@ -471,7 +471,7 @@ export default function SimuladorCreditoAuto({
             meta={
                 tieneDatos ? (
                     <div className="flex items-center gap-1.5">
-                        <IconCalculator size={14} className="text-[var(--accent)]" />
+                        <IconCalculator size={14} className="text-[var(--accent-ink)]" />
                         <span>{formatCLP(Math.round(mercado.cuotaTotalMensual))}/mes</span>
                     </div>
                 ) : undefined
@@ -659,7 +659,7 @@ export default function SimuladorCreditoAuto({
                                     <button
                                         type="button"
                                         onClick={aplicarPieSugerido}
-                                        className="font-medium text-[var(--accent)] underline-offset-2 hover:underline"
+                                        className="font-medium text-[var(--accent-ink)] underline-offset-2 hover:underline"
                                     >
                                         Usar pie sugerido
                                     </button>
@@ -849,7 +849,7 @@ export default function SimuladorCreditoAuto({
                         </>
                     ) : (
                         <div className="marketplace-flow-section flex min-h-[220px] flex-col items-center justify-center gap-2 p-8 text-center">
-                            <IconCalculator size={22} className="text-[var(--accent)]" />
+                            <IconCalculator size={22} className="text-[var(--accent-ink)]" />
                             <p className="text-sm font-medium text-[var(--fg)]">
                                 Ingresa el precio del vehículo
                             </p>

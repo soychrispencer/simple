@@ -163,7 +163,7 @@ export function PanelContent(props: PanelContentProps) {
         return (
             <PanelSectionPage title="Guardados" description="Mariachis que marcaste desde el catálogo.">
                 <div className="-mt-2 mb-1 flex justify-end">
-                    <Link href="/mariachis" className="text-sm font-medium text-accent hover:underline">
+                    <Link href="/mariachis" className="text-sm font-medium text-(--accent-ink) hover:underline">
                         Explorar catálogo
                     </Link>
                 </div>

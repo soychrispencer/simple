@@ -43,7 +43,7 @@ export function OfficialStoreCard({
                 {/* Cabecera editorial de Vitrina Simple */}
                 <div className="flex items-start justify-between gap-3">
                     <Link href={`/tienda/${store.slug}`} className="flex min-w-0 items-center gap-3">
-                        <div className="flex h-13 w-13 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-(--border) bg-(--accent-subtle) text-sm font-extrabold text-(--accent) shadow-2xs">
+                        <div className="flex h-13 w-13 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-(--border) bg-(--accent-subtle) text-sm font-extrabold text-(--accent-ink) shadow-2xs">
                             {store.logoUrl ? (
                                 <img src={store.logoUrl} alt={store.displayName} className="h-full w-full object-cover" />
                             ) : (
@@ -52,17 +52,17 @@ export function OfficialStoreCard({
                         </div>
                         <div className="min-w-0">
                             <div className="flex items-center gap-1">
-                                <h3 className="truncate text-sm font-extrabold text-(--fg) group-hover:text-(--accent) sm:text-base">
+                                <h3 className="truncate text-sm font-extrabold text-(--fg) group-hover:text-(--accent-ink) sm:text-base">
                                     {store.displayName}
                                 </h3>
                                 {store.isVerified ? (
-                                    <IconShieldCheck size={16} className="shrink-0 text-(--accent)" title="RUT Verificado" />
+                                    <IconShieldCheck size={16} className="shrink-0 text-(--accent-ink)" title="RUT Verificado" />
                                 ) : null}
                             </div>
                             <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-(--fg-muted)">
                                 {store.communeName ? (
                                     <span className="inline-flex items-center gap-0.5">
-                                        <IconMapPin size={11} className="text-(--accent)" />
+                                        <IconMapPin size={11} className="text-(--accent-ink)" />
                                         {store.communeName}
                                     </span>
                                 ) : null}
@@ -161,7 +161,7 @@ export function OfficialStoreCard({
 
             <Link
                 href={`/tienda/${store.slug}`}
-                className="mt-3.5 inline-flex items-center justify-between border-t border-(--border)/60 pt-2.5 text-xs font-bold text-(--accent) hover:underline"
+                className="mt-3.5 inline-flex items-center justify-between border-t border-(--border)/60 pt-2.5 text-xs font-bold text-(--accent-ink) hover:underline"
             >
                 <span>Entrar a la vitrina ({store.productCount})</span>
                 <IconArrowRight size={14} />

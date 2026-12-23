@@ -663,7 +663,7 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                     <div>
                         <span
                             className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
-                            style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}
+                            style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}
                         >
                             <IconShieldCheck className="h-3.5 w-3.5" />
                             {target.kind === 'saas_plan' || target.kind === 'capacity_pack' || target.kind === 'featured_boost'
@@ -712,7 +712,7 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                     </div>
                 ) : redirectUrl ? (
                     <div className="mt-5 rounded-2xl border p-5 text-center" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
-                        <IconCircleCheck className="mx-auto h-9 w-9" style={{ color: 'var(--accent)' }} />
+                        <IconCircleCheck className="mx-auto h-9 w-9" style={{ color: 'var(--accent-ink)' }} />
                         <p className="mt-2 text-sm font-semibold">Redirigiendo a Mercado Pago...</p>
                         <p className="mt-1 text-xs" style={{ color: 'var(--fg-muted)' }}>
                             Si no te redirige automáticamente en un segundo, haz clic abajo para completar tu pago.
@@ -859,7 +859,7 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                                         </>
                                     )}
                                 </div>
-                                <span className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}>
+                                <span className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold" style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}>
                                     {manualOrder.providerLabel}
                                 </span>
                             </div>
@@ -926,7 +926,7 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                             className="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed p-4 text-center text-xs transition hover:opacity-90"
                             style={{ borderColor: proofFile ? 'var(--accent)' : 'var(--border)', background: proofFile ? 'var(--accent-soft)' : 'var(--bg)' }}
                         >
-                            <IconPhotoUp className="h-6 w-6" style={{ color: 'var(--accent)' }} />
+                            <IconPhotoUp className="h-6 w-6" style={{ color: 'var(--accent-ink)' }} />
                             <span className="font-semibold">{proofFile ? proofFile.name : 'Sube la captura del comprobante'}</span>
                             <span style={{ color: 'var(--fg-muted)' }}>JPG, PNG o WEBP · máx. 8 MB</span>
                             <input
@@ -989,12 +989,12 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                                                 className="rounded-xl border px-1 py-2 text-center text-xs transition"
                                                 style={
                                                     selected
-                                                        ? { borderColor: 'var(--accent)', background: 'var(--accent-soft)', color: 'var(--accent)' }
+                                                        ? { borderColor: 'var(--accent)', background: 'var(--accent-soft)', color: 'var(--accent-ink)' }
                                                         : { borderColor: 'var(--border)', background: 'var(--bg)', color: 'var(--fg)' }
                                                 }
                                             >
                                                 <div className="font-semibold">{option.months === 1 ? '1 mes' : `${option.months} meses`}</div>
-                                                <div className="text-[10px]" style={{ color: selected ? 'var(--accent)' : 'var(--fg-muted)' }}>
+                                                <div className="text-[10px]" style={{ color: selected ? 'var(--accent-ink)' : 'var(--fg-muted)' }}>
                                                     {option.discountPct > 0 ? `−${option.discountPct}%` : 'Mensual'}
                                                 </div>
                                             </button>
@@ -1023,7 +1023,7 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                                                     }
                                                 >
                                                     <div className="font-semibold">{item.title}</div>
-                                                    <div className="mt-0.5 font-medium" style={{ color: 'var(--accent)' }}>
+                                                    <div className="mt-0.5 font-medium" style={{ color: 'var(--accent-ink)' }}>
                                                         {formatFansMoney(item.priceAmount, item.currency)}
                                                     </div>
                                                 </button>
@@ -1044,7 +1044,7 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                                                     className="flex-1 rounded-lg border py-1.5 text-xs font-medium"
                                                     style={
                                                         tipAmount === preset
-                                                            ? { borderColor: 'var(--accent)', background: 'var(--accent-soft)', color: 'var(--accent)' }
+                                                            ? { borderColor: 'var(--accent)', background: 'var(--accent-soft)', color: 'var(--accent-ink)' }
                                                             : { borderColor: 'var(--border)', color: 'var(--fg-muted)' }
                                                     }
                                                 >

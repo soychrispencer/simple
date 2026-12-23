@@ -300,7 +300,7 @@ export function PublicMarketplacePage() {
                         </>
                     ) : (
                         <div className="rounded-card border border-border bg-surface p-8 text-center">
-                            <div className="mx-auto flex size-12 items-center justify-center rounded-button bg-accent-soft text-accent">
+                            <div className="mx-auto flex size-12 items-center justify-center rounded-button bg-accent-soft text-(--accent-ink)">
                                 <IconSearch size={24} />
                             </div>
                             <h2 className="mt-4 text-xl font-bold text-fg">No encontramos mariachis con esos filtros</h2>

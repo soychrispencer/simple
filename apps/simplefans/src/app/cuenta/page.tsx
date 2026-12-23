@@ -415,7 +415,7 @@ function CuentaContent() {
                 </div>
 
                 {notice ? (
-                    <div className="rounded-2xl border px-4 py-2.5 text-xs font-medium flex items-center justify-between gap-2" style={{ borderColor: 'var(--accent)', background: 'var(--accent-subtle)', color: 'var(--accent)' }}>
+                    <div className="rounded-2xl border px-4 py-2.5 text-xs font-medium flex items-center justify-between gap-2" style={{ borderColor: 'var(--accent)', background: 'var(--accent-subtle)', color: 'var(--accent-ink)' }}>
                         <span>{notice}</span>
                         <button type="button" onClick={() => setNotice(null)}>Cerrar</button>
                     </div>
@@ -470,7 +470,7 @@ function CuentaContent() {
                                         className="h-9 shrink-0 sm:flex-1 rounded-(--radius-button) text-xs font-semibold px-3 flex items-center justify-center gap-1.5 whitespace-nowrap"
                                         style={{
                                             background: tab === t.id ? 'var(--accent-subtle)' : 'transparent',
-                                            color: tab === t.id ? 'var(--accent)' : 'var(--fg-muted)',
+                                            color: tab === t.id ? 'var(--accent-ink)' : 'var(--fg-muted)',
                                         }}
                                     >
                                         <Icon size={14} />
@@ -505,7 +505,7 @@ function CuentaContent() {
                                                     disabled={syncingCreatorAvatar}
                                                     onClick={() => void handleSyncCreatorAvatar()}
                                                     className="h-8 rounded-(--radius-button) border px-3 text-[11px] font-semibold disabled:opacity-50"
-                                                    style={{ borderColor: 'var(--accent)', color: 'var(--accent)', background: 'var(--accent-subtle)' }}
+                                                    style={{ borderColor: 'var(--accent)', color: 'var(--accent-ink)', background: 'var(--accent-subtle)' }}
                                                 >
                                                     {syncingCreatorAvatar ? 'Sincronizando…' : `Usar en @${activeProfile.handle}`}
                                                 </button>
@@ -604,7 +604,7 @@ function CuentaContent() {
                                                     style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
                                                 >
                                                     <span className="flex items-center gap-2">
-                                                        <IconActivity size={15} style={{ color: 'var(--accent)' }} />
+                                                        <IconActivity size={15} style={{ color: 'var(--accent-ink)' }} />
                                                         <span>Suscripciones, compras y comprobantes</span>
                                                     </span>
                                                     <IconArrowRight size={14} style={{ color: 'var(--fg-muted)' }} />
@@ -615,7 +615,7 @@ function CuentaContent() {
                                                     style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
                                                 >
                                                     <span className="flex items-center gap-2">
-                                                        <IconMessageCircle size={15} style={{ color: 'var(--accent)' }} />
+                                                        <IconMessageCircle size={15} style={{ color: 'var(--accent-ink)' }} />
                                                         <span>Mensajes privados</span>
                                                     </span>
                                                     <IconArrowRight size={14} style={{ color: 'var(--fg-muted)' }} />
@@ -626,7 +626,7 @@ function CuentaContent() {
                                                     style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
                                                 >
                                                     <span className="flex items-center gap-2">
-                                                        <IconCompass size={15} style={{ color: 'var(--accent)' }} />
+                                                        <IconCompass size={15} style={{ color: 'var(--accent-ink)' }} />
                                                         <span>Explorar creadores</span>
                                                     </span>
                                                     <IconArrowRight size={14} style={{ color: 'var(--fg-muted)' }} />
@@ -637,7 +637,7 @@ function CuentaContent() {
                                         <div className="rounded-(--radius-card) border p-5 flex flex-col justify-between gap-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                                             <div className="space-y-1.5">
                                                 <h2 className="text-sm font-bold flex items-center gap-1.5">
-                                                    <IconSparkles size={15} style={{ color: 'var(--accent)' }} /> ¿Quieres publicar contenido?
+                                                    <IconSparkles size={15} style={{ color: 'var(--accent-ink)' }} /> ¿Quieres publicar contenido?
                                                 </h2>
                                                 <p className="text-xs leading-relaxed" style={{ color: 'var(--fg-muted)' }}>
                                                     Cuando quieras monetizar tu comunidad con 0% comisión y cobro directo, crea tu página de creador.
@@ -647,7 +647,7 @@ function CuentaContent() {
                                                 <Link
                                                     href="/studio"
                                                     className="text-xs font-bold inline-flex items-center gap-1 hover:underline"
-                                                    style={{ color: 'var(--accent)' }}
+                                                    style={{ color: 'var(--accent-ink)' }}
                                                 >
                                                     Conviértete en creador →
                                                 </Link>
@@ -670,7 +670,7 @@ function CuentaContent() {
                                 <div className="rounded-(--radius-card) border p-5 flex flex-wrap items-center justify-between gap-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                                     <div className="space-y-1">
                                         <h2 className="text-sm font-bold flex items-center gap-1.5">
-                                            <IconDevices size={16} style={{ color: 'var(--accent)' }} /> Sesiones
+                                            <IconDevices size={16} style={{ color: 'var(--accent-ink)' }} /> Sesiones
                                         </h2>
                                         <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
                                             Tu sesión actual seguirá abierta aquí y se cerrará en cualquier otro dispositivo o navegador.
@@ -691,7 +691,7 @@ function CuentaContent() {
                                 <div className="rounded-(--radius-card) border p-5 space-y-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                                     <div>
                                         <h2 className="text-sm font-bold flex items-center gap-1.5">
-                                            <IconBan size={16} style={{ color: 'var(--accent)' }} /> Bloqueados ({blockedProfiles.length})
+                                            <IconBan size={16} style={{ color: 'var(--accent-ink)' }} /> Bloqueados ({blockedProfiles.length})
                                         </h2>
                                         <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
                                             Los perfiles bloqueados no aparecen en tu feed ni en Explorar.
@@ -780,7 +780,7 @@ function CuentaContent() {
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div className="rounded-(--radius-card) border p-5 space-y-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                                     <h3 className="text-sm font-bold flex items-center gap-1.5">
-                                        <IconShieldCheck size={16} style={{ color: 'var(--accent)' }} /> Estado
+                                        <IconShieldCheck size={16} style={{ color: 'var(--accent-ink)' }} /> Estado
                                     </h3>
                                     <div className="text-xs space-y-1.5" style={{ color: 'var(--fg-muted)' }}>
                                         <div>Usuario: <strong style={{ color: 'var(--fg)' }}>{user?.name} ({user?.email})</strong></div>
@@ -800,7 +800,7 @@ function CuentaContent() {
                                         <div>Audiencia: <strong style={{ color: 'var(--fg)' }}>{activeProfile.contentLane === 'adult_verified' ? 'Solo adultos (+18)' : 'Todo público'}</strong></div>
                                         <div>
                                             Plan actual:{' '}
-                                            <button type="button" onClick={() => switchTab('plan')} className="font-bold underline" style={{ color: 'var(--accent)' }}>
+                                            <button type="button" onClick={() => switchTab('plan')} className="font-bold underline" style={{ color: 'var(--accent-ink)' }}>
                                                 {PLAN_LABEL_ES[activeProfile.saasPlan] ?? activeProfile.saasPlan}
                                             </button>{' '}
                                             ({billingStatusEs(activeProfile.billingState?.effectiveStatus ?? activeProfile.saasStatus)}
@@ -868,7 +868,7 @@ function CuentaContent() {
                                 <div className="rounded-(--radius-card) border p-5 space-y-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                                     <div className="flex items-center justify-between gap-2">
                                         <h3 className="text-sm font-bold">Identidad</h3>
-                                        <span className="rounded-full px-2.5 py-0.5 text-[10px] font-bold" style={{ background: 'var(--accent-subtle)', color: 'var(--accent)' }}>
+                                        <span className="rounded-full px-2.5 py-0.5 text-[10px] font-bold" style={{ background: 'var(--accent-subtle)', color: 'var(--accent-ink)' }}>
                                             {kycKindLabel(
                                                 activeProfile.creatorKind === 'ai_virtual'
                                                     ? 'ai_operator_kyc'
@@ -1026,7 +1026,7 @@ function CuentaContent() {
                                                     style={{
                                                         borderColor: verifDocVaultId ? 'var(--accent)' : 'var(--border)',
                                                         background: verifDocVaultId ? 'var(--accent-subtle)' : 'var(--bg)',
-                                                        color: verifDocVaultId ? 'var(--accent)' : 'var(--fg)',
+                                                        color: verifDocVaultId ? 'var(--accent-ink)' : 'var(--fg)',
                                                     }}
                                                 >
                                                     <span className="truncate">
@@ -1052,7 +1052,7 @@ function CuentaContent() {
                                                     style={{
                                                         borderColor: verifSelfieVaultId ? 'var(--accent)' : 'var(--border)',
                                                         background: verifSelfieVaultId ? 'var(--accent-subtle)' : 'var(--bg)',
-                                                        color: verifSelfieVaultId ? 'var(--accent)' : 'var(--fg)',
+                                                        color: verifSelfieVaultId ? 'var(--accent-ink)' : 'var(--fg)',
                                                     }}
                                                 >
                                                     <span className="truncate">

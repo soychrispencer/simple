@@ -104,7 +104,7 @@ export function MariachiRepertoireSection({ groupSlug }: { groupSlug: string }) 
                                 onClick={() => setSelectedTag(null)}
                                 className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
                                     selectedTag === null
-                                        ? 'border-accent-border bg-accent-soft text-accent'
+                                        ? 'border-accent-border bg-accent-soft text-(--accent-ink)'
                                         : 'border-border bg-surface text-fg-muted hover:text-fg'
                                 }`}
                             >
@@ -117,7 +117,7 @@ export function MariachiRepertoireSection({ groupSlug }: { groupSlug: string }) 
                                     onClick={() => setSelectedTag(selectedTag === tag ? null : tag)}
                                     className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
                                         selectedTag === tag
-                                            ? 'border-accent-border bg-accent-soft text-accent'
+                                            ? 'border-accent-border bg-accent-soft text-(--accent-ink)'
                                             : 'border-border bg-surface text-fg-muted hover:text-fg'
                                     }`}
                                 >

@@ -294,7 +294,7 @@ export function FeedPostCard({
                         <div className="text-xs flex items-center gap-1.5 flex-wrap" style={{ color: 'var(--fg-muted)' }}>
                             <span>@{post.creator.handle}</span>
                             {post.postType === 'reel' || post.postType === 'video' ? <span className="font-semibold">· Video</span> : null}
-                            {post.isPinned ? <span className="font-semibold" style={{ color: 'var(--accent)' }}>· Fijado</span> : null}
+                            {post.isPinned ? <span className="font-semibold" style={{ color: 'var(--accent-ink)' }}>· Fijado</span> : null}
                             {isScheduledFuture && post.scheduledFor ? (
                                 <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-500/15 text-amber-600 px-2 py-0.5 text-[10px] font-bold">
                                     <IconCalendar size={11} /> Programado {new Date(post.scheduledFor).toLocaleDateString('es-CL')}
@@ -313,7 +313,7 @@ export function FeedPostCard({
                                 void handleFollow();
                             }}
                             className="h-8 rounded-full px-2 text-xs font-bold transition hover:opacity-80"
-                            style={{ color: following ? 'var(--fg-muted)' : 'var(--accent)' }}
+                            style={{ color: following ? 'var(--fg-muted)' : 'var(--accent-ink)' }}
                         >
                             {following ? 'Siguiendo' : 'Seguir'}
                         </button>
@@ -402,7 +402,7 @@ export function FeedPostCard({
                     </div>
                     <span
                         className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-semibold"
-                        style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}
+                        style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}
                     >
                         <IconUsers size={13} /> Con
                     </span>
@@ -667,7 +667,7 @@ export function FeedPostCard({
                             type="button"
                             onClick={() => void handleShare()}
                             className="h-9 min-w-9 px-2 rounded-full inline-flex items-center justify-center gap-1 text-[11px] font-semibold transition hover:bg-(--bg-subtle)"
-                            style={{ color: copied ? 'var(--accent)' : 'var(--fg-muted)' }}
+                            style={{ color: copied ? 'var(--accent-ink)' : 'var(--fg-muted)' }}
                             aria-label="Copiar enlace"
                             title="Copiar enlace"
                         >
@@ -687,7 +687,7 @@ export function FeedPostCard({
                                 });
                             }}
                             className="h-9 w-9 rounded-full inline-flex items-center justify-center transition hover:opacity-85"
-                            style={{ background: 'var(--accent-subtle)', color: 'var(--accent)' }}
+                            style={{ background: 'var(--accent-subtle)', color: 'var(--accent-ink)' }}
                             aria-label="Enviar propina"
                             title="Enviar propina"
                         >
@@ -699,7 +699,7 @@ export function FeedPostCard({
                 {goalTarget > 0 && post.goalTitle ? (
                     <div className="rounded-2xl border p-2.5 space-y-1.5" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
                         <div className="flex items-center justify-between gap-2 text-[11px]">
-                            <span className="font-bold flex items-center gap-1" style={{ color: 'var(--accent)' }}>
+                            <span className="font-bold flex items-center gap-1" style={{ color: 'var(--accent-ink)' }}>
                                 <IconFlame size={13} /> {post.goalTitle}
                             </span>
                             <span className="font-extrabold">
@@ -768,7 +768,7 @@ export function FeedPostCard({
                                                     background: voted ? 'var(--accent-soft)' : 'rgba(148,163,184,0.16)',
                                                 }}
                                             />
-                                            <span className="relative z-10 truncate pr-2" style={{ color: voted ? 'var(--accent)' : 'var(--fg)' }}>
+                                            <span className="relative z-10 truncate pr-2" style={{ color: voted ? 'var(--accent-ink)' : 'var(--fg)' }}>
                                                 {opt.label}
                                             </span>
                                             <span className="relative z-10 shrink-0 text-[11px] font-bold" style={{ color: 'var(--fg-muted)' }}>
@@ -790,7 +790,7 @@ export function FeedPostCard({
                                 type="button"
                                 onClick={() => onTagClick?.(tag)}
                                 className="text-xs font-semibold hover:underline"
-                                style={{ color: 'var(--accent)' }}
+                                style={{ color: 'var(--accent-ink)' }}
                             >
                                 #{tag}
                             </button>
@@ -807,7 +807,7 @@ export function FeedPostCard({
                         {replyTo ? (
                             <div
                                 className="flex items-center justify-between rounded-lg px-2.5 py-1 text-[11px]"
-                                style={{ background: 'var(--accent-subtle)', color: 'var(--accent)' }}
+                                style={{ background: 'var(--accent-subtle)', color: 'var(--accent-ink)' }}
                             >
                                 <span>Respondiendo a <strong>{replyTo.authorName}</strong></span>
                                 <button type="button" onClick={() => setReplyTo(null)} className="font-bold hover:underline">

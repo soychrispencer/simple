@@ -119,8 +119,8 @@ export function ProductCard({
                     aria-pressed={liked}
                     className={`absolute top-2.5 right-2.5 flex h-8 w-8 items-center justify-center rounded-full border bg-(--surface)/95 shadow-xs backdrop-blur-xs transition-all ${
                         liked
-                            ? 'border-(--accent) text-(--accent) opacity-100'
-                            : 'border-(--border) text-(--fg-muted) opacity-100 hover:border-(--accent) hover:text-(--accent) sm:opacity-0 sm:group-hover:opacity-100'
+                            ? 'border-(--accent) text-(--accent-ink) opacity-100'
+                            : 'border-(--border) text-(--fg-muted) opacity-100 hover:border-(--accent) hover:text-(--accent-ink) sm:opacity-0 sm:group-hover:opacity-100'
                     }`}
                 >
                     {liked ? <IconHeartFilled size={15} /> : <IconHeart size={15} />}
@@ -131,7 +131,7 @@ export function ProductCard({
                     product.hasVariants ? (
                         <Link
                             href={`/producto/${product.slug}`}
-                            className="absolute right-2.5 bottom-2.5 inline-flex h-8 items-center gap-1 rounded-full border border-(--border) bg-(--surface)/95 px-3 text-[11px] font-bold text-(--fg) shadow-sm backdrop-blur-xs transition-all hover:border-(--accent) hover:text-(--accent)"
+                            className="absolute right-2.5 bottom-2.5 inline-flex h-8 items-center gap-1 rounded-full border border-(--border) bg-(--surface)/95 px-3 text-[11px] font-bold text-(--fg) shadow-sm backdrop-blur-xs transition-all hover:border-(--accent) hover:text-(--accent-ink)"
                         >
                             <span>Opciones</span>
                             <IconArrowRight size={13} />
@@ -160,11 +160,11 @@ export function ProductCard({
                 <div className="flex items-center justify-between gap-1.5 text-[11px] text-(--fg-muted)">
                     <Link
                         href={`/tienda/${product.store.slug}`}
-                        className="inline-flex min-w-0 items-center gap-1 font-semibold text-(--fg-muted) transition-colors hover:text-(--accent)"
+                        className="inline-flex min-w-0 items-center gap-1 font-semibold text-(--fg-muted) transition-colors hover:text-(--accent-ink)"
                     >
                         <span className="truncate">{product.store.displayName}</span>
                         {product.store.isVerified ? (
-                            <IconShieldCheck size={13} className="shrink-0 text-(--accent)" title="Vitrina Verificada con RUT" />
+                            <IconShieldCheck size={13} className="shrink-0 text-(--accent-ink)" title="Vitrina Verificada con RUT" />
                         ) : null}
                     </Link>
 
@@ -179,7 +179,7 @@ export function ProductCard({
                 {/* Título del producto */}
                 <Link
                     href={`/producto/${product.slug}`}
-                    className="mt-1 line-clamp-2 min-h-[2.25rem] text-xs leading-4.5 font-semibold text-(--fg) transition-colors group-hover:text-(--accent) sm:text-[13px]"
+                    className="mt-1 line-clamp-2 min-h-[2.25rem] text-xs leading-4.5 font-semibold text-(--fg) transition-colors group-hover:text-(--accent-ink) sm:text-[13px]"
                 >
                     {product.title}
                 </Link>
@@ -215,7 +215,7 @@ export function ProductCard({
 
                     {product.pickupAvailable && product.store.communeName ? (
                         <span className="inline-flex items-center gap-0.5 truncate text-[10px] text-(--fg-muted)">
-                            <IconMapPin size={11} className="shrink-0 text-(--accent)" />
+                            <IconMapPin size={11} className="shrink-0 text-(--accent-ink)" />
                             {product.store.communeName}
                         </span>
                     ) : null}

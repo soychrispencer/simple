@@ -37,7 +37,7 @@ export function SimplePublishSuccessScreen({
                 <PanelCard size="lg">
                     <div className="space-y-6">
                         <div className="space-y-3 text-center sm:text-left">
-                            <span className="inline-flex items-center gap-2 rounded-full bg-(--accent-subtle) px-3 py-1.5 text-xs font-semibold text-(--accent)">
+                            <span className="inline-flex items-center gap-2 rounded-full bg-(--accent-subtle) px-3 py-1.5 text-xs font-semibold text-(--accent-ink)">
                                 <IconCircleCheck size={15} />
                                 Publicado
                             </span>

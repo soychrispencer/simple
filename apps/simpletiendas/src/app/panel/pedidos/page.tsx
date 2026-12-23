@@ -167,7 +167,7 @@ export default function SellerOrdersPage() {
                                             onClick={() =>
                                                 setOpenSiiOrderId((prev) => (prev === order.id ? null : order.id))
                                             }
-                                            className="inline-flex h-8 items-center gap-1 rounded-lg border border-(--border) bg-(--bg) px-2.5 text-xs font-semibold text-(--fg) hover:border-(--accent) hover:text-(--accent)"
+                                            className="inline-flex h-8 items-center gap-1 rounded-lg border border-(--border) bg-(--bg) px-2.5 text-xs font-semibold text-(--fg) hover:border-(--accent) hover:text-(--accent-ink)"
                                         >
                                             <IconFileInvoice size={14} />{' '}
                                             {order.billingDocument?.folio
@@ -179,7 +179,7 @@ export default function SellerOrdersPage() {
                                         <button
                                             type="button"
                                             onClick={() => openPrintableOrderDispatchLabel(order)}
-                                            className="inline-flex h-8 items-center gap-1 rounded-lg border border-(--border) bg-(--bg) px-2.5 text-xs font-semibold text-(--fg) hover:border-(--accent) hover:text-(--accent)"
+                                            className="inline-flex h-8 items-center gap-1 rounded-lg border border-(--border) bg-(--bg) px-2.5 text-xs font-semibold text-(--fg) hover:border-(--accent) hover:text-(--accent-ink)"
                                         >
                                             <IconPrinter size={14} /> Etiqueta PDF
                                         </button>
@@ -188,7 +188,7 @@ export default function SellerOrdersPage() {
                                             onClick={() =>
                                                 setOpenChatOrderId((prev) => (prev === order.id ? null : order.id))
                                             }
-                                            className="inline-flex h-8 items-center gap-1 rounded-lg border border-(--border) bg-(--bg) px-2.5 text-xs font-semibold text-(--fg) hover:border-(--accent) hover:text-(--accent)"
+                                            className="inline-flex h-8 items-center gap-1 rounded-lg border border-(--border) bg-(--bg) px-2.5 text-xs font-semibold text-(--fg) hover:border-(--accent) hover:text-(--accent-ink)"
                                         >
                                             <IconMessage size={14} /> Mensajes
                                         </button>
@@ -211,7 +211,7 @@ export default function SellerOrdersPage() {
                                             </p>
                                         ) : null}
                                         {order.transferReference ? (
-                                            <p className="mt-1 font-semibold text-(--accent)">
+                                            <p className="mt-1 font-semibold text-(--accent-ink)">
                                                 Ref. transferencia: {order.transferReference}{' '}
                                                 {order.transferReceiptUrl ? (
                                                     <a href={order.transferReceiptUrl} target="_blank" rel="noreferrer" className="underline">
@@ -233,7 +233,7 @@ export default function SellerOrdersPage() {
                                             </p>
                                         ) : null}
                                         <p className="mt-1 text-sm font-extrabold text-(--fg)">
-                                            Total: {formatClp(order.totalClp)} <span className="text-[11px] font-normal text-(--accent)">(0% comisión)</span>
+                                            Total: {formatClp(order.totalClp)} <span className="text-[11px] font-normal text-(--accent-ink)">(0% comisión)</span>
                                         </p>
                                     </div>
                                 </div>

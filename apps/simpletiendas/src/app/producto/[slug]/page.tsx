@@ -331,19 +331,19 @@ export default function ProductDetailPage() {
                     {/* Ruta de navegación */}
                     <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-xs text-(--fg-muted)">
                         <div className="flex flex-wrap items-center gap-1.5">
-                            <Link href="/explorar" className="font-bold text-(--fg) hover:text-(--accent)">
+                            <Link href="/explorar" className="font-bold text-(--fg) hover:text-(--accent-ink)">
                                 ← Catálogo
                             </Link>
                             {product.categoryName ? (
                                 <>
                                     <span>/</span>
-                                    <Link href={`/explorar?category=${product.categorySlug}`} className="hover:text-(--accent)">
+                                    <Link href={`/explorar?category=${product.categorySlug}`} className="hover:text-(--accent-ink)">
                                         {product.categoryName}
                                     </Link>
                                 </>
                             ) : null}
                             <span>/</span>
-                            <Link href={`/tienda/${product.store.slug}`} className="font-semibold text-(--accent) hover:underline">
+                            <Link href={`/tienda/${product.store.slug}`} className="font-semibold text-(--accent-ink) hover:underline">
                                 {product.store.displayName}
                             </Link>
                         </div>
@@ -449,7 +449,7 @@ export default function ProductDetailPage() {
                                         className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 font-semibold transition-colors ${
                                             saved
                                                 ? 'border-(--accent) bg-(--accent-subtle) text-(--accent-ink)'
-                                                : 'border-(--border) hover:border-(--accent) hover:text-(--accent)'
+                                                : 'border-(--border) hover:border-(--accent) hover:text-(--accent-ink)'
                                         }`}
                                     >
                                         {saved ? <IconHeartFilled size={14} /> : <IconHeart size={14} />}
@@ -459,7 +459,7 @@ export default function ProductDetailPage() {
 
                                 <Link
                                     href={`/tienda/${product.store.slug}`}
-                                    className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-(--accent) hover:underline"
+                                    className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-(--accent-ink) hover:underline"
                                 >
                                     <span>Vitrina directa: {product.store.displayName}</span>
                                     {product.store.isVerified ? <IconShieldCheck size={14} /> : null}
@@ -561,7 +561,7 @@ export default function ProductDetailPage() {
                                                     <div key={dim.key}>
                                                         <p className="mb-1.5 text-xs font-bold text-(--fg)">
                                                             {dim.key}:{' '}
-                                                            <span className="text-(--accent)">{activeVal}</span>
+                                                            <span className="text-(--accent-ink)">{activeVal}</span>
                                                         </p>
                                                         <div className="flex flex-wrap gap-2">
                                                             {dim.values.map(({ value, thumbUrl }) => {
@@ -642,7 +642,7 @@ export default function ProductDetailPage() {
                                             <div>
                                                 <p className="mb-2 text-xs font-bold text-(--fg)">
                                                     Formato / Opción:{' '}
-                                                    <span className="text-(--accent)">{selectedVariant?.title}</span>
+                                                    <span className="text-(--accent-ink)">{selectedVariant?.title}</span>
                                                 </p>
                                                 <div className="flex flex-wrap gap-2">
                                                     {product.variants.map((variant) => {
@@ -692,9 +692,9 @@ export default function ProductDetailPage() {
                                                     className="inline-flex items-center gap-1 rounded-lg border border-(--border) bg-(--bg-subtle) px-2.5 py-1 text-xs font-medium text-(--fg)"
                                                 >
                                                     {badge.includes('Transferencia') ? (
-                                                        <IconBuildingBank size={13} className="text-(--accent)" />
+                                                        <IconBuildingBank size={13} className="text-(--accent-ink)" />
                                                     ) : (
-                                                        <IconCreditCard size={13} className="text-(--accent)" />
+                                                        <IconCreditCard size={13} className="text-(--accent-ink)" />
                                                     )}
                                                     {badge}
                                                 </span>
@@ -711,7 +711,7 @@ export default function ProductDetailPage() {
                                     <div className="space-y-3 border-b border-(--border) pb-3.5 text-xs">
                                         {shipping.shippingEnabled ? (
                                             <div className="flex items-start gap-2.5">
-                                                <IconTruck size={18} className="mt-0.5 shrink-0 text-(--accent)" />
+                                                <IconTruck size={18} className="mt-0.5 shrink-0 text-(--accent-ink)" />
                                                 <div>
                                                     <p className="font-bold text-(--fg)">
                                                         {computedShippingCostClp === 0 ? (
@@ -735,7 +735,7 @@ export default function ProductDetailPage() {
 
                                         {shipping.pickupEnabled ? (
                                             <div className="flex items-start gap-2.5">
-                                                <IconMapPin size={18} className="mt-0.5 shrink-0 text-(--accent)" />
+                                                <IconMapPin size={18} className="mt-0.5 shrink-0 text-(--accent-ink)" />
                                                 <div>
                                                     <p className="font-bold text-(--fg)">Retiro presencial sin costo</p>
                                                     <p className="mt-0.5 text-[11px] text-(--fg-muted)">
@@ -796,7 +796,7 @@ export default function ProductDetailPage() {
                                     </div>
 
                                     <p className="mt-3 flex items-start gap-1.5 text-[11px] leading-4 text-(--fg-muted)">
-                                        <IconShieldCheck size={15} className="mt-0.5 shrink-0 text-(--accent)" />
+                                        <IconShieldCheck size={15} className="mt-0.5 shrink-0 text-(--accent-ink)" />
                                         <span>
                                             Requiere <strong>Cuenta Simple verificada</strong> para proteger comprador y tienda contra estafas.
                                         </span>
@@ -806,7 +806,7 @@ export default function ProductDetailPage() {
                                 {/* PASAPORTE DE CONFIANZA SIMPLE (100% métricas reales de PostgreSQL) */}
                                 <div className="rounded-2xl border border-(--accent-border) bg-(--surface) p-4">
                                     <div className="mb-3 flex items-center justify-between">
-                                        <span className="inline-flex items-center gap-1 text-[11px] font-extrabold tracking-wider text-(--accent) uppercase">
+                                        <span className="inline-flex items-center gap-1 text-[11px] font-extrabold tracking-wider text-(--accent-ink) uppercase">
                                             <IconShieldCheck size={14} /> Pasaporte de Confianza
                                         </span>
                                         {product.store.isVerified ? (
@@ -817,7 +817,7 @@ export default function ProductDetailPage() {
                                     </div>
 
                                     <div className="flex items-center gap-2.5">
-                                        <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-(--border) bg-(--accent-subtle) text-xs font-extrabold text-(--accent)">
+                                        <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-(--border) bg-(--accent-subtle) text-xs font-extrabold text-(--accent-ink)">
                                             {product.store.logoUrl ? (
                                                 <img src={product.store.logoUrl} alt="" className="h-full w-full object-cover" />
                                             ) : (
@@ -859,7 +859,7 @@ export default function ProductDetailPage() {
 
                                     <Link
                                         href={`/tienda/${product.store.slug}`}
-                                        className="mt-3.5 flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-(--border) bg-(--bg-subtle) text-xs font-bold text-(--fg) transition-colors hover:border-(--accent) hover:text-(--accent)"
+                                        className="mt-3.5 flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-(--border) bg-(--bg-subtle) text-xs font-bold text-(--fg) transition-colors hover:border-(--accent) hover:text-(--accent-ink)"
                                     >
                                         Visitar vitrina completa <IconArrowRight size={14} />
                                     </Link>
@@ -877,7 +877,7 @@ export default function ProductDetailPage() {
                                 </h2>
                                 <Link
                                     href={`/tienda/${product.store.slug}`}
-                                    className="text-xs font-bold text-(--accent) hover:underline"
+                                    className="text-xs font-bold text-(--accent-ink) hover:underline"
                                 >
                                     Ver toda la vitrina →
                                 </Link>
@@ -931,7 +931,7 @@ export default function ProductDetailPage() {
                             {/* Consultas directas a la tienda */}
                             <section className="rounded-3xl border border-(--border) bg-(--surface) p-5 sm:p-6">
                                 <h2 className="mb-1.5 flex items-center gap-2 text-lg font-extrabold text-(--fg)">
-                                    <IconMessageQuestion size={21} className="text-(--accent)" />
+                                    <IconMessageQuestion size={21} className="text-(--accent-ink)" />
                                     Consultas directas a {product.store.displayName}
                                 </h2>
                                 <p className="mb-3 text-xs text-(--fg-muted)">
@@ -995,7 +995,7 @@ export default function ProductDetailPage() {
                             <section className="rounded-3xl border border-(--border) bg-(--surface) p-5 sm:p-6">
                                 <h2 className="mb-3 text-lg font-extrabold text-(--fg)">Reseñas verificadas</h2>
                                 <div className="mb-4 flex items-center gap-3 rounded-2xl bg-(--bg-subtle) p-3.5">
-                                    <span className="text-4xl font-extrabold text-(--accent)">
+                                    <span className="text-4xl font-extrabold text-(--accent-ink)">
                                         {product.store.ratingCount > 0 ? product.store.ratingAvg.toFixed(1) : '—'}
                                     </span>
                                     <div>

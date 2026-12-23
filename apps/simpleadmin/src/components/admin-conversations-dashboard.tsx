@@ -119,7 +119,7 @@ export function AdminConversationsDashboard() {
                                         <IconUserSearch size={12} /> Abrir en Usuarios
                                     </Link>
                                 ) : null}
-                                <p className="mt-1 text-xs font-medium text-[var(--accent)]">{VERTICAL_LABELS[item.sourceVertical || ''] || 'Sin clasificar'}{item.purpose ? ` · ${PURPOSE_LABELS[item.purpose] || item.purpose}` : ''}</p>
+                                <p className="mt-1 text-xs font-medium text-[var(--accent-ink)]">{VERTICAL_LABELS[item.sourceVertical || ''] || 'Sin clasificar'}{item.purpose ? ` · ${PURPOSE_LABELS[item.purpose] || item.purpose}` : ''}</p>
                                 <p className="mt-0.5 text-xs text-[var(--fg-muted)]">{CHANNEL_LABELS[item.channel] || item.channel}</p>
                                 {item.campaignName ? <p className="mt-0.5 break-words text-xs text-[var(--fg-muted)]">{item.campaignName}</p> : null}
                             </div>
@@ -140,7 +140,7 @@ export function AdminConversationsDashboard() {
                                     {item.activities.map((activity) => (
                                         <li key={activity.id} className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
                                             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--fg-muted)]">
-                                                <span className={`font-semibold uppercase tracking-wide ${activity.direction === 'outbound' ? 'text-[var(--accent)]' : activity.direction === 'inbound' ? 'text-emerald-600' : ''}`}>
+                                                <span className={`font-semibold uppercase tracking-wide ${activity.direction === 'outbound' ? 'text-[var(--accent-ink)]' : activity.direction === 'inbound' ? 'text-emerald-600' : ''}`}>
                                                     {activity.direction === 'outbound' ? 'Enviado' : activity.direction === 'inbound' ? 'Recibido' : 'Gestión'}
                                                 </span>
                                                 <span>{activity.channel ? CHANNEL_LABELS[activity.channel] || activity.channel : ''}</span>

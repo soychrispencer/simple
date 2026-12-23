@@ -485,7 +485,7 @@ export function StudioPageEditor({
                             setFanPreviewOpen(true);
                         }}
                         className="text-[11px] font-bold inline-flex items-center gap-1"
-                        style={{ color: 'var(--accent)' }}
+                        style={{ color: 'var(--accent-ink)' }}
                     >
                         <IconDeviceMobile size={12} /> Ver como fan
                     </button>
@@ -582,7 +582,7 @@ export function StudioPageEditor({
                                         disabled={Boolean(uploadingMediaKind)}
                                         onClick={() => avatarUploadRef.current?.openPicker()}
                                         className="text-xs font-semibold hover:underline"
-                                        style={{ color: 'var(--accent)' }}
+                                        style={{ color: 'var(--accent-ink)' }}
                                     >
                                         {uploadingMediaKind === 'avatar' ? 'Subiendo…' : activeProfile.avatarUrl ? 'Cambiar foto' : 'Subir foto'}
                                     </button>
@@ -657,7 +657,7 @@ export function StudioPageEditor({
                             checked={editAiAssistant}
                             onChange={(e) => setEditAiAssistant(e.target.checked)}
                         />
-                        <IconSparkles size={14} style={{ color: 'var(--accent)' }} />
+                        <IconSparkles size={14} style={{ color: 'var(--accent-ink)' }} />
                         <span>Auto-respuesta IA en DMs</span>
                     </label>
                     <button
@@ -675,7 +675,7 @@ export function StudioPageEditor({
             <div className="rounded-(--radius-card) border p-4 sm:p-5 space-y-3.5 overflow-hidden" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                 <div className="flex items-center justify-between gap-2">
                     <h3 className="text-sm font-bold flex items-center gap-1.5">
-                        <IconPalette size={16} style={{ color: 'var(--accent)' }} /> Estilo visual de tu perfil
+                        <IconPalette size={16} style={{ color: 'var(--accent-ink)' }} /> Estilo visual de tu perfil
                     </h3>
                     {themeDirty ? (
                         <span className="rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 px-2 py-0.5 text-[10px] font-bold">
@@ -722,7 +722,7 @@ export function StudioPageEditor({
                                     style={{
                                         borderColor: themeLayoutDraft === ly.id ? 'var(--accent)' : 'var(--border)',
                                         background: themeLayoutDraft === ly.id ? 'var(--accent-subtle)' : 'var(--bg)',
-                                        color: themeLayoutDraft === ly.id ? 'var(--accent)' : 'var(--fg-muted)',
+                                        color: themeLayoutDraft === ly.id ? 'var(--accent-ink)' : 'var(--fg-muted)',
                                     }}
                                 >
                                     {ly.label}
@@ -807,7 +807,7 @@ export function StudioPageEditor({
             <div className="rounded-(--radius-card) border p-4 sm:p-5 space-y-4" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                 <div>
                     <h3 className="text-sm font-bold flex items-center gap-1.5">
-                        <IconWorld size={16} style={{ color: 'var(--accent)' }} /> Tu enlace y redes sociales
+                        <IconWorld size={16} style={{ color: 'var(--accent-ink)' }} /> Tu enlace y redes sociales
                     </h3>
                     <p className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
                         Comparte tu perfil directo y muestra tus redes oficiales sin tener que pegar URLs largas.
@@ -839,7 +839,7 @@ export function StudioPageEditor({
                         <Link
                             href={`/creador/${activeProfile.handle}`}
                             className="h-8 rounded-(--radius-button) px-2.5 text-[11px] font-semibold inline-flex items-center gap-1"
-                            style={{ background: 'var(--accent-subtle)', color: 'var(--accent)' }}
+                            style={{ background: 'var(--accent-subtle)', color: 'var(--accent-ink)' }}
                         >
                             Abrir <IconExternalLink size={12} />
                         </Link>
@@ -1072,7 +1072,7 @@ export function StudioPageEditor({
                         <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
                                 <h3 className="text-sm font-bold">Dominio propio</h3>
-                                <span className="rounded-full px-2 py-0.5 text-[10px] font-bold" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}>
+                                <span className="rounded-full px-2 py-0.5 text-[10px] font-bold" style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}>
                                     Creador / Estudio
                                 </span>
                             </div>
@@ -1093,7 +1093,7 @@ export function StudioPageEditor({
                         <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="flex flex-wrap items-center gap-2">
                                 <h3 className="text-sm font-bold">Dominio propio</h3>
-                                <span className="rounded-full px-2 py-0.5 text-[10px] font-bold" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}>
+                                <span className="rounded-full px-2 py-0.5 text-[10px] font-bold" style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}>
                                     Creador / Estudio
                                 </span>
                             </div>

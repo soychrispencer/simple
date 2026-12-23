@@ -83,7 +83,7 @@ export function MariachiProfileHero({ group }: { group: ProviderGroup }) {
                         className="h-full w-full object-cover"
                     />
                 ) : (
-                    <div className="flex h-full w-full items-center justify-center bg-accent-soft text-sm font-semibold text-accent">
+                    <div className="flex h-full w-full items-center justify-center bg-accent-soft text-sm font-semibold text-(--accent-ink)">
                         Portada pendiente
                     </div>
                 )}
@@ -103,7 +103,7 @@ export function MariachiProfileHero({ group }: { group: ProviderGroup }) {
                 />
                 <div className="absolute inset-x-0 bottom-0 p-4 sm:p-6">
                     <div className="flex min-w-0 items-end gap-3">
-                        <MarketplaceGroupLogo group={group} size="profile" frameClassName="flex shrink-0 items-center justify-center overflow-hidden rounded-card border-2 border-white/90 bg-accent-soft font-bold text-accent shadow-md" />
+                        <MarketplaceGroupLogo group={group} size="profile" frameClassName="flex shrink-0 items-center justify-center overflow-hidden rounded-card border-2 border-white/90 bg-accent-soft font-bold text-(--accent-ink) shadow-md" />
                         <div className="min-w-0 pb-0.5">
                             <h1
                                 className="truncate text-2xl font-bold leading-tight text-white sm:text-3xl lg:text-4xl"
@@ -182,7 +182,7 @@ export function MariachiProfileServicesList({
                                         {service.name}
                                     </p>
                                     {isFeatured ? (
-                                        <span className="shrink-0 rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-semibold text-accent">
+                                        <span className="shrink-0 rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-semibold text-(--accent-ink)">
                                             Recomendado
                                         </span>
                                     ) : null}

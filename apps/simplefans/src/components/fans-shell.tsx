@@ -662,7 +662,7 @@ export function FansShell({
                         {publishModalNotice ? (
                             <div
                                 className="mx-4 sm:mx-5 mt-3 rounded-2xl border px-3.5 py-2 text-xs font-semibold flex items-center justify-between"
-                                style={{ borderColor: 'var(--accent)', background: 'var(--accent-subtle)', color: 'var(--accent)' }}
+                                style={{ borderColor: 'var(--accent)', background: 'var(--accent-subtle)', color: 'var(--accent-ink)' }}
                             >
                                 <span>{publishModalNotice}</span>
                                 <button type="button" onClick={() => setPublishModalNotice(null)}>Cerrar</button>
@@ -672,7 +672,7 @@ export function FansShell({
                             // La API no deja publicar hasta aprobar la identidad: avisarlo antes de que escriban el post.
                             <div className="px-5 py-6 sm:px-6 space-y-4">
                                 <div className="flex items-start gap-3">
-                                    <span className="h-10 w-10 shrink-0 rounded-2xl inline-flex items-center justify-center" style={{ background: 'var(--accent-subtle)', color: 'var(--accent)' }}>
+                                    <span className="h-10 w-10 shrink-0 rounded-2xl inline-flex items-center justify-center" style={{ background: 'var(--accent-subtle)', color: 'var(--accent-ink)' }}>
                                         <IconShieldCheck size={20} />
                                     </span>
                                     <div className="space-y-1">
@@ -728,7 +728,7 @@ export function FansShell({
             {globalToast ? (
                 <div
                     className="fixed bottom-24 lg:bottom-6 right-4 z-50 rounded-2xl border px-4 py-2.5 text-xs font-bold shadow-xl flex items-center gap-3"
-                    style={{ borderColor: 'var(--accent)', background: 'var(--surface)', color: 'var(--accent)' }}
+                    style={{ borderColor: 'var(--accent)', background: 'var(--surface)', color: 'var(--accent-ink)' }}
                 >
                     <span>{globalToast}</span>
                     <button type="button" onClick={() => setGlobalToast(null)} aria-label="Cerrar aviso">

@@ -182,7 +182,7 @@ export function OperatorProfileFields({
                     <div>
                         <p
                             className="text-xs font-semibold uppercase tracking-[0.14em]"
-                            style={{ color: 'var(--accent)' }}
+                            style={{ color: 'var(--accent-ink)' }}
                         >
                             Así te ayuda SimplePropiedades
                         </p>

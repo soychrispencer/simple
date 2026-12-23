@@ -359,7 +359,7 @@ function SimpleFansFeedContent() {
                 {toast ? (
                     <div
                         className="rounded-2xl border px-4 py-2.5 text-xs font-semibold flex items-center justify-between"
-                        style={{ borderColor: 'var(--accent)', background: 'var(--accent-subtle)', color: 'var(--accent)' }}
+                        style={{ borderColor: 'var(--accent)', background: 'var(--accent-subtle)', color: 'var(--accent-ink)' }}
                     >
                         <span className="flex items-center gap-1.5"><IconCheck size={15} /> {toast}</span>
                         <button type="button" onClick={() => setToast(null)}>Cerrar</button>
@@ -514,7 +514,7 @@ function SimpleFansFeedContent() {
                                 type="button"
                                 onClick={() => setSearchOpen((v) => !v)}
                                 className="h-9 w-9 rounded-full inline-flex items-center justify-center transition hover:bg-(--bg-subtle)"
-                                style={{ color: searchOpen || searchInput ? 'var(--accent)' : 'var(--fg-muted)' }}
+                                style={{ color: searchOpen || searchInput ? 'var(--accent-ink)' : 'var(--fg-muted)' }}
                                 aria-label="Buscar"
                                 aria-expanded={searchOpen}
                             >
@@ -531,7 +531,7 @@ function SimpleFansFeedContent() {
                                         type="button"
                                         onClick={() => setFiltersOpen((v) => !v)}
                                         className="relative h-9 w-9 rounded-full inline-flex items-center justify-center transition hover:bg-(--bg-subtle)"
-                                        style={{ color: filtersOpen || activeFilterCount > 0 ? 'var(--accent)' : 'var(--fg-muted)' }}
+                                        style={{ color: filtersOpen || activeFilterCount > 0 ? 'var(--accent-ink)' : 'var(--fg-muted)' }}
                                         aria-label="Filtros"
                                         aria-expanded={filtersOpen}
                                     >
@@ -551,7 +551,7 @@ function SimpleFansFeedContent() {
                                 type="button"
                                 onClick={() => setViewMode(viewMode === 'cards' ? 'videos' : 'cards')}
                                 className="h-9 w-9 rounded-full inline-flex items-center justify-center transition hover:bg-(--bg-subtle)"
-                                style={{ color: viewMode === 'videos' ? 'var(--accent)' : 'var(--fg-muted)' }}
+                                style={{ color: viewMode === 'videos' ? 'var(--accent-ink)' : 'var(--fg-muted)' }}
                                 aria-label={viewMode === 'videos' ? 'Ver como feed' : 'Ver videos en pantalla completa'}
                                 title={viewMode === 'videos' ? 'Vista feed' : 'Vista videos'}
                             >
@@ -594,7 +594,7 @@ function SimpleFansFeedContent() {
                                                 style={{
                                                     borderColor: active ? 'var(--accent)' : 'var(--border)',
                                                     background: active ? 'var(--accent-subtle)' : 'transparent',
-                                                    color: active ? 'var(--accent)' : 'var(--fg-muted)',
+                                                    color: active ? 'var(--accent-ink)' : 'var(--fg-muted)',
                                                 }}
                                             >
                                                 <Icon size={13} /> {f.label}
@@ -622,7 +622,7 @@ function SimpleFansFeedContent() {
                                             style={{
                                                 borderColor: onlyVideoPosts ? 'var(--accent)' : 'var(--border)',
                                                 background: onlyVideoPosts ? 'var(--accent-subtle)' : 'transparent',
-                                                color: onlyVideoPosts ? 'var(--accent)' : 'var(--fg-muted)',
+                                                color: onlyVideoPosts ? 'var(--accent-ink)' : 'var(--fg-muted)',
                                             }}
                                         >
                                             Solo videos
@@ -678,7 +678,7 @@ function SimpleFansFeedContent() {
                                             style={{
                                                 borderColor: exploreCategory === cat.id ? 'var(--accent)' : 'var(--border)',
                                                 background: exploreCategory === cat.id ? 'var(--accent-subtle)' : 'transparent',
-                                                color: exploreCategory === cat.id ? 'var(--accent)' : 'var(--fg-muted)',
+                                                color: exploreCategory === cat.id ? 'var(--accent-ink)' : 'var(--fg-muted)',
                                             }}
                                         >
                                             {cat.label}
@@ -688,7 +688,7 @@ function SimpleFansFeedContent() {
                                 <Link
                                     href="/explorar"
                                     className="h-7 px-2.5 rounded-full border text-[11px] font-bold inline-flex items-center shrink-0"
-                                    style={{ borderColor: 'var(--border)', color: 'var(--accent)', background: 'var(--bg)' }}
+                                    style={{ borderColor: 'var(--border)', color: 'var(--accent-ink)', background: 'var(--bg)' }}
                                 >
                                     Explorar →
                                 </Link>
@@ -717,7 +717,7 @@ function SimpleFansFeedContent() {
                         </div>
                         <span
                             className="shrink-0 h-8 rounded-full px-3 text-xs font-bold inline-flex items-center gap-1.5"
-                            style={{ background: 'var(--accent-subtle)', color: 'var(--accent)' }}
+                            style={{ background: 'var(--accent-subtle)', color: 'var(--accent-ink)' }}
                         >
                             <IconPhoto size={14} /> Publicar
                         </span>
@@ -741,7 +741,7 @@ function SimpleFansFeedContent() {
                     !activeTag && !debouncedQuery ? (
                         <div className="space-y-4">
                             <div className="rounded-3xl border p-6 text-center space-y-1.5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
-                                <IconUsers size={24} className="mx-auto" style={{ color: 'var(--accent)' }} />
+                                <IconUsers size={24} className="mx-auto" style={{ color: 'var(--accent-ink)' }} />
                                 <div className="font-bold text-base">
                                     {tab === 'following' ? 'Tu feed personal está vacío' : 'Aún no hay publicaciones aquí'}
                                 </div>
@@ -820,7 +820,7 @@ function SimpleFansFeedContent() {
                                     <h2 className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
                                         <span className="h-2 w-2 rounded-full bg-rose-500 animate-pulse" /> En vivo ahora
                                     </h2>
-                                    <Link href="/live" className="text-[11px] font-bold hover:underline" style={{ color: 'var(--accent)' }}>
+                                    <Link href="/live" className="text-[11px] font-bold hover:underline" style={{ color: 'var(--accent-ink)' }}>
                                         Ver salas →
                                     </Link>
                                 </div>
@@ -860,7 +860,7 @@ function SimpleFansFeedContent() {
                                 <div className="rounded-3xl border p-4 space-y-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                                     <div className="flex items-center justify-between gap-2">
                                         <h2 className="text-xs font-bold uppercase tracking-wider">Tus suscripciones</h2>
-                                        <Link href="/actividad?section=subs" className="text-[11px] font-bold hover:underline" style={{ color: 'var(--accent)' }}>
+                                        <Link href="/actividad?section=subs" className="text-[11px] font-bold hover:underline" style={{ color: 'var(--accent-ink)' }}>
                                             Ver todas →
                                         </Link>
                                     </div>
@@ -895,7 +895,7 @@ function SimpleFansFeedContent() {
                                 <div className="rounded-3xl border p-4 space-y-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                                     <div className="flex items-center justify-between gap-2">
                                         <h2 className="text-xs font-bold uppercase tracking-wider">Creadores sugeridos</h2>
-                                        <Link href="/explorar" className="text-[11px] font-bold hover:underline" style={{ color: 'var(--accent)' }}>
+                                        <Link href="/explorar" className="text-[11px] font-bold hover:underline" style={{ color: 'var(--accent-ink)' }}>
                                             Explorar →
                                         </Link>
                                     </div>
@@ -927,7 +927,7 @@ function SimpleFansFeedContent() {
                                                     style={{
                                                         borderColor: cr.followingByMe ? 'var(--border)' : 'var(--accent)',
                                                         background: cr.followingByMe ? 'transparent' : 'var(--accent-subtle)',
-                                                        color: cr.followingByMe ? 'var(--fg-muted)' : 'var(--accent)',
+                                                        color: cr.followingByMe ? 'var(--fg-muted)' : 'var(--accent-ink)',
                                                     }}
                                                 >
                                                     {cr.followingByMe ? 'Siguiendo' : 'Seguir'}
@@ -941,7 +941,7 @@ function SimpleFansFeedContent() {
                     ) : (
                         <aside className="hidden xl:block sticky top-20 space-y-4">
                             <div className="rounded-3xl border p-4 space-y-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
-                                <div className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--accent)' }}>
+                                <div className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--accent-ink)' }}>
                                     Desbloquea todo
                                 </div>
                                 <p className="text-xs leading-relaxed" style={{ color: 'var(--fg-muted)' }}>
@@ -1251,7 +1251,7 @@ function SuggestedCreatorsRail({
         <section className={`space-y-2.5 ${className}`} aria-label={title}>
             <div className="flex items-center justify-between px-1">
                 <h2 className="text-sm font-extrabold tracking-tight">{title}</h2>
-                <Link href="/explorar" className="text-xs font-bold hover:underline" style={{ color: 'var(--accent)' }}>
+                <Link href="/explorar" className="text-xs font-bold hover:underline" style={{ color: 'var(--accent-ink)' }}>
                     Ver todos
                 </Link>
             </div>

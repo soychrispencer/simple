@@ -11,18 +11,12 @@
 
 :root {
     --accent: #4F46E5;
-    --accent-subtle: rgba(79, 70, 229, 0.12);
-    --accent-soft: rgba(79, 70, 229, 0.08);
-    --accent-border: rgba(79, 70, 229, 0.20);
     --accent-contrast: #ffffff;
 }
 
 .dark,
 [data-theme="dark"] {
     --accent: #4F46E5;
-    --accent-subtle: rgba(79, 70, 229, 0.18);
-    --accent-soft: rgba(79, 70, 229, 0.10);
-    --accent-border: rgba(79, 70, 229, 0.34);
     --accent-contrast: #ffffff;
 }
 
@@ -214,7 +208,7 @@
     background: color-mix(in srgb, var(--color-success-subtle) 40%, var(--bg));
 }
 .mortgage-step-badge { background: var(--accent); }
-.mortgage-accent { color: var(--accent); }
+.mortgage-accent { color: var(--accent-ink); }
 .mortgage-sticky-header {
     background: color-mix(in srgb, var(--bg) 85%, transparent);
     border-color: var(--border);
@@ -251,7 +245,7 @@
 .mortgage-badge-success { background: var(--color-success-subtle); color: var(--color-success); }
 .mortgage-badge-warning { background: var(--color-warning-subtle); color: var(--color-warning); }
 .mortgage-badge-error { background: var(--color-error-subtle); color: var(--color-error); }
-.mortgage-value-accent { color: var(--accent); }
+.mortgage-value-accent { color: var(--accent-ink); }
 .mortgage-footer-divider { border-color: var(--border); }
 .mortgage-saved-card { border-color: var(--border); background: var(--bg-subtle); }
 
@@ -311,7 +305,7 @@
 .prop-media-mini-card {
     border-color: color-mix(in oklab, var(--accent) 16%, var(--border));
     background: color-mix(in oklab, var(--surface) 88%, var(--accent-soft));
-    color: var(--accent);
+    color: var(--accent-ink);
 }
 .prop-media-card {
     box-shadow: var(--shadow-sm);

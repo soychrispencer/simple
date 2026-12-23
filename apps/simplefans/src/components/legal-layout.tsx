@@ -15,7 +15,7 @@ export const LEGAL_LINKS = [
 
 export function LegalMail() {
     return (
-        <a href={`mailto:${LEGAL_CONTACT_EMAIL}`} className="font-semibold underline" style={{ color: 'var(--accent)' }}>
+        <a href={`mailto:${LEGAL_CONTACT_EMAIL}`} className="font-semibold underline" style={{ color: 'var(--accent-ink)' }}>
             {LEGAL_CONTACT_EMAIL}
         </a>
     );

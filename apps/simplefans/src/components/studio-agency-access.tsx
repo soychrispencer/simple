@@ -11,7 +11,7 @@ function AgencyMark({ name, logoUrl, size = 32 }: { name: string; logoUrl?: stri
         return <img src={logoUrl} alt={`Logo de ${name}`} width={size} height={size} className="rounded-xl object-cover shrink-0" style={{ width: size, height: size }} />;
     }
     return (
-        <span className="rounded-xl inline-flex items-center justify-center text-[11px] font-bold shrink-0" style={{ width: size, height: size, background: 'var(--bg)', color: 'var(--accent)' }} aria-hidden>
+        <span className="rounded-xl inline-flex items-center justify-center text-[11px] font-bold shrink-0" style={{ width: size, height: size, background: 'var(--bg)', color: 'var(--accent-ink)' }} aria-hidden>
             {(name || 'A').slice(0, 1).toUpperCase()}
         </span>
     );
@@ -101,7 +101,7 @@ export function StudioAgencyAccess({
     return (
         <div ref={cardRef} className="scroll-mt-20 rounded-(--radius-card) border p-4 sm:p-5 space-y-4" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
             <div className="flex items-start gap-3">
-                <span className="h-9 w-9 rounded-full flex items-center justify-center shrink-0" style={{ background: 'var(--accent-subtle)', color: 'var(--accent)' }}>
+                <span className="h-9 w-9 rounded-full flex items-center justify-center shrink-0" style={{ background: 'var(--accent-subtle)', color: 'var(--accent-ink)' }}>
                     <IconBuildingStore size={18} />
                 </span>
                 <div className="space-y-0.5">

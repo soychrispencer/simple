@@ -222,7 +222,7 @@ export function Header({ variant = 'site' }: { variant?: 'site' | 'panel' } = {}
                                                         className="flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 transition-colors hover:bg-(--bg-subtle)"
                                                     >
                                                         <div className="flex min-w-0 items-center gap-2.5">
-                                                            <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-(--accent-subtle) text-xs font-extrabold text-(--accent)">
+                                                            <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-(--accent-subtle) text-xs font-extrabold text-(--accent-ink)">
                                                                 {store.logoUrl ? (
                                                                     <img src={store.logoUrl} alt="" className="h-full w-full object-cover" />
                                                                 ) : (
@@ -233,7 +233,7 @@ export function Header({ variant = 'site' }: { variant?: 'site' | 'panel' } = {}
                                                                 <p className="inline-flex items-center gap-1 truncate text-xs font-bold text-(--fg)">
                                                                     <span>{store.displayName}</span>
                                                                     {store.isVerified ? (
-                                                                        <IconShieldCheck size={13} className="shrink-0 text-(--accent)" />
+                                                                        <IconShieldCheck size={13} className="shrink-0 text-(--accent-ink)" />
                                                                     ) : null}
                                                                 </p>
                                                                 <p className="truncate text-[11px] text-(--fg-muted)">
@@ -241,7 +241,7 @@ export function Header({ variant = 'site' }: { variant?: 'site' | 'panel' } = {}
                                                                 </p>
                                                             </div>
                                                         </div>
-                                                        <span className="shrink-0 text-[11px] font-bold text-(--accent)">
+                                                        <span className="shrink-0 text-[11px] font-bold text-(--accent-ink)">
                                                             Ir a vitrina →
                                                         </span>
                                                     </Link>
@@ -304,7 +304,7 @@ export function Header({ variant = 'site' }: { variant?: 'site' | 'panel' } = {}
                                     <button
                                         type="button"
                                         onClick={() => submitSearch()}
-                                        className="flex w-full items-center justify-center rounded-xl bg-(--bg-subtle) py-2 text-xs font-bold text-(--accent) hover:bg-(--accent-subtle)"
+                                        className="flex w-full items-center justify-center rounded-xl bg-(--bg-subtle) py-2 text-xs font-bold text-(--accent-ink) hover:bg-(--accent-subtle)"
                                     >
                                         Explorar todos los resultados para &ldquo;{searchText.trim()}&rdquo;
                                     </button>
@@ -318,7 +318,7 @@ export function Header({ variant = 'site' }: { variant?: 'site' | 'panel' } = {}
                     ) : (
                         <div className="p-3.5">
                             <p className="mb-2 flex items-center gap-1 text-[11px] font-bold tracking-wider text-(--fg-muted) uppercase">
-                                <IconSparkles size={13} className="text-(--accent)" /> Búsquedas directas frecuentes
+                                <IconSparkles size={13} className="text-(--accent-ink)" /> Búsquedas directas frecuentes
                             </p>
                             <div className="flex flex-wrap gap-1.5">
                                 {QUICK_DISCOVERY_TERMS.map((term) => (
@@ -329,7 +329,7 @@ export function Header({ variant = 'site' }: { variant?: 'site' | 'panel' } = {}
                                             setSearchText(term);
                                             submitSearch(term);
                                         }}
-                                        className="rounded-full border border-(--border) bg-(--bg-subtle) px-3 py-1 text-xs font-medium text-(--fg) transition-colors hover:border-(--accent) hover:text-(--accent)"
+                                        className="rounded-full border border-(--border) bg-(--bg-subtle) px-3 py-1 text-xs font-medium text-(--fg) transition-colors hover:border-(--accent) hover:text-(--accent-ink)"
                                     >
                                         {term}
                                     </button>
@@ -393,7 +393,7 @@ export function Header({ variant = 'site' }: { variant?: 'site' | 'panel' } = {}
                                     }}
                                     className="inline-flex items-center gap-1.5 rounded-xl border border-transparent px-2.5 py-1 text-left transition-colors hover:border-(--border) hover:bg-(--bg-subtle)"
                                 >
-                                    <IconMapPin size={15} className="shrink-0 text-(--accent)" />
+                                    <IconMapPin size={15} className="shrink-0 text-(--accent-ink)" />
                                     <span className="leading-tight">
                                         <span className="hidden text-[10px] text-(--fg-muted) sm:block">Destino despacho</span>
                                         <span className="font-bold text-(--fg)">{deliveryLocation.communeName}</span>
@@ -463,7 +463,7 @@ export function Header({ variant = 'site' }: { variant?: 'site' | 'panel' } = {}
                                     }}
                                     className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 font-bold text-(--fg) transition-colors hover:bg-(--bg-subtle)"
                                 >
-                                    <IconCategory size={15} className="text-(--accent)" />
+                                    <IconCategory size={15} className="text-(--accent-ink)" />
                                     <span>Rubros</span>
                                     <IconChevronDown size={13} className={`transition-transform ${catMenuOpen ? 'rotate-180' : ''}`} />
                                 </button>
@@ -474,7 +474,7 @@ export function Header({ variant = 'site' }: { variant?: 'site' | 'panel' } = {}
                                             <Link
                                                 href="/explorar"
                                                 onClick={() => setCatMenuOpen(false)}
-                                                className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-bold text-(--accent) hover:bg-(--accent-subtle)"
+                                                className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-bold text-(--accent-ink) hover:bg-(--accent-subtle)"
                                             >
                                                 <span>Todo el catálogo directo</span>
                                                 <span>→</span>
@@ -484,7 +484,7 @@ export function Header({ variant = 'site' }: { variant?: 'site' | 'panel' } = {}
                                                     key={cat.id}
                                                     href={`/explorar?category=${encodeURIComponent(cat.slug)}`}
                                                     onClick={() => setCatMenuOpen(false)}
-                                                    className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-medium text-(--fg) transition-colors hover:bg-(--bg-subtle) hover:text-(--accent)"
+                                                    className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-medium text-(--fg) transition-colors hover:bg-(--bg-subtle) hover:text-(--accent-ink)"
                                                 >
                                                     <span>{cat.name}</span>
                                                     {typeof cat.productCount === 'number' ? (
@@ -503,18 +503,18 @@ export function Header({ variant = 'site' }: { variant?: 'site' | 'panel' } = {}
                             <nav className="no-scrollbar flex items-center gap-1 overflow-x-auto">
                                 <Link
                                     href="/explorar?deals=true"
-                                    className="inline-flex shrink-0 items-center gap-1 rounded-xl px-2.5 py-1.5 font-medium text-(--fg-muted) transition-colors hover:bg-(--bg-subtle) hover:text-(--accent)"
+                                    className="inline-flex shrink-0 items-center gap-1 rounded-xl px-2.5 py-1.5 font-medium text-(--fg-muted) transition-colors hover:bg-(--bg-subtle) hover:text-(--accent-ink)"
                                 >
-                                    <IconTag size={14} className="text-(--accent)" />
+                                    <IconTag size={14} className="text-(--accent-ink)" />
                                     <span>Oportunidades</span>
                                 </Link>
                                 <Link
                                     href="/tiendas"
                                     className={`hidden shrink-0 items-center gap-1 rounded-xl px-2.5 py-1.5 font-medium transition-colors hover:bg-(--bg-subtle) hover:text-(--fg) sm:inline-flex ${
-                                        pathname === '/tiendas' ? 'font-bold text-(--accent)' : 'text-(--fg-muted)'
+                                        pathname === '/tiendas' ? 'font-bold text-(--accent-ink)' : 'text-(--fg-muted)'
                                     }`}
                                 >
-                                    <IconShieldCheck size={14} className="text-(--accent)" />
+                                    <IconShieldCheck size={14} className="text-(--accent-ink)" />
                                     <span>Vitrinas Verificadas</span>
                                 </Link>
                                 <Link
@@ -527,7 +527,7 @@ export function Header({ variant = 'site' }: { variant?: 'site' | 'panel' } = {}
                                 <Link
                                     href="/vender"
                                     className={`hidden shrink-0 items-center gap-1 rounded-xl px-2.5 py-1.5 font-medium transition-colors hover:bg-(--bg-subtle) hover:text-(--fg) xl:inline-flex ${
-                                        pathname === '/vender' ? 'font-bold text-(--accent)' : 'text-(--fg-muted)'
+                                        pathname === '/vender' ? 'font-bold text-(--accent-ink)' : 'text-(--fg-muted)'
                                     }`}
                                 >
                                     <IconBuildingStore size={14} />
@@ -543,7 +543,7 @@ export function Header({ variant = 'site' }: { variant?: 'site' | 'panel' } = {}
                                 className="hidden items-center gap-1.5 rounded-xl px-2.5 py-1.5 font-medium text-(--fg-muted) transition-colors hover:bg-(--bg-subtle) hover:text-(--fg) lg:inline-flex"
                             >
                                 {favoritesCount > 0 ? (
-                                    <IconHeartFilled size={15} className="text-(--accent)" />
+                                    <IconHeartFilled size={15} className="text-(--accent-ink)" />
                                 ) : (
                                     <IconHeart size={15} />
                                 )}

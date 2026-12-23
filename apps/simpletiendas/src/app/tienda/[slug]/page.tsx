@@ -140,7 +140,7 @@ export default function PublicStorePage() {
                         <div className="relative px-5 pt-11 pb-5 sm:px-7 sm:pt-4">
                             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
                                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-                                    <div className="absolute -top-9 left-5 flex h-18 w-18 items-center justify-center overflow-hidden rounded-2xl border-4 border-(--surface) bg-(--surface) text-xl font-extrabold text-(--accent) shadow-md sm:static sm:-mt-12 sm:h-22 sm:w-22">
+                                    <div className="absolute -top-9 left-5 flex h-18 w-18 items-center justify-center overflow-hidden rounded-2xl border-4 border-(--surface) bg-(--surface) text-xl font-extrabold text-(--accent-ink) shadow-md sm:static sm:-mt-12 sm:h-22 sm:w-22">
                                         {store.logoUrl ? (
                                             <img src={store.logoUrl} alt={store.displayName} className="h-full w-full object-cover" />
                                         ) : (
@@ -166,7 +166,7 @@ export default function PublicStorePage() {
                                         <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-(--fg-muted)">
                                             {store.communeName || store.regionName ? (
                                                 <span className="inline-flex items-center gap-1">
-                                                    <IconMapPin size={14} className="text-(--accent)" />
+                                                    <IconMapPin size={14} className="text-(--accent-ink)" />
                                                     {[store.communeName, store.regionName].filter(Boolean).join(', ')}
                                                 </span>
                                             ) : null}

@@ -159,7 +159,7 @@ export function SongCatalogTagPicker({
                 <button
                     type="button"
                     disabled={disabled || !trimmedQuery}
-                    className="ml-auto shrink-0 rounded-lg p-1.5 text-fg-muted hover:bg-bg-subtle hover:text-accent disabled:opacity-40"
+                    className="ml-auto shrink-0 rounded-lg p-1.5 text-fg-muted hover:bg-bg-subtle hover:text-(--accent-ink) disabled:opacity-40"
                     aria-label="Agregar canción"
                     onClick={() => {
                         if (!trimmedQuery) return;
@@ -203,7 +203,7 @@ export function SongCatalogTagPicker({
                         <li className="border-t border-border">
                             <button
                                 type="button"
-                                className="w-full px-3 py-2.5 text-left text-sm font-medium text-accent hover:bg-accent-soft"
+                                className="w-full px-3 py-2.5 text-left text-sm font-medium text-(--accent-ink) hover:bg-accent-soft"
                                 onClick={() => requestCreate(trimmedQuery)}
                             >
                                 Nueva canción: «{trimmedQuery}»…

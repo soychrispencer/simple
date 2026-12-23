@@ -705,7 +705,7 @@ function LiveCoStreamContent() {
                 </div>
 
                 {notice ? (
-                    <div className="rounded-2xl border px-4 py-2 text-xs font-semibold" style={{ borderColor: 'var(--accent)', background: 'var(--accent-subtle)', color: 'var(--accent)' }}>
+                    <div className="rounded-2xl border px-4 py-2 text-xs font-semibold" style={{ borderColor: 'var(--accent)', background: 'var(--accent-subtle)', color: 'var(--accent-ink)' }}>
                         {notice}
                     </div>
                 ) : null}
@@ -727,7 +727,7 @@ function LiveCoStreamContent() {
                                 style={{
                                     borderColor: r.id === activeRoom?.id ? 'var(--accent)' : 'var(--border)',
                                     background: r.id === activeRoom?.id ? 'var(--accent-subtle)' : 'var(--surface)',
-                                    color: r.id === activeRoom?.id ? 'var(--accent)' : 'var(--fg)',
+                                    color: r.id === activeRoom?.id ? 'var(--accent-ink)' : 'var(--fg)',
                                 }}
                             >
                                 <span className="h-1.5 w-1.5 rounded-full bg-rose-500 animate-pulse" />

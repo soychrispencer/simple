@@ -61,7 +61,7 @@ function ServiceSummaryCard({
                 </div>
                 <div className="shrink-0 text-right">
                     {hasPromo ? <p className="text-xs font-semibold text-fg-muted line-through">{money(service.price)}</p> : null}
-                    <p className="text-lg font-bold text-accent">{money(displayPrice)}</p>
+                    <p className="text-lg font-bold text-(--accent-ink)">{money(displayPrice)}</p>
                 </div>
             </div>
         );
@@ -77,7 +77,7 @@ function ServiceSummaryCard({
                     <span className="text-sm text-fg-muted">Precio</span>
                     <span className="text-right">
                         {hasPromo ? <span className="mr-2 text-sm font-semibold text-fg-muted line-through">{money(service.price)}</span> : null}
-                        <span className="text-lg font-semibold text-accent">{money(displayPrice)}</span>
+                        <span className="text-lg font-semibold text-(--accent-ink)">{money(displayPrice)}</span>
                     </span>
                 </div>
                 <div className="flex items-center justify-between gap-4">

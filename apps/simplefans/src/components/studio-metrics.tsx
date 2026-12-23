@@ -358,7 +358,7 @@ export function StudioMetricsDashboard({
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
                             <h3 className="text-sm font-bold flex items-center gap-1.5">
-                                <IconTrendingUp size={16} style={{ color: 'var(--accent)' }} />
+                                <IconTrendingUp size={16} style={{ color: 'var(--accent-ink)' }} />
                                 Evolución de ventas ({chartRange === '30d' ? 'últimos 30 días' : 'últimos 7 días'})
                             </h3>
                             <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
@@ -378,7 +378,7 @@ export function StudioMetricsDashboard({
                                         className="h-6 rounded-full px-2.5 font-bold transition"
                                         style={{
                                             background: chartRange === r.id ? 'var(--accent-subtle)' : 'transparent',
-                                            color: chartRange === r.id ? 'var(--accent)' : 'var(--fg-muted)',
+                                            color: chartRange === r.id ? 'var(--accent-ink)' : 'var(--fg-muted)',
                                         }}
                                     >
                                         {r.label}
@@ -451,7 +451,7 @@ export function StudioMetricsDashboard({
                                 type="button"
                                 onClick={onGoToPosts}
                                 className="text-xs font-semibold hover:underline"
-                                style={{ color: 'var(--accent)' }}
+                                style={{ color: 'var(--accent-ink)' }}
                             >
                                 Ver todas →
                             </button>
@@ -493,7 +493,7 @@ export function StudioMetricsDashboard({
                                 type="button"
                                 onClick={() => onGoToStore('campaigns')}
                                 className="text-xs font-semibold hover:underline"
-                                style={{ color: 'var(--accent)' }}
+                                style={{ color: 'var(--accent-ink)' }}
                             >
                                 Ir a Tienda →
                             </button>
@@ -524,7 +524,7 @@ export function StudioMetricsDashboard({
                                 <IconPackage size={11} /> Packs vendidos
                             </div>
                             <div className="text-sm font-bold mt-0.5">{storeMetrics.packSales}</div>
-                            <div className="text-[10px] font-semibold" style={{ color: 'var(--accent)' }}>
+                            <div className="text-[10px] font-semibold" style={{ color: 'var(--accent-ink)' }}>
                                 {fmt(storeMetrics.packRevenue)}
                             </div>
                         </div>

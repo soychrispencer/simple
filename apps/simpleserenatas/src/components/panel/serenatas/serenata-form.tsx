@@ -327,7 +327,7 @@ export function SerenataForm({
             {!hasMariachi && !mariachiLoading ? (
                 <PanelNotice tone="warning">
                     Configura tu mariachi en{' '}
-                    <Link href={panelMiNegocioHref('datos')} prefetch={false} className="font-medium text-accent underline">
+                    <Link href={panelMiNegocioHref('datos')} prefetch={false} className="font-medium text-(--accent-ink) underline">
                         Mi negocio → Datos
                     </Link>{' '}
                     antes de registrar serenatas.
@@ -336,7 +336,7 @@ export function SerenataForm({
             {hasMariachi && !servicesLoading && activeServices.length === 0 ? (
                 <PanelNotice tone="warning">
                     Crea al menos un servicio con precio en{' '}
-                    <Link href={panelSectionHref('servicios')} prefetch={false} className="font-medium text-accent underline">
+                    <Link href={panelSectionHref('servicios')} prefetch={false} className="font-medium text-(--accent-ink) underline">
                         Mi negocio → Servicios
                     </Link>
                     .
@@ -441,7 +441,7 @@ export function SerenataForm({
                             <span className="text-fg-muted">
                                 {selectedService.musiciansCount} músicos · {duration} min
                                 {hasCustomPricing ? (
-                                    <span className="text-accent"> · ajustado</span>
+                                    <span className="text-(--accent-ink)"> · ajustado</span>
                                 ) : null}
                             </span>
                             <span className="font-semibold text-fg tabular-nums">
@@ -474,7 +474,7 @@ export function SerenataForm({
                         <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
                             <button
                                 type="button"
-                                className="font-medium text-accent hover:underline disabled:opacity-50"
+                                className="font-medium text-(--accent-ink) hover:underline disabled:opacity-50"
                                 disabled={formDisabled}
                                 onClick={() => setPricingExpanded((open) => !open)}
                             >

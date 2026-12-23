@@ -67,7 +67,7 @@ export function SimplePublishVideoBlock({
             <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
                     <p className="inline-flex items-center gap-2 text-sm font-semibold text-(--fg)">
-                        <IconVideo size={17} className="text-(--accent)" />
+                        <IconVideo size={17} className="text-(--accent-ink)" />
                         Video
                         <span className="font-normal text-(--fg-muted)">(opcional)</span>
                     </p>
@@ -110,7 +110,7 @@ export function SimplePublishVideoBlock({
                         disabled={uploadLocked || (!pickGallery && !onPickCamera)}
                         className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-(--border) bg-(--bg-subtle)/40 text-sm font-semibold text-(--fg) transition hover:border-(--accent)/50 disabled:cursor-not-allowed disabled:opacity-45"
                     >
-                        <IconPlus size={18} className="text-(--accent)" />
+                        <IconPlus size={18} className="text-(--accent-ink)" />
                         {prefersCamera ? 'Agregar video' : 'Subir video'}
                     </button>
                 )}

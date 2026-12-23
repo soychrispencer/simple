@@ -395,7 +395,7 @@ export function SerenataAgendaCard({
                 <div className="shrink-0 text-right">
                     {showPrice ? (
                         <>
-                            <p className="text-base font-semibold text-accent">{money(item.price)}</p>
+                            <p className="text-base font-semibold text-(--accent-ink)">{money(item.price)}</p>
                             <p className="mt-0.5 text-xs text-fg-muted">{item.duration} min</p>
                         </>
                     ) : (
@@ -419,7 +419,7 @@ export function SerenataAgendaCard({
                 <p className="text-xs text-fg-muted">Pago: {collectionLabel}</p>
             ) : null}
 
-            {item.groupId ? <p className="text-xs font-medium text-accent">Grupo asignado</p> : null}
+            {item.groupId ? <p className="text-xs font-medium text-(--accent-ink)">Grupo asignado</p> : null}
 
             {actions ? (
                 <div className="flex flex-wrap items-center gap-2">

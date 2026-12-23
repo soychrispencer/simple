@@ -52,7 +52,7 @@ export function AgeGate18Modal({
                     <a href="/contenido" target="_blank" className="underline">Política de contenido</a>.
                 </p>
                 <div className="rounded-2xl bg-(--bg-subtle) p-3 text-[11px] flex items-center gap-2">
-                    <IconShieldCheck size={18} style={{ color: 'var(--accent)' }} className="shrink-0" />
+                    <IconShieldCheck size={18} style={{ color: 'var(--accent-ink)' }} className="shrink-0" />
                     <span>Creadores verificados y contenido protegido en Simple.</span>
                 </div>
                 <div className="flex gap-2">

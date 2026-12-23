@@ -305,7 +305,7 @@ function AgencyContent() {
                 {notice ? (
                     <div
                         className="rounded-2xl border px-4 py-2.5 text-xs font-semibold flex items-center justify-between gap-3"
-                        style={{ borderColor: 'var(--accent)', background: 'var(--accent-subtle)', color: 'var(--accent)' }}
+                        style={{ borderColor: 'var(--accent)', background: 'var(--accent-subtle)', color: 'var(--accent-ink)' }}
                     >
                         <span>{notice}</span>
                         <button type="button" onClick={() => setNotice(null)} aria-label="Cerrar aviso">
@@ -337,7 +337,7 @@ function AgencyContent() {
                             <div className="flex items-center gap-3 min-w-0">
                                 <AgencyLogo name={data.agencyName} logoUrl={data.agency?.logoUrl ?? null} size={52} />
                                 <div className="min-w-0">
-                                    <div className="text-[11px] font-bold uppercase tracking-wide" style={{ color: 'var(--accent)' }}>Agencia</div>
+                                    <div className="text-[11px] font-bold uppercase tracking-wide" style={{ color: 'var(--accent-ink)' }}>Agencia</div>
                                     <div className="flex items-center gap-1.5 min-w-0">
                                         <h1 className="text-xl sm:text-2xl font-bold tracking-tight truncate">{data.agencyName || 'Tu agencia'}</h1>
                                         {data.agency?.isOwner ? (
@@ -382,7 +382,7 @@ function AgencyContent() {
                         {!data.isAgency ? (
                             <div className="rounded-(--radius-card) border p-5 space-y-3" style={{ borderColor: 'var(--accent)', background: 'var(--accent-subtle)' }}>
                                 <div className="flex items-center gap-2 text-sm font-bold">
-                                    <IconBuildingStore size={18} style={{ color: 'var(--accent)' }} /> ¿Manejas a varios creadores?
+                                    <IconBuildingStore size={18} style={{ color: 'var(--accent-ink)' }} /> ¿Manejas a varios creadores?
                                 </div>
                                 <p className="text-xs leading-relaxed max-w-xl" style={{ color: 'var(--fg-muted)' }}>
                                     Con el plan Estudio (US$79/mes) manejas hasta 5 perfiles, sumas a tu equipo (mensajes, contenido, finanzas) y ves
@@ -412,7 +412,7 @@ function AgencyContent() {
                                         className="h-9 shrink-0 sm:flex-1 rounded-(--radius-button) text-[11px] sm:text-xs font-semibold px-3 whitespace-nowrap inline-flex items-center justify-center gap-1.5"
                                         style={{
                                             background: active ? 'var(--accent-subtle)' : 'transparent',
-                                            color: active ? 'var(--accent)' : 'var(--fg-muted)',
+                                            color: active ? 'var(--accent-ink)' : 'var(--fg-muted)',
                                         }}
                                     >
                                         <Icon size={14} /> {s.label}
@@ -493,7 +493,7 @@ function AgencyContent() {
                                                     {cr.unreadCount > 0 || cr.pendingManualPayments > 0 ? (
                                                         <div className="flex flex-wrap gap-1.5 text-[11px] font-semibold">
                                                             {cr.unreadCount > 0 ? (
-                                                                <span className="rounded-full px-2 py-0.5" style={{ background: 'var(--accent-subtle)', color: 'var(--accent)' }}>
+                                                                <span className="rounded-full px-2 py-0.5" style={{ background: 'var(--accent-subtle)', color: 'var(--accent-ink)' }}>
                                                                     {cr.unreadCount} sin leer
                                                                 </span>
                                                             ) : null}
@@ -588,7 +588,7 @@ function AgencyContent() {
                                                             background: active ? 'var(--accent-subtle)' : 'var(--bg)',
                                                         }}
                                                     >
-                                                        <div className="text-xs font-bold" style={{ color: active ? 'var(--accent)' : 'var(--fg)' }}>{r.label}</div>
+                                                        <div className="text-xs font-bold" style={{ color: active ? 'var(--accent-ink)' : 'var(--fg)' }}>{r.label}</div>
                                                         <div className="text-[10px] leading-snug" style={{ color: 'var(--fg-muted)' }}>{r.hint}</div>
                                                     </button>
                                                 );
@@ -599,7 +599,7 @@ function AgencyContent() {
                                             {teamEligible.length === 0 ? (
                                                 <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
                                                     Para sumar equipo, el creador debe tener el plan Estudio.{' '}
-                                                    <Link href="/cuenta?tab=plan" className="font-bold underline" style={{ color: 'var(--accent)' }}>Ver planes</Link>
+                                                    <Link href="/cuenta?tab=plan" className="font-bold underline" style={{ color: 'var(--accent-ink)' }}>Ver planes</Link>
                                                 </p>
                                             ) : (
                                                 <div className="flex flex-wrap gap-1.5">
@@ -630,7 +630,7 @@ function AgencyContent() {
                                                             type="button"
                                                             onClick={() => setInviteProfiles(inviteProfiles.length === teamEligible.length ? [] : teamEligible.map((c) => c.id))}
                                                             className="h-8 rounded-(--radius-button) px-3 text-[11px] font-semibold underline"
-                                                            style={{ color: 'var(--accent)' }}
+                                                            style={{ color: 'var(--accent-ink)' }}
                                                         >
                                                             {inviteProfiles.length === teamEligible.length ? 'Quitar todos' : 'Todos'}
                                                         </button>
@@ -774,7 +774,7 @@ function AgencyContent() {
                                 <>
                                     <div className="rounded-(--radius-card) border p-4 sm:p-5 space-y-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
                                         <div className="flex items-center gap-2 text-sm font-bold">
-                                            <IconLink size={16} style={{ color: 'var(--accent)' }} /> Invita a un creador que ya está en SimpleFans
+                                            <IconLink size={16} style={{ color: 'var(--accent-ink)' }} /> Invita a un creador que ya está en SimpleFans
                                         </div>
                                         <ol className="text-xs space-y-1 list-decimal pl-4" style={{ color: 'var(--fg-muted)' }}>
                                             <li>Mándale este link.</li>
@@ -858,7 +858,7 @@ function AgencyLogo({ name, logoUrl, size }: { name: string; logoUrl: string | n
     ) : (
         <span
             className="rounded-2xl inline-flex items-center justify-center font-bold shrink-0"
-            style={{ width: size, height: size, background: 'var(--accent-subtle)', color: 'var(--accent)', fontSize: size * 0.36 }}
+            style={{ width: size, height: size, background: 'var(--accent-subtle)', color: 'var(--accent-ink)', fontSize: size * 0.36 }}
             aria-hidden
         >
             {initials}

@@ -188,7 +188,7 @@ export function PanelRoleWorkspace({
                 <div className="max-w-3xl">
                     <p
                         className="text-xs font-semibold uppercase tracking-[0.14em]"
-                        style={{ color: 'var(--accent)' }}
+                        style={{ color: 'var(--accent-ink)' }}
                     >
                         {workspaceLabel} · {experience.roleLabel}
                     </p>

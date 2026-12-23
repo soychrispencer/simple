@@ -162,7 +162,7 @@ function ActividadContent() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                         <h1 className="text-xl font-extrabold flex items-center gap-2">
-                            <IconActivity size={22} style={{ color: 'var(--accent)' }} /> Mi actividad
+                            <IconActivity size={22} style={{ color: 'var(--accent-ink)' }} /> Mi actividad
                         </h1>
                         <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
                             Tus suscripciones, guardados, compras, pedidos y comprobantes en SimpleFans.
@@ -199,7 +199,7 @@ function ActividadContent() {
                                     style={{
                                         borderColor: section === t.id ? 'var(--accent)' : 'var(--border)',
                                         background: section === t.id ? 'var(--accent-subtle)' : 'var(--surface)',
-                                        color: section === t.id ? 'var(--accent)' : 'var(--fg-muted)',
+                                        color: section === t.id ? 'var(--accent-ink)' : 'var(--fg-muted)',
                                     }}
                                 >
                                     {t.label}
@@ -213,7 +213,7 @@ function ActividadContent() {
                                 <div className="flex items-center justify-between gap-2">
                                     <h2 className="text-sm font-bold">Suscripciones ({subscriptions.length})</h2>
                                     {subscriptions.length === 0 ? (
-                                        <Link href="/explorar" className="text-xs font-bold hover:underline" style={{ color: 'var(--accent)' }}>
+                                        <Link href="/explorar" className="text-xs font-bold hover:underline" style={{ color: 'var(--accent-ink)' }}>
                                             Explorar creadores →
                                         </Link>
                                     ) : null}
@@ -267,7 +267,7 @@ function ActividadContent() {
                                                             disabled={togglingSubId === sub.id}
                                                             onClick={() => void handleToggleAutoRenew(sub.id, !sub.autoRenew)}
                                                             className="h-8 shrink-0 rounded-full border border-(--border) px-2.5 text-[11px] font-semibold inline-flex items-center gap-1 hover:opacity-80"
-                                                            style={{ color: sub.autoRenew ? 'var(--fg-muted)' : 'var(--accent)' }}
+                                                            style={{ color: sub.autoRenew ? 'var(--fg-muted)' : 'var(--accent-ink)' }}
                                                         >
                                                             <IconRefresh size={12} /> {sub.autoRenew ? 'Quitar aviso' : 'Activar aviso'}
                                                         </button>
@@ -324,7 +324,7 @@ function ActividadContent() {
                                                             <Link
                                                                 href={`/creador/${bm.creator?.handle ?? ''}`}
                                                                 className="text-[10px] font-bold hover:underline inline-flex items-center gap-0.5"
-                                                                style={{ color: 'var(--accent)' }}
+                                                                style={{ color: 'var(--accent-ink)' }}
                                                             >
                                                                 Ver publicación <IconExternalLink size={10} />
                                                             </Link>
@@ -350,10 +350,10 @@ function ActividadContent() {
                             <section className="rounded-3xl border border-(--border) bg-(--surface) p-4 space-y-3">
                                 <div className="flex items-center justify-between gap-2">
                                     <h2 className="text-sm font-bold flex items-center gap-1.5">
-                                        <IconLockOpen size={16} style={{ color: 'var(--accent)' }} /> Contenido adquirido ({unlocks.length})
+                                        <IconLockOpen size={16} style={{ color: 'var(--accent-ink)' }} /> Contenido adquirido ({unlocks.length})
                                     </h2>
                                     {unlocks.length === 0 ? (
-                                        <Link href="/explorar" className="text-xs font-bold hover:underline" style={{ color: 'var(--accent)' }}>
+                                        <Link href="/explorar" className="text-xs font-bold hover:underline" style={{ color: 'var(--accent-ink)' }}>
                                             Explorar →
                                         </Link>
                                     ) : null}
@@ -405,7 +405,7 @@ function ActividadContent() {
                         {section === 'all' || section === 'requests' ? (
                             <section className="rounded-3xl border border-(--border) bg-(--surface) p-4 space-y-3">
                                 <h2 className="text-sm font-bold flex items-center gap-1.5">
-                                    <IconSparkles size={16} style={{ color: 'var(--accent)' }} /> Pedidos personalizados ({customRequests.length})
+                                    <IconSparkles size={16} style={{ color: 'var(--accent-ink)' }} /> Pedidos personalizados ({customRequests.length})
                                 </h2>
                                 {customRequests.length === 0 ? (
                                     <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Aún no has enviado pedidos personalizados.</p>
@@ -431,7 +431,7 @@ function ActividadContent() {
                                                                 <Link href={handle ? `/creador/${handle}` : '/explorar'} className="font-bold hover:underline">
                                                                     {creatorLabel}{handle ? ` (@${handle})` : ''}
                                                                 </Link>
-                                                                <span className="font-extrabold" style={{ color: 'var(--accent)' }}>
+                                                                <span className="font-extrabold" style={{ color: 'var(--accent-ink)' }}>
                                                                     {formatApproximateCurrency(req.offeredAmount, reqCurr, currency)}
                                                                 </span>
                                                             </div>
@@ -477,7 +477,7 @@ function ActividadContent() {
                                                                     target="_blank"
                                                                     rel="noreferrer"
                                                                     className="font-bold inline-flex items-center gap-1 shrink-0 hover:underline"
-                                                                    style={{ color: 'var(--accent)' }}
+                                                                    style={{ color: 'var(--accent-ink)' }}
                                                                 >
                                                                     Abrir archivo <IconExternalLink size={11} />
                                                                 </a>
@@ -521,7 +521,7 @@ function ActividadContent() {
                             <section className="rounded-3xl border border-(--border) bg-(--surface) p-4 space-y-3">
                                 <div className="flex flex-wrap items-center justify-between gap-2">
                                     <h2 className="text-sm font-bold flex items-center gap-1.5">
-                                        <IconReceipt size={16} style={{ color: 'var(--accent)' }} /> Comprobantes de pago ({receipts.length})
+                                        <IconReceipt size={16} style={{ color: 'var(--accent-ink)' }} /> Comprobantes de pago ({receipts.length})
                                     </h2>
                                     {section === 'receipts' && receipts.length > 0 ? (
                                         <div className="relative">
@@ -553,7 +553,7 @@ function ActividadContent() {
                                                         <div className="flex items-center gap-2 flex-wrap">
                                                             <span className="font-bold">{receiptEntryLabel(r.entryType)}</span>
                                                             {r.creatorHandle ? (
-                                                                <Link href={`/creador/${r.creatorHandle}`} className="font-semibold hover:underline" style={{ color: 'var(--accent)' }}>
+                                                                <Link href={`/creador/${r.creatorHandle}`} className="font-semibold hover:underline" style={{ color: 'var(--accent-ink)' }}>
                                                                     @{r.creatorHandle}
                                                                 </Link>
                                                             ) : null}

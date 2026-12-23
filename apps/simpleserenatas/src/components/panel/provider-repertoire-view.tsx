@@ -179,7 +179,7 @@ export function ProviderRepertoireView({ refresh }: { refresh: () => Promise<voi
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                         <button
                             type="button"
-                            className="inline-flex w-fit items-center gap-1 text-sm font-medium text-accent hover:underline"
+                            className="inline-flex w-fit items-center gap-1 text-sm font-medium text-(--accent-ink) hover:underline"
                             onClick={() => setCreateModalQuery('')}
                         >
                             <IconPlus size={14} /> Crear canción nueva
@@ -316,7 +316,7 @@ export function ProviderRepertoireView({ refresh }: { refresh: () => Promise<voi
                                                                         <button
                                                                             type="button"
                                                                             onClick={() => setPreviewScore(existing)}
-                                                                            className="rounded-lg bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent hover:bg-accent hover:text-white"
+                                                                            className="rounded-lg bg-accent-soft px-2.5 py-1 text-xs font-semibold text-(--accent-ink) hover:bg-accent hover:text-white"
                                                                         >
                                                                             Ver
                                                                         </button>

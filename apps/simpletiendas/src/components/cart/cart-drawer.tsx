@@ -92,7 +92,7 @@ export function CartDrawer() {
 
                 {groupsByStore.length === 0 ? (
                     <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
-                        <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-(--accent-subtle) text-(--accent)">
+                        <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-(--accent-subtle) text-(--accent-ink)">
                             <IconShoppingBag size={32} stroke={1.6} />
                         </div>
                         <h3 className="text-base font-bold text-(--fg)">Tu bolsa está vacía</h3>
@@ -131,12 +131,12 @@ export function CartDrawer() {
                                             <Link
                                                 href={`/tienda/${group.storeSlug}`}
                                                 onClick={closeDrawer}
-                                                className="inline-flex min-w-0 items-center gap-1.5 text-xs font-bold text-(--fg) hover:text-(--accent)"
+                                                className="inline-flex min-w-0 items-center gap-1.5 text-xs font-bold text-(--fg) hover:text-(--accent-ink)"
                                             >
-                                                <IconBuildingStore size={15} className="shrink-0 text-(--accent)" />
+                                                <IconBuildingStore size={15} className="shrink-0 text-(--accent-ink)" />
                                                 <span className="truncate">{group.storeName}</span>
                                                 {group.storeIsVerified ? (
-                                                    <IconShieldCheck size={14} className="shrink-0 text-(--accent)" title="Vitrina Verificada" />
+                                                    <IconShieldCheck size={14} className="shrink-0 text-(--accent-ink)" title="Vitrina Verificada" />
                                                 ) : null}
                                             </Link>
                                             <span className="shrink-0 text-[11px] font-medium text-(--fg-muted)">
@@ -156,7 +156,7 @@ export function CartDrawer() {
                                                         <span className="text-(--fg-muted)">
                                                             Despacho a {deliveryLocation.communeName}:{' '}
                                                             <strong className="text-(--fg)">{formatClp(baseShipRate)}</strong> · Gratis sumando{' '}
-                                                            <strong className="text-(--accent)">{formatClp(remainingForFree)}</strong>
+                                                            <strong className="text-(--accent-ink)">{formatClp(remainingForFree)}</strong>
                                                         </span>
                                                     )}
                                                     <span className="font-semibold text-(--fg-muted)">{freePct}%</span>
@@ -200,7 +200,7 @@ export function CartDrawer() {
                                                         <Link
                                                             href={`/producto/${item.productSlug}`}
                                                             onClick={closeDrawer}
-                                                            className="line-clamp-2 text-xs font-semibold text-(--fg) hover:text-(--accent)"
+                                                            className="line-clamp-2 text-xs font-semibold text-(--fg) hover:text-(--accent-ink)"
                                                         >
                                                             {item.title}
                                                         </Link>
@@ -287,7 +287,7 @@ export function CartDrawer() {
                                 </button>
                             </div>
                             <p className="mt-2.5 flex items-center justify-center gap-1 text-[11px] text-(--fg-muted)">
-                                <IconShieldCheck size={13} className="text-(--accent)" />
+                                <IconShieldCheck size={13} className="text-(--accent-ink)" />
                                 Sesión verificada obligatoria · 100% directo a cada tienda
                             </p>
                         </div>

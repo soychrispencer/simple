@@ -21,7 +21,7 @@ export default function EliminacionDeDatosPage() {
             <ol>
                 <li>
                     Escribe desde el correo asociado a tu cuenta a{' '}
-                    <a href={`mailto:${email}`} className="font-medium text-[var(--accent)] underline">
+                    <a href={`mailto:${email}`} className="font-medium text-[var(--accent-ink)] underline">
                         {email}
                     </a>
                     .
@@ -44,7 +44,7 @@ export default function EliminacionDeDatosPage() {
             <p>
                 Si conectaste una cuenta de un servicio externo, también puedes revocar su autorización directamente
                 desde ese servicio. Para más información sobre el tratamiento de datos, consulta nuestra{' '}
-                <a href="/privacidad" className="font-medium text-[var(--accent)] underline">
+                <a href="/privacidad" className="font-medium text-[var(--accent-ink)] underline">
                     política de privacidad
                 </a>
                 .

@@ -248,7 +248,7 @@ export function GuestAccessCard({
         >
             <span
                 className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold"
-                style={{ background: 'var(--accent-subtle)', color: 'var(--accent)' }}
+                style={{ background: 'var(--accent-subtle)', color: 'var(--accent-ink)' }}
             >
                 <IconSparkles size={13} /> {badge}
             </span>

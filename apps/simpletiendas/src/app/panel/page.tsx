@@ -77,7 +77,7 @@ export default function SellerOverviewPage() {
                         ) : null}
                         <Link
                             href={`/tienda/${store.slug}`}
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-(--accent) hover:underline"
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-(--accent-ink) hover:underline"
                         >
                             Ver vitrina /{store.slug} <IconExternalLink size={12} />
                         </Link>
@@ -181,7 +181,7 @@ export default function SellerOverviewPage() {
                     <PanelBlockHeader
                         title="Productos con stock bajo"
                         actions={(
-                            <Link href="/panel/productos" className="inline-flex items-center gap-1 text-xs font-semibold text-(--accent) hover:underline">
+                            <Link href="/panel/productos" className="inline-flex items-center gap-1 text-xs font-semibold text-(--accent-ink) hover:underline">
                                 Editar stock <IconArrowRight size={13} />
                             </Link>
                         )}

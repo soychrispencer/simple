@@ -223,7 +223,7 @@ export function SimplePublishPhotoGrid({
                                     <button
                                         type="button"
                                         onClick={handleAddMore}
-                                        className="flex aspect-square flex-col items-center justify-center gap-1 rounded-2xl border border-dashed border-(--border) text-(--accent) transition-colors hover:border-(--accent) hover:bg-(--accent-subtle)/20"
+                                        className="flex aspect-square flex-col items-center justify-center gap-1 rounded-2xl border border-dashed border-(--border) text-(--accent-ink) transition-colors hover:border-(--accent) hover:bg-(--accent-subtle)/20"
                                         aria-label="Agregar fotos"
                                     >
                                         <IconPlus size={22} />
