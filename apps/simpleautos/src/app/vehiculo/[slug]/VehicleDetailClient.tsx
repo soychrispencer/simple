@@ -11,7 +11,8 @@ import {
     IconChevronDown,
 } from '@tabler/icons-react';
 import { PublicBreadcrumbs } from '@/components/layout/public-breadcrumbs';
-import PublicListingContactCard from '@/components/listings/public-listing-contact-card';
+import { useAuth } from '@simple/auth';
+import { PublicListingContactCard } from '@simple/ui/listings';
 import { SellerProductsCrossSell } from '@/components/listings/seller-products-cross-sell';
 import { buildSimuladorCreditoHrefFromListing } from '@/lib/financiamiento/listing-href';
 import { type PublicListing } from '@/lib/public-listings';
@@ -91,6 +92,7 @@ function CollapsibleSection({
 }
 
 export default function VehicleDetailClient({ item }: VehicleDetailClientProps) {
+    const { user } = useAuth();
     const sectionHref = item.section === 'rent'
         ? '/arriendos'
         : item.section === 'auction'
@@ -106,6 +108,8 @@ export default function VehicleDetailClient({ item }: VehicleDetailClientProps) 
                 avatarUrl={item.seller?.avatarUrl}
             />
             <PublicListingContactCard
+                vertical="autos"
+                user={user}
                 listingId={item.id}
                 listingTitle={item.title}
                 sourcePage={item.href}

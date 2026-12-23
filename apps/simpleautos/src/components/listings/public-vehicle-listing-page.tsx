@@ -3,7 +3,8 @@
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { IconArrowsSort, IconGridDots, IconList, IconPlayerPlay, IconChevronDown, IconChevronLeft, IconChevronRight, IconAdjustmentsHorizontal } from '@tabler/icons-react';
-import InlineResultAd from '@/components/ads/inline-result-ad';
+import { InlineResultAd } from '@simple/ui/public-advertising';
+import { getInlineAdPlaceholder } from '@/lib/ad-placeholders';
 import { PublicBreadcrumbs } from '@/components/layout/public-breadcrumbs';
 import { ModernSelect } from '@simple/ui/forms';
 import VehicleListingCard, { type VehicleListingCardData } from '@/components/listings/vehicle-listing-card';
@@ -162,6 +163,7 @@ function PublicVehicleListingPageContent(props: {
     ], [cards]);
 
     const currentVehicleType = (searchParams.get('vehicle_type') || '') as VehicleType | '';
+    const adSection = activeSection === 'auction' ? 'subastas' : activeSection === 'rent' ? 'arriendos' : 'ventas';
     const isFeedLayout = props.integratedFeed && viewMode === 'feed';
     const headerActions = (
         <div className="flex w-full min-w-0 items-center justify-between gap-2 sm:w-auto">
@@ -279,7 +281,9 @@ function PublicVehicleListingPageContent(props: {
 
             {viewMode !== 'feed' ? (
                 <InlineResultAd
-                    section={activeSection === 'auction' ? 'subastas' : activeSection === 'rent' ? 'arriendos' : 'ventas'}
+                    vertical="autos"
+                    section={adSection}
+                    placeholder={getInlineAdPlaceholder(adSection)}
                     className="mb-5"
                 />
             ) : null}

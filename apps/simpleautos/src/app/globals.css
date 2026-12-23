@@ -46,7 +46,7 @@
 
 body:has(.simpleautos-explore-page) {
     background-color: var(--bg);
-    background-image: url("/images/simpleautos-route-paper.png");
+    background-image: url("/images/simpleautos-route-paper.webp");
     background-position: center top;
     background-repeat: no-repeat;
     background-size: cover;

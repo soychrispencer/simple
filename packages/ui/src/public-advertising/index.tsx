@@ -391,3 +391,5 @@ export function PublicAdCardRow({
         </section>
     );
 }
+
+export { InlineResultAd } from './inline-result-ad';

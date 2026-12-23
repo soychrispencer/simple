@@ -5,7 +5,7 @@
 - Selected direction: option 2, “Muro de Ruta”.
 - Source image: `C:\Users\Chris\.codex\generated_images\01a1bce6-ee65-71e2-8fb2-7d5a81c9ab3e\exec-4fd5585e-cd13-42e5-97aa-b4989022a886.png` (1536 × 1024 px).
 - Original card reference: `C:\Users\Chris\AppData\Local\Temp\codex-clipboard-fd8c8909-d93b-4ce8-9f1b-9672b8f48942.png` (2048 × 1088 px as received in the conversation).
-- Background asset: `apps/simpleautos/public/images/simpleautos-route-paper.png` (1536 × 1024 px).
+- Background asset: `apps/simpleautos/public/images/simpleautos-route-paper.webp` (1536 × 1024 px).
 
 ## Implementation capture
 

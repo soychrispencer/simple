@@ -3,16 +3,18 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import {
-    AD_UPDATE_EVENT,
-    fetchPublicAdCampaigns,
+    createAdvertisingClient,
     getActiveCampaignsByFormat,
     getCampaignDestinationHref,
     type AdPlacementSection,
-} from '@/lib/advertising';
-import { getInlineAdPlaceholder } from '@/lib/ad-placeholders';
+    type AdvertisingVertical,
+} from '@simple/utils';
 
 type InlineResultAdProps = {
+    vertical: AdvertisingVertical;
     section: AdPlacementSection;
+    /** Imagen que se muestra mientras no hay una campaña activa. */
+    placeholder: { imageUrl: string; label: string };
     className?: string;
 };
 
@@ -28,10 +30,10 @@ type InlineCampaignView = {
     overlayEnabled: boolean;
 };
 
-export default function InlineResultAd({ section, className = '' }: InlineResultAdProps) {
+/** Anuncio intercalado entre los resultados de búsqueda. */
+export function InlineResultAd({ vertical, section, placeholder, className = '' }: InlineResultAdProps) {
     const [campaign, setCampaign] = useState<InlineCampaignView | null>(null);
     const [isMobileViewport, setIsMobileViewport] = useState(false);
-    const placeholder = getInlineAdPlaceholder(section);
 
     useEffect(() => {
         const media = window.matchMedia('(max-width: 767px)');
@@ -42,6 +44,7 @@ export default function InlineResultAd({ section, className = '' }: InlineResult
     }, []);
 
     useEffect(() => {
+        const { AD_UPDATE_EVENT, fetchPublicAdCampaigns } = createAdvertisingClient(vertical);
         const sync = () => {
             void (async () => {
                 const campaigns = await fetchPublicAdCampaigns();
@@ -71,7 +74,7 @@ export default function InlineResultAd({ section, className = '' }: InlineResult
         return () => {
             window.removeEventListener(AD_UPDATE_EVENT, sync as EventListener);
         };
-    }, [section]);
+    }, [vertical, section]);
 
     const image = useMemo(() => {
         if (!campaign) return undefined;
@@ -83,13 +86,11 @@ export default function InlineResultAd({ section, className = '' }: InlineResult
     if (!campaign) {
         return (
             <article
-                className={`relative overflow-hidden rounded-xl min-h-[96px] md:min-h-[110px] ${className}`.trim()}
-                style={{
-                    border: '1px solid var(--border)',
-                    background: `linear-gradient(to right, rgba(0,0,0,0.6), rgba(0,0,0,0.3)), url(${placeholder.imageUrl}) center / cover no-repeat`,
-                }}
+                className={`relative min-h-[96px] overflow-hidden rounded-xl border border-(--border) md:min-h-[110px] ${className}`.trim()}
             >
-                <div className="flex h-full items-start p-4 md:p-5">
+                <img src={placeholder.imageUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                <span aria-hidden className="absolute inset-0 bg-linear-to-r from-black/60 to-black/30" />
+                <div className="relative flex h-full items-start p-4 md:p-5">
                     <span className="inline-flex rounded-full border border-white/20 bg-black/25 px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.18em] text-white/80">
                         {placeholder.label}
                     </span>
@@ -102,14 +103,14 @@ export default function InlineResultAd({ section, className = '' }: InlineResult
 
     return (
         <article
-            className={`relative rounded-xl overflow-hidden min-h-[96px] md:min-h-[110px] ${className}`.trim()}
-            style={{
-                border: '1px solid var(--border)',
-                background: image
-                    ? `linear-gradient(to right, rgba(0,0,0,0.55), rgba(0,0,0,0.28)), url(${image}) center / cover no-repeat`
-                    : 'var(--bg-muted)',
-            }}
+            className={`relative min-h-[96px] overflow-hidden rounded-xl border border-(--border) bg-(--bg-muted) md:min-h-[110px] ${className}`.trim()}
         >
+            {image ? (
+                <>
+                    <img src={image} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                    <span aria-hidden className="absolute inset-0 bg-linear-to-r from-black/55 to-black/28" />
+                </>
+            ) : null}
             {hasLink ? (
                 <Link
                     href={campaign.href}

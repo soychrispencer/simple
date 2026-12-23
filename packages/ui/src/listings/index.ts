@@ -68,3 +68,4 @@ export type {
     OwnerListingStatus,
     PublicListingCardProps,
 } from '../listing-card/types';
+export { PublicListingContactCard } from './public-listing-contact-card';

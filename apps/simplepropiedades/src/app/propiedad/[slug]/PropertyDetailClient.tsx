@@ -10,7 +10,8 @@ import {
     IconChevronDown,
 } from '@tabler/icons-react';
 import { PublicBreadcrumbs } from '@/components/layout/public-breadcrumbs';
-import PublicListingContactCard from '@/components/listings/public-listing-contact-card';
+import { useAuth } from '@simple/auth';
+import { PublicListingContactCard } from '@simple/ui/listings';
 import { buildSimuladorHipotecarioHrefFromListing } from '@/lib/hipotecario/listing-href';
 import { VALOR_UF_REFERENCIAL } from '@/lib/hipotecario/tasas-referenciales';
 import { type PublicListing } from '@/lib/public-listings';
@@ -107,6 +108,7 @@ export default function PropertyDetailClient({
     item,
     valorUF = VALOR_UF_REFERENCIAL,
 }: PropertyDetailClientProps) {
+    const { user } = useAuth();
     const financingLink =
         item.section === 'sale' || item.section === 'project' ? (
             <Link
@@ -128,6 +130,8 @@ export default function PropertyDetailClient({
                 avatarUrl={item.seller?.avatarUrl}
             />
             <PublicListingContactCard
+                vertical="propiedades"
+                user={user}
                 listingId={item.id}
                 listingTitle={item.title}
                 sourcePage={item.href}

@@ -2,7 +2,7 @@ import { buildSimplePageMetadata } from '@simple/config';
 export const metadata = buildSimplePageMetadata('simpleagenda', {
     title: 'Términos y condiciones',
     description: 'Condiciones de uso de SimpleAgenda.',
-    image: '/hero/reserva-online-confirmada.png',
+    image: '/hero/compartir-simpleagenda.jpg',
 });
 
 export default function TerminosPage() {

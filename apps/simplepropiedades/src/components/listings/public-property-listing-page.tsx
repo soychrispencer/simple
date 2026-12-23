@@ -4,7 +4,8 @@ import { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { IconArrowsSort, IconGridDots, IconList, IconChevronLeft, IconChevronRight, IconAdjustmentsHorizontal } from '@tabler/icons-react';
-import InlineResultAd from '@/components/ads/inline-result-ad';
+import { InlineResultAd } from '@simple/ui/public-advertising';
+import { getInlineAdPlaceholder } from '@/lib/ad-placeholders';
 import { PublicBreadcrumbs } from '@/components/layout/public-breadcrumbs';
 import { ModernSelect } from '@simple/ui/forms';
 import PropertyListingCard, { type PropertyListingCardData } from '@/components/listings/property-listing-card';
@@ -108,6 +109,7 @@ function PublicPropertyListingPageContent(props: {
         return next.sort((a, b) => b.updatedAt - a.updatedAt);
     }, [items, sortOrder]);
 
+    const adSection = props.section === 'project' ? 'proyectos' : props.section === 'rent' ? 'arriendos' : 'ventas';
     const cards = useMemo(() => sortedItems.map((item) => toCardData(item)), [sortedItems]);
 
     return (
@@ -151,7 +153,7 @@ function PublicPropertyListingPageContent(props: {
                 {props.description}
             </p>
 
-            <InlineResultAd section={props.section === 'project' ? 'proyectos' : props.section === 'rent' ? 'arriendos' : 'ventas'} className="mb-5" />
+            <InlineResultAd vertical="propiedades" section={adSection} placeholder={getInlineAdPlaceholder(adSection)} className="mb-5" />
 
             <div className="flex flex-col lg:flex-row gap-4 items-stretch lg:items-start">
                 <aside className={`hidden lg:block shrink-0 transition-[width] duration-200 ${filtersCollapsed ? 'w-14' : 'w-72'}`}>

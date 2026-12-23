@@ -9,7 +9,7 @@ import { isPlatformLaunchActive } from '@simple/utils';
 const APP_URL = (process.env.NEXT_PUBLIC_APP_URL ?? 'https://simpleagenda.app').replace(/\/$/, '');
 const APP_TITLE = 'SimpleAgenda | Agenda online para citas';
 const APP_DESCRIPTION = 'Agenda online para profesionales: tus clientes reservan una hora disponible y reciben confirmación automática mientras tú sigues atendiendo.';
-const HERO_IMAGE = '/hero/reserva-online-confirmada.png';
+const HERO_IMAGE = '/hero/compartir-simpleagenda.jpg';
 
 export const metadata: Metadata = {
     ...buildSimpleAppMetadata('simpleagenda'),
@@ -46,8 +46,8 @@ export const metadata: Metadata = {
         images: [
             {
                 url: `${APP_URL}${HERO_IMAGE}`,
-                width: 1754,
-                height: 896,
+                width: 1200,
+                height: 630,
                 alt: 'Una profesional atiende a un cliente mientras la agenda muestra una cita confirmada en el teléfono',
             },
         ],

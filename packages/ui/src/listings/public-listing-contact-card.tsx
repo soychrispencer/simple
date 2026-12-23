@@ -3,12 +3,14 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { IconBrandWhatsapp, IconMail, IconPhone } from '@tabler/icons-react';
-import { useAuth } from '@simple/auth';
 import { submitListingConversation } from '@simple/utils';
-import { PanelBlockHeader } from '@simple/ui/panel';
-import { PanelButton, PanelCard } from '@simple/ui/panel';
+import { PanelBlockHeader, PanelButton, PanelCard } from '../panel/index';
 
-export default function PublicListingContactCard(props: {
+/** Mensaje y accesos directos para contactar a quien publica un aviso. */
+export function PublicListingContactCard(props: {
+    vertical: 'autos' | 'propiedades';
+    /** Persona con sesión iniciada; sin sesión no puede enviar mensajes. */
+    user: { name?: string | null; email?: string | null; phone?: string | null } | null;
     listingId: string;
     listingTitle: string;
     sourcePage?: string | null;
@@ -19,7 +21,8 @@ export default function PublicListingContactCard(props: {
     } | null;
 }) {
     const router = useRouter();
-    const { user, isLoggedIn } = useAuth();
+    const { user } = props;
+    const isLoggedIn = Boolean(user);
     const [contactName, setContactName] = useState('');
     const [contactEmail, setContactEmail] = useState('');
     const [contactPhone, setContactPhone] = useState('');
@@ -49,7 +52,7 @@ export default function PublicListingContactCard(props: {
         setFeedback(null);
         setThreadId(null);
 
-        const result = await submitListingConversation('autos', {
+        const result = await submitListingConversation(props.vertical, {
             listingId: props.listingId,
             message,
             contactName: contactName.trim() || undefined,
@@ -155,7 +158,7 @@ export default function PublicListingContactCard(props: {
                             Abrir conversación
                         </PanelButton>
                     ) : null}
-                    <p className="text-xs" style={{ color: feedback?.toLowerCase().includes('no pudimos') || feedback?.toLowerCase().includes('inicia sesión') ? 'var(--color-error)' : 'var(--fg-muted)' }}>
+                    <p className={`text-xs ${/no pudimos|inicia sesión/i.test(feedback ?? '') ? 'text-(--color-error)' : 'text-(--fg-muted)'}`}>
                         {feedback || (isLoggedIn
                             ? 'Tu mensaje quedará guardado en el panel de mensajes del anunciante y el tuyo.'
                             : 'Debes iniciar sesión para enviar mensajes por la plataforma. También puedes usar WhatsApp, teléfono o correo.')}
