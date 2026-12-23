@@ -57,6 +57,7 @@ export const accounts = pgTable('accounts', {
   uniquePersonalOwner: uniqueIndex('accounts_single_personal_owner_idx')
     .on(table.ownerUserId)
     .where(sql`${table.isPersonal}`),
+  billingAddressFkIdx: index('accounts_billing_address_fk_idx').on(table.billingAddressId).where(sql`${table.billingAddressId} IS NOT NULL`),
 }));
 
 export const accountUsers = pgTable('account_users', {
@@ -111,6 +112,7 @@ export const accountInvitations = pgTable('account_invitations', {
   accountPendingCreatedIdx: index('account_invitations_account_pending_created_idx')
     .on(table.accountId, table.createdAt, table.id)
     .where(sql`${table.acceptedAt} IS NULL AND ${table.revokedAt} IS NULL`),
+  invitedByUserFkIdx: index('account_invitations_invited_by_user_fk_idx').on(table.invitedByUserId).where(sql`${table.invitedByUserId} IS NOT NULL`),
 }));
 
 // The business activity belongs to the account and product, not to a login identity.
@@ -160,6 +162,7 @@ export const passwordResetTokens = pgTable('password_reset_tokens', {
   createdAt: timestamp('created_at').notNull().defaultNow(),
 }, (table) => ({
   uniqueTokenHash: uniqueIndex('password_reset_tokens_token_hash_idx').on(table.tokenHash),
+  userFkIdx: index('password_reset_tokens_user_fk_idx').on(table.userId),
 }));
 
 export const emailVerificationTokens = pgTable('email_verification_tokens', {
@@ -171,6 +174,7 @@ export const emailVerificationTokens = pgTable('email_verification_tokens', {
   createdAt: timestamp('created_at').notNull().defaultNow(),
 }, (table) => ({
   uniqueTokenHash: uniqueIndex('email_verification_tokens_token_hash_idx').on(table.tokenHash),
+  userFkIdx: index('email_verification_tokens_user_fk_idx').on(table.userId),
 }));
 
 export const userPlatformAccess = pgTable('user_platform_access', {
@@ -220,6 +224,7 @@ export const savedListings = pgTable('saved_listings', {
   savedAt: timestamp('saved_at').notNull().defaultNow(),
 }, (table) => ({
   uniqueUserListing: uniqueIndex('unique_user_listing').on(table.userId, table.listingId),
+  listingFkIdx: index('saved_listings_listing_fk_idx').on(table.listingId),
 }));
 
 export const listingDrafts = pgTable('listing_drafts', {
@@ -237,6 +242,8 @@ export const listingDrafts = pgTable('listing_drafts', {
   uniqueLegacyUserVerticalDraft: uniqueIndex('listing_drafts_user_vertical_legacy_idx')
     .on(table.userId, table.vertical)
     .where(sql`${table.accountId} IS NULL`),
+  accountFkIdx: index('listing_drafts_account_fk_idx').on(table.accountId).where(sql`${table.accountId} IS NOT NULL`),
+  userFkIdx: index('listing_drafts_user_fk_idx').on(table.userId),
 }));
 
 // Follows table
@@ -248,6 +255,7 @@ export const follows = pgTable('follows', {
   followedAt: timestamp('followed_at').notNull().defaultNow(),
 }, (table) => ({
   uniqueFollow: uniqueIndex('unique_follow').on(table.followerId, table.followeeId, table.vertical),
+  followeeFkIdx: index('follows_followee_fk_idx').on(table.followeeId),
 }));
 
 // Boost orders table
@@ -268,7 +276,9 @@ export const boostOrders = pgTable('boost_orders', {
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
   startsAt: timestamp('starts_at'),
   endsAt: timestamp('ends_at'),
-});
+}, (table) => ({
+  userFkIdx: index('boost_orders_user_fk_idx').on(table.userId),
+}));
 
 export const instagramAccounts = pgTable('instagram_accounts', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -299,6 +309,7 @@ export const instagramAccounts = pgTable('instagram_accounts', {
   accountVertical: uniqueIndex('instagram_accounts_account_vertical_idx')
     .on(table.accountId, table.vertical)
     .where(sql`${table.accountId} IS NOT NULL`),
+  userFkIdx: index('instagram_accounts_user_fk_idx').on(table.userId),
 }));
 
 export const socialPublications = pgTable('social_publications', {
@@ -320,7 +331,9 @@ export const socialPublications = pgTable('social_publications', {
   publishedAt: timestamp('published_at'),
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
-});
+}, (table) => ({
+  accountFkIdx: index('social_publications_account_fk_idx').on(table.accountId).where(sql`${table.accountId} IS NOT NULL`),
+}));
 
 export const tiktokAccounts = pgTable('tiktok_accounts', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -345,6 +358,7 @@ export const tiktokAccounts = pgTable('tiktok_accounts', {
   accountVertical: uniqueIndex('tiktok_accounts_account_vertical_idx')
     .on(table.accountId, table.vertical)
     .where(sql`${table.accountId} IS NOT NULL`),
+  userFkIdx: index('tiktok_accounts_user_fk_idx').on(table.userId),
 }));
 
 export const youtubeAccounts = pgTable('youtube_accounts', {
@@ -370,6 +384,7 @@ export const youtubeAccounts = pgTable('youtube_accounts', {
   accountVertical: uniqueIndex('youtube_accounts_account_vertical_idx')
     .on(table.accountId, table.vertical)
     .where(sql`${table.accountId} IS NOT NULL`),
+  userFkIdx: index('youtube_accounts_user_fk_idx').on(table.userId),
 }));
 
 export const instagramPublications = pgTable('instagram_publications', {
@@ -391,7 +406,10 @@ export const instagramPublications = pgTable('instagram_publications', {
   publishedAt: timestamp('published_at'),
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
-});
+}, (table) => ({
+  instagramAccountFkIdx: index('instagram_publications_instagram_account_fk_idx').on(table.instagramAccountId),
+  userFkIdx: index('instagram_publications_user_fk_idx').on(table.userId),
+}));
 
 export const publicProfiles = pgTable('public_profiles', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -465,6 +483,8 @@ export const publicProfiles = pgTable('public_profiles', {
     .on(table.userId, table.vertical)
     .where(sql`${table.accountId} IS NULL`),
   uniqueVerticalSlug: uniqueIndex('public_profiles_vertical_slug_idx').on(table.vertical, table.slug),
+  primaryAddressFkIdx: index('public_profiles_primary_address_fk_idx').on(table.primaryAddressId).where(sql`${table.primaryAddressId} IS NOT NULL`),
+  userFkIdx: index('public_profiles_user_fk_idx').on(table.userId),
 }));
 
 export const marketplaceOperatorServices = pgTable('marketplace_operator_services', {
@@ -612,6 +632,8 @@ export const messageThreads = pgTable('message_threads', {
     .on(table.contextType, table.contextId, table.buyerUserId)
     .where(sql`${table.contextType} is not null and ${table.contextId} is not null`),
   contextIdx: index('message_threads_context_idx').on(table.contextType, table.contextId),
+  buyerUserFkIdx: index('message_threads_buyer_user_fk_idx').on(table.buyerUserId),
+  ownerUserFkIdx: index('message_threads_owner_user_fk_idx').on(table.ownerUserId),
 }));
 
 export const messageEntries = pgTable('message_entries', {
@@ -621,7 +643,10 @@ export const messageEntries = pgTable('message_entries', {
   senderRole: varchar('sender_role', { length: 20 }).notNull(),
   body: text('body').notNull(),
   createdAt: timestamp('created_at').notNull().defaultNow(),
-});
+}, (table) => ({
+  senderUserFkIdx: index('message_entries_sender_user_fk_idx').on(table.senderUserId).where(sql`${table.senderUserId} IS NOT NULL`),
+  threadFkIdx: index('message_entries_thread_fk_idx').on(table.threadId),
+}));
 
 export const adCampaigns = pgTable('ad_campaigns', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -650,7 +675,9 @@ export const adCampaigns = pgTable('ad_campaigns', {
   paidAt: timestamp('paid_at'),
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
-});
+}, (table) => ({
+  userFkIdx: index('ad_campaigns_user_fk_idx').on(table.userId),
+}));
 
 // Publicidad en Instagram y Facebook que Simple publica por sus clientes (migración 0220).
 export const metaAdCampaigns = pgTable('meta_ad_campaigns', {
@@ -708,6 +735,7 @@ export const metaAdCampaigns = pgTable('meta_ad_campaigns', {
 }, (table) => ({
   accountIdx: index('meta_ad_campaigns_account_idx').on(table.accountId, table.vertical),
   statusIdx: index('meta_ad_campaigns_status_idx').on(table.status),
+  userFkIdx: index('meta_ad_campaigns_user_fk_idx').on(table.userId),
 }));
 
 // Cuenta de Google Ads de cada anunciante (Google exige una por profesional), bajo el MCC de Simple.
@@ -720,6 +748,7 @@ export const googleAdsAccounts = pgTable('google_ads_accounts', {
   createdAt: timestamp('created_at').notNull().defaultNow(),
 }, (table) => ({
   targetIdx: uniqueIndex('google_ads_accounts_target_idx').on(table.vertical, table.targetId),
+  linkedByFkIdx: index('google_ads_accounts_linked_by_fk_idx').on(table.linkedBy).where(sql`${table.linkedBy} IS NOT NULL`),
 }));
 
 // Saldo a favor en publicidad: presupuesto no gastado o anuncio rechazado (+) y saldo usado (−).
@@ -751,6 +780,7 @@ export const agendaAccountTrials = pgTable('agenda_account_trials', {
 }, (table) => ({
   accountUnique: uniqueIndex('agenda_account_trials_account_unique_idx').on(table.accountId),
   endsAtIdx: index('agenda_account_trials_ends_at_idx').on(table.endsAt),
+  startedByUserFkIdx: index('agenda_account_trials_started_by_user_fk_idx').on(table.startedByUserId).where(sql`${table.startedByUserId} IS NOT NULL`),
 }));
 
 // Professional profile — one per user and workspace (the practitioner using SimpleAgenda)
@@ -880,6 +910,7 @@ export const agendaProfessionalProfiles = pgTable('agenda_professional_profiles'
   uniqueLegacyUser: uniqueIndex('agenda_profiles_legacy_user_idx')
     .on(table.userId)
     .where(sql`${table.accountId} IS NULL`),
+  userFkIdx: index('agenda_professional_profiles_user_fk_idx').on(table.userId),
 }));
 
 // Services / session types offered by the professional
@@ -1014,6 +1045,8 @@ export const agendaWaitlistEntries = pgTable('agenda_waitlist_entries', {
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 }, (table) => ({
   professionalStatusIdx: index('agenda_waitlist_professional_status_idx').on(table.professionalId, table.status),
+  clientFkIdx: index('agenda_waitlist_entries_client_fk_idx').on(table.clientId).where(sql`${table.clientId} IS NOT NULL`),
+  serviceFkIdx: index('agenda_waitlist_entries_service_fk_idx').on(table.serviceId).where(sql`${table.serviceId} IS NOT NULL`),
 }));
 
 // Clinical attachments (documents, images, prescriptions) tied to a client
@@ -1050,6 +1083,7 @@ export const mortgageRates = pgTable('mortgage_rates', {
 }, (table) => ({
   activeIdx: index('mortgage_rates_active_idx').on(table.isActive),
   updatedAtIdx: index('mortgage_rates_updated_at_idx').on(table.updatedAt),
+  updatedByFkIdx: index('mortgage_rates_updated_by_fk_idx').on(table.updatedBy).where(sql`${table.updatedBy} IS NOT NULL`),
 }));
 
 // Platform admin — audit trail for sensitive actions (SimpleAdmin)
@@ -1132,6 +1166,7 @@ export const agendaAppointments = pgTable('agenda_appointments', {
   seriesIdx: index('agenda_appointments_series_idx').on(table.seriesId),
   promotionIdx: index('agenda_appointments_promotion_idx').on(table.promotionId),
   clientPackIdx: index('agenda_appointments_client_pack_idx').on(table.clientPackId),
+  serviceFkIdx: index('agenda_appointments_service_fk_idx').on(table.serviceId).where(sql`${table.serviceId} IS NOT NULL`),
 }));
 
 /** Business appointments for property visits and brokerage meetings. Kept separate from professional appointments so teams never inherit private service bookings. */
@@ -1159,6 +1194,10 @@ export const agendaAccountVisits = pgTable('agenda_account_visits', {
   accountStartsIdx: index('agenda_account_visits_account_starts_idx').on(table.accountId, table.startsAt),
   assigneeStartsIdx: index('agenda_account_visits_assignee_starts_idx').on(table.assignedUserId, table.startsAt),
   reminderDueIdx: index('agenda_account_visits_reminder_due_idx').on(table.startsAt, table.reminderSentAt),
+  contactUserFkIdx: index('agenda_account_visits_contact_user_fk_idx').on(table.contactUserId).where(sql`${table.contactUserId} IS NOT NULL`),
+  createdByUserFkIdx: index('agenda_account_visits_created_by_user_fk_idx').on(table.createdByUserId),
+  googleCalendarOwnerUserFkIdx: index('agenda_account_visits_google_calendar_owner_user_fk_idx').on(table.googleCalendarOwnerUserId).where(sql`${table.googleCalendarOwnerUserId} IS NOT NULL`),
+  listingFkIdx: index('agenda_account_visits_listing_fk_idx').on(table.listingId).where(sql`${table.listingId} IS NOT NULL`),
 }));
 
 // Session notes (clinical notes per appointment)
@@ -1174,6 +1213,7 @@ export const agendaSessionNotes = pgTable('agenda_session_notes', {
 }, (table) => ({
   uniqueAppointment: uniqueIndex('agenda_notes_appointment_idx').on(table.appointmentId),
   professionalIdx: index('agenda_notes_professional_idx').on(table.professionalId),
+  clientFkIdx: index('agenda_session_notes_client_fk_idx').on(table.clientId).where(sql`${table.clientId} IS NOT NULL`),
 }));
 
 // Payment records per appointment
@@ -1196,6 +1236,7 @@ export const agendaPayments = pgTable('agenda_payments', {
 }, (table) => ({
   professionalIdx: index('agenda_payments_professional_idx').on(table.professionalId),
   appointmentIdx: index('agenda_payments_appointment_idx').on(table.appointmentId),
+  clientFkIdx: index('agenda_payments_client_fk_idx').on(table.clientId).where(sql`${table.clientId} IS NOT NULL`),
 }));
 
 // Web Push subscriptions — one per browser/device per user
@@ -1276,6 +1317,7 @@ export const subscriptions = pgTable('subscriptions', {
   userIdx: index('subscriptions_user_idx').on(table.userId),
   verticalIdx: index('subscriptions_vertical_idx').on(table.vertical),
   providerSubIdx: index('subscriptions_provider_idx').on(table.providerSubscriptionId),
+  planFkIdx: index('subscriptions_plan_fk_idx').on(table.planId),
 }));
 
 // Payment orders for subscriptions, boosts, and advertising
@@ -1333,6 +1375,7 @@ export const agendaClientTagAssignments = pgTable('agenda_client_tag_assignments
   createdAt: timestamp('created_at').notNull().defaultNow(),
 }, (table) => ({
   tagIdx: index('agenda_client_tag_assignments_tag_idx').on(table.tagId),
+  clientFkIdx: index('agenda_client_tag_assignments_client_fk_idx').on(table.clientId),
 }));
 
 // SimpleAgenda — NPS post-cita (Net Promoter Score)
@@ -1354,6 +1397,7 @@ export const agendaNpsResponses = pgTable('agenda_nps_responses', {
   appointmentIdx: uniqueIndex('agenda_nps_appointment_idx').on(table.appointmentId),
   professionalIdx: index('agenda_nps_professional_idx').on(table.professionalId),
   submittedIdx: index('agenda_nps_submitted_idx').on(table.submittedAt),
+  clientFkIdx: index('agenda_nps_responses_client_fk_idx').on(table.clientId).where(sql`${table.clientId} IS NOT NULL`),
 }));
 
 // SimpleAgenda — mensajes automáticos por segmento (uno por cliente y motivo)
@@ -1375,6 +1419,7 @@ export const agendaAutoMessageSends = pgTable('agenda_auto_message_sends', {
 }, (table) => ({
   uniqueIdx: uniqueIndex('agenda_auto_message_sends_unique_idx').on(table.professionalId, table.clientId, table.kind, table.refKey),
   professionalIdx: index('agenda_auto_message_sends_professional_idx').on(table.professionalId, table.sentAt),
+  clientFkIdx: index('agenda_auto_message_sends_client_fk_idx').on(table.clientId),
 }));
 
 // SimpleAgenda — referidos (cliente recomienda a un conocido)
@@ -1394,6 +1439,7 @@ export const agendaReferrals = pgTable('agenda_referrals', {
   professionalIdx: index('agenda_referrals_professional_idx').on(table.professionalId),
   referrerIdx: index('agenda_referrals_referrer_idx').on(table.referrerClientId),
   statusIdx: index('agenda_referrals_status_idx').on(table.status),
+  refereeClientFkIdx: index('agenda_referrals_referee_client_fk_idx').on(table.refereeClientId).where(sql`${table.refereeClientId} IS NOT NULL`),
 }));
 
 // SimpleAgenda — promociones / cupones (descuentos aplicables al booking)
@@ -1532,6 +1578,9 @@ export const agendaConsentSignatures = pgTable('agenda_consent_signatures', {
 }, (table) => ({
   tokenIdx: uniqueIndex('agenda_consent_signatures_token_idx').on(table.token),
   clientIdx: index('agenda_consent_signatures_client_idx').on(table.professionalId, table.clientId),
+  appointmentFkIdx: index('agenda_consent_signatures_appointment_fk_idx').on(table.appointmentId).where(sql`${table.appointmentId} IS NOT NULL`),
+  clientFkIdx: index('agenda_consent_signatures_client_fk_idx').on(table.clientId).where(sql`${table.clientId} IS NOT NULL`),
+  serviceFkIdx: index('agenda_consent_signatures_service_fk_idx').on(table.serviceId).where(sql`${table.serviceId} IS NOT NULL`),
 }));
 
 // SimpleAgenda — log of notifications sent (email, whatsapp, push)
@@ -1772,6 +1821,7 @@ export const serenataSongCatalog = pgTable('serenata_song_catalog', {
 }, (table) => ({
   titleNormIdx: uniqueIndex('serenata_song_catalog_title_norm_idx').on(table.titleNormalized),
   presetIdx: index('serenata_song_catalog_preset_idx').on(table.isPreset),
+  createdByUserFkIdx: index('serenata_song_catalog_created_by_user_fk_idx').on(table.createdByUserId).where(sql`${table.createdByUserId} IS NOT NULL`),
 }));
 
 export const serenataRepertoireSongs = pgTable('serenata_repertoire_songs', {
@@ -1792,6 +1842,7 @@ export const serenataRepertoireSongs = pgTable('serenata_repertoire_songs', {
   providerCatalogIdx: uniqueIndex('serenata_repertoire_provider_catalog_idx')
     .on(table.providerGroupId, table.catalogSongId)
     .where(sql`${table.catalogSongId} is not null`),
+  catalogSongFkIdx: index('serenata_repertoire_songs_catalog_song_fk_idx').on(table.catalogSongId).where(sql`${table.catalogSongId} IS NOT NULL`),
 }));
 
 export const serenataServiceSongs = pgTable('serenata_service_songs', {
@@ -1799,6 +1850,7 @@ export const serenataServiceSongs = pgTable('serenata_service_songs', {
   repertoireSongId: uuid('repertoire_song_id').references(() => serenataRepertoireSongs.id, { onDelete: 'cascade' }).notNull(),
 }, (table) => ({
   pk: primaryKey({ columns: [table.serviceId, table.repertoireSongId] }),
+  repertoireSongFkIdx: index('serenata_service_songs_repertoire_song_fk_idx').on(table.repertoireSongId),
 }));
 
 export const serenataSongScores = pgTable('serenata_song_scores', {
@@ -1826,6 +1878,7 @@ export const serenataSongSelections = pgTable('serenata_song_selections', {
   createdAt: timestamp('created_at').notNull().defaultNow(),
 }, (table) => ({
   serenataIdx: index('serenata_song_selections_serenata_idx').on(table.serenataId),
+  repertoireSongFkIdx: index('serenata_song_selections_repertoire_song_fk_idx').on(table.repertoireSongId).where(sql`${table.repertoireSongId} IS NOT NULL`),
 }));
 
 export const serenataProviderGroupMembers = pgTable('serenata_provider_group_members', {
@@ -1845,6 +1898,7 @@ export const serenataProviderGroupMembers = pgTable('serenata_provider_group_mem
   musicianIdx: index('serenata_provider_group_members_musician_idx').on(table.musicianId),
   statusIdx: index('serenata_provider_group_members_status_idx').on(table.status),
   uniqueProviderMusician: uniqueIndex('serenata_provider_group_members_unique_idx').on(table.providerGroupId, table.musicianId),
+  invitedByUserFkIdx: index('serenata_provider_group_members_invited_by_user_fk_idx').on(table.invitedByUserId).where(sql`${table.invitedByUserId} IS NOT NULL`),
 }));
 
 export const serenataProviderGroupMemberInvites = pgTable('serenata_provider_group_member_invites', {
@@ -1863,6 +1917,8 @@ export const serenataProviderGroupMemberInvites = pgTable('serenata_provider_gro
   tokenIdx: uniqueIndex('serenata_provider_group_member_invites_token_idx').on(table.token),
   providerIdx: index('serenata_provider_group_member_invites_provider_idx').on(table.providerGroupId),
   statusIdx: index('serenata_provider_group_member_invites_status_idx').on(table.status),
+  invitedByUserFkIdx: index('serenata_provider_group_member_invites_invited_by_user_fk_idx').on(table.invitedByUserId),
+  musicianFkIdx: index('serenata_provider_group_member_invites_musician_fk_idx').on(table.musicianId).where(sql`${table.musicianId} IS NOT NULL`),
 }));
 
 export const serenataAvailabilityRules = pgTable('serenata_availability_rules', {
@@ -1898,6 +1954,7 @@ export const serenataSavedProviderGroups = pgTable('serenata_saved_provider_grou
   savedAt: timestamp('saved_at').notNull().defaultNow(),
 }, (table) => ({
   uniqueUserGroup: uniqueIndex('serenata_saved_provider_groups_user_group_idx').on(table.userId, table.providerGroupId),
+  providerGroupFkIdx: index('serenata_saved_provider_groups_provider_group_fk_idx').on(table.providerGroupId),
 }));
 
 export const serenataProviderGroupApplications = pgTable('serenata_provider_group_applications', {
@@ -1919,6 +1976,7 @@ export const serenataProviderGroupApplications = pgTable('serenata_provider_grou
 }, (table) => ({
   userIdx: index('serenata_provider_group_applications_user_idx').on(table.userId),
   statusIdx: index('serenata_provider_group_applications_status_idx').on(table.status),
+  providerGroupFkIdx: index('serenata_provider_group_applications_provider_group_fk_idx').on(table.providerGroupId).where(sql`${table.providerGroupId} IS NOT NULL`),
 }));
 
 export const serenataGroups = pgTable('serenata_groups', {
@@ -1998,6 +2056,9 @@ export const serenatas = pgTable('serenatas', {
   providerGroupIdx: index('serenatas_provider_group_idx').on(table.providerGroupId),
   groupIdx: index('serenatas_group_idx').on(table.groupId),
   eventDateIdx: index('serenatas_event_date_idx').on(table.eventDate),
+  cancelledByFkIdx: index('serenatas_cancelled_by_fk_idx').on(table.cancelledBy).where(sql`${table.cancelledBy} IS NOT NULL`),
+  completedByFkIdx: index('serenatas_completed_by_fk_idx').on(table.completedBy).where(sql`${table.completedBy} IS NOT NULL`),
+  selectedServiceFkIdx: index('serenatas_selected_service_fk_idx').on(table.selectedServiceId).where(sql`${table.selectedServiceId} IS NOT NULL`),
 }));
 
 export const serenataMusicianPayouts = pgTable('serenata_musician_payouts', {
@@ -2017,6 +2078,7 @@ export const serenataMusicianPayouts = pgTable('serenata_musician_payouts', {
   ownerIdx: index('serenata_musician_payouts_owner_idx').on(table.ownerId),
   serenataIdx: index('serenata_musician_payouts_serenata_idx').on(table.serenataId),
   statusIdx: index('serenata_musician_payouts_status_idx').on(table.ownerId, table.status),
+  musicianFkIdx: index('serenata_musician_payouts_musician_fk_idx').on(table.musicianId).where(sql`${table.musicianId} IS NOT NULL`),
 }));
 
 export const serenataOffers = pgTable('serenata_offers', {
@@ -2069,6 +2131,8 @@ export const serenataGroupInvites = pgTable('serenata_group_invites', {
   tokenIdx: uniqueIndex('serenata_group_invites_token_idx').on(table.token),
   groupIdx: index('serenata_group_invites_group_idx').on(table.groupId),
   statusIdx: index('serenata_group_invites_status_idx').on(table.status),
+  invitedByUserFkIdx: index('serenata_group_invites_invited_by_user_fk_idx').on(table.invitedByUserId),
+  musicianFkIdx: index('serenata_group_invites_musician_fk_idx').on(table.musicianId).where(sql`${table.musicianId} IS NOT NULL`),
 }));
 
 export const userNotificationLog = pgTable('user_notification_log', {
@@ -2112,6 +2176,7 @@ export const panelUsageDaily = pgTable('panel_usage_daily', {
 }, (table) => ({
   pk: primaryKey({ name: 'panel_usage_daily_pk', columns: [table.day, table.vertical, table.section, table.userId] }),
   verticalDayIdx: index('panel_usage_daily_vertical_day_idx').on(table.vertical, table.day),
+  userFkIdx: index('panel_usage_daily_user_fk_idx').on(table.userId),
 }));
 
 /** Relationship Engine — append-only product timeline (not admin audit). */
@@ -2164,6 +2229,7 @@ export const relationshipNotes = pgTable('relationship_notes', {
     table.personId,
     table.createdAt,
   ),
+  authorUserFkIdx: index('relationship_notes_author_user_fk_idx').on(table.authorUserId),
 }));
 
 /** A company account can assign each marketplace contact to one teammate. */
@@ -2184,6 +2250,8 @@ export const accountRelationshipAssignments = pgTable('account_relationship_assi
     table.personId,
   ),
   assigneeIdx: index('account_relationship_assignments_assignee_idx').on(table.accountId, table.assignedUserId),
+  assignedByUserFkIdx: index('account_relationship_assignments_assigned_by_user_fk_idx').on(table.assignedByUserId).where(sql`${table.assignedByUserId} IS NOT NULL`),
+  assignedUserFkIdx: index('account_relationship_assignments_assigned_user_fk_idx').on(table.assignedUserId).where(sql`${table.assignedUserId} IS NOT NULL`),
 }));
 
 /** Small, account-scoped follow-ups attached to a marketplace contact. */
@@ -2214,6 +2282,8 @@ export const accountRelationshipTasks = pgTable('account_relationship_tasks', {
     table.status,
     table.dueAt,
   ),
+  assignedUserFkIdx: index('account_relationship_tasks_assigned_user_fk_idx').on(table.assignedUserId).where(sql`${table.assignedUserId} IS NOT NULL`),
+  createdByUserFkIdx: index('account_relationship_tasks_created_by_user_fk_idx').on(table.createdByUserId),
 }));
 
 /** A team member can own the next actions on a shared property listing. */
@@ -2237,6 +2307,9 @@ export const accountListingAssignments = pgTable('account_listing_assignments', 
     table.assignedUserId,
     table.vertical,
   ),
+  assignedByUserFkIdx: index('account_listing_assignments_assigned_by_user_fk_idx').on(table.assignedByUserId).where(sql`${table.assignedByUserId} IS NOT NULL`),
+  assignedUserFkIdx: index('account_listing_assignments_assigned_user_fk_idx').on(table.assignedUserId),
+  listingFkIdx: index('account_listing_assignments_listing_fk_idx').on(table.listingId),
 }));
 
 export * from './schema/fans.js';

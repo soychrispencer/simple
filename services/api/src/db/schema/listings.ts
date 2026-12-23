@@ -30,6 +30,7 @@ export const savedListings = pgTable('saved_listings', {
   savedAt: timestamp('saved_at').notNull().defaultNow(),
 }, (table) => ({
   uniqueUserListing: uniqueIndex('unique_user_listing').on(table.userId, table.listingId),
+  listingFkIdx: index('saved_listings_listing_fk_idx').on(table.listingId),
 }));
 
 export const listingDrafts = pgTable('listing_drafts', {
@@ -47,6 +48,8 @@ export const listingDrafts = pgTable('listing_drafts', {
   uniqueLegacyUserVerticalDraft: uniqueIndex('listing_drafts_user_vertical_legacy_idx')
     .on(table.userId, table.vertical)
     .where(sql`${table.accountId} IS NULL`),
+  accountFkIdx: index('listing_drafts_account_fk_idx').on(table.accountId).where(sql`${table.accountId} IS NOT NULL`),
+  userFkIdx: index('listing_drafts_user_fk_idx').on(table.userId),
 }));
 
 // Follows table
@@ -58,6 +61,7 @@ export const follows = pgTable('follows', {
   followedAt: timestamp('followed_at').notNull().defaultNow(),
 }, (table) => ({
   uniqueFollow: uniqueIndex('unique_follow').on(table.followerId, table.followeeId, table.vertical),
+  followeeFkIdx: index('follows_followee_fk_idx').on(table.followeeId),
 }));
 
 // Boost orders table
@@ -78,4 +82,6 @@ export const boostOrders = pgTable('boost_orders', {
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
   startsAt: timestamp('starts_at'),
   endsAt: timestamp('ends_at'),
-});
+}, (table) => ({
+  userFkIdx: index('boost_orders_user_fk_idx').on(table.userId),
+}));

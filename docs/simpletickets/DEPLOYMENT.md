@@ -41,7 +41,7 @@ No habilitar ventas reales en producción hasta completar:
 1. **Dominio:** `simpletickets.app` pertenece a un tercero. Sigue en el código por decisión del dueño, pero no se puede publicar ahí. `scripts/coolify-env-audit.mjs` marca `TICKETS_APP_URL` como prohibida por ese motivo: hay que actualizar esa regla cuando exista el dominio definitivo.
 2. **`TICKETS_APP_URL` es obligatoria en la API.** Sin ella (ni `MERCADO_PAGO_PUBLIC_ORIGIN_TICKETS`), los enlaces de los correos y de los QR para compartir apuntan a `http://localhost:3006`.
 3. **`TICKETS_QR_SECRET`** con valor propio y estable: si cambia, los QR ya emitidos dejan de servir.
-4. **Migraciones:** `pnpm run db:apply:post-journal` aplica `0250`, `0251` y `0252`.
+4. **Migraciones:** `pnpm run db:apply:post-journal` aplica `0250`, `0251`, `0252` y los índices `0270` a `0275`.
 5. **IA (opcional):** `GEMINI_API_KEY` o `GOOGLE_AI_API_KEY`. Sin clave, el borrador automático y las respuestas a dudas quedan apagados y lo demás funciona igual.
 6. **Imagen Docker:** `apps/simpletickets/Dockerfile` está escrito pero nunca se ha construido.
 7. **Probar con servicios reales:** pago y devolución parcial con Mercado Pago, correos, y la cámara del escáner en un teléfono.

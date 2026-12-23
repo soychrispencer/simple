@@ -20,6 +20,7 @@ export const mortgageRates = pgTable('mortgage_rates', {
 }, (table) => ({
   activeIdx: index('mortgage_rates_active_idx').on(table.isActive),
   updatedAtIdx: index('mortgage_rates_updated_at_idx').on(table.updatedAt),
+  updatedByFkIdx: index('mortgage_rates_updated_by_fk_idx').on(table.updatedBy).where(sql`${table.updatedBy} IS NOT NULL`),
 }));
 
 // Platform admin — audit trail for sensitive actions (SimpleAdmin)
@@ -115,6 +116,7 @@ export const subscriptions = pgTable('subscriptions', {
   userIdx: index('subscriptions_user_idx').on(table.userId),
   verticalIdx: index('subscriptions_vertical_idx').on(table.vertical),
   providerSubIdx: index('subscriptions_provider_idx').on(table.providerSubscriptionId),
+  planFkIdx: index('subscriptions_plan_fk_idx').on(table.planId),
 }));
 
 // Payment orders for subscriptions, boosts, advertising, and Serenatas bookings.

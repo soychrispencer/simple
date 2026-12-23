@@ -160,6 +160,9 @@ export const tiendaProducts = pgTable('tienda_products', {
     categoryStatusIdx: index('tienda_products_category_status_idx').on(table.categoryId, table.status),
     priceCheck: check('tienda_products_price_non_negative', sql`${table.priceClp} >= 0`),
     stockCheck: check('tienda_products_stock_non_negative', sql`${table.stock} >= 0`),
+  accountFkIdx: index('tienda_products_account_fk_idx').on(table.accountId),
+  collectionFkIdx: index('tienda_products_collection_fk_idx').on(table.collectionId).where(sql`${table.collectionId} IS NOT NULL`),
+  createdByUserFkIdx: index('tienda_products_created_by_user_fk_idx').on(table.createdByUserId).where(sql`${table.createdByUserId} IS NOT NULL`),
 }));
 
 export const tiendaProductVariants = pgTable('tienda_product_variants', {
@@ -254,6 +257,7 @@ export const tiendaOrders = pgTable('tienda_orders', {
     buyerIdx: index('tienda_orders_buyer_idx').on(table.buyerUserId),
     zeroPlatformFeeCheck: check('tienda_orders_zero_platform_fee', sql`${table.platformFeeClp} = 0`),
     totalNonNegativeCheck: check('tienda_orders_total_non_negative', sql`${table.totalClp} >= 0`),
+  couponFkIdx: index('tienda_orders_coupon_fk_idx').on(table.couponId).where(sql`${table.couponId} IS NOT NULL`),
 }));
 
 export const tiendaOrderItems = pgTable('tienda_order_items', {
@@ -272,6 +276,8 @@ export const tiendaOrderItems = pgTable('tienda_order_items', {
 }, (table) => ({
     orderIdx: index('tienda_order_items_order_idx').on(table.orderId),
     quantityPositiveCheck: check('tienda_order_items_qty_positive', sql`${table.quantity} > 0`),
+  productFkIdx: index('tienda_order_items_product_fk_idx').on(table.productId).where(sql`${table.productId} IS NOT NULL`),
+  variantFkIdx: index('tienda_order_items_variant_fk_idx').on(table.variantId).where(sql`${table.variantId} IS NOT NULL`),
 }));
 
 export const tiendaProductQuestions = pgTable('tienda_product_questions', {
@@ -287,6 +293,7 @@ export const tiendaProductQuestions = pgTable('tienda_product_questions', {
 }, (table) => ({
     productIdx: index('tienda_product_questions_product_idx').on(table.productId),
     storeIdx: index('tienda_product_questions_store_idx').on(table.storeId),
+  authorUserFkIdx: index('tienda_product_questions_author_user_fk_idx').on(table.authorUserId),
 }));
 
 export const tiendaReviews = pgTable('tienda_reviews', {
@@ -303,6 +310,7 @@ export const tiendaReviews = pgTable('tienda_reviews', {
     orderUniqueIdx: uniqueIndex('tienda_reviews_order_unique_idx').on(table.orderId),
     storeIdx: index('tienda_reviews_store_idx').on(table.storeId),
     ratingRangeCheck: check('tienda_reviews_rating_range', sql`${table.rating} >= 1 AND ${table.rating} <= 5`),
+  buyerUserFkIdx: index('tienda_reviews_buyer_user_fk_idx').on(table.buyerUserId),
 }));
 
 export const tiendaFavorites = pgTable('tienda_favorites', {
@@ -313,6 +321,7 @@ export const tiendaFavorites = pgTable('tienda_favorites', {
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => ({
     userProductUniqueIdx: uniqueIndex('tienda_favorites_user_product_idx').on(table.userId, table.productId),
+  productFkIdx: index('tienda_favorites_product_fk_idx').on(table.productId),
 }));
 
 export const tiendaFavoriteAlerts = pgTable('tienda_favorite_alerts', {
@@ -325,6 +334,7 @@ export const tiendaFavoriteAlerts = pgTable('tienda_favorite_alerts', {
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => ({
     userCreatedIdx: index('tienda_favorite_alerts_user_created_idx').on(table.userId, table.createdAt),
+  productFkIdx: index('tienda_favorite_alerts_product_fk_idx').on(table.productId),
 }));
 
 export const tiendaReports = pgTable('tienda_reports', {
@@ -344,6 +354,10 @@ export const tiendaReports = pgTable('tienda_reports', {
 }, (table) => ({
     statusIdx: index('tienda_reports_status_idx').on(table.status),
     storeIdx: index('tienda_reports_store_idx').on(table.storeId),
+  orderFkIdx: index('tienda_reports_order_fk_idx').on(table.orderId).where(sql`${table.orderId} IS NOT NULL`),
+  productFkIdx: index('tienda_reports_product_fk_idx').on(table.productId).where(sql`${table.productId} IS NOT NULL`),
+  reporterUserFkIdx: index('tienda_reports_reporter_user_fk_idx').on(table.reporterUserId),
+  resolvedByUserFkIdx: index('tienda_reports_resolved_by_user_fk_idx').on(table.resolvedByUserId).where(sql`${table.resolvedByUserId} IS NOT NULL`),
 }));
 
 export const tiendaOrderMessages = pgTable('tienda_order_messages', {
@@ -356,6 +370,8 @@ export const tiendaOrderMessages = pgTable('tienda_order_messages', {
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => ({
     orderCreatedIdx: index('tienda_order_messages_order_idx').on(table.orderId, table.createdAt),
+  senderUserFkIdx: index('tienda_order_messages_sender_user_fk_idx').on(table.senderUserId),
+  storeFkIdx: index('tienda_order_messages_store_fk_idx').on(table.storeId),
 }));
 
 export const tiendaBoostLogs = pgTable('tienda_boost_logs', {
@@ -368,4 +384,6 @@ export const tiendaBoostLogs = pgTable('tienda_boost_logs', {
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => ({
     storeCreatedIdx: index('tienda_boost_logs_store_created_idx').on(table.storeId, table.createdAt),
+  activatedByUserFkIdx: index('tienda_boost_logs_activated_by_user_fk_idx').on(table.activatedByUserId).where(sql`${table.activatedByUserId} IS NOT NULL`),
+  productFkIdx: index('tienda_boost_logs_product_fk_idx').on(table.productId),
 }));

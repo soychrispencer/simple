@@ -99,6 +99,7 @@ export const agendaProfessionalProfiles = pgTable('agenda_professional_profiles'
   uniqueLegacyUser: uniqueIndex('agenda_profiles_legacy_user_idx')
     .on(table.userId)
     .where(sql`${table.accountId} IS NULL`),
+  userFkIdx: index('agenda_professional_profiles_user_fk_idx').on(table.userId),
 }));
 
 // Services / session types offered by the professional
@@ -281,6 +282,7 @@ export const agendaAppointments = pgTable('agenda_appointments', {
   seriesIdx: index('agenda_appointments_series_idx').on(table.seriesId),
   promotionIdx: index('agenda_appointments_promotion_idx').on(table.promotionId),
   clientPackIdx: index('agenda_appointments_client_pack_idx').on(table.clientPackId),
+  serviceFkIdx: index('agenda_appointments_service_fk_idx').on(table.serviceId).where(sql`${table.serviceId} IS NOT NULL`),
 }));
 
 // Session notes (clinical notes per appointment)
@@ -296,6 +298,7 @@ export const agendaSessionNotes = pgTable('agenda_session_notes', {
 }, (table) => ({
   uniqueAppointment: uniqueIndex('agenda_notes_appointment_idx').on(table.appointmentId),
   professionalIdx: index('agenda_notes_professional_idx').on(table.professionalId),
+  clientFkIdx: index('agenda_session_notes_client_fk_idx').on(table.clientId).where(sql`${table.clientId} IS NOT NULL`),
 }));
 
 // Payment records per appointment
@@ -316,6 +319,7 @@ export const agendaPayments = pgTable('agenda_payments', {
 }, (table) => ({
   professionalIdx: index('agenda_payments_professional_idx').on(table.professionalId),
   appointmentIdx: index('agenda_payments_appointment_idx').on(table.appointmentId),
+  clientFkIdx: index('agenda_payments_client_fk_idx').on(table.clientId).where(sql`${table.clientId} IS NOT NULL`),
 }));
 
 // SimpleAgenda — reusable tags for clients (per professional)
@@ -339,6 +343,7 @@ export const agendaClientTagAssignments = pgTable('agenda_client_tag_assignments
   createdAt: timestamp('created_at').notNull().defaultNow(),
 }, (table) => ({
   tagIdx: index('agenda_client_tag_assignments_tag_idx').on(table.tagId),
+  clientFkIdx: index('agenda_client_tag_assignments_client_fk_idx').on(table.clientId),
 }));
 
 // SimpleAgenda — NPS post-cita (Net Promoter Score)
@@ -360,6 +365,7 @@ export const agendaNpsResponses = pgTable('agenda_nps_responses', {
   appointmentIdx: uniqueIndex('agenda_nps_appointment_idx').on(table.appointmentId),
   professionalIdx: index('agenda_nps_professional_idx').on(table.professionalId),
   submittedIdx: index('agenda_nps_submitted_idx').on(table.submittedAt),
+  clientFkIdx: index('agenda_nps_responses_client_fk_idx').on(table.clientId).where(sql`${table.clientId} IS NOT NULL`),
 }));
 
 // SimpleAgenda — referidos (cliente recomienda a un conocido)
@@ -379,6 +385,7 @@ export const agendaReferrals = pgTable('agenda_referrals', {
   professionalIdx: index('agenda_referrals_professional_idx').on(table.professionalId),
   referrerIdx: index('agenda_referrals_referrer_idx').on(table.referrerClientId),
   statusIdx: index('agenda_referrals_status_idx').on(table.status),
+  refereeClientFkIdx: index('agenda_referrals_referee_client_fk_idx').on(table.refereeClientId).where(sql`${table.refereeClientId} IS NOT NULL`),
 }));
 
 // SimpleAgenda — promociones / cupones (descuentos aplicables al booking)

@@ -201,6 +201,12 @@ export const POST_JOURNAL_TAGS = [
     '0250_simpletickets_modern',
     '0251_simpletickets_advanced',
     '0252_simpletickets_pass_checkins',
+    '0270_fk_indexes_platform',
+    '0271_fk_indexes_agenda',
+    '0272_fk_indexes_serenatas',
+    '0273_fk_indexes_fans',
+    '0274_fk_indexes_simpletickets',
+    '0275_fk_indexes_simpletiendas',
 ] as const;
 
 export type PostJournalTag = (typeof POST_JOURNAL_TAGS)[number];

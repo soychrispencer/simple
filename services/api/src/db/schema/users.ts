@@ -56,6 +56,7 @@ export const accounts = pgTable('accounts', {
   uniquePersonalOwner: uniqueIndex('accounts_single_personal_owner_idx')
     .on(table.ownerUserId)
     .where(sql`${table.isPersonal}`),
+  billingAddressFkIdx: index('accounts_billing_address_fk_idx').on(table.billingAddressId).where(sql`${table.billingAddressId} IS NOT NULL`),
 }));
 
 export const accountUsers = pgTable('account_users', {
@@ -91,6 +92,7 @@ export const passwordResetTokens = pgTable('password_reset_tokens', {
   createdAt: timestamp('created_at').notNull().defaultNow(),
 }, (table) => ({
   uniqueTokenHash: uniqueIndex('password_reset_tokens_token_hash_idx').on(table.tokenHash),
+  userFkIdx: index('password_reset_tokens_user_fk_idx').on(table.userId),
 }));
 
 export const emailVerificationTokens = pgTable('email_verification_tokens', {
@@ -102,6 +104,7 @@ export const emailVerificationTokens = pgTable('email_verification_tokens', {
   createdAt: timestamp('created_at').notNull().defaultNow(),
 }, (table) => ({
   uniqueTokenHash: uniqueIndex('email_verification_tokens_token_hash_idx').on(table.tokenHash),
+  userFkIdx: index('email_verification_tokens_user_fk_idx').on(table.userId),
 }));
 
 export const userPlatformAccess = pgTable('user_platform_access', {
