@@ -270,7 +270,7 @@ Reglas:
 - Frenos: máximo 5 pedidos sin tomar por mesa y 40 envíos por minuto por IP (holgado porque todo el salón comparte la IP del WiFi).
 - La app los sirve en `/{slug}/mesa/{token}` y `/{slug}/pedido/{trackingToken}`. Si el slug cambió, redirige: los QR impresos siguen sirviendo.
 
-### Fases 9 a 20 — dónde está cada cosa
+### Fases 9 a 23 — dónde está cada cosa
 
 Todo en `services/api/src/modules/resto/`. Cada módulo valida con Zod, revisa el permiso y emite eventos por el outbox.
 
@@ -290,6 +290,17 @@ Todo en `services/api/src/modules/resto/`. Cada módulo valida con Zod, revisa e
 | 18 | `catalog/stations.ts`, `ordering/` | Estaciones de preparación y tiempos retenidos hasta marcharlos |
 | 19 | `catalog/` | Precio por horario, porciones y combos. El servidor calcula el precio vigente |
 | 20 | `finance/` | Gastos, cuentas de clientes, resultado del mes y auditoría |
+| 21 | `team/`, `ordering/` | Clave corta que autoriza una acción puntual, y posición de las mesas en el plano |
+| 22 | `inventory/preparations.ts`, `inventory/transfers.ts` | Preparaciones con receta propia y traslados entre locales |
+| 23 | `customers/campaigns.ts` | Campañas por correo, su cola de envío y la baja |
+
+### Campañas (Fase 23)
+
+- `GET /campaigns`, `POST /campaigns`, `POST /campaigns/:id/cancel` y `POST /campaigns/test` (solo al correo de quien la pide). Permiso `customers:manage`.
+- Solo llega a quien aceptó promociones y tiene correo. Se vuelve a revisar al momento de enviar. Nadie recibe dos en tres días y cada negocio tiene un tope de 2.000 correos en 30 días.
+- Sale un correo por segundo, con tres intentos. Fuera de producción no sale ninguno salvo con `RESTO_CAMPAIGNS_SEND=true`.
+- Baja pública: `GET /public/subscriptions/:token` y `POST …/unsubscribe`. Acepta el botón de baja de Gmail. Abrir el enlace no da de baja: pide un toque.
+- "Volvieron" son quienes pidieron en los 14 días siguientes. No prueba que haya sido por el correo.
 
 ### Finanzas (Fase 20) — `/locations/:locationId/...`
 
@@ -350,6 +361,9 @@ Envelope común: `id, type, version, occurredAt, vertical, businessId, locationI
 | `shift.opened` / `shift.closed` / `cash_movement.recorded` | 1 | shift | montos del turno o del movimiento |
 | `payment.requested` / `payment.captured` / `payment.refunded` / `payment.link_cancelled` | 1 | payment | pedidos, medio y monto (nunca el enlace ni credenciales) |
 | `delivery.status_changed` | 1 | delivery | `orderId, from, to` (sin datos de quien recibe) |
+| `stock_transfer.sent` / `stock_transfer.received` / `stock_transfer.cancelled` | 1 | stock_transfer | datos del traslado |
+| `campaign.created` / `campaign.cancelled` | 1 | campaign | `label` (asunto) y cantidad de personas (nunca correos) |
+| `customer.unsubscribed` | 1 | customer | `campaignId` |
 
 ### Handlers
 
@@ -423,6 +437,8 @@ Envelope común: `id, type, version, occurredAt, vertical, businessId, locationI
 | `0259_simpleresto_api_keys` | `resto_api_keys` |
 | `0260_simpleresto_service` | `resto_stations`, `resto_price_rules` y columnas de estación, tiempos, porciones y combos |
 | `0261_simpleresto_finance` | `resto_expenses`, `resto_credit_entries` y la cuenta en `resto_customers` |
+| `0262`, `0263` | Claves de autorización y plano; preparaciones y traslados (ver el comentario de cada migración) |
+| `0264_simpleresto_campaigns` | `resto_campaigns`, `resto_campaign_recipients` |
 
 Una tabla nueva de Resto con `account_id` se traslada sola cuando el negocio pasa a un espacio de empresa.
 
@@ -449,6 +465,7 @@ La navegación del panel solo muestra módulos con su flag activo.
 | `API_BASE_URL` | API | vacío | Origen público de la API. Sin él no hay dirección de webhook que darle a Uber Direct y el panel consulta el estado cada 20 s |
 | `RESTO_CREDENTIALS_KEY` | API | deriva de `SESSION_SECRET` | Cifra las credenciales de Mercado Pago, Uber, Rappi, OpenFactura y WhatsApp. Conviene definirla: si cambia, hay que reconectar |
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` | API | vacío | Avisos en el teléfono. Sin ellas la opción no aparece |
+| `RESTO_CAMPAIGNS_SEND` | API | vacío | `true` envía campañas fuera de producción. Cuidado: el correo local es real |
 | `GOOGLE_AI_API_KEY` | API | vacío | Funciones de IA; la comparte con las demás apps |
 | `WHATSAPP_CLOUD_API_VERSION` | API | la del código | Versión de la API de Meta |
 | `API_INTERNAL_URL` | app | `http://127.0.0.1:4000` | Destino del rewrite `/api/*` de `apps/simpleresto` |

@@ -84,7 +84,7 @@ function AccountModal({ location, money, id, onClose, onChanged }: FinanceProps 
     const [method, setMethod] = useState<CreditMethod>('cash');
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
-    const date = (iso: string) => new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: location.timezone }).format(new Date(iso));
+    const date = (iso: string) => new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: location.timezone }).format(new Date(iso));
     const isNew = data !== null && data.limitMinor === null && data.balanceMinor === 0 && data.entries.length === 0;
     const form = mode ?? (isNew ? 'limit' : null);
 
@@ -146,7 +146,6 @@ function AccountModal({ location, money, id, onClose, onChanged }: FinanceProps 
                             <div className="flex flex-wrap gap-2">
                                 {data.balanceMinor > 0 ? <PanelButton variant="primary" className="h-11 px-5" onClick={() => open('pay')}>Registrar abono</PanelButton> : null}
                                 <PanelButton variant="secondary" className="h-11 px-5" onClick={() => open('limit')}>{data.limitMinor === null ? 'Reabrir cuenta' : 'Cambiar tope'}</PanelButton>
-                                {data.limitMinor === null ? null : <button type="button" className="rp-text-button ml-auto" disabled={busy} onClick={() => void closeAccount()}>Cerrar cuenta</button>}
                             </div>
                         </>
                     )}
@@ -163,6 +162,7 @@ function AccountModal({ location, money, id, onClose, onChanged }: FinanceProps 
                             </ul>
                         </div>
                     ) : null}
+                    {form || data.limitMinor === null ? null : <button type="button" className="rp-text-button justify-self-center" disabled={busy} onClick={() => void closeAccount()}>Cerrar cuenta</button>}
                 </div>
             )}
         </PanelScrollModal>

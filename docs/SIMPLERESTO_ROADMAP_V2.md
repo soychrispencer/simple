@@ -105,7 +105,15 @@ El dueño pidió un menú más corto, menos desorden y seguir comparando con la 
 | 19 Carta | Precio por horario, porciones que se descuentan solas y combos | Lightspeed, Toast, Fudo |
 | 20 Finanzas | Gastos y proveedores, resultado del mes, flujo de caja, ventas a cuenta y auditoría | Fudo |
 
-**Quedan como candidatas:** subrecetas, clave corta para autorizar anulaciones, traslados de inventario entre locales, plano visual del salón y campañas a clientes.
+### Fases 21 a 23 — Las candidatas que quedaban (2026-12-23)
+
+| Fase | Qué entró |
+|---|---|
+| 21 Salón y control | Clave corta para autorizar anulaciones y descuentos; plano visual del salón |
+| 22 Producción | Preparaciones (subrecetas) con su costo y rendimiento; traslados entre locales con diferencias |
+| 23 Campañas | Correos a clientes que aceptaron promociones, por grupo, con cupón, programación y conteo de quienes volvieron |
+
+**Siguiente candidata:** campañas por WhatsApp. Requiere plantillas aprobadas por Meta y tiene costo por mensaje.
 
 ## 4. Orden y motivo
 

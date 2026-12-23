@@ -28,7 +28,7 @@ function AuditList({ location, money, group }: FinanceProps & { group: AuditGrou
     const items = [...data.items, ...(more?.items ?? [])];
     const next = more ? more.next : data.next;
     if (items.length === 0) return <p className="ro-empty mt-6">Todavía no hay nada que mostrar.</p>;
-    const at = (iso: string, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('es-CL', { ...options, timeZone: location.timezone }).format(new Date(iso));
+    const at = (iso: string, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('es-CL', { hourCycle: 'h23', ...options, timeZone: location.timezone }).format(new Date(iso));
     const days = new Map<string, AuditEntry[]>();
     for (const item of items) {
         const day = at(item.at, { weekday: 'long', day: 'numeric', month: 'long' });

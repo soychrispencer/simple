@@ -3,7 +3,7 @@
 Fuente de verdad del avance real de SimpleResto. Si otro documento contradice este, manda
 este archivo y el código enlazado. Cada estado "Hecho" debe apuntar a código existente.
 
-**Última auditoría:** 2026-12-22 · rama `feat/simpleresto-fundacion` (con `main` 475f7dd fusionado).
+**Última auditoría:** 2026-12-23 · rama `feat/simpleresto-fundacion` (con `main` 475f7dd fusionado).
 
 > **Cambio de roadmap (2026-12-11):** el dueño definió `SimpleResto_Proyecto_Maestro.md` como roadmap. Sus fases
 > reemplazan a T4–T12 (ver §6). Decisiones tomadas al adoptarlo: la marca sigue en ámbar `#FAB42F` (no el
@@ -128,6 +128,11 @@ Leyenda: **Hecho** (código + pruebas + demo) · **En curso** · **Pendiente** �
 | 18 Estaciones y tiempos | **Hecho** | Imprimir la comanda de cada estación en papel |
 | 19 Precio por horario, porciones y combos | **Hecho** | — |
 | 20 Finanzas | **Hecho** | Es gestión: no reemplaza la contabilidad ni paga a proveedores |
+| 21 Clave de autorización y plano del salón | **Hecho** | — |
+| 22 Preparaciones y traslados | **Hecho** | — |
+| 23 Campañas por correo | **Hecho** | Ningún correo real enviado: falta una prueba con el correo de producción y revisar que no llegue a spam |
+
+**Verificación de las fases 21 a 23 (2026-12-23):** 241 pruebas de Resto y la app pasan. En la suite completa fallan solo las 5 pruebas ajenas ya conocidas. La app compila para producción. En el navegador se probaron campaña y baja, abono y anulación, y pagar y deshacer un gasto. La comanda por estación no se ha impreso en papel.
 
 **Verificación de las fases 17 a 20 (2026-12-22):** 223 pruebas de Resto y 13 de la app pasan. En la suite completa fallan solo las 5 pruebas ajenas ya conocidas. La app compila para producción (30 páginas). En el navegador se probó una venta a cuenta y una compra por pagar de punta a punta. Al revisar se corrigió un error de la Fase 15: el análisis con IA contaba como clientes que vuelven a todos los del período.
 
