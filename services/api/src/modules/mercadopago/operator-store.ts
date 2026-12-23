@@ -9,6 +9,7 @@ import {
 import { fansCreatorProfiles } from '../../db/schema/fans.js';
 import { ticketOrganizers } from '../../db/schema/tickets.js';
 import { tiendaStores } from '../../db/schema/tiendas.js';
+import { isTiendaMpConnected } from '../tiendas/utils.js';
 import { getAgendaProfile } from '../agenda/plan-limits.js';
 import {
     lockSocialIntegrationWriteAccess,
@@ -215,7 +216,8 @@ export async function getMercadoPagoOperatorStatus(
     if (vertical === 'tiendas') {
         const store = await resolveDefaultTiendaStore(accountId);
         return {
-            connected: Boolean(store?.mpAccessToken),
+            // Una conexión vencida se muestra como desconectada para que el vendedor pueda reconectar.
+            connected: Boolean(store && isTiendaMpConnected(store)),
             userId: store?.mpUserId ?? null,
         };
     }

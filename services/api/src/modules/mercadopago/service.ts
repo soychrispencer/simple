@@ -203,6 +203,18 @@ export async function getPaymentById(
     });
 }
 
+/** Pagos asociados a una referencia propia; sirve para detectar avisos que nunca llegaron. */
+export async function searchPaymentsByExternalReference(
+    externalReference: string,
+    accessToken: string,
+): Promise<MercadoPagoPaymentResponse[]> {
+    const payload = await requestMercadoPago<{ results?: MercadoPagoPaymentResponse[] }>(
+        `/v1/payments/search?external_reference=${encodeURIComponent(externalReference)}&sort=date_created&criteria=desc`,
+        { method: 'GET', accessToken },
+    );
+    return Array.isArray(payload.results) ? payload.results : [];
+}
+
 /** Solo en local: Mercado Pago de prueba exige que pague la cuenta compradora de prueba. */
 function testPayerEmailOverride(): string | null {
     if (process.env.NODE_ENV === 'production') return null;

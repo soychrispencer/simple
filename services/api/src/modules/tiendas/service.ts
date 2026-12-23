@@ -53,12 +53,19 @@ import {
     isMercadoPagoConfigured,
 } from '../mercadopago/service.js';
 import { resolveMercadoPagoPreferenceCheckoutUrl } from '../mercadopago/checkout-helpers.js';
+import {
+    applyMercadoPagoPayment,
+    discardUnpayableOrder,
+    getFreshStoreAccessToken,
+    releaseOrderReservation,
+} from './order-lifecycle.js';
 import { generateGeminiText } from '../../lib/gemini.js';
 import {
     sendTiendaFavoriteAlertEmail,
     sendTiendaOrderChatEmail,
     sendTiendaOrderCreatedEmails,
     sendTiendaOrderStatusEmailToBuyer,
+    sendTiendaRefundRequiredEmails,
     sendTiendaTransferProofEmail,
 } from '../../lib/tiendas-email.js';
 import {
@@ -69,12 +76,14 @@ import {
     evaluateTiendaPlanEntitlement,
     evaluateTiendaSubscriptionPayment,
     generateTiendaOrderNumber,
+    isTiendaMpConnected,
     maskTaxId,
     parseExternalCatalogProducts,
     parseSimpleCsvRows,
     resolveTiendasAppOrigin,
     resolveTiendasBillingWebhookUrl,
     slugifyTiendaText,
+    TIENDA_PAYMENT_WINDOWS_MS,
     TIENDA_PLAN_CATALOG,
     TiendaDomainError,
 } from './utils.js';
@@ -116,7 +125,7 @@ export function mapStoreToSummaryView(
         regionName: row.regionName,
         isVerified: row.isVerified,
         verifiedTaxIdMasked: row.isVerified ? maskTaxId(row.taxId) : null,
-        mpConnected: Boolean(row.mpAccessToken),
+        mpConnected: isTiendaMpConnected(row),
         acceptsBankTransfer: Boolean(row.isVerified && row.acceptsBankTransfer && row.bankTransferDetails?.accountNumber),
         acceptsCashOnPickup: Boolean(row.acceptsCashOnPickup),
         shippingConfig: normalizeShippingConfig(row.shippingConfig),
@@ -230,7 +239,7 @@ function mapProductCard(
             regionId: store.regionId,
             regionName: store.regionName,
             isVerified: store.isVerified,
-            mpConnected: Boolean(store.mpAccessToken),
+            mpConnected: isTiendaMpConnected(store),
             acceptsBankTransfer: Boolean(store.isVerified && store.acceptsBankTransfer && store.bankTransferDetails?.accountNumber),
             acceptsCashOnPickup: Boolean(store.acceptsCashOnPickup),
             freeShippingOverClp: shipping.shippingEnabled ? shipping.freeShippingOverClp : null,
@@ -1147,7 +1156,8 @@ export async function createTiendaOrder(input: {
         throw new TiendaDomainError('Ingresa una dirección de despacho válida.', 'SHIPPING_ADDRESS_REQUIRED', 400);
     }
 
-    if (input.paymentMethod === 'mercadopago' && !store.mpAccessToken) {
+    const mpAccessToken = input.paymentMethod === 'mercadopago' ? await getFreshStoreAccessToken(store) : null;
+    if (input.paymentMethod === 'mercadopago' && !mpAccessToken) {
         throw new TiendaDomainError('Esta tienda no tiene Mercado Pago activo en este momento.', 'STORE_MP_DISABLED', 409);
     }
     if (input.paymentMethod === 'bank_transfer') {
@@ -1169,10 +1179,14 @@ export async function createTiendaOrder(input: {
     }
 
     const orderNumber = generateTiendaOrderNumber();
+    // Un cupón puede dejar el total en $0: no hay nada que cobrar y el pedido queda pagado.
+    const nothingToCharge = input.paymentMethod === 'mercadopago' && quote.totalClp === 0;
     const initialStatus: TiendaOrderStatus =
         input.paymentMethod === 'cash_on_pickup'
             ? 'preparing'
-            : 'pending_payment';
+            : nothingToCharge
+                ? 'paid'
+                : 'pending_payment';
 
     const { createdOrder, createdItems } = await db.transaction(async (tx) => {
         // Lock & decrement stock atomically
@@ -1243,7 +1257,8 @@ export async function createTiendaOrder(input: {
                 billingDocument: input.billingDocument ?? { type: 'boleta' },
                 status: initialStatus,
                 paymentMethod: input.paymentMethod,
-                paymentStatus: input.paymentMethod === 'cash_on_pickup' ? 'pay_on_pickup' : 'pending',
+                paymentStatus: input.paymentMethod === 'cash_on_pickup' ? 'pay_on_pickup' : nothingToCharge ? 'approved' : 'pending',
+                paidAt: nothingToCharge ? new Date() : null,
                 bankTransferSnapshot: input.paymentMethod === 'bank_transfer' ? store.bankTransferDetails : null,
                 deliveryMethod: input.deliveryMethod,
                 shippingAddress: input.deliveryMethod === 'shipping' ? (input.shippingAddress ?? null) : null,
@@ -1291,7 +1306,7 @@ export async function createTiendaOrder(input: {
     let finalOrder = createdOrder;
 
     // Direct-to-seller Mercado Pago Checkout Pro (0% Simple fee!)
-    if (input.paymentMethod === 'mercadopago' && store.mpAccessToken && quote.totalClp > 0) {
+    if (mpAccessToken && !nothingToCharge) {
         const appOrigin = resolveTiendasAppOrigin();
         const orderUrl = `${appOrigin}/panel/compras/${encodeURIComponent(createdOrder.id)}`;
         try {
@@ -1315,24 +1330,31 @@ export async function createTiendaOrder(input: {
                     storeId: store.id,
                     platformFee: 0,
                 },
-                accessToken: store.mpAccessToken,
+                accessToken: mpAccessToken,
+                expiresAt: new Date(createdOrder.createdAt.getTime() + TIENDA_PAYMENT_WINDOWS_MS.mercadopagoLink),
+                signal: AbortSignal.timeout(15_000),
                 notificationUrl: resolveTiendaWebhookUrl(createdOrder.orderNumber),
             });
             const checkoutUrl = resolveMercadoPagoPreferenceCheckoutUrl(preference);
-            if (checkoutUrl) {
-                const [updated] = await db
-                    .update(tiendaOrders)
-                    .set({
-                        mpPreferenceId: preference.id,
-                        mpCheckoutUrl: checkoutUrl,
-                        updatedAt: new Date(),
-                    })
-                    .where(eq(tiendaOrders.id, createdOrder.id))
-                    .returning();
-                if (updated) finalOrder = updated;
-            }
+            if (!checkoutUrl) throw new Error('Mercado Pago no devolvió un enlace de pago.');
+            const [updated] = await db
+                .update(tiendaOrders)
+                .set({
+                    mpPreferenceId: preference.id,
+                    mpCheckoutUrl: checkoutUrl,
+                    updatedAt: new Date(),
+                })
+                .where(eq(tiendaOrders.id, createdOrder.id))
+                .returning();
+            if (updated) finalOrder = updated;
         } catch (err) {
             console.error('[simpletiendas] Failed to create MercadoPago preference', err);
+            await discardUnpayableOrder(createdOrder.id);
+            throw new TiendaDomainError(
+                'No pudimos iniciar el pago con Mercado Pago. No se hizo ningún cobro y tus productos siguen en la bolsa. Inténtalo de nuevo en unos minutos.',
+                'MP_CHECKOUT_FAILED',
+                502,
+            );
         }
     }
 
@@ -1374,39 +1396,11 @@ export async function handleTiendaMercadoPagoWebhook(input: {
     const store = await db.query.tiendaStores.findFirst({
         where: eq(tiendaStores.id, order.storeId),
     });
-    if (!store?.mpAccessToken) return { ok: true, updated: false };
+    const accessToken = store ? await getFreshStoreAccessToken(store) : null;
+    if (!store || !accessToken) return { ok: true, updated: false };
 
-    const payment = await getPaymentById(paymentId, { accessToken: store.mpAccessToken });
-    const status = String(payment.status || '').toLowerCase();
-    const externalRef = String(payment.external_reference || '');
-    if (externalRef && externalRef !== order.id) {
-        return { ok: false, updated: false };
-    }
-
-    if (status === 'approved' || status === 'authorized') {
-        if (order.paymentStatus === 'approved') return { ok: true, updated: false };
-        await db
-            .update(tiendaOrders)
-            .set({
-                status: order.status === 'pending_payment' ? 'paid' : order.status,
-                paymentStatus: 'approved',
-                mpPaymentId: paymentId,
-                paidAt: order.paidAt ?? new Date(),
-                updatedAt: new Date(),
-            })
-            .where(eq(tiendaOrders.id, order.id));
-        void sendTiendaOrderStatusEmailToBuyer({
-            orderId: order.id,
-            orderNumber: order.orderNumber,
-            storeName: store.displayName,
-            buyerName: order.buyerName,
-            buyerEmail: order.buyerEmail,
-            newStatus: 'paid',
-        });
-        return { ok: true, updated: true };
-    }
-
-    return { ok: true, updated: false };
+    const payment = await getPaymentById(paymentId, { accessToken });
+    return applyMercadoPagoPayment(order.id, store, paymentId, payment);
 }
 
 export async function listBuyerOrders(buyerUserId: string): Promise<TiendaOrderView[]> {
@@ -1453,6 +1447,12 @@ export async function submitOrderTransferProof(input: {
     if (order.paymentMethod !== 'bank_transfer') {
         throw new TiendaDomainError('Este pedido no utiliza transferencia bancaria.', 'INVALID_PAYMENT_METHOD', 400);
     }
+    const proofClosedError = () => new TiendaDomainError(
+        'Este pedido ya no está esperando una transferencia. Si ya pagaste, escríbele a la tienda.',
+        'ORDER_NOT_AWAITING_TRANSFER',
+        409,
+    );
+    if (!['pending_payment', 'awaiting_transfer_review'].includes(order.status)) throw proofClosedError();
 
     const [updated] = await db
         .update(tiendaOrders)
@@ -1463,8 +1463,9 @@ export async function submitOrderTransferProof(input: {
             paymentStatus: 'in_review',
             updatedAt: new Date(),
         })
-        .where(eq(tiendaOrders.id, order.id))
+        .where(and(eq(tiendaOrders.id, order.id), eq(tiendaOrders.status, order.status)))
         .returning();
+    if (!updated) throw proofClosedError();
 
     const store = await db.query.tiendaStores.findFirst({ where: eq(tiendaStores.id, order.storeId) });
     if (store) {
@@ -2228,40 +2229,38 @@ export async function updateSellerOrderStatus(
     const now = new Date();
 
     if (input.action === 'cancel') {
-        if (order.status === 'cancelled' || order.status === 'delivered') {
-            throw new TiendaDomainError('Este pedido ya no puede cancelarse.', 'CANNOT_CANCEL_ORDER', 409);
-        }
-        const updated = await db.transaction(async (tx) => {
-            const items = await tx.select().from(tiendaOrderItems).where(eq(tiendaOrderItems.orderId, order.id));
-            for (const item of items) {
-                if (item.variantId) {
-                    await tx
-                        .update(tiendaProductVariants)
-                        .set({ stock: sql`${tiendaProductVariants.stock} + ${item.quantity}` })
-                        .where(eq(tiendaProductVariants.id, item.variantId));
-                }
-                if (item.productId) {
-                    await tx
-                        .update(tiendaProducts)
-                        .set({
-                            stock: sql`${tiendaProducts.stock} + ${item.quantity}`,
-                            salesCount: sql`GREATEST(0, ${tiendaProducts.salesCount} - ${item.quantity})`,
-                        })
-                        .where(eq(tiendaProducts.id, item.productId));
-                }
+        const { updated, mustRefund } = await db.transaction(async (tx) => {
+            const [locked] = await tx.select().from(tiendaOrders).where(eq(tiendaOrders.id, order.id)).for('update');
+            if (!locked || ['cancelled', 'refunded', 'delivered'].includes(locked.status)) {
+                throw new TiendaDomainError('Este pedido ya no puede cancelarse.', 'CANNOT_CANCEL_ORDER', 409);
             }
+            const mustRefund = Boolean(locked.mpPaymentId) && locked.paymentStatus === 'approved';
+            await releaseOrderReservation(tx, locked);
             const [row] = await tx
                 .update(tiendaOrders)
                 .set({
                     status: 'cancelled',
+                    ...(mustRefund ? { paymentStatus: 'refund_required' } : {}),
                     cancelledAt: now,
-                    sellerNotes: input.sellerNotes?.trim() || order.sellerNotes,
+                    sellerNotes: input.sellerNotes?.trim() || locked.sellerNotes,
                     updatedAt: now,
                 })
-                .where(eq(tiendaOrders.id, order.id))
+                .where(eq(tiendaOrders.id, locked.id))
                 .returning();
-            return row!;
+            return { updated: row!, mustRefund };
         });
+        if (mustRefund) {
+            void sendTiendaRefundRequiredEmails({
+                orderId: order.id,
+                orderNumber: order.orderNumber,
+                storeName: store.displayName,
+                sellerEmail: store.contactEmail,
+                buyerName: order.buyerName,
+                buyerEmail: order.buyerEmail,
+                totalClp: order.totalClp,
+            });
+            return mapOrderRowToView(updated, store);
+        }
         void sendTiendaOrderStatusEmailToBuyer({
             orderId: order.id,
             orderNumber: order.orderNumber,
@@ -2272,6 +2271,14 @@ export async function updateSellerOrderStatus(
         });
         return mapOrderRowToView(updated, store);
     }
+
+    // Un pedido cerrado ya devolvió su stock: no puede volver a avanzar.
+    const orderClosedError = () => new TiendaDomainError(
+        'Este pedido cambió de estado o está cancelado. Actualiza la página para ver su situación.',
+        'ORDER_CLOSED',
+        409,
+    );
+    if (['cancelled', 'refunded'].includes(order.status)) throw orderClosedError();
 
     const patch: Partial<typeof tiendaOrders.$inferInsert> = {
         updatedAt: now,
@@ -2313,8 +2320,9 @@ export async function updateSellerOrderStatus(
     const [updated] = await db
         .update(tiendaOrders)
         .set(patch)
-        .where(eq(tiendaOrders.id, order.id))
+        .where(and(eq(tiendaOrders.id, order.id), eq(tiendaOrders.status, order.status)))
         .returning();
+    if (!updated) throw orderClosedError();
 
     if (updated && patch.status) {
         const shipCfg = normalizeShippingConfig(store.shippingConfig);
@@ -2880,7 +2888,7 @@ export async function listAdminTiendasOverview() {
             verificationStatus: s.verificationStatus,
             isSuspended: s.isSuspended,
             suspendedReason: s.suspendedReason,
-            mpConnected: Boolean(s.mpAccessToken),
+            mpConnected: isTiendaMpConnected(s),
             completedOrdersCount: s.completedOrdersCount,
             ratingAvg: Number(s.ratingAvg || 0),
             createdAt: s.createdAt.toISOString(),
@@ -3122,7 +3130,11 @@ export async function listTiendaUserNotifications(userId: string, accountId?: st
                         ? 'fue entregado'
                         : ord.status === 'awaiting_transfer_review'
                             ? 'tiene comprobante en revisión'
-                            : 'está registrado';
+                            : ord.status === 'cancelled'
+                                ? 'fue cancelado'
+                                : ord.status === 'refunded'
+                                    ? 'fue reembolsado'
+                                    : 'está registrado';
         notifications.push({
             id: `buyer-order-${ord.id}-${ord.status}`,
             type: 'activity',
@@ -3158,6 +3170,7 @@ export async function listTiendaUserNotifications(userId: string, accountId?: st
                         id: tiendaOrders.id,
                         orderNumber: tiendaOrders.orderNumber,
                         status: tiendaOrders.status,
+                        paymentStatus: tiendaOrders.paymentStatus,
                         buyerName: tiendaOrders.buyerName,
                         updatedAt: tiendaOrders.updatedAt,
                     })
@@ -3165,7 +3178,10 @@ export async function listTiendaUserNotifications(userId: string, accountId?: st
                     .where(
                         and(
                             eq(tiendaOrders.storeId, store.id),
-                            inArray(tiendaOrders.status, ['awaiting_transfer_review', 'paid', 'preparing']),
+                            or(
+                                inArray(tiendaOrders.status, ['awaiting_transfer_review', 'paid', 'preparing']),
+                                eq(tiendaOrders.paymentStatus, 'refund_required'),
+                            ),
                         ),
                     )
                     .orderBy(desc(tiendaOrders.updatedAt))
@@ -3193,8 +3209,9 @@ export async function listTiendaUserNotifications(userId: string, accountId?: st
                     id: `seller-order-${po.id}-${po.status}`,
                     type: 'activity',
                     categoryLabel: 'Tu vitrina',
-                    title:
-                        po.status === 'awaiting_transfer_review'
+                    title: po.paymentStatus === 'refund_required'
+                        ? `Debes devolver el pago del pedido ${po.orderNumber} a ${po.buyerName}.`
+                        : po.status === 'awaiting_transfer_review'
                             ? `${po.buyerName} informó transferencia en pedido ${po.orderNumber}.`
                             : `Pedido ${po.orderNumber} de ${po.buyerName} listo para despachar.`,
                     time: po.updatedAt.toLocaleDateString('es-CL'),

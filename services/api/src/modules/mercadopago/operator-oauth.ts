@@ -171,6 +171,7 @@ export async function refreshMercadoPagoOperatorOAuthToken(
                 grant_type: 'refresh_token',
                 refresh_token: refreshToken.trim(),
             }),
+            signal: AbortSignal.timeout(15_000),
         });
         if (!response.ok) return null;
         const tokens = await response.json() as {
