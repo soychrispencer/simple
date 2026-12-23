@@ -126,7 +126,7 @@ export function createAuthRouter(deps: AuthRouterDeps) {
     function resolveSignupSource(origin: string | null): SignupSource {
         if (!origin) return { app: 'unknown', primaryVertical: null };
         let hostname: string;
-        let port = '';
+        let port: string;
         try {
             const parsed = new URL(origin);
             hostname = parsed.hostname.toLowerCase();

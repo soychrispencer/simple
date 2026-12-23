@@ -71,7 +71,7 @@ async function readXlsx(buffer: ArrayBuffer): Promise<SheetCell[][]> {
         for (const cell of Array.from(row.getElementsByTagName('c'))) {
             const type = cell.getAttribute('t');
             const value = cell.getElementsByTagName('v')[0]?.textContent ?? null;
-            let parsed: SheetCell = null;
+            let parsed: SheetCell;
             if (type === 's') parsed = value === null ? null : shared[Number(value)] ?? null;
             else if (type === 'inlineStr') parsed = Array.from(cell.getElementsByTagName('t')).map((t) => t.textContent ?? '').join('');
             else if (type === 'str' || type === 'b' || type === 'e') parsed = value;
@@ -84,7 +84,7 @@ async function readXlsx(buffer: ArrayBuffer): Promise<SheetCell[][]> {
 }
 
 function readCsv(textValue: string): SheetCell[][] {
-    const content = textValue.replace(/^﻿/, '');
+    const content = textValue.replace(/^\uFEFF/, '');
     const firstLine = content.split(/\r?\n/, 1)[0] ?? '';
     const separator = (firstLine.match(/;/g)?.length ?? 0) > (firstLine.match(/,/g)?.length ?? 0) ? ';' : ',';
     const rows: SheetCell[][] = [];

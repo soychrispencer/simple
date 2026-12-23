@@ -125,7 +125,7 @@ async function cropToSquare(file: File): Promise<File> {
 
 function AdPreview({ name, imageUrl, headline, primaryText, format }: { name: string; imageUrl: string | null; headline: string; primaryText: string; format: 'feed' | 'story' }) {
     const image = imageUrl
-        // eslint-disable-next-line @next/next/no-img-element
+         
         ? <img src={imageUrl} alt="" className="h-full w-full object-cover" />
         : <div className="flex h-full items-center justify-center p-4 text-center text-xs text-fg-muted">Sube una imagen o una portada en Mi página</div>;
     if (format === 'story') {
@@ -217,7 +217,7 @@ function ChannelCards({ name, slug, imageUrl, profession, city, disabled, select
                 </span>
             </div>
             {imageUrl
-                // eslint-disable-next-line @next/next/no-img-element
+                 
                 ? <img src={imageUrl} alt="" className="h-24 w-full object-cover" />
                 : <div className="flex h-24 items-center justify-center px-3 text-center text-sm font-semibold text-white bg-[linear-gradient(135deg,#405de6,#833ab4,#e1306c)]">{activity ?? name}</div>}
             <div className="flex items-center justify-between px-2.5 py-2 text-xs font-semibold text-fg">
@@ -315,7 +315,7 @@ function CampaignThumb({ src, channels, className }: { src: string | null; chann
     return (
         <div className={`flex shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-bg-subtle text-fg-muted ${className}`}>
             {src
-                // eslint-disable-next-line @next/next/no-img-element
+                 
                 ? <img src={src} alt="" className="h-full w-full object-cover" />
                 : <ChannelIcons channels={channels} />}
         </div>

@@ -161,8 +161,8 @@ export async function sendTiendaOrderStatusEmailToBuyer(input: {
     trackingCode?: string | null;
     pickupAddress?: string | null;
 }) {
-    let eyebrow = 'Actualización de tu compra';
-    let headline = `Novedades en tu pedido ${input.orderNumber}`;
+    let eyebrow: string;
+    let headline: string;
     const lines: string[] = [];
     let buttonLabel = 'Ver mi pedido';
 

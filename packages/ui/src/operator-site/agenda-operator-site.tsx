@@ -1677,7 +1677,7 @@ export function AgendaOperatorSite({
                 {structuredData ? (
                     <script
                         type="application/ld+json"
-                        // eslint-disable-next-line react/no-danger
+                         
                         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, '\\u003c') }}
                     />
                 ) : null}

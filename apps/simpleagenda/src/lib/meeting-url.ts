@@ -1,7 +1,7 @@
 /** Nombre del servicio de videollamada según el enlace (Meet, Zoom, Teams, Jitsi…). */
 export function meetingProviderLabel(url: string | null | undefined): string {
     if (!url) return 'Videollamada';
-    let host = '';
+    let host: string;
     try {
         host = new URL(url).hostname.toLowerCase();
     } catch {

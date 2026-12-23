@@ -88,7 +88,7 @@ export function extractDatesFromText(raw: string): string[] {
         if (iso) found.add(iso);
     }
     // 1990-12-31 · 1990/12/31
-    for (const m of text.matchAll(/\b(\d{4})[./\-](\d{1,2})[./\-](\d{1,2})\b/g)) {
+    for (const m of text.matchAll(/\b(\d{4})[./-](\d{1,2})[./-](\d{1,2})\b/g)) {
         const iso = isoDate(Number(m[1]), Number(m[2]), Number(m[3]));
         if (iso) found.add(iso);
     }

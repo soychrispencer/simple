@@ -2090,10 +2090,10 @@ export function createFansRouter(deps: FansRouterDeps) {
         }
 
         const contentType = c.req.header('content-type') ?? '';
-        let kind: 'avatar' | 'cover' = 'avatar';
+        let kind: 'avatar' | 'cover';
         let fileName = 'avatar.jpg';
         let mimeType = 'image/jpeg';
-        let buffer: Buffer | null = null;
+        let buffer: Buffer;
 
         if (contentType.includes('multipart/form-data')) {
             const form = await c.req.formData();
@@ -2294,10 +2294,10 @@ export function createFansRouter(deps: FansRouterDeps) {
         const contentType = c.req.header('content-type') ?? '';
         let fileName = 'archivo.jpg';
         let mimeType = 'image/jpeg';
-        let mediaType: 'image' | 'video' | 'audio' = 'image';
-        let folderName = 'General';
-        let title = 'Nuevo archivo';
-        let buffer: Buffer | null = null;
+        let mediaType: 'image' | 'video' | 'audio';
+        let folderName: string;
+        let title: string;
+        let buffer: Buffer;
         let posterBuffer: Buffer | null = null;
 
         if (contentType.includes('multipart/form-data')) {
@@ -2342,7 +2342,7 @@ export function createFansRouter(deps: FansRouterDeps) {
             }
         }
 
-        if (!buffer || buffer.byteLength === 0) {
+        if (buffer.byteLength === 0) {
             return c.json({ ok: false, error: 'Archivo vacío.' }, 400);
         }
         const effectivePlans = await loadEffectiveFansSaasPlans(db);

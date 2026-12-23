@@ -4076,8 +4076,8 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         if (!client) return c.json({ ok: false, error: 'Cliente no encontrado' }, 404);
         const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
         const serviceId = typeof body.serviceId === 'string' && body.serviceId ? body.serviceId : null;
-        let title = '';
-        let text: string | null = null;
+        let title: string;
+        let text: string | null;
         if (serviceId) {
             const [service] = await db.select().from(agendaServices).where(and(
                 eq(agendaServices.id, serviceId),
@@ -8996,7 +8996,7 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
         if (!verifyWhatsAppWebhookSignature(rawBody, sig)) {
             return c.json({ ok: false, error: 'Firma inválida' }, 403);
         }
-        let payload: unknown = null;
+        let payload: unknown;
         try {
             payload = JSON.parse(rawBody);
         } catch {

@@ -281,7 +281,7 @@ export function AgendaGalleryCard({ value, onChange, disabled, bare }: EditorPro
                         return (
                             <li key={item.url} className="overflow-hidden rounded-2xl border border-(--border) bg-(--surface)">
                                 <div className="relative aspect-[4/3] bg-(--bg-subtle)">
-                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                    { }
                                     <img src={src} alt={item.caption || `Foto ${index + 1}`} className="absolute inset-0 size-full object-cover" loading="lazy" />
                                     <div className="absolute right-2 top-2 flex gap-1">
                                         <button type="button" disabled={disabled || index === 0} onClick={() => move(index, -1)} className="inline-flex size-8 items-center justify-center rounded-button bg-black/55 text-white disabled:opacity-40" aria-label="Mover antes">
