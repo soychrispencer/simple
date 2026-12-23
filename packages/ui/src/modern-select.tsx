@@ -209,8 +209,7 @@ export function ModernSelect({
                     <span className="truncate">{triggerLabel}</span>
                 </span>
                 <span
-                    className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 transition-transform"
-                    style={{ color: 'var(--fg-muted)', transform: `translateY(-50%) rotate(${open ? '180deg' : '0deg'})` }}
+                    className={`pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-(--fg-muted) transition-transform ${open ? 'rotate-180' : ''}`}
                 >
                     <IconChevronDown size={14} />
                 </span>

@@ -12,3 +12,7 @@ export { PanelAuthGuard } from './panel-auth-guard';
 export { AUTH_PASSWORD_MIN_LENGTH, authRequest, normalizeEmail, getPasswordStrength, resolveSafeInternalPath, resolveNewUserReturnTo } from './core';
 export type { AuthApiResponse } from './core';
 export type { ConfirmEmailPageProps } from './confirm-email-page';
+export { ResetPasswordPage } from './reset-password-page';
+export type { ResetPasswordPageProps } from './reset-password-page';
+export { GoogleCallbackPage } from './google-callback-page';
+export type { GoogleCallbackPageProps } from './google-callback-page';
