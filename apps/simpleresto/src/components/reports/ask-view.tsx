@@ -19,10 +19,11 @@ export function AskView({ location }: { location: RestoLocation }) {
     const [busy, setBusy] = useState(false);
     const end = useRef<HTMLDivElement>(null);
     useEffect(() => {
+        if (busy) return;
         let cancelled = false;
         void aiApi.usage(location.id).then((result) => { if (!cancelled && result.ok) setUsage(result.data); });
         return () => { cancelled = true; };
-    }, [location.id, turns.length]);
+    }, [location.id, busy]);
     useEffect(() => { if (turns.length > 0) void end.current?.scrollIntoView({ block: 'nearest' }); }, [turns]);
 
     async function ask(text: string) {

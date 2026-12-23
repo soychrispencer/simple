@@ -4,7 +4,14 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { classify, getForecast } from '../reports/insights.js';
 import { resolveRestoActor } from '../tenant/service.js';
 import { createRestoHarness, RESTO_MIGRATIONS, type RestoHarness, type RestoTestUser } from '../test-support.js';
-import { unverifiedNumbers } from './analyst.js';
+import { unverifiedNumbers, weekdayAverages } from './analyst.js';
+
+it('promedia por día de la semana sin contar hoy', () => {
+    const row = (key: string, totalMinor: number) => ({ key, totalMinor });
+    expect(weekdayAverages([row('2026-12-14', 1000), row('2026-12-18', 9000), row('2026-12-21', 2001), row('2026-12-23', 50)], '2026-12-23')).toEqual([
+        { day: 'viernes', days: 1, averageMinor: 9000 }, { day: 'lunes', days: 2, averageMinor: 1501 },
+    ]);
+});
 import type { RestoAi } from './runs.js';
 
 const databaseUrl = process.env.SIMPLE_TEST_DATABASE_URL;
@@ -143,12 +150,13 @@ describe.skipIf(!databaseUrl)('SimpleResto IA (Postgres)', () => {
         const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
         const order = (number: number, customerId: string, at: string) => harness.client`INSERT INTO resto_orders (account_id, location_id, number, channel, tracking_token, currency, prices_include_tax, subtotal_minor, tax_minor, total_minor, item_count, customer_id, placed_at) VALUES (${owner.accountId}, ${location.id}, ${number}, 'counter', ${'prueba-' + number}, 'CLP', true, 1000, 160, 1000, 1, ${customerId}, ${at}::timestamptz)`;
         await order(9001, people[0].id, daysAgo(300)); await order(9002, people[0].id, daysAgo(3)); await order(9003, people[1].id, daysAgo(2));
-        answers = [{ queries: [{ source: 'sales', from: today, to: today }, { source: 'customers', from: '2020-01-01', to: '2099-01-01' }, { source: 'feedback', from: today, to: today }] }, { answer: 'Hoy vendiste $7.000.', sources: [1] }];
+        answers = [{ queries: [{ source: 'sales', from: daysAgo(6).slice(0, 10), to: today }, { source: 'customers', from: '2020-01-01', to: '2099-01-01' }, { source: 'feedback', from: today, to: today }] }, { answer: 'Hoy vendiste $7.000.', sources: [1] }];
         const res = await call('POST', '/ai/ask', owner, { question: '¿Cuánto vendí hoy?' });
         expect(res.status).toBe(200);
         expect((await json(res)).data).toMatchObject({ answer: 'Hoy vendiste $7.000.', unverified: [], sources: [{ title: 'Ventas' }] });
         expect(prompts[1]).toContain('$7.000');
         // Solo Ana había comprado antes del período: la compra antigua de una persona no cuenta para las demás.
+        expect(prompts[1]).toContain('por hora: de');
         expect(prompts[1]).toContain('Son 2 clientes distintos; 1 ya habían comprado');
         answers = [{ queries: [] }];
         expect((await json(await call('POST', '/ai/ask', owner, { question: '¿Quién ganó el partido?' }))).data.sources).toEqual([]);
