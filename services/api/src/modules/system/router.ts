@@ -5,7 +5,6 @@ import path from 'path';
 
 export interface SystemRouterDeps {
     serviceName: string;
-    apiRootDir: string;
     env: {
         NODE_ENV?: string;
         STORAGE_PROVIDER?: string;
@@ -16,7 +15,7 @@ export interface SystemRouterDeps {
 }
 
 export function createSystemRouter(deps: SystemRouterDeps) {
-    const { serviceName, apiRootDir, env } = deps;
+    const { serviceName, env } = deps;
 
     const app = new Hono();
 
@@ -51,20 +50,6 @@ export function createSystemRouter(deps: SystemRouterDeps) {
             return c.json({ ok: false, key: null, error: 'maps_key_not_configured' }, 200);
         }
         return c.json({ ok: true, key });
-    });
-
-    // Debug environment endpoint
-    app.get('/api/debug/env', (c) => {
-        return c.json({
-            cwd: process.cwd(),
-            env: {
-                NODE_ENV: env.NODE_ENV,
-                STORAGE_PROVIDER: env.STORAGE_PROVIDER,
-                LOCAL_STORAGE_URL: env.LOCAL_STORAGE_URL,
-                CLOUDFLARE_R2_BUCKET_NAME: env.CLOUDFLARE_R2_BUCKET_NAME,
-            },
-            api_root: apiRootDir,
-        });
     });
 
     app.get('/uploads/*', async (c) => {

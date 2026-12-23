@@ -29,6 +29,7 @@ import {
     verifyUsdcOrder,
     type FansPaymentProviderId,
 } from './checkout-service.js';
+import { processFansMercadoPagoPayment } from './mercadopago-webhook.js';
 import {
     PREPAID_PERIOD_OPTIONS,
     isManualPaymentProvider,
@@ -5480,36 +5481,12 @@ export function createFansRouter(deps: FansRouterDeps) {
             return c.json({ ok: true, ignored: true });
         }
 
-        let orderId: string | null = null;
-        try {
-            const mpCollectorId = body?.user_id !== undefined ? String(body.user_id).trim() : '';
-            if (mpCollectorId) {
-                const [creator] = await db
-                    .select({ mpAccessToken: fansCreatorProfiles.mpAccessToken })
-                    .from(fansCreatorProfiles)
-                    .where(eq(fansCreatorProfiles.mpUserId, mpCollectorId))
-                    .limit(1);
-                if (creator?.mpAccessToken) {
-                    const payment = await getPaymentById(dataId, { accessToken: creator.mpAccessToken });
-                    orderId = typeof payment.external_reference === 'string' ? payment.external_reference.trim() : null;
-                }
-            }
-            if (!orderId && isMercadoPagoConfigured()) {
-                const payment = await getPaymentById(dataId);
-                orderId = typeof payment.external_reference === 'string' ? payment.external_reference.trim() : null;
-            }
-        } catch {
-            return c.json({ ok: true, deferred: true });
-        }
-
-        if (!orderId) return c.json({ ok: true, ignored: true });
-
-        await confirmMercadoPagoOrder({
+        const result = await processFansMercadoPagoPayment({
             db,
-            orderId,
             paymentId: dataId,
+            collectorId: body?.user_id !== undefined ? String(body.user_id).trim() : '',
         });
-        return c.json({ ok: true });
+        return c.json(result.body, result.status);
     });
 
     // ─── Live Co-Streaming Rooms & Goal Split Boosts (DB + SSE) ─────────────

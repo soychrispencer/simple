@@ -554,7 +554,6 @@ const {
     usersById,
 });
 
-const API_ROOT_DIR = path.resolve(__dirname, '..');
 /** Detalle de depuración: solo aparece en desarrollo. */
 const logDebug = (message: string) => logger.debug(message);
 
@@ -1705,7 +1704,6 @@ app.onError((error, c) => {
 
 app.route('/', createSystemRouter({
     serviceName: 'simple-v2-api',
-    apiRootDir: API_ROOT_DIR,
     env: {
         NODE_ENV: env.NODE_ENV,
         STORAGE_PROVIDER: process.env.STORAGE_PROVIDER,

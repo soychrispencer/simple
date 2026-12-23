@@ -94,7 +94,7 @@ async function requestMercadoPago<T>(path: string, options: MercadoPagoRequestOp
 
     const payload = await response.json().catch(() => null);
     if (!response.ok) {
-        throw new Error(extractErrorMessage(payload, response.status));
+        throw Object.assign(new Error(extractErrorMessage(payload, response.status)), { status: response.status });
     }
 
     return payload as T;

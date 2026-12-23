@@ -1377,13 +1377,20 @@ export async function handleTiendaMercadoPagoWebhook(input: {
     if (!store?.mpAccessToken) return { ok: true, updated: false };
 
     const payment = await getPaymentById(paymentId, { accessToken: store.mpAccessToken });
-    const status = String(payment.status || '').toLowerCase();
-    const externalRef = String(payment.external_reference || '');
-    if (externalRef && externalRef !== order.id) {
+    const check = evaluateTiendaSubscriptionPayment({
+        expectedOrderId: order.id,
+        expectedAmountClp: order.totalClp,
+        paymentStatus: String(payment.status ?? ''),
+        paymentExternalRef: String(payment.external_reference ?? ''),
+        paymentTransactionAmount: Number(payment.transaction_amount ?? 0),
+        paymentCurrency: String(payment.currency_id ?? 'CLP'),
+    });
+    if (!check.ok && check.reason !== 'NOT_APPROVED') {
+        console.error('[simpletiendas] Pago que no corresponde al pedido', { reason: check.reason, orderNumber: order.orderNumber, paymentId });
         return { ok: false, updated: false };
     }
 
-    if (status === 'approved' || status === 'authorized') {
+    if (check.ok) {
         if (order.paymentStatus === 'approved') return { ok: true, updated: false };
         await db
             .update(tiendaOrders)

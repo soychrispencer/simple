@@ -7,6 +7,7 @@ import {
     resolveInstagramOAuthState,
     resolveIntegrationRequestHost,
 } from '../integrations/app-origin.js';
+import { loadListingImage } from '../listings/listing-image.js';
 import { getMetaPagesWithInstagram } from './service.js';
 import {
     resolveInstagramPublishStyle,
@@ -840,66 +841,21 @@ export function createInstagramPublicImageRouter(deps: InstagramPublicImageRoute
             return c.json({ ok: false, error: 'La publicación no tiene imágenes.' }, 404);
         }
 
-        if (image.startsWith('data:')) {
-            const match = image.match(/^data:([^;,]+)(;base64)?,(.*)$/);
-            if (!match) {
-                return c.json({ ok: false, error: 'Formato de imagen inválido.' }, 400);
-            }
-            const contentType = match[1] || 'image/png';
-            const isBase64 = Boolean(match[2]);
-            const rawBody = match[3] || '';
-            const body = isBase64 ? Buffer.from(rawBody, 'base64') : Buffer.from(decodeURIComponent(rawBody));
-            return new Response(body, {
-                status: 200,
-                headers: {
-                    'Content-Type': contentType,
-                    'Cache-Control': 'public, max-age=3600, stale-while-revalidate=86400',
-                },
-            });
-        }
-
-        let resolvedUrl: string;
-        if (/^https?:\/\//i.test(image)) {
-            resolvedUrl = image;
-        } else {
-            try {
-                resolvedUrl = new URL(image, getInstagramBasePublicOrigin()).toString();
-            } catch {
-                return c.json({ ok: false, error: 'No pudimos resolver la imagen pública.' }, 404);
-            }
-        }
-
+        // Siempre se vuelve a codificar: nunca se entrega tal cual lo que viene en el aviso.
         try {
-            const upstream = await fetch(resolvedUrl);
-            if (!upstream.ok) {
-                return c.json({ ok: false, error: 'No se pudo obtener la imagen.' }, 502);
-            }
-            const contentType = upstream.headers.get('content-type') || 'image/jpeg';
-            const rawArrayBuffer = await upstream.arrayBuffer();
-
-            const needsConversion = contentType.includes('webp') || contentType.includes('avif') || contentType.includes('gif');
-            if (needsConversion) {
-                 
-                const sharp = require('sharp') as typeof import('sharp');
-                const jpegBuffer = await sharp(Buffer.from(rawArrayBuffer)).jpeg({ quality: 90 }).toBuffer();
-                return new Response(new Uint8Array(jpegBuffer), {
-                    status: 200,
-                    headers: {
-                        'Content-Type': 'image/jpeg',
-                        'Cache-Control': 'public, max-age=3600',
-                    },
-                });
-            }
-
-            return new Response(rawArrayBuffer, {
+            const photo = await loadListingImage(image, getInstagramBasePublicOrigin());
+            const { default: sharp } = await import('sharp');
+            const jpeg = await sharp(photo).rotate().jpeg({ quality: 90 }).toBuffer();
+            return new Response(new Uint8Array(jpeg), {
                 status: 200,
                 headers: {
-                    'Content-Type': contentType,
+                    'Content-Type': 'image/jpeg',
                     'Cache-Control': 'public, max-age=3600',
+                    'X-Content-Type-Options': 'nosniff',
                 },
             });
         } catch {
-            return c.json({ ok: false, error: 'Error al descargar la imagen.' }, 502);
+            return c.json({ ok: false, error: 'No se pudo obtener la imagen.' }, 502);
         }
     });
 

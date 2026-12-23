@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 import sharp from 'sharp';
 import { isFfmpegAvailable, resolveFfmpegPath } from '../../lib/ffmpeg-path.js';
+import { loadListingImage } from '../listings/listing-image.js';
 import { asObject } from '../shared/helpers.js';
 
 const execFileAsync = promisify(execFile);
@@ -46,15 +47,6 @@ export async function createListingReelTitleCard(title: string, price: string): 
 </svg>`;
 
     return sharp(Buffer.from(svg)).png().toBuffer();
-}
-
-async function downloadImage(url: string): Promise<Buffer> {
-    const response = await fetch(url, { signal: AbortSignal.timeout(30_000) });
-    if (!response.ok) {
-        throw new Error(`No se pudo descargar una foto (${response.status}).`);
-    }
-    const arrayBuffer = await response.arrayBuffer();
-    return Buffer.from(arrayBuffer);
 }
 
 export async function renderSlideshowMp4(slidePaths: string[], outputPath: string, ffmpeg = resolveFfmpegPath() ?? undefined): Promise<void> {
@@ -153,7 +145,7 @@ export async function generateListingReelVideo(input: {
 
         let index = 1;
         for (const url of images) {
-            const buffer = await downloadImage(url);
+            const buffer = await loadListingImage(url);
             const normalized = await sharp(buffer)
                 .resize(REEL_WIDTH, REEL_HEIGHT, { fit: 'cover' })
                 .jpeg({ quality: 85 })

@@ -575,7 +575,7 @@ async function sendAppointmentReminderEmail(clientEmail: string, data: {
         html: mail.html,
         attachments: mail.attachments,
     });
-    const recipientAccepted = delivery.accepted.some((recipient) => {
+    const recipientAccepted = delivery.accepted.some((recipient: string | { address: string }) => {
         const address = typeof recipient === 'string' ? recipient : recipient.address;
         return address.trim().toLowerCase() === clientEmail.trim().toLowerCase();
     });

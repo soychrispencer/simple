@@ -124,7 +124,7 @@ export function evaluateTiendaSubscriptionPayment(input: {
         return { ok: false, reason: 'NOT_APPROVED' };
     }
     const ref = (input.paymentExternalRef || '').trim();
-    if (ref && ref !== input.expectedOrderId) {
+    if (ref !== input.expectedOrderId) {
         return { ok: false, reason: 'REFERENCE_MISMATCH' };
     }
     const currency = (input.paymentCurrency || 'CLP').trim().toUpperCase();

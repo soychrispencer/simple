@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { GetObjectCommand, PutObjectCommand, type S3Client } from '@aws-sdk/client-s3';
 import { logger } from '@simple/logger';
 import { asObject, asString } from '../shared/index.js';
+import { loadListingImage } from '../listings/listing-image.js';
 import { isLocalHostname } from '../mercadopago/checkout-helpers.js';
 import { getInstagramPublicApiOrigin } from './service.js';
 import { buildInstagramTemplateOverlaySvg } from './svg-render.js';
@@ -247,9 +248,7 @@ export async function prepareInstagramImageUrl(
         const obj = await client.send(new GetObjectCommand({ Bucket: bucketName, Key: sourceKey }));
         rawBuffer = obj.Body ? Buffer.from(await obj.Body.transformToByteArray()) : Buffer.alloc(0);
     } catch {
-        const resp = await fetch(rawUrl);
-        if (!resp.ok) throw new Error(`No se pudo descargar la imagen: ${rawUrl}`);
-        rawBuffer = Buffer.from(await resp.arrayBuffer());
+        rawBuffer = await loadListingImage(rawUrl, getInstagramPublicApiOrigin() ?? undefined);
     }
 
     const sharp = require('sharp') as typeof import('sharp');

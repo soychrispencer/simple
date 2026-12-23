@@ -210,7 +210,8 @@ export async function handleMercadoPagoTicketsWebhook(input: {
     const body = input.body ?? {};
     const bodyData = body.data && typeof body.data === 'object' ? (body.data as Record<string, unknown>) : null;
     const dataId = (input.queryDataId || (bodyData?.id != null ? String(bodyData.id) : '') || '').trim();
-    const externalEventId = body.id != null ? String(body.id) : (dataId ? `mp:${dataId}:${String(body.action ?? body.type ?? 'payment')}` : null);
+    // Sin id propio no se puede distinguir un aviso repetido de un cambio de estado: se procesa siempre.
+    const externalEventId = body.id != null ? String(body.id) : null;
     const topic = String(body.type ?? body.topic ?? '').trim() || null;
 
     // Verificar firma del webhook
@@ -225,9 +226,10 @@ export async function handleMercadoPagoTicketsWebhook(input: {
         ? await db.query.ticketOrders.findFirst({ where: eq(ticketOrders.publicId, input.orderPublicId.trim()) })
         : undefined;
 
-    const [webhookEvent] = await db.insert(ticketPaymentWebhookEvents).values({
+    const [insertedEvent] = await db.insert(ticketPaymentWebhookEvents).values({
         provider: 'mercadopago',
-        externalEventId,
+        // Un aviso falso no debe ocupar el id del verdadero.
+        externalEventId: signatureValid ? externalEventId : null,
         topic,
         signatureValid,
         orderId: resolvedOrder?.id ?? null,
@@ -236,8 +238,16 @@ export async function handleMercadoPagoTicketsWebhook(input: {
         errorMessage: signatureValid ? null : 'Firma invÃ¡lida de webhook',
     }).onConflictDoNothing().returning();
 
-    if (!webhookEvent) {
-        // Evento duplicado ya recibido
+    // Un aviso repetido solo se descarta si ya terminó bien; si falló, el reintento lo vuelve a procesar.
+    const webhookEvent = insertedEvent ?? (externalEventId ? await db.query.ticketPaymentWebhookEvents.findFirst({
+        where: and(
+            eq(ticketPaymentWebhookEvents.provider, 'mercadopago'),
+            eq(ticketPaymentWebhookEvents.externalEventId, externalEventId),
+        ),
+    }) : undefined);
+    const alreadyHandled = !insertedEvent && webhookEvent?.signatureValid === true
+        && ['processed', 'ignored'].includes(webhookEvent.processingStatus);
+    if (!webhookEvent || alreadyHandled) {
         return { ok: true, statusCode: 200, message: 'Evento ya procesado (idempotente).' };
     }
 
@@ -297,6 +307,7 @@ export async function handleMercadoPagoTicketsWebhook(input: {
         await db.update(ticketPaymentWebhookEvents).set({
             orderId: resolvedOrder.id,
             processingStatus: 'processed',
+            errorMessage: null,
             processedAt: new Date(),
         }).where(eq(ticketPaymentWebhookEvents.id, webhookEvent.id));
 
