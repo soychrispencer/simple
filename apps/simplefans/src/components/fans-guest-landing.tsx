@@ -295,7 +295,7 @@ export function FansGuestLanding({
                             <p className="text-base sm:text-lg max-w-lg leading-relaxed text-white/70">
                                 Vende suscripciones, contenido exclusivo y sesiones 1 a 1. Tus fans te pagan directo y nosotros no nos quedamos con ninguna comisión.
                             </p>
-                            <div className="flex flex-col sm:flex-row gap-3 pt-1">
+                            <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:flex-wrap">
                                 <button
                                     type="button"
                                     onClick={openCreatorSignup}

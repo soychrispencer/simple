@@ -168,13 +168,13 @@ export default function SimpleTiendasHomePage() {
                                     </div>
                                     <div>
                                         <p className="text-base font-extrabold text-(--fg) sm:text-lg">
-                                            {featuredStores.length || 4} vitrinas
+                                            {featuredStores.length > 0 ? `${featuredStores.length} vitrinas` : 'Vitrinas'}
                                         </p>
                                         <p className="text-[11px] text-(--fg-muted)">RUT verificado en Chile</p>
                                     </div>
                                     <div>
                                         <p className="text-base font-extrabold text-(--accent-ink) sm:text-lg">Antifraude</p>
-                                        <p className="text-[11px] text-(--fg-muted)">Sesión verificada activa</p>
+                                        <p className="text-[11px] text-(--fg-muted)">Cuentas verificadas para comprar</p>
                                     </div>
                                 </div>
                             </div>
@@ -320,8 +320,17 @@ export default function SimpleTiendasHomePage() {
                                                 </div>
                                             ) : null}
                                         </>
-                                    ) : (
-                                        <div className="h-56 animate-pulse rounded-2xl bg-(--surface)" />
+                                    ) : loading ? (
+                                            <div className="h-56 animate-pulse rounded-2xl bg-(--surface)" />
+                                        ) : (
+                                            <div className="flex min-h-56 flex-col items-center justify-center rounded-2xl border border-dashed border-(--border) bg-(--surface) p-6 text-center">
+                                                <IconBuildingStore size={28} className="text-(--accent-ink)" />
+                                                <p className="mt-3 text-sm font-bold text-(--fg)">Tu vitrina puede ser de las primeras</p>
+                                                <p className="mt-1 max-w-xs text-xs text-(--fg-muted)">Crea tu tienda, publica tus productos y cobra directo.</p>
+                                                <Link href="/vender" className="mt-4 text-xs font-bold text-(--accent-ink) hover:underline">
+                                                    Crear mi tienda →
+                                                </Link>
+                                            </div>
                                     )}
                                 </div>
 
