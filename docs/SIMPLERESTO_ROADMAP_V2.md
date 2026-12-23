@@ -1,6 +1,6 @@
-# SimpleResto — Hoja de ruta 2 (fases 9 a 16)
+# SimpleResto — Hoja de ruta 2 (fases 9 a 20)
 
-> **Estado 2026-12-22:** fases 9 a 16 construidas, salvo PedidosYa. Lo que falta para usarlas con proveedores reales está en `SIMPLERESTO_IMPLEMENTATION_STATUS.md` §6. La tabla de abajo describe el punto de partida.
+> **Estado 2026-12-22:** fases 9 a 20 construidas, salvo PedidosYa. Lo que falta para usarlas con proveedores reales está en `SIMPLERESTO_IMPLEMENTATION_STATUS.md` §6. La tabla de abajo describe el punto de partida.
 
 Investigación del 2026-12-21. Propuesta: cada fase se confirma con el dueño antes de empezar.
 Siguen vigentes los principios de `SIMPLERESTO_PRINCIPLES.md`: ser completo no significa mostrar más botones.
@@ -94,6 +94,19 @@ Precios y funciones publicados por cada empresa, consultados el 2026-12-21. "No 
 - Cobro en terminales Mercado Pago Point enviado desde la caja.
 - Turnos y asistencia del equipo; varios locales; tótem de autoservicio; modo sin internet completo; API y conexión para asistentes de IA (MCP).
 
+### Fases 17 a 20 — Ordenar y completar (2026-12-22)
+
+El dueño pidió un menú más corto, menos desorden y seguir comparando con la competencia.
+
+| Fase | Qué entró | Quién ya lo ofrecía |
+|---|---|---|
+| 17 Orden | Menú lateral de seis áreas con pestañas, buscador de secciones y Ajustes por grupos | — |
+| 18 Cocina y servicio | Estaciones con su comanda y tiempos de la comida ("marchar") | Square, Toteat |
+| 19 Carta | Precio por horario, porciones que se descuentan solas y combos | Lightspeed, Toast, Fudo |
+| 20 Finanzas | Gastos y proveedores, resultado del mes, flujo de caja, ventas a cuenta y auditoría | Fudo |
+
+**Quedan como candidatas:** subrecetas, clave corta para autorizar anulaciones, traslados de inventario entre locales, plano visual del salón y campañas a clientes.
+
 ## 4. Orden y motivo
 
 | Orden | Fase | Por qué |
@@ -126,6 +139,7 @@ Precios y funciones publicados por cada empresa, consultados el 2026-12-21. "No 
 
 - Fudo: https://fu.do/es-cl/precios/ · Toteat: https://toteat.com/precios · Justo: https://www.getjusto.com/planes
 - Toast: https://support.toasttab.com/en/article/Everything-Toast-announced-in-our-Spring-26-Release · https://www.nrn.com/restaurant-technology/toast-unveils-an-array-of-new-ai-agents-for-restaurants
+- Fases 17 a 20: https://www.lightspeedhq.com/pos/restaurant/features/ · https://squareup.com/us/en/point-of-sale/restaurants/features · Fudo, Toteat y Toast (enlaces de arriba)
 - Square: https://www.pymnts.com/restaurant-technology/2026/square-launches-voice-ai-equipped-kiosk-tackle-qsr-staffing-shortages/ · https://squareup.com/us/en/press/square-releases-food-beverage
 - Brasil: https://canaltech.com.br/apps/ifood-lanca-agente-de-ia-que-permite-fazer-pedidos-pelo-whatsapp-veja-como-usar/ · https://www.mobiletime.com.br/noticias/27/07/2026/goomer-assistente-ia/
 - WhatsApp: https://respond.io/blog/whatsapp-general-purpose-chatbots-ban

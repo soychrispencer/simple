@@ -270,7 +270,7 @@ Reglas:
 - Frenos: máximo 5 pedidos sin tomar por mesa y 40 envíos por minuto por IP (holgado porque todo el salón comparte la IP del WiFi).
 - La app los sirve en `/{slug}/mesa/{token}` y `/{slug}/pedido/{trackingToken}`. Si el slug cambió, redirige: los QR impresos siguen sirviendo.
 
-### Fases 9 a 16 — dónde está cada cosa
+### Fases 9 a 20 — dónde está cada cosa
 
 Todo en `services/api/src/modules/resto/`. Cada módulo valida con Zod, revisa el permiso y emite eventos por el outbox.
 
@@ -287,6 +287,18 @@ Todo en `services/api/src/modules/resto/`. Cada módulo valida con Zod, revisa e
 | 16 | `settlement/point.ts`, `modules/mercadopago/point.ts` | Cobro en terminales Mercado Pago Point |
 | 16 | `channels/`, `modules/delivery-apps` | Pedidos de Uber Eats y Rappi |
 | 16 | `open/` | API abierta y MCP |
+| 18 | `catalog/stations.ts`, `ordering/` | Estaciones de preparación y tiempos retenidos hasta marcharlos |
+| 19 | `catalog/` | Precio por horario, porciones y combos. El servidor calcula el precio vigente |
+| 20 | `finance/` | Gastos, cuentas de clientes, resultado del mes y auditoría |
+
+### Finanzas (Fase 20) — `/locations/:locationId/...`
+
+- `GET /finance/summary?month=`: seis meses. El resultado usa ventas netas y gastos por fecha del gasto; el flujo usa lo cobrado y lo pagado, con impuesto.
+- `/finance/expenses`: sin `month` devuelve lo pendiente; con `month`, lo pagado. Pagar desde `till` crea un retiro en el turno abierto. Las compras de inventario crean su gasto.
+- `/credit`: tope y saldo por cliente. `POST /payments` acepta `customer_credit` con `customerId`; sin propina y nunca sobre el tope.
+- `GET /finance/audit`: lee los eventos del outbox. No hay una tabla de auditoría aparte.
+
+**Cuidado con Drizzle:** en un `select` sin joins, `${tabla.columna}` dentro de `sql` se escribe sin el nombre de la tabla. En una subconsulta puede apuntar a la tabla interna: ahí se escribe el nombre completo.
 
 ### API abierta y MCP (Fase 16)
 
@@ -409,6 +421,8 @@ Envelope común: `id, type, version, occurredAt, vertical, businessId, locationI
 | `0257_simpleresto_point` | columnas de terminal en `resto_payments` y `resto_kiosks` |
 | `0258_simpleresto_channels` | `resto_channel_accounts`, `resto_channel_orders` |
 | `0259_simpleresto_api_keys` | `resto_api_keys` |
+| `0260_simpleresto_service` | `resto_stations`, `resto_price_rules` y columnas de estación, tiempos, porciones y combos |
+| `0261_simpleresto_finance` | `resto_expenses`, `resto_credit_entries` y la cuenta en `resto_customers` |
 
 Una tabla nueva de Resto con `account_id` se traslada sola cuando el negocio pasa a un espacio de empresa.
 

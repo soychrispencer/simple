@@ -124,6 +124,12 @@ Leyenda: **Hecho** (código + pruebas + demo) · **En curso** · **Pendiente** �
 | 16 PedidosYa | **Bloqueado** | Exige firmar un acuerdo antes de entregar la documentación |
 | 16 API y MCP | **Hecho** | Sin OAuth |
 | 16 Sin internet | **Hecho** | Solo venta y cobro en efectivo (ver `SIMPLERESTO_DOMAIN.md` §3) |
+| 17 Orden del panel | **Hecho** | — |
+| 18 Estaciones y tiempos | **Hecho** | Imprimir la comanda de cada estación en papel |
+| 19 Precio por horario, porciones y combos | **Hecho** | — |
+| 20 Finanzas | **Hecho** | Es gestión: no reemplaza la contabilidad ni paga a proveedores |
+
+**Verificación de las fases 17 a 20 (2026-12-22):** 223 pruebas de Resto y 13 de la app pasan. En la suite completa fallan solo las 5 pruebas ajenas ya conocidas. La app compila para producción (30 páginas). En el navegador se probó una venta a cuenta y una compra por pagar de punta a punta. Al revisar se corrigió un error de la Fase 15: el análisis con IA contaba como clientes que vuelven a todos los del período.
 
 **Verificación final (2026-12-22):** 201 pruebas de Resto y 4 de la cola sin internet pasan. Suite completa: 792 de 797; las 5 que fallan (`boost/quota`, `fans` y el menú de SimplePropiedades) fallan igual en `main`. La app compila para producción. La venta sin internet se probó con la app y la API apagadas: venta, cobro con vuelto y cobro de una mesa abierta, registrados una sola vez al encenderlas. Las 15 secciones del panel se revisaron en tamaño teléfono sin desbordes.
 
