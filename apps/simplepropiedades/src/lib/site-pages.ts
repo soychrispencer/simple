@@ -86,7 +86,7 @@ const pages: Record<SitePageKey, SiteInfoPageData> = {
             {
                 title: 'Cómo resolver más rápido',
                 paragraphs: [
-                    'Una buena solicitud describe qué vertical usabas, si era venta, arriendo o proyecto, qué intentabas hacer y qué resultado esperabas.',
+                    'Una buena solicitud describe qué app usabas, si era venta, arriendo o proyecto, qué intentabas hacer y qué resultado esperabas.',
                 ],
                 bullets: [
                     'Incluye la URL o identificador de la publicación cuando exista.',

@@ -49,8 +49,8 @@ export default function PrivacidadPage() {
                 </li>
             </ul>
             <p>
-                Cada vertical puede publicar avisos complementarios; en caso de conflicto sobre datos tratados en esa
-                app, prevalecerá el aviso específico de la vertical respecto de funciones propias del rubro.
+                Cada app puede publicar avisos complementarios; en caso de conflicto sobre datos tratados en ella,
+                prevalecerá el aviso específico de esa app respecto de funciones propias del rubro.
             </p>
 
             <h2>3. Datos que podemos recopilar</h2>
@@ -65,7 +65,7 @@ export default function PrivacidadPage() {
                 </li>
                 <li>
                     <strong>Contenido publicado:</strong> textos, imágenes, videos, ubicaciones, precios y metadatos de
-                    avisos, agendas, servicios o perfiles profesionales, según la vertical utilizada.
+                    avisos, agendas, servicios o perfiles profesionales, según la app utilizada.
                 </li>
                 <li>
                     <strong>Datos de transacciones:</strong> historial de planes, órdenes de pago, identificadores de

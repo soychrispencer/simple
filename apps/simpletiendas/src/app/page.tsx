@@ -122,13 +122,13 @@ export default function SimpleTiendasHomePage() {
                                         </span>
                                         <span className="inline-flex items-center gap-1 rounded-full border border-(--accent-border) bg-(--surface)/80 px-3 py-1 text-[11px] font-bold text-(--fg)">
                                             <IconShieldCheck size={13} className="text-(--accent-ink)" />
-                                            100% cuentas y tiendas verificadas
+                                            Pago directo a cada tienda
                                         </span>
                                     </div>
 
                                     <h1 className="max-w-xl text-2xl leading-[1.15] font-extrabold tracking-tight text-(--fg) sm:text-4xl">
                                         Compra directo a vitrinas chilenas,{' '}
-                                        <span className="text-(--accent-ink)">sin el 16% de comisión oculta.</span>
+                                        <span className="text-(--accent-ink)">sin comisión por venta.</span>
                                     </h1>
 
                                     <p className="mt-3 max-w-xl text-xs leading-5.5 text-(--fg-muted) sm:text-sm">
@@ -142,7 +142,7 @@ export default function SimpleTiendasHomePage() {
                                             href="/explorar"
                                             className="inline-flex h-10 items-center gap-2 rounded-2xl bg-(--accent) px-5 text-xs font-bold text-white shadow-xs transition-opacity hover:opacity-95 sm:text-sm"
                                         >
-                                            Explorar catálogo ({totalCatalogProducts || 'en línea'}) <IconArrowRight size={15} />
+                                            Explorar catálogo{totalCatalogProducts ? ` (${totalCatalogProducts})` : ''} <IconArrowRight size={15} />
                                         </Link>
                                         <Link
                                             href="/explorar?deals=true"
@@ -184,7 +184,7 @@ export default function SimpleTiendasHomePage() {
                                 <div>
                                     <div className="mb-3 flex items-center justify-between gap-2">
                                         <span className="text-[11px] font-extrabold tracking-wider text-(--fg-muted) uppercase">
-                                            Vitrinas verificadas en vivo
+                                            Vitrinas destacadas
                                         </span>
                                         <Link href="/tiendas" className="text-xs font-bold text-(--accent-ink) hover:underline">
                                             Directorio completo →
@@ -538,7 +538,7 @@ export default function SimpleTiendasHomePage() {
                             </span>
                             <h3 className="text-xs font-extrabold text-(--fg) sm:text-sm">0% comisión sobre el producto</h3>
                             <p className="mt-1 text-xs leading-5 text-(--fg-muted)">
-                                Las tiendas pagan una suscripción fija opcional, por lo que no recargan un 16% oculto en tu compra.
+                                Las tiendas pagan una suscripción fija opcional, así que no pagan comisión por cada venta.
                             </p>
                         </div>
                         <div className="rounded-2xl border border-(--border) bg-(--surface) p-4">

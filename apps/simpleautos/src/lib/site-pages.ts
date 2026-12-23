@@ -86,7 +86,7 @@ const pages: Record<SitePageKey, SiteInfoPageData> = {
             {
                 title: 'Cómo ayudarte más rápido',
                 paragraphs: [
-                    'Mientras más concreta sea la solicitud, más rápida suele ser la resolución. Una buena consulta incluye qué intentabas hacer, en qué vertical estabas, y qué resultado esperabas.',
+                    'Mientras más concreta sea la solicitud, más rápida suele ser la resolución. Una buena consulta incluye qué intentabas hacer, en qué app estabas, y qué resultado esperabas.',
                 ],
                 bullets: [
                     'Indica si eres particular, profesional o empresa.',
@@ -170,7 +170,7 @@ const pages: Record<SitePageKey, SiteInfoPageData> = {
             {
                 title: 'Servicios pagos',
                 paragraphs: [
-                    'Boosts, publicidad, suscripciones y otros servicios comerciales se rigen por lo ofrecido al momento de la contratación. Su alcance depende del plan, la vertical y la configuración vigente.',
+                    'Boosts, publicidad, suscripciones y otros servicios comerciales se rigen por lo ofrecido al momento de la contratación. Su alcance depende del plan, la app y la configuración vigente.',
                     'Un servicio pagado no reemplaza la necesidad de una publicación clara, actualizada y con material visual suficiente.',
                 ],
             },

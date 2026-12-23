@@ -75,7 +75,7 @@ export default function TerminosPage() {
             </p>
             <p>
                 Simple puede moderar, ocultar o eliminar contenido que viole estos términos, la ley o políticas de la
-                vertical, sin perjuicio de acciones legales adicionales.
+                app, sin perjuicio de acciones legales adicionales.
             </p>
 
             <h2>5. Planes, pagos y reembolsos</h2>
@@ -122,7 +122,7 @@ export default function TerminosPage() {
             <h2>10. Suspensión y terminación</h2>
             <p>
                 Podemos suspender o cerrar cuentas ante incumplimiento grave, riesgo de fraude o requerimiento legal. El
-                usuario puede solicitar el cierre de su cuenta conforme a los mecanismos de cada vertical; algunos datos
+                usuario puede solicitar el cierre de su cuenta conforme a los mecanismos de cada app; algunos datos
                 pueden conservarse por obligación legal o respaldo temporal.
             </p>
 

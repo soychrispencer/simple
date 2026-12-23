@@ -118,7 +118,7 @@ function PublicPropertyListingPageContent(props: {
 
             <PanelPageHeader
                 title={props.title}
-                description={loading ? 'Cargando publicaciones...' : `${cards.length.toLocaleString('es-CL')} resultados reales`}
+                description={loading ? 'Cargando publicaciones...' : `${cards.length.toLocaleString('es-CL')} resultados`}
                 actions={(
                     <div className="flex w-full min-w-0 flex-nowrap items-center justify-end gap-2 sm:w-auto">
                         <ModernSelect

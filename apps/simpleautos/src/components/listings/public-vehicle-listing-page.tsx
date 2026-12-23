@@ -227,7 +227,7 @@ function PublicVehicleListingPageContent(props: {
                         <div>
                             <h1 className="text-3xl font-bold tracking-tight md:text-[3rem] md:leading-[1.05] text-(--fg)">{props.title}</h1>
                             <p className="mt-1 text-sm text-(--fg-muted)">
-                                {loading ? 'Cargando publicaciones...' : `${cards.length.toLocaleString('es-CL')} resultados reales`}
+                                {loading ? 'Cargando publicaciones...' : `${cards.length.toLocaleString('es-CL')} resultados`}
                             </p>
                         </div>
                         {headerActions}
@@ -238,7 +238,7 @@ function PublicVehicleListingPageContent(props: {
                     <PublicBreadcrumbs items={[{ label: 'Inicio', href: '/' }, { label: props.breadcrumbLabel }]} />
                     <PanelPageHeader
                         title={props.title}
-                        description={loading ? 'Cargando publicaciones...' : `${cards.length.toLocaleString('es-CL')} resultados reales`}
+                        description={loading ? 'Cargando publicaciones...' : `${cards.length.toLocaleString('es-CL')} resultados`}
                         actions={headerActions}
                     />
                 </>
