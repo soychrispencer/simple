@@ -86,6 +86,8 @@ export * from './marketplace-advertising-config.js';
 export * from './listing-draft-client.js';
 export * from './listing-draft-media.js';
 export * from './listing-media.js';
+export * from './listing-photos.js';
+export * from './social-publishing.js';
 export * from './listing-distribution.js';
 export * from './marketplace-assist.js';
 export * from './listing-card-specs.js';

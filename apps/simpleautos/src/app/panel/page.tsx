@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { IconCar, IconChevronRight, IconShoppingBag } from '@tabler/icons-react';
 import { fetchMyPanelListings, type PanelListing } from '@/lib/panel-listings';
-import { getListingCoverUrl } from '@/lib/listing-media';
+import { getListingCoverUrl } from '@simple/utils';
 import { PanelIntentSelector } from '@/components/panel/panel-intent-selector';
 import {
     fetchAccountWorkspace,

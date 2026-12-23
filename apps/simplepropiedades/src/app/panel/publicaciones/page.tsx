@@ -36,7 +36,8 @@ import {
 import PanelSectionHeader from '@/components/panel/panel-section-header';
 import { ListingShareSheet } from '@/components/panel/listing-share-sheet';
 import { ModernSelect } from '@simple/ui/forms';
-import { fetchInstagramIntegrationStatus, generateSmartTemplates, publishListingToInstagramEnhanced, type InstagramPublicationView, type InstagramTemplateView, } from '@/lib/instagram';
+import type { InstagramPublicationView, InstagramTemplateView } from '@simple/utils';
+import { social } from '@/lib/social';
 import {
     type ListingStatus, type PanelListing, type PanelListingAssignmentContext, type PortalKey, fetchMyPanelListings, fetchPanelListingAssignments, updatePanelListingAssignee, publishListingToPortal, renewPanelListing, updatePanelListingStatus, deletePanelListing, } from '@/lib/panel-listings';
 import { InstagramTemplatePreview } from '@simple/ui/integrations';
@@ -237,7 +238,7 @@ export default function PublicacionesPage() {
         setLoading(true);
         const [result, igResult, assignmentResult] = await Promise.all([
             fetchMyPanelListings(),
-            fetchInstagramIntegrationStatus(),
+            social.fetchInstagramIntegrationStatus(),
             fetchPanelListingAssignments('propiedades'),
         ]);
         if (result.unauthorized) {
@@ -434,7 +435,7 @@ export default function PublicacionesPage() {
 
     const loadInstagramTemplatesForListing = async (listingId: string) => {
         setTemplatesLoading(true);
-        const result = await generateSmartTemplates(listingId);
+        const result = await social.generateSmartTemplates(listingId);
         if (!result.ok || !result.recommendedTemplate) {
             setInstagramTemplates([]);
             setSelectedTemplateId(null);
@@ -484,7 +485,7 @@ export default function PublicacionesPage() {
         setInstagramBusyKey(key);
 
         try {
-            const result = await publishListingToInstagramEnhanced(previewListing.id, {
+            const result = await social.publishListingToInstagramEnhanced(previewListing.id, {
                 useAI: true,
                 useTemplates: Boolean(activeTemplate),
                 captionOverride: previewCaption,

@@ -1,4 +1,4 @@
-import { resolveAppMediaUrl } from '@simple/utils';
+import { resolveAppMediaUrl } from './media-url.js';
 
 type ListingMediaSource = {
     rawData?: unknown;

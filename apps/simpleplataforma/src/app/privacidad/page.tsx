@@ -89,7 +89,7 @@ export default function PrivacidadPage() {
             <h2>4. Finalidades del tratamiento</h2>
             <p>Utilizamos los datos personales para:</p>
             <ul>
-                <li>Crear y administrar cuentas de usuario en una o más verticales del ecosistema.</li>
+                <li>Crear y administrar cuentas de usuario en una o más apps de Simple.</li>
                 <li>Publicar, buscar, contactar y gestionar avisos, citas, servicios o reservas.</li>
                 <li>Procesar pagos, suscripciones y facturación de planes.</li>
                 <li>Enviar notificaciones operativas, recordatorios y mensajes solicitados por el usuario.</li>

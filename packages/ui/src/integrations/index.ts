@@ -47,3 +47,4 @@ export {
     MarketplaceGoogleCalendarIntegrationCard,
     type MarketplaceGoogleCalendarIntegrationCardProps,
 } from './marketplace-google-calendar-integration-card';
+export { ShareToSocialPanel, type ShareToSocialPanelProps } from './share-to-social-panel';

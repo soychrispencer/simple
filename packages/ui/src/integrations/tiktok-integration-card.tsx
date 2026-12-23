@@ -30,7 +30,7 @@ export type TikTokIntegrationCardProps = {
 };
 
 export function TikTokIntegrationCard({
-    notConfiguredMessage = 'TikTok aún no está configurado en el backend.',
+    notConfiguredMessage = 'La conexión con TikTok aún no está disponible.',
     buildConnectUrl,
     fetchStatus,
     disconnect,

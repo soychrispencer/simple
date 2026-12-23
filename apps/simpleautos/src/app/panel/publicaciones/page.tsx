@@ -44,8 +44,9 @@ import {
 import PanelSectionHeader from '@/components/panel/panel-section-header';
 import { ListingShareSheet } from '@/components/panel/listing-share-sheet';
 import { ModernSelect } from '@simple/ui/forms';
-import { fetchInstagramIntegrationStatus, publishListingToInstagramEnhanced, generateSmartTemplates, type InstagramPublicationView, type InstagramTemplateView, type InstagramMediaFormat, } from '@/lib/instagram';
-import { getListingVideoUrl, listingHasShareableVideo } from '@/lib/listing-media';
+import type { InstagramMediaFormat, InstagramPublicationView, InstagramTemplateView } from '@simple/utils';
+import { social } from '@/lib/social';
+import { getListingVideoUrl, listingHasShareableVideo } from '@simple/utils';
 import {
     deletePanelListing, fetchMyPanelListings, publishListingToPortal, renewPanelListing, updatePanelListingStatus, type ListingStatus, type PanelListing, type PortalKey, } from '@/lib/panel-listings';
 import { InstagramTemplatePreview } from '@simple/ui/integrations';
@@ -234,7 +235,7 @@ export default function PublicacionesPage() {
         setLoading(true);
         const [result, igResult] = await Promise.all([
             fetchMyPanelListings(),
-            fetchInstagramIntegrationStatus()
+            social.fetchInstagramIntegrationStatus()
         ]);
         
         if (result.unauthorized) {
@@ -446,7 +447,7 @@ export default function PublicacionesPage() {
                 setTemplatesLoadingProgress(40 + (retryCount * 15));
                 setTemplatesLoadingMessage('Generando diseños inteligentes...');
                 
-                const result = await generateSmartTemplates(listingId);
+                const result = await social.generateSmartTemplates(listingId);
                 
                 setTemplatesLoadingProgress(80);
                 setTemplatesLoadingMessage('Optimizando templates...');
@@ -654,7 +655,7 @@ export default function PublicacionesPage() {
         setInstagramBusyKey(key);
 
         try {
-            const result = await publishListingToInstagramEnhanced(previewListing.id, {
+            const result = await social.publishListingToInstagramEnhanced(previewListing.id, {
                 useAI: true,
                 useTemplates: !isReel && Boolean(activeTemplate),
                 tone: 'professional',

@@ -52,14 +52,6 @@
       "types": "./dist/location/index.d.ts",
       "default": "./dist/location/index.js"
     },
-    "./marketplace": {
-      "types": "./dist/marketplace/index.d.ts",
-      "default": "./dist/marketplace/index.js"
-    },
-    "./media": {
-      "types": "./dist/media/index.d.ts",
-      "default": "./dist/media/index.js"
-    },
     "./panel": {
       "types": "./dist/panel/index.d.ts",
       "default": "./dist/panel/index.js"
@@ -87,10 +79,6 @@
     "./public-advertising": {
       "types": "./dist/public-advertising/index.d.ts",
       "default": "./dist/public-advertising/index.js"
-    },
-    "./sidebar": {
-      "types": "./dist/sidebar/index.d.ts",
-      "default": "./dist/sidebar/index.js"
     },
     "./navigation": {
       "types": "./dist/navigation/index.d.ts",

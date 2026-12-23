@@ -1,7 +1,7 @@
 'use client';
 
 import type { PanelListing } from '@/lib/panel-listings';
-import { listingHasShareableVideo } from '@/lib/listing-media';
+import { listingHasShareableVideo } from '@simple/utils';
 import { ShareToSocialPanel } from '@/components/panel/share-to-social-panel';
 import { PanelScrollSheet } from '@simple/ui/panel';
 

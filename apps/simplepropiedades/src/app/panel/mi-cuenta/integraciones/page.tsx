@@ -7,9 +7,7 @@ import {
     accountIntegrationsDescription,
 } from '@simple/ui/panel';
 import { MercadoPagoIntegrationCard } from '@simple/ui/integrations';
-import InstagramIntegrationCard from '@/components/panel/instagram-integration-card';
-import TikTokIntegrationCard from '@/components/panel/tiktok-integration-card';
-import YouTubeIntegrationCard from '@/components/panel/youtube-integration-card';
+import { InstagramIntegrationCard, TikTokIntegrationCard, YouTubeIntegrationCard } from '@/components/panel/social-integration-cards';
 
 export default function IntegracionesCuentaPage() {
     return (

@@ -159,7 +159,7 @@ export async function createPanelListing(input: CreatePanelListingInput): Promis
         body: JSON.stringify(input),
     });
     if (status === 401) return { ok: false, error: 'Tu sesión expiró. Vuelve a iniciar sesión.', unauthorized: true };
-    if (!data) return { ok: false, error: 'No pudimos conectar con el backend.' };
+    if (!data) return { ok: false, error: 'No pudimos conectar. Revisa tu internet e inténtalo de nuevo.' };
     return { ok: !!data.ok, item: data.item, error: data.error };
 }
 
@@ -175,7 +175,7 @@ export async function publishListingToPortal(
     if (status === 401) {
         return { ok: false, error: 'Tu sesión expiró. Vuelve a iniciar sesión.', unauthorized: true };
     }
-    if (!data) return { ok: false, error: 'No pudimos conectar con el backend.' };
+    if (!data) return { ok: false, error: 'No pudimos conectar. Revisa tu internet e inténtalo de nuevo.' };
     if (data.ok) return { ok: true, integration: data.integration };
 
     if (status === 422) {
@@ -203,7 +203,7 @@ export async function trackPortalIntegration(
     if (status === 401) {
         return { ok: false, error: 'Tu sesión expiró. Vuelve a iniciar sesión.', unauthorized: true };
     }
-    if (!data) return { ok: false, error: 'No pudimos conectar con el backend.' };
+    if (!data) return { ok: false, error: 'No pudimos conectar. Revisa tu internet e inténtalo de nuevo.' };
     if (data.ok) return { ok: true, integration: data.integration, distribution: data.distribution };
     return { ok: false, error: data.error ?? 'No se pudo actualizar el registro del portal.' };
 }
@@ -218,7 +218,7 @@ export async function updatePanelListingStatus(
     });
 
     if (responseStatus === 401) return { ok: false, error: 'Tu sesión expiró. Vuelve a iniciar sesión.', unauthorized: true };
-    if (!data) return { ok: false, error: 'No pudimos conectar con el backend.' };
+    if (!data) return { ok: false, error: 'No pudimos conectar. Revisa tu internet e inténtalo de nuevo.' };
     return { ok: !!data.ok, item: data.item, error: data.error };
 }
 
@@ -229,7 +229,7 @@ export async function fetchPanelListingDetail(
         method: 'GET',
     });
     if (status === 401) return { ok: false, error: 'Tu sesión expiró. Vuelve a iniciar sesión.', unauthorized: true };
-    if (!data) return { ok: false, error: 'No pudimos conectar con el backend.' };
+    if (!data) return { ok: false, error: 'No pudimos conectar. Revisa tu internet e inténtalo de nuevo.' };
     return { ok: !!data.ok, item: data.item, error: data.error };
 }
 
@@ -240,7 +240,7 @@ export async function deletePanelListing(
         method: 'DELETE',
     });
     if (status === 401) return { ok: false, error: 'Tu sesión expiró. Vuelve a iniciar sesión.', unauthorized: true };
-    if (!data) return { ok: false, error: 'No pudimos conectar con el backend.' };
+    if (!data) return { ok: false, error: 'No pudimos conectar. Revisa tu internet e inténtalo de nuevo.' };
     return { ok: !!data.ok, error: data.error };
 }
 
@@ -253,7 +253,7 @@ export async function updatePanelListing(
         body: JSON.stringify(input),
     });
     if (status === 401) return { ok: false, error: 'Tu sesión expiró. Vuelve a iniciar sesión.', unauthorized: true };
-    if (!data) return { ok: false, error: 'No pudimos conectar con el backend.' };
+    if (!data) return { ok: false, error: 'No pudimos conectar. Revisa tu internet e inténtalo de nuevo.' };
     return { ok: !!data.ok, item: data.item, error: data.error };
 }
 
@@ -265,7 +265,7 @@ export async function renewPanelListing(
     });
 
     if (responseStatus === 401) return { ok: false, error: 'Tu sesión expiró. Vuelve a iniciar sesión.', unauthorized: true };
-    if (!data) return { ok: false, error: 'No pudimos conectar con el backend.' };
+    if (!data) return { ok: false, error: 'No pudimos conectar. Revisa tu internet e inténtalo de nuevo.' };
     return { ok: !!data.ok, item: data.item, error: data.error };
 }
 

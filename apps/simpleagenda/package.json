@@ -11,7 +11,6 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@google/generative-ai": "^0.24.1",
     "@simple/auth": "workspace:*",
     "@simple/config": "workspace:*",
     "@simple/marketplace-header": "workspace:*",

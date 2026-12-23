@@ -49,7 +49,7 @@ export async function updateAccountProfile(input: {
         }
         return { ok: true };
     } catch {
-        return { ok: false, error: 'No pudimos conectar con el backend.' };
+        return { ok: false, error: 'No pudimos conectar. Revisa tu internet e inténtalo de nuevo.' };
     }
 }
 
@@ -91,7 +91,7 @@ async function accountFetch<T = unknown>(
         }
         return data as AccountApiResponse<T> & { unauthorized?: boolean };
     } catch {
-        return { ok: false, error: 'No pudimos conectar con el backend.' } as AccountApiResponse<T> & { unauthorized?: boolean };
+        return { ok: false, error: 'No pudimos conectar. Revisa tu internet e inténtalo de nuevo.' } as AccountApiResponse<T> & { unauthorized?: boolean };
     }
 }
 
