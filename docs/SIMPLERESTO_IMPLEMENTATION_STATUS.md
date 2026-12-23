@@ -117,7 +117,7 @@ Leyenda: **Hecho** (código + pruebas + demo) · **En curso** · **Pendiente** �
 | 12 Inventario | **Hecho** | Lectura de facturas con IA sin probar en vivo |
 | 13 Clientes | **Hecho** | — |
 | 14 WhatsApp | **Hecho** | App y número de Meta por local |
-| 15 IA | **Hecho** | La cuenta de Gemini respondió 402 (sin saldo): ninguna función de IA se ha visto con respuestas reales |
+| 15 IA | **Hecho** | Probada con respuestas reales el 2026-12-23: carta y factura desde una foto, descripción, traducción al inglés, resumen del día, preguntas y WhatsApp (con Meta simulado). Falta escuchar un mensaje de voz real. El 402 anterior era de una llave antigua, no de la cuenta en uso |
 | 16 Varios locales, equipo, tótem | **Hecho** | — |
 | 16 Mercado Pago Point | **Hecho** | Confirmar que Point admite Chile; activar el aviso `order` en el panel de Mercado Pago; una terminal real |
 | 16 Uber Eats y Rappi | **Hecho** | Aprobación de Uber y credenciales de Rappi. No publica la carta ni los agotados en esas apps. Uber no documenta un aviso de "listo" |
@@ -242,7 +242,7 @@ Leyenda: **Hecho** (código + pruebas + demo) · **En curso** · **Pendiente** �
 | Cuenta de Uber Direct con acceso a la API (credenciales de prueba y luego reales) | 6 | Pendiente del dueño. La página de Uber para comercios indica que la API es para negocios con más de 1.000 entregas al mes; puede requerir pedir acceso |
 | Callbacks Google OAuth y Mercado Pago de producción | T12 / cobro online | Pendiente del dominio |
 | Planes pagados y sus precios | 7 | Decisión pendiente del dueño. Se agregan en `modules/advertising/types.ts`; contratar desde el panel requiere además habilitar Resto en el checkout del Core |
-| Credenciales de IA con presupuesto | T10 | Existe `GOOGLE_AI_API_KEY` en la API; falta definir límites |
+| Credenciales de IA con presupuesto | T10 | Existe `GOOGLE_AI_API_KEY` en la API. Confirmar en AI Studio si la llave de producción es la vigente y si está en el plan gratuito: en ese plan Google puede usar los textos para mejorar sus productos, y WhatsApp envía mensajes de clientes |
 | Proveedor de boleta electrónica (SII) | Post-MVP | Sin integración; no se promete facturación legal |
 
 ## 9. Riesgos

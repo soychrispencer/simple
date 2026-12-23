@@ -8,6 +8,8 @@ const nextConfig: NextConfig = {
     allowedDevOrigins: ['127.0.0.1', 'localhost'],
     transpilePackages: ['@simple/types', '@simple/config', '@simple/utils', '@simple/ui', '@simple/auth', '@simple/marketplace-header'],
     experimental: {
+        // Leer una carta o una factura con IA puede pasar los 30 s que Next espera por defecto.
+        proxyTimeout: 100_000,
         optimizePackageImports: ['@tabler/icons-react', '@simple/ui', '@simple/auth'],
     },
     images: {
