@@ -159,7 +159,7 @@ function Kiosk({ token, data, onRestart }: { token: string; data: PublicKiosk; o
                                             <span className="rz-product-name">{item.name}</span>
                                             {item.description ? <span className="rz-product-text">{item.description}</span> : null}
                                             <span className="rz-product-price">{item.available ? <ProductPrice product={item} /> : t('Agotado hoy')}</span>
-                                            {item.available && item.promo ? <span className="rm-tag w-fit">{item.promo}</span> : null}
+                                            {item.available && item.promo ? <span className="rm-tag mx-1.5 mt-2 w-fit">{item.promo}</span> : null}
                                             {quantity > 0 ? <span className="rz-count">{quantity}</span> : null}
                                         </button>
                                     </li>

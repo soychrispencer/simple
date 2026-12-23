@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useCallback, useContext, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { PanelButton, PanelField, PanelScrollModal } from '@simple/ui/panel';
 import { useResto } from '@/components/resto-context';
 import { FieldControl } from '@/components/ui/field-control';
@@ -43,6 +43,9 @@ function ApprovalModal({ pending, onDone }: { pending: Pending; onDone: (result:
     const [pin, setPin] = useState('');
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const input = useRef<HTMLInputElement>(null);
+    // Mientras se comprueba, el campo está bloqueado y pierde el foco: se devuelve para reintentar.
+    useEffect(() => { if (error && !busy) input.current?.focus(); }, [error, busy]);
 
     async function submit(event: FormEvent) {
         event.preventDefault();
@@ -64,7 +67,7 @@ function ApprovalModal({ pending, onDone }: { pending: Pending; onDone: (result:
                 <p className="text-sm text-fg-secondary">Pide a quien administra el local que escriba su clave. Queda registrado quién lo autorizó.</p>
                 <PanelField label="Clave de autorización">
                     <FieldControl error={error}>
-                        <input className="form-input rs-pin" type="password" inputMode="numeric" autoComplete="off" autoFocus maxLength={6} value={pin} disabled={busy} aria-invalid={Boolean(error)} onChange={(event) => { setPin(event.target.value.replace(/\D/g, '')); setError(null); }} />
+                        <input ref={input} className="form-input rs-pin" type="password" inputMode="numeric" autoComplete="off" autoFocus maxLength={6} value={pin} disabled={busy} aria-invalid={Boolean(error)} onChange={(event) => { setPin(event.target.value.replace(/\D/g, '')); setError(null); }} />
                     </FieldControl>
                 </PanelField>
                 <PanelButton type="submit" variant="primary" className="h-12 w-full" loading={busy}>Autorizar</PanelButton>
