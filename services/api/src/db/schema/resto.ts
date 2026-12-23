@@ -9,6 +9,7 @@ import {
   jsonb,
   pgTable,
   primaryKey,
+  smallint,
   text,
   timestamp,
   uniqueIndex,
@@ -57,12 +58,48 @@ export const restoLocations = pgTable('resto_locations', {
  * el precio (`resto_offers`) y la disponibilidad (`resto_product_availability`)
  * son por Location. El precio usa la moneda del local, en unidad mínima entera.
  */
+/** `days`: 1 = lunes … 7 = domingo. Si `to` no es posterior a `from`, termina al día siguiente. */
+export type RestoSchedule = { days: number[]; from: string; to: string };
+
+/** Puesto de preparación (Fase 18). */
+export const restoStations = pgTable('resto_stations', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'cascade' }).notNull(),
+  name: varchar('name', { length: 40 }).notNull(),
+  position: integer('position').notNull().default(0),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => ({
+  accountNameIdx: uniqueIndex('resto_stations_account_name_idx').on(table.accountId, sql`lower(${table.name})`),
+}));
+
+/** Precio por horario (Fase 19). `price` fija el valor; `percent` y `amount` rebajan. */
+export const restoPriceRules = pgTable('resto_price_rules', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'cascade' }).notNull(),
+  locationId: uuid('location_id').references(() => restoLocations.id, { onDelete: 'cascade' }).notNull(),
+  name: varchar('name', { length: 60 }).notNull(),
+  kind: varchar('kind', { length: 10 }).$type<'percent' | 'amount' | 'price'>().notNull(),
+  value: integer('value').notNull(),
+  categoryIds: jsonb('category_ids').$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+  productIds: jsonb('product_ids').$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+  schedule: jsonb('schedule').$type<RestoSchedule>().notNull(),
+  active: boolean('active').notNull().default(true),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => ({
+  locationIdx: index('resto_price_rules_location_idx').on(table.locationId),
+}));
+
 export const restoCategories = pgTable('resto_categories', {
   id: uuid('id').primaryKey().defaultRandom(),
   accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'cascade' }).notNull(),
   name: varchar('name', { length: 80 }).notNull(),
   translations: jsonb('translations').$type<Record<string, string>>().notNull().default(sql`'{}'::jsonb`),
   position: integer('position').notNull().default(0),
+  /** Puesto que prepara sus productos; null = cocina. */
+  stationId: uuid('station_id').references((): AnyPgColumn => restoStations.id, { onDelete: 'set null' }),
+  /** Cuándo la ve el cliente; null = siempre. */
+  schedule: jsonb('schedule').$type<RestoSchedule>(),
   status: varchar('status', { length: 20 }).notNull().default('active'),
   version: integer('version').notNull().default(1),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -120,6 +157,8 @@ export const restoProductAvailability = pgTable('resto_product_availability', {
   productId: uuid('product_id').references(() => restoProducts.id, { onDelete: 'cascade' }).notNull(),
   locationId: uuid('location_id').references(() => restoLocations.id, { onDelete: 'cascade' }).notNull(),
   available: boolean('available').notNull().default(true),
+  /** Porciones que quedan; null = sin contar. En 0 queda agotado. */
+  remaining: integer('remaining'),
   /** Lo agotó el inventario, no una persona: también lo repone. */
   byStock: boolean('by_stock').notNull().default(false),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
@@ -152,6 +191,8 @@ export const restoModifierOptions = pgTable('resto_modifier_options', {
   name: varchar('name', { length: 80 }).notNull(),
   priceDeltaMinor: integer('price_delta_minor').notNull().default(0),
   position: integer('position').notNull().default(0),
+  /** La opción es otro producto de la carta (combo): usa su estación, su stock y su receta. */
+  productId: uuid('product_id').references(() => restoProducts.id, { onDelete: 'set null' }),
 }, (table) => ({
   groupIdx: index('resto_modifier_options_group_idx').on(table.groupId, table.position),
   priceCheck: check('resto_modifier_options_price_check', sql`${table.priceDeltaMinor} >= 0`),
@@ -233,6 +274,11 @@ export const restoOrders = pgTable('resto_orders', {
   channel: varchar('channel', { length: 20 }).notNull(),
   status: varchar('status', { length: 20 }).notNull().default('received'),
   trackingToken: varchar('tracking_token', { length: 32 }).notNull(),
+  /** Tiempo del servicio: 1 entrada, 2 fondo… Cada tiempo es un pedido de la misma mesa. */
+  course: smallint('course').notNull().default(1),
+  /** Espera a que alguien lo marche; la cocina aún no lo ve como pendiente. */
+  held: boolean('held').notNull().default(false),
+  firedAt: timestamp('fired_at', { withTimezone: true }),
   customerName: varchar('customer_name', { length: 60 }),
   customerPhone: varchar('customer_phone', { length: 20 }),
   /** Cliente con ficha (Fase 13). */
@@ -283,7 +329,10 @@ export const restoOrders = pgTable('resto_orders', {
 }));
 
 /** Snapshot de una opción elegida: si después cambia la carta, el pedido no cambia. */
-export type RestoOrderItemModifier = { group: string; option: string; priceDeltaMinor: number };
+/** `productId` y `stationId`: solo si la opción es otro producto (combo). */
+export type RestoOrderItemModifier = { group: string; option: string; priceDeltaMinor: number; productId?: string; stationId?: string | null };
+
+export type RestoPrepState = 'new' | 'doing' | 'done';
 
 export const restoOrderItems = pgTable('resto_order_items', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -297,6 +346,10 @@ export const restoOrderItems = pgTable('resto_order_items', {
   note: varchar('note', { length: 140 }),
   lineTotalMinor: integer('line_total_minor').notNull(),
   position: integer('position').notNull().default(0),
+  /** Estación al momento de pedir; null = cocina. */
+  stationId: uuid('station_id'),
+  /** Avance por estación; null = el del pedido completo. */
+  prep: jsonb('prep').$type<Record<string, RestoPrepState>>(),
 }, (table) => ({
   orderIdx: index('resto_order_items_order_idx').on(table.orderId, table.position),
   quantityCheck: check('resto_order_items_quantity_check', sql`${table.quantity} >= 1 AND ${table.quantity} <= 50`),

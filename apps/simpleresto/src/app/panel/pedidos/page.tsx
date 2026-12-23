@@ -44,7 +44,7 @@ export default function PedidosPage() {
         const result: Record<Column, RestoOrder[]> = { new: [], preparing: [], ready: [], done: [] };
         for (const order of live.orders) result[columnOf(order)].push(order);
         // Abiertos: el más antiguo primero (se atiende en orden de llegada).
-        result.new.sort((a, b) => dueSince(a).localeCompare(dueSince(b)));
+        result.new.sort((a, b) => Number(a.held) - Number(b.held) || dueSince(a).localeCompare(dueSince(b)));
         result.preparing.sort((a, b) => dueSince(a).localeCompare(dueSince(b)));
         // Lo que falta llevar va antes que lo ya entregado.
         result.ready.sort((a, b) => Number(a.status === 'served') - Number(b.status === 'served') || dueSince(a).localeCompare(dueSince(b)));
@@ -176,7 +176,7 @@ export default function PedidosPage() {
                     <section key={column.id} className={`ro-column ${column.id === 'done' ? 'lg:col-span-3 lg:mt-4' : ''} ${mobileColumn === column.id ? 'flex' : 'hidden lg:flex'}`} data-column={column.id} aria-label={column.title}>
                         <h2 className="hidden items-center justify-between px-1 lg:flex">
                             <span className="flex items-center gap-2 text-sm font-semibold">
-                                {column.id === 'new' && grouped.new.length > 0 ? <span className="ro-pulse" aria-hidden /> : null}
+                                {column.id === 'new' && live.newOrders > 0 ? <span className="ro-pulse" aria-hidden /> : null}
                                 {column.title}
                             </span>
                             <span className="ro-tab-count">{grouped[column.id].length}</span>
@@ -197,6 +197,7 @@ export default function PedidosPage() {
                                         busy={pendingId === order.id}
                                         canCancel={can('orders:cancel')}
                                         onAccept={() => advance(order, 'acceptOrder', `Pedido #${order.number} tomado.`)}
+                                        onFire={() => void run(order, () => restoOrderingApi.fireOrder(locationId, order.id, createIdempotencyKey('fire-order')), `Pedido #${order.number} marchado.`)}
                                         onReady={() => advance(order, 'markOrderReady', `Pedido #${order.number} listo.`)}
                                         onRecall={() => advance(order, 'recallOrder', `Pedido #${order.number} de vuelta en preparación.`)}
                                         onServe={() => advance(order, 'serveOrder', `Pedido #${order.number} entregado.`)}

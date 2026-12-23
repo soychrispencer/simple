@@ -90,6 +90,7 @@ export function PickupOrder({ menu: original }: { menu: PublicMenu }) {
             phone: phone.trim(),
             scheduledFor,
             note: note.trim() || null,
+            expectedSubtotalMinor: cart.estimateMinor,
             ...(coupon.code ? { couponCode: coupon.code } : {}),
         };
         const result = await restoPublicApi.placePickupOrder(slug, body, cart.keyFor(body));
@@ -103,7 +104,7 @@ export function PickupOrder({ menu: original }: { menu: PublicMenu }) {
         setLineErrors(byLine);
         setFieldErrors(result.error.details?.fieldErrors ?? {});
         const { reason, unavailableProductIds } = result.error.details ?? {};
-        if (Object.keys(byLine).length > 0 || Array.isArray(unavailableProductIds)) {
+        if (Object.keys(byLine).length > 0 || Array.isArray(unavailableProductIds) || reason === 'price_changed') {
             setStep('cart');
             router.refresh();
         } else if (reason === 'slot_unavailable' || reason === 'closed') await loadSlots();

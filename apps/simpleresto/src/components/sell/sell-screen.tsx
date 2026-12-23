@@ -11,6 +11,7 @@ import { useResto } from '@/components/resto-context';
 import { errorsByLine } from '@/components/table-order/cart-parts';
 import { OrderProductSheet } from '@/components/table-order/order-product-sheet';
 import { useOrderCart } from '@/components/table-order/use-order-cart';
+import { LeftTag, ProductPrice } from '@/components/public-menu/menu-browser';
 import { SheetFrame } from '@/components/public-menu/sheet-frame';
 import { CheckoutModal } from '@/components/till/checkout-modal';
 import { RestoPageHeader } from '@/components/ui/resto-page-header';
@@ -39,7 +40,12 @@ export function SellScreen() {
             setError(null);
         } else setError(result.error.message);
     }, [location]);
-    useEffect(() => void load(), [load]);
+    useEffect(() => {
+        void load();
+        // Los precios por horario cambian solos aunque nadie toque la pantalla.
+        const timer = setInterval(() => void load(), 5 * 60_000);
+        return () => clearInterval(timer);
+    }, [load]);
 
     if (!location) return null;
     return (
@@ -72,6 +78,7 @@ function SellBoard({ location, menu, onStaleMenu }: { location: RestoLocation; m
     const [destination, setDestination] = useState<SaleDestination>(presetTable ? { channel: 'table', tableId: presetTable } : { channel: 'counter', tableId: null });
     const [customerName, setCustomerName] = useState('');
     const [note, setNote] = useState('');
+    const [courses, setCourses] = useState<Record<string, number> | null>(null);
     const [query, setQuery] = useState('');
     const [category, setCategory] = useState<string | null>(null);
     const [sheet, setSheet] = useState<PublicMenuProduct | null>(null);
@@ -124,6 +131,7 @@ function SellBoard({ location, menu, onStaleMenu }: { location: RestoLocation; m
         cart.clear();
         setCustomerName('');
         setNote('');
+        setCourses(null);
         setOffline(sale);
         return true;
     }
@@ -137,8 +145,10 @@ function SellBoard({ location, menu, onStaleMenu }: { location: RestoLocation; m
         setBusy(true);
         setError(null);
         setLineErrors({});
+        const chosen = destination.channel === 'table' && courses ? cart.lines.map((line) => courses[line.id] ?? 1) : [];
         const body = {
             ...destination,
+            ...(chosen.some((course) => course > 1) ? { courses: chosen } : {}),
             items: cart.lines.map(({ productId, optionIds, quantity, note: lineNote }) => ({ productId, optionIds, quantity, note: lineNote })),
             customerName: destination.channel === 'table' ? null : customerName.trim() || null,
             note: note.trim() || null,
@@ -156,7 +166,9 @@ function SellBoard({ location, menu, onStaleMenu }: { location: RestoLocation; m
         live.upsertOrder(result.data);
         setCustomerName('');
         setNote('');
+        setCourses(null);
         setPlaced(result.data);
+        if ('courses' in body) void live.refresh();
         // En el teléfono el resultado vive en la misma hoja del pedido.
         if (thenCharge) setCharging(true);
     }
@@ -200,6 +212,8 @@ function SellBoard({ location, menu, onStaleMenu }: { location: RestoLocation; m
             onDestination={(next) => { setDestination(next); setError(null); }}
             onCustomerName={setCustomerName}
             onNote={setNote}
+            courses={courses}
+            onCourses={setCourses}
             onSend={(thenCharge) => void send(thenCharge)}
         />
     );
@@ -238,7 +252,8 @@ function SellBoard({ location, menu, onStaleMenu }: { location: RestoLocation; m
                                         <button type="button" className="rs-product" data-selected={quantity > 0} disabled={!product.available} onClick={() => pick(product)}>
                                             {product.imageUrl ? <img src={product.imageUrl} alt="" loading="lazy" /> : null}
                                             <span className="rs-product-name">{product.name}</span>
-                                            <span className="rs-product-price">{product.available ? money(product.price.amountMinor) : 'Agotado'}</span>
+                                            <span className="rs-product-price">{product.available ? <ProductPrice product={product} /> : 'Agotado'}</span>
+                                            {product.available && (product.promo || product.left !== null) ? <span className="mt-1.5 flex flex-wrap gap-1">{product.promo ? <span className="rm-tag">{product.promo}</span> : null}<LeftTag product={product} /></span> : null}
                                             {quantity > 0 ? <span className="rs-product-count" aria-label={`${quantity} en el pedido`}>{quantity}</span> : null}
                                         </button>
                                     </li>

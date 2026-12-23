@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { PanelButton } from '@simple/ui/panel';
 import { RowMenu } from '@/components/ui/row-menu';
 import type { RestoOrder } from '@/lib/resto-api';
-import { DELIVERY_STATUS, needsCourier, orderPlace, SOURCE_LABEL } from './order-place';
+import { courseLabel, DELIVERY_STATUS, needsCourier, orderPlace, SOURCE_LABEL } from './order-place';
 import { clockLabel, dueSince, elapsedLabel, pickupLabel } from './use-now';
 
 export const ORDER_STATUS_LABEL: Record<RestoOrder['status'], string> = {
@@ -40,6 +40,7 @@ export function OrderCard({
     busy,
     canCancel,
     onAccept,
+    onFire,
     onReady,
     onRecall,
     onServe,
@@ -54,6 +55,8 @@ export function OrderCard({
     busy: boolean;
     canCancel: boolean;
     onAccept?: () => void;
+    /** Marchar un tiempo que esperaba. */
+    onFire?: () => void;
     onReady?: () => void;
     onRecall?: () => void;
     onServe?: () => void;
@@ -66,7 +69,7 @@ export function OrderCard({
     const money = (amountMinor: number) => formatMoney({ amountMinor, currency: order.currency as CurrencyCode });
     /** Un solo botón principal: el siguiente paso natural del pedido. */
     const next = {
-        received: { label: 'Tomar pedido', run: onAccept, primary: true },
+        received: order.held ? { label: 'Marchar', run: onFire, primary: true } : { label: 'Tomar pedido', run: onAccept, primary: true },
         preparing: { label: 'Marcar listo', run: onReady, primary: true },
         ready: { label: 'Entregado', run: onServe, primary: true },
         served: onCharge ? { label: 'Cobrar', run: onCharge, primary: true } : { label: 'Cerrar', run: onClose, primary: false },
@@ -79,7 +82,7 @@ export function OrderCard({
     const minutesOpen = (now - new Date(dueSince(order)).getTime()) / 60_000;
 
     return (
-        <article className="ro-card" data-status={order.status} data-busy={busy} data-late={!isFinal && minutesOpen >= 20}>
+        <article className="ro-card" data-status={order.status} data-busy={busy} data-late={!isFinal && !order.held && minutesOpen >= 20}>
             <header className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
                 <div className="min-w-0 flex-1 basis-44">
                     <p className="flex items-baseline gap-2">
@@ -89,19 +92,20 @@ export function OrderCard({
                     <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-fg-muted">
                         <span className="inline-flex items-center gap-1" title={clockLabel(order.placedAt, timezone)}>
                             <IconClock size={14} stroke={1.8} />
-                            {isFinal ? clockLabel(order.placedAt, timezone) : elapsedLabel(order.placedAt, now)}
+                            {isFinal ? clockLabel(order.placedAt, timezone) : elapsedLabel(order.firedAt ?? order.placedAt, now)}
                         </span>
                         {order.customerName ? (
                             <span className="inline-flex items-center gap-1"><IconUser size={14} stroke={1.8} />{order.customerName}</span>
                         ) : null}
                         {order.customerPhone && !isFinal ? <a href={`tel:${order.customerPhone}`} className="inline-flex items-center gap-1 underline-offset-4 hover:underline"><IconPhone size={14} stroke={1.8} aria-hidden />{order.customerPhone}</a> : null}
+                        {order.held || order.course > 1 ? <span className="font-medium text-fg-secondary">{courseLabel(order.course)}</span> : null}
                         {order.source ? <span className="font-medium text-fg-secondary">{SOURCE_LABEL[order.source]}{order.app ? ` ${order.app.displayId}` : ''}</span> : null}
                         {order.takenBy ? <span>Tomó {order.takenBy}</span> : null}
                     </p>
                 </div>
                 <span className="flex shrink-0 flex-wrap justify-end gap-1.5">
                     {order.paidAt ? <span className="ro-status" data-tone="success">Pagado</span> : order.paidMinor > 0 ? <span className="ro-status" data-tone="info">Pago parcial</span> : null}
-                    <span className="ro-status" data-tone={ORDER_STATUS_TONE[order.status]}>{ORDER_STATUS_LABEL[order.status]}</span>
+                    <span className="ro-status" data-tone={order.held ? 'muted' : ORDER_STATUS_TONE[order.status]}>{order.held ? 'En espera' : ORDER_STATUS_LABEL[order.status]}</span>
                 </span>
             </header>
 

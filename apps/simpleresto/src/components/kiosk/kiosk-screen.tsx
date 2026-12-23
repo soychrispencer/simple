@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { IconArrowLeft, IconArrowRight, IconArmchair, IconCheck, IconPaperBag, IconShoppingBag, IconToolsKitchen2 } from '@tabler/icons-react';
 import { Suggestions } from '@/components/guest/suggestions';
-import { money } from '@/components/public-menu/menu-browser';
+import { money, ProductPrice } from '@/components/public-menu/menu-browser';
 import { SheetFrame } from '@/components/public-menu/sheet-frame';
 import { CartLines, errorsByLine } from '@/components/table-order/cart-parts';
 import { OrderProductSheet } from '@/components/table-order/order-product-sheet';
@@ -92,7 +92,7 @@ function Kiosk({ token, data, onRestart }: { token: string; data: PublicKiosk; o
 
     async function send() {
         if (!channel || sending) return;
-        const input = { channel, customerName: name.trim() || null, note: null, items: cart.lines.map(({ productId, optionIds, quantity, note }) => ({ productId, optionIds, quantity, note })) };
+        const input = { channel, customerName: name.trim() || null, note: null, expectedSubtotalMinor: cart.estimateMinor, items: cart.lines.map(({ productId, optionIds, quantity, note }) => ({ productId, optionIds, quantity, note })) };
         setSending(true);
         setError(null);
         const result = await kioskApi.order(token, input, keyFor(input));
@@ -158,7 +158,8 @@ function Kiosk({ token, data, onRestart }: { token: string; data: PublicKiosk; o
                                             <span className="rz-photo">{item.imageUrl ? <img src={item.imageUrl} alt="" loading="lazy" /> : <IconToolsKitchen2 size={36} stroke={1.3} aria-hidden />}</span>
                                             <span className="rz-product-name">{item.name}</span>
                                             {item.description ? <span className="rz-product-text">{item.description}</span> : null}
-                                            <span className="rz-product-price">{item.available ? money(item.price.amountMinor, item.price.currency) : t('Agotado hoy')}</span>
+                                            <span className="rz-product-price">{item.available ? <ProductPrice product={item} /> : t('Agotado hoy')}</span>
+                                            {item.available && item.promo ? <span className="rm-tag w-fit">{item.promo}</span> : null}
                                             {quantity > 0 ? <span className="rz-count">{quantity}</span> : null}
                                         </button>
                                     </li>

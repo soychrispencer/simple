@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { scheduleSchema } from '../shared/schedule.js';
 import { allergensSchema, categoryTranslationsSchema, dietsSchema, productTranslationsSchema } from '../shared/diet.js';
 
 const categoryName = z.string().trim().min(1, 'Escribe el nombre de la categoría.').max(80);
@@ -22,7 +23,11 @@ export const updateCategorySchema = z.object({
     name: categoryName.optional(),
     position: z.number().int().min(0).max(10_000).optional(),
     translations: categoryTranslationsSchema.optional(),
-}).refine((value) => value.name !== undefined || value.position !== undefined || value.translations !== undefined, 'No hay cambios para guardar.');
+    /** null = cocina. */
+    stationId: z.string().uuid().nullable().optional(),
+    /** null = siempre a la vista. */
+    schedule: scheduleSchema.nullable().optional(),
+}).refine(({ expectedVersion: _, ...value }) => Object.values(value).some((field) => field !== undefined), 'No hay cambios para guardar.');
 export type UpdateCategoryInput = z.infer<typeof updateCategorySchema>;
 
 export const versionOnlySchema = z.object({ expectedVersion: version });
@@ -59,7 +64,11 @@ export type UpdateProductInput = z.infer<typeof updateProductSchema>;
 export const setOfferSchema = z.object({ amountMinor: amountMinorSchema });
 export type SetOfferInput = z.infer<typeof setOfferSchema>;
 
-export const setAvailabilitySchema = z.object({ available: z.boolean() });
+export const setAvailabilitySchema = z.object({
+    available: z.boolean(),
+    /** Porciones que quedan; null o ausente = sin contar. */
+    remaining: z.number().int().min(0).max(9999).nullable().optional(),
+}).transform((input) => ({ available: input.available && input.remaining !== 0, remaining: input.remaining ?? null }));
 export type SetAvailabilityInput = z.infer<typeof setAvailabilitySchema>;
 
 const modifierOptionSchema = z.object({
@@ -67,6 +76,8 @@ const modifierOptionSchema = z.object({
     name: z.string().trim().min(1, 'Escribe el nombre de la opción.').max(80),
     /** Lo que suma la opción al precio, en la unidad mínima de la moneda del local. */
     priceDeltaMinor: amountMinorSchema.default(0),
+    /** Otro producto de la carta: arma un combo. */
+    productId: z.string().uuid().nullable().optional(),
 });
 
 const modifierGroupSchema = z.object({

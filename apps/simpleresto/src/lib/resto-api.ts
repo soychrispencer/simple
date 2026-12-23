@@ -260,9 +260,37 @@ export type RestoMoney = { amountMinor: number; currency: string };
 export type RestoTranslation = { name: string | null; description: string | null; groups: Record<string, string>; options: Record<string, string> };
 export type RestoTranslations = Partial<Record<'en' | 'pt', RestoTranslation>>;
 
-export type RestoCategory = { id: string; name: string; position: number; version: number; translations: Partial<Record<'en' | 'pt', string>> };
+/** `days`: 1 = lunes … 7 = domingo. Si `to` no es posterior a `from`, termina al día siguiente. */
+export type RestoSchedule = { days: number[]; from: string; to: string };
+export type RestoStation = { id: string; name: string };
+export type RestoPriceRule = {
+    id: string;
+    name: string;
+    kind: 'percent' | 'amount' | 'price';
+    value: number;
+    categoryIds: string[];
+    productIds: string[];
+    schedule: RestoSchedule;
+    active: boolean;
+    /** Rige en este momento. */
+    live: boolean;
+};
+export type SavePriceRuleInput = Omit<RestoPriceRule, 'id' | 'live'>;
 
-export type RestoModifierOption = { id: string; name: string; priceDeltaMinor: number };
+export type RestoCategory = {
+    id: string;
+    name: string;
+    position: number;
+    version: number;
+    translations: Partial<Record<'en' | 'pt', string>>;
+    /** null = la prepara la cocina. */
+    stationId: string | null;
+    /** null = siempre a la vista. */
+    schedule: RestoSchedule | null;
+};
+
+/** `productId`: la opción es otro producto (combo); `available` false = está agotado. */
+export type RestoModifierOption = { id: string; name: string; priceDeltaMinor: number; productId?: string | null; available?: boolean };
 export type RestoModifierGroup = { id: string; name: string; minSelect: number; maxSelect: number; options: RestoModifierOption[] };
 
 export type RestoProduct = {
@@ -280,11 +308,15 @@ export type RestoProduct = {
     position: number;
     version: number;
     price: RestoMoney | null;
+    /** Precio por horario que rige ahora. */
+    promo: { amountMinor: number; name: string } | null;
+    /** Porciones que quedan; null = sin contar. */
+    remaining: number | null;
     available: boolean;
     sellable: boolean;
 };
 
-export type RestoCatalog = { locationId: string; currency: string; categories: RestoCategory[]; products: RestoProduct[] };
+export type RestoCatalog = { locationId: string; currency: string; stations: RestoStation[]; categories: RestoCategory[]; products: RestoProduct[] };
 
 export type CreateProductInput = {
     name: string;
@@ -315,7 +347,7 @@ export type SetModifiersInput = {
         name: string;
         minSelect: number;
         maxSelect: number;
-        options: Array<{ id?: string; name: string; priceDeltaMinor: number }>;
+        options: Array<{ id?: string; name: string; priceDeltaMinor: number; productId?: string | null }>;
     }>;
 };
 
@@ -327,7 +359,7 @@ export const restoCatalogApi = {
     get: (locationId: string) => request<RestoCatalog>('GET', `${loc(locationId)}/catalog`),
     createCategory: (locationId: string, name: string, key: string) =>
         request<RestoCategory>('POST', `${loc(locationId)}/categories`, { body: { name }, idempotencyKey: key }),
-    updateCategory: (locationId: string, categoryId: string, input: { expectedVersion: number; name?: string; position?: number; translations?: RestoCategory['translations'] }, key: string) =>
+    updateCategory: (locationId: string, categoryId: string, input: { expectedVersion: number; name?: string; position?: number; translations?: RestoCategory['translations']; stationId?: string | null; schedule?: RestoSchedule | null }, key: string) =>
         request<RestoCategory>('PATCH', `${loc(locationId)}/categories/${encodeURIComponent(categoryId)}`, { body: input, idempotencyKey: key }),
     archiveCategory: (locationId: string, categoryId: string, expectedVersion: number, key: string) =>
         request<{ id: string }>('POST', `${loc(locationId)}/categories/${encodeURIComponent(categoryId)}/archive`, { body: { expectedVersion }, idempotencyKey: key }),
@@ -339,8 +371,16 @@ export const restoCatalogApi = {
         request<RestoProduct>('POST', `${loc(locationId)}/products/${encodeURIComponent(productId)}/${action}`, { body: { expectedVersion }, idempotencyKey: key }),
     setOffer: (locationId: string, productId: string, amountMinor: number, key: string) =>
         request<RestoProduct>('PUT', `${loc(locationId)}/products/${encodeURIComponent(productId)}/offer`, { body: { amountMinor }, idempotencyKey: key }),
-    setAvailability: (locationId: string, productId: string, available: boolean, key: string) =>
-        request<RestoProduct>('PUT', `${loc(locationId)}/products/${encodeURIComponent(productId)}/availability`, { body: { available }, idempotencyKey: key }),
+    /** `remaining`: porciones que quedan; sin él, no se cuentan. */
+    setAvailability: (locationId: string, productId: string, available: boolean, key: string, remaining: number | null = null) =>
+        request<RestoProduct>('PUT', `${loc(locationId)}/products/${encodeURIComponent(productId)}/availability`, { body: { available, remaining }, idempotencyKey: key }),
+    saveStation: (locationId: string, id: string | null, name: string, key: string) =>
+        request<RestoStation[]>(id ? 'PATCH' : 'POST', `${loc(locationId)}/stations${id ? `/${id}` : ''}`, { body: { name }, idempotencyKey: key }),
+    deleteStation: (locationId: string, id: string, key: string) => request<RestoStation[]>('DELETE', `${loc(locationId)}/stations/${id}`, { idempotencyKey: key }),
+    priceRules: (locationId: string) => request<RestoPriceRule[]>('GET', `${loc(locationId)}/price-rules`),
+    savePriceRule: (locationId: string, id: string | null, input: SavePriceRuleInput, key: string) =>
+        request<RestoPriceRule[]>(id ? 'PUT' : 'POST', `${loc(locationId)}/price-rules${id ? `/${id}` : ''}`, { body: input, idempotencyKey: key }),
+    deletePriceRule: (locationId: string, id: string, key: string) => request<RestoPriceRule[]>('DELETE', `${loc(locationId)}/price-rules/${id}`, { idempotencyKey: key }),
     setModifiers: (locationId: string, productId: string, input: SetModifiersInput, key: string) =>
         request<RestoProduct>('PUT', `${loc(locationId)}/products/${encodeURIComponent(productId)}/modifiers`, { body: input, idempotencyKey: key }),
 };
@@ -417,6 +457,10 @@ export type RestoOrder = {
     takenBy: string | null;
     itemCount: number;
     version: number;
+    /** Tiempo del servicio; `held` = espera a que lo marchen. */
+    course: number;
+    held: boolean;
+    firedAt: string | null;
     placedAt: string;
     acceptedAt: string | null;
     readyAt: string | null;
@@ -427,8 +471,11 @@ export type RestoOrder = {
     cancelReason: string | null;
     delivery: RestoDelivery | null;
     /** `paidQuantity`: unidades ya pagadas al dividir por productos. */
-    items: Array<RestoOrderItem & { paidQuantity: number }>;
+    items: Array<RestoOrderItem & { paidQuantity: number; prep: RestoPrep }>;
 };
+
+/** Avance por estación; `main` = cocina. */
+export type RestoPrep = Record<string, 'new' | 'doing' | 'done'>;
 
 /** La mesa llama al garzón o pide la cuenta. */
 export type RestoTableCall = { id: string; tableId: string; kind: 'waiter' | 'bill'; createdAt: string };
@@ -461,6 +508,10 @@ export const restoOrderingApi = {
     discount: (locationId: string, input: DiscountInput, key: string) =>
         request<RestoOrder[]>('POST', `${loc(locationId)}/orders/discount`, { body: input, idempotencyKey: key }),
     orders: (locationId: string) => request<RestoOrder[]>('GET', `${loc(locationId)}/orders`),
+    fireOrder: (locationId: string, orderId: string, key: string) => request<RestoOrder>('POST', `${loc(locationId)}/orders/${orderId}/fire`, { body: {}, idempotencyKey: key }),
+    /** Avance de una estación (`null` = todas) en todo el pedido o en algunas líneas. */
+    updatePrep: (locationId: string, orderId: string, input: { station: string | null; itemIds: string[] | null; step: 'start' | 'ready' | 'undo' }, key: string) =>
+        request<RestoOrder>('POST', `${loc(locationId)}/orders/${orderId}/prep`, { body: input, idempotencyKey: key }),
     acceptOrder: (locationId: string, orderId: string, expectedVersion: number, key: string) =>
         request<RestoOrder>('POST', `${loc(locationId)}/orders/${orderId}/accept`, { body: { expectedVersion }, idempotencyKey: key }),
     markOrderReady: (locationId: string, orderId: string, expectedVersion: number, key: string) =>
@@ -758,10 +809,12 @@ export type PlaceTableOrderInput = {
     customerName: string | null;
     note: string | null;
     couponCode?: string | null;
+    /** Lo que vio sumar el cliente: si ahora vale más, se le avisa antes de tomar el pedido. */
+    expectedSubtotalMinor?: number;
 };
 
 export type CapturePaymentInput = ChargeInput & { method: Exclude<RestoPaymentMethod, 'mercadopago' | 'platform'>; receivedMinor: number | null; giftCardCode?: string | null };
-export type PlaceStaffOrderInput = PlaceTableOrderInput & { channel: 'table' | 'counter' | 'takeaway'; tableId: string | null };
+export type PlaceStaffOrderInput = PlaceTableOrderInput & { channel: 'table' | 'counter' | 'takeaway'; tableId: string | null; courses?: number[] };
 
 export type DeliveryRecipient = { name: string; phone: string; street: string; unit: string | null; city: string; notes: string | null };
 export type DeliveryQuote = { quoteId: string; feeMinor: number; currency: string; etaMinutes: number | null; expiresAt: string };

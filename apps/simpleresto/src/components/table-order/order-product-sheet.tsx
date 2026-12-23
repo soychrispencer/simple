@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { groupRule, money } from '@/components/public-menu/menu-browser';
+import { groupRule, LeftTag, money, ProductPrice } from '@/components/public-menu/menu-browser';
 import { SheetFrame } from '@/components/public-menu/sheet-frame';
 import { ProductFacts } from '@/components/guest/product-facts';
 import { useT } from '@/lib/i18n';
@@ -71,7 +71,7 @@ export function OrderProductSheet({
                 {product.imageUrl ? <img src={product.imageUrl} alt="" className="aspect-[4/3] w-full object-cover" /> : <div className="h-10" />}
                 <div className="px-6 pb-6 pt-5">
                     <h2 className="pr-10 font-display text-2xl font-semibold tracking-tight">{product.name}</h2>
-                    <p className="mt-2 text-lg font-semibold tabular-nums">{money(product.price.amountMinor, product.price.currency)}</p>
+                    <p className="mt-2 flex flex-wrap items-center gap-2 text-lg font-semibold tabular-nums"><span><ProductPrice product={product} /></span>{product.promo ? <span className="rm-tag">{product.promo}</span> : null}<LeftTag product={product} /></p>
                     {product.description ? <p className="mt-3 text-[15px] leading-relaxed text-fg-secondary">{product.description}</p> : null}
                     <ProductFacts product={product} />
 
@@ -94,12 +94,12 @@ export function OrderProductSheet({
                                                     type={single && group.minSelect === 1 ? 'radio' : 'checkbox'}
                                                     name={group.id}
                                                     checked={checked}
-                                                    disabled={atMax && !checked}
+                                                    disabled={option.available === false || (atMax && !checked)}
                                                     onChange={() => toggle(group, option.id)}
                                                 />
                                                 <span className="flex-1">{option.name}</span>
                                                 <span className="tabular-nums text-fg-secondary">
-                                                    {option.priceDeltaMinor > 0 ? `+${money(option.priceDeltaMinor, product.price.currency)}` : t('Incluido')}
+                                                    {option.available === false ? t('Agotado hoy') : option.priceDeltaMinor > 0 ? `+${money(option.priceDeltaMinor, product.price.currency)}` : t('Incluido')}
                                                 </span>
                                             </label>
                                         );

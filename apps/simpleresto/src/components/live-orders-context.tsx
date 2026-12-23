@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useToast } from '@simple/ui/panel';
-import { orderPlace } from '@/components/orders/order-place';
+import { courseLabel, orderPlace } from '@/components/orders/order-place';
 import { useQueuedSales } from '@/lib/offline-queue';
 import { OPEN_ORDER_STATUSES, restoOrderingApi, type RestoApiError, type RestoOrder, type RestoOrderStatus, type RestoTable, type RestoTableCall } from '@/lib/resto-api';
 
@@ -35,6 +35,9 @@ const Ctx = createContext<LiveOrdersValue | null>(null);
 const POLL_MS = 15_000;
 const RECONNECT_MS = 5_000;
 
+/** Un tiempo en espera no es un pedido nuevo hasta que lo marchan. */
+const stageOf = (order: RestoOrder) => (order.held ? 'held' : order.status);
+
 /**
  * Pedidos y mesas del local en vivo (ADR-018): el stream SSE avisa que algo
  * cambió y aquí se vuelve a leer por la API (el evento solo trae metadatos).
@@ -56,7 +59,7 @@ export function LiveOrdersProvider({ locationId, children }: { locationId: strin
     const [error, setError] = useState<RestoApiError | null>(null);
     const [connection, setConnection] = useState<Connection>('connecting');
     /** Último estado visto de cada pedido, para avisar solo de lo que cambió en otro dispositivo. */
-    const knownStatus = useRef<Map<string, RestoOrderStatus> | null>(null);
+    const knownStatus = useRef<Map<string, RestoOrderStatus | 'held'> | null>(null);
     const knownPaid = useRef<Set<string>>(new Set());
     const watched = useRef<string[][]>([]);
     const [revision, setRevision] = useState(0);
@@ -81,9 +84,10 @@ export function LiveOrdersProvider({ locationId, children }: { locationId: strin
         if (known) {
             for (const order of fresh) {
                 const before = known.get(order.id);
-                if (before === order.status) continue;
+                if (before === stageOf(order)) continue;
                 const label = `#${order.number} · ${orderPlace(order)}`;
-                if (!before && order.status === 'received') toast(`Nuevo pedido ${label}`, 'info');
+                if (before === 'held' && order.status !== 'cancelled') toast(`A marchar: ${label} · ${courseLabel(order.course)}`, 'info');
+                else if (!before && stageOf(order) === 'received') toast(`Nuevo pedido ${label}`, 'info');
                 else if (before && order.status === 'ready') toast(`Listo para llevar: ${label}`, 'success');
                 else if (before && order.status === 'cancelled') toast(`Pedido anulado: ${label}`, 'error');
             }
@@ -97,7 +101,7 @@ export function LiveOrdersProvider({ locationId, children }: { locationId: strin
             knownCalls.current = new Set(callsResult.data.map((call) => call.id));
             setCalls(callsResult.data);
         }
-        knownStatus.current = new Map(fresh.map((order) => [order.id, order.status]));
+        knownStatus.current = new Map(fresh.map((order) => [order.id, stageOf(order)]));
         knownPaid.current = new Set(fresh.filter((order) => order.paidAt).map((order) => order.id));
         setTables(tablesResult.data);
         setOrders(fresh);
@@ -221,7 +225,7 @@ export function LiveOrdersProvider({ locationId, children }: { locationId: strin
         orders,
         calls,
         attendCalls,
-        newOrders: orders.filter((order) => order.status === 'received').length,
+        newOrders: orders.filter((order) => order.status === 'received' && !order.held).length,
         readyOrders: orders.filter((order) => order.status === 'ready').length,
         connection,
         revision,

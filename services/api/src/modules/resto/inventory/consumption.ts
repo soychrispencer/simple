@@ -10,6 +10,7 @@ import {
 } from '../../../db/schema/resto.js';
 import type { CommandContext } from '../../platform/domain/events.js';
 import { writeOutbox, type OutboxHandler } from '../../platform/domain/outbox.js';
+import { unitsByProduct } from '../catalog/portions.js';
 import { loadModifierGroups, type ModifierGroupDto } from '../catalog/service.js';
 import { moveStock, tracksStock, type StockEntry } from './stock.js';
 
@@ -20,7 +21,9 @@ type RecipeRow = { productId: string; optionId: string | null; ingredientId: str
 export function consumptionOf(items: SoldItem[], recipes: RecipeRow[], groups: Map<string, ModifierGroupDto[]>): StockEntry[] {
     const byProduct = new Map<string, RecipeRow[]>();
     for (const row of recipes) byProduct.set(row.productId, [...(byProduct.get(row.productId) ?? []), row]);
-    return items.flatMap((item) => {
+    // Un combo gasta también la receta de los productos que lleva dentro.
+    const sold = items.flatMap((item): SoldItem[] => [item, ...item.modifiers.filter((modifier) => modifier.productId).map((modifier) => ({ productId: modifier.productId!, quantity: item.quantity, modifiers: [] }))]);
+    return sold.flatMap((item) => {
         const recipe = item.productId ? byProduct.get(item.productId) : undefined;
         if (!recipe) return [];
         const chosen = new Set((groups.get(item.productId as string) ?? []).flatMap((group) => group.options
@@ -58,7 +61,7 @@ export const restoStockHandler: OutboxHandler = {
         if (!order || (order.status === 'cancelled' && !order.acceptedAt)) return;
         const items: SoldItem[] = await tx.select({ productId: restoOrderItems.productId, quantity: restoOrderItems.quantity, modifiers: restoOrderItems.modifiers })
             .from(restoOrderItems).where(eq(restoOrderItems.orderId, orderId));
-        const productIds = [...new Set(items.map((item) => item.productId).filter((id): id is string => id !== null))];
+        const productIds = [...unitsByProduct(items).keys()];
         if (productIds.length === 0) return;
         const recipes: RecipeRow[] = await tx.select({
             productId: restoRecipeItems.productId,

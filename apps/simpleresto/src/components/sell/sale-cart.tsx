@@ -1,15 +1,15 @@
 'use client';
 
 import { useState } from 'react';
-import { IconBasket, IconNote } from '@tabler/icons-react';
+import { IconBasket, IconNote, IconStack2 } from '@tabler/icons-react';
 import { PanelButton, PanelNotice } from '@simple/ui/panel';
 import { QuantityStepper } from '@/components/table-order/quantity-stepper';
-import type { ResolvedLine, useOrderCart } from '@/components/table-order/use-order-cart';
+import { lineId, type ResolvedLine, type useOrderCart } from '@/components/table-order/use-order-cart';
 import type { RestoTable } from '@/lib/resto-api';
 
 export type SaleDestination = { channel: 'table' | 'counter' | 'takeaway'; tableId: string | null };
 
-export function SaleCart({ cart, tables, destination, customerName, note, errors, error, busy, canCharge, money, onDestination, onCustomerName, onNote, onSend }: {
+export function SaleCart({ cart, tables, destination, customerName, note, errors, error, busy, canCharge, money, onDestination, onCustomerName, onNote, onSend, courses, onCourses }: {
     cart: ReturnType<typeof useOrderCart>;
     tables: RestoTable[];
     destination: SaleDestination;
@@ -24,6 +24,9 @@ export function SaleCart({ cart, tables, destination, customerName, note, errors
     onCustomerName: (value: string) => void;
     onNote: (value: string) => void;
     onSend: (thenCharge: boolean) => void;
+    /** Tiempo de cada línea; null = todo sale junto. */
+    courses: Record<string, number> | null;
+    onCourses: (courses: Record<string, number> | null) => void;
 }) {
     const onTable = destination.channel === 'table';
     const channels = [
@@ -55,10 +58,19 @@ export function SaleCart({ cart, tables, destination, customerName, note, errors
                 <div className="ro-empty"><IconBasket size={24} stroke={1.5} aria-hidden /><p>Toca un producto para agregarlo.</p></div>
             ) : (
                 <ul className="grid gap-4">
-                    {cart.lines.map((line) => <SaleLine key={line.id} line={line} error={errors[line.id]} busy={busy} money={money} onQuantity={cart.setQuantity} onNote={cart.setNote} />)}
+                    {cart.lines.map((line) => <SaleLine key={line.id} line={line} error={errors[line.id]} busy={busy} money={money} onQuantity={cart.setQuantity}
+                        onNote={(id, text) => {
+                            // La nota es parte de la identidad de la línea: su tiempo la sigue.
+                            if (courses?.[id]) onCourses({ ...courses, [lineId(line.productId, line.optionIds, text)]: courses[id] });
+                            cart.setNote(id, text);
+                        }}
+                        course={onTable && courses ? courses[line.id] ?? 1 : null} onCourse={(course) => onCourses({ ...courses, [line.id]: course })} />)}
                 </ul>
             )}
 
+            {onTable && (courses || cart.lines.length > 1) ? (
+                <button type="button" className="rp-text-button w-fit" disabled={busy} onClick={() => onCourses(courses ? null : {})}><IconStack2 size={16} stroke={1.8} /> {courses ? 'Enviar todo junto' : 'Separar en tiempos'}</button>
+            ) : null}
             {cart.lines.length > 0 ? (
                 <input className="form-input" value={note} maxLength={280} disabled={busy} onChange={(event) => onNote(event.target.value)} placeholder="Nota del pedido (opcional)" aria-label="Nota del pedido" />
             ) : null}
@@ -81,7 +93,9 @@ export function SaleCart({ cart, tables, destination, customerName, note, errors
     );
 }
 
-function SaleLine({ line, error, busy, money, onQuantity, onNote }: {
+function SaleLine({ line, error, busy, money, onQuantity, onNote, course, onCourse }: {
+    course: number | null;
+    onCourse: (course: number) => void;
     line: ResolvedLine;
     error?: string;
     busy: boolean;
@@ -125,6 +139,12 @@ function SaleLine({ line, error, busy, money, onQuantity, onNote }: {
                         : <span className="text-sm font-medium text-(--color-error)">Ya no está disponible</span>}
                 </div>
             )}
+            {course !== null ? (
+                <div className="rs-courses" role="group" aria-label={`Tiempo de ${line.name}`}>
+                    <span className="text-[13px] text-fg-secondary">Tiempo</span>
+                    {[1, 2, 3].map((value) => <button key={value} type="button" aria-pressed={course === value} disabled={busy} onClick={() => onCourse(value)}>{value}.º</button>)}
+                </div>
+            ) : null}
             {error ? <p className="mt-1 text-sm font-medium text-(--color-error)">{error}</p> : null}
         </li>
     );

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /** `day`: 1 = lunes … 7 = domingo. Si `closes` no es posterior a `opens`, cierra al día siguiente. */
-const timeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Escribe la hora como 09:30.');
+export const timeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Escribe la hora como 09:30.');
 const periodSchema = z.object({
     day: z.number().int().min(1).max(7),
     opens: timeSchema,

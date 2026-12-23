@@ -10,6 +10,8 @@ import {
 } from '../../../db/schema/resto.js';
 import { DomainError } from '../../platform/domain/errors.js';
 import { loadModifierGroups, type ModifierGroupDto } from '../catalog/service.js';
+import { activePriceRules, effectivePrice } from '../catalog/price-rules.js';
+import { scheduleActive } from '../shared/schedule.js';
 import { acceptsPickup } from '../guest/pickup.js';
 import { frequentlyTogether } from '../guest/suggestions.js';
 import { pickLanguages, type CategoryTranslations, type MenuLanguage, type ProductTranslations } from '../shared/diet.js';
@@ -24,7 +26,11 @@ export type PublicMenuProductDto = {
     name: string;
     description: string | null;
     imageUrl: string | null;
-    price: { amountMinor: number; currency: string };
+    /** `regularMinor`: precio de siempre, si ahora rige una promoción. */
+    price: { amountMinor: number; currency: string; regularMinor: number | null };
+    promo: string | null;
+    /** Últimas porciones; null si quedan más o no se cuentan. */
+    left: number | null;
     /** false = agotado hoy: se muestra, pero no se puede pedir. */
     available: boolean;
     /** null = el local no lo informa: no se puede asumir que no contiene. */
@@ -85,6 +91,8 @@ export async function getPublicMenu(db: any, slug: string): Promise<PublicMenuDt
 
 type LocationRow = typeof restoLocations.$inferSelect;
 
+const LAST_PORTIONS = 5;
+
 /** Carta visible de un local: productos publicados con precio en él, por categoría. */
 export async function buildLocationMenu(db: any, location: LocationRow): Promise<PublicMenuDto> {
     const [coupon] = customersEnabled(location) ? await db.select({ id: restoCoupons.id }).from(restoCoupons).where(and(eq(restoCoupons.locationId, location.id), eq(restoCoupons.active, true))).limit(1) : [];
@@ -96,6 +104,7 @@ export async function buildLocationMenu(db: any, location: LocationRow): Promise
         amountMinor: restoOffers.amountMinor,
         currency: restoOffers.currency,
         available: restoProductAvailability.available,
+        remaining: restoProductAvailability.remaining,
     })
         .from(restoProducts)
         .innerJoin(restoOffers, and(eq(restoOffers.productId, restoProducts.id), eq(restoOffers.locationId, location.id)))
@@ -110,13 +119,18 @@ export async function buildLocationMenu(db: any, location: LocationRow): Promise
     const categories = categoryIds.length === 0 ? [] : await db.select().from(restoCategories)
         .where(and(inArray(restoCategories.id, categoryIds), eq(restoCategories.status, 'active')))
         .orderBy(asc(restoCategories.position), asc(restoCategories.createdAt));
-    const modifiers = await loadModifierGroups(db, rows.map((row: any) => row.product.id));
+    const now = new Date();
+    const modifiers = await loadModifierGroups(db, rows.map((row: any) => row.product.id), location.id);
+    const rules = await activePriceRules(db, location, now);
+    const offHours = new Set(categories.filter((category: any) => !scheduleActive(category.schedule, location.timezone, now)).map((category: any) => category.id));
 
-    const visible = new Set(rows.map((row: any) => row.product.id));
+    const visible = new Set(rows.filter((row: any) => !offHours.has(row.product.categoryId)).map((row: any) => row.product.id));
     const together = await frequentlyTogether(db, location.id);
     const byCategory = new Map<string | null, PublicMenuProductDto[]>();
     const activeCategoryIds = new Set(categories.map((category: any) => category.id));
     for (const row of rows) {
+        if (offHours.has(row.product.categoryId)) continue;
+        const price = effectivePrice(rules, { id: row.product.id, categoryId: row.product.categoryId, amountMinor: row.amountMinor });
         const key = row.product.categoryId && activeCategoryIds.has(row.product.categoryId) ? row.product.categoryId : null;
         const list = byCategory.get(key) ?? [];
         list.push({
@@ -124,7 +138,9 @@ export async function buildLocationMenu(db: any, location: LocationRow): Promise
             name: row.product.name,
             description: row.product.description,
             imageUrl: row.product.imageUrl,
-            price: { amountMinor: row.amountMinor, currency: row.currency },
+            price: { amountMinor: price.amountMinor, currency: row.currency, regularMinor: price.regularMinor },
+            promo: price.promo,
+            left: row.remaining !== null && row.remaining <= LAST_PORTIONS ? row.remaining : null,
             available: row.available ?? true,
             allergens: row.product.allergens,
             diets: row.product.diets,

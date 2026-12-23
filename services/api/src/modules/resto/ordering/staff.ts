@@ -35,13 +35,24 @@ export async function placeStaffOrderCommand(
     }
     // Con pantalla de cocina el pedido entra como nuevo y ella lo toma; sin pantalla, quien vende ya lo tomó.
     const cooksOnScreen = settings.capabilities.hasKitchen && isRestoFeatureEnabled(settings, 'kitchen');
-    const { order, events } = await insertOrder(tx, location, input, {
-        channel: input.channel,
-        table,
-        customerName: input.customerName,
-        deliveryFeeMinor: 0,
-        staffUserId: actor.userId,
-        accepted: !cooksOnScreen,
-    }, { correlationId: context.correlationId, causationId: context.causationId ?? null, now: context.now });
-    return { value: await orderView(tx, order), events };
+    const courses = [...new Set(input.courses ?? [1])].sort();
+    const events: DomainEventEnvelope[] = [];
+    let first: OrderDto | null = null;
+    // Cada tiempo es un pedido: el primero sale ya y los demás esperan a que los marchen.
+    for (const [index, course] of courses.entries()) {
+        const items = input.courses ? input.items.filter((_, line) => input.courses![line] === course) : input.items;
+        const placed = await insertOrder(tx, location, { items, note: input.note, couponCode: index === 0 ? input.couponCode : null, expectedSubtotalMinor: courses.length === 1 ? input.expectedSubtotalMinor : undefined }, {
+            channel: input.channel,
+            table,
+            customerName: input.customerName,
+            deliveryFeeMinor: 0,
+            staffUserId: actor.userId,
+            accepted: !cooksOnScreen && index === 0,
+            course,
+            held: index > 0,
+        }, { correlationId: context.correlationId, causationId: context.causationId ?? null, now: context.now });
+        events.push(...placed.events);
+        first ??= await orderView(tx, placed.order);
+    }
+    return { value: first!, events };
 }

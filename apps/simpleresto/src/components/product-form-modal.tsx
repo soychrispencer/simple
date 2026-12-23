@@ -30,6 +30,7 @@ type Props = {
     locationId: string;
     currency: string;
     categories: RestoCategory[];
+    products: RestoProduct[];
     /** Idiomas que ofrece la carta, además del español. */
     languages: Array<'en' | 'pt'>;
     /** Ofrece escribir y traducir con IA. */
@@ -51,7 +52,7 @@ function amountToInput(amountMinor: number, currency: string): string {
     return digits === 0 ? String(amountMinor) : (amountMinor / 10 ** digits).toFixed(digits);
 }
 
-export function ProductFormModal({ open, locationId, currency, categories, languages, assist, product, defaultCategoryId, onClose, onSaved, onConflict }: Props) {
+export function ProductFormModal({ open, locationId, currency, categories, products, languages, assist, product, defaultCategoryId, onClose, onSaved, onConflict }: Props) {
     const createKey = useIdempotentKey('create-product');
     const updateKey = useIdempotentKey('update-product');
     const modifiersKey = useIdempotentKey('set-modifiers');
@@ -317,7 +318,7 @@ export function ProductFormModal({ open, locationId, currency, categories, langu
                             <h3 className="text-sm font-semibold">Extras y opciones</h3>
                             <p className="text-xs text-fg-muted">Tamaños, tipos de leche o agregados. Cada opción puede sumar al precio.</p>
                         </div>
-                        <ModifierGroupsEditor groups={modifierDrafts} currency={currency} disabled={saving} onChange={setModifierDrafts} />
+                        <ModifierGroupsEditor groups={modifierDrafts} currency={currency} products={products.filter((item) => item.id !== product?.id)} disabled={saving} onChange={setModifierDrafts} />
                         {fieldErrors.modifiers ? <FormError>{fieldErrors.modifiers}</FormError> : null}
                     </section>
 

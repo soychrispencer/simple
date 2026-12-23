@@ -183,6 +183,19 @@ export function MenuBrowser({
     );
 }
 
+/** Precio vigente; si hay promoción por horario, también el de siempre. */
+export function ProductPrice({ product }: { product: PublicMenuProduct }) {
+    const t = useT();
+    const { amountMinor, currency, regularMinor } = product.price;
+    return <>{money(amountMinor, currency)}{regularMinor !== null ? <> <s className="rm-was"><span className="sr-only">{t('Antes')} </span>{money(regularMinor, currency)}</s></> : null}</>;
+}
+
+export function LeftTag({ product }: { product: PublicMenuProduct }) {
+    const t = useT();
+    if (!product.available || product.left === null) return null;
+    return <span className="rm-tag">{product.left === 1 ? t('Queda 1') : t('Quedan {n}', { n: String(product.left) })}</span>;
+}
+
 function ProductCard({ product, quantity, onOpen }: { product: PublicMenuProduct; quantity: number; onOpen: () => void }) {
     const t = useT();
     const soldOut = !product.available;
@@ -198,8 +211,10 @@ function ProductCard({ product, quantity, onOpen }: { product: PublicMenuProduct
                 ) : null}
                 <div className="mt-auto flex flex-wrap items-center gap-2 pt-3">
                     <span className="text-[15px] font-semibold tabular-nums">
-                        {money(product.price.amountMinor, product.price.currency)}
+                        <ProductPrice product={product} />
                     </span>
+                    {product.promo && !soldOut ? <span className="rm-tag">{product.promo}</span> : null}
+                    <LeftTag product={product} />
                     {soldOut ? <span className="rm-tag rm-tag-muted">{t('Agotado hoy')}</span> : null}
                     {product.diets.map((diet) => <span key={diet} className="rm-tag rm-tag-muted">{t(DIET_LABEL[diet] ?? diet)}</span>)}
                     {!soldOut && product.modifierGroups.length > 0 ? <span className="rm-tag">{t('Personalizable')}</span> : null}
@@ -227,7 +242,8 @@ function ProductSheet({ product, hours, onClose }: { product: PublicMenuProduct;
                     <div className="px-6 pb-8 pt-5">
                         <h2 className="pr-10 text-2xl font-semibold tracking-tight font-display">{product.name}</h2>
                         <div className="mt-2 flex items-center gap-2">
-                            <span className="text-lg font-semibold tabular-nums">{money(product.price.amountMinor, product.price.currency)}</span>
+                            <span className="text-lg font-semibold tabular-nums"><ProductPrice product={product} /></span>
+                            {product.promo && !soldOut ? <span className="rm-tag">{product.promo}</span> : null}
                             {soldOut ? <span className="rm-tag rm-tag-muted">{t('Agotado hoy')}</span> : null}
                         </div>
                         {product.description ? (

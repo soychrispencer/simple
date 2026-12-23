@@ -31,3 +31,13 @@ export const DELIVERY_STATUS: Record<RestoDeliveryStatus, { label: string; tone:
     canceled: { label: 'Reparto cancelado', tone: 'danger', step: 0 },
     returned: { label: 'Devuelto al local', tone: 'danger', step: 0 },
 };
+
+/** Tiempo del servicio en una mesa. */
+export const courseLabel = (course: number) => `${course}.º tiempo`;
+
+type Course = Pick<RestoOrder, 'id' | 'held' | 'course' | 'table' | 'status'>;
+/** Tiempo que toca marchar: su mesa ya recibió todo lo anterior. */
+export function isNextCourse(order: Course, orders: readonly Course[]): boolean {
+    return order.held && !orders.some((other) => other.id !== order.id && other.table?.id === order.table?.id && other.course < order.course
+        && (other.held || other.status === 'received' || other.status === 'preparing' || other.status === 'ready'));
+}

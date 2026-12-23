@@ -6,6 +6,7 @@ import {
     restoOffers,
     restoProductAvailability,
     restoProducts,
+    type RestoSchedule,
 } from '../../../db/schema/resto.js';
 import { isOwnedStorageUrl } from '../../listings/media-delivery.js';
 import { DomainError } from '../../platform/domain/errors.js';
@@ -33,6 +34,8 @@ import {
     productUnpublishedV1,
     productUpdatedV1,
 } from './events.js';
+import { activePriceRules, effectivePrice, type PriceRule } from './price-rules.js';
+import { listStations, type StationDto } from './stations.js';
 import type {
     CreateCategoryInput,
     CreateProductInput,
@@ -48,9 +51,10 @@ type CategoryRow = typeof restoCategories.$inferSelect;
 type ProductRow = typeof restoProducts.$inferSelect;
 type CommandOutput<T> = { value: T; events: DomainEventEnvelope[] };
 
-export type CategoryDto = { id: string; name: string; position: number; version: number; translations: CategoryTranslations };
+export type CategoryDto = { id: string; name: string; position: number; version: number; translations: CategoryTranslations; stationId: string | null; schedule: RestoSchedule | null };
 
-export type ModifierOptionDto = { id: string; name: string; priceDeltaMinor: number };
+/** `productId`: la opción es otro producto (combo); `available` false = ese producto está agotado. */
+export type ModifierOptionDto = { id: string; name: string; priceDeltaMinor: number; productId?: string | null; available?: boolean };
 export type ModifierGroupDto = { id: string; name: string; minSelect: number; maxSelect: number; options: ModifierOptionDto[] };
 
 export type ProductDto = {
@@ -70,13 +74,17 @@ export type ProductDto = {
     version: number;
     /** Precio en este local; null si aún no tiene. */
     price: { amountMinor: number; currency: string } | null;
+    /** Precio por horario que rige ahora. */
+    promo: { amountMinor: number; name: string } | null;
+    /** Porciones que quedan; null = sin contar. */
+    remaining: number | null;
     /** Disponible para vender hoy en este local (false = agotado). */
     available: boolean;
     /** Publicado, con precio y disponible en este local. */
     sellable: boolean;
 };
 
-export type LocationCatalogDto = { locationId: string; currency: string; categories: CategoryDto[]; products: ProductDto[] };
+export type LocationCatalogDto = { locationId: string; currency: string; stations: StationDto[]; categories: CategoryDto[]; products: ProductDto[] };
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -95,15 +103,18 @@ export async function loadCatalogLocation(dbOrTx: any, actor: RestoActor, locati
 }
 
 function toCategoryDto(row: CategoryRow): CategoryDto {
-    return { id: row.id, name: row.name, position: row.position, version: row.version, translations: row.translations as CategoryTranslations };
+    return { id: row.id, name: row.name, position: row.position, version: row.version, translations: row.translations as CategoryTranslations, stationId: row.stationId, schedule: row.schedule };
 }
 
 export function toProductDto(
     row: ProductRow,
     offer: { amountMinor: number; currency: string } | null,
-    available: boolean,
+    stock: { available: boolean; remaining: number | null },
     modifierGroups: ModifierGroupDto[] = [],
+    rules: PriceRule[] = [],
 ): ProductDto {
+    const { available, remaining } = stock;
+    const now = offer && effectivePrice(rules, { id: row.id, categoryId: row.categoryId, amountMinor: offer.amountMinor });
     const status = row.status as ProductDto['status'];
     return {
         id: row.id,
@@ -119,13 +130,15 @@ export function toProductDto(
         position: row.position,
         version: row.version,
         price: offer,
+        promo: now?.promo ? { amountMinor: now.amountMinor, name: now.promo } : null,
+        remaining,
         available,
         sellable: status === 'published' && offer !== null && available,
     };
 }
 
-/** Grupos de modificadores de varios productos, ordenados por posición. */
-export async function loadModifierGroups(dbOrTx: any, productIds: string[]): Promise<Map<string, ModifierGroupDto[]>> {
+/** Grupos de modificadores de varios productos, ordenados por posición. Con `locationId` dice si el producto de cada opción está disponible ahí. */
+export async function loadModifierGroups(dbOrTx: any, productIds: string[], locationId?: string): Promise<Map<string, ModifierGroupDto[]>> {
     const result = new Map<string, ModifierGroupDto[]>();
     if (productIds.length === 0) return result;
     const groups = await dbOrTx.select().from(restoModifierGroups)
@@ -135,10 +148,17 @@ export async function loadModifierGroups(dbOrTx: any, productIds: string[]): Pro
     const options = await dbOrTx.select().from(restoModifierOptions)
         .where(inArray(restoModifierOptions.groupId, groups.map((group: any) => group.id)))
         .orderBy(asc(restoModifierOptions.position));
+    const linked = [...new Set(options.map((option: any) => option.productId).filter(Boolean))] as string[];
+    const usable = new Set<string>(linked.length === 0 ? [] : (await dbOrTx.select({ id: restoProducts.id, available: restoProductAvailability.available }).from(restoProducts)
+        .leftJoin(restoProductAvailability, and(eq(restoProductAvailability.productId, restoProducts.id), locationId ? eq(restoProductAvailability.locationId, locationId) : sql`false`))
+        .where(and(inArray(restoProducts.id, linked), ne(restoProducts.status, 'archived')))).filter((row: any) => row.available !== false).map((row: any) => row.id));
     const optionsByGroup = new Map<string, ModifierOptionDto[]>();
     for (const option of options) {
         const list = optionsByGroup.get(option.groupId) ?? [];
-        list.push({ id: option.id, name: option.name, priceDeltaMinor: option.priceDeltaMinor });
+        list.push({
+            id: option.id, name: option.name, priceDeltaMinor: option.priceDeltaMinor,
+            ...(option.productId ? { productId: option.productId, available: usable.has(option.productId) } : {}),
+        });
         optionsByGroup.set(option.groupId, list);
     }
     for (const group of groups) {
@@ -193,17 +213,19 @@ async function assertCategoryUsable(tx: any, actor: RestoActor, categoryId: stri
     if (!row) throw new DomainError('validation', 'La categoría elegida no existe.', { fieldErrors: { categoryId: 'Elige una categoría válida.' } });
 }
 
+const NO_STOCK_LIMIT = { available: true, remaining: null };
+
 async function productView(dbOrTx: any, row: ProductRow, location: RestoLocationRow): Promise<ProductDto> {
     const [offer] = await dbOrTx.select({ amountMinor: restoOffers.amountMinor, currency: restoOffers.currency })
         .from(restoOffers)
         .where(and(eq(restoOffers.productId, row.id), eq(restoOffers.locationId, location.id)))
         .limit(1);
-    const [availability] = await dbOrTx.select({ available: restoProductAvailability.available })
+    const [availability] = await dbOrTx.select({ available: restoProductAvailability.available, remaining: restoProductAvailability.remaining })
         .from(restoProductAvailability)
         .where(and(eq(restoProductAvailability.productId, row.id), eq(restoProductAvailability.locationId, location.id)))
         .limit(1);
-    const modifiers = await loadModifierGroups(dbOrTx, [row.id]);
-    return toProductDto(row, offer ?? null, availability?.available ?? true, modifiers.get(row.id) ?? []);
+    const modifiers = await loadModifierGroups(dbOrTx, [row.id], location.id);
+    return toProductDto(row, offer ?? null, availability ?? NO_STOCK_LIMIT, modifiers.get(row.id) ?? [], await activePriceRules(dbOrTx, location));
 }
 
 function assertProductVersion(row: ProductRow, expectedVersion: number, current: () => Promise<ProductDto>) {
@@ -239,18 +261,21 @@ export async function getLocationCatalog(db: any, actor: RestoActor, location: R
     const offerByProduct = new Map<string, { amountMinor: number; currency: string }>(
         offers.map((offer: any) => [offer.productId, { amountMinor: offer.amountMinor, currency: offer.currency }]),
     );
-    const availableByProduct = new Map<string, boolean>(availability.map((row: any) => [row.productId, row.available]));
-    const modifiersByProduct = await loadModifierGroups(db, ids);
+    const stockByProduct = new Map<string, { available: boolean; remaining: number | null }>(availability.map((row: any) => [row.productId, row]));
+    const modifiersByProduct = await loadModifierGroups(db, ids, location.id);
+    const rules = await activePriceRules(db, location);
 
     return {
         locationId: location.id,
         currency: location.currency,
+        stations: await listStations(db, actor.businessId),
         categories: categories.map(toCategoryDto),
         products: products.map((product) => toProductDto(
             product,
             offerByProduct.get(product.id) ?? null,
-            availableByProduct.get(product.id) ?? true,
+            stockByProduct.get(product.id) ?? NO_STOCK_LIMIT,
             modifiersByProduct.get(product.id) ?? [],
+            rules,
         )),
     };
 }
@@ -309,6 +334,17 @@ export async function updateCategoryCommand(
     if (input.translations !== undefined && stableStringify(input.translations) !== stableStringify(row.translations)) {
         changes.translations = { from: row.translations, to: input.translations };
         patch.translations = input.translations as Record<string, string>;
+    }
+    if (input.stationId !== undefined && input.stationId !== row.stationId) {
+        if (input.stationId && !(await listStations(tx, actor.businessId)).some((station) => station.id === input.stationId)) {
+            throw new DomainError('validation', 'Esa estación ya no existe.', { fieldErrors: { stationId: 'Elige otra estación.' } });
+        }
+        changes.stationId = { from: row.stationId, to: input.stationId };
+        patch.stationId = input.stationId;
+    }
+    if (input.schedule !== undefined && stableStringify(input.schedule) !== stableStringify(row.schedule)) {
+        changes.schedule = { from: row.schedule, to: input.schedule };
+        patch.schedule = input.schedule;
     }
     if (Object.keys(changes).length === 0) return { value: toCategoryDto(row), events: [] };
 
@@ -421,7 +457,7 @@ export async function createProductCommand(
     ];
     await writeOutbox(tx, events);
     return {
-        value: toProductDto(row, { amountMinor: input.amountMinor, currency: location.currency }, true),
+        value: toProductDto(row, { amountMinor: input.amountMinor, currency: location.currency }, NO_STOCK_LIMIT, [], await activePriceRules(tx, location)),
         events,
     };
 }
@@ -578,13 +614,13 @@ export async function setAvailabilityCommand(
         .where(and(eq(restoProductAvailability.productId, row.id), eq(restoProductAvailability.locationId, location.id)))
         .limit(1)
         .for('update');
-    if ((current?.available ?? true) === input.available) return { value: await productView(tx, row, location), events: [] };
+    if ((current?.available ?? true) === input.available && (current?.remaining ?? null) === input.remaining) return { value: await productView(tx, row, location), events: [] };
 
     await tx.insert(restoProductAvailability)
-        .values({ productId: row.id, locationId: location.id, available: input.available, byStock: false })
+        .values({ productId: row.id, locationId: location.id, ...input, byStock: false })
         .onConflictDoUpdate({
             target: [restoProductAvailability.productId, restoProductAvailability.locationId],
-            set: { available: input.available, byStock: false, updatedAt: new Date() },
+            set: { ...input, byStock: false, updatedAt: new Date() },
         });
     const event = buildEvent(availabilityChangedV1, { ...context, locationId: location.id }, {
         aggregateId: row.id,
@@ -620,6 +656,11 @@ export async function setModifiersCommand(
         .where(inArray(restoModifierOptions.groupId, [...existingGroupIds]));
     const optionGroup = new Map(existingOptions.map((option) => [option.id, option.groupId]));
 
+    const linked = [...new Set(input.groups.flatMap((group) => group.options.flatMap((option) => option.productId ?? [])))];
+    const known: Array<{ id: string }> = linked.length === 0 ? [] : await tx.select({ id: restoProducts.id }).from(restoProducts)
+        .where(and(inArray(restoProducts.id, linked), eq(restoProducts.accountId, actor.businessId), ne(restoProducts.status, 'archived')));
+    if (known.length !== linked.length || linked.includes(row.id)) throw new DomainError('validation', 'Uno de los productos del combo no se puede usar. Elige otro.');
+
     const keptGroupIds = new Set<string>();
     const keptOptionIds = new Set<string>();
     let optionCount = 0;
@@ -641,7 +682,7 @@ export async function setModifiersCommand(
 
         for (const [optionIndex, option] of group.options.entries()) {
             optionCount += 1;
-            const optionValues = { name: option.name, priceDeltaMinor: option.priceDeltaMinor, position: optionIndex, groupId: groupId! };
+            const optionValues = { name: option.name, priceDeltaMinor: option.priceDeltaMinor, position: optionIndex, groupId: groupId!, productId: option.productId ?? null };
             if (option.id) {
                 if (optionGroup.get(option.id) === undefined) {
                     throw new DomainError('validation', 'Una de las opciones ya no existe. Recarga la carta.', {

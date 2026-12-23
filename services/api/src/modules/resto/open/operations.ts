@@ -152,7 +152,7 @@ export const OPERATIONS: readonly Operation[] = [
         run: (ctx, input) => {
             requireFlag(ctx, 'catalog');
             return write(ctx, 'set_product_availability', input, async (tx, context) => {
-                const { value, events } = await setAvailabilityCommand(tx, ctx.actor, context, ctx.location, input.productId, { available: input.available });
+                const { value, events } = await setAvailabilityCommand(tx, ctx.actor, context, ctx.location, input.productId, { available: input.available, remaining: null });
                 return { value: { id: value.id, name: value.name, available: input.available }, events };
             });
         },

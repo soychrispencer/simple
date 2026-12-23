@@ -60,7 +60,7 @@ export async function getBranchOverview(db: any, actor: RestoActor, now = new Da
                 }).from(restoPayments).where(and(captured, sql`(${restoPayments.capturedAt} >= ${start} OR (${restoPayments.capturedAt} >= ${start} - ${week} AND ${restoPayments.capturedAt} < ${nowIso}::timestamptz - ${week}))`)),
                 db.select({
                     open: sql<number>`count(*)::int`,
-                    waiting: sql<number | null>`(extract(epoch from (${nowIso}::timestamptz - min(${restoOrders.placedAt}) filter (where ${restoOrders.status} = 'received' and ${restoOrders.scheduledFor} is null))) / 60)::float8`,
+                    waiting: sql<number | null>`(extract(epoch from (${nowIso}::timestamptz - min(${restoOrders.placedAt}) filter (where ${restoOrders.status} = 'received' and not ${restoOrders.held} and ${restoOrders.scheduledFor} is null))) / 60)::float8`,
                 }).from(restoOrders).where(and(eq(restoOrders.locationId, row.id), sql`${restoOrders.status} NOT IN ('closed', 'cancelled')`)),
                 db.select({ id: restoShifts.id }).from(restoShifts).where(and(eq(restoShifts.locationId, row.id), eq(restoShifts.status, 'open'))).limit(1),
             ]);

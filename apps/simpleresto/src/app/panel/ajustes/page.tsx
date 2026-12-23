@@ -29,6 +29,7 @@ import { PlanCard } from '@/components/settings/plan-card';
 import { UberDirectRow } from '@/components/settings/uber-direct-row';
 import { useResto } from '@/components/resto-context';
 import { RestoPageHeader } from '@/components/ui/resto-page-header';
+import { StationsCard } from '@/components/settings/stations-card';
 import { SettingsRow, SettingsSection } from '@/components/ui/settings-section';
 import {
     RESTO_BUSINESS_TYPES,
@@ -362,6 +363,7 @@ function AjustesPage() {
                         })}
                     </ul>
                 </SettingsSection>
+                {location.flags.kitchen && location.flags.catalog && location.settings.capabilities.hasKitchen ? <StationsCard key={`estaciones-${location.id}`} locationId={location.id} canManage={can('catalog:write')} /> : null}
                 {location.flags.inventory && location.settings.capabilities.hasInventory ? <InventorySettingsCard location={location} canManage={canManage} onUpdated={upsertLocation} /> : null}
                 {location.flags.ordering ? <NotificationsCard locationId={location.id} /> : null}
                     </>

@@ -7,6 +7,7 @@ import { formatMoney, type CurrencyCode } from '@simple/utils';
 import { PanelButton, PanelField, PanelScrollModal, usePanelConfirm, useToast } from '@simple/ui/panel';
 import { FieldControl } from '@/components/ui/field-control';
 import { ORDER_STATUS_LABEL, ORDER_STATUS_TONE } from '@/components/orders/order-card';
+import { courseLabel } from '@/components/orders/order-place';
 import { clockLabel } from '@/components/orders/use-now';
 import { createIdempotencyKey, restoOrderingApi, type RestoLocation, type RestoOrder, type RestoTable, type RestoTableCall } from '@/lib/resto-api';
 import { CheckoutModal } from '@/components/till/checkout-modal';
@@ -91,6 +92,14 @@ export function TableDetailModal({
         } catch {
             toast('No pudimos copiar el enlace.', 'error');
         }
+    }
+
+    async function fire(order: RestoOrder) {
+        setBusy(true);
+        const result = await restoOrderingApi.fireOrder(locationId, order.id, createIdempotencyKey('fire-order'));
+        setBusy(false);
+        toast(result.ok ? `${courseLabel(order.course)} en marcha.` : result.error.message, result.ok ? 'success' : 'error');
+        onOrdersChanged();
     }
 
     async function freeTable() {
@@ -288,7 +297,7 @@ export function TableDetailModal({
                                         <div className="min-w-0 flex-1">
                                             <p className="flex items-center gap-2 text-sm font-semibold">
                                                 #{order.number}
-                                                <span className="ro-status" data-tone={ORDER_STATUS_TONE[order.status]}>{ORDER_STATUS_LABEL[order.status]}</span>
+                                                <span className="ro-status" data-tone={order.held ? 'muted' : ORDER_STATUS_TONE[order.status]}>{order.held ? `${courseLabel(order.course)} en espera` : ORDER_STATUS_LABEL[order.status]}</span>
                                                 {order.paidAt ? <span className="ro-status" data-tone="success">Pagado</span> : null}
                                                 <span className="text-xs font-normal text-fg-muted">{clockLabel(order.placedAt, timezone)}</span>
                                             </p>
@@ -296,6 +305,7 @@ export function TableDetailModal({
                                                 {order.items.map((item) => `${item.quantity}× ${item.name}`).join(', ')}
                                             </p>
                                         </div>
+                                        {order.held && canOperate ? <PanelButton variant="secondary" className="h-10" disabled={busy} onClick={() => void fire(order)}>Marchar</PanelButton> : null}
                                         <span className="text-right text-sm font-semibold tabular-nums">
                                             {money(order.totalMinor)}
                                             {order.paidMinor > 0 && order.dueMinor > 0 ? <span className="block text-xs font-normal text-fg-muted">faltan {money(order.dueMinor)}</span> : order.discountMinor > 0 ? <span className="block text-xs font-normal text-fg-muted">con descuento</span> : null}

@@ -55,7 +55,8 @@ function write(storageKey: string, value: Stored) {
     }
 }
 
-const lineId = (productId: string, optionIds: string[], note: string | null) => JSON.stringify([productId, [...optionIds].sort(), note]);
+/** Identidad de una línea: mismo producto, opciones y nota se juntan. */
+export const lineId = (productId: string, optionIds: string[], note: string | null) => JSON.stringify([productId, [...optionIds].sort(), note]);
 
 /** `tableToken` null: el pedido va a domicilio y el carrito es del local, no de una mesa. `scope` separa el carrito del equipo. */
 export function useOrderCart(tableToken: string | null, menu: PublicMenu, scope?: string) {
@@ -87,7 +88,7 @@ export function useOrderCart(tableToken: string | null, menu: PublicMenu, scope?
             name: product?.name ?? 'Producto fuera de carta',
             options: chosen.flatMap((option) => (option ? [option.name] : [])),
             estimateMinor: unit * line.quantity,
-            available: Boolean(product?.available) && chosen.every(Boolean),
+            available: Boolean(product?.available) && chosen.every((option) => option && option.available !== false),
         };
     }), [products, stored.lines]);
 

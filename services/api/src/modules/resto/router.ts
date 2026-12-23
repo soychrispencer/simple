@@ -28,6 +28,8 @@ import {
     updateCategoryCommand,
     updateProductCommand,
 } from './catalog/service.js';
+import { deletePriceRuleCommand, listPriceRules, savePriceRuleCommand, savePriceRuleSchema } from './catalog/price-rules.js';
+import { deleteStationCommand, saveStationCommand, saveStationSchema } from './catalog/stations.js';
 import { getPublicMenu } from './public/service.js';
 import { rateLimit } from '../../lib/rate-limit.js';
 import { placeStaffOrderCommand } from './ordering/staff.js';
@@ -44,6 +46,7 @@ import {
     placeDeliveryOrderSchema,
     placeStaffOrderSchema,
     placeTableOrderSchema,
+    prepSchema,
     tableVersionSchema,
     updateTableSchema,
 } from './ordering/schemas.js';
@@ -56,6 +59,7 @@ import {
     createTableCommand,
     createTablesBatchCommand,
     discountOrdersCommand,
+    fireOrderCommand,
     listOrders,
     listTables,
     loadOrderingLocation,
@@ -64,6 +68,7 @@ import {
     recallOrderCommand,
     regenerateTableQrCommand,
     serveOrderCommand,
+    updatePrepCommand,
     updateTableCommand,
 } from './ordering/service.js';
 import {
@@ -547,6 +552,30 @@ export function createRestoRouter(deps: RestoRouterDeps) {
         });
     });
 
+    /** Estaciones y precios por horario: crear, cambiar (con `:id`) y borrar responden la lista completa. */
+    const catalogCommand = <T,>(method: string, path: string, scope: string, schema: z.ZodType<T>, run: (tx: any, actor: RestoActor, context: ReturnType<typeof commandContext>, location: Awaited<ReturnType<typeof loadCatalogLocation>>, id: string | null, input: T) => Promise<{ value: unknown; events: DomainEventEnvelope[] }>) =>
+        app.on(method, `/locations/:locationId/${path}`, async (c) => {
+            const locationId = parseUuid(c.req.param('locationId'), 'Local');
+            const id = path.includes(':id') ? parseUuid(c.req.param('id'), 'Registro') : null;
+            const input = parseBody(schema, method === 'DELETE' ? {} : await readJson(c));
+            return runCommand(c, { scope: `${scope}:${id ?? locationId}`, request: input }, async (tx, actor) =>
+                run(tx, actor, commandContext(c, actor, locationId), await loadCatalogLocation(tx, actor, locationId), id, input));
+        });
+    catalogCommand('POST', 'stations', 'CreateStation', saveStationSchema, saveStationCommand);
+    catalogCommand('PATCH', 'stations/:id', 'UpdateStation', saveStationSchema, saveStationCommand);
+    catalogCommand('DELETE', 'stations/:id', 'DeleteStation', z.object({}), (tx, actor, context, location, id) => deleteStationCommand(tx, actor, context, location, id!));
+    catalogCommand('POST', 'price-rules', 'CreatePriceRule', savePriceRuleSchema, savePriceRuleCommand);
+    catalogCommand('PUT', 'price-rules/:id', 'UpdatePriceRule', savePriceRuleSchema, savePriceRuleCommand);
+    catalogCommand('DELETE', 'price-rules/:id', 'DeletePriceRule', z.object({}), (tx, actor, context, location, id) => deletePriceRuleCommand(tx, actor, context, location, id!));
+
+    app.get('/locations/:locationId/price-rules', async (c) => {
+        const user = await requireUser(c);
+        const actor = await resolveRestoActor(deps.db, user.id);
+        const location = await loadCatalogLocation(deps.db, actor, parseUuid(c.req.param('locationId'), 'Local'));
+        c.header('Cache-Control', 'no-store');
+        return c.json({ ok: true, data: await listPriceRules(deps.db, location) });
+    });
+
     app.post('/locations/:locationId/products', async (c) => {
         const locationId = parseUuid(c.req.param('locationId'), 'Local');
         const input = parseBody(createProductSchema, await readJson(c));
@@ -724,6 +753,8 @@ export function createRestoRouter(deps: RestoRouterDeps) {
         ['serve', 'ServeOrder', orderVersionSchema, serveOrderCommand],
         ['close', 'CloseOrder', closeOrderSchema, closeOrderCommand],
         ['cancel', 'CancelOrder', cancelOrderSchema, cancelOrderCommand],
+        ['fire', 'FireOrder', z.object({}), fireOrderCommand],
+        ['prep', 'UpdatePrep', prepSchema, updatePrepCommand],
     ] as const;
     for (const [path, scope, schema, command] of orderActions) {
         app.post(`/locations/:locationId/orders/:orderId/${path}`, async (c) => {

@@ -32,14 +32,15 @@ export function priceLine(input: {
     if (new Set(input.optionIds).size !== input.optionIds.length) {
         throw invalid(`Elegiste una opción repetida en ${input.productName}.`);
     }
-    const optionIndex = new Map<string, { group: ModifierGroupDto; name: string; priceDeltaMinor: number }>();
+    const optionIndex = new Map<string, { group: ModifierGroupDto; name: string; priceDeltaMinor: number; productId?: string | null; available?: boolean }>();
     for (const group of input.groups) {
-        for (const option of group.options) optionIndex.set(option.id, { group, name: option.name, priceDeltaMinor: option.priceDeltaMinor });
+        for (const option of group.options) optionIndex.set(option.id, { ...option, group });
     }
 
     const chosen = input.optionIds.map((id) => {
         const match = optionIndex.get(id);
         if (!match) throw invalid(`Una de las opciones de ${input.productName} ya no está disponible. Revisa tu pedido.`);
+        if (match.available === false) throw invalid(`Se agotó ${match.name}. Elige otra opción para ${input.productName}.`);
         return match;
     });
 
@@ -61,7 +62,7 @@ export function priceLine(input: {
         .sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0))
         .map((id) => {
             const match = optionIndex.get(id)!;
-            return { group: match.group.name, option: match.name, priceDeltaMinor: match.priceDeltaMinor };
+            return { group: match.group.name, option: match.name, priceDeltaMinor: match.priceDeltaMinor, ...(match.productId ? { productId: match.productId } : {}) };
         });
 
     const unitPriceMinor = input.basePriceMinor + modifiers.reduce((sum, item) => sum + item.priceDeltaMinor, 0);

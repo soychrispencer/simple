@@ -1347,3 +1347,31 @@ button.form-input > span:last-child { translate: none; }
 .rn-summary span[data-tone]::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 9999px; background: var(--accent); }
 .rn-summary span[data-tone='success']::before { background: #16A34A; }
 
+
+/* ── Cocina por estación y tiempos (Fase 18) ── */
+.rk-stations { display: flex; gap: 8px; overflow-x: auto; padding: 2px; }
+.rk-stations .rt-chip { flex-shrink: 0; height: 44px; }
+.rk-line { display: flex; width: 100%; gap: 12px; padding: 4px; border-radius: 12px; text-align: left; }
+.rk-line:hover:not(:disabled) { background: var(--bg-muted); }
+.rk-line:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.rk-line .rk-item { display: block; }
+.rk-line[data-state='done'] .rk-item { color: var(--fg-secondary); text-decoration: line-through; }
+.rk-line[data-state='done'] .rk-qty { background: #15803D; color: #FFFFFF; }
+.rk-tool[aria-pressed='true'] { border-color: var(--border-strong); }
+.rk-summary { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px 24px; padding: 18px; border: 1px solid var(--border); border-radius: 20px; background: var(--surface); }
+.rk-summary > p { display: flex; gap: 12px; font-size: 1.0625rem; font-weight: 500; line-height: 1.35; }
+.rk-summary strong { min-width: 28px; font-size: 1.375rem; line-height: 1.1; text-align: right; font-variant-numeric: tabular-nums; }
+.rk-summary small { display: block; font-size: 14px; font-weight: 400; color: var(--fg-secondary); }
+.rk-held { display: flex; gap: 12px; overflow-x: auto; padding: 2px; }
+.rk-held > div { display: flex; flex-shrink: 0; align-items: center; gap: 16px; max-width: 380px; padding: 10px 10px 10px 16px; border: 1px dashed var(--border-strong); border-radius: 16px; }
+.rk-held > div[data-next='true'] { border-style: solid; border-color: var(--accent); background: var(--accent-soft); }
+.rk-held p { min-width: 0; font-size: 15px; }
+.rk-held p span { display: block; overflow: hidden; font-size: 13px; color: var(--fg-secondary); text-overflow: ellipsis; white-space: nowrap; }
+.rm-was { font-weight: 400; color: var(--fg-muted); }
+.rs-courses { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+.rs-courses button { height: 36px; min-width: 40px; padding: 0 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); font-size: 14px; font-weight: 600; }
+.rs-courses button[aria-pressed='true'] { border-color: var(--accent); background: var(--accent-soft); }
+.rf-days { display: flex; flex-wrap: wrap; gap: 6px; }
+.rf-days button { width: 40px; height: 40px; border: 1px solid var(--border); border-radius: 9999px; background: var(--surface); font-size: 14px; font-weight: 600; }
+.rf-days button[aria-pressed='true'] { border-color: var(--accent); background: var(--accent); color: var(--accent-contrast); }
+

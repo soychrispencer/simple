@@ -87,6 +87,7 @@ export const SETTINGS_GROUPS: Array<{ id: SettingsGroupId; label: string; hint: 
     ] },
     { id: 'operacion', label: 'Operación', hint: 'Mesas, cocina, inventario y avisos', entries: [
         { id: 'como-opera', label: 'Cómo opera tu local', keywords: 'mesas cocina delivery activar' },
+        { id: 'estaciones', label: 'Estaciones', flags: ['kitchen', 'catalog'], keywords: 'cocina barra parrilla kds' },
         { id: 'inventario', label: 'Inventario automático', flags: ['inventory'] },
         { id: 'avisos', label: 'Avisos en este dispositivo', flags: ['ordering'], keywords: 'notificaciones' },
     ] },

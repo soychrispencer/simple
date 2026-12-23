@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import Link from 'next/link';
 import {
     IconArchive,
+    IconClockDollar,
+    IconNumber123,
     IconEye,
     IconEyeOff,
     IconExternalLink,
@@ -28,6 +30,9 @@ import {
     usePanelConfirm,
     useToast,
 } from '@simple/ui/panel';
+import { PortionsModal } from '@/components/menu/portions-modal';
+import { PriceRulesModal } from '@/components/menu/price-rules-modal';
+import { scheduleLabel } from '@/components/ui/schedule-fields';
 import { CategoryModal } from '@/components/menu/category-modal';
 import { ImportMenuModal } from '@/components/menu/import-menu-modal';
 import { TranslateMenuModal } from '@/components/menu/translate-menu-modal';
@@ -75,7 +80,8 @@ export default function MenuPage() {
     const [categoryError, setCategoryError] = useState<string | null>(null);
     const [creatingCategory, setCreatingCategory] = useState(false);
     const [editingCategory, setEditingCategory] = useState<RestoCategory | null>(null);
-    const [assist, setAssist] = useState<'import' | 'translate' | null>(null);
+    const [assist, setAssist] = useState<'import' | 'translate' | 'prices' | null>(null);
+    const [counting, setCounting] = useState<RestoProduct | null>(null);
     const [aiReady, setAiReady] = useState(false);
     const [filter, setFilter] = useState<Filter>('all');
     const [query, setQuery] = useState('');
@@ -270,7 +276,7 @@ export default function MenuPage() {
                                 <IconExternalLink size={16} stroke={1.8} /> Ver menú público
                             </Link>
                         ) : null}
-                        {aiReady && !isEmpty ? <RowMenu label="Asistencia con IA" items={[{ label: 'Agregar desde una foto', icon: <IconSparkles size={16} stroke={1.8} />, onSelect: () => setAssist('import') }, ...(activeLocation.settings.menuLanguages.length ? [{ label: 'Traducir lo que falta', icon: <IconLanguage size={16} stroke={1.8} />, onSelect: () => setAssist('translate') }] : [])]} /> : null}
+                        {canEdit && !isEmpty ? <RowMenu label="Más opciones de la carta" items={[{ label: 'Precios por horario', icon: <IconClockDollar size={16} stroke={1.8} />, onSelect: () => setAssist('prices') }, ...(aiReady ? [{ label: 'Agregar desde una foto', icon: <IconSparkles size={16} stroke={1.8} />, onSelect: () => setAssist('import') }] : []), ...(aiReady && activeLocation.settings.menuLanguages.length ? [{ label: 'Traducir lo que falta', icon: <IconLanguage size={16} stroke={1.8} />, onSelect: () => setAssist('translate') }] : [])]} /> : null}
                         {canEdit && !isEmpty ? (
                             <PanelButton variant="primary" className="h-11 px-4" onClick={() => setEditor({ product: null, categoryId: null })}>
                                 <IconPlus size={18} /> Nuevo producto
@@ -361,6 +367,7 @@ export default function MenuPage() {
                                                 <h2 className="flex items-baseline gap-2 text-lg font-semibold tracking-tight font-display">
                                                     {category?.name ?? 'Sin categoría'}
                                                     <span className="text-sm font-normal tabular-nums text-fg-muted">{products.length}</span>
+                                                    {category?.schedule ? <span className="font-sans text-[13px] font-normal text-fg-muted">{scheduleLabel(category.schedule)}</span> : null}
                                                 </h2>
                                                 {canEdit && category ? (
                                                     <div className="flex items-center gap-1">
@@ -394,6 +401,7 @@ export default function MenuPage() {
                                                                 () => restoCatalogApi.setStatus(locationId, product.id, product.status === 'published' ? 'unpublish' : 'publish', product.version, createIdempotencyKey('product-status')),
                                                                 product.status === 'published' ? 'Producto oculto del menú.' : 'Producto publicado.',
                                                             )}
+                                                            onCount={() => setCounting(product)}
                                                             onArchive={() => void handleArchiveProduct(product)}
                                                         />
                                                     ))}
@@ -416,6 +424,7 @@ export default function MenuPage() {
                     locationId={locationId}
                     category={editingCategory}
                     languages={activeLocation.settings.menuLanguages}
+                    stations={catalog.stations}
                     onClose={() => setEditingCategory(null)}
                     onSaved={(saved) => {
                         setState((prev) => (prev.status === 'ready'
@@ -438,6 +447,7 @@ export default function MenuPage() {
                 locationId={locationId}
                 currency={catalog.currency}
                 categories={catalog.categories}
+                products={catalog.products}
                 product={editor?.product ?? null}
                 defaultCategoryId={editor?.categoryId ?? null}
                 onClose={() => setEditor(null)}
@@ -451,6 +461,8 @@ export default function MenuPage() {
                     void load();
                 }}
             />
+            {assist === 'prices' ? <PriceRulesModal locationId={locationId} catalog={catalog} onClose={() => { setAssist(null); void load(); }} /> : null}
+            {counting ? <PortionsModal key={counting.id} locationId={locationId} product={counting} onClose={() => setCounting(null)} onSaved={(product) => { replaceProduct(product); setCounting(null); }} /> : null}
             {assist === 'import' && locationId ? <ImportMenuModal locationId={locationId} currency={activeLocation.currency} onClose={() => setAssist(null)} onImported={(count) => { setAssist(null); toast(`Agregamos ${count} ${count === 1 ? 'producto' : 'productos'} a tu carta.`, 'success'); void load(); }} /> : null}
             {assist === 'translate' && locationId ? <TranslateMenuModal locationId={locationId} languages={activeLocation.settings.menuLanguages} onClose={() => setAssist(null)} onSaved={() => void load()} /> : null}
         </PanelPageFrame>
@@ -469,6 +481,7 @@ function ProductRow({
     onEdit,
     onToggleAvailable,
     onTogglePublished,
+    onCount,
     onArchive,
 }: {
     product: RestoProduct;
@@ -478,6 +491,7 @@ function ProductRow({
     onEdit: () => void;
     onToggleAvailable: (available: boolean) => void;
     onTogglePublished: () => void;
+    onCount: () => void;
     onArchive: () => void;
 }) {
     const isPublished = product.status === 'published';
@@ -490,6 +504,8 @@ function ProductRow({
                 ? { label: 'Agotado', tone: 'warning' }
                 : { label: 'A la venta', tone: 'success' };
     const meta = [
+        product.promo ? `${product.promo.name}: ${formatMoney({ amountMinor: product.promo.amountMinor, currency })} ahora` : null,
+        product.remaining !== null && product.available ? `Quedan ${product.remaining}` : null,
         product.modifierGroups.length > 0 ? `${product.modifierGroups.length} ${product.modifierGroups.length === 1 ? 'grupo' : 'grupos'} de opciones` : null,
         product.description,
     ].filter(Boolean).join(' · ');
@@ -529,6 +545,7 @@ function ProductRow({
                                 isPublished
                                     ? { label: 'Ocultar del menú', icon: <IconEyeOff size={16} stroke={1.8} />, onSelect: onTogglePublished }
                                     : { label: 'Publicar', icon: <IconEye size={16} stroke={1.8} />, onSelect: onTogglePublished },
+                                ...(isPublished ? [{ label: 'Contar porciones', icon: <IconNumber123 size={16} stroke={1.8} />, onSelect: onCount }] : []),
                                 { label: 'Archivar', icon: <IconArchive size={16} stroke={1.8} />, tone: 'danger', onSelect: onArchive },
                             ]}
                         />

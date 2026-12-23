@@ -9,7 +9,7 @@ export type PublicModifierGroup = {
     name: string;
     minSelect: number;
     maxSelect: number;
-    options: Array<{ id: string; name: string; priceDeltaMinor: number }>;
+    options: Array<{ id: string; name: string; priceDeltaMinor: number; productId?: string | null; available?: boolean }>;
 };
 
 export type PublicMenuProduct = {
@@ -17,7 +17,11 @@ export type PublicMenuProduct = {
     name: string;
     description: string | null;
     imageUrl: string | null;
-    price: { amountMinor: number; currency: string };
+    /** `regularMinor`: precio de siempre, si ahora rige una promoción. */
+    price: { amountMinor: number; currency: string; regularMinor: number | null };
+    promo: string | null;
+    /** Últimas porciones; null = quedan más o no se cuentan. */
+    left: number | null;
     available: boolean;
     /** null = el local no lo informa. */
     allergens: string[] | null;

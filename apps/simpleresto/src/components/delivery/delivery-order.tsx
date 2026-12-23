@@ -93,7 +93,7 @@ export function DeliveryOrder({ menu: original }: { menu: PublicMenu }) {
     function handlePlaceError(failure: RestoApiError) {
         const byLine = errorsByLine(cart.lines, failure);
         setLineErrors(byLine);
-        const productProblem = Object.keys(byLine).length > 0 || Array.isArray(failure.details?.unavailableProductIds);
+        const productProblem = Object.keys(byLine).length > 0 || Array.isArray(failure.details?.unavailableProductIds) || failure.details?.reason === 'price_changed';
         if (productProblem) {
             setStep('cart');
             router.refresh();
@@ -110,6 +110,7 @@ export function DeliveryOrder({ menu: original }: { menu: PublicMenu }) {
             quoteId: quote.quoteId,
             items: cart.lines.map(({ productId, quantity, optionIds, note: lineNote }) => ({ productId, quantity, optionIds, note: lineNote })),
             note: note.trim() || null,
+            expectedSubtotalMinor: cart.estimateMinor,
             ...(coupon.code ? { couponCode: coupon.code } : {}),
         };
         const result = await restoPublicApi.placeDeliveryOrder(slug, body, cart.keyFor(body));

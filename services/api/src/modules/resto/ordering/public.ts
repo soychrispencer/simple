@@ -1,5 +1,7 @@
+import { formatMoney, type CurrencyCode } from '@simple/utils';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import {
+    restoCategories,
     restoLocations,
     restoOffers,
     restoOrderItems,
@@ -9,11 +11,15 @@ import {
     restoTables,
     type RestoDeliveryStatus,
     type RestoOrderSource,
+    type RestoSchedule,
 } from '../../../db/schema/resto.js';
 import { DomainError } from '../../platform/domain/errors.js';
 import { buildEvent, type CommandContext, type DomainEventEnvelope } from '../../platform/domain/events.js';
 import { writeOutbox } from '../../platform/domain/outbox.js';
+import { takePortions, unitsByProduct } from '../catalog/portions.js';
+import { activePriceRules, effectivePrice } from '../catalog/price-rules.js';
 import { loadModifierGroups } from '../catalog/service.js';
+import { scheduleActive } from '../shared/schedule.js';
 import { buildLocationMenu, type PublicMenuDto } from '../public/service.js';
 import type { MenuLanguage } from '../shared/diet.js';
 import { isRestoFeatureEnabled, parseLocationSettings } from '../shared/flags.js';
@@ -231,6 +237,9 @@ type OrderOrigin = {
     staffUserId?: string;
     /** Sin pantalla de cocina, lo que toma el equipo ya está en preparación. */
     accepted?: boolean;
+    course?: number;
+    /** Espera a que alguien lo marche. */
+    held?: boolean;
 };
 
 export type PublicCommandBase = { correlationId: string; causationId: string | null; now?: Date };
@@ -249,7 +258,7 @@ export async function placeTableOrderCommand(
     const { table, location } = await resolveOrderingTable(tx, token, { forUpdate: true });
 
     const [{ pending }] = await tx.select({ pending: sql<number>`count(*)::int` }).from(restoOrders)
-        .where(and(eq(restoOrders.tableId, table.id), eq(restoOrders.status, 'received')));
+        .where(and(eq(restoOrders.tableId, table.id), eq(restoOrders.status, 'received'), eq(restoOrders.held, false)));
     if (pending >= MAX_PENDING_ORDERS_PER_TABLE) {
         throw new DomainError('conflict', 'Esta mesa tiene varios pedidos sin confirmar. Pide ayuda al personal.');
     }
@@ -262,20 +271,24 @@ export async function placeTableOrderCommand(
     return { value: await publicOrderView(tx, order, items, location), events };
 }
 
-type OrderInput = { items: PlaceTableOrderInput['items']; note?: string | null; couponCode?: string | null };
+type OrderInput = { items: PlaceTableOrderInput['items']; note?: string | null; couponCode?: string | null; expectedSubtotalMinor?: number };
 
 /** Valida contra la carta vigente y calcula, sin guardar nada. */
-export async function priceOrder(tx: any, location: LocationRow, input: OrderInput, now: Date, options: { deliveryFeeMinor?: number; lockCoupon?: boolean } = {}) {
+export async function priceOrder(tx: any, location: LocationRow, input: OrderInput, now: Date, options: { deliveryFeeMinor?: number; lockCoupon?: boolean; staff?: boolean } = {}) {
     const settings = parseLocationSettings(location.settings);
     const productIds = [...new Set(input.items.map((item) => item.productId))];
-    const products: Array<{ id: string; name: string; amountMinor: number; currency: string; available: boolean | null }> = await tx.select({
+    const products: Array<{ id: string; name: string; amountMinor: number; currency: string; available: boolean | null; categoryId: string | null; stationId: string | null; schedule: RestoSchedule | null }> = await tx.select({
         id: restoProducts.id,
         name: restoProducts.name,
         amountMinor: restoOffers.amountMinor,
         currency: restoOffers.currency,
         available: restoProductAvailability.available,
+        categoryId: restoProducts.categoryId,
+        stationId: restoCategories.stationId,
+        schedule: restoCategories.schedule,
     })
         .from(restoProducts)
+        .leftJoin(restoCategories, and(eq(restoCategories.id, restoProducts.categoryId), eq(restoCategories.status, 'active')))
         .innerJoin(restoOffers, and(eq(restoOffers.productId, restoProducts.id), eq(restoOffers.locationId, location.id)))
         .leftJoin(restoProductAvailability, and(
             eq(restoProductAvailability.productId, restoProducts.id),
@@ -299,25 +312,36 @@ export async function priceOrder(tx: any, location: LocationRow, input: OrderInp
             unavailableProductIds: soldOut.map((product) => product.id),
         });
     }
+    const offHours = options.staff ? [] : products.filter((product) => !scheduleActive(product.schedule, location.timezone, now));
+    if (offHours.length > 0) {
+        throw new DomainError('conflict', `A esta hora no se sirve: ${offHours.map((product) => product.name).join(', ')}. Quítalo de tu pedido para continuar.`, {
+            unavailableProductIds: offHours.map((product) => product.id),
+        });
+    }
     if (products.some((product) => product.currency !== location.currency)) {
         throw new DomainError('conflict', 'La carta de este local está en revisión. Pide ayuda al personal.');
     }
 
-    const groups = await loadModifierGroups(tx, productIds);
-    const lines: Array<PricedLine & { productId: string; name: string; quantity: number; note: string | null }> = input.items.map((item, itemIndex) => {
+    const groups = await loadModifierGroups(tx, productIds, location.id);
+    const rules = await activePriceRules(tx, location, now);
+    const lines: Array<PricedLine & { productId: string; name: string; quantity: number; note: string | null; stationId: string | null }> = input.items.map((item, itemIndex) => {
         const product = byId.get(item.productId)!;
         const priced = priceLine({
             itemIndex,
             productName: product.name,
-            basePriceMinor: product.amountMinor,
+            basePriceMinor: effectivePrice(rules, product).amountMinor,
             quantity: item.quantity,
             optionIds: item.optionIds,
             groups: groups.get(item.productId) ?? [],
         });
-        return { ...priced, productId: product.id, name: product.name, quantity: item.quantity, note: item.note ?? null };
+        return { ...priced, productId: product.id, name: product.name, quantity: item.quantity, note: item.note ?? null, stationId: product.stationId };
     });
+    await completeCombos(tx, location, lines);
 
     const subtotal = lines.reduce((sum, line) => sum + line.lineTotalMinor, 0);
+    if (input.expectedSubtotalMinor !== undefined && subtotal > input.expectedSubtotalMinor) {
+        throw new DomainError('conflict', `Cambió el precio: tu pedido ahora suma ${formatMoney({ amountMinor: subtotal, currency: location.currency as CurrencyCode })}. Revísalo y vuelve a enviarlo.`, { reason: 'price_changed', subtotalMinor: subtotal });
+    }
     const coupon = input.couponCode ? await resolveCoupon(tx, location, input.couponCode, subtotal, now, { forUpdate: options.lockCoupon }) : null;
     const discountMinor = coupon?.amountMinor ?? 0;
     const totals = computeTotals(subtotal - discountMinor, settings.taxRateBasisPoints, settings.pricesIncludeTax);
@@ -326,6 +350,23 @@ export async function priceOrder(tx: any, location: LocationRow, input: OrderInp
         throw new DomainError('validation', 'El pedido supera el monto máximo permitido.');
     }
     return { settings, lines, subtotal, coupon, discountMinor, taxMinor: totals.taxMinor, totalMinor, itemCount: lines.reduce((sum, line) => sum + line.quantity, 0) };
+}
+
+/** Anota la estación de lo que va dentro de cada combo y revisa que alcancen las porciones contadas. */
+async function completeCombos(tx: any, location: LocationRow, lines: Array<PricedLine & { productId: string; quantity: number }>): Promise<void> {
+    const units = unitsByProduct(lines);
+    const rows: Array<{ id: string; name: string; stationId: string | null; remaining: number | null }> = await tx.select({
+        id: restoProducts.id, name: restoProducts.name, stationId: restoCategories.stationId, remaining: restoProductAvailability.remaining,
+    }).from(restoProducts)
+        .leftJoin(restoCategories, and(eq(restoCategories.id, restoProducts.categoryId), eq(restoCategories.status, 'active')))
+        .leftJoin(restoProductAvailability, and(eq(restoProductAvailability.productId, restoProducts.id), eq(restoProductAvailability.locationId, location.id)))
+        .where(inArray(restoProducts.id, [...units.keys()]));
+    const short = rows.find((row) => row.remaining !== null && row.remaining < units.get(row.id)!);
+    if (short) {
+        throw new DomainError('conflict', short.remaining ? `Solo ${short.remaining === 1 ? 'queda' : 'quedan'} ${short.remaining} de ${short.name}.` : `Se agotó: ${short.name}. Quítalo de tu pedido para continuar.`, { unavailableProductIds: [short.id] });
+    }
+    const stations = new Map(rows.map((row) => [row.id, row.stationId]));
+    for (const line of lines) for (const modifier of line.modifiers) if (modifier.productId) modifier.stationId = stations.get(modifier.productId) ?? null;
 }
 
 /** Valida contra la carta, calcula y guarda. El local debe venir bloqueado para numerar sin choques. */
@@ -337,7 +378,7 @@ export async function insertOrder(
     base: PublicCommandBase,
 ): Promise<{ order: OrderRow; items: Array<typeof restoOrderItems.$inferSelect>; events: DomainEventEnvelope[] }> {
     const now = base.now ?? new Date();
-    const { settings, lines, subtotal, coupon, discountMinor, taxMinor, totalMinor, itemCount } = await priceOrder(tx, location, input, now, { deliveryFeeMinor: origin.deliveryFeeMinor, lockCoupon: true });
+    const { settings, lines, subtotal, coupon, discountMinor, taxMinor, totalMinor, itemCount } = await priceOrder(tx, location, input, now, { deliveryFeeMinor: origin.deliveryFeeMinor, lockCoupon: true, staff: Boolean(origin.staffUserId) });
     const [{ next }] = await tx.select({ next: sql<number>`coalesce(max(${restoOrders.number}) + 1, 1)::int` })
         .from(restoOrders)
         .where(eq(restoOrders.locationId, location.id));
@@ -352,6 +393,8 @@ export async function insertOrder(
         status: origin.accepted ? 'preparing' : 'received',
         acceptedAt: origin.accepted ? now : null,
         createdByUserId: origin.staffUserId ?? null,
+        course: origin.course ?? 1,
+        held: origin.held ?? false,
         trackingToken: newPublicToken(),
         customerName: origin.customerName,
         customerPhone: origin.customerPhone ?? null,
@@ -381,6 +424,7 @@ export async function insertOrder(
         quantity: line.quantity,
         note: line.note,
         lineTotalMinor: line.lineTotalMinor,
+        stationId: line.stationId,
         position,
     }))).returning();
 
@@ -405,6 +449,7 @@ export async function insertOrder(
         },
     })];
     if (origin.accepted) events.push(buildEvent(orderAcceptedV1, context, { aggregateId: order.id, payload: { version: order.version, from: 'received' } }));
+    events.push(...await takePortions(tx, context, location.id, lines));
     await writeOutbox(tx, events);
     return { order, items, events };
 }

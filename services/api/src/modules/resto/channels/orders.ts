@@ -1,11 +1,12 @@
 import { and, asc, eq, inArray, isNull, lt, lte, sql } from 'drizzle-orm';
 import {
-    restoChannelAccounts, restoChannelOrders, restoLocations, restoOrderItems, restoOrders, restoPaymentOrders, restoPayments, restoProducts, restoShifts,
+    restoCategories, restoChannelAccounts, restoChannelOrders, restoLocations, restoOrderItems, restoOrders, restoPaymentOrders, restoPayments, restoProducts, restoShifts,
     type RestoChannelProvider, type RestoChannelState,
 } from '../../../db/schema/resto.js';
 import { DeliveryAppError, type ExternalItem, type ExternalOrder } from '../../delivery-apps/types.js';
 import { buildEvent, type CommandContext, type DomainEventEnvelope } from '../../platform/domain/events.js';
 import { writeOutbox, type OutboxHandler } from '../../platform/domain/outbox.js';
+import { takePortions } from '../catalog/portions.js';
 import { orderAcceptedV1, orderChannelUpdatedV1, orderPlacedV1 } from '../ordering/events.js';
 import { isFinalStatus } from '../ordering/lifecycle.js';
 import { computeTotals } from '../ordering/pricing.js';
@@ -54,10 +55,11 @@ export async function importChannelOrder(db: any, account: ChannelAccount, exter
         }
         const now = new Date();
         const settings = parseLocationSettings(location.settings);
-        const products: Array<{ id: string; name: string }> = await tx.select({ id: restoProducts.id, name: restoProducts.name }).from(restoProducts).where(eq(restoProducts.accountId, location.accountId));
+        const products: Array<{ id: string; name: string; stationId: string | null }> = await tx.select({ id: restoProducts.id, name: restoProducts.name, stationId: restoCategories.stationId }).from(restoProducts)
+            .leftJoin(restoCategories, eq(restoCategories.id, restoProducts.categoryId)).where(eq(restoProducts.accountId, location.accountId));
         const byName = new Map(products.map((product) => [plain(product.name), product.id]));
-        const byId = new Set(products.map((product) => product.id));
-        const lines = external.items.flatMap(splitItem);
+        const byId = new Map(products.map((product) => [product.id, product]));
+        const lines = external.items.flatMap(splitItem).map((line) => ({ ...line, productId: line.reference && byId.has(line.reference) ? line.reference : byName.get(plain(line.name)) ?? null }));
         const discountMinor = Math.min(external.discountMinor, external.subtotalMinor);
         // El cliente ya pagó el precio de la app, con impuesto: aquí solo se separa.
         const totals = computeTotals(external.subtotalMinor - discountMinor, settings.taxRateBasisPoints, true);
@@ -72,7 +74,8 @@ export async function importChannelOrder(db: any, account: ChannelAccount, exter
         }).returning();
         await tx.insert(restoOrderItems).values(lines.map((line, position) => ({
             orderId: order.id,
-            productId: line.reference && byId.has(line.reference) ? line.reference : byName.get(plain(line.name)) ?? null,
+            productId: line.productId,
+            stationId: line.productId ? byId.get(line.productId)!.stationId : null,
             name: line.name, basePriceMinor: line.basePriceMinor, unitPriceMinor: line.unitPriceMinor, modifiers: line.modifiers,
             quantity: line.quantity, note: line.note, lineTotalMinor: line.unitPriceMinor * line.quantity, position,
         })));
@@ -89,6 +92,7 @@ export async function importChannelOrder(db: any, account: ChannelAccount, exter
             aggregateId: order.id, payload: { number: order.number, channel: 'takeaway', tableId: null, itemCount: order.itemCount, totalMinor: order.totalMinor, currency: order.currency },
         })];
         if (accepted) events.push(buildEvent(orderAcceptedV1, { ...context, actor: { type: 'system' } }, { aggregateId: order.id, payload: { version: order.version, from: 'received' } }));
+        events.push(...await takePortions(tx, context, location.id, lines));
         if (order.totalMinor > 0) events.push(await recordPlatformPayment(tx, context, order, now));
         await writeOutbox(tx, events);
         return events;

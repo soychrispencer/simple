@@ -45,6 +45,12 @@ export const orderServedV1 = defineEvent('order.served', 1, 'order', z.object({ 
 /** Cerrado por el equipo; en Fase 3 el cobro ocurre fuera de SimpleResto. */
 export const orderClosedV1 = defineEvent('order.closed', 1, 'order', z.object({ version, from }));
 
+/** Alguien marchó un tiempo que esperaba: la cocina ya puede prepararlo. */
+export const orderFiredV1 = defineEvent('order.fired', 1, 'order', z.object({ version, course: z.number().int().positive() }));
+
+/** Una estación avanzó con su parte. */
+export const orderProgressedV1 = defineEvent('order.progressed', 1, 'order', z.object({ version, station: z.string().nullable(), step: z.enum(['start', 'ready', 'undo']) }));
+
 export const orderDiscountedV1 = defineEvent('order.discounted', 1, 'order', z.object({
     version,
     discountMinor: z.number().int().min(0),

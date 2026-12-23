@@ -1,5 +1,5 @@
 import { formatMoney, type CurrencyCode } from '@simple/utils';
-import { orderPlace } from '@/components/orders/order-place';
+import { courseLabel, orderPlace } from '@/components/orders/order-place';
 import { pickupLabel } from '@/components/orders/use-now';
 import { percentOf } from './account';
 import type { RestoLocation, RestoOrder } from './resto-api';
@@ -64,8 +64,8 @@ function when(iso: string, timezone: string): string {
 }
 
 /** Comanda: qué preparar y para dónde. Sin precios. */
-export function printKitchenTicket(location: RestoLocation, order: RestoOrder): Promise<boolean> {
-    const items = order.items.map((item) => `
+export function printKitchenTicket(location: RestoLocation, order: RestoOrder, station?: { name: string; items: RestoOrder['items'] }): Promise<boolean> {
+    const items = (station?.items ?? order.items).map((item) => `
         <div class="item">
             <p class="kitchen">${item.quantity} × ${escape(item.name)}</p>
             ${item.modifiers.map((modifier) => `<p class="kitchen-detail">${escape(modifier.option)}</p>`).join('')}
@@ -73,7 +73,8 @@ export function printKitchenTicket(location: RestoLocation, order: RestoOrder): 
         </div>`).join('');
     return printDocument(`Comanda ${order.number}`, `
         <h1>${escape(orderPlace(order))}</h1>
-        <p class="big">Pedido #${order.number}</p>
+        <p class="big">Pedido #${order.number}${station ? ` · ${escape(station.name)}` : ''}</p>
+        ${order.course > 1 || order.held ? `<p class="big">${courseLabel(order.course)}</p>` : ''}
         ${order.scheduledFor ? `<p class="big">Retira ${escape(pickupLabel(order.scheduledFor, location.timezone, Date.now()))}</p>` : ''}
         <p>${when(order.placedAt, location.timezone)}${order.takenBy ? ` · ${escape(order.takenBy)}` : ''}${order.customerName ? ` · ${escape(order.customerName)}` : ''}</p>
         <div class="rule"></div>${items}

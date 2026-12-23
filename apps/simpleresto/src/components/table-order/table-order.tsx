@@ -48,6 +48,7 @@ export function TableOrder({ tableToken, tableName, calls, menu: original }: { t
             items: cart.lines.map(({ productId, quantity, optionIds, note: lineNote }) => ({ productId, quantity, optionIds, note: lineNote })),
             customerName: customerName.trim() || null,
             note: note.trim() || null,
+            expectedSubtotalMinor: cart.estimateMinor,
             ...(coupon.code ? { couponCode: coupon.code } : {}),
         };
         const result = await restoPublicApi.placeTableOrder(tableToken, body, cart.keyFor(body));

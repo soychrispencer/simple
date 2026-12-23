@@ -1,6 +1,6 @@
 'use client';
 
-import { IconPlus, IconTrash } from '@tabler/icons-react';
+import { IconPlus, IconToolsKitchen2, IconTrash } from '@tabler/icons-react';
 import { CURRENCY_MINOR_DIGITS, parseMoneyInput, type CurrencyCode } from '@simple/utils';
 import { PanelButton, PanelSwitch } from '@simple/ui/panel';
 import type { RestoModifierGroup, SetModifiersInput } from '@/lib/resto-api';
@@ -10,7 +10,7 @@ import type { RestoModifierGroup, SetModifiersInput } from '@/lib/resto-api';
  * Trabaja sobre un borrador local; `toModifiersPayload` lo convierte en el body
  * de `PUT …/modifiers`. Los precios se escriben en pesos y viajan como enteros.
  */
-export type DraftOption = { key: string; id?: string; name: string; price: string };
+export type DraftOption = { key: string; id?: string; name: string; price: string; productId: string | null };
 export type DraftGroup = { key: string; id?: string; name: string; required: boolean; maxSelect: number; options: DraftOption[] };
 
 let keySeed = 0;
@@ -34,6 +34,7 @@ export function toDraftGroups(groups: RestoModifierGroup[], currency: string): D
             id: option.id,
             name: option.name,
             price: amountToInput(option.priceDeltaMinor, currency),
+            productId: option.productId ?? null,
         })),
     }));
 }
@@ -59,7 +60,7 @@ export function toModifiersPayload(drafts: DraftGroup[], currency: string): Modi
                 if (!parsed || parsed.amountMinor < 0) return { ok: false, message: `Revisa el precio de "${option.name.trim()}".` };
                 priceDeltaMinor = parsed.amountMinor;
             }
-            options.push({ ...(option.id ? { id: option.id } : {}), name: option.name.trim(), priceDeltaMinor });
+            options.push({ ...(option.id ? { id: option.id } : {}), name: option.name.trim(), priceDeltaMinor, productId: option.productId });
         }
         if (options.length === 0) return { ok: false, message: `Agrega al menos una opción en ${label}.` };
         const maxSelect = Math.min(Math.max(1, draft.maxSelect), options.length);
@@ -81,7 +82,7 @@ export function sameModifiers(groups: SetModifiersInput['groups'], saved: RestoM
         name: group.name,
         minSelect: group.minSelect,
         maxSelect: group.maxSelect,
-        options: group.options.map((option) => ({ id: option.id ?? null, name: option.name, priceDeltaMinor: option.priceDeltaMinor })),
+        options: group.options.map((option) => ({ id: option.id ?? null, name: option.name, priceDeltaMinor: option.priceDeltaMinor, productId: option.productId ?? null })),
     })));
     return normalize(groups) === normalize(saved);
 }
@@ -89,11 +90,13 @@ export function sameModifiers(groups: SetModifiersInput['groups'], saved: RestoM
 type Props = {
     groups: DraftGroup[];
     currency: string;
+    /** Productos de la carta que pueden ir dentro de un combo. */
+    products: Array<{ id: string; name: string }>;
     disabled?: boolean;
     onChange: (groups: DraftGroup[]) => void;
 };
 
-export function ModifierGroupsEditor({ groups, currency, disabled = false, onChange }: Props) {
+export function ModifierGroupsEditor({ groups, currency, products, disabled = false, onChange }: Props) {
     const decimal = (CURRENCY_MINOR_DIGITS[currency as CurrencyCode] ?? 0) > 0;
 
     function updateGroup(key: string, patch: Partial<DraftGroup>) {
@@ -108,7 +111,7 @@ export function ModifierGroupsEditor({ groups, currency, disabled = false, onCha
     }
 
     function addGroup() {
-        onChange([...groups, { key: nextKey(), name: '', required: false, maxSelect: 1, options: [{ key: nextKey(), name: '', price: '' }] }]);
+        onChange([...groups, { key: nextKey(), name: '', required: false, maxSelect: 1, options: [{ key: nextKey(), name: '', price: '', productId: null }] }]);
     }
 
     return (
@@ -167,6 +170,7 @@ export function ModifierGroupsEditor({ groups, currency, disabled = false, onCha
                     <ul className="grid gap-2">
                         {group.options.map((option, optionIndex) => (
                             <li key={option.key} className="flex items-center gap-2">
+                                {option.productId ? <IconToolsKitchen2 size={18} stroke={1.7} className="shrink-0 text-fg-muted" role="img" aria-label="Producto de tu carta: usa su stock y su receta" /> : null}
                                 <input
                                     className="form-input min-w-0 flex-1"
                                     value={option.name}
@@ -202,10 +206,24 @@ export function ModifierGroupsEditor({ groups, currency, disabled = false, onCha
                     <button
                         type="button"
                         className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-accent-ink"
-                        onClick={() => updateGroup(group.key, { options: [...group.options, { key: nextKey(), name: '', price: '' }] })}
+                        onClick={() => updateGroup(group.key, { options: [...group.options, { key: nextKey(), name: '', price: '', productId: null }] })}
                     >
                         <IconPlus size={16} stroke={2} /> Agregar opción
                     </button>
+                    {products.length ? (
+                        <select
+                            className="form-select w-full sm:w-72"
+                            value=""
+                            aria-label={`Agregar un producto de tu carta a ${group.name || 'este grupo'}`}
+                            onChange={(event) => {
+                                const product = products.find((item) => item.id === event.target.value);
+                                if (product) updateGroup(group.key, { options: [...group.options.filter((option) => option.name.trim() || option.price.trim()), { key: nextKey(), name: product.name, price: '', productId: product.id }] });
+                            }}
+                        >
+                            <option value="">Agregar un producto de tu carta</option>
+                            {products.filter((product) => !group.options.some((option) => option.productId === product.id)).map((product) => <option key={product.id} value={product.id}>{product.name}</option>)}
+                        </select>
+                    ) : null}
                 </fieldset>
             ))}
 

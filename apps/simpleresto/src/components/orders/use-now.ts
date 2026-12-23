@@ -34,7 +34,7 @@ export function pickupLabel(iso: string, timezone: string, now: number): string 
 }
 
 /** Desde cuándo se espera el pedido: si eligió hora, desde esa hora. Ordena y marca atrasos. */
-export const dueSince = (order: { placedAt: string; scheduledFor: string | null }) => order.scheduledFor ?? order.placedAt;
+export const dueSince = (order: { placedAt: string; firedAt: string | null; scheduledFor: string | null }) => order.scheduledFor ?? order.firedAt ?? order.placedAt;
 
 export function clockLabel(iso: string, timezone: string): string {
     return new Intl.DateTimeFormat('es-CL', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: timezone }).format(new Date(iso));

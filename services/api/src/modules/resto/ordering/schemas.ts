@@ -62,14 +62,20 @@ export const placeTableOrderSchema = z.object({
     couponCode: z.string().trim().toUpperCase().max(20).nullable().optional().transform((value) => (value ? value : null)),
     note: z.string().trim().max(280, 'La nota admite hasta 280 caracteres.').nullable().optional()
         .transform((value) => (value ? value : null)),
+    /** Lo que vio sumar el cliente. No se cobra: si hoy vale más, se le avisa antes de tomar el pedido. */
+    expectedSubtotalMinor: z.number().int().min(0).optional(),
 });
 export type PlaceTableOrderInput = z.infer<typeof placeTableOrderSchema>;
 
 /** Pedido que toma el equipo: en una mesa, para comer en el local o para llevar. */
+export const MAX_COURSES = 4;
 export const placeStaffOrderSchema = placeTableOrderSchema.extend({
+    /** Tiempo de cada línea, en el mismo orden que `items`. Sin esto, todo sale junto. */
+    courses: z.array(z.number().int().min(1).max(MAX_COURSES)).max(30).optional(),
     channel: z.enum(['table', 'counter', 'takeaway']),
     tableId: z.string().uuid().nullable().optional().transform((value) => value ?? null),
-}).refine((value) => (value.channel === 'table') === (value.tableId !== null), { path: ['tableId'], message: 'Elige la mesa.' });
+}).refine((value) => (value.channel === 'table') === (value.tableId !== null), { path: ['tableId'], message: 'Elige la mesa.' })
+    .refine((value) => !value.courses || (value.channel === 'table' && value.courses.length === value.items.length), { path: ['courses'], message: 'Los tiempos son para pedidos en mesa.' });
 export type PlaceStaffOrderInput = z.infer<typeof placeStaffOrderSchema>;
 
 /** Rebaja sobre los productos de una cuenta. `percent` 100 es una cortesía. */
@@ -85,6 +91,14 @@ export const discountOrdersSchema = z.object({
     if (!input.reason) ctx.addIssue({ code: 'custom', path: ['reason'], message: 'Escribe el motivo.' });
 });
 export type DiscountOrdersInput = z.infer<typeof discountOrdersSchema>;
+
+export const prepSchema = z.object({
+    /** null = todas las estaciones. */
+    station: z.union([z.literal('main'), z.string().uuid()]).nullable().default(null),
+    itemIds: z.array(z.string().uuid()).min(1).max(60).nullable().default(null),
+    step: z.enum(['start', 'ready', 'undo']),
+});
+export type PrepInput = z.infer<typeof prepSchema>;
 
 export const moveTableSchema = z.object({ targetTableId: z.string().uuid() });
 export type MoveTableInput = z.infer<typeof moveTableSchema>;
