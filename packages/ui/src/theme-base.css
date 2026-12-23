@@ -816,6 +816,7 @@ h4,
 }
 
 .header-icon-chip {
+    flex-shrink: 0;
     width: 36px;
     height: 36px;
     border-radius: 10px;

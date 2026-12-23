@@ -337,7 +337,7 @@ export function MarketplaceHeader({
             </div>
           </div>
         ) : (
-          <nav className={`${desktopNavigationClass} flex-1 items-center justify-center gap-1.5 px-2 lg:gap-2 lg:px-4`} ref={publicNavRef}>
+          <nav className={`${desktopNavigationClass} flex-1 items-center justify-center gap-1 px-2 min-[1400px]:gap-2 min-[1400px]:px-4`} ref={publicNavRef}>
             {publicLinks.map((l) => {
               const active = isPublicLinkActive(pathname, l);
               if (l.items?.length) {
@@ -352,7 +352,7 @@ export function MarketplaceHeader({
                         setNotificationsOpen(false);
                         setMenuOpen(false);
                       }}
-                      className="header-nav-link inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium transition-colors duration-200"
+                      className="header-nav-link inline-flex items-center gap-1.5 whitespace-nowrap px-3 py-2.5 min-[1400px]:px-4 text-sm font-medium transition-colors duration-200"
                       data-active={active ? 'true' : 'false'}
                       aria-expanded={open}
                       aria-haspopup="menu"
@@ -396,7 +396,7 @@ export function MarketplaceHeader({
               <Link
                 key={l.href}
                 href={l.href}
-                className="header-nav-link whitespace-nowrap px-4 py-2.5 text-sm font-medium transition-colors duration-200"
+                className="header-nav-link whitespace-nowrap px-3 py-2.5 min-[1400px]:px-4 text-sm font-medium transition-colors duration-200"
                 data-active={active ? 'true' : 'false'}
               >
                 <span className="inline-flex items-center gap-1.5">
@@ -651,15 +651,15 @@ export function MarketplaceHeader({
           {showPrimaryAction ? (
           <div className={desktopNavigationClass}>
             {isLoggedIn ? (
-              <PanelButton onClick={handlePrimaryAction} variant="primary" size="sm" className="h-9 px-4 text-sm">
+              <PanelButton onClick={handlePrimaryAction} variant="primary" size="sm" className="h-9 shrink-0 whitespace-nowrap px-4 text-sm">
                 <PrimaryActionIcon size={13} /> {primaryActionLabel}
               </PanelButton>
             ) : (
               <div className="flex items-center gap-2">
-                <PanelButton onClick={() => openAuth('login', entryOptions)} variant="secondary" size="sm" className="h-9 px-4 text-sm header-login-button">
+                <PanelButton onClick={() => openAuth('login', entryOptions)} variant="secondary" size="sm" className="h-9 shrink-0 whitespace-nowrap px-4 text-sm header-login-button">
                   {guestLoginLabel}
                 </PanelButton>
-                <PanelButton onClick={() => openAuth('register', entryOptions)} variant="primary" size="sm" className="h-9 px-4 text-sm">
+                <PanelButton onClick={() => openAuth('register', entryOptions)} variant="primary" size="sm" className="h-9 shrink-0 whitespace-nowrap px-4 text-sm">
                   {guestRegisterLabel}
                 </PanelButton>
               </div>

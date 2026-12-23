@@ -1,6 +1,6 @@
 # Simple
 
-Monorepo de aplicaciones verticales de marketplace con frontend en Next.js, backend en Hono y paquetes compartidos.
+Monorepo de las apps de Simple: frontend en Next.js, API en Hono y paquetes compartidos.
 
 ## Stack
 
@@ -15,15 +15,14 @@ Monorepo de aplicaciones verticales de marketplace con frontend en Next.js, back
 | App | Puerto | Descripción |
 |-----|--------|-------------|
 | `@simple/admin` | 3000 | Panel administrativo |
-| `@simple/plataforma` | 3001 | Gestión de plataforma |
+| `@simple/plataforma` | 3001 | Portada de Simple (`simpleplataforma.app`) |
 | `@simple/autos` | 3002 | Marketplace de vehículos |
 | `@simple/propiedades` | 3003 | Marketplace de propiedades |
 | `@simple/agenda` | 3004 | Agenda y reservas para profesionales |
 | `@simple/serenatas` | 3005 | Marketplace de serenatas y eventos musicales |
 | `@simple/tickets` | 3006 | Entradas y eventos |
-| `@simple/resto` | 3007 | Vertical gastronómica (POS / carta / cocina) |
 | `@simple/fans` | 3008 | Comunidad y suscripciones de creadores |
-| `@simple/tiendas` | 3009 | Marketplace y vitrinas online 0% comisión (`simpletiendas.app`) |
+| `@simple/tiendas` | 3009 | Tiendas online sin comisión (`simpletiendas.app`) |
 | `@simple/api` | 4000 | Backend API |
 
 ## Paquetes compartidos
@@ -36,7 +35,10 @@ Monorepo de aplicaciones verticales de marketplace con frontend en Next.js, back
 | `@simple/config` | Configuración de marca y URLs |
 | `@simple/auth` | Contexto de autenticación |
 | `@simple/logger` | Logger estructurado |
-| `@simple/marketplace-header` | Header compartido de marketplace |
+| `@simple/marketplace-header` | Encabezado compartido |
+| `@simple/simulador-ui` | Simulador de crédito y sus PDF |
+
+Las versiones de las librerías compartidas se declaran una sola vez, en el `catalog` de `pnpm-workspace.yaml`.
 
 ## Requisitos
 
@@ -64,15 +66,18 @@ pnpm run dev:agenda           # Solo SimpleAgenda
 pnpm run dev:serenatas        # Solo SimpleSerenatas
 pnpm run dev:tickets          # Solo SimpleTickets
 pnpm run dev:tiendas          # Solo SimpleTiendas (:3009)
-pnpm run dev:resto            # Solo SimpleResto (:3007)
+pnpm run dev:simplefans       # Solo SimpleFans (:3008)
+pnpm run dev:simpleplataforma # Solo la portada (:3001)
 pnpm run dev:ui:watch         # Recompila @simple/ui al editar el paquete compartido
 
 # Build
-pnpm run build                # Todas las apps y packages
+pnpm run build                # Todas las apps y paquetes
+pnpm run build:packages       # Solo los paquetes compartidos que cambiaron
 
 # Validación
 pnpm run lint                 # ESLint
-pnpm run typecheck            # TypeScript check
+pnpm run typecheck            # Compila los paquetes y revisa tipos en apps y API
+pnpm run test                 # Pruebas unitarias
 
 # Base de datos
 pnpm run db:generate          # Generar migraciones

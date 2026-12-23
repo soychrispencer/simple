@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { usePathname } from 'next/navigation';
 import { useAuth } from '@simple/auth';
 import { MarketplaceHeader, type MarketplacePublicLink } from '@simple/marketplace-header';
 import { getPanelNavItems, isPanelNavActive } from '@/components/panel/panel-nav-config';
@@ -43,7 +42,6 @@ const publicLinks: MarketplacePublicLink[] = [
 ];
 
 export function Header() {
-    const pathname = usePathname();
     const { user } = useAuth();
     const [panelAccountContext, setPanelAccountContext] = useState<{
         userId: string;
@@ -90,7 +88,7 @@ export function Header() {
         <MarketplaceHeader
             brandAppId="simplepropiedades"
             publicLinks={publicLinks}
-            desktopNavigationAt={pathname === '/alianzas-inmobiliarias' ? 'xl' : 'md'}
+            desktopNavigationAt="xl"
             getPanelNavItems={getRoleAwarePanelNavItems}
             isPanelNavActive={isPanelNavActive}
             fetchPanelNotifications={fetchPanelNotifications}

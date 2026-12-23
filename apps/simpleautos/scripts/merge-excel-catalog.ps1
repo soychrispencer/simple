@@ -347,7 +347,7 @@ $catalog.brands = @($brandsByKey.Values | Sort-Object name)
 $catalog.models = @($modelsByKey.Values | Sort-Object brand_id, name)
 $catalog.versions = @($versionsByKey.Values | Sort-Object brand_id, model_id, year, name)
 
-$json = $catalog | ConvertTo-Json -Depth 10
+$json = $catalog | ConvertTo-Json -Depth 10 -Compress
 [System.IO.File]::WriteAllText($SeedPath, "$json`n", [System.Text.UTF8Encoding]::new($false))
 
 Write-Output "Excel fusionado en $SeedPath"
