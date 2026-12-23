@@ -46,6 +46,8 @@ export const paymentRefundedV1 = defineEvent('payment.refunded', 1, 'payment', z
     tipMinor: amount.optional(),
     currency,
     reason: z.string().nullable(),
+    /** Quien administra y lo autorizó con su clave. */
+    approvedBy: z.string().uuid().optional(),
 }));
 
 /** El enlace dejó de valer (se cobró de otra forma o se anuló un pedido). */

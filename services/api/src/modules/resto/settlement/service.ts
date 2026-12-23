@@ -565,7 +565,7 @@ export async function refundPaymentCommand(
     }
     if (payment.method === 'platform') throw new DomainError('conflict', 'Lo cobró la app de delivery. Anula el pedido y la app le devuelve el dinero al cliente.');
     const shift = await requireOpenShift(tx, location.id, 'share');
-    const event = await markRefunded(tx, context, payment, orderIds, { shiftId: shift.id, userId: actor.userId, reason: input.reason });
+    const event = await markRefunded(tx, context, payment, orderIds, { shiftId: shift.id, userId: actor.userId, reason: input.reason, approvedBy: actor.approvedBy });
     await writeOutbox(tx, [event]);
     return { value: await paymentView(tx, payment.id), events: [event] };
 }
@@ -584,7 +584,7 @@ export async function markRefunded(
     context: CommandContext,
     payment: PaymentRow,
     orderIds: string[],
-    input: { shiftId: string | null; userId: string | null; reason: string | null },
+    input: { shiftId: string | null; userId: string | null; reason: string | null; approvedBy?: string },
 ): Promise<DomainEventEnvelope> {
     const now = context.now ?? new Date();
     await tx.update(restoPayments).set({
@@ -607,6 +607,7 @@ export async function markRefunded(
             tipMinor: payment.tipMinor,
             currency: payment.currency,
             reason: input.reason,
+            approvedBy: input.approvedBy,
         },
     });
 }

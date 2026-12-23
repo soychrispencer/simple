@@ -57,6 +57,8 @@ export const orderDiscountedV1 = defineEvent('order.discounted', 1, 'order', z.o
     totalMinor: z.number().int().min(0),
     currency: z.string().length(3),
     reason: z.string().nullable(),
+    /** Quien administra y lo autorizó con su clave. */
+    approvedBy: z.string().uuid().optional(),
 }));
 
 /** El pedido pasó a otra mesa: cambio de lugar o mesas que se unen. */
@@ -66,6 +68,8 @@ export const orderCancelledV1 = defineEvent('order.cancelled', 1, 'order', z.obj
     version,
     from,
     reason: z.string().nullable(),
+    /** Quien administra y lo autorizó con su clave. */
+    approvedBy: z.string().uuid().optional(),
 }));
 
 /** Cambió lo que sabe la app de delivery de este pedido. */

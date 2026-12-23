@@ -8,6 +8,7 @@ import { isOpenOrder, useLiveOrders } from '@/components/live-orders-context';
 import { LiveIndicator } from '@/components/orders/live-indicator';
 import { orderPlace } from '@/components/orders/order-place';
 import { clockLabel, elapsedLabel, useNow } from '@/components/orders/use-now';
+import { useApproval } from '@/components/approval-context';
 import { useResto } from '@/components/resto-context';
 import { CheckoutModal } from '@/components/till/checkout-modal';
 import { ReceiptModal, receiptTag, type PaymentWithReceipt } from '@/components/fiscal/receipt-panel';
@@ -43,6 +44,7 @@ function dayLabel(iso: string, timezone: string): string {
 
 export default function CajaPage() {
     const { activeLocation, can } = useResto();
+    const { allows, approve } = useApproval();
     const live = useLiveOrders();
     const { toast } = useToast();
     const { confirm } = usePanelConfirm();
@@ -129,8 +131,9 @@ export default function CajaPage() {
         });
         if (!accepted) return;
         setPendingId(payment.id);
-        const result = await restoTillApi.refund(location.id, payment.id, createIdempotencyKey('refund-payment'));
+        const result = await approve('orders:cancel', 'Autorizar devolución', (pin) => restoTillApi.refund(location.id, payment.id, createIdempotencyKey('refund-payment'), pin));
         setPendingId(null);
+        if (!result) return;
         if (!result.ok) {
             toast(result.error.message, 'error');
             return;
@@ -159,7 +162,7 @@ export default function CajaPage() {
                 icon: <IconRefresh size={16} stroke={1.8} />,
                 onSelect: () => setCharging({ orderIds: payment.orders.map(({ id }) => id), tableId: null, method: 'cash' as const }),
             }] : []),
-            ...(payment.status === 'captured' && payment.method !== 'mercadopago' && can('orders:cancel') && shift ? [{
+            ...(payment.status === 'captured' && payment.method !== 'mercadopago' && allows('orders:cancel') && shift ? [{
                 label: 'Anular cobro',
                 icon: <IconReceiptRefund size={16} stroke={1.8} />,
                 tone: 'danger' as const,

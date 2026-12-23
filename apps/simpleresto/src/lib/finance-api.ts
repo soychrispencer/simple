@@ -30,7 +30,7 @@ export type CreditMethod = 'cash' | 'card' | 'transfer';
 export type CreditEntry = { id: string; kind: 'charge' | 'refund' | 'payment'; amountMinor: number; method: CreditMethod | null; orders: number[]; voided: boolean; by: string | null; createdAt: string };
 
 export type AuditGroup = 'all' | 'orders' | 'cash' | 'menu' | 'settings';
-export type AuditEntry = { seq: number; type: string; at: string; by: string | null; subject: string | null; details: Record<string, unknown> };
+export type AuditEntry = { seq: number; type: string; at: string; by: string | null; subject: string | null; details: Record<string, unknown>; /** Quién lo autorizó con su clave. */ approvedBy?: string | null };
 
 const base = (locationId: string) => `/locations/${encodeURIComponent(locationId)}`;
 export const financeApi = {

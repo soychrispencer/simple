@@ -9,6 +9,7 @@ import { LiveIndicator } from '@/components/orders/live-indicator';
 import { CheckoutModal } from '@/components/till/checkout-modal';
 import { OrderCard } from '@/components/orders/order-card';
 import { dueSince, useNow } from '@/components/orders/use-now';
+import { useApproval } from '@/components/approval-context';
 import { useResto } from '@/components/resto-context';
 import { RestoPageHeader } from '@/components/ui/resto-page-header';
 import { printKitchenTicket } from '@/lib/print-ticket';
@@ -32,6 +33,7 @@ function columnOf(order: RestoOrder): Column {
 
 export default function PedidosPage() {
     const { activeLocation, can } = useResto();
+    const { allows, approve } = useApproval();
     const live = useLiveOrders();
     const { toast } = useToast();
     const { confirm } = usePanelConfirm();
@@ -58,11 +60,12 @@ export default function PedidosPage() {
     const settles = activeLocation.flags.settlement;
     const needsPayment = (order: RestoOrder) => settles && order.dueMinor > 0;
 
-    async function run(order: RestoOrder, action: () => Promise<RestoResult<RestoOrder>>, success: string) {
+    async function run(order: RestoOrder, action: () => Promise<RestoResult<RestoOrder> | null>, success: string) {
         if (pendingId) return;
         setPendingId(order.id);
         const result = await action();
         setPendingId(null);
+        if (!result) return;
         if (!result.ok) {
             const error = result.error as RestoApiError;
             toast(error.code === 'version_conflict' ? 'El pedido cambió en otro dispositivo; lo actualizamos.' : error.message, 'error');
@@ -101,7 +104,7 @@ export default function PedidosPage() {
             tone: 'danger',
         });
         if (!accepted) return;
-        await run(order, () => restoOrderingApi.cancelOrder(locationId, order.id, order.version, null, createIdempotencyKey('cancel-order')), `Pedido #${order.number} anulado.`);
+        await run(order, () => approve('orders:cancel', `Anular el pedido #${order.number}`, (pin) => restoOrderingApi.cancelOrder(locationId, order.id, order.version, null, createIdempotencyKey('cancel-order'), pin)), `Pedido #${order.number} anulado.`);
     }
 
     const header = (
@@ -195,7 +198,7 @@ export default function PedidosPage() {
                                         now={now}
                                         timezone={activeLocation.timezone}
                                         busy={pendingId === order.id}
-                                        canCancel={can('orders:cancel')}
+                                        canCancel={allows('orders:cancel')}
                                         onAccept={() => advance(order, 'acceptOrder', `Pedido #${order.number} tomado.`)}
                                         onFire={() => void run(order, () => restoOrderingApi.fireOrder(locationId, order.id, createIdempotencyKey('fire-order')), `Pedido #${order.number} marchado.`)}
                                         onReady={() => advance(order, 'markOrderReady', `Pedido #${order.number} listo.`)}

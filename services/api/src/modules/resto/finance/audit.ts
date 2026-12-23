@@ -26,6 +26,8 @@ export type AuditEntryDto = {
     /** De qué se trata: "#123", el producto, el ingrediente o el motivo. */
     subject: string | null;
     details: Record<string, unknown>;
+    /** Quién lo autorizó con su clave, si la persona de `by` no podía hacerlo sola. */
+    approvedBy: string | null;
 };
 
 /** Los eventos ya guardados son la auditoría: no se editan ni se borran. */
@@ -49,7 +51,7 @@ export async function listAudit(db: any, actor: RestoActor, location: RestoLocat
         .innerJoin(restoOrders, eq(restoOrders.id, restoPaymentOrders.orderId)).where(inArray(restoPaymentOrders.paymentId, payments)) : [];
     const [orders, products, ingredients, customers, reasons, names] = await Promise.all([
         lookup(restoOrders, restoOrders.number, idsOf('order')), lookup(restoProducts, restoProducts.name, idsOf('product')), lookup(restoIngredients, restoIngredients.name, idsOf('ingredient')),
-        lookup(restoCustomers, restoCustomers.name, idsOf('customer')), lookup(restoCashMovements, restoCashMovements.reason, movements), userNames(db, page.map((row) => row.actorId)),
+        lookup(restoCustomers, restoCustomers.name, idsOf('customer')), lookup(restoCashMovements, restoCashMovements.reason, movements), userNames(db, page.flatMap((row) => [row.actorId, payload(row).approvedBy ?? null])),
     ]);
     const subjects = new Map<string, string>([...orders.map(([id, number]): [string, string] => [id, `#${number}`]), ...products, ...ingredients, ...customers, ...reasons]);
     const subject = (row: (typeof rows)[number]): string | null => {
@@ -58,7 +60,7 @@ export async function listAudit(db: any, actor: RestoActor, location: RestoLocat
         return data.label ?? data.name ?? subjects.get(data.movementId ?? row.aggregateId) ?? null;
     };
     return {
-        items: page.map((row) => ({ seq: row.seq, type: row.type, at: row.occurredAt.toISOString(), by: row.actorType === 'user' ? nameOf(names, row.actorId) : null, subject: subject(row), details: payload(row) })),
+        items: page.map((row) => ({ seq: row.seq, type: row.type, at: row.occurredAt.toISOString(), by: row.actorType === 'user' ? nameOf(names, row.actorId) : null, subject: subject(row), details: payload(row), approvedBy: nameOf(names, payload(row).approvedBy ?? null) })),
         next: rows.length > PAGE ? page[PAGE - 1].seq : null,
     };
 }

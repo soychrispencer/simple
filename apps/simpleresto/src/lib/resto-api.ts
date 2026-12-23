@@ -124,8 +124,13 @@ export type RestoContext = {
     business: { id: string; name: string; isPersonal: boolean };
     role: RestoRole;
     permissions: string[];
+    /** Alguien puede autorizar con su clave lo que esta persona no puede hacer sola. */
+    approvals: boolean;
     locations: RestoLocation[];
 };
+
+/** `people`: quienes tienen clave para autorizar. */
+export type RestoApprovals = { mine: boolean; people: string[] };
 
 export type RestoApiError = {
     code: string;
@@ -149,6 +154,9 @@ function newId(): string {
 export function createIdempotencyKey(scope: string): string {
     return `${scope}:${newId()}`.slice(0, 200);
 }
+
+/** Clave de quien administra. Va en cabecera: no queda en el registro de la acción. */
+const approval = (pin?: string): Record<string, string> | undefined => (pin ? { 'X-Approval-Pin': pin } : undefined);
 
 export async function request<T>(method: string, path: string, options: { body?: unknown; idempotencyKey?: string; headers?: Record<string, string>; timeoutMs?: number } = {}): Promise<RestoResult<T>> {
     const headers: Record<string, string> = {
@@ -245,6 +253,9 @@ export type UpdateLocationSettingsInput = {
 export const restoApi = {
     context: () => request<RestoContext>('GET', '/context'),
     plan: () => request<RestoPlan>('GET', '/plan'),
+    approvals: () => request<RestoApprovals>('GET', '/approvals'),
+    setApprovalPin: (pin: string) => request<RestoApprovals>('PUT', '/approvals', { body: { pin } }),
+    clearApprovalPin: () => request<RestoApprovals>('DELETE', '/approvals'),
     createLocation: (input: CreateLocationInput, idempotencyKey: string) =>
         request<RestoLocation>('POST', '/locations', { body: input, idempotencyKey }),
     updateLocationSettings: (locationId: string, input: UpdateLocationSettingsInput, idempotencyKey: string) =>
@@ -404,6 +415,8 @@ export type RestoTable = {
     /** Lo que falta cobrar de los pedidos abiertos. */
     unpaidTotalMinor: number;
     openSince: string | null;
+    /** Lugar en el plano; `x` e `y` nulos = sin ubicar. */
+    floor: { x: number | null; y: number | null; w: number; h: number; shape: 'square' | 'round' };
     /** Próxima reserva, dentro de tres horas. */
     nextReservation: { name: string; partySize: number; startsAt: string } | null;
 };
@@ -486,6 +499,8 @@ export const OPEN_ORDER_STATUSES: readonly RestoOrderStatus[] = ['received', 'pr
 
 export const restoOrderingApi = {
     tables: (locationId: string) => request<RestoTable[]>('GET', `${loc(locationId)}/tables`),
+    arrangeTables: (locationId: string, tables: Array<{ id: string; x: number; y: number; w: number; h: number; shape: 'square' | 'round' }>, key: string) =>
+        request<RestoTable[]>('PUT', `${loc(locationId)}/floor`, { body: { tables }, idempotencyKey: key }),
     createTable: (locationId: string, input: { name: string; zone?: string | null; capacity?: number | null }, key: string) =>
         request<RestoTable>('POST', `${loc(locationId)}/tables`, { body: input, idempotencyKey: key }),
     createTablesBatch: (locationId: string, input: { prefix: string; from: number; count: number; zone?: string | null; capacity?: number | null }, key: string) =>
@@ -505,8 +520,8 @@ export const restoOrderingApi = {
     /** Pasa lo abierto a otra mesa; si está ocupada, une las cuentas. Devuelve la mesa de destino. */
     moveTable: (locationId: string, tableId: string, targetTableId: string, key: string) =>
         request<RestoTable>('POST', `${loc(locationId)}/tables/${tableId}/move`, { body: { targetTableId }, idempotencyKey: key }),
-    discount: (locationId: string, input: DiscountInput, key: string) =>
-        request<RestoOrder[]>('POST', `${loc(locationId)}/orders/discount`, { body: input, idempotencyKey: key }),
+    discount: (locationId: string, input: DiscountInput, key: string, pin?: string) =>
+        request<RestoOrder[]>('POST', `${loc(locationId)}/orders/discount`, { body: input, idempotencyKey: key, headers: approval(pin) }),
     orders: (locationId: string) => request<RestoOrder[]>('GET', `${loc(locationId)}/orders`),
     fireOrder: (locationId: string, orderId: string, key: string) => request<RestoOrder>('POST', `${loc(locationId)}/orders/${orderId}/fire`, { body: {}, idempotencyKey: key }),
     /** Avance de una estación (`null` = todas) en todo el pedido o en algunas líneas. */
@@ -523,8 +538,8 @@ export const restoOrderingApi = {
         request<RestoOrder>('POST', `${loc(locationId)}/orders/${orderId}/serve`, { body: { expectedVersion }, idempotencyKey: key }),
     closeOrder: (locationId: string, orderId: string, expectedVersion: number, allowUnpaid: boolean, key: string) =>
         request<RestoOrder>('POST', `${loc(locationId)}/orders/${orderId}/close`, { body: { expectedVersion, allowUnpaid }, idempotencyKey: key }),
-    cancelOrder: (locationId: string, orderId: string, expectedVersion: number, reason: string | null, key: string) =>
-        request<RestoOrder>('POST', `${loc(locationId)}/orders/${orderId}/cancel`, { body: { expectedVersion, reason }, idempotencyKey: key }),
+    cancelOrder: (locationId: string, orderId: string, expectedVersion: number, reason: string | null, key: string, pin?: string) =>
+        request<RestoOrder>('POST', `${loc(locationId)}/orders/${orderId}/cancel`, { body: { expectedVersion, reason }, idempotencyKey: key, headers: approval(pin) }),
     calls: (locationId: string) => request<RestoTableCall[]>('GET', `${loc(locationId)}/calls`),
     /** Devuelve los llamados que siguen abiertos. */
     attendCalls: (locationId: string, tableId: string) => request<RestoTableCall[]>('POST', `${loc(locationId)}/tables/${tableId}/calls/attend`, { body: {} }),
@@ -685,8 +700,8 @@ export const restoTillApi = {
     cancelPayment: (locationId: string, paymentId: string) => request<RestoPayment>('POST', `${loc(locationId)}/payments/${paymentId}/cancel`, { body: {} }),
     syncPayment: (locationId: string, paymentId: string) =>
         request<RestoPayment>('POST', `${loc(locationId)}/payments/${paymentId}/sync`, { body: {} }),
-    refund: (locationId: string, paymentId: string, key: string) =>
-        request<RestoPayment>('POST', `${loc(locationId)}/payments/${paymentId}/refund`, { body: { reason: null }, idempotencyKey: key }),
+    refund: (locationId: string, paymentId: string, key: string, pin?: string) =>
+        request<RestoPayment>('POST', `${loc(locationId)}/payments/${paymentId}/refund`, { body: { reason: null }, idempotencyKey: key, headers: approval(pin) }),
 };
 
 // ── Reportes y plan (Fase 7) ─────────────────────────────────────────────────

@@ -35,6 +35,7 @@ import { rateLimit } from '../../lib/rate-limit.js';
 import { placeStaffOrderCommand } from './ordering/staff.js';
 import { getPublicOrder, getPublicTable, placeTableOrderCommand, PUBLIC_TOKEN_RE } from './ordering/public.js';
 import {
+    arrangeTablesSchema,
     cancelOrderSchema,
     closeOrderSchema,
     closeTableSchema,
@@ -53,6 +54,7 @@ import {
 import {
     acceptOrderCommand,
     archiveTableCommand,
+    arrangeTablesCommand,
     cancelOrderCommand,
     closeOrderCommand,
     closeTableCommand,
@@ -147,6 +149,7 @@ import { registerChannelRoutes } from './channels/routes.js';
 import { registerOpenRoutes } from './open/routes.js';
 import { lateOrderNote } from './ordering/late.js';
 import { registerTeamRoutes } from './team/routes.js';
+import { approvalActor, clearPinCommand, getApprovals, pinSchema, setPinCommand } from './team/approvals.js';
 import { registerKioskRoutes } from './kiosk/routes.js';
 import { RESTO_FLAGS } from './shared/flags.js';
 import { commandContext, correlationOf, parseBody, parseUuid, readJson, requireIdempotencyKey, uuidSchema, type RestoRouteKit } from './shared/http.js';
@@ -238,14 +241,16 @@ export function createRestoRouter(deps: RestoRouterDeps) {
     ) {
         const user = await requireUser(c);
         const key = normalizeIdempotencyKey(c.req.header('idempotency-key'));
+        const pin = c.req.header('x-approval-pin');
+        const approve = pin ? await approvalActor(deps.db, await resolveRestoActor(deps.db, user.id), pin) : null;
         let events: DomainEventEnvelope[] = [];
         const outcome = await runIdempotentCommand(deps.db, {
             scope: `resto:${user.id}:${input.scope}`,
             key,
             request: input.request,
         }, async (tx) => {
-            const actor = await resolveRestoActor(tx, user.id, { lock: true });
-            const result = await execute(tx, actor);
+            const own = await resolveRestoActor(tx, user.id, { lock: true });
+            const result = await execute(tx, approve ? approve(own) : own);
             events = result.events;
             return { status: input.status ?? 200, body: { ok: true as const, data: result.value } };
         });
@@ -464,10 +469,30 @@ export function createRestoRouter(deps: RestoRouterDeps) {
                 business: { id: actor.businessId, name: actor.businessName, isPersonal: actor.isPersonalBusiness },
                 role: actor.role,
                 permissions: actor.permissions,
+                /** Alguien puede autorizar con su clave lo que esta persona no puede hacer sola. */
+                approvals: (await getApprovals(deps.db, actor)).people.length > 0,
                 locations,
                 catalog: { permissions: RESTO_PERMISSIONS, flags: RESTO_FLAGS },
             },
         });
+    });
+
+    // Clave para autorizar: es de cada persona que administra, no del local.
+    app.get('/approvals', async (c) => {
+        c.header('Cache-Control', 'no-store');
+        return c.json({ ok: true, data: await getApprovals(deps.db, await kit.readActor(c)) });
+    });
+    // Sin idempotencia a propósito: su registro guardaría una huella de la clave.
+    app.put('/approvals', rateLimit({ name: 'resto-approval-pin', limit: 10, windowMs: 60_000 }), async (c) => {
+        const { pin } = parseBody(pinSchema, await readJson(c));
+        const actor = await kit.readActor(c);
+        await deps.db.transaction((tx: any) => setPinCommand(tx, actor, pin));
+        return c.json({ ok: true, data: await getApprovals(deps.db, actor) });
+    });
+    app.delete('/approvals', async (c) => {
+        const actor = await kit.readActor(c);
+        await clearPinCommand(deps.db, actor);
+        return c.json({ ok: true, data: await getApprovals(deps.db, actor) });
     });
 
     app.get('/plan', async (c) => {
@@ -683,6 +708,13 @@ export function createRestoRouter(deps: RestoRouterDeps) {
             const location = await loadOrderingLocation(tx, actor, locationId);
             return updateTableCommand(tx, actor, commandContext(c, actor, locationId), location, tableId, input);
         });
+    });
+
+    app.put('/locations/:locationId/floor', async (c) => {
+        const locationId = parseUuid(c.req.param('locationId'), 'Local');
+        const input = parseBody(arrangeTablesSchema, await readJson(c));
+        return runCommand(c, { scope: `ArrangeTables:${locationId}`, request: input }, async (tx, actor) =>
+            arrangeTablesCommand(tx, actor, commandContext(c, actor, locationId), await loadOrderingLocation(tx, actor, locationId), input));
     });
 
     const tableActions = [

@@ -26,6 +26,7 @@ import { enqueueSale } from '@/lib/offline-queue';
 import { useIdempotentKey } from '@/lib/use-idempotent-key';
 import { amountText, MoneyInput, parseAmount } from './money-input';
 import { accountDue, previewCharge } from '@/lib/account';
+import { useApproval } from '@/components/approval-context';
 import { useResto } from '@/components/resto-context';
 import { CustomerBenefits } from './customer-benefits';
 import { DiscountModal } from './discount-modal';
@@ -73,6 +74,7 @@ export function CheckoutModal({ open, location, orders, table, initialMethod = '
     const live = useLiveOrders();
     const { toast } = useToast();
     const { can, state } = useResto();
+    const { allows } = useApproval();
     const captureKey = useIdempotentKey('capture-payment');
     const [till, setTill] = useState<RestoTill | null>(null);
     const [loadError, setLoadError] = useState<string | null>(null);
@@ -468,7 +470,7 @@ export function CheckoutModal({ open, location, orders, table, initialMethod = '
 
                     <div className="-my-2 -ml-2 flex flex-wrap">
                     {split.mode === 'all' ? <button type="button" className="rp-text-button" disabled={busy} onClick={() => setSplit({ ...NO_SPLIT, mode: 'people' })}>Dividir la cuenta</button> : null}
-                    {can('discounts:apply') && unpaid.every((order) => order.paidMinor === 0) ? (
+                    {allows('discounts:apply') && unpaid.every((order) => order.paidMinor === 0) ? (
                         <button type="button" className="rp-text-button" disabled={busy} onClick={() => setDiscounting(true)}>{unpaid.some((order) => order.discountMinor > 0) ? 'Cambiar descuento' : 'Descuento o cortesía'}</button>
                     ) : null}
                     </div>

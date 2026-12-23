@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { and, asc, desc, eq, gte, inArray, notInArray, or, sql } from 'drizzle-orm';
-import { restoChannelOrders, restoOrderItems, restoOrders, restoTables, type RestoChannelState, type RestoDeliveryStatus, type RestoOrderItemModifier, type RestoOrderSource, type RestoOrderStatus } from '../../../db/schema/resto.js';
+import { restoChannelOrders, restoOrderItems, restoOrders, restoTables, type RestoChannelState, type RestoDeliveryStatus, type RestoOrderItemModifier, type RestoOrderSource, type RestoOrderStatus, type RestoTableShape } from '../../../db/schema/resto.js';
 import { DomainError } from '../../platform/domain/errors.js';
 import { buildEvent, type CommandContext, type DomainEventEnvelope } from '../../platform/domain/events.js';
 import { writeOutbox } from '../../platform/domain/outbox.js';
@@ -33,6 +33,7 @@ import { computeTotals } from './pricing.js';
 import { applyPrep, prepOf, type PrepMap } from './prep.js';
 import { returnPortions } from '../catalog/portions.js';
 import type {
+    ArrangeTablesInput,
     CancelOrderInput,
     CloseOrderInput,
     CloseTableInput,
@@ -93,6 +94,8 @@ export type TableDto = {
     unpaidTotalMinor: number;
     /** Desde cuándo la mesa tiene pedidos abiertos (el más antiguo). */
     openSince: string | null;
+    /** Lugar en el plano. `x` e `y` nulos: todavía sin ubicar. */
+    floor: { x: number | null; y: number | null; w: number; h: number; shape: RestoTableShape };
     /** Próxima reserva de la mesa, dentro de tres horas. */
     nextReservation: { name: string; partySize: number; startsAt: string } | null;
 };
@@ -313,6 +316,7 @@ export async function listTables(db: any, location: RestoLocationRow): Promise<T
             openTotalMinor: stat?.total ?? 0,
             unpaidTotalMinor: stat?.unpaid ?? 0,
             openSince: since,
+            floor: { x: table.floorX, y: table.floorY, w: table.floorW, h: table.floorH, shape: table.shape },
             nextReservation: reserved?.get(table.id) ?? null,
         };
     });
@@ -416,6 +420,27 @@ export async function createTablesBatchCommand(
     await writeOutbox(tx, events);
     const created = new Set(rows.map((row) => row.id));
     return { value: (await listTables(tx, location)).filter((table) => created.has(table.id)), events };
+}
+
+/** Guarda el plano: solo cambia las mesas que se movieron. El último que guarda manda. */
+export async function arrangeTablesCommand(tx: any, actor: RestoActor, context: CommandContext, location: RestoLocationRow, input: ArrangeTablesInput): Promise<CommandOutput<TableDto[]>> {
+    requirePermission(actor, 'location:manage');
+    const places = new Map(input.tables.map((table) => [table.id, table]));
+    const rows: TableRow[] = await tx.select().from(restoTables)
+        .where(and(eq(restoTables.locationId, location.id), eq(restoTables.status, 'active'), inArray(restoTables.id, [...places.keys()])))
+        .orderBy(asc(restoTables.id)).for('update');
+    if (rows.length !== places.size) throw new DomainError('conflict', 'Una de las mesas ya no existe. Recarga el plano.');
+    const events: DomainEventEnvelope[] = [];
+    for (const row of rows) {
+        const { x, y, w, h, shape } = places.get(row.id)!;
+        const from = { x: row.floorX, y: row.floorY, w: row.floorW, h: row.floorH, shape: row.shape };
+        const to = { x, y, w, h, shape };
+        if (JSON.stringify(from) === JSON.stringify(to)) continue;
+        await tx.update(restoTables).set({ floorX: x, floorY: y, floorW: w, floorH: h, shape, version: row.version + 1, updatedAt: context.now ?? new Date() }).where(eq(restoTables.id, row.id));
+        events.push(buildEvent(tableUpdatedV1, { ...context, locationId: location.id }, { aggregateId: row.id, payload: { changes: { floor: { from, to } }, version: row.version + 1 } }));
+    }
+    await writeOutbox(tx, events);
+    return { value: await listTables(tx, location), events };
 }
 
 export async function updateTableCommand(
@@ -838,7 +863,7 @@ export async function discountOrdersCommand(
         updated.push(saved);
         events.push(buildEvent(orderDiscountedV1, { ...context, locationId: location.id }, {
             aggregateId: row.id,
-            payload: { version: saved.version, discountMinor: shares[index], totalMinor, currency: row.currency, reason },
+            payload: { version: saved.version, discountMinor: shares[index], totalMinor, currency: row.currency, reason, approvedBy: actor.approvedBy },
         }));
     }
     // Un enlace por el monto anterior ya no debe poder pagarse.
@@ -870,13 +895,13 @@ export async function cancelOrderCommand(
         throw new DomainError('conflict', `El pedido #${row.number} tiene un repartidor en curso. Cancela primero el reparto.`, { reason: 'delivery_active' });
     }
 
-    const { updated, events } = await cancelOrderRow(tx, context, location, row, input.reason ?? null);
+    const { updated, events } = await cancelOrderRow(tx, context, location, row, input.reason ?? null, actor.approvedBy);
     await writeOutbox(tx, events);
     return { value: await orderView(tx, updated), events };
 }
 
 /** Anula un pedido ya bloqueado y suelta lo que tenía tomado. Quien llama guarda los eventos. */
-export async function cancelOrderRow(tx: any, context: CommandContext, location: RestoLocationRow, row: OrderRow, reason: string | null): Promise<{ updated: OrderRow; events: DomainEventEnvelope[] }> {
+export async function cancelOrderRow(tx: any, context: CommandContext, location: RestoLocationRow, row: OrderRow, reason: string | null, approvedBy?: string): Promise<{ updated: OrderRow; events: DomainEventEnvelope[] }> {
     const now = context.now ?? new Date();
     await releaseBenefits(tx, row, now);
     // Lo que cobró la app de delivery se devuelve allá; aquí deja de contar como venta.
@@ -887,7 +912,7 @@ export async function cancelOrderRow(tx: any, context: CommandContext, location:
         .returning();
     const event = buildEvent(orderCancelledV1, { ...context, locationId: location.id }, {
         aggregateId: row.id,
-        payload: { version: updated.version, from: row.status as RestoOrderStatus, reason },
+        payload: { version: updated.version, from: row.status as RestoOrderStatus, reason, approvedBy },
     });
     const items = row.status === 'received' ? (await loadOrderItems(tx, [row.id])).get(row.id) ?? [] : [];
     return { updated, events: [event, ...released, ...await returnPortions(tx, context, location.id, items), ...await cancelPendingLinks(tx, { ...context, locationId: location.id }, [row.id])] };

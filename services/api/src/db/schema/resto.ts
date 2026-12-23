@@ -203,6 +203,8 @@ export const restoModifierOptions = pgTable('resto_modifier_options', {
  * no es adivinable y se puede regenerar si un QR circula donde no debe.
  * El estado (libre / pedido nuevo / ocupada) se deriva de los pedidos abiertos.
  */
+export type RestoTableShape = 'square' | 'round';
+
 export const restoTables = pgTable('resto_tables', {
   id: uuid('id').primaryKey().defaultRandom(),
   accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'cascade' }).notNull(),
@@ -212,6 +214,12 @@ export const restoTables = pgTable('resto_tables', {
   capacity: integer('capacity'),
   publicToken: varchar('public_token', { length: 32 }).notNull(),
   position: integer('position').notNull().default(0),
+  /** Plano del salón, en una cuadrícula de 24 columnas. null = todavía sin ubicar. */
+  floorX: integer('floor_x'),
+  floorY: integer('floor_y'),
+  floorW: integer('floor_w').notNull().default(4),
+  floorH: integer('floor_h').notNull().default(4),
+  shape: varchar('shape', { length: 10 }).$type<RestoTableShape>().notNull().default('square'),
   status: varchar('status', { length: 20 }).notNull().default('active'),
   version: integer('version').notNull().default(1),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -222,6 +230,21 @@ export const restoTables = pgTable('resto_tables', {
   locationIdx: index('resto_tables_location_idx').on(table.locationId, table.status, table.position),
   statusCheck: check('resto_tables_status_check', sql`${table.status} IN ('active', 'archived')`),
   capacityCheck: check('resto_tables_capacity_check', sql`${table.capacity} IS NULL OR (${table.capacity} >= 1 AND ${table.capacity} <= 99)`),
+  floorCheck: check('resto_tables_floor_check', sql`(${table.floorX} IS NULL) = (${table.floorY} IS NULL) AND ${table.floorW} BETWEEN 3 AND 12 AND ${table.floorH} BETWEEN 3 AND 12 AND (${table.floorX} IS NULL OR (${table.floorX} >= 0 AND ${table.floorY} >= 0 AND ${table.floorX} + ${table.floorW} <= 24 AND ${table.floorY} + ${table.floorH} <= 60)) AND ${table.shape} IN ('square', 'round')`),
+}));
+
+/** Clave corta de quien administra, para autorizar en el equipo de otra persona. No abre sesión. */
+export const restoApprovalPins = pgTable('resto_approval_pins', {
+  accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'cascade' }).notNull(),
+  userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
+  /** null = esta persona no autoriza; la fila solo cuenta sus intentos fallidos. */
+  pinHash: varchar('pin_hash', { length: 120 }),
+  failedCount: integer('failed_count').notNull().default(0),
+  lockedUntil: timestamp('locked_until', { withTimezone: true }),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => ({
+  pk: primaryKey({ columns: [table.accountId, table.userId], name: 'resto_approval_pins_pk' }),
+  failedCheck: check('resto_approval_pins_failed_check', sql`${table.failedCount} >= 0`),
 }));
 
 /** Fase 10 — la mesa llama al garzón o pide la cuenta. A lo más un llamado abierto de cada tipo. */

@@ -1,8 +1,8 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { IconCalendarEvent, IconArmchair, IconBellRinging, IconClock, IconPlus, IconPrinter, IconUsers } from '@tabler/icons-react';
+import { IconCalendarEvent, IconArmchair, IconBellRinging, IconClock, IconEdit, IconPlus, IconPrinter, IconUsers } from '@tabler/icons-react';
 import { formatMoney, type CurrencyCode } from '@simple/utils';
 import { PanelButton, PanelEmptyState, PanelNotice, PanelPageFrame, SkeletonList, useToast } from '@simple/ui/panel';
 import { isOpenOrder, useLiveOrders } from '@/components/live-orders-context';
@@ -10,6 +10,7 @@ import { LiveIndicator } from '@/components/orders/live-indicator';
 import { clockLabel, shortElapsedLabel, useNow } from '@/components/orders/use-now';
 import { useResto } from '@/components/resto-context';
 import { AddTablesModal } from '@/components/tables/add-tables-modal';
+import { FloorPlan } from '@/components/tables/floor-plan';
 import { TABLE_STATE_LABEL, TableDetailModal } from '@/components/tables/table-detail-modal';
 import { RestoPageHeader } from '@/components/ui/resto-page-header';
 import { createIdempotencyKey, restoApi, type RestoTable } from '@/lib/resto-api';
@@ -20,6 +21,8 @@ function nextTableNumber(tables: RestoTable[]): number {
     return Math.max(0, ...numbers) + 1;
 }
 
+const VIEW_KEY = 'simpleresto:tables-view';
+
 export default function MesasPage() {
     const { activeLocation, can, upsertLocation } = useResto();
     const live = useLiveOrders();
@@ -28,6 +31,24 @@ export default function MesasPage() {
     const [adding, setAdding] = useState(false);
     const [selectedId, setSelectedId] = useState<string | null>(null);
     const [enabling, setEnabling] = useState(false);
+    const [plan, setPlan] = useState(false);
+    const [editing, setEditing] = useState(false);
+    useEffect(() => {
+        try {
+            setPlan(window.localStorage.getItem(VIEW_KEY) === 'plan');
+        } catch {
+            // sin almacenamiento: se parte por la lista
+        }
+    }, []);
+    function show(next: boolean) {
+        setPlan(next);
+        setEditing(false);
+        try {
+            window.localStorage.setItem(VIEW_KEY, next ? 'plan' : 'list');
+        } catch {
+            // sin persistencia
+        }
+    }
 
     const zones = useMemo(() => {
         const byZone = new Map<string, RestoTable[]>();
@@ -150,7 +171,33 @@ export default function MesasPage() {
                         <span><strong>{money(openTotal)}</strong> {settles ? 'por cobrar' : 'en pedidos abiertos'}</span>
                     </p>
 
-                    <div className="mt-8 grid gap-8">
+                    <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+                        <div className="ro-segment" role="tablist" aria-label="Cómo ver las mesas">
+                            <button type="button" role="tab" aria-selected={!plan} onClick={() => show(false)}>Lista</button>
+                            <button type="button" role="tab" aria-selected={plan} onClick={() => show(true)}>Plano</button>
+                        </div>
+                        {plan && canManage && !editing ? <PanelButton variant="secondary" className="h-10 px-4" onClick={() => setEditing(true)}><IconEdit size={16} stroke={1.8} /> Editar plano</PanelButton> : null}
+                    </div>
+
+                    {plan ? (
+                        <div className="mt-5">
+                            <FloorPlan
+                                key={location.id}
+                                locationId={location.id}
+                                zones={zones}
+                                calls={live.calls}
+                                now={now}
+                                money={(table) => (table.state === 'paid' ? 'Pagado' : money(settles ? table.unpaidTotalMinor : table.openTotalMinor))}
+                                editing={editing}
+                                onSelect={setSelectedId}
+                                onCancel={() => setEditing(false)}
+                                onSaved={(tables) => {
+                                    tables.forEach(live.upsertTable);
+                                    toast('Plano guardado.', 'success');
+                                }}
+                            />
+                        </div>
+                    ) : <div className="mt-6 grid gap-8">
                         {zones.map(([zone, tables]) => (
                             <section key={zone || 'sin-zona'} aria-label={zone || 'Mesas'}>
                                 {zones.length > 1 || zone ? (
@@ -192,7 +239,7 @@ export default function MesasPage() {
                                 </ul>
                             </section>
                         ))}
-                    </div>
+                    </div>}
                 </>
             )}
 

@@ -27,6 +27,14 @@ export const updateTableSchema = z.object({
 });
 export type UpdateTableInput = z.infer<typeof updateTableSchema>;
 
+const cells = z.number().int().min(3).max(12);
+const place = z.object({ id: z.string().uuid(), x: z.number().int().min(0), y: z.number().int().min(0), w: cells, h: cells, shape: z.enum(['square', 'round']) })
+    .refine((table) => table.x + table.w <= 24 && table.y + table.h <= 60, 'La mesa queda fuera del plano.');
+export const arrangeTablesSchema = z.object({
+    tables: z.array(place).min(1).max(300).refine((tables) => new Set(tables.map((table) => table.id)).size === tables.length, 'Hay una mesa repetida.'),
+});
+export type ArrangeTablesInput = z.infer<typeof arrangeTablesSchema>;
+
 export const tableVersionSchema = z.object({ expectedVersion });
 export type TableVersionInput = z.infer<typeof tableVersionSchema>;
 

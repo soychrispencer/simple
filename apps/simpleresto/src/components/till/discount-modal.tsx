@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from 'react';
 import { FormError, PanelButton, PanelField, PanelNotice, PanelScrollModal } from '@simple/ui/panel';
+import { useApproval } from '@/components/approval-context';
 import { FieldControl } from '@/components/ui/field-control';
 import { percentOf } from '@/lib/account';
 import { restoOrderingApi, type DiscountInput, type RestoLocation, type RestoOrder } from '@/lib/resto-api';
@@ -25,6 +26,7 @@ export function DiscountModal({ location, orders, title, money, onClose, onAppli
     onApplied: () => void;
 }) {
     const { keyFor } = useIdempotentKey('discount');
+    const { approve } = useApproval();
     const products = orders.reduce((sum, order) => sum + order.subtotalMinor, 0);
     const current = orders.reduce((sum, order) => sum + order.discountMinor, 0);
     const [kind, setKind] = useState<Kind>('percent');
@@ -41,8 +43,9 @@ export function DiscountModal({ location, orders, title, money, onClose, onAppli
         setBusy(true);
         setErrors({});
         const body = { orderIds: orders.map((order) => order.id).sort(), ...input };
-        const result = await restoOrderingApi.discount(location.id, body, keyFor(body));
+        const result = await approve('discounts:apply', 'Autorizar descuento', (pin) => restoOrderingApi.discount(location.id, body, keyFor(body), pin));
         setBusy(false);
+        if (!result) return;
         if (!result.ok) {
             setErrors(result.error.details?.fieldErrors ?? { form: result.error.message });
             return;

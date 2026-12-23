@@ -16,7 +16,6 @@ import {
 import {
     permissionsForRole,
     restoRoleFromAccountRole,
-    roleHasPermission,
     type RestoPermission,
     type RestoRole,
 } from '../shared/permissions.js';
@@ -34,6 +33,8 @@ export type RestoActor = {
     accountRole: string;
     role: RestoRole;
     permissions: readonly RestoPermission[];
+    /** Quién autorizó con su clave lo que esta persona no puede hacer sola. */
+    approvedBy?: string;
 };
 
 /**
@@ -71,7 +72,7 @@ export async function resolveRestoActor(dbOrTx: any, userId: string, options: { 
 }
 
 export function requirePermission(actor: RestoActor, permission: RestoPermission): void {
-    if (!roleHasPermission(actor.role, permission)) {
+    if (!actor.permissions.includes(permission)) {
         throw new DomainError('forbidden', 'No tienes permiso para realizar esta acción.', { permission });
     }
 }
