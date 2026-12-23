@@ -19,12 +19,15 @@
     "@tabler/icons-react": "catalog:",
     "jsqr": "^1.4.0",
     "next": "catalog:",
+    "next-themes": "^0.4.6",
+    "qrcode": "^1.5.4",
     "react": "catalog:",
     "react-dom": "catalog:"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "catalog:",
     "@types/node": "catalog:",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "tailwindcss": "catalog:",

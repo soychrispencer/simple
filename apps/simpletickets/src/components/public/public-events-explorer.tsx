@@ -1,15 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
     IconArrowRight,
     IconBuildingBank,
-    IconCalendar,
     IconCheck,
     IconChevronDown,
     IconLayoutGrid,
-    IconMapPin,
     IconQrcode,
     IconSearch,
     IconShieldCheck,
@@ -17,7 +15,8 @@ import {
 } from '@tabler/icons-react';
 import { TICKET_EVENT_CATEGORY_OPTIONS, type TicketEventView } from '@simple/types';
 import { fetchPublicEvents } from '@/lib/tickets-api';
-import { formatClp, formatShortDate } from '@/lib/format';
+import { formatClp, plural } from '@/lib/format';
+import { EventCard } from './event-card';
 
 const PROPOSED_PLANS = [
     {
@@ -53,7 +52,7 @@ const PROPOSED_PLANS = [
         price: '$39.990',
         cadence: '/mes',
         summary: 'Productoras y recintos con varias marcas, promotores y puertas.',
-        features: ['Múltiples marcas organizadoras', 'Promotores y enlaces de atribución', 'API pública v1 y webhooks'],
+        features: ['Múltiples marcas organizadoras', 'Promotores y enlaces de atribución', 'Conexión con otros sistemas'],
         featured: false,
     },
 ] as const;
@@ -61,7 +60,7 @@ const PROPOSED_PLANS = [
 const FAQS = [
     {
         q: '¿Realmente SimpleTickets cobra $0 de comisión por entrada?',
-        a: 'Sí. Nuestro modelo es SaaS (planes o licencia por evento), no un porcentaje sobre tu recaudación. El comprador paga el precio publicado y tú conservas el control de tus ingresos.',
+        a: 'Sí. Pagas un plan o una licencia por evento, no un porcentaje sobre tu recaudación. El comprador paga el precio publicado y tú conservas el control de tus ingresos.',
     },
     {
         q: '¿El procesamiento de pago con Mercado Pago es gratuito?',
@@ -69,11 +68,11 @@ const FAQS = [
     },
     {
         q: '¿Quién tiene la custodia del dinero de las ventas?',
-        a: 'Tú directamente. Conectas tu cuenta de Mercado Pago por OAuth y cada venta se acredita directo a tu cuenta, sin intermediación ni retención de fondos por parte de SimpleTickets.',
+        a: 'Tú directamente. Conectas tu cuenta de Mercado Pago y cada venta se acredita ahí, sin que SimpleTickets retenga el dinero.',
     },
     {
         q: '¿Cómo evitan que alguien use la misma entrada QR dos veces en la puerta?',
-        a: 'Cada ticket emite un token criptográfico opaco. El Scanner PWA en /panel/accesos valida atómicamente en línea y marca el ingreso al instante, rechazando duplicados y permitiendo transferir entradas rotando el QR anterior.',
+        a: 'Cada código sirve una sola vez y todas las puertas comparten la misma información. Además puedes activar el QR que cambia solo cada 20 segundos, para que una captura de pantalla no sirva. Si se corta internet, cada teléfono sigue controlando con su propia copia; en ese caso conviene usar un solo equipo por puerta.',
     },
     {
         q: '¿Los precios de los planes son definitivos?',
@@ -81,11 +80,44 @@ const FAQS = [
     },
 ] as const;
 
+type When = 'any' | 'today' | 'weekend' | 'month';
+const WHEN_OPTIONS: Array<{ value: When; label: string }> = [
+    { value: 'any', label: 'Cualquier fecha' }, { value: 'today', label: 'Hoy' }, { value: 'weekend', label: 'Este fin de semana' }, { value: 'month', label: 'Próximos 30 días' },
+];
+
+function whenRange(when: When): { from?: string; to?: string } {
+    if (when === 'any') return {};
+    const from = new Date();
+    const to = new Date();
+    if (when === 'month') to.setDate(to.getDate() + 30);
+    if (when === 'weekend') {
+        // Viernes a domingo; si ya empezó, lo que queda.
+        const day = from.getDay();
+        if (day >= 1 && day <= 4) {
+            from.setDate(from.getDate() + 5 - day);
+            from.setHours(0, 0, 0, 0);
+        }
+        to.setDate(to.getDate() + ((7 - day) % 7));
+    }
+    to.setHours(23, 59, 59, 999);
+    return { from: from.toISOString(), to: to.toISOString() };
+}
+
+const FEATURES = [
+    { title: 'Venta', items: ['Precios por etapas que cambian solos', 'Mapa de butacas y mesas', 'Packs, abonos y precio libre', 'Adicionales antes y después de comprar', 'Venta dentro de tu propio sitio'] },
+    { title: 'Difusión', items: ['Enlaces y comisiones para promotores', 'Premios por invitar amigos', 'Mensajes a asistentes y seguidores', 'Recordatorio de compras sin terminar', 'Embudo por canal de origen'] },
+    { title: 'Puerta', items: ['QR que cambia solo cada 20 segundos', 'Escáner que sigue sin conexión', 'Salida y reingreso', 'Taquilla con efectivo o tarjeta', 'Saldo para consumir con la misma entrada'] },
+    { title: 'Confianza', items: ['Reventa oficial, nunca más cara', 'Devoluciones en línea', 'Fila virtual para lanzamientos', 'Lista de espera automática', 'Opiniones solo de quienes compraron'] },
+] as const;
+
 export function PublicEventsExplorer({ initialEvents }: { initialEvents: TicketEventView[] }) {
     const [events, setEvents] = useState<TicketEventView[]>(initialEvents);
     const [q, setQ] = useState('');
     const [category, setCategory] = useState('all');
     const [loading, setLoading] = useState(false);
+    const [when, setWhen] = useState<When>('any');
+    const [free, setFree] = useState(false);
+    const firstRun = useRef(true);
 
     // Interactive savings calculator
     const [simQty, setSimQty] = useState(500);
@@ -93,10 +125,15 @@ export function PublicEventsExplorer({ initialEvents }: { initialEvents: TicketE
     const [simFeePct, setSimFeePct] = useState(8);
 
     useEffect(() => {
+        // La primera lista ya viene del servidor.
+        if (firstRun.current) {
+            firstRun.current = false;
+            return;
+        }
         const timer = setTimeout(async () => {
             setLoading(true);
             try {
-                const list = await fetchPublicEvents({ q, category });
+                const list = await fetchPublicEvents({ q, category, free, ...whenRange(when) });
                 setEvents(list);
             } catch {
                 // Keep previous list on transient network error
@@ -105,9 +142,9 @@ export function PublicEventsExplorer({ initialEvents }: { initialEvents: TicketE
             }
         }, 220);
         return () => clearTimeout(timer);
-    }, [q, category]);
+    }, [q, category, when, free]);
 
-    const featured = useMemo(() => events.slice(0, 2), [events]);
+    const filtered = Boolean(q) || category !== 'all' || when !== 'any' || free;
     const simGross = simQty * simPrice;
     const simTraditionalFee = Math.round(simGross * (simFeePct / 100));
 
@@ -120,7 +157,7 @@ export function PublicEventsExplorer({ initialEvents }: { initialEvents: TicketE
                         <div className="min-w-0 space-y-6">
                             <span className="inline-flex items-center gap-2 rounded-full border border-(--accent-border) bg-(--accent-soft) px-3 py-1 text-xs font-semibold text-(--accent-ink)">
                                 <IconShieldCheck size={14} />
-                                0% comisión por venta · Ecosistema Simple
+                                0% comisión por venta
                             </span>
 
                             <div className="space-y-4">
@@ -129,7 +166,7 @@ export function PublicEventsExplorer({ initialEvents }: { initialEvents: TicketE
                                     <span className="text-(--accent-ink)">Tu dinero sin comisiones.</span>
                                 </h1>
                                 <p className="max-w-2xl text-base leading-relaxed text-(--fg-secondary) sm:text-lg">
-                                    Infraestructura para bandas, productoras y centros culturales en Chile: vende con precios transparentes, cobra directo en tu Mercado Pago y valida QRs en puerta sin duplicados.
+                                    Para bandas, productoras y centros culturales de Chile: publica tu evento, cobra directo en tu cuenta y controla la puerta desde el celular.
                                 </p>
                             </div>
 
@@ -165,7 +202,7 @@ export function PublicEventsExplorer({ initialEvents }: { initialEvents: TicketE
                                 </span>
                                 <span className="inline-flex items-center gap-1.5">
                                     <IconCheck size={14} className="text-(--accent-ink)" />
-                                    Scanner PWA incluido
+                                    Escáner para la puerta incluido
                                 </span>
                             </div>
                         </div>
@@ -291,6 +328,10 @@ export function PublicEventsExplorer({ initialEvents }: { initialEvents: TicketE
                             </button>
                         ))}
                     </div>
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                        {WHEN_OPTIONS.map((opt) => <button key={opt.value} type="button" aria-pressed={when === opt.value} onClick={() => setWhen(opt.value)} className="tk-btn-ghost">{opt.label}</button>)}
+                        <button type="button" aria-pressed={free} onClick={() => setFree(!free)} className="tk-btn-ghost">Gratis</button>
+                    </div>
                 </div>
             </section>
 
@@ -300,11 +341,11 @@ export function PublicEventsExplorer({ initialEvents }: { initialEvents: TicketE
                     <div>
                         <p className="tickets-eyebrow">Cartelera activa</p>
                         <h2 className="mt-1 text-2xl font-bold text-(--fg)">
-                            {q || category !== 'all' ? 'Resultados de búsqueda' : 'Próximos eventos'}
+                            {filtered ? 'Resultados' : 'Próximos eventos'}
                         </h2>
                     </div>
                     <span className="tickets-nums text-xs font-medium text-(--fg-muted)">
-                        {loading ? 'Actualizando cartelera…' : `${events.length} evento(s) disponible(s)`}
+                        {loading ? 'Actualizando cartelera…' : `${plural(events.length, 'evento disponible', 'eventos disponibles')}`}
                     </span>
                 </div>
 
@@ -323,75 +364,7 @@ export function PublicEventsExplorer({ initialEvents }: { initialEvents: TicketE
                         </Link>
                     </div>
                 ) : (
-                    <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                        {events.map((event) => {
-                            const prices = event.ticketTypes.filter((t) => t.isActive !== false).map((t) => t.price);
-                            const minPrice = prices.length ? Math.min(...prices) : 0;
-                            const isFeatured = featured.some((f) => f.id === event.id) && !q && category === 'all';
-                            const catLabel = TICKET_EVENT_CATEGORY_OPTIONS.find((c) => c.value === event.categories?.[0])?.label;
-
-                            return (
-                                <Link
-                                    key={event.id}
-                                    href={`/evento/${encodeURIComponent(event.slug)}`}
-                                    className="tickets-card tickets-card-interactive group flex flex-col overflow-hidden"
-                                >
-                                    <div className="relative aspect-[16/10] w-full overflow-hidden bg-(--bg-subtle)">
-                                        {event.coverImageUrl ? (
-                                            <img
-                                                src={event.coverImageUrl}
-                                                alt={event.title}
-                                                className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
-                                            />
-                                        ) : (
-                                            <div className="flex h-full w-full items-center justify-center text-(--fg-muted)">
-                                                <IconTicket size={36} stroke={1.4} />
-                                            </div>
-                                        )}
-                                        <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
-                                            {event.status === 'sold_out' ? (
-                                                <span className="rounded-full bg-[#111111]/88 px-2.5 py-1 text-[11px] font-semibold text-white">
-                                                    Agotado
-                                                </span>
-                                            ) : isFeatured ? (
-                                                <span className="rounded-full bg-(--accent) px-2.5 py-1 text-[11px] font-semibold text-(--accent-contrast)">
-                                                    Destacado
-                                                </span>
-                                            ) : null}
-                                            {catLabel ? (
-                                                <span className="rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-xs">
-                                                    {catLabel}
-                                                </span>
-                                            ) : null}
-                                        </div>
-                                    </div>
-                                    <div className="flex flex-1 flex-col p-5">
-                                        <div className="flex items-center gap-1.5 text-xs font-semibold text-(--accent-ink)">
-                                            <IconCalendar size={14} />
-                                            <span>{formatShortDate(event.startsAt, event.timezone)}</span>
-                                        </div>
-                                        <h3 className="mt-1.5 line-clamp-2 text-lg font-semibold leading-snug text-(--fg)">
-                                            {event.title}
-                                        </h3>
-                                        <div className="mt-2 flex items-center gap-1.5 text-xs text-(--fg-muted)">
-                                            <IconMapPin size={14} className="shrink-0" />
-                                            <span className="truncate">
-                                                {event.venueName}{event.venueCommune ? ` · ${event.venueCommune}` : ''}
-                                            </span>
-                                        </div>
-                                        <div className="mt-4 flex items-center justify-between border-t border-(--border) pt-3.5">
-                                            <span className="truncate text-xs text-(--fg-muted)">
-                                                {event.organizer?.displayName ?? 'Organizador'}
-                                            </span>
-                                            <span className="tickets-nums shrink-0 text-sm font-semibold text-(--fg)">
-                                                {minPrice === 0 ? 'Gratis' : `Desde ${formatClp(minPrice)}`}
-                                            </span>
-                                        </div>
-                                    </div>
-                                </Link>
-                            );
-                        })}
-                    </div>
+                    <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{events.map((event) => <EventCard key={event.id} event={event} />)}</div>
                 )}
             </section>
 
@@ -427,7 +400,7 @@ export function PublicEventsExplorer({ initialEvents }: { initialEvents: TicketE
                             </div>
                             <h3 className="mt-4 text-base font-semibold text-white">2. Cobra directo en tu cuenta</h3>
                             <p className="mt-2 text-sm leading-relaxed text-white/75">
-                                Conecta Mercado Pago vía OAuth una sola vez. La recaudación entra a tu cuenta con 0% comisión SimpleTickets (aplican tarifas propias de Mercado Pago).
+                                Conecta tu Mercado Pago una sola vez, o recibe transferencias. El dinero entra a tu cuenta; solo aplican las tarifas propias de Mercado Pago.
                             </p>
                         </div>
 
@@ -437,19 +410,33 @@ export function PublicEventsExplorer({ initialEvents }: { initialEvents: TicketE
                             </div>
                             <h3 className="mt-4 text-base font-semibold text-white">3. Valida QR en puerta</h3>
                             <p className="mt-2 text-sm leading-relaxed text-white/75">
-                                Tu equipo escanea desde el celular con el Scanner PWA. Validación atómica anti-duplicados, múltiples puertas y transferencia segura de entradas.
+                                Tu equipo escanea desde el celular, en varias puertas a la vez. Cada entrada sirve una sola vez, incluso si se corta internet en el recinto.
                             </p>
                         </div>
                     </div>
                 </div>
             </section>
 
-            {/* Transparent SaaS Plans */}
+            <section className="container-app py-14 lg:py-16">
+                <h2 className="tickets-heading max-w-2xl">Todo lo que tu evento necesita, incluido</h2>
+                <div className="mt-8 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+                    {FEATURES.map((group) => (
+                        <div key={group.title}>
+                            <h3 className="border-b border-(--border) pb-3 text-base font-semibold text-(--fg)">{group.title}</h3>
+                            <ul className="mt-4 space-y-3 text-sm text-(--fg-secondary)">
+                                {group.items.map((item) => <li key={item} className="flex items-start gap-2"><IconCheck size={15} className="mt-0.5 shrink-0 text-(--accent-ink)" />{item}</li>)}
+                            </ul>
+                        </div>
+                    ))}
+                </div>
+            </section>
+
+            {/* Planes */}
             <section id="planes" className="tickets-band-subtle scroll-mt-20">
                 <div className="container-app py-14 lg:py-16">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                         <div>
-                            <p className="tickets-eyebrow">Modelo SaaS transparente</p>
+                            <p className="tickets-eyebrow">Planes</p>
                             <h2 className="tickets-heading mt-1">Paga por la herramienta, nunca por tu éxito</h2>
                             <p className="mt-2 max-w-2xl text-sm text-(--fg-secondary)">
                                 Empieza gratis y escala solo cuando tu operación lo necesite. Comisión SimpleTickets siempre en $0.

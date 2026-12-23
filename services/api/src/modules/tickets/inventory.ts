@@ -4,8 +4,12 @@ import {
     ticketEvents,
     ticketInventoryReservations,
     ticketOrders,
+    tickets,
+    ticketSeats,
     ticketTypes,
 } from '../../db/schema/tickets.js';
+import { releaseOrderHoldsTx } from './fulfillment.js';
+import { resolveTicketTypePrice } from './pricing.js';
 import { releaseExpiredSeatReservationsTx, releaseOrderSeatsTx } from './seatmaps-and-waitlist.js';
 
 export class TicketInventoryError extends Error {
@@ -23,6 +27,8 @@ export class TicketInventoryError extends Error {
 export type RequestedCheckoutItem = {
     ticketTypeId: string;
     quantity: number;
+    /** Solo se usa en entradas de precio libre. */
+    customPrice?: number;
 };
 
 /**
@@ -36,6 +42,8 @@ export async function reserveTicketInventoryTx(
         orderId: string;
         items: RequestedCheckoutItem[];
         expiresAt: Date;
+        /** El personal vende en taquilla o emite cortesías fuera de horarios y mínimos, nunca sobre el cupo. */
+        staff?: boolean;
     },
 ): Promise<Array<{
     ticketType: typeof ticketTypes.$inferSelect;
@@ -67,13 +75,13 @@ export async function reserveTicketInventoryTx(
     if (!eventRow) {
         throw new TicketInventoryError('El evento no existe.', 'EVENT_NOT_FOUND', 404);
     }
-    if (eventRow.status !== 'published') {
+    if (input.staff ? !['published', 'sales_paused', 'sold_out'].includes(eventRow.status) : eventRow.status !== 'published') {
         throw new TicketInventoryError('Este evento no tiene ventas activas en este momento.', 'EVENT_NOT_PUBLISHED', 409);
     }
-    if (eventRow.salesStartAt && eventRow.salesStartAt > now) {
+    if (!input.staff && eventRow.salesStartAt && eventRow.salesStartAt > now) {
         throw new TicketInventoryError('La venta de entradas para este evento aún no comienza.', 'SALES_NOT_STARTED', 409);
     }
-    if (eventRow.salesEndAt && eventRow.salesEndAt <= now) {
+    if (!input.staff && eventRow.salesEndAt && eventRow.salesEndAt <= now) {
         throw new TicketInventoryError('El período de venta de entradas ya finalizó.', 'SALES_ENDED', 409);
     }
 
@@ -91,7 +99,7 @@ export async function reserveTicketInventoryTx(
     }
 
     const totalRequestedQty = [...consolidated.values()].reduce((acc, qty) => acc + qty, 0);
-    if (totalRequestedQty > eventRow.maxTicketsPerOrder) {
+    if (!input.staff && totalRequestedQty > eventRow.maxTicketsPerOrder) {
         throw new TicketInventoryError(
             `Puedes adquirir como máximo ${eventRow.maxTicketsPerOrder} entradas por compra.`,
             'MAX_PER_ORDER_EXCEEDED',
@@ -101,15 +109,18 @@ export async function reserveTicketInventoryTx(
 
     // Validar aforo global si el evento lo define
     if (eventRow.totalCapacity != null) {
-        const allEventTypes: Array<{ soldCount: number; reservedCount: number }> = await tx.select({
+        const allEventTypes: Array<{ soldCount: number; reservedCount: number; admitsPerUnit?: number }> = await tx.select({
             soldCount: ticketTypes.soldCount,
             reservedCount: ticketTypes.reservedCount,
+            admitsPerUnit: ticketTypes.admitsPerUnit,
         })
             .from(ticketTypes)
             .where(eq(ticketTypes.eventId, input.eventId));
 
-        const currentUsed = allEventTypes.reduce((sum, row) => sum + row.soldCount + row.reservedCount, 0);
-        if (currentUsed + totalRequestedQty > eventRow.totalCapacity) {
+        // El aforo cuenta personas: una mesa para 6 ocupa 6 lugares.
+        const currentUsed = allEventTypes.reduce((sum, row) => sum + (row.soldCount + row.reservedCount) * (row.admitsPerUnit ?? 1), 0);
+        const requestedPeople = lockedTypes.reduce((sum, t) => sum + (consolidated.get(t.id) ?? 0) * (t.admitsPerUnit ?? 1), 0);
+        if (currentUsed + requestedPeople > eventRow.totalCapacity) {
             const remaining = Math.max(0, eventRow.totalCapacity - currentUsed);
             throw new TicketInventoryError(
                 remaining === 0
@@ -133,20 +144,20 @@ export async function reserveTicketInventoryTx(
         if (!typeRow.isActive) {
             throw new TicketInventoryError(`La entrada "${typeRow.name}" no está disponible.`, 'TICKET_TYPE_INACTIVE', 409);
         }
-        if (typeRow.salesStartAt && typeRow.salesStartAt > now) {
+        if (!input.staff && typeRow.salesStartAt && typeRow.salesStartAt > now) {
             throw new TicketInventoryError(`La entrada "${typeRow.name}" aún no inicia su venta.`, 'TICKET_TYPE_NOT_STARTED', 409);
         }
-        if (typeRow.salesEndAt && typeRow.salesEndAt <= now) {
+        if (!input.staff && typeRow.salesEndAt && typeRow.salesEndAt <= now) {
             throw new TicketInventoryError(`La entrada "${typeRow.name}" cerró su venta.`, 'TICKET_TYPE_ENDED', 409);
         }
-        if (qty < typeRow.minPerOrder) {
+        if (!input.staff && qty < typeRow.minPerOrder) {
             throw new TicketInventoryError(
                 `El mínimo para "${typeRow.name}" es ${typeRow.minPerOrder}.`,
                 'MIN_PER_ORDER',
                 400,
             );
         }
-        if (qty > typeRow.maxPerOrder) {
+        if (!input.staff && qty > typeRow.maxPerOrder) {
             throw new TicketInventoryError(
                 `El máximo por compra para "${typeRow.name}" es ${typeRow.maxPerOrder}.`,
                 'MAX_PER_ORDER',
@@ -180,7 +191,14 @@ export async function reserveTicketInventoryTx(
             expiresAt: input.expiresAt,
         });
 
-        const unitPrice = typeRow.kind === 'free' || typeRow.kind === 'courtesy' ? 0 : typeRow.priceAmount;
+        let unitPrice = resolveTicketTypePrice(typeRow, now).price;
+        const custom = input.items.find((item) => item.ticketTypeId === typeRow.id && item.customPrice != null)?.customPrice;
+        if (typeRow.flexiblePrice && custom != null) {
+            if (custom < unitPrice) {
+                throw new TicketInventoryError(`El aporte mínimo para "${typeRow.name}" es $${unitPrice.toLocaleString('es-CL')}.`, 'BELOW_MINIMUM_PRICE', 400);
+            }
+            unitPrice = custom;
+        }
         resolvedItems.push({
             ticketType: typeRow,
             quantity: qty,
@@ -293,17 +311,50 @@ export async function releaseOrderReservationsTx(
 }
 
 /**
+ * Devuelve al inventario entradas anuladas o reembolsadas y reabre la venta si estaba agotada.
+ * En packs, una unidad vuelve a la venta cuando ya no queda ninguna de sus entradas vigente.
+ */
+export async function restockTicketsTx(tx: any, eventId: string, ticketRows: Array<typeof tickets.$inferSelect>): Promise<void> {
+    if (ticketRows.length === 0) return;
+    const now = new Date();
+    const itemIds = [...new Set(ticketRows.map((t) => t.orderItemId))];
+    const typeIds = [...new Set(ticketRows.map((t) => t.ticketTypeId))].sort((a, b) => a.localeCompare(b));
+    const types: Array<typeof ticketTypes.$inferSelect> = await tx.select().from(ticketTypes)
+        .where(inArray(ticketTypes.id, typeIds)).orderBy(asc(ticketTypes.id)).for('update');
+    const typeById = new Map(types.map((t) => [t.id, t]));
+    for (const itemId of itemIds) {
+        const mine = ticketRows.filter((t) => t.orderItemId === itemId);
+        const admits = Math.max(1, typeById.get(mine[0]!.ticketTypeId)?.admitsPerUnit ?? 1);
+        const [row] = await tx.select({ count: sql<number>`COUNT(*)::int` }).from(tickets)
+            .where(and(eq(tickets.orderItemId, itemId), inArray(tickets.status, ['voided', 'refunded'])));
+        const after = row?.count ?? 0;
+        const units = Math.floor(after / admits) - Math.floor((after - mine.length) / admits);
+        if (units > 0) {
+            await tx.update(ticketTypes).set({ soldCount: sql`GREATEST(0, ${ticketTypes.soldCount} - ${units})`, updatedAt: now })
+                .where(eq(ticketTypes.id, mine[0]!.ticketTypeId));
+        }
+    }
+    const seatIds = ticketRows.map((t) => t.seatId).filter((id): id is string => Boolean(id));
+    if (seatIds.length > 0) {
+        await tx.update(ticketSeats).set({ status: 'available', orderId: null, reservedUntil: null }).where(inArray(ticketSeats.id, seatIds));
+    }
+    await tx.update(ticketEvents).set({ status: 'published', updatedAt: now })
+        .where(and(eq(ticketEvents.id, eventId), eq(ticketEvents.status, 'sold_out')));
+}
+
+/**
  * Job periódico (y ejecutable bajo demanda en tests) que libera reservas vencidas
  * y marca órdenes pendientes expiradas.
  */
 export async function releaseExpiredTicketReservations(limit = 100): Promise<{ releasedOrders: number; releasedTickets: number }> {
     const now = new Date();
-    const expiredOrderRows = await db.selectDistinct({ orderId: ticketInventoryReservations.orderId })
-        .from(ticketInventoryReservations)
+    const expiredOrderRows = await db.select({ orderId: ticketOrders.id })
+        .from(ticketOrders)
         .where(and(
-            eq(ticketInventoryReservations.status, 'active'),
-            lte(ticketInventoryReservations.expiresAt, now),
+            inArray(ticketOrders.status, ['pending', 'awaiting_payment', 'payment_pending']),
+            lte(ticketOrders.expiresAt, now),
         ))
+        .orderBy(asc(ticketOrders.expiresAt))
         .limit(limit);
 
     let releasedOrders = 0;
@@ -318,19 +369,15 @@ export async function releaseExpiredTicketReservations(limit = 100): Promise<{ r
                 .for('update');
 
             if (!order) return;
-            // Si la orden ya fue pagada, nunca liberar como expirada (confirmar si quedara algo activo)
-            if (order.status === 'paid') return;
+            // Pudo pagarse o cerrarse entre la consulta y el bloqueo.
+            if (!['pending', 'awaiting_payment', 'payment_pending'].includes(order.status)) return;
 
-            const qty = await releaseOrderReservationsTx(tx, order.id, 'expired');
-            if (qty > 0) {
-                releasedTickets += qty;
-                releasedOrders += 1;
-                if (order.status === 'pending' || order.status === 'awaiting_payment') {
-                    await tx.update(ticketOrders)
-                        .set({ status: 'expired', updatedAt: now })
-                        .where(eq(ticketOrders.id, order.id));
-                }
-            }
+            releasedTickets += await releaseOrderHoldsTx(tx, order, 'expired');
+            releasedOrders += 1;
+            // Si el pago llega después, la confirmación vuelve a tomar los cupos o lo deja en revisión.
+            await tx.update(ticketOrders)
+                .set({ status: 'expired', updatedAt: now })
+                .where(eq(ticketOrders.id, order.id));
         });
     }
 

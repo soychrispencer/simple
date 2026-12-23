@@ -106,3 +106,52 @@ Requiere sesión con rol `admin` o `superadmin` (sin acceso a `mpAccessToken` / 
 - `GET /api/integrations/mercadopago?vertical=tickets`
 - `GET /api/integrations/mercadopago/connect?vertical=tickets`
 - `POST /api/integrations/mercadopago/disconnect` con `{ vertical: 'tickets' }`
+
+## 7. Funciones avanzadas (fase 5)
+
+### Panel
+
+| Método | Ruta | Propósito |
+|---|---|---|
+| `GET/POST` | `/api/tickets/events/:eventId/addons` | Lista y crea adicionales |
+| `PUT/DELETE` | `/api/tickets/events/:eventId/addons/:addonId` | Edita o quita un adicional |
+| `POST` | `/api/tickets/events/:eventId/addons/redeem` | Entrega un adicional en la puerta |
+| `POST` | `/api/tickets/events/:eventId/dates` | Crea más fechas del mismo evento |
+| `POST` | `/api/tickets/events/:eventId/box-office` | Venta en taquilla |
+| `POST` | `/api/tickets/events/:eventId/courtesies` | Emite entradas para invitados |
+| `GET` | `/api/tickets/refund-requests` | Solicitudes de devolución |
+| `POST` | `/api/tickets/refund-requests/:requestId/resolve` | Aprueba, rechaza o devuelve como saldo |
+| `GET/POST` | `/api/tickets/campaigns` | Mensajes enviados y envío nuevo |
+| `GET/POST` | `/api/tickets/gift-cards` | Tarjetas de regalo |
+| `PATCH` | `/api/tickets/gift-cards/:giftCardId` | Pausa o reactiva una tarjeta |
+| `GET` | `/api/tickets/reviews` | Opiniones recibidas |
+| `POST` | `/api/tickets/reviews/:reviewId/reply` | Responde una opinión |
+| `GET` | `/api/tickets/events/:eventId/access-requests` | Solicitudes de acceso |
+| `POST` | `/api/tickets/events/:eventId/access-requests/resolve` | Aprueba o rechaza accesos |
+| `GET` | `/api/tickets/events/:eventId/funnel` | Visitas, compras, origen y proyección |
+| `GET` | `/api/tickets/events/:eventId/access/manifest` | Lista para escanear sin conexión |
+| `GET/POST` | `/api/tickets/events/:eventId/cashless` | Resumen y movimientos de saldo |
+| `POST` | `/api/tickets/assistant/event-draft` | Borrador de evento desde texto o afiche |
+
+### Público
+
+| Método | Ruta | Propósito |
+|---|---|---|
+| `POST` | `/api/public/tickets/events/:slug/quote` | Total exacto antes de pagar |
+| `POST` | `/api/public/tickets/events/:slug/track` | Cuenta una visita o una compra iniciada |
+| `POST` | `/api/public/tickets/events/:slug/queue` | Turno en la fila virtual |
+| `POST` | `/api/public/tickets/events/:slug/access-request` | Pide acceso a una entrada con aprobación |
+| `POST` | `/api/public/tickets/events/:slug/ask` | Responde dudas con la información del evento |
+| `GET` | `/api/public/tickets/events/:slug/calendar.ics` | Archivo para el calendario |
+| `GET` | `/api/public/tickets/me/community` | Guardados y seguidos |
+| `POST` | `/api/public/tickets/events/:slug/favorite` | Guarda un evento |
+| `POST` | `/api/public/tickets/organizers/:slug/follow` | Sigue a un organizador |
+| `GET` | `/api/public/tickets/organizers/:slug/reviews` | Opiniones publicadas |
+| `POST` | `/api/public/tickets/email-preferences` | Baja o alta de correos |
+| `POST` | `/api/public/tickets/orders/:publicId/refund-request` | Pide una devolución |
+| `POST` | `/api/public/tickets/orders/:publicId/review` | Deja una opinión |
+| `POST` | `/api/public/tickets/orders/:publicId/tickets/:code/resale` | Publica en la reventa oficial |
+| `DELETE` | `/api/public/tickets/orders/:publicId/resale/:listingId` | Retira de la reventa |
+| `GET` | `/api/public/tickets/tickets/:code` | Entrada individual (también `/pdf` y `/certificate`) |
+| `POST` | `/api/public/tickets/tickets/:code/transfer` | Transfiere una entrada recibida |
+| `POST` | `/api/public/tickets/mcp` | Consulta de eventos para asistentes de IA |

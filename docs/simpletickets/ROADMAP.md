@@ -33,3 +33,29 @@
 - ✅ Listas de espera por evento (`ticket_waitlist_entries`) y envío masivo de disponibilidad desde el panel.
 - ✅ Transferencia controlada de entradas (`ticket_transfers`) con rotación criptográfica del QR token (`ticket_tokens`) para anular copias previas.
 - ✅ API pública REST (`/api/v1/tickets/*`) con API Keys (`stk_live_...`) y webhooks salientes firmados HMAC-SHA256 desde `/panel/desarrolladores`.
+
+## Fase 5 — Funciones avanzadas ✅ Implementado en local (22 de diciembre de 2026)
+
+**Vender más**
+- ✅ Etapas de precio por fecha o cantidad, aporte libre, mesas y packs que admiten a varias personas, abonos para varios eventos.
+- ✅ Adicionales antes y después de comprar, tarjetas de regalo, aporte voluntario, premios por invitar amigos.
+- ✅ Venta incrustada en otros sitios (`/widget.js`, `/embed/[slug]`), píxel de Meta y Google Analytics por marca.
+- ✅ Recuperación de compras sin terminar, mensajes segmentados, seguir organizadores y guardar eventos.
+- ✅ Embudo de visita a compra, origen del tráfico y proyección de venta.
+
+**Proteger la entrada**
+- ✅ QR que cambia cada 20 segundos, QR visible solo cerca del evento, fila virtual, límite por persona, eventos con invitación o aprobación.
+- ✅ Reventa oficial con precio máximo y QR nuevo para quien compra.
+
+**El día del evento**
+- ✅ Escáner con entrada, salida y reingreso; sigue sin conexión con lista guardada y envía todo al volver la red.
+- ✅ Taquilla, entrega de adicionales y saldo para consumir dentro del evento.
+
+**Después**
+- ✅ Devoluciones totales, parciales o como saldo; solicitudes del comprador; cancelación y cambio de fecha con aviso.
+- ✅ Opiniones de compradores verificados y certificados de asistencia.
+- ✅ Consulta de eventos desde asistentes de IA (`/llms.txt`, `/api/public/tickets/mcp`), borrador desde texto o afiche y respuestas a dudas.
+
+**Pendiente**
+- ⏳ Con credenciales externas: Apple Wallet, Google Wallet, clave de IA en producción.
+- ⏳ No construido: cuotas propias, membresías recurrentes, SMS, ingreso facial, recarga de saldo en línea, segunda pasarela.

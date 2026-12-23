@@ -198,6 +198,9 @@ export const POST_JOURNAL_TAGS = [
     '0231_simpletiendas_phase2_ops',
     '0232_simpletiendas_phase3_sii',
     '0233_simpletiendas_search_alerts',
+    '0250_simpletickets_modern',
+    '0251_simpletickets_advanced',
+    '0252_simpletickets_pass_checkins',
 ] as const;
 
 export type PostJournalTag = (typeof POST_JOURNAL_TAGS)[number];

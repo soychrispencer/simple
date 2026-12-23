@@ -16,6 +16,7 @@ const TABS = [
     { id: 'shipped', label: 'Enviados' },
     { id: 'ready_for_pickup', label: 'Listos para retiro' },
     { id: 'delivered', label: 'Entregados' },
+    { id: 'cancelled', label: 'Cancelados' },
 ];
 
 export default function SellerOrdersPage() {
@@ -249,8 +250,16 @@ export default function SellerOrdersPage() {
                                     ))}
                                 </div>
 
+                                {order.paymentStatus === 'refund_required' ? (
+                                    <div className="mt-3">
+                                        <PanelNotice tone="warning">
+                                            Este pedido está cancelado, pero recibiste su pago. Devuelve {formatClp(order.totalClp)} desde tu cuenta de Mercado Pago y no lo despaches.
+                                        </PanelNotice>
+                                    </div>
+                                ) : null}
+
                                 {/* Acciones en 1 clic */}
-                                {order.status !== 'cancelled' && order.status !== 'delivered' ? (
+                                {!['cancelled', 'refunded', 'delivered'].includes(order.status) ? (
                                     <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-(--border) pt-3">
                                         {order.paymentMethod === 'bank_transfer' && ['pending_payment', 'awaiting_transfer_review'].includes(order.status) ? (
                                             <PanelButton

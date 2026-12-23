@@ -629,3 +629,53 @@ export function parseExternalCatalogProducts(
 
     return { detectedFormat, items, errors };
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Plazos de pago y conexión con Mercado Pago
+// ─────────────────────────────────────────────────────────────────────────────
+
+const HOUR_MS = 60 * 60 * 1000;
+
+export const TIENDA_PAYMENT_WINDOWS_MS = {
+    /** Vigencia del enlace de Mercado Pago. */
+    mercadopagoLink: HOUR_MS,
+    /** Margen adicional para que llegue el aviso de un pago hecho a última hora. */
+    mercadopagoRelease: HOUR_MS + 15 * 60 * 1000,
+    /** Espera máxima si no se pudo consultar a Mercado Pago. */
+    mercadopagoUnknown: 24 * HOUR_MS,
+    /** Espera máxima de un pago en proceso (por ejemplo, en efectivo). */
+    mercadopagoInProcess: 72 * HOUR_MS,
+    /** Plazo para informar una transferencia. */
+    bankTransfer: 48 * HOUR_MS,
+    /** Anticipación con la que se renueva la conexión. */
+    tokenRenewal: 30 * 24 * HOUR_MS,
+} as const;
+
+/** `paymentStatuses` es null cuando no se pudo consultar a Mercado Pago. */
+export function decideTiendaUnpaidOrder(input: { ageMs: number; paymentStatuses: string[] | null }): 'expire' | 'wait' {
+    if (input.ageMs < TIENDA_PAYMENT_WINDOWS_MS.mercadopagoRelease) return 'wait';
+    if (input.paymentStatuses === null) {
+        return input.ageMs < TIENDA_PAYMENT_WINDOWS_MS.mercadopagoUnknown ? 'wait' : 'expire';
+    }
+    const inProcess = input.paymentStatuses.some((s) => ['pending', 'in_process', 'in_mediation'].includes(s));
+    return inProcess && input.ageMs < TIENDA_PAYMENT_WINDOWS_MS.mercadopagoInProcess ? 'wait' : 'expire';
+}
+
+type TiendaMpConnection = { mpAccessToken: string | null; mpRefreshToken?: string | null; mpTokenExpiresAt: Date | null };
+
+export function isTiendaMpTokenExpired(store: TiendaMpConnection, now = new Date()): boolean {
+    return Boolean(store.mpTokenExpiresAt && store.mpTokenExpiresAt.getTime() <= now.getTime());
+}
+
+export function isTiendaMpConnected(store: TiendaMpConnection, now = new Date()): boolean {
+    return Boolean(store.mpAccessToken) && !isTiendaMpTokenExpired(store, now);
+}
+
+export function shouldRefreshTiendaMpToken(store: TiendaMpConnection, now = new Date()): boolean {
+    return Boolean(
+        store.mpAccessToken
+        && store.mpRefreshToken
+        && store.mpTokenExpiresAt
+        && store.mpTokenExpiresAt.getTime() - now.getTime() <= TIENDA_PAYMENT_WINDOWS_MS.tokenRenewal,
+    );
+}

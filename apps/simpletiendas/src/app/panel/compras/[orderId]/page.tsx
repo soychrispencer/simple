@@ -37,6 +37,7 @@ export default function BuyerOrderDetailPage() {
     const [transferRef, setTransferRef] = useState('');
     const [receiptUrl, setReceiptUrl] = useState('');
     const [sendingProof, setSendingProof] = useState(false);
+    const [proofError, setProofError] = useState('');
 
     // Reseña
     const [rating, setRating] = useState(5);
@@ -91,6 +92,7 @@ export default function BuyerOrderDetailPage() {
     const handleSubmitProof = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!order || !transferRef.trim()) return;
+        setProofError('');
         setSendingProof(true);
         const res = await tiendasFetch<{ order: TiendaOrderView }>(`/api/tiendas/my-orders/${order.id}/transfer-proof`, {
             method: 'POST',
@@ -103,6 +105,9 @@ export default function BuyerOrderDetailPage() {
         if (res.ok && res.data?.order) {
             setOrder(res.data.order);
             setNotice('Comprobante enviado a la tienda para validación.');
+        } else {
+            setProofError(res.error || 'No pudimos enviar el comprobante.');
+            void loadOrder();
         }
     };
 
@@ -162,6 +167,7 @@ export default function BuyerOrderDetailPage() {
     return (
         <div className="space-y-5">
             {notice ? <PanelNotice tone="success">{notice}</PanelNotice> : null}
+            {proofError ? <PanelNotice tone="error">{proofError}</PanelNotice> : null}
 
             {nextPendingStore ? (
                 <div className="flex flex-col justify-between gap-3 rounded-2xl border border-(--accent-border) bg-(--accent-soft) p-5 sm:flex-row sm:items-center">
@@ -224,6 +230,20 @@ export default function BuyerOrderDetailPage() {
                     </div>
                 ) : null}
 
+                {order.paymentStatus === 'refund_required' ? (
+                    <div className="mt-5">
+                        <PanelNotice tone="warning">
+                            Este pedido está cancelado, pero tu pago de {formatClp(order.totalClp)} fue aprobado. {order.storeName} debe devolverte el dinero.
+                        </PanelNotice>
+                    </div>
+                ) : order.paymentStatus === 'expired' ? (
+                    <div className="mt-5">
+                        <PanelNotice tone="neutral">
+                            Venció el plazo de pago y liberamos los productos. Si todavía los quieres, puedes volver a comprarlos.
+                        </PanelNotice>
+                    </div>
+                ) : null}
+
                 {/* Botón Mercado Pago si quedó pendiente */}
                 {order.paymentMethod === 'mercadopago' && order.status === 'pending_payment' && order.mpCheckoutUrl ? (
                     <div className="mt-5 rounded-xl border border-(--accent-border) bg-(--accent-soft) p-4">
@@ -233,11 +253,12 @@ export default function BuyerOrderDetailPage() {
                         >
                             <IconCreditCard size={16} /> Completar pago en Mercado Pago
                         </a>
+                        <p className="mt-2 text-xs text-(--fg-muted)">Tienes 1 hora desde la compra para pagar. Después se liberan los productos.</p>
                     </div>
                 ) : null}
 
                 {/* Datos de transferencia bancaria + subida de comprobante */}
-                {order.paymentMethod === 'bank_transfer' && order.bankTransferDetails ? (
+                {order.paymentMethod === 'bank_transfer' && order.bankTransferDetails && order.status !== 'cancelled' ? (
                     <div className="mt-5 space-y-3 rounded-xl border border-(--border) bg-(--bg-subtle) p-4 text-xs">
                         <p className="font-bold text-(--fg)">Datos de transferencia directa a {order.storeName}:</p>
                         <div className="grid gap-1 sm:grid-cols-2">
@@ -248,6 +269,9 @@ export default function BuyerOrderDetailPage() {
                             <p className="sm:col-span-2">Titular: <strong>{order.bankTransferDetails.holderName}</strong></p>
                         </div>
 
+                        {order.status === 'pending_payment' ? (
+                            <p className="text-(--fg-muted)">Tienes 48 horas desde la compra para transferir e informarlo aquí. Después se liberan los productos.</p>
+                        ) : null}
                         {['pending_payment', 'awaiting_transfer_review'].includes(order.status) ? (
                             <form onSubmit={handleSubmitProof} className="flex flex-wrap items-center gap-2 pt-2">
                                 <input

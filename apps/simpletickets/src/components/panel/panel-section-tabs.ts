@@ -3,8 +3,10 @@ import { ACCOUNT_HELP_TAB, ACCOUNT_PLATFORMS_TAB, type PanelSectionTabItem } fro
 
 /** Ventas y reportes comparten la vista operativa de ingresos. */
 export const salesTabs: PanelSectionTabItem[] = [
-    { key: 'ordenes', label: 'Órdenes y devoluciones', href: '/panel/ventas' },
-    { key: 'reportes', label: 'Reportes y CSV', href: '/panel/reportes' },
+    { key: 'ordenes', label: 'Órdenes', href: '/panel/ventas' },
+    { key: 'devoluciones', label: 'Devoluciones', href: '/panel/devoluciones' },
+    { key: 'tarjetas', label: 'Tarjetas de regalo', href: '/panel/tarjetas' },
+    { key: 'reportes', label: 'Reportes', href: '/panel/reportes' },
 ];
 
 /** Configuración de la productora (una sola puerta en menú). */

@@ -6,6 +6,8 @@
 - **Aislamiento por organización (`account_id`):** Todas las rutas privadas validan membresía activa en `account_users` en PostgreSQL antes de leer o mutar recursos.
 - **Protección de webhooks:** Verificación HMAC `x-signature` con secreto configurado (en producción se rechazan webhooks sin firma válida) + verificación S2S contra la pasarela.
 - **Tokens QR no predecibles:** Generación con `crypto.randomBytes(32)` (256 bits de entropía), almacenamiento exclusivo del hash SHA-256 en `ticket_tokens`, validación constante y sin PII dentro del payload del QR.
+- **QR que cambia solo:** `ST2.<código>.<intervalo>.<firma>` con HMAC por entrada, intervalos de 20 segundos y tolerancia de dos. La cámara rechaza el código impreso; la búsqueda manual queda para el personal.
+- **Escáner sin conexión:** la lista guardada en el teléfono contiene nombres y claves de verificación. Se puede borrar desde la pantalla de Puerta. Dos teléfonos sin conexión no se enteran de lo que hizo el otro: los choques se informan al volver la red.
 - **Acceso público a órdenes (`/orden/:publicId`):** Protegido con token opaco de acceso de orden (`accessToken` entregado al crear checkout y en el correo), evitando enumeración secuencial de compradores.
 - **Protección contra abuso:** Rate limiting en checkout, reenvío de correos, login y validación de check-in; validación estricta de payloads con Zod.
 - **Secretos:** Tokens OAuth del organizador nunca se envían al frontend; se recomienda cifrado en reposo cuando se habilite clave de cifrado dedicada (`TICKETS_TOKEN_ENCRYPTION_KEY`).

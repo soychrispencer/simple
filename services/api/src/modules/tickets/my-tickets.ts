@@ -5,6 +5,7 @@ import { formatAuthFromAddress, getAuthMailerTransporter } from '../../lib/auth-
 import { getEmailBrandProfileForVertical } from '../../lib/email-brand.js';
 import { buildActionEmailPackage, buildActionEmailText, escapeHtml } from '../../lib/email-template.js';
 import { computeOrderAccessToken, formatClp, formatEventDateCl, resolveTicketsAppOrigin } from './utils.js';
+import { PAID_ORDER_STATUSES } from './pricing.js';
 
 export type BuyerOrderSummaryView = {
     publicId: string;
@@ -101,7 +102,7 @@ export async function recoverBuyerOrdersByEmail(input: {
         .where(
             and(
                 sql`lower(${ticketOrders.buyerEmail}) = ${normalizedEmail}`,
-                eq(ticketOrders.status, 'paid'),
+                inArray(ticketOrders.status, PAID_ORDER_STATUSES),
             ),
         )
         .orderBy(desc(ticketOrders.createdAt))

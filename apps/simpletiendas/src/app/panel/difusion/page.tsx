@@ -151,8 +151,8 @@ export default function SellerDifusionPage() {
                         printPillLabel="SIMPLETIENDAS · VITRINA DIRECTA"
                         printSubtitle="Escanea para ver nuestro catálogo actualizado y comprar directo sin comisiones."
                         whatsappMessage={socialCaption || undefined}
-                        qrHexColor="3B0764"
-                        accentHex="#7C3AED"
+                        qrHexColor="2A1A6E"
+                        accentHex="#7859FF"
                     />
                 </div>
             </div>

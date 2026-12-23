@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, or, sql } from 'drizzle-orm';
 import { db } from '../../db/index.js';
 import {
     ticketAccessPoints,
@@ -6,17 +6,24 @@ import {
     ticketCheckins,
     ticketEvents,
     ticketOrderItems,
+    ticketPassAdmissions,
+    ticketResaleListings,
     tickets,
     ticketTokens,
+    ticketTypes,
 } from '../../db/schema/tickets.js';
 import { assertTicketPlanAllows } from './billing.js';
+import { formatPersonName } from './issuance.js';
+import { listOrderAddonRows } from './order-view.js';
+import { resolveEventSettings } from './pricing.js';
 import { dispatchTicketWebhookEvent } from './transfers-and-webhooks.js';
-import { hashOpaqueToken, logTicketAudit, parseQrPayload } from './utils.js';
+import { decryptTicketQrSecret, deriveDynamicQrKey, hashOpaqueToken, logTicketAudit, parseQrPayload, TicketDomainError, verifyDynamicQr } from './utils.js';
 import type {
     TicketAccessOverviewResponse,
     TicketCheckinInput,
     TicketCheckinResult,
     TicketCheckinView,
+    TicketOfflineManifest,
 } from '@simple/types';
 
 export async function getEventAccessOverview(accountId: string, eventId: string): Promise<TicketAccessOverviewResponse | null> {
@@ -26,7 +33,18 @@ export async function getEventAccessOverview(accountId: string, eventId: string)
         .limit(1);
     if (!event) return null;
 
-    const [statusCounts, accessPoints, recentRows] = await Promise.all([
+    const [[passes], insideRow, statusCounts, accessPoints, recentRows] = await Promise.all([
+        db.select({
+            holders: sql<number>`COUNT(*)::int`,
+            admitted: sql<number>`COUNT(${ticketPassAdmissions.ticketId})::int`,
+            inside: sql<number>`COUNT(*) FILTER (WHERE ${ticketPassAdmissions.isInside})::int`,
+        }).from(tickets)
+            .innerJoin(ticketTypes, eq(ticketTypes.id, tickets.ticketTypeId))
+            .leftJoin(ticketPassAdmissions, and(eq(ticketPassAdmissions.ticketId, tickets.id), eq(ticketPassAdmissions.eventId, eventId)))
+            .where(and(eq(tickets.accountId, accountId), inArray(tickets.status, ['valid', 'used']), passHoldersWhere(eventId))),
+        db.select({ count: sql<number>`COUNT(*)::int` })
+            .from(tickets)
+            .where(and(eq(tickets.eventId, eventId), eq(tickets.status, 'used'), eq(tickets.isInside, true))),
         db.select({
             status: tickets.status,
             count: sql<number>`COUNT(*)::int`,
@@ -78,17 +96,19 @@ export async function getEventAccessOverview(accountId: string, eventId: string)
             venueName: event.venueName,
         },
         totals: {
-            issued: validCount + usedCount,
-            admitted: usedCount,
-            remaining: validCount,
+            issued: validCount + usedCount + (passes?.holders ?? 0),
+            admitted: usedCount + (passes?.admitted ?? 0),
+            remaining: validCount + (passes?.holders ?? 0) - (passes?.admitted ?? 0),
+            inside: (insideRow[0]?.count ?? 0) + (passes?.inside ?? 0),
         },
+        allowReentry: resolveEventSettings(event.settings).allowReentry,
         recent: recentRows.map((row) => {
             const det = row.ticketId ? detailMap.get(row.ticketId) : undefined;
             return {
                 id: row.id,
                 result: row.result as TicketCheckinResult,
                 receivedAt: row.createdAt.toISOString(),
-                attendeeName: det ? `${det.firstName} ${det.lastName}`.trim() : null,
+                attendeeName: det ? formatPersonName(det.firstName, det.lastName) : null,
                 code: det?.publicCode ?? null,
                 ticketTypeName: det?.ticketTypeName ?? null,
                 accessPointName: row.accessPointId ? (apMap.get(row.accessPointId) ?? null) : null,
@@ -126,9 +146,71 @@ export async function createEventAccessPoint(accountId: string, eventId: string,
     return created;
 }
 
+type TicketRow = typeof tickets.$inferSelect;
+
+/** Abonos de otros eventos que también dan acceso a este. */
+function passHoldersWhere(eventId: string) {
+    return and(sql`${ticketTypes.passEventIds} @> ${JSON.stringify([eventId])}::jsonb`, sql`${tickets.eventId} <> ${eventId}`);
+}
+
 /**
- * Validación atómica en puerta (online-first, cero doble admisión concurrente).
- * Idempotente por `(eventId, idempotencyKey)`.
+ * Identifica la entrada escaneada. Con QR dinámico rechaza el código fijo y las capturas antiguas;
+ * el código impreso (ST-…) solo vale cuando el personal lo escribe, no cuando lo lee la cámara.
+ */
+export async function resolveScannedTicketTx(tx: any, input: {
+    accountId: string;
+    qrPayload: string;
+    source: TicketCheckinInput['source'];
+    scannedAt?: Date;
+}): Promise<TicketRow | null> {
+    const parsed = parseQrPayload(input.qrPayload);
+    if (!parsed) return null;
+    if (parsed.kind === 'code' && input.source === 'camera') return null;
+    let tokenRow: typeof ticketTokens.$inferSelect | undefined;
+    let ticket: TicketRow | undefined;
+    if (parsed.kind === 'token') {
+        [tokenRow] = await tx.select().from(ticketTokens)
+            .where(and(eq(ticketTokens.tokenHash, hashOpaqueToken(parsed.rawToken)), eq(ticketTokens.status, 'active')));
+        if (!tokenRow) return null;
+        [ticket] = await tx.select().from(tickets).where(eq(tickets.id, tokenRow.ticketId)).for('update');
+    } else {
+        [ticket] = await tx.select().from(tickets).where(eq(tickets.publicCode, parsed.publicCode)).for('update');
+    }
+    if (!ticket || ticket.accountId !== input.accountId) return null;
+    if (parsed.kind === 'code') return ticket;
+
+    const [home] = await tx.select({ settings: ticketEvents.settings }).from(ticketEvents).where(eq(ticketEvents.id, ticket.eventId));
+    if (parsed.kind === 'token') return resolveEventSettings(home?.settings).dynamicQr ? null : ticket;
+
+    [tokenRow] = await tx.select().from(ticketTokens).where(and(eq(ticketTokens.ticketId, ticket.id), eq(ticketTokens.status, 'active')));
+    const rawToken = tokenRow?.tokenEncrypted ? decryptTicketQrSecret(tokenRow.tokenEncrypted) : null;
+    if (!rawToken) return null;
+    // Lo leído sin conexión se verifica con la hora del escaneo, no con la de llegada.
+    const at = input.source === 'offline_queue' && input.scannedAt ? input.scannedAt.getTime() : Date.now();
+    return verifyDynamicQr({ ...parsed, dynamicKey: deriveDynamicQrKey(rawToken), at }) ? ticket : null;
+}
+
+async function describeTicket(tx: any, ticketId: string): Promise<{ ticket: NonNullable<TicketCheckinView['ticket']>; orderId: string; eventId: string } | null> {
+    const [row] = await tx.select({ ticket: tickets, attendee: ticketAttendees, typeName: ticketOrderItems.ticketTypeNameSnapshot }).from(tickets)
+        .innerJoin(ticketAttendees, eq(tickets.attendeeId, ticketAttendees.id))
+        .innerJoin(ticketOrderItems, eq(tickets.orderItemId, ticketOrderItems.id))
+        .where(eq(tickets.id, ticketId));
+    return row ? {
+        orderId: row.ticket.orderId,
+        eventId: row.ticket.eventId,
+        ticket: {
+            attendeeName: formatPersonName(row.attendee.firstName, row.attendee.lastName),
+            ticketTypeName: row.typeName,
+            code: row.ticket.publicCode,
+            seatLabel: row.ticket.seatLabel,
+            checkedInAt: row.ticket.checkedInAt?.toISOString() ?? null,
+        },
+    } : null;
+}
+
+/**
+ * Valida una entrada en puerta, para entrar o salir. Es idempotente por `(eventId, idempotencyKey)`
+ * y bloquea la entrada mientras decide, así dos puertas nunca la admiten a la vez.
  */
 export async function performAtomicTicketCheckin(input: {
     accountId: string;
@@ -136,195 +218,147 @@ export async function performAtomicTicketCheckin(input: {
     operatorUserId: string;
     payload: TicketCheckinInput;
 }): Promise<TicketCheckinView> {
-    const parsed = parseQrPayload(input.payload.qrPayload);
-    const scannedAt = new Date(input.payload.scannedAt);
-    const safeScannedAt = Number.isNaN(scannedAt.getTime()) ? new Date() : scannedAt;
+    const { payload } = input;
+    const scanned = new Date(payload.scannedAt);
+    const scannedAt = Number.isNaN(scanned.getTime()) || scanned > new Date() ? new Date() : scanned;
+    const direction = payload.direction ?? 'in';
 
     const outcome = await db.transaction(async (tx) => {
-        // 1. Idempotencia de reintento por mismo escaneo
-        const [existingCheckin] = await tx.select()
-            .from(ticketCheckins)
-            .where(and(
-                eq(ticketCheckins.eventId, input.eventId),
-                eq(ticketCheckins.idempotencyKey, input.payload.idempotencyKey),
-            ))
-            .limit(1);
-
-        if (existingCheckin) {
-            let ticketSummary: TicketCheckinView['ticket'] = null;
-            if (existingCheckin.ticketId) {
-                const [det] = await tx.select({
-                    publicCode: tickets.publicCode,
-                    firstName: ticketAttendees.firstName,
-                    lastName: ticketAttendees.lastName,
-                    ticketTypeName: ticketOrderItems.ticketTypeNameSnapshot,
-                })
-                    .from(tickets)
-                    .innerJoin(ticketAttendees, eq(tickets.attendeeId, ticketAttendees.id))
-                    .innerJoin(ticketOrderItems, eq(tickets.orderItemId, ticketOrderItems.id))
-                    .where(eq(tickets.id, existingCheckin.ticketId))
-                    .limit(1);
-                if (det) {
-                    ticketSummary = {
-                        attendeeName: `${det.firstName} ${det.lastName}`.trim(),
-                        ticketTypeName: det.ticketTypeName,
-                        code: det.publicCode,
-                    };
-                }
-            }
-            return {
-                result: existingCheckin.result as TicketCheckinResult,
-                idempotencyKey: existingCheckin.idempotencyKey,
-                ticket: ticketSummary,
-            };
+        await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`st-checkin:${input.eventId}:${payload.idempotencyKey}`}))`);
+        const [previous] = await tx.select().from(ticketCheckins)
+            .where(and(eq(ticketCheckins.eventId, input.eventId), eq(ticketCheckins.idempotencyKey, payload.idempotencyKey)));
+        if (previous) {
+            const described = previous.ticketId && previous.result !== 'wrong_event' ? await describeTicket(tx, previous.ticketId) : null;
+            return { result: previous.result as TicketCheckinResult, described, repeated: true };
         }
+        const [event] = await tx.select().from(ticketEvents)
+            .where(and(eq(ticketEvents.id, input.eventId), eq(ticketEvents.accountId, input.accountId)));
+        if (!event) throw new TicketDomainError('Evento no encontrado.', 'EVENT_NOT_FOUND', 404);
+        const { allowReentry } = resolveEventSettings(event.settings);
 
-        // 2. Resolver ticket sin exponer datos si no pertenece a la organización
-        let resolvedTicket: typeof tickets.$inferSelect | undefined;
-        if (parsed?.kind === 'token') {
-            const tokenHash = hashOpaqueToken(parsed.rawToken);
-            const [tokenRow] = await tx.select()
-                .from(ticketTokens)
-                .where(and(eq(ticketTokens.tokenHash, tokenHash), eq(ticketTokens.status, 'active')))
-                .limit(1);
-            if (tokenRow) {
-                const [t] = await tx.select()
-                    .from(tickets)
-                    .where(eq(tickets.id, tokenRow.ticketId))
-                    .limit(1);
-                resolvedTicket = t;
-            }
-        } else if (parsed?.kind === 'code') {
-            const [t] = await tx.select()
-                .from(tickets)
-                .where(and(eq(tickets.publicCode, parsed.publicCode), eq(tickets.accountId, input.accountId)))
-                .limit(1);
-            resolvedTicket = t;
-        }
-
-        if (!resolvedTicket || resolvedTicket.accountId !== input.accountId) {
-            await tx.insert(ticketCheckins).values({
-                accountId: input.accountId,
-                eventId: input.eventId,
-                ticketId: null,
-                accessPointId: input.payload.accessPointId,
-                operatorUserId: input.operatorUserId,
-                deviceId: input.payload.deviceId,
-                idempotencyKey: input.payload.idempotencyKey,
-                result: 'invalid',
-                source: input.payload.source,
-                scannedAt: safeScannedAt,
-            });
-            return {
-                result: 'invalid' as TicketCheckinResult,
-                idempotencyKey: input.payload.idempotencyKey,
-                ticket: null,
-            };
-        }
-
-        if (resolvedTicket.eventId !== input.eventId) {
-            await tx.insert(ticketCheckins).values({
-                accountId: input.accountId,
-                eventId: input.eventId,
-                ticketId: resolvedTicket.id,
-                accessPointId: input.payload.accessPointId,
-                operatorUserId: input.operatorUserId,
-                deviceId: input.payload.deviceId,
-                idempotencyKey: input.payload.idempotencyKey,
-                result: 'wrong_event',
-                source: input.payload.source,
-                scannedAt: safeScannedAt,
-            });
-            return {
-                result: 'wrong_event' as TicketCheckinResult,
-                idempotencyKey: input.payload.idempotencyKey,
-                ticket: null,
-            };
-        }
-
-        // 3. Intentar admisión atómica condicionada a status = 'valid'
-        const [admittedRow] = await tx.update(tickets)
-            .set({
-                status: 'used',
-                checkedInAt: new Date(),
-            })
-            .where(and(
-                eq(tickets.id, resolvedTicket.id),
-                eq(tickets.eventId, input.eventId),
-                eq(tickets.status, 'valid'),
-            ))
-            .returning();
-
-        const [det] = await tx.select({
-            publicCode: tickets.publicCode,
-            firstName: ticketAttendees.firstName,
-            lastName: ticketAttendees.lastName,
-            ticketTypeName: ticketOrderItems.ticketTypeNameSnapshot,
-        })
-            .from(tickets)
-            .innerJoin(ticketAttendees, eq(tickets.attendeeId, ticketAttendees.id))
-            .innerJoin(ticketOrderItems, eq(tickets.orderItemId, ticketOrderItems.id))
-            .where(eq(tickets.id, resolvedTicket.id))
-            .limit(1);
-
-        const ticketSummary = det
-            ? {
-                attendeeName: `${det.firstName} ${det.lastName}`.trim(),
-                ticketTypeName: det.ticketTypeName,
-                code: det.publicCode,
-            }
-            : null;
-
-        let resultStatus: TicketCheckinResult;
-        if (admittedRow) {
-            resultStatus = 'admitted';
-        } else if (resolvedTicket.status === 'used') {
-            resultStatus = 'already_used';
-        } else {
-            resultStatus = 'void';
-        }
-
+        const ticket = await resolveScannedTicketTx(tx, { accountId: input.accountId, qrPayload: payload.qrPayload, source: payload.source, scannedAt });
+        const result = ticket ? await moveTicketTx(tx, ticket, { eventId: input.eventId, direction, allowReentry, scannedAt }) : 'invalid';
         await tx.insert(ticketCheckins).values({
             accountId: input.accountId,
             eventId: input.eventId,
-            ticketId: resolvedTicket.id,
-            accessPointId: input.payload.accessPointId,
+            ticketId: ticket?.id ?? null,
+            accessPointId: payload.accessPointId,
             operatorUserId: input.operatorUserId,
-            deviceId: input.payload.deviceId,
-            idempotencyKey: input.payload.idempotencyKey,
-            result: resultStatus,
-            source: input.payload.source,
-            scannedAt: safeScannedAt,
+            deviceId: payload.deviceId,
+            idempotencyKey: payload.idempotencyKey,
+            result,
+            source: payload.source,
+            scannedAt,
         });
-
-        return {
-            result: resultStatus,
-            idempotencyKey: input.payload.idempotencyKey,
-            ticket: ticketSummary,
-        };
+        return { result, described: ticket && result !== 'wrong_event' ? await describeTicket(tx, ticket.id) : null, repeated: false };
     });
 
-    if (outcome.result === 'admitted') {
+    const { result, described } = outcome;
+    if (result === 'admitted' && !outcome.repeated) {
         await logTicketAudit({
             accountId: input.accountId,
             eventId: input.eventId,
             actorUserId: input.operatorUserId,
             entityType: 'ticket',
-            entityId: outcome.ticket?.code ?? input.payload.idempotencyKey,
+            entityId: described?.ticket.code ?? payload.idempotencyKey,
             action: 'checkin_admitted',
-            metadata: { accessPointId: input.payload.accessPointId, deviceId: input.payload.deviceId },
+            metadata: { accessPointId: payload.accessPointId, deviceId: payload.deviceId },
         });
         void dispatchTicketWebhookEvent({
             accountId: input.accountId,
             eventName: 'ticket.checked_in',
             data: {
                 eventId: input.eventId,
-                ticketCode: outcome.ticket?.code ?? null,
-                attendeeName: outcome.ticket?.attendeeName ?? null,
-                accessPointId: input.payload.accessPointId,
+                ticketCode: described?.ticket.code ?? null,
+                attendeeName: described?.ticket.attendeeName ?? null,
+                accessPointId: payload.accessPointId,
             },
         });
     }
+    const addons = described && described.eventId === input.eventId
+        ? (await listOrderAddonRows(described.orderId)).filter((a) => a.status === 'confirmed') : [];
+    return {
+        result,
+        idempotencyKey: payload.idempotencyKey,
+        ticket: described?.ticket ?? null,
+        addons: addons.map(({ id, name, quantity, redeemed }) => ({ id, name, quantity, redeemed })),
+    };
+}
 
-    return outcome;
+async function moveTicketTx(tx: any, ticket: TicketRow, input: { eventId: string; direction: 'in' | 'out'; allowReentry: boolean; scannedAt: Date }): Promise<TicketCheckinResult> {
+    const isHome = ticket.eventId === input.eventId;
+    if (!isHome) {
+        const [type] = await tx.select({ passEventIds: ticketTypes.passEventIds }).from(ticketTypes).where(eq(ticketTypes.id, ticket.ticketTypeId));
+        if (!(type?.passEventIds ?? []).includes(input.eventId)) return 'wrong_event';
+    }
+    if (!['valid', 'used'].includes(ticket.status)) return 'void';
+
+    // Un abono lleva su asistencia aparte en cada evento incluido.
+    const passWhere = and(eq(ticketPassAdmissions.ticketId, ticket.id), eq(ticketPassAdmissions.eventId, input.eventId));
+    const [pass] = isHome ? [] : await tx.select().from(ticketPassAdmissions).where(passWhere);
+    const entered = isHome ? ticket.status === 'used' : Boolean(pass);
+    const inside = isHome ? ticket.isInside : Boolean(pass?.isInside);
+    const setInside = async (isInside: boolean) => {
+        if (isHome) await tx.update(tickets).set({ isInside, lastMovementAt: input.scannedAt }).where(eq(tickets.id, ticket.id));
+        else await tx.update(ticketPassAdmissions).set({ isInside }).where(passWhere);
+    };
+
+    if (input.direction === 'out') {
+        if (!entered || !inside) return 'not_inside';
+        await setInside(false);
+        return 'checked_out';
+    }
+    if (entered) {
+        if (inside || !input.allowReentry) return 'already_used';
+        await setInside(true);
+        return 'readmitted';
+    }
+    if (isHome) {
+        await tx.update(tickets).set({ status: 'used', checkedInAt: input.scannedAt, isInside: true, lastMovementAt: input.scannedAt }).where(eq(tickets.id, ticket.id));
+        // Ya entró: deja de estar en venta.
+        await tx.update(ticketResaleListings).set({ status: 'cancelled' })
+            .where(and(eq(ticketResaleListings.ticketId, ticket.id), eq(ticketResaleListings.status, 'active')));
+    } else {
+        await tx.insert(ticketPassAdmissions).values({ ticketId: ticket.id, eventId: input.eventId, admittedAt: input.scannedAt });
+    }
+    return 'admitted';
+}
+
+/** Lista para validar sin conexión. No incluye el QR, solo su huella y la clave del QR dinámico. */
+export async function getOfflineManifest(accountId: string, eventId: string): Promise<TicketOfflineManifest> {
+    const [event] = await db.select().from(ticketEvents).where(and(eq(ticketEvents.id, eventId), eq(ticketEvents.accountId, accountId)));
+    if (!event) throw new TicketDomainError('Evento no encontrado.', 'EVENT_NOT_FOUND', 404);
+    const settings = resolveEventSettings(event.settings);
+    const rows = await db.select({
+        ticket: tickets, attendee: ticketAttendees, typeName: ticketTypes.name, token: ticketTokens, homeSettings: ticketEvents.settings, pass: ticketPassAdmissions,
+    }).from(tickets)
+        .innerJoin(ticketAttendees, eq(ticketAttendees.id, tickets.attendeeId))
+        .innerJoin(ticketTypes, eq(ticketTypes.id, tickets.ticketTypeId))
+        .innerJoin(ticketEvents, eq(ticketEvents.id, tickets.eventId))
+        .leftJoin(ticketTokens, and(eq(ticketTokens.ticketId, tickets.id), eq(ticketTokens.status, 'active')))
+        .leftJoin(ticketPassAdmissions, and(eq(ticketPassAdmissions.ticketId, tickets.id), eq(ticketPassAdmissions.eventId, eventId)))
+        .where(and(eq(tickets.accountId, accountId), or(eq(tickets.eventId, eventId), passHoldersWhere(eventId))));
+    return {
+        ok: true,
+        eventId,
+        generatedAt: new Date().toISOString(),
+        allowReentry: settings.allowReentry,
+        dynamicQr: settings.dynamicQr,
+        tickets: rows.map((r) => {
+            const isHome = r.ticket.eventId === eventId;
+            const active = ['valid', 'used'].includes(r.ticket.status);
+            const dynamic = resolveEventSettings(r.homeSettings).dynamicQr;
+            const raw = active && dynamic && r.token?.tokenEncrypted ? decryptTicketQrSecret(r.token.tokenEncrypted) : null;
+            return {
+                code: r.ticket.publicCode,
+                tokenHash: dynamic ? null : (r.token?.tokenHash ?? null),
+                dynamicKey: raw ? deriveDynamicQrKey(raw) : null,
+                name: formatPersonName(r.attendee.firstName, r.attendee.lastName),
+                typeName: r.typeName,
+                seatLabel: r.ticket.seatLabel,
+                status: !active ? 'void' as const : (isHome ? r.ticket.status === 'used' : Boolean(r.pass)) ? 'used' as const : 'valid' as const,
+                inside: isHome ? r.ticket.isInside : Boolean(r.pass?.isInside),
+            };
+        }),
+    };
 }

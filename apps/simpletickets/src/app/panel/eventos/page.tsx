@@ -13,7 +13,7 @@ import {
 import type { TicketEventView } from '@simple/types';
 import { PanelButton, PanelCard, PanelPageHeader, useToast } from '@simple/ui/panel';
 import { duplicateOrganizerEvent, fetchOrganizerEvents, updateOrganizerEvent } from '@/lib/tickets-api';
-import { eventStatusLabel, formatClp, formatShortDate } from '@/lib/format';
+import { eventStatusLabel, formatClp, formatShortDate, plural } from '@/lib/format';
 
 export default function OrganizerEventsPage() {
     const { toast } = useToast();
@@ -113,7 +113,7 @@ export default function OrganizerEventsPage() {
                                             {formatShortDate(event.startsAt, event.timezone)} · {event.venueName}
                                         </p>
                                         <p className="mt-1 text-xs font-medium text-(--fg-secondary)">
-                                            {event.ticketsSold} entradas vendidas · Recaudado: {formatClp(event.grossSales)} · {event.ticketTypes.length} tipo(s)
+                                            {event.ticketsSold} entradas vendidas · Recaudado: {formatClp(event.grossSales)} · {plural(event.ticketTypes.length, 'tipo')}
                                         </p>
                                     </div>
                                 </div>

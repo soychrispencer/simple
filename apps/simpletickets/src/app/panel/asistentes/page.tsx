@@ -133,7 +133,7 @@ export default function OrganizerAttendeesPage() {
                                             <div className="text-xs font-medium text-(--fg)">{att.attendeeName}</div>
                                             <div className="text-[11px] text-(--fg-muted)">{att.attendeeEmail}</div>
                                         </td>
-                                        <td className="px-4 py-3 text-xs text-(--fg-secondary)">{att.ticketTypeName}</td>
+                                        <td className="px-4 py-3 text-xs text-(--fg-secondary)">{att.ticketTypeName}{att.seatLabel ? ` · ${att.seatLabel}` : ''}{att.answers?.map((a) => <span key={a.label} className="block text-[11px] text-(--fg-muted)">{a.label}: {a.value}</span>)}</td>
                                         <td className="px-4 py-3 text-xs">
                                             {att.status === 'admitted' ? (
                                                 <span className="rounded-full bg-(--color-success-bg) px-2 py-0.5 text-[11px] font-semibold text-(--color-success-text)">

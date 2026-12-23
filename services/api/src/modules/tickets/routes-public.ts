@@ -16,6 +16,9 @@ import { previewPublicEventCoupon } from './promotions.js';
 import { joinPublicEventWaitlist } from './seatmaps-and-waitlist.js';
 import { transferPublicTicket } from './transfers-and-webhooks.js';
 import { listBuyerOrdersForUser, recoverBuyerOrdersByEmail } from './my-tickets.js';
+import { getOrganizerReputation } from './event-config.js';
+import { isPaidOrderStatus } from './pricing.js';
+import { mountModernPublicRoutes } from './routes-public-modern.js';
 import { verifyOrderAccessToken } from './utils.js';
 import {
     createCheckoutSchema,
@@ -33,6 +36,9 @@ export function createPublicTicketsRouter(deps: Pick<TicketsRouterDeps, 'authUse
                 category: c.req.query('category'),
                 commune: c.req.query('commune'),
                 includePast: c.req.query('includePast') === 'true',
+                from: c.req.query('from'),
+                to: c.req.query('to'),
+                onlyFree: c.req.query('free') === 'true',
                 limit: c.req.query('limit') ? Number(c.req.query('limit')) : undefined,
             });
             return c.json({ ok: true, events });
@@ -86,11 +92,13 @@ export function createPublicTicketsRouter(deps: Pick<TicketsRouterDeps, 'authUse
         try {
             const organizer = await getTicketOrganizerBySlug(c.req.param('slug'));
             if (!organizer) return c.json({ ok: false, error: 'Organizador no encontrado.' }, 404);
-            const allEvents = await listPublicTicketEvents({ includePast: false, limit: 50 });
-            const events = allEvents.filter((ev) => ev.organizer?.slug === organizer.slug);
+            const [events, reputation] = await Promise.all([
+                listPublicTicketEvents({ organizerId: organizer.id, limit: 60 }),
+                getOrganizerReputation(organizer.id),
+            ]);
             return c.json({
                 ok: true,
-                organizer: mapOrganizerToView(organizer),
+                organizer: { ...mapOrganizerToView(organizer), mpUserId: null, bankTransferInstructions: null, ...reputation },
                 events,
             });
         } catch (error) {
@@ -115,12 +123,10 @@ export function createPublicTicketsRouter(deps: Pick<TicketsRouterDeps, 'authUse
                     );
                 }
                 const user = await deps.authUser(c);
-                const origin = c.req.header('origin') ?? null;
                 const result = await createTicketCheckout({
                     eventSlug: c.req.param('slug') ?? '',
                     payload: parsed.data,
                     buyerUserId: user?.id ?? null,
-                    originHeader: origin,
                 });
                 return c.json(result);
             } catch (error) {
@@ -186,7 +192,7 @@ export function createPublicTicketsRouter(deps: Pick<TicketsRouterDeps, 'authUse
                     || (user?.id && order.buyerUserId === user.id),
                 );
                 if (!allowed) return c.json({ ok: false, error: 'No autorizado.' }, 403);
-                if (order.status !== 'paid') {
+                if (!isPaidOrderStatus(order.status)) {
                     return c.json({ ok: false, error: 'La orden aún no está pagada.' }, 409);
                 }
 
@@ -310,6 +316,8 @@ export function createPublicTicketsRouter(deps: Pick<TicketsRouterDeps, 'authUse
             }
         },
     );
+
+    mountModernPublicRoutes(app, deps);
 
     return app;
 }

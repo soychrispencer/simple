@@ -256,8 +256,8 @@ const SIMPLE_APP_BRANDS: Record<SimpleAppId, SimpleAppBrand> = {
         category: 'shopping',
         siteUrl: 'https://simpletiendas.app',
         keywords: ['SimpleTiendas', 'marketplace', 'tiendas online', 'comprar', 'vender sin comisión', 'Chile', 'Mercado Pago'],
-        accentLight: '#7C3AED',
-        accentDark: '#8B5CF6',
+        accentLight: '#7859FF',
+        accentDark: '#937AFF',
     },
 };
 

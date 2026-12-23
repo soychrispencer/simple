@@ -12,6 +12,7 @@ import {
     ticketTypes,
 } from '../../db/schema/tickets.js';
 import { assertTicketPlanAllows } from './billing.js';
+import { isPaidOrderStatus, PAID_ORDER_STATUSES } from './pricing.js';
 import { calculatePromoterCommission, decodePromoterMeta } from './promotions.js';
 import { TicketDomainError } from './events.js';
 import type { TicketCouponDiscountType, TicketReportsResponse, TicketSalesQuery, TicketTypeKind } from '@simple/types';
@@ -104,8 +105,7 @@ export async function getOrganizerTicketReports(
     const couponMap = new Map(coupons.map((c) => [c.id, c]));
     const promoterMap = new Map(promoters.map((p) => [p.id, p]));
 
-    const paidOrders = orders.filter((o) => o.status === 'paid');
-    const refundedOrders = orders.filter((o) => o.status === 'refunded' || o.status === 'partially_refunded');
+    const paidOrders = orders.filter((o) => isPaidOrderStatus(o.status));
 
     let grossRevenue = 0;
     let providerFees = 0;
@@ -123,8 +123,9 @@ export async function getOrganizerTicketReports(
     for (const order of paidOrders) {
         const pay = paymentByOrder.get(order.id);
         const fee = pay?.providerFeeAmount ?? 0;
-        const net = pay?.netReceivedAmount ?? Math.max(0, order.totalAmount - fee);
-        grossRevenue += order.totalAmount;
+        const gross = order.totalAmount - order.refundedAmount;
+        const net = (pay?.netReceivedAmount ?? Math.max(0, order.totalAmount - fee)) - order.refundedAmount;
+        grossRevenue += gross;
         providerFees += fee;
         netRevenue += net;
         discountTotal += order.discountAmount;
@@ -133,14 +134,14 @@ export async function getOrganizerTicketReports(
         const bucket = dayMap.get(dayKey) ?? { date: dayKey, orders: 0, tickets: 0, grossRevenue: 0, netRevenue: 0 };
         bucket.orders += 1;
         bucket.tickets += qtyByOrder.get(order.id) ?? 0;
-        bucket.grossRevenue += order.totalAmount;
+        bucket.grossRevenue += gross;
         bucket.netRevenue += net;
         dayMap.set(dayKey, bucket);
     }
 
-    const refundedAmount = refundedOrders.reduce((sum, o) => sum + o.totalAmount, 0);
+    const refundedAmount = orders.reduce((sum, o) => sum + (o.status === 'refunded' ? Math.max(o.refundedAmount, o.totalAmount) : o.refundedAmount), 0);
     const totalTicketsSold = paidOrders.reduce((sum, o) => sum + (qtyByOrder.get(o.id) ?? 0), 0);
-    const paidTickets = issuedTickets.filter((t) => paidOrderIds.has(t.orderId) && t.status !== 'refunded' && t.status !== 'void');
+    const paidTickets = issuedTickets.filter((t) => paidOrderIds.has(t.orderId) && (t.status === 'valid' || t.status === 'used'));
     const admittedTickets = paidTickets.filter((t) => t.status === 'used').length;
     const attendanceRate = paidTickets.length > 0 ? Math.round((admittedTickets / paidTickets.length) * 100) : 0;
 
@@ -255,7 +256,7 @@ export async function exportOrganizerSalesCsv(
     const conditions = [eq(ticketOrders.accountId, accountId)];
     if (query.eventId) conditions.push(eq(ticketOrders.eventId, query.eventId));
     if (query.status && query.status !== 'all') {
-        if (query.status === 'paid') conditions.push(eq(ticketOrders.status, 'paid'));
+        if (query.status === 'paid') conditions.push(inArray(ticketOrders.status, PAID_ORDER_STATUSES));
         else if (query.status === 'pending') conditions.push(inArray(ticketOrders.status, ['pending', 'awaiting_payment', 'payment_pending']));
         else if (query.status === 'review') conditions.push(inArray(ticketOrders.status, ['payment_review', 'refund_pending']));
         else if (query.status === 'refunded') conditions.push(inArray(ticketOrders.status, ['refunded', 'partially_refunded']));

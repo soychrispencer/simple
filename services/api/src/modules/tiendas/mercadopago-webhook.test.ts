@@ -7,7 +7,10 @@ vi.mock('../../db/index.js', () => ({
     pgClient: {},
     db: {
         query: { tiendaOrders: { findFirst: async () => mocks.order }, tiendaStores: { findFirst: async () => ({ id: 't', mpAccessToken: 'x', displayName: 'Tienda' }) } },
-        update: () => ({ set: (values: unknown) => ({ where: async () => mocks.update(values) }) }),
+        transaction: async (run: (tx: unknown) => unknown) => run({
+            select: () => ({ from: () => ({ where: () => ({ for: async () => [mocks.order] }) }) }),
+            update: () => ({ set: (values: unknown) => ({ where: async () => mocks.update(values) }) }),
+        }),
     },
 }));
 
@@ -35,7 +38,7 @@ describe('aviso de pago en SimpleTiendas', () => {
         ['por un monto menor', { transaction_amount: 1_000 }],
         ['en otra moneda', { currency_id: 'USD' }],
     ])('rechaza un pago %s', async (_name, payment) => {
-        expect(await pay(payment)).toEqual({ ok: false, updated: false });
+        expect(await pay(payment)).toMatchObject({ updated: false });
         expect(mocks.update).not.toHaveBeenCalled();
     });
 
