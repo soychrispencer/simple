@@ -1,15 +1,12 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { IconPlus, IconTrash } from '@tabler/icons-react';
-import { PanelNotice, PanelScrollModal, PanelSelect } from '@simple/ui/panel';
+import { PanelNotice, PanelScrollModal } from '@simple/ui/panel';
 import { FormSubmit } from '@/components/ui/form-submit';
 import { inventoryApi, type RestoIngredient, type RestoProductCost } from '@/lib/inventory-api';
-import { bestUnit, displayUnit, parseQuantity, quantityText, unitsFor } from '@/lib/units';
-import { QuantityInput, type QuantityDraft } from './quantity-input';
+import { IngredientLines, lineQuantity as quantityOf, linesProblem, toLine, type IngredientLine } from './ingredient-lines';
 
-type Line = { key: number; ingredientId: string; optionId: string | null; quantity: QuantityDraft };
-let nextKey = 0;
+type Line = IngredientLine & { optionId: string | null };
 
 /** Receta de una porción: lo que siempre lleva y lo que agrega cada opción. */
 export function RecipeModal({ locationId, product, ingredients, money, onClose, onSaved }: {
@@ -21,14 +18,10 @@ export function RecipeModal({ locationId, product, ingredients, money, onClose, 
     onSaved: () => void;
 }) {
     const byId = new Map(ingredients.map((item) => [item.id, item]));
-    const [lines, setLines] = useState<Line[]>(() => product.items.filter((item) => byId.has(item.ingredientId)).map((item) => {
-        const shown = bestUnit(item.quantity, byId.get(item.ingredientId)!.unit);
-        return { key: nextKey++, ingredientId: item.ingredientId, optionId: item.optionId, quantity: { text: quantityText(item.quantity, shown), unitId: shown.id } };
-    }));
+    const [lines, setLines] = useState<Line[]>(() => product.items.filter((item) => byId.has(item.ingredientId)).map((item) => ({ ...toLine(byId.get(item.ingredientId)!, item.quantity), optionId: item.optionId })));
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
-    const quantityOf = (line: Line) => parseQuantity(line.quantity.text, displayUnit(line.quantity.unitId));
     const base = lines.filter((line) => line.optionId === null);
     const cost = base.reduce<number | null>((sum, line) => {
         const unitCost = byId.get(line.ingredientId)?.unitCostMinor ?? null;
@@ -36,21 +29,11 @@ export function RecipeModal({ locationId, product, ingredients, money, onClose, 
     }, 0);
     const margin = cost === null || base.length === 0 || !product.netPriceMinor ? null : Math.round(((product.netPriceMinor - cost) / product.netPriceMinor) * 100);
 
-    const change = (key: number, patch: Partial<Line>) => setLines((current) => current.map((line) => (line.key === key ? { ...line, ...patch } : line)));
-    function add(optionId: string | null) {
-        const used = new Set(lines.filter((line) => line.optionId === optionId).map((line) => line.ingredientId));
-        const next = ingredients.find((item) => !used.has(item.id));
-        if (!next) return;
-        const units = unitsFor(next.unit);
-        setLines((current) => [...current, { key: nextKey++, ingredientId: next.id, optionId, quantity: { text: '', unitId: (units[1] ?? units[0]).id } }]);
-    }
-
     async function submit(event: FormEvent) {
         event.preventDefault();
         if (busy) return;
-        const wrong = lines.find((line) => !quantityOf(line));
-        if (wrong) return setError(`Escribe cuánto lleva de ${byId.get(wrong.ingredientId)?.name}.`);
-        if (new Set(lines.map((line) => `${line.optionId}:${line.ingredientId}`)).size !== lines.length) return setError('Hay un ingrediente repetido. Déjalo en una sola línea.');
+        const problem = [null, ...product.options.map((option) => option.id)].map((id) => linesProblem(lines.filter((line) => line.optionId === id), ingredients)).find(Boolean);
+        if (problem) return setError(problem);
         setBusy(true);
         setError(null);
         const result = await inventoryApi.setRecipe(locationId, product.productId, lines.map((line) => ({ ingredientId: line.ingredientId, optionId: line.optionId, quantity: quantityOf(line) as number })));
@@ -65,29 +48,12 @@ export function RecipeModal({ locationId, product, ingredients, money, onClose, 
                 <h3 className="text-sm font-semibold">{title}</h3>
                 {hint ? <p className="text-[13px] text-fg-muted">{hint}</p> : null}
             </div>
-            {lines.filter((line) => line.optionId === optionId).map((line) => {
-                const ingredient = byId.get(line.ingredientId)!;
-                return (
-                    <div key={line.key} className="grid grid-cols-[minmax(0,1fr)_40px] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_200px_40px]">
-                        <PanelSelect
-                            value={line.ingredientId}
-                            aria-label="Ingrediente"
-                            disabled={busy}
-                            onChange={(event) => {
-                                const next = byId.get(event.target.value)!;
-                                change(line.key, { ingredientId: next.id, ...(next.unit !== ingredient.unit ? { quantity: { text: line.quantity.text, unitId: (unitsFor(next.unit)[1] ?? unitsFor(next.unit)[0]).id } } : {}) });
-                            }}
-                        >
-                            {ingredients.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-                        </PanelSelect>
-                        <button type="button" className="rp-icon-button sm:order-last" aria-label={`Quitar ${ingredient.name}`} disabled={busy} onClick={() => setLines((current) => current.filter((item) => item.key !== line.key))}><IconTrash size={18} stroke={1.8} /></button>
-                        <div className="col-span-2 sm:col-span-1">
-                            <QuantityInput value={line.quantity} unit={ingredient.unit} label={`Cantidad de ${ingredient.name}`} disabled={busy} onChange={(quantity) => change(line.key, { quantity })} />
-                        </div>
-                    </div>
-                );
-            })}
-            <div className="-ml-2"><button type="button" className="rp-text-button" disabled={busy} onClick={() => add(optionId)}><IconPlus size={16} stroke={2} /> Agregar ingrediente</button></div>
+            <IngredientLines
+                lines={lines.filter((line) => line.optionId === optionId)}
+                ingredients={ingredients}
+                disabled={busy}
+                onChange={(own) => setLines((current) => [...current.filter((line) => line.optionId !== optionId), ...own.map((line) => ({ ...line, optionId }))])}
+            />
         </section>
     );
 

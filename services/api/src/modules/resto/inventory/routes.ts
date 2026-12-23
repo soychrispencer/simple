@@ -2,7 +2,11 @@ import type { Context, Hono } from 'hono';
 import { getAiUsage, type RestoAi } from '../ai/runs.js';
 import { commandContext, parseBody, parseUuid, readJson, requireIdempotencyKey, type RestoRouteKit } from '../shared/http.js';
 import { readInvoice } from './invoice.js';
-import { countSchema, createIngredientSchema, documentImageSchema, purchaseSchema, recipeSchema, shoppingDaysSchema, updateIngredientSchema, wasteSchema } from './schemas.js';
+import { produceCommand, setPreparationCommand } from './preparations.js';
+import {
+    countSchema, createIngredientSchema, documentImageSchema, preparationSchema, produceSchema, purchaseSchema, receiveTransferSchema, recipeSchema, sendTransferSchema,
+    shoppingDaysSchema, updateIngredientSchema, wasteSchema,
+} from './schemas.js';
 import {
     archiveIngredientCommand,
     createIngredientCommand,
@@ -18,6 +22,7 @@ import {
     updateIngredientCommand,
 } from './service.js';
 import { getShoppingList } from './shopping.js';
+import { cancelTransferCommand, listTransfers, receiveTransferCommand, sendTransferCommand } from './transfers.js';
 
 export function registerInventoryRoutes(app: Hono, { db, readActor, runCommand }: RestoRouteKit, ai: RestoAi | null): void {
     const base = '/locations/:locationId/inventory';
@@ -79,6 +84,47 @@ export function registerInventoryRoutes(app: Hono, { db, readActor, runCommand }
             await loadInventoryLocation(tx, actor, locationId);
             return setRecipeCommand(tx, actor, commandContext(c, actor, locationId), productId, input);
         });
+    });
+    app.put(`${base}/preparations/:ingredientId`, async (c) => {
+        const locationId = locationParam(c);
+        const ingredientId = parseUuid(c.req.param('ingredientId'), 'Ingrediente');
+        const input = parseBody(preparationSchema, await readJson(c));
+        return runCommand(c, { scope: `SetPreparation:${ingredientId}`, request: input }, async (tx, actor) =>
+            setPreparationCommand(tx, actor, commandContext(c, actor, locationId), await loadInventoryLocation(tx, actor, locationId), ingredientId, input));
+    });
+    app.post(`${base}/preparations/:ingredientId/produce`, async (c) => {
+        requireIdempotencyKey(c);
+        const locationId = locationParam(c);
+        const ingredientId = parseUuid(c.req.param('ingredientId'), 'Ingrediente');
+        const input = parseBody(produceSchema, await readJson(c));
+        return runCommand(c, { scope: `Produce:${locationId}:${ingredientId}`, request: input, status: 201 }, async (tx, actor) =>
+            produceCommand(tx, actor, commandContext(c, actor, locationId), await loadInventoryLocation(tx, actor, locationId), ingredientId, input));
+    });
+    app.get(`${base}/transfers`, async (c) => {
+        const { location } = await read(c);
+        return c.json({ ok: true, data: await listTransfers(db, location) });
+    });
+    app.post(`${base}/transfers`, async (c) => {
+        requireIdempotencyKey(c);
+        const locationId = locationParam(c);
+        const input = parseBody(sendTransferSchema, await readJson(c));
+        return runCommand(c, { scope: `SendTransfer:${locationId}`, request: input, status: 201 }, async (tx, actor) =>
+            sendTransferCommand(tx, actor, commandContext(c, actor, locationId), await loadInventoryLocation(tx, actor, locationId), input));
+    });
+    app.post(`${base}/transfers/:transferId/receive`, async (c) => {
+        requireIdempotencyKey(c);
+        const locationId = locationParam(c);
+        const transferId = parseUuid(c.req.param('transferId'), 'Traslado');
+        const input = parseBody(receiveTransferSchema, await readJson(c));
+        return runCommand(c, { scope: `ReceiveTransfer:${transferId}`, request: input }, async (tx, actor) =>
+            receiveTransferCommand(tx, actor, commandContext(c, actor, locationId), await loadInventoryLocation(tx, actor, locationId), transferId, input));
+    });
+    app.post(`${base}/transfers/:transferId/cancel`, async (c) => {
+        requireIdempotencyKey(c);
+        const locationId = locationParam(c);
+        const transferId = parseUuid(c.req.param('transferId'), 'Traslado');
+        return runCommand(c, { scope: `CancelTransfer:${transferId}`, request: {} }, async (tx, actor) =>
+            cancelTransferCommand(tx, actor, commandContext(c, actor, locationId), await loadInventoryLocation(tx, actor, locationId), transferId));
     });
     app.post(`${base}/waste`, async (c) => {
         requireIdempotencyKey(c);

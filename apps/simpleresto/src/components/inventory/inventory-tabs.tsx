@@ -12,7 +12,7 @@ import { RecipeModal } from './recipe-modal';
 type TabProps = { location: RestoLocation; inventory: RestoInventory; money: (amountMinor: number) => string; onChanged: () => Promise<void> };
 
 /** Carga de una pestaña; `version` la vuelve a leer sin mostrar el esqueleto. */
-function useLoad<T>(load: () => Promise<RestoResult<T>>, version: unknown) {
+export function useLoad<T>(load: () => Promise<RestoResult<T>>, version: unknown) {
     const [data, setData] = useState<T | null>(null);
     const [error, setError] = useState<string | null>(null);
     const reload = useCallback(async () => {

@@ -110,7 +110,7 @@ export function CountModal({ locationId, ingredients, onClose, onSaved }: { loca
     );
 }
 
-const KIND: Record<RestoStockMovement['kind'], string> = { sale: 'Venta', sale_reversal: 'Pedido anulado', purchase: 'Compra', waste: 'Merma', count: 'Conteo' };
+const KIND: Record<RestoStockMovement['kind'], string> = { sale: 'Venta', sale_reversal: 'Pedido anulado', purchase: 'Compra', waste: 'Merma', count: 'Conteo', production: 'Preparación', transfer_out: 'Traslado', transfer_in: 'Traslado' };
 
 /** De dónde sale la cantidad actual, movimiento por movimiento. */
 export function MovementsModal({ locationId, timezone, ingredient, onClose }: { locationId: string; timezone: string; ingredient: RestoIngredient; onClose: () => void }) {

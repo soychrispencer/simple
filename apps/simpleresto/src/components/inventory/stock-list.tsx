@@ -75,7 +75,7 @@ export function StockList({ location, inventory, canManage, money, onChanged }: 
                         <li key={item.id} className="rp-row flex items-center gap-4 px-4 py-3">
                             <div className="min-w-0 flex-1">
                                 <p className="flex flex-wrap items-center gap-2 text-sm font-semibold"><span className="truncate">{item.name}</span>{item.level === 'ok' ? null : <span className="ro-status" data-tone={item.level === 'out' ? 'danger' : 'accent'}>{item.level === 'out' ? 'Agotado' : 'Queda poco'}</span>}</p>
-                                <p className="text-[13px] text-fg-muted">{item.minimum > 0 ? `Mínimo ${formatQuantity(item.minimum, item.unit)}` : 'Sin mínimo'}{item.recipes > 0 ? ` · en ${item.recipes} ${item.recipes === 1 ? 'producto' : 'productos'}` : ''}</p>
+                                <p className="text-[13px] text-fg-muted">{item.preparation ? 'Se prepara aquí · ' : ''}{item.minimum > 0 ? `Mínimo ${formatQuantity(item.minimum, item.unit)}` : 'Sin mínimo'}{item.recipes > 0 ? ` · en ${item.recipes} ${item.recipes === 1 ? 'producto' : 'productos'}` : ''}</p>
                             </div>
                             <div className="shrink-0 text-right tabular-nums">
                                 <p className="text-sm font-semibold">{formatQuantity(item.onHand, item.unit)}</p>

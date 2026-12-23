@@ -15,7 +15,22 @@ export type RestoIngredient = {
     unitCostMinor: number | null;
     valueMinor: number | null;
     recipes: number;
+    /** Su receta, si se prepara en la cocina. null = se compra. */
+    preparation: { yieldQuantity: number; items: Array<{ ingredientId: string; quantity: number }> } | null;
     countedAt: string | null;
+};
+/** Mercadería entre dos locales, vista desde el que consulta. */
+export type RestoTransfer = {
+    id: string;
+    direction: 'out' | 'in';
+    otherLocation: string;
+    status: 'sent' | 'received' | 'cancelled';
+    lines: Array<{ ingredientId: string; name: string; unit: RestoUnit; quantity: number; received: number | null }>;
+    note: string | null;
+    sentBy: string | null;
+    sentAt: string;
+    closedBy: string | null;
+    closedAt: string | null;
 };
 export type RestoInventory = { ingredients: RestoIngredient[]; valueMinor: number | null; canSeeCosts: boolean; ai: RestoAiUsage };
 
@@ -34,7 +49,7 @@ export type RestoProductCost = {
 
 export type RestoStockMovement = {
     id: string;
-    kind: 'sale' | 'sale_reversal' | 'purchase' | 'waste' | 'count';
+    kind: 'sale' | 'sale_reversal' | 'purchase' | 'waste' | 'count' | 'production' | 'transfer_out' | 'transfer_in';
     quantity: number;
     balance: number;
     orderNumber: number | null;
@@ -76,5 +91,16 @@ export const inventoryApi = {
     purchases: (locationId: string) => request<RestoPurchase[]>('GET', `${base(locationId)}/purchases`),
     purchase: (locationId: string, input: PurchaseInput, key: string) => request<RestoPurchase>('POST', `${base(locationId)}/purchases`, { body: input, idempotencyKey: key }),
     readInvoice: (locationId: string, image: { mimeType: string; data: string }) => request<InvoiceProposal>('POST', `${base(locationId)}/purchases/read`, { body: image }),
+    setPreparation: (locationId: string, ingredientId: string, input: { yieldQuantity: number; items: Array<{ ingredientId: string; quantity: number }> }): Id =>
+        request('PUT', `${base(locationId)}/preparations/${ingredientId}`, { body: input }),
+    produce: (locationId: string, ingredientId: string, input: { batches: number; produced: number }, key: string): Id =>
+        request('POST', `${base(locationId)}/preparations/${ingredientId}/produce`, { body: input, idempotencyKey: key }),
+    transfers: (locationId: string) => request<RestoTransfer[]>('GET', `${base(locationId)}/transfers`),
+    sendTransfer: (locationId: string, input: { toLocationId: string; note: string | null; items: Array<{ ingredientId: string; quantity: number }> }, key: string) =>
+        request<RestoTransfer>('POST', `${base(locationId)}/transfers`, { body: input, idempotencyKey: key }),
+    receiveTransfer: (locationId: string, transferId: string, input: { items: Array<{ ingredientId: string; received: number }> }, key: string) =>
+        request<RestoTransfer>('POST', `${base(locationId)}/transfers/${transferId}/receive`, { body: input, idempotencyKey: key }),
+    cancelTransfer: (locationId: string, transferId: string, key: string) =>
+        request<RestoTransfer>('POST', `${base(locationId)}/transfers/${transferId}/cancel`, { body: {}, idempotencyKey: key }),
     shoppingList: (locationId: string, days: number) => request<RestoShoppingList>('GET', `${base(locationId)}/shopping-list?days=${days}`),
 };

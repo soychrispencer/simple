@@ -37,6 +37,9 @@ export function auditText({ type, subject, details }: AuditEntry, money: (amount
         case 'product.archived': return line(`Archivó el producto ${what}`, null, null, 'danger');
         case 'ingredient.wasted': return line(`Registró merma de ${what}`, text('reason'));
         case 'ingredient.counted': return line(`Contó ${what}`, `Había ${num('from')} y contó ${num('to')}`);
+        case 'stock_transfer.sent': return line(`Envió ingredientes a ${what}`);
+        case 'stock_transfer.received': return line(`Recibió ingredientes de ${what}`, num('missing') ? (num('missing') === 1 ? 'Faltó parte de 1 ingrediente' : `Faltó parte de ${num('missing')} ingredientes`) : 'Llegó completo', null, num('missing') ? 'danger' : null);
+        case 'stock_transfer.cancelled': return line(`Canceló el envío a ${what}`);
         case 'location.settings_updated': {
             const names = Object.keys((details.changes ?? {}) as object).map((key) => CHANGED[key]).filter(Boolean);
             return line('Cambió los ajustes del local', names.length ? names.join(', ') : null);

@@ -6,6 +6,7 @@ import {
     restoModifierOptions,
     restoOffers,
     restoOrders,
+    restoPreparationItems,
     restoProductAvailability,
     restoProducts,
     restoPurchases,
@@ -25,6 +26,7 @@ import { nameOf, userNames } from '../shared/users.js';
 import { loadLocationForActor, requirePermission, type RestoActor, type RestoLocationRow } from '../tenant/service.js';
 import { ingredientArchivedV1, ingredientCreatedV1, ingredientUpdatedV1, purchaseRecordedV1, recipeChangedV1, stockCountedV1, stockWastedV1 } from './events.js';
 import type { CountInput, CreateIngredientInput, PurchaseInput, RecipeInput, UpdateIngredientInput, WasteInput } from './schemas.js';
+import { preparationItems } from './preparations.js';
 import { lockStock, moveStock, round3 } from './stock.js';
 
 type CommandOutput<T> = { value: T; events: DomainEventEnvelope[] };
@@ -43,6 +45,8 @@ export type IngredientDto = {
     valueMinor: number | null;
     /** En cuántos productos se usa. */
     recipes: number;
+    /** Su receta, si se prepara en la cocina. null = se compra. */
+    preparation: { yieldQuantity: number; items: Array<{ ingredientId: string; quantity: number }> } | null;
     countedAt: string | null;
 };
 
@@ -111,6 +115,7 @@ export async function getInventory(db: any, actor: RestoActor, location: RestoLo
         .leftJoin(restoIngredientStock, and(eq(restoIngredientStock.ingredientId, restoIngredients.id), eq(restoIngredientStock.locationId, location.id)))
         .where(and(eq(restoIngredients.accountId, actor.businessId), eq(restoIngredients.status, 'active')))
         .orderBy(asc(sql`lower(${restoIngredients.name})`));
+    const preparations = await preparationItems(db, rows.filter((row) => row.ingredient.yieldQuantity !== null).map((row) => row.ingredient.id));
     const ingredients = rows.map(({ ingredient, stock, recipes }): IngredientDto => {
         const onHand = stock?.onHand ?? 0;
         const minimum = stock?.minimum ?? 0;
@@ -125,6 +130,7 @@ export async function getInventory(db: any, actor: RestoActor, location: RestoLo
             unitCostMinor,
             valueMinor: unitCostMinor === null ? null : Math.round(Math.max(0, onHand) * unitCostMinor),
             recipes,
+            preparation: ingredient.yieldQuantity === null ? null : { yieldQuantity: ingredient.yieldQuantity, items: preparations.get(ingredient.id) ?? [] },
             countedAt: stock?.countedAt?.toISOString() ?? null,
         };
     });
@@ -182,7 +188,7 @@ export async function getProductCosts(db: any, actor: RestoActor, location: Rest
     });
 }
 
-async function loadIngredient(dbOrTx: any, actor: RestoActor, ingredientId: string, lock = false): Promise<IngredientRow> {
+export async function loadIngredient(dbOrTx: any, actor: RestoActor, ingredientId: string, lock = false): Promise<IngredientRow> {
     const query = dbOrTx.select().from(restoIngredients)
         .where(and(eq(restoIngredients.id, ingredientId), eq(restoIngredients.accountId, actor.businessId), eq(restoIngredients.status, 'active')))
         .limit(1);
@@ -192,7 +198,7 @@ async function loadIngredient(dbOrTx: any, actor: RestoActor, ingredientId: stri
 }
 
 /** Exige que todos sean ingredientes activos del negocio. */
-async function assertIngredients(tx: any, actor: RestoActor, ids: string[]): Promise<Map<string, IngredientRow>> {
+export async function assertIngredients(tx: any, actor: RestoActor, ids: string[]): Promise<Map<string, IngredientRow>> {
     const unique = [...new Set(ids)];
     const rows: IngredientRow[] = unique.length === 0 ? [] : await tx.select().from(restoIngredients)
         .where(and(eq(restoIngredients.accountId, actor.businessId), eq(restoIngredients.status, 'active'), inArray(restoIngredients.id, unique)));
@@ -288,6 +294,9 @@ export async function archiveIngredientCommand(tx: any, actor: RestoActor, conte
     const used: Array<{ name: string }> = await tx.selectDistinct({ name: restoProducts.name }).from(restoRecipeItems)
         .innerJoin(restoProducts, and(eq(restoProducts.id, restoRecipeItems.productId), ne(restoProducts.status, 'archived')))
         .where(eq(restoRecipeItems.ingredientId, row.id));
+    used.push(...await tx.select({ name: restoIngredients.name }).from(restoPreparationItems)
+        .innerJoin(restoIngredients, and(eq(restoIngredients.id, restoPreparationItems.preparationId), eq(restoIngredients.status, 'active')))
+        .where(eq(restoPreparationItems.ingredientId, row.id)));
     if (used.length > 0) {
         const names = used.slice(0, 3).map((product) => product.name).join(', ');
         throw new DomainError('precondition_failed', `Primero quítalo de la receta de ${names}${used.length > 3 ? ` y ${used.length - 3} más` : ''}.`);

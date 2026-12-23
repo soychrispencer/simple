@@ -5,23 +5,28 @@ import { IconPackage } from '@tabler/icons-react';
 import { formatMoney, type CurrencyCode } from '@simple/utils';
 import { PanelButton, PanelNotice, PanelPageFrame, SkeletonList, useToast } from '@simple/ui/panel';
 import { PurchasesTab, RecipesTab, ShoppingTab } from '@/components/inventory/inventory-tabs';
+import { PreparationsTab } from '@/components/inventory/preparations-tab';
 import { StockList } from '@/components/inventory/stock-list';
+import { TransfersTab } from '@/components/inventory/transfers-tab';
 import { useOptionalLiveOrders } from '@/components/live-orders-context';
 import { useResto } from '@/components/resto-context';
 import { RestoPageHeader } from '@/components/ui/resto-page-header';
 import { inventoryApi, type RestoInventory } from '@/lib/inventory-api';
 import { createIdempotencyKey, restoApi } from '@/lib/resto-api';
 
-type Tab = 'stock' | 'recipes' | 'purchases' | 'shopping';
-const TABS: Array<{ id: Tab; label: string; costs?: boolean }> = [
+type Tab = 'stock' | 'recipes' | 'preparations' | 'purchases' | 'shopping' | 'transfers';
+const TABS: Array<{ id: Tab; label: string; costs?: boolean; branches?: boolean }> = [
     { id: 'stock', label: 'Existencias' },
     { id: 'recipes', label: 'Recetas y costos', costs: true },
+    { id: 'preparations', label: 'Preparaciones' },
     { id: 'purchases', label: 'Compras', costs: true },
     { id: 'shopping', label: 'Qué comprar' },
+    { id: 'transfers', label: 'Traslados', branches: true },
 ];
 
 export default function InventoryPage() {
-    const { activeLocation, can, upsertLocation } = useResto();
+    const { activeLocation, can, state, upsertLocation } = useResto();
+    const locations = state.status === 'ready' ? state.context.locations : [];
     const { toast } = useToast();
     const revision = useOptionalLiveOrders()?.revision ?? 0;
     const [inventory, setInventory] = useState<RestoInventory | null>(null);
@@ -69,7 +74,7 @@ export default function InventoryPage() {
         );
     }
 
-    const tabs = TABS.filter((item) => !item.costs || can('sensitive:read'));
+    const tabs = TABS.filter((item) => (!item.costs || can('sensitive:read')) && (!item.branches || locations.length > 1));
     return (
         <PanelPageFrame>
             {header}
@@ -82,7 +87,9 @@ export default function InventoryPage() {
                 : tab === 'stock' ? <StockList location={location} inventory={inventory} canManage={can('catalog:write')} money={money} onChanged={load} />
                     : tab === 'recipes' ? <RecipesTab location={location} inventory={inventory} money={money} onChanged={load} />
                         : tab === 'purchases' ? <PurchasesTab location={location} inventory={inventory} money={money} onChanged={load} />
-                            : <ShoppingTab location={location} inventory={inventory} money={money} />}
+                            : tab === 'preparations' ? <PreparationsTab location={location} inventory={inventory} canManage={can('catalog:write')} money={money} onChanged={load} />
+                                : tab === 'transfers' ? <TransfersTab location={location} locations={locations} inventory={inventory} onChanged={load} />
+                                    : <ShoppingTab location={location} inventory={inventory} money={money} />}
         </PanelPageFrame>
     );
 }

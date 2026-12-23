@@ -287,6 +287,8 @@
     transition: background 120ms ease, opacity 150ms ease;
 }
 @media (min-width: 640px) { .rp-row { flex-direction: row; align-items: center; } }
+/* Fila que se arma con clases: el apilado en móvil es solo para las que no dicen cómo se ordenan. */
+.rp-row.flex { flex-direction: row; }
 .rp-row { position: relative; }
 .rp-row + .rp-row::before {
     content: '';

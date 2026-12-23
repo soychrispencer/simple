@@ -1,4 +1,4 @@
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, inArray, lt, or, sql } from 'drizzle-orm';
 import { restoStockMovements, type RestoUnit } from '../../../db/schema/resto.js';
 import { localDate } from '../reports/service.js';
 import type { RestoActor, RestoLocationRow } from '../tenant/service.js';
@@ -51,14 +51,19 @@ export async function getShoppingList(db: any, actor: RestoActor, location: Rest
         db.select({ ingredientId: restoStockMovements.ingredientId, day, used: sql<number>`(-sum(${restoStockMovements.quantity}))::float8` }).from(restoStockMovements)
             .where(and(
                 eq(restoStockMovements.locationId, location.id),
-                inArray(restoStockMovements.kind, ['sale', 'sale_reversal', 'waste']),
+                // Lo que se fue en una preparación o a otro local también hay que reponerlo.
+                or(
+                    inArray(restoStockMovements.kind, ['sale', 'sale_reversal', 'waste', 'transfer_out']),
+                    and(eq(restoStockMovements.kind, 'production'), lt(restoStockMovements.quantity, 0)),
+                ),
                 sql`${restoStockMovements.createdAt} >= (${since}::timestamp at time zone ${location.timezone})`,
                 sql`${restoStockMovements.createdAt} < (${today}::timestamp at time zone ${location.timezone})`,
             ))
             .groupBy(restoStockMovements.ingredientId, sql`2`),
     ]);
     const firstDay = rows.reduce((first: string, row: any) => (row.day < first ? row.day : first), today);
-    const items = inventory.ingredients.flatMap((ingredient) => {
+    // Una preparación no se compra: se compra lo que lleva.
+    const items = inventory.ingredients.filter((ingredient) => ingredient.preparation === null).flatMap((ingredient) => {
         const usage = new Map<string, number>(rows.filter((row: any) => row.ingredientId === ingredient.id).map((row: any) => [row.day, row.used]));
         const expected = expectedUsage(usage, firstDay, today, days);
         const suggested = round3(expected + ingredient.minimum - Math.max(0, ingredient.onHand));

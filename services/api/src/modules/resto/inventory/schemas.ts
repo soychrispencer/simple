@@ -45,6 +45,32 @@ export const recipeSchema = z.object({
 });
 export type RecipeInput = z.infer<typeof recipeSchema>;
 
+export const preparationSchema = z.object({
+    /** Cuánto sale con esas cantidades, en la unidad de la preparación. */
+    yieldQuantity: quantity,
+    items: z.array(z.object({ ingredientId: z.string().uuid(), quantity })).max(60)
+        .refine((items) => unique(items, (item) => item.ingredientId), 'Hay un ingrediente repetido.'),
+});
+export type PreparationInput = z.infer<typeof preparationSchema>;
+
+export const produceSchema = z.object({ batches: quantity.refine((value) => value <= 1000, 'Son demasiadas veces.'), produced: quantity });
+export type ProduceInput = z.infer<typeof produceSchema>;
+
+export const sendTransferSchema = z.object({
+    toLocationId: z.string().uuid(),
+    note: optionalText(200),
+    items: z.array(z.object({ ingredientId: z.string().uuid(), quantity })).min(1, 'Agrega al menos un ingrediente.').max(100)
+        .refine((items) => unique(items, (item) => item.ingredientId), 'Hay un ingrediente repetido.'),
+});
+export type SendTransferInput = z.infer<typeof sendTransferSchema>;
+
+/** Lo que no se indique se da por recibido completo. */
+export const receiveTransferSchema = z.object({
+    items: z.array(z.object({ ingredientId: z.string().uuid(), received: stock })).max(100).default([])
+        .refine((items) => unique(items, (item) => item.ingredientId), 'Hay un ingrediente repetido.'),
+});
+export type ReceiveTransferInput = z.infer<typeof receiveTransferSchema>;
+
 export const purchaseSchema = z.object({
     supplier: optionalText(120),
     documentNumber: optionalText(40),

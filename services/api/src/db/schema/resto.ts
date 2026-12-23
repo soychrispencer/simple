@@ -657,7 +657,8 @@ export const restoFiscalDocuments = pgTable('resto_fiscal_documents', {
  */
 export const RESTO_UNITS = ['g', 'ml', 'unit'] as const;
 export type RestoUnit = (typeof RESTO_UNITS)[number];
-export const RESTO_STOCK_KINDS = ['sale', 'sale_reversal', 'purchase', 'waste', 'count'] as const;
+/** `transfer_out` positivo = un traslado cancelado que vuelve. */
+export const RESTO_STOCK_KINDS = ['sale', 'sale_reversal', 'purchase', 'waste', 'count', 'production', 'transfer_out', 'transfer_in'] as const;
 export type RestoStockKind = (typeof RESTO_STOCK_KINDS)[number];
 
 const stockQuantity = (name: string) => numeric(name, { precision: 16, scale: 3, mode: 'number' });
@@ -668,6 +669,8 @@ export const restoIngredients = pgTable('resto_ingredients', {
   accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'cascade' }).notNull(),
   name: varchar('name', { length: 80 }).notNull(),
   unit: varchar('unit', { length: 10 }).$type<RestoUnit>().notNull(),
+  /** Cuánto rinde su receta, si se prepara en la cocina. null = se compra. */
+  yieldQuantity: stockQuantity('yield_quantity'),
   status: varchar('status', { length: 20 }).notNull().default('active'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
@@ -675,6 +678,43 @@ export const restoIngredients = pgTable('resto_ingredients', {
   accountNameIdx: uniqueIndex('resto_ingredients_account_name_idx').on(table.accountId, sql`lower(${table.name})`).where(sql`${table.status} = 'active'`),
   unitCheck: check('resto_ingredients_unit_check', sql`${table.unit} IN ('g', 'ml', 'unit')`),
   statusCheck: check('resto_ingredients_status_check', sql`${table.status} IN ('active', 'archived')`),
+  yieldCheck: check('resto_ingredients_yield_check', sql`${table.yieldQuantity} IS NULL OR ${table.yieldQuantity} > 0`),
+}));
+
+/** Fase 22 — qué lleva una preparación (salsa, masa) por cada `yieldQuantity`. */
+export const restoPreparationItems = pgTable('resto_preparation_items', {
+  preparationId: uuid('preparation_id').references(() => restoIngredients.id, { onDelete: 'cascade' }).notNull(),
+  ingredientId: uuid('ingredient_id').references(() => restoIngredients.id, { onDelete: 'cascade' }).notNull(),
+  quantity: stockQuantity('quantity').notNull(),
+  position: integer('position').notNull().default(0),
+}, (table) => ({
+  pk: primaryKey({ columns: [table.preparationId, table.ingredientId], name: 'resto_preparation_items_pk' }),
+  ingredientIdx: index('resto_preparation_items_ingredient_idx').on(table.ingredientId),
+  itemsCheck: check('resto_preparation_items_check', sql`${table.quantity} > 0 AND ${table.preparationId} <> ${table.ingredientId}`),
+}));
+
+export const RESTO_TRANSFER_STATUSES = ['sent', 'received', 'cancelled'] as const;
+export type RestoTransferStatus = (typeof RESTO_TRANSFER_STATUSES)[number];
+export type RestoTransferLine = { ingredientId: string; name: string; unit: RestoUnit; quantity: number; unitCostMinor: number | null; /** null = todavía no llega. */ received: number | null };
+
+/** Fase 22 — mercadería que va de un local a otro: sale al enviarla y entra al recibirla. */
+export const restoStockTransfers = pgTable('resto_stock_transfers', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'cascade' }).notNull(),
+  fromLocationId: uuid('from_location_id').references(() => restoLocations.id, { onDelete: 'cascade' }).notNull(),
+  toLocationId: uuid('to_location_id').references(() => restoLocations.id, { onDelete: 'cascade' }).notNull(),
+  status: varchar('status', { length: 20 }).$type<RestoTransferStatus>().notNull().default('sent'),
+  lines: jsonb('lines').$type<RestoTransferLine[]>().notNull(),
+  note: varchar('note', { length: 200 }),
+  sentByUserId: uuid('sent_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+  sentAt: timestamp('sent_at', { withTimezone: true }).notNull().defaultNow(),
+  closedByUserId: uuid('closed_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+  closedAt: timestamp('closed_at', { withTimezone: true }),
+}, (table) => ({
+  fromIdx: index('resto_stock_transfers_from_idx').on(table.fromLocationId, table.sentAt),
+  toIdx: index('resto_stock_transfers_to_idx').on(table.toLocationId, table.sentAt),
+  statusCheck: check('resto_stock_transfers_status_check', sql`${table.status} IN ('sent', 'received', 'cancelled')`),
+  locationsCheck: check('resto_stock_transfers_locations_check', sql`${table.fromLocationId} <> ${table.toLocationId}`),
 }));
 
 export const restoIngredientStock = pgTable('resto_ingredient_stock', {
@@ -745,7 +785,7 @@ export const restoStockMovements = pgTable('resto_stock_movements', {
   locationIdx: index('resto_stock_movements_location_idx').on(table.locationId, table.createdAt),
   ingredientIdx: index('resto_stock_movements_ingredient_idx').on(table.ingredientId, table.locationId, table.createdAt),
   orderIdx: uniqueIndex('resto_stock_movements_order_idx').on(table.orderId, table.ingredientId, table.kind).where(sql`${table.orderId} IS NOT NULL`),
-  kindCheck: check('resto_stock_movements_kind_check', sql`${table.kind} IN ('sale', 'sale_reversal', 'purchase', 'waste', 'count')`),
+  kindCheck: check('resto_stock_movements_kind_check', sql`${table.kind} IN ('sale', 'sale_reversal', 'purchase', 'waste', 'count', 'production', 'transfer_out', 'transfer_in')`),
 }));
 
 /** Propuestas de la IA y qué hizo el equipo con cada una. También mide el tope mensual. */
