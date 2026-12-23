@@ -58,15 +58,15 @@ export function MarketplaceMiNegocioProGate({
         return (
             <div className="container-app panel-page flex min-h-[60vh] flex-col items-center justify-center py-16 text-center">
                 <div
-                    className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full"
-                    style={{ background: 'color-mix(in oklab, var(--accent) 12%, transparent)', color: 'var(--accent-ink)' }}
+                    className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full text-(--accent-ink)"
+                    style={{ background: 'color-mix(in oklab, var(--accent) 12%, transparent)' }}
                 >
                     <IconLock size={36} stroke={1.75} />
                 </div>
-                <h2 className="mb-3 text-2xl font-semibold" style={{ color: 'var(--fg)' }}>
+                <h2 className="mb-3 text-2xl font-semibold text-(--fg)">
                     {MARKETPLACE_MI_NEGOCIO_PRO_GATE.title}
                 </h2>
-                <p className="mx-auto mb-8 max-w-md text-sm leading-relaxed" style={{ color: 'var(--fg-muted)' }}>
+                <p className="mx-auto mb-8 max-w-md text-sm leading-relaxed text-(--fg-muted)">
                     {MARKETPLACE_MI_NEGOCIO_PRO_GATE.description}
                 </p>
                 <Link href={subscriptionHref}>

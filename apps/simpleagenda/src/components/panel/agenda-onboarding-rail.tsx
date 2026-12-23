@@ -49,8 +49,8 @@ export function AgendaOnboardingRail({ className = '' }: Props) {
                 />
                 {readyToBookManually && (
                     <div
-                        className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs"
-                        style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)' }}
+                        className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs bg-(--bg-subtle)"
+                        style={{ borderColor: 'var(--border)' }}
                     >
                         <span className="text-fg-secondary">
                             Ya tienes servicio y horario listos: puedes agendar citas manualmente sin esperar a publicar tu página.
@@ -92,8 +92,7 @@ export function AgendaOnboardingRail({ className = '' }: Props) {
                     <div className="min-w-0 flex-1 space-y-2">
                         <div className="flex flex-wrap items-center gap-2">
                             <span
-                                className="inline-flex h-6 w-6 items-center justify-center rounded-full"
-                                style={{ background: 'var(--accent-subtle)', color: 'var(--accent-ink)' }}
+                                className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-(--accent-subtle) text-(--accent-ink)"
                             >
                                 <IconCheck size={14} />
                             </span>
@@ -105,8 +104,8 @@ export function AgendaOnboardingRail({ className = '' }: Props) {
                             Compártelo por WhatsApp o redes. Los recordatorios automáticos van por email.
                         </p>
                         <p
-                            className="truncate rounded-lg border px-3 py-2 font-mono text-xs text-(--fg)"
-                            style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)' }}
+                            className="truncate rounded-lg border px-3 py-2 font-mono text-xs text-(--fg) bg-(--bg-subtle)"
+                            style={{ borderColor: 'var(--border)' }}
                         >
                             {publicUrl}
                         </p>

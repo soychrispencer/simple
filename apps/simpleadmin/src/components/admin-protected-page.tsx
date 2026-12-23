@@ -25,7 +25,7 @@ export function AdminProtectedPage(props: { children: (user: AdminSessionUser) =
             <div className="flex min-h-screen items-center justify-center bg-[var(--bg)] px-4">
                 <PanelCard className="w-full max-w-sm text-center">
                     <div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-b-2 border-[var(--fg)]" />
-                    <p className="text-sm" style={{ color: 'var(--fg-muted)' }}>Cargando acceso administrativo...</p>
+                    <p className="text-sm text-(--fg-muted)">Cargando acceso administrativo...</p>
                 </PanelCard>
             </div>
         );

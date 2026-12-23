@@ -685,7 +685,7 @@ function LiveCoStreamContent() {
                         <h1 className="text-xl font-extrabold flex items-center gap-2">
                             <IconLivePhoto size={22} className="text-rose-500" /> Transmisiones en vivo
                         </h1>
-                        <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
+                        <p className="text-xs text-(--fg-muted)">
                             Transmite en directo con tus fans, define metas y comparte pantalla o co-stream.
                         </p>
                     </div>
@@ -696,8 +696,7 @@ function LiveCoStreamContent() {
                                 setHostFormError(null);
                                 setShowHostForm(true);
                             }}
-                            className="h-9 rounded-full px-4 text-xs font-bold cursor-pointer transition hover:opacity-90"
-                            style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                            className="h-9 rounded-full px-4 text-xs font-bold cursor-pointer transition hover:opacity-90 bg-(--accent) text-(--accent-contrast)"
                         >
                             + Iniciar transmisión
                         </button>
@@ -705,7 +704,7 @@ function LiveCoStreamContent() {
                 </div>
 
                 {notice ? (
-                    <div className="rounded-2xl border px-4 py-2 text-xs font-semibold" style={{ borderColor: 'var(--accent)', background: 'var(--accent-subtle)', color: 'var(--accent-ink)' }}>
+                    <div className="rounded-2xl border px-4 py-2 text-xs font-semibold bg-(--accent-subtle) text-(--accent-ink)" style={{ borderColor: 'var(--accent)' }}>
                         {notice}
                     </div>
                 ) : null}
@@ -848,8 +847,7 @@ function LiveCoStreamContent() {
                                                     type="button"
                                                     disabled={startingMedia}
                                                     onClick={() => void startBroadcast('camera')}
-                                                    className="h-9 rounded-full px-4 text-xs font-bold inline-flex items-center gap-1.5 transition hover:opacity-90 disabled:opacity-50 cursor-pointer"
-                                                    style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                                                    className="h-9 rounded-full px-4 text-xs font-bold inline-flex items-center gap-1.5 transition hover:opacity-90 disabled:opacity-50 cursor-pointer bg-(--accent) text-(--accent-contrast)"
                                                 >
                                                     <IconVideo size={15} /> {startingMedia ? 'Conectando...' : 'Encender cámara y audio'}
                                                 </button>
@@ -919,7 +917,7 @@ function LiveCoStreamContent() {
                                     </span>
                                 </div>
                                 <div className="h-2 rounded-full bg-white/15 overflow-hidden">
-                                    <div className="h-full rounded-full transition-all" style={{ width: `${goalPct}%`, background: 'var(--accent)' }} />
+                                    <div className="h-full rounded-full transition-all bg-(--accent)" style={{ width: `${goalPct}%` }} />
                                 </div>
                                 <div className="flex items-center gap-2 pt-1">
                                     <input
@@ -931,8 +929,7 @@ function LiveCoStreamContent() {
                                     <button
                                         type="button"
                                         onClick={handleLiveTip}
-                                        className="flex-1 h-9 rounded-full text-xs font-bold inline-flex items-center justify-center gap-1 transition hover:opacity-90 cursor-pointer"
-                                        style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                                        className="flex-1 h-9 rounded-full text-xs font-bold inline-flex items-center justify-center gap-1 transition hover:opacity-90 cursor-pointer bg-(--accent) text-(--accent-contrast)"
                                     >
                                         <IconCoin size={15} /> Aportar a la meta
                                     </button>
@@ -958,7 +955,7 @@ function LiveCoStreamContent() {
                                     placeholder="Comentar en vivo..."
                                     className="min-w-0 flex-1 h-9 rounded-full border border-(--border) bg-(--bg) px-3.5 text-xs outline-none"
                                 />
-                                <button type="submit" className="h-9 w-9 rounded-full flex items-center justify-center shrink-0 cursor-pointer" style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}>
+                                <button type="submit" className="h-9 w-9 rounded-full flex items-center justify-center shrink-0 cursor-pointer bg-(--accent) text-(--accent-contrast)">
                                     <IconSend size={15} />
                                 </button>
                             </form>
@@ -970,14 +967,13 @@ function LiveCoStreamContent() {
                             <IconLivePhoto size={24} />
                         </div>
                         <h2 className="text-base font-extrabold">Sin transmisiones en vivo ahora</h2>
-                        <p className="text-xs max-w-md mx-auto" style={{ color: 'var(--fg-muted)' }}>
+                        <p className="text-xs max-w-md mx-auto text-(--fg-muted)">
                             Cuando un creador inicie una sala en vivo o co-streaming aparecerá aquí para ver video/audio en tiempo real, chatear y aportar a metas.
                         </p>
                         <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
                             <Link
                                 href="/explorar"
-                                className="h-9 rounded-full px-5 text-xs font-bold inline-flex items-center"
-                                style={{ background: 'var(--fans-ink)', color: 'var(--fans-ink-contrast)' }}
+                                className="h-9 rounded-full px-5 text-xs font-bold inline-flex items-center bg-(--fans-ink) text-(--fans-ink-contrast)"
                             >
                                 Explorar creadores
                             </Link>
@@ -985,8 +981,7 @@ function LiveCoStreamContent() {
                                 <button
                                     type="button"
                                     onClick={() => setShowHostForm(true)}
-                                    className="h-9 rounded-full px-5 text-xs font-bold cursor-pointer"
-                                    style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                                    className="h-9 rounded-full px-5 text-xs font-bold cursor-pointer bg-(--accent) text-(--accent-contrast)"
                                 >
                                     + Iniciar transmisión
                                 </button>
@@ -1007,8 +1002,7 @@ function LiveCoStreamContent() {
                     <form
                         onSubmit={handleStartLive}
                         onClick={(e) => e.stopPropagation()}
-                        className="w-full max-w-lg rounded-t-3xl sm:rounded-3xl border border-(--border) bg-(--surface) p-4 sm:p-5 shadow-2xl space-y-3 max-h-[92vh] overflow-y-auto"
-                        style={{ color: 'var(--fg)' }}
+                        className="w-full max-w-lg rounded-t-3xl sm:rounded-3xl border border-(--border) bg-(--surface) p-4 sm:p-5 shadow-2xl space-y-3 max-h-[92vh] overflow-y-auto text-(--fg)"
                     >
                         <div className="flex items-start justify-between gap-3">
                             <div className="space-y-0.5">
@@ -1018,7 +1012,7 @@ function LiveCoStreamContent() {
                                 <h2 id="start-live-modal-title" className="text-base font-extrabold tracking-tight">
                                     Iniciar transmisión en vivo
                                 </h2>
-                                <p className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
+                                <p className="text-[11px] text-(--fg-muted)">
                                     Tu cámara permanecerá apagada al crear la sala para que puedas probar antes de salir al aire.
                                 </p>
                             </div>
@@ -1055,7 +1049,7 @@ function LiveCoStreamContent() {
                                     size="sm"
                                 />
                                 <div>
-                                    <span style={{ color: 'var(--fg-muted)' }}>Transmitiendo como </span>
+                                    <span className="text-(--fg-muted)">Transmitiendo como </span>
                                     <span className="font-bold">@{studioProfiles[0].handle}</span>
                                 </div>
                             </div>
@@ -1078,7 +1072,7 @@ function LiveCoStreamContent() {
                             <label className="flex items-center justify-between gap-2 cursor-pointer">
                                 <div>
                                     <div className="text-xs font-bold">Meta de aportes (propinas)</div>
-                                    <div className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
+                                    <div className="text-[11px] text-(--fg-muted)">
                                         Muestra una barra de progreso para que tus fans apoyen un objetivo.
                                     </div>
                                 </div>
@@ -1092,7 +1086,7 @@ function LiveCoStreamContent() {
                             {enableGoal ? (
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
                                     <label className="sm:col-span-2 block space-y-1">
-                                        <span className="text-[11px] font-semibold" style={{ color: 'var(--fg-muted)' }}>
+                                        <span className="text-[11px] font-semibold text-(--fg-muted)">
                                             Objetivo de la meta
                                         </span>
                                         <input
@@ -1103,11 +1097,11 @@ function LiveCoStreamContent() {
                                         />
                                     </label>
                                     <label className="block space-y-1">
-                                        <span className="text-[11px] font-semibold" style={{ color: 'var(--fg-muted)' }}>
+                                        <span className="text-[11px] font-semibold text-(--fg-muted)">
                                             Monto meta (USD)
                                         </span>
                                         <div className="relative">
-                                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[11px] font-bold" style={{ color: 'var(--fg-muted)' }}>
+                                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[11px] font-bold text-(--fg-muted)">
                                                 US$
                                             </span>
                                             <input
@@ -1129,7 +1123,7 @@ function LiveCoStreamContent() {
                             <label className="flex items-center justify-between gap-2 cursor-pointer">
                                 <div>
                                     <div className="text-xs font-bold">Invitar a otro creador (Co-Stream)</div>
-                                    <div className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
+                                    <div className="text-[11px] text-(--fg-muted)">
                                         Transmite en pantalla dividida y reparte las propinas automáticamente.
                                     </div>
                                 </div>
@@ -1146,11 +1140,11 @@ function LiveCoStreamContent() {
                                     <div className="space-y-2 pt-1">
                                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                                             <label className="sm:col-span-2 block space-y-1">
-                                                <span className="text-[11px] font-semibold" style={{ color: 'var(--fg-muted)' }}>
+                                                <span className="text-[11px] font-semibold text-(--fg-muted)">
                                                     Usuario del invitado
                                                 </span>
                                                 <div className="relative">
-                                                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold" style={{ color: 'var(--fg-muted)' }}>
+                                                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-(--fg-muted)">
                                                         @
                                                     </span>
                                                     <input
@@ -1162,7 +1156,7 @@ function LiveCoStreamContent() {
                                                 </div>
                                             </label>
                                             <label className="block space-y-1">
-                                                <span className="text-[11px] font-semibold" style={{ color: 'var(--fg-muted)' }}>
+                                                <span className="text-[11px] font-semibold text-(--fg-muted)">
                                                     % para invitado
                                                 </span>
                                                 <div className="relative">
@@ -1174,13 +1168,13 @@ function LiveCoStreamContent() {
                                                         onChange={(e) => setCoHostPct(e.target.value)}
                                                         className="w-full h-9 rounded-xl border border-(--border) bg-(--surface) pl-3 pr-7 text-xs font-semibold outline-none"
                                                     />
-                                                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold" style={{ color: 'var(--fg-muted)' }}>
+                                                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-(--fg-muted)">
                                                         %
                                                     </span>
                                                 </div>
                                             </label>
                                         </div>
-                                        <p className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
+                                        <p className="text-[11px] text-(--fg-muted)">
                                             Reparto de propinas en esta sala: tú <strong>{100 - guestShare}%</strong> · invitado <strong>{guestShare}%</strong>.
                                         </p>
                                     </div>
@@ -1205,8 +1199,7 @@ function LiveCoStreamContent() {
                             <button
                                 type="submit"
                                 disabled={startingRoom || !liveTitle.trim()}
-                                className="h-10 rounded-full px-6 text-xs font-bold transition hover:opacity-90 disabled:opacity-50 cursor-pointer"
-                                style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                                className="h-10 rounded-full px-6 text-xs font-bold transition hover:opacity-90 disabled:opacity-50 cursor-pointer bg-(--accent) text-(--accent-contrast)"
                             >
                                 {startingRoom ? 'Creando sala...' : 'Crear sala y entrar'}
                             </button>

@@ -30,13 +30,13 @@ export class ErrorBoundary extends Component<Props, State> {
     public render() {
         if (this.state.hasError) {
             return (
-                <div className="flex min-h-screen items-center justify-center p-4" style={{ background: 'var(--bg)' }}>
+                <div className="flex min-h-screen items-center justify-center p-4 bg-(--bg)">
                     <PanelCard className="max-w-md text-center">
-                        <div className="mx-auto flex size-14 items-center justify-center rounded-2xl" style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}>
+                        <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-(--accent-soft) text-(--accent-ink)">
                             <IconAlertTriangle size={32} />
                         </div>
-                        <h1 className="mt-6 text-xl font-bold" style={{ color: 'var(--fg)' }}>Algo salió mal</h1>
-                        <p className="mt-3 text-sm" style={{ color: 'var(--fg-muted)' }}>
+                        <h1 className="mt-6 text-xl font-bold text-(--fg)">Algo salió mal</h1>
+                        <p className="mt-3 text-sm text-(--fg-muted)">
                             La aplicación encontró un error inesperado. Hemos registrado el incidente.
                         </p>
                         <PanelNotice tone="error" className="mt-4 text-left text-xs">

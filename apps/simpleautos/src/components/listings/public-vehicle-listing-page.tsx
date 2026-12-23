@@ -180,8 +180,8 @@ function PublicVehicleListingPageContent(props: {
                             <option value="price_asc">Menor precio</option>
                             <option value="price_desc">Mayor precio</option>
                         </select>
-                        <IconArrowsSort className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" size={14} style={{ color: 'var(--fg-muted)' }} />
-                        <IconChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" size={14} style={{ color: 'var(--fg-muted)' }} />
+                        <IconArrowsSort className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-(--fg-muted)" size={14} />
+                        <IconChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-(--fg-muted)" size={14} />
                     </label>
                 ) : (
                     <ModernSelect
@@ -223,8 +223,8 @@ function PublicVehicleListingPageContent(props: {
                     <PublicBreadcrumbs items={[{ label: 'Inicio', href: '/' }, { label: props.breadcrumbLabel }]} />
                     <div className="mt-3 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
                         <div>
-                            <h1 className="text-3xl font-bold tracking-tight md:text-[3rem] md:leading-[1.05]" style={{ color: 'var(--fg)' }}>{props.title}</h1>
-                            <p className="mt-1 text-sm" style={{ color: 'var(--fg-muted)' }}>
+                            <h1 className="text-3xl font-bold tracking-tight md:text-[3rem] md:leading-[1.05] text-(--fg)">{props.title}</h1>
+                            <p className="mt-1 text-sm text-(--fg-muted)">
                                 {loading ? 'Cargando publicaciones...' : `${cards.length.toLocaleString('es-CL')} resultados reales`}
                             </p>
                         </div>

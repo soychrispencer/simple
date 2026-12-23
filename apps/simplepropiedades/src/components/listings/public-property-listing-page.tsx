@@ -147,7 +147,7 @@ function PublicPropertyListingPageContent(props: {
                 )}
             />
 
-            <p className="mb-5 text-sm" style={{ color: 'var(--fg-secondary)' }}>
+            <p className="mb-5 text-sm text-(--fg-secondary)">
                 {props.description}
             </p>
 
@@ -210,9 +210,9 @@ function PublicPropertyListingPageContent(props: {
             </div>
 
             {props.section === 'sale' ? (
-                <p className="mt-8 text-center text-sm" style={{ color: 'var(--fg-secondary)' }}>
+                <p className="mt-8 text-center text-sm text-(--fg-secondary)">
                     ¿Buscas financiamiento?{' '}
-                    <Link href="/simulador-hipotecario" className="font-medium underline underline-offset-2" style={{ color: 'var(--fg)' }}>
+                    <Link href="/simulador-hipotecario" className="font-medium underline underline-offset-2 text-(--fg)">
                         Simula tu crédito hipotecario
                     </Link>
                 </p>

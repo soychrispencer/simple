@@ -64,8 +64,7 @@ export function PanelBusinessSetupCard({
                         {completed} de {total}
                     </p>
                     <div
-                        className="h-1.5 overflow-hidden rounded-full"
-                        style={{ background: 'var(--bg-muted)' }}
+                        className="h-1.5 overflow-hidden rounded-full bg-(--bg-muted)"
                         role="progressbar"
                         aria-valuenow={percent}
                         aria-valuemin={0}

@@ -230,23 +230,23 @@ export default function PorCobrarPage() {
                 </div>
             )}
             {actionError && !paying && (
-                <p role="alert" className="mb-4 text-sm" style={{ color: 'var(--color-error)' }}>{actionError}</p>
+                <p role="alert" className="mb-4 text-sm text-(--color-error)">{actionError}</p>
             )}
             {emailSentNotice && (
-                <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm" style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }}>
+                <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm bg-(--surface) text-(--fg)" style={{ borderColor: 'var(--border)' }}>
                     <span className="inline-flex items-center gap-2">
-                        <IconCheck size={15} style={{ color: 'var(--accent-ink)' }} />
+                        <IconCheck size={15} className="text-(--accent-ink)" />
                         {emailSentNotice}
                     </span>
-                    <button type="button" onClick={() => setEmailSentNotice(null)} className="text-xs font-medium underline" style={{ color: 'var(--fg-muted)' }}>
+                    <button type="button" onClick={() => setEmailSentNotice(null)} className="text-xs font-medium underline text-(--fg-muted)">
                         Cerrar
                     </button>
                 </div>
             )}
             {waived && (
-                <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm" style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }}>
+                <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm bg-(--surface) text-(--fg)" style={{ borderColor: 'var(--border)' }}>
                     <span>No se cobrará la cita de {waived.clientName ?? vocab.client}.</span>
-                    <button type="button" onClick={() => void undoWaive()} className="inline-flex items-center gap-1 font-semibold" style={{ color: 'var(--accent-ink)' }}>
+                    <button type="button" onClick={() => void undoWaive()} className="inline-flex items-center gap-1 font-semibold text-(--accent-ink)">
                         <IconArrowBackUp size={14} /> Deshacer
                     </button>
                 </div>
@@ -255,15 +255,15 @@ export default function PorCobrarPage() {
             {loading ? (
                 <div className="flex items-center gap-2 py-10 text-sm agenda-pagos-muted"><IconLoader2 size={16} className="animate-spin" /> Cargando…</div>
             ) : items.length === 0 ? (
-                <div className="rounded-2xl border flex flex-col items-center justify-center py-20 text-center px-6" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
-                    <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4" style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}>
+                <div className="rounded-2xl border flex flex-col items-center justify-center py-20 text-center px-6 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                    <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4 bg-(--accent-soft) text-(--accent-ink)">
                         <IconCircleCheck size={26} />
                     </div>
-                    <h2 className="text-lg font-semibold mb-2" style={{ color: 'var(--fg)' }}>No tienes cobros pendientes</h2>
-                    <p className="text-sm max-w-sm" style={{ color: 'var(--fg-muted)' }}>
+                    <h2 className="text-lg font-semibold mb-2 text-(--fg)">No tienes cobros pendientes</h2>
+                    <p className="text-sm max-w-sm text-(--fg-muted)">
                         Aquí aparecen las transferencias por confirmar y las citas atendidas de los últimos {windowDays} días que aún no registras como pagadas.
                     </p>
-                    <Link href="/panel/cobros/pagados" className="mt-4 text-sm font-semibold" style={{ color: 'var(--accent-ink)' }}>Ver lo que te pagaron</Link>
+                    <Link href="/panel/cobros/pagados" className="mt-4 text-sm font-semibold text-(--accent-ink)">Ver lo que te pagaron</Link>
                 </div>
             ) : (
                 <>
@@ -282,7 +282,7 @@ export default function PorCobrarPage() {
                         {grouped.map(({ kind, items: sectionItems }) => (
                             <section key={kind} aria-labelledby={`cobros-${kind}`}>
                                 <div className="mb-2">
-                                    <h2 id={`cobros-${kind}`} className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>
+                                    <h2 id={`cobros-${kind}`} className="text-sm font-semibold text-(--fg)">
                                         {SECTION_COPY[kind].title} <span className="agenda-pagos-muted font-normal">· {sectionItems.length}</span>
                                     </h2>
                                     <p className="text-xs mt-0.5 agenda-pagos-muted">{SECTION_COPY[kind].hint}</p>
@@ -300,14 +300,14 @@ export default function PorCobrarPage() {
                                         return (
                                             <div
                                                 key={key}
-                                                className="flex flex-wrap items-center gap-3 p-4"
-                                                style={{ borderBottom: index < sectionItems.length - 1 ? '1px solid var(--border)' : 'none', background: 'var(--surface)' }}
+                                                className="flex flex-wrap items-center gap-3 p-4 bg-(--surface)"
+                                                style={{ borderBottom: index < sectionItems.length - 1 ? '1px solid var(--border)' : 'none' }}
                                             >
                                                 <div className="flex-1 min-w-[12rem]">
                                                     <div className="flex items-center gap-2 flex-wrap">
-                                                        <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>{fmtCLP(item.amountDue)}</p>
+                                                        <p className="text-sm font-semibold text-(--fg)">{fmtCLP(item.amountDue)}</p>
                                                         {isDepositDue ? (
-                                                            <span className="px-2 py-0.5 rounded-full text-[11px] font-medium" style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}>Abono</span>
+                                                            <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-(--accent-soft) text-(--accent-ink)">Abono</span>
                                                         ) : null}
                                                         {kind === 'balance' && item.paidSoFar > 0 ? (
                                                             <span className="text-xs agenda-pagos-muted">Saldo · ya pagó {fmtCLP(item.paidSoFar)}</span>
@@ -317,15 +317,14 @@ export default function PorCobrarPage() {
                                                         ) : null}
                                                         {item.transferNotifiedAt ? (
                                                             <span
-                                                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold"
-                                                                style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}
+                                                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-(--accent-soft) text-(--accent-ink)"
                                                                 title={`Avisó el ${fmtDateMedium(item.transferNotifiedAt)}`}
                                                             >
                                                                 <IconCheck size={11} /> Avisó que transfirió
                                                             </span>
                                                         ) : null}
                                                         {overdue ? (
-                                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold" style={{ background: 'var(--color-error-subtle)', color: 'var(--color-error)' }}>
+                                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-(--color-error-subtle) text-(--color-error)">
                                                                 <IconAlertTriangle size={10} /> Hace más de 7 días
                                                             </span>
                                                         ) : null}
@@ -347,8 +346,8 @@ export default function PorCobrarPage() {
                                                                 disabled={sendingEmail}
                                                                 aria-label="Enviar cobro por correo"
                                                                 title={`Enviar cobro por correo a ${item.clientEmail}`}
-                                                                className="inline-flex items-center justify-center gap-1 w-9 h-9 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-medium border transition-colors hover:bg-(--bg-subtle) disabled:opacity-60"
-                                                                style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
+                                                                className="inline-flex items-center justify-center gap-1 w-9 h-9 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-medium border transition-colors hover:bg-(--bg-subtle) disabled:opacity-60 text-(--fg-secondary)"
+                                                                style={{ borderColor: 'var(--border)' }}
                                                             >
                                                                 {sendingEmail ? <IconLoader2 size={14} className="animate-spin" /> : <IconMail size={14} />}
                                                                 <span className="hidden sm:inline">Correo</span>
@@ -361,8 +360,8 @@ export default function PorCobrarPage() {
                                                                 rel="noopener noreferrer"
                                                                 aria-label="Recordar por WhatsApp"
                                                                 title="Recordar por WhatsApp"
-                                                                className="inline-flex items-center justify-center gap-1 w-9 h-9 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-medium border transition-colors hover:bg-(--bg-subtle)"
-                                                                style={{ borderColor: 'var(--border)', color: 'var(--brand-whatsapp)' }}
+                                                                className="inline-flex items-center justify-center gap-1 w-9 h-9 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-medium border transition-colors hover:bg-(--bg-subtle) text-(--brand-whatsapp)"
+                                                                style={{ borderColor: 'var(--border)' }}
                                                             >
                                                                 <IconBrandWhatsapp size={15} />
                                                                 <span className="hidden sm:inline">Recordar</span>
@@ -383,8 +382,7 @@ export default function PorCobrarPage() {
                                                             type="button"
                                                             onClick={() => openPay(item)}
                                                             disabled={busy}
-                                                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-button text-xs font-semibold transition-opacity hover:opacity-90 disabled:opacity-60"
-                                                            style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                                                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-button text-xs font-semibold transition-opacity hover:opacity-90 disabled:opacity-60 bg-(--accent) text-(--accent-contrast)"
                                                         >
                                                             {busy ? <IconLoader2 size={13} className="animate-spin" /> : <IconCheck size={13} />}
                                                             {kind === 'confirm' ? 'Confirmar pago' : 'Pagado'}
@@ -401,9 +399,9 @@ export default function PorCobrarPage() {
 
                     {!isPro && (
                         <div className="mt-6 flex items-start gap-3 rounded-2xl border p-4 text-sm agenda-pagos-surface">
-                            <IconLock size={16} className="mt-0.5 shrink-0" style={{ color: 'var(--accent-ink)' }} />
+                            <IconLock size={16} className="mt-0.5 shrink-0 text-(--accent-ink)" />
                             <p className="agenda-pagos-muted">
-                                Con Pro puedes recordar cobros por WhatsApp con un clic, ver reportes y exportar. <Link href="/panel/configuracion/plan" className="font-semibold" style={{ color: 'var(--accent-ink)' }}>Ver planes</Link>
+                                Con Pro puedes recordar cobros por WhatsApp con un clic, ver reportes y exportar. <Link href="/panel/configuracion/plan" className="font-semibold text-(--accent-ink)">Ver planes</Link>
                             </p>
                         </div>
                     )}
@@ -422,8 +420,7 @@ export default function PorCobrarPage() {
                                 type="button"
                                 onClick={() => void confirmPay()}
                                 disabled={busyKey !== null}
-                                className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-60"
-                                style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                                className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-60 bg-(--accent) text-(--accent-contrast)"
                             >
                                 {busyKey !== null && <IconLoader2 size={14} className="animate-spin" />}
                                 Marcar como pagado
@@ -440,18 +437,18 @@ export default function PorCobrarPage() {
                     )}
                 >
                     <div className="flex flex-col gap-4">
-                        <p className="text-sm" style={{ color: 'var(--fg-secondary)' }}>
+                        <p className="text-sm text-(--fg-secondary)">
                             {paying.clientName ?? vocab.Client}
                             {paying.serviceName ? ` · ${paying.serviceName}` : ''}
                             {paying.startsAt ? ` · ${fmtDateMedium(paying.startsAt)}` : ''}
                         </p>
                         {paying.kind === 'confirm' && paying.depositAmount !== null ? (
-                            <p className="text-xs rounded-xl border px-3 py-2" style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}>
+                            <p className="text-xs rounded-xl border px-3 py-2 text-(--fg-muted)" style={{ borderColor: 'var(--border)' }}>
                                 Es el abono para reservar. El resto ({fmtCLP(paying.price - paying.depositAmount)}) se cobra en la cita y aparecerá aquí después.
                             </p>
                         ) : null}
                         <label className="flex flex-col gap-1.5">
-                            <span className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>Monto recibido</span>
+                            <span className="text-xs font-medium text-(--fg-muted)">Monto recibido</span>
                             <input
                                 type="number"
                                 inputMode="numeric"
@@ -462,7 +459,7 @@ export default function PorCobrarPage() {
                             />
                         </label>
                         <div className="flex flex-col gap-1.5">
-                            <span className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>Cómo te pagó</span>
+                            <span className="text-xs font-medium text-(--fg-muted)">Cómo te pagó</span>
                             <div className="grid grid-cols-2 gap-2">
                                 {METHOD_OPTIONS.map((option) => (
                                     <button
@@ -482,7 +479,7 @@ export default function PorCobrarPage() {
                                 ))}
                             </div>
                         </div>
-                        {actionError && <p role="alert" className="text-sm" style={{ color: 'var(--color-error)' }}>{actionError}</p>}
+                        {actionError && <p role="alert" className="text-sm text-(--color-error)">{actionError}</p>}
                     </div>
                 </AgendaScrollModal>
             )}

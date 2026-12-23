@@ -257,7 +257,7 @@ export function BusinessActivitySettings({ vertical }: { vertical: WorkspaceVert
                         </div>
                     ) : null}
 
-                    <div className="flex flex-wrap justify-end gap-2 border-t pt-4" style={{ borderColor: 'var(--border)' }}>
+                    <div className="flex flex-wrap justify-end gap-2 border-t pt-4 border-(--border)">
                         <PanelButton type="button" variant="ghost" onClick={resetEditing} disabled={saving}>Cancelar</PanelButton>
                         <PanelButton
                             type="button"

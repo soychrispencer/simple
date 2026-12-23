@@ -302,7 +302,7 @@ export function PanelMessagesInbox({ vertical, copy, className, headerActions }:
             <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(320px,0.9fr)_minmax(0,1.1fr)]">
                 <PanelCard size="sm" className="overflow-hidden">
                     {loading ? (
-                        <div className="px-4 py-6 text-sm" style={{ color: 'var(--fg-muted)' }}>
+                        <div className="px-4 py-6 text-sm text-(--fg-muted)">
                             Cargando conversaciones...
                         </div>
                     ) : filtered.length === 0 ? (
@@ -328,29 +328,25 @@ export function PanelMessagesInbox({ vertical, copy, className, headerActions }:
                                     >
                                         <div className="min-w-0">
                                             <div className="flex items-center gap-2">
-                                                <p className="min-w-0 truncate text-sm font-medium" style={{ color: 'var(--fg)' }}>
+                                                <p className="min-w-0 truncate text-sm font-medium text-(--fg)">
                                                     {thread.listing?.title ?? text.contextLabel}
                                                 </p>
                                                 {thread.unreadCount > 0 ? (
                                                     <span
-                                                        className="inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-medium"
-                                                        style={{
-                                                            background: 'var(--button-primary-bg)',
-                                                            color: 'var(--button-primary-color)',
-                                                        }}
+                                                        className="inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-medium bg-(--button-primary-bg) text-(--button-primary-color)"
                                                     >
                                                         {thread.unreadCount}
                                                     </span>
                                                 ) : null}
                                             </div>
-                                            <p className="mt-0.5 text-xs" style={{ color: 'var(--fg-muted)' }}>
+                                            <p className="mt-0.5 text-xs text-(--fg-muted)">
                                                 {thread.counterpart?.name ?? 'Contacto'}
                                             </p>
-                                            <p className="mt-1 truncate text-xs" style={{ color: 'var(--fg-secondary)' }}>
+                                            <p className="mt-1 truncate text-xs text-(--fg-secondary)">
                                                 {thread.lastMessagePreview || 'Conversación iniciada'}
                                             </p>
                                         </div>
-                                        <p className="text-xs md:text-right" style={{ color: 'var(--fg-muted)' }}>
+                                        <p className="text-xs md:text-right text-(--fg-muted)">
                                             {thread.lastMessageAgo}
                                         </p>
                                     </button>
@@ -387,18 +383,18 @@ export function PanelMessagesInbox({ vertical, copy, className, headerActions }:
                     ) : !selectedId ? (
                         <PanelEmptyState title="Selecciona una conversación" description="El detalle del hilo aparecerá aquí." />
                     ) : detailLoading || !selectedThread ? (
-                        <div className="px-1 py-6 text-sm" style={{ color: 'var(--fg-muted)' }}>
+                        <div className="px-1 py-6 text-sm text-(--fg-muted)">
                             Cargando mensajes...
                         </div>
                     ) : (
                         <div className="space-y-4">
-                            <div className="flex flex-col gap-2 border-b pb-4" style={{ borderColor: 'var(--border)' }}>
+                            <div className="flex flex-col gap-2 border-b pb-4 border-(--border)">
                                 <div className="flex items-start justify-between gap-3">
                                     <div className="min-w-0">
-                                        <p className="text-lg font-semibold" style={{ color: 'var(--fg)' }}>
+                                        <p className="text-lg font-semibold text-(--fg)">
                                             {selectedThread.listing?.title ?? text.contextLabel}
                                         </p>
-                                        <p className="text-sm" style={{ color: 'var(--fg-muted)' }}>
+                                        <p className="text-sm text-(--fg-muted)">
                                             {selectedThread.counterpart?.name ?? 'Contacto'}
                                             {selectedThread.listing?.location
                                                 ? ` · ${selectedThread.listing.location}`
@@ -429,7 +425,7 @@ export function PanelMessagesInbox({ vertical, copy, className, headerActions }:
                                     </div>
                                 </div>
                                 {selectedThread.listing?.href ? (
-                                    <Link href={selectedThread.listing.href} className="text-sm font-medium" style={{ color: 'var(--fg-secondary)' }}>
+                                    <Link href={selectedThread.listing.href} className="text-sm font-medium text-(--fg-secondary)">
                                         {text.viewContextLink}
                                     </Link>
                                 ) : null}
@@ -457,7 +453,7 @@ export function PanelMessagesInbox({ vertical, copy, className, headerActions }:
                                 )}
                             </div>
 
-                            <form className="space-y-3 border-t pt-4" style={{ borderColor: 'var(--border)' }} onSubmit={(event) => void handleSend(event)}>
+                            <form className="space-y-3 border-t pt-4 border-(--border)" onSubmit={(event) => void handleSend(event)}>
                                 <textarea
                                     className="form-textarea min-h-28 text-sm"
                                     value={draft}

@@ -85,16 +85,13 @@ export default function FeaturedCardSwiper({
         <div className="featured-card-swiper relative min-w-0 max-w-full overflow-hidden px-0 md:px-14">
             {showProgress && canAdvance ? (
                 <div className="mb-3 px-1">
-                    <p className="mb-1.5 text-xs font-medium uppercase tracking-wide" style={{ color: 'var(--fg-muted)' }}>
+                    <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-(--fg-muted)">
                         {(activeIndex % items.length) + 1} de {items.length}
                     </p>
-                    <div className="h-1.5 overflow-hidden rounded-full" style={{ background: 'var(--bg-subtle)' }}>
+                    <div className="h-1.5 overflow-hidden rounded-full bg-(--bg-subtle)">
                         <div
-                            className="h-full rounded-full transition-all duration-300"
-                            style={{
-                                width: `${(((activeIndex % items.length) + 1) / items.length) * 100}%`,
-                                background: 'var(--accent)',
-                            }}
+                            className="h-full rounded-full transition-all duration-300 bg-(--accent)"
+                            style={{ width: `${(((activeIndex % items.length) + 1) / items.length) * 100}%` }}
                         />
                     </div>
                 </div>
@@ -172,8 +169,8 @@ export default function FeaturedCardSwiper({
                         ref={prevRef}
                         type="button"
                         aria-label="Anterior"
-                        className="absolute left-0 top-1/2 z-10 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border shadow-md transition hover:scale-105 hover:shadow-lg md:flex"
-                        style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }}
+                        className="absolute left-0 top-1/2 z-10 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border shadow-md transition hover:scale-105 hover:shadow-lg md:flex bg-(--surface) text-(--fg)"
+                        style={{ borderColor: 'var(--border)' }}
                     >
                         <IconChevronLeft size={18} />
                     </button>
@@ -181,8 +178,8 @@ export default function FeaturedCardSwiper({
                         ref={nextRef}
                         type="button"
                         aria-label="Siguiente"
-                        className="absolute right-0 top-1/2 z-10 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border shadow-md transition hover:scale-105 hover:shadow-lg md:flex"
-                        style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }}
+                        className="absolute right-0 top-1/2 z-10 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border shadow-md transition hover:scale-105 hover:shadow-lg md:flex bg-(--surface) text-(--fg)"
+                        style={{ borderColor: 'var(--border)' }}
                     >
                         <IconChevronRight size={18} />
                     </button>

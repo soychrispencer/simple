@@ -112,7 +112,7 @@ export default function ComprobantePage() {
 
     if (loading) {
         return (
-            <div className="flex min-h-[60vh] items-center justify-center gap-2 text-sm" style={{ color: 'var(--fg-muted)' }}>
+            <div className="flex min-h-[60vh] items-center justify-center gap-2 text-sm text-(--fg-muted)">
                 <IconLoader2 size={16} className="animate-spin" /> Cargando comprobante…
             </div>
         );
@@ -121,8 +121,8 @@ export default function ComprobantePage() {
     if (error || !receipt) {
         return (
             <div className="mx-auto flex min-h-[60vh] max-w-md flex-col items-center justify-center gap-3 px-6 text-center">
-                <IconAlertCircle size={28} style={{ color: 'var(--fg-muted)' }} />
-                <p className="text-sm" style={{ color: 'var(--fg)' }}>{error || 'Comprobante no disponible.'}</p>
+                <IconAlertCircle size={28} className="text-(--fg-muted)" />
+                <p className="text-sm text-(--fg)">{error || 'Comprobante no disponible.'}</p>
             </div>
         );
     }
@@ -148,7 +148,7 @@ export default function ComprobantePage() {
     );
 
     return (
-        <div className="receipt-root min-h-screen py-6 md:py-10" style={{ background: 'var(--bg-subtle)' }}>
+        <div className="receipt-root min-h-screen py-6 md:py-10 bg-(--bg-subtle)">
             <style>{`
                 @page { size: A4; margin: 18mm; }
                 @media print {
@@ -161,16 +161,15 @@ export default function ComprobantePage() {
                 }
             `}</style>
 
-            <div className="receipt-tools mx-auto mb-5 flex max-w-3xl flex-wrap items-center justify-between gap-3 rounded-2xl border p-4" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+            <div className="receipt-tools mx-auto mb-5 flex max-w-3xl flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
                 <div>
-                    <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>Comprobante para reembolso</p>
-                    <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Imprímelo o guárdalo como PDF para pedir el reembolso a tu Isapre o seguro.</p>
+                    <p className="text-sm font-semibold text-(--fg)">Comprobante para reembolso</p>
+                    <p className="text-xs text-(--fg-muted)">Imprímelo o guárdalo como PDF para pedir el reembolso a tu Isapre o seguro.</p>
                 </div>
                 <button
                     type="button"
                     onClick={() => window.print()}
-                    className="inline-flex items-center gap-2 rounded-button px-4 h-10 text-sm font-medium"
-                    style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                    className="inline-flex items-center gap-2 rounded-button px-4 h-10 text-sm font-medium bg-(--accent) text-(--accent-contrast)"
                 >
                     <IconPrinter size={16} /> Imprimir o guardar PDF
                 </button>

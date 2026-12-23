@@ -307,7 +307,7 @@ export function InstagramTemplatePreview(props: InstagramTemplatePreviewProps) {
             {imageUrl ? (
                 <img src={imageUrl} alt="Vista previa" className="h-full w-full object-cover transition-opacity duration-300" />
             ) : (
-                <div className="flex h-full w-full items-center justify-center" style={{ color: 'var(--fg-faint)' }}>
+                <div className="flex h-full w-full items-center justify-center text-(--fg-faint)">
                     {fallback ?? null}
                 </div>
             )}

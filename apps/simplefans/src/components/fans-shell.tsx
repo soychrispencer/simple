@@ -334,7 +334,7 @@ export function FansShell({
     const menuLinkClass = 'flex items-center rounded-card px-2.5 py-2 text-sm transition-colors hover:bg-(--bg-subtle)';
 
     return (
-        <div className="flex min-h-screen flex-col" style={{ background: 'var(--bg)', color: 'var(--fg)' }}>
+        <div className="flex min-h-screen flex-col bg-(--bg) text-(--fg)">
             <header
                 className="marketplace-header"
                 style={{
@@ -400,8 +400,7 @@ export function FansShell({
                                     <IconBell size={16} />
                                     {unreadNotifications > 0 ? (
                                         <span
-                                            className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[10px] font-semibold"
-                                            style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                                            className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[10px] font-semibold bg-(--accent) text-(--accent-contrast)"
                                         >
                                             {unreadNotifications > 9 ? '9+' : unreadNotifications}
                                         </span>
@@ -409,18 +408,18 @@ export function FansShell({
                                 </button>
                                 {notifOpen ? (
                                     <div
-                                        className="absolute right-0 z-[60] mt-2.5 w-[min(380px,calc(100vw-1.5rem))] rounded-card border p-3"
-                                        style={{ background: 'var(--surface)', borderColor: 'var(--border)', boxShadow: 'var(--shadow-md)' }}
+                                        className="absolute right-0 z-[60] mt-2.5 w-[min(380px,calc(100vw-1.5rem))] rounded-card border p-3 bg-(--surface) shadow-(--shadow-md)"
+                                        style={{ borderColor: 'var(--border)' }}
                                     >
                                         <div className="mb-2 flex items-center justify-between gap-3 px-1 py-1">
                                             <p className="text-sm font-semibold">Notificaciones</p>
-                                            <span className="text-xs" style={{ color: 'var(--fg-muted)' }}>
+                                            <span className="text-xs text-(--fg-muted)">
                                                 {unreadNotifications} sin leer
                                             </span>
                                         </div>
                                         <div className="max-h-[min(65dvh,28rem)] space-y-1.5 overflow-y-auto">
                                             {notifications.length === 0 ? (
-                                                <div className="rounded-lg px-3 py-5 text-sm" style={{ color: 'var(--fg-muted)' }}>
+                                                <div className="rounded-lg px-3 py-5 text-sm text-(--fg-muted)">
                                                     Sin novedades por ahora.
                                                 </div>
                                             ) : notifications.map((n) => (
@@ -433,7 +432,7 @@ export function FansShell({
                                                 >
                                                     <p className="line-clamp-1 text-sm font-medium">{n.title}</p>
                                                     {n.body ? (
-                                                        <p className="mt-0.5 line-clamp-2 text-xs" style={{ color: 'var(--fg-muted)' }}>
+                                                        <p className="mt-0.5 line-clamp-2 text-xs text-(--fg-muted)">
                                                             {n.body}
                                                         </p>
                                                     ) : null}
@@ -441,12 +440,11 @@ export function FansShell({
                                             ))}
                                         </div>
                                         {unreadNotifications > 0 ? (
-                                            <div className="mt-2 border-t pt-2" style={{ borderColor: 'var(--border)' }}>
+                                            <div className="mt-2 border-t pt-2 border-(--border)">
                                                 <button
                                                     type="button"
                                                     onClick={() => void handleMarkAllRead()}
-                                                    className="w-full rounded-lg px-3 py-2.5 text-left text-xs font-semibold transition-colors hover:bg-(--bg-subtle)"
-                                                    style={{ color: 'var(--fg-secondary)' }}
+                                                    className="w-full rounded-lg px-3 py-2.5 text-left text-xs font-semibold transition-colors hover:bg-(--bg-subtle) text-(--fg-secondary)"
                                                 >
                                                     Marcar todas como leídas
                                                 </button>
@@ -478,21 +476,21 @@ export function FansShell({
                                     {headerAvatarUrl ? (
                                         <img src={headerAvatarUrl} alt="" className="h-full w-full object-cover" />
                                     ) : (
-                                        <span className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>
+                                        <span className="text-sm font-semibold text-(--fg)">
                                             {userName.charAt(0).toUpperCase()}
                                         </span>
                                     )}
                                 </button>
                                 {menuOpen ? (
                                     <div
-                                        className="absolute right-0 z-[60] mt-2.5 w-[min(290px,calc(100vw-1rem))] rounded-card border p-2"
-                                        style={{ background: 'var(--surface)', borderColor: 'var(--border)', boxShadow: 'var(--shadow-md)' }}
+                                        className="absolute right-0 z-[60] mt-2.5 w-[min(290px,calc(100vw-1rem))] rounded-card border p-2 bg-(--surface) shadow-(--shadow-md)"
+                                        style={{ borderColor: 'var(--border)' }}
                                     >
-                                        <div className="mb-1 rounded-lg px-2.5 py-2" style={{ background: 'var(--bg-subtle)' }}>
+                                        <div className="mb-1 rounded-lg px-2.5 py-2 bg-(--bg-subtle)">
                                             <p className="truncate text-sm font-medium">{userName}</p>
-                                            <p className="truncate text-xs" style={{ color: 'var(--fg-muted)' }}>{user.email}</p>
+                                            <p className="truncate text-xs text-(--fg-muted)">{user.email}</p>
                                         </div>
-                                        <nav className="space-y-0.5" aria-label="Tu cuenta" style={{ color: 'var(--fg-secondary)' }}>
+                                        <nav className="space-y-0.5 text-(--fg-secondary)" aria-label="Tu cuenta">
                                             <Link href="/cuenta" onClick={() => setMenuOpen(false)} className={menuLinkClass}>Mi cuenta</Link>
                                             <Link href="/cuenta?tab=security" onClick={() => setMenuOpen(false)} className={menuLinkClass}>Seguridad</Link>
                                             {activeCreator && ['owner', 'manager', 'accounting'].includes(creatorRole) ? (
@@ -501,7 +499,7 @@ export function FansShell({
                                                     <Link href="/cuenta?tab=plan" onClick={() => setMenuOpen(false)} className={menuLinkClass}>Mi plan SimpleFans</Link>
                                                 </>
                                             ) : null}
-                                            <div className="my-1.5 border-t" style={{ borderColor: 'var(--border)' }} />
+                                            <div className="my-1.5 border-t border-(--border)" />
                                             {isAgencyUser ? (
                                                 <Link href="/agencia" onClick={() => setMenuOpen(false)} className={menuLinkClass}>Mi agencia</Link>
                                             ) : null}
@@ -511,9 +509,9 @@ export function FansShell({
                                             <Link href="/actividad" onClick={() => setMenuOpen(false)} className={menuLinkClass}>Mi actividad</Link>
                                             <Link href="/mensajes" onClick={() => setMenuOpen(false)} className={menuLinkClass}>Mensajes privados</Link>
                                         </nav>
-                                        <div className="sm:hidden mt-1.5 space-y-1 border-t pt-1.5" style={{ borderColor: 'var(--border)' }}>
+                                        <div className="sm:hidden mt-1.5 space-y-1 border-t pt-1.5 border-(--border)">
                                             <div className="flex items-center justify-between gap-2 px-2.5 py-1">
-                                                <span className="text-sm" style={{ color: 'var(--fg-secondary)' }}>Moneda</span>
+                                                <span className="text-sm text-(--fg-secondary)">Moneda</span>
                                                 <HeaderSelect
                                                     aria-label="Moneda de visualización"
                                                     value={currency}
@@ -527,12 +525,12 @@ export function FansShell({
                                                 </HeaderSelect>
                                             </div>
                                             <div className="flex items-center justify-between gap-2 px-2.5 py-1">
-                                                <span className="text-sm" style={{ color: 'var(--fg-secondary)' }}>Tema</span>
+                                                <span className="text-sm text-(--fg-secondary)">Tema</span>
                                                 <ThemeToggleButton variant="plain" SunIcon={IconSun} MoonIcon={IconMoon} className="header-icon-chip" />
                                             </div>
                                         </div>
                                         {devAccounts.length > 0 ? (
-                                            <div className="lg:hidden mt-1.5 border-t px-1 pt-1.5" style={{ borderColor: 'var(--border)' }}>
+                                            <div className="lg:hidden mt-1.5 border-t px-1 pt-1.5 border-(--border)">
                                                 <HeaderSelect
                                                     wrapperClassName="flex w-full"
                                                     aria-label="Cambio rápido usuario demo (dev)"
@@ -547,21 +545,20 @@ export function FansShell({
                                                 </HeaderSelect>
                                             </div>
                                         ) : null}
-                                        <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 border-t px-2.5 pb-1 pt-2 text-xs" style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}>
+                                        <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 border-t px-2.5 pb-1 pt-2 text-xs border-(--border) text-(--fg-muted)">
                                             <Link href="/terminos" onClick={() => setMenuOpen(false)} className="hover:underline">Términos</Link>
                                             <Link href="/privacidad" onClick={() => setMenuOpen(false)} className="hover:underline">Privacidad</Link>
                                             <Link href="/contenido" onClick={() => setMenuOpen(false)} className="hover:underline">Contenido</Link>
                                             <Link href="/denuncias" onClick={() => setMenuOpen(false)} className="hover:underline">Denuncias</Link>
                                         </div>
-                                        <div className="mt-1.5 border-t pt-1.5" style={{ borderColor: 'var(--border)' }}>
+                                        <div className="mt-1.5 border-t pt-1.5 border-(--border)">
                                             <button
                                                 type="button"
                                                 onClick={() => {
                                                     setMenuOpen(false);
                                                     void logout();
                                                 }}
-                                                className="flex w-full items-center gap-2.5 rounded-card px-2.5 py-2 text-left text-sm transition-colors hover:bg-(--bg-subtle)"
-                                                style={{ color: 'var(--fg-secondary)' }}
+                                                className="flex w-full items-center gap-2.5 rounded-card px-2.5 py-2 text-left text-sm transition-colors hover:bg-(--bg-subtle) text-(--fg-secondary)"
                                             >
                                                 <IconLogout size={16} stroke={1.9} />
                                                 Cerrar sesión
@@ -643,26 +640,26 @@ export function FansShell({
                         role="dialog"
                         aria-modal="true"
                         aria-label="Nueva publicación"
-                        className="w-full max-w-2xl rounded-3xl border shadow-2xl overflow-hidden my-auto"
-                        style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                        className="w-full max-w-2xl rounded-3xl border shadow-2xl overflow-hidden my-auto bg-(--surface)"
+                        style={{ borderColor: 'var(--border)' }}
                         onClick={(e) => e.stopPropagation()}
                     >
-                        <div className="flex items-center justify-between px-4 sm:px-5 py-3 border-b" style={{ borderColor: 'var(--border)' }}>
+                        <div className="flex items-center justify-between px-4 sm:px-5 py-3 border-b border-(--border)">
                             <span className="text-sm font-extrabold">Nueva publicación</span>
                             <button
                                 type="button"
                                 onClick={() => setPublishModalOpen(false)}
                                 aria-label="Cerrar"
-                                className="h-8 w-8 rounded-full border inline-flex items-center justify-center hover:opacity-80"
-                                style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
+                                className="h-8 w-8 rounded-full border inline-flex items-center justify-center hover:opacity-80 bg-(--bg)"
+                                style={{ borderColor: 'var(--border)' }}
                             >
                                 <IconX size={16} />
                             </button>
                         </div>
                         {publishModalNotice ? (
                             <div
-                                className="mx-4 sm:mx-5 mt-3 rounded-2xl border px-3.5 py-2 text-xs font-semibold flex items-center justify-between"
-                                style={{ borderColor: 'var(--accent)', background: 'var(--accent-subtle)', color: 'var(--accent-ink)' }}
+                                className="mx-4 sm:mx-5 mt-3 rounded-2xl border px-3.5 py-2 text-xs font-semibold flex items-center justify-between bg-(--accent-subtle) text-(--accent-ink)"
+                                style={{ borderColor: 'var(--accent)' }}
                             >
                                 <span>{publishModalNotice}</span>
                                 <button type="button" onClick={() => setPublishModalNotice(null)}>Cerrar</button>
@@ -672,12 +669,12 @@ export function FansShell({
                             // La API no deja publicar hasta aprobar la identidad: avisarlo antes de que escriban el post.
                             <div className="px-5 py-6 sm:px-6 space-y-4">
                                 <div className="flex items-start gap-3">
-                                    <span className="h-10 w-10 shrink-0 rounded-2xl inline-flex items-center justify-center" style={{ background: 'var(--accent-subtle)', color: 'var(--accent-ink)' }}>
+                                    <span className="h-10 w-10 shrink-0 rounded-2xl inline-flex items-center justify-center bg-(--accent-subtle) text-(--accent-ink)">
                                         <IconShieldCheck size={20} />
                                     </span>
                                     <div className="space-y-1">
                                         <div className="text-sm font-extrabold">Verifica tu identidad para empezar a publicar</div>
-                                        <p className="text-xs leading-relaxed" style={{ color: 'var(--fg-muted)' }}>
+                                        <p className="text-xs leading-relaxed text-(--fg-muted)">
                                             Por seguridad de tus fans, cada creador verifica su identidad (documento y selfie) antes de su primera
                                             publicación. Al aprobarse empiezan tus 14 días gratis y tu perfil aparece en Explorar.
                                         </p>
@@ -687,16 +684,15 @@ export function FansShell({
                                     <Link
                                         href="/cuenta?tab=verification"
                                         onClick={() => setPublishModalOpen(false)}
-                                        className="h-10 rounded-full px-5 text-xs font-bold inline-flex items-center"
-                                        style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                                        className="h-10 rounded-full px-5 text-xs font-bold inline-flex items-center bg-(--accent) text-(--accent-contrast)"
                                     >
                                         Verificar mi identidad
                                     </Link>
                                     <Link
                                         href="/studio?tab=page"
                                         onClick={() => setPublishModalOpen(false)}
-                                        className="h-10 rounded-full border px-5 text-xs font-semibold inline-flex items-center"
-                                        style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
+                                        className="h-10 rounded-full border px-5 text-xs font-semibold inline-flex items-center bg-(--bg)"
+                                        style={{ borderColor: 'var(--border)' }}
                                     >
                                         Mientras tanto, arma tu página
                                     </Link>
@@ -727,8 +723,8 @@ export function FansShell({
             {/* Global Toast */}
             {globalToast ? (
                 <div
-                    className="fixed bottom-24 lg:bottom-6 right-4 z-50 rounded-2xl border px-4 py-2.5 text-xs font-bold shadow-xl flex items-center gap-3"
-                    style={{ borderColor: 'var(--accent)', background: 'var(--surface)', color: 'var(--accent-ink)' }}
+                    className="fixed bottom-24 lg:bottom-6 right-4 z-50 rounded-2xl border px-4 py-2.5 text-xs font-bold shadow-xl flex items-center gap-3 bg-(--surface) text-(--accent-ink)"
+                    style={{ borderColor: 'var(--accent)' }}
                 >
                     <span>{globalToast}</span>
                     <button type="button" onClick={() => setGlobalToast(null)} aria-label="Cerrar aviso">

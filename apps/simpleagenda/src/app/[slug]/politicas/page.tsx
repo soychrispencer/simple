@@ -30,14 +30,14 @@ export default async function AgendaPoliciesPage({ params }: { params: Promise<{
         : null;
 
     return (
-        <div className="min-h-screen px-4 py-10" style={{ background: 'var(--bg)', color: 'var(--fg)' }}>
+        <div className="min-h-screen px-4 py-10 bg-(--bg) text-(--fg)">
             <div className="mx-auto max-w-2xl">
-                <p className="text-sm" style={{ color: 'var(--fg-muted)' }}>{profile.displayName}</p>
+                <p className="text-sm text-(--fg-muted)">{profile.displayName}</p>
                 <h1 className="mt-1 text-2xl font-semibold tracking-tight">Políticas y condiciones</h1>
 
-                <section className="mt-6 rounded-2xl border p-5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                <section className="mt-6 rounded-2xl border p-5 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
                     <h2 className="text-base font-semibold">Cambios y cancelaciones</h2>
-                    <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm leading-relaxed" style={{ color: 'var(--fg-secondary)' }}>
+                    <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-(--fg-secondary)">
                         <li>
                             {hours > 0
                                 ? `Puedes cambiar la hora o cancelar hasta ${hours} h antes, desde el enlace de tu correo de confirmación.`
@@ -48,9 +48,9 @@ export default async function AgendaPoliciesPage({ params }: { params: Promise<{
                 </section>
 
                 {terms ? (
-                    <section className="mt-4 rounded-2xl border p-5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                    <section className="mt-4 rounded-2xl border p-5 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
                         <h2 className="text-base font-semibold">Condiciones de {profile.displayName}</h2>
-                        <div className="mt-2 whitespace-pre-line text-sm leading-relaxed" style={{ color: 'var(--fg-secondary)' }}>
+                        <div className="mt-2 whitespace-pre-line text-sm leading-relaxed text-(--fg-secondary)">
                             {terms}
                         </div>
                     </section>
@@ -58,8 +58,7 @@ export default async function AgendaPoliciesPage({ params }: { params: Promise<{
 
                 <Link
                     href={`/${encodeURIComponent(slug)}`}
-                    className="mt-6 inline-flex h-11 items-center rounded-xl px-5 text-sm font-semibold"
-                    style={{ background: 'var(--button-primary-bg)', color: 'var(--button-primary-color)' }}
+                    className="mt-6 inline-flex h-11 items-center rounded-xl px-5 text-sm font-semibold bg-(--button-primary-bg) text-(--button-primary-color)"
                 >
                     Ir a la página de reservas
                 </Link>

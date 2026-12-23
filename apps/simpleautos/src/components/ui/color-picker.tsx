@@ -88,7 +88,7 @@ export function ColorPicker({
                 ) : (
                     <span className="flex-1 text-sm text-[var(--fg-muted)]">Seleccionar</span>
                 )}
-                <IconChevronDown size={13} style={{ color: 'var(--fg-muted)', flexShrink: 0, transform: open ? 'rotate(180deg)' : undefined, transition: 'transform 150ms' }} />
+                <IconChevronDown size={13} className="text-(--fg-muted)" style={{ flexShrink: 0, transform: open ? 'rotate(180deg)' : undefined, transition: 'transform 150ms' }} />
             </button>
 
             {/* Dropdown */}
@@ -105,8 +105,8 @@ export function ColorPicker({
                                 }`}
                             >
                                 <span className="h-4 w-4 rounded-full shrink-0" style={{ background: hex, border: '1px solid rgba(0,0,0,0.18)' }} />
-                                <span className="flex-1" style={{ color: 'var(--fg)' }}>{label}</span>
-                                {value === label && <IconCheck size={13} style={{ color: 'var(--fg-muted)', flexShrink: 0 }} />}
+                                <span className="flex-1 text-(--fg)">{label}</span>
+                                {value === label && <IconCheck size={13} className="text-(--fg-muted)" style={{ flexShrink: 0 }} />}
                             </button>
                         ))}
                     </div>
@@ -116,8 +116,8 @@ export function ColorPicker({
                             onClick={activateCustom}
                             className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs w-full text-left transition-colors hover:bg-[var(--bg-subtle)] ${customMode ? 'bg-[var(--bg-subtle)]' : ''}`}
                         >
-                            <IconPencil size={12} style={{ color: 'var(--fg-muted)', flexShrink: 0 }} />
-                            <span style={{ color: 'var(--fg-secondary)' }}>Otro color…</span>
+                            <IconPencil size={12} className="text-(--fg-muted)" style={{ flexShrink: 0 }} />
+                            <span className="text-(--fg-secondary)">Otro color…</span>
                         </button>
                     </div>
                 </div>

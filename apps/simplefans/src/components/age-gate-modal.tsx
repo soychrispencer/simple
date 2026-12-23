@@ -37,22 +37,22 @@ export function AgeGate18Modal({
     return (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 p-4 backdrop-blur-md">
             <div
-                className="w-full max-w-md rounded-t-3xl sm:rounded-3xl border p-5 space-y-4 shadow-2xl"
-                style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }}
+                className="w-full max-w-md rounded-t-3xl sm:rounded-3xl border p-5 space-y-4 shadow-2xl bg-(--surface) text-(--fg)"
+                style={{ borderColor: 'var(--border)' }}
             >
-                <div className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-extrabold" style={{ background: 'var(--fans-adult-subtle)', color: 'var(--fans-adult)' }}>
+                <div className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-extrabold bg-(--fans-adult-subtle) text-(--fans-adult)">
                     <IconFlame size={14} /> Contenido para adultos (+18)
                 </div>
                 <h2 className="text-lg font-extrabold">
                     {creatorHandle ? `@${creatorHandle} publica contenido +18` : 'Confirma que eres mayor de edad'}
                 </h2>
-                <p className="text-xs leading-relaxed" style={{ color: 'var(--fg-muted)' }}>
+                <p className="text-xs leading-relaxed text-(--fg-muted)">
                     Este espacio es solo para mayores de 18 años. Al entrar, confirmas cumplir con la edad mínima de tu país y aceptas los{' '}
                     <a href="/terminos" target="_blank" className="underline">Términos</a> y la{' '}
                     <a href="/contenido" target="_blank" className="underline">Política de contenido</a>.
                 </p>
                 <div className="rounded-2xl bg-(--bg-subtle) p-3 text-[11px] flex items-center gap-2">
-                    <IconShieldCheck size={18} style={{ color: 'var(--accent-ink)' }} className="shrink-0" />
+                    <IconShieldCheck size={18} className="shrink-0 text-(--accent-ink)" />
                     <span>Creadores verificados y contenido protegido en Simple.</span>
                 </div>
                 <div className="flex gap-2">
@@ -70,8 +70,7 @@ export function AgeGate18Modal({
                             setConfirmedAge18();
                             onConfirm();
                         }}
-                        className="flex-1 h-10 rounded-full text-xs font-extrabold text-white transition hover:opacity-90 cursor-pointer"
-                        style={{ background: 'var(--fans-adult)' }}
+                        className="flex-1 h-10 rounded-full text-xs font-extrabold text-white transition hover:opacity-90 cursor-pointer bg-(--fans-adult)"
                     >
                         Soy mayor de 18 años
                     </button>

@@ -709,12 +709,12 @@ export function joinClasses(...values: Array<string | false | null | undefined>)
 export function Field(props: { label: string; required?: boolean; error?: string | null; hint?: string; children: React.ReactNode }) {
     return (
         <div>
-            <label className="block text-sm font-medium mb-1.5" style={{ color: 'var(--fg-secondary)' }}>
+            <label className="block text-sm font-medium mb-1.5 text-(--fg-secondary)">
                 {props.label}
                 {props.required ? <span className="text-(--color-error)"> *</span> : null}
             </label>
             {props.children}
-            {props.hint ? <p className="text-xs mt-1" style={{ color: 'var(--fg-muted)' }}>{props.hint}</p> : null}
+            {props.hint ? <p className="text-xs mt-1 text-(--fg-muted)">{props.hint}</p> : null}
             {props.error ? <p className="text-xs mt-1" style={{ color: '#b42318' }}>{props.error}</p> : null}
         </div>
     );
@@ -751,26 +751,15 @@ export function StyledSelect(props: {
         <div
             ref={popoverRef}
             role="listbox"
-            className="max-h-64 overflow-auto rounded-xl border p-1.5"
-            style={{
-                position: 'fixed',
-                top: popoverPosition?.top ?? 0,
-                left: popoverPosition?.left ?? 0,
-                width: popoverPosition?.width ?? undefined,
-                visibility: popoverPosition ? 'visible' : 'hidden',
-                zIndex: FLOATING_POPOVER_Z_INDEX,
-                borderColor: 'var(--border)',
-                background: 'var(--surface)',
-                boxShadow: '0 18px 44px rgba(0,0,0,0.16)',
-            }}
+            className="max-h-64 overflow-auto rounded-xl border p-1.5 bg-(--surface)"
+            style={{ position: 'fixed', top: popoverPosition?.top ?? 0, left: popoverPosition?.left ?? 0, width: popoverPosition?.width ?? undefined, visibility: popoverPosition ? 'visible' : 'hidden', zIndex: FLOATING_POPOVER_Z_INDEX, borderColor: 'var(--border)', boxShadow: '0 18px 44px rgba(0,0,0,0.16)' }}
         >
             {options.map((option) => {
                 if (option.kind === 'header') {
                     return (
                         <div
                             key={`${option.value}-${option.label}`}
-                            className="px-2.5 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wide"
-                            style={{ color: 'var(--fg-muted)' }}
+                            className="px-2.5 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wide text-(--fg-muted)"
                         >
                             {option.label}
                         </div>
@@ -794,7 +783,7 @@ export function StyledSelect(props: {
                         }}
                     >
                         <span className="truncate">{option.label}</span>
-                        {isSelected ? <span style={{ color: 'var(--fg-secondary)' }}>✓</span> : null}
+                        {isSelected ? <span className="text-(--fg-secondary)">✓</span> : null}
                     </button>
                 );
             })}

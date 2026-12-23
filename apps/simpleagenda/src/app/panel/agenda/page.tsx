@@ -1467,14 +1467,8 @@ export default function AgendaPage() {
                                 <button
                                     key={`${gs.id}-${startsAt}`}
                                     onClick={(e) => { e.stopPropagation(); router.push(`/panel/mis-servicios/${gs.id}?fecha=${encodeURIComponent(startsAt)}`); }}
-                                    className="absolute left-14 sm:left-16 right-2 rounded-lg px-2.5 py-1.5 text-left transition-opacity hover:opacity-90 z-20 overflow-hidden"
-                                    style={{
-                                        top,
-                                        height,
-                                        background: 'var(--agenda-status-group)',
-                                        color: '#fff',
-                                        boxShadow: '0 1px 2px rgba(0,0,0,0.08)',
-                                    }}
+                                    className="absolute left-14 sm:left-16 right-2 rounded-lg px-2.5 py-1.5 text-left transition-opacity hover:opacity-90 z-20 overflow-hidden bg-(--agenda-status-group)"
+                                    style={{ top, height, color: '#fff', boxShadow: '0 1px 2px rgba(0,0,0,0.08)' }}
                                 >
                                     <p className="text-xs font-semibold truncate flex items-center gap-1">
                                         <IconUsersGroup size={11} /> {appointmentTime(startsAt)} · {gs.name}
@@ -1592,8 +1586,8 @@ export default function AgendaPage() {
                             return (
                                 <div
                                     key={key}
-                                    className="border-r border-b last:border-r-0 p-1 sm:p-1.5 min-h-[72px] sm:min-h-[90px] cursor-pointer hover:bg-(--bg-subtle) active:bg-(--bg-subtle) transition-colors"
-                                    style={{ borderColor: 'var(--border)', background: isToday ? 'var(--accent-soft)' : 'transparent' }}
+                                    className="border-r border-b last:border-r-0 p-1 sm:p-1.5 min-h-[72px] sm:min-h-[90px] cursor-pointer hover:bg-(--bg-subtle) active:bg-(--bg-subtle) transition-colors border-(--border)"
+                                    style={{ background: isToday ? 'var(--accent-soft)' : 'transparent' }}
                                     onClick={() => openSlotMenu(day)}
                                 >
                                     <div
@@ -1610,8 +1604,8 @@ export default function AgendaPage() {
                                         <button
                                             key={`g-${item.data.service.id}-${item.data.startsAt}`}
                                             onClick={(e) => { e.stopPropagation(); router.push(`/panel/mis-servicios/${item.data.service.id}?fecha=${encodeURIComponent(item.data.startsAt)}`); }}
-                                            className="w-full text-left px-1.5 py-0.5 rounded text-[10px] font-medium truncate mb-0.5 transition-opacity hover:opacity-80 flex items-center gap-1"
-                                            style={{ background: 'var(--agenda-status-group)', color: '#fff' }}
+                                            className="w-full text-left px-1.5 py-0.5 rounded text-[10px] font-medium truncate mb-0.5 transition-opacity hover:opacity-80 flex items-center gap-1 bg-(--agenda-status-group)"
+                                            style={{ color: '#fff' }}
                                         >
                                             <IconUsersGroup size={10} />
                                             {profile ? formatTimeTz(item.data.startsAt, profile.timezone) : formatTime(item.data.startsAt)} {item.data.service.name}
@@ -1701,7 +1695,7 @@ export default function AgendaPage() {
                 </div>
 
                 {!loading && weekDays.every((day) => (byDay[localKey(day)] ?? []).length === 0 && !groupByDay[localKey(day)]) && (
-                    <p className="agenda-panel-muted border-b px-4 py-2.5 text-center text-xs" style={{ borderColor: 'var(--border)' }}>
+                    <p className="agenda-panel-muted border-b px-4 py-2.5 text-center text-xs border-(--border)">
                         No hay citas esta semana. Haz clic en un día para agendar o bloquear un horario.
                     </p>
                 )}
@@ -1715,11 +1709,8 @@ export default function AgendaPage() {
                         return (
                             <div
                                 key={key}
-                                className="group border-r last:border-r-0 p-1.5 flex flex-col gap-1 cursor-pointer min-h-80 transition-colors hover:bg-(--bg-subtle)"
-                                style={{
-                                    borderColor: 'var(--border)',
-                                    background: isToday ? 'var(--accent-soft)' : 'transparent',
-                                }}
+                                className="group border-r last:border-r-0 p-1.5 flex flex-col gap-1 cursor-pointer min-h-80 transition-colors hover:bg-(--bg-subtle) border-(--border)"
+                                style={{ background: isToday ? 'var(--accent-soft)' : 'transparent' }}
                                 onClick={() => openSlotMenu(day)}
                             >
                                 {!loading && blocksForDay(key).map(({ slot, startMin, endMin }) => (
@@ -1902,8 +1893,7 @@ export default function AgendaPage() {
                                     type="button"
                                     onClick={() => void handleStatusChange(appt, 'completed')}
                                     disabled={!!savingStatus}
-                                    className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-60"
-                                    style={{ background: 'var(--button-primary-bg)', color: 'var(--button-primary-color)' }}
+                                    className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-60 bg-(--button-primary-bg) text-(--button-primary-color)"
                                 >
                                     {savingStatus === 'completed' ? <IconLoader2 size={15} className="animate-spin" /> : <IconCheck size={15} />}
                                     Completada
@@ -1921,7 +1911,7 @@ export default function AgendaPage() {
                                 )}
                             </>
                         ) : (
-                            <p className="flex-1 text-sm" style={{ color: 'var(--fg-muted)' }}>
+                            <p className="flex-1 text-sm text-(--fg-muted)">
                                 Cita {(STATUS_LABELS[appt.status] ?? appt.status).toLowerCase()}
                             </p>
                         )}
@@ -1941,8 +1931,8 @@ export default function AgendaPage() {
                                 <button type="button" aria-label="Cerrar menú" className="fixed inset-0 z-10 cursor-default" onClick={closeMenu} />
                                 <div
                                     role="menu"
-                                    className="absolute bottom-full right-0 z-20 mb-2 w-72 max-w-[calc(100vw-2.5rem)] rounded-2xl border p-1.5 shadow-xl"
-                                    style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                                    className="absolute bottom-full right-0 z-20 mb-2 w-72 max-w-[calc(100vw-2.5rem)] rounded-2xl border p-1.5 shadow-xl bg-(--surface)"
+                                    style={{ borderColor: 'var(--border)' }}
                                 >
                                     <button type="button" role="menuitem" className={menuItemClass} onClick={() => { closeMenu(); handleOpenEdit(); }}>
                                         <IconEdit size={16} /> Editar cita
@@ -1980,7 +1970,7 @@ export default function AgendaPage() {
 
                                     {canMarkPaid && (
                                         <>
-                                            <div className="my-1 border-t" style={{ borderColor: 'var(--border)' }} />
+                                            <div className="my-1 border-t border-(--border)" />
                                             <button type="button" role="menuitem" className={menuItemClass} disabled={!!markingPaidMethod} onClick={() => { closeMenu(); void handleMarkPaid(appt, 'cash'); }}>
                                                 <IconCash size={16} /> {appt.paymentStatus === 'pending' && appt.depositAmount ? 'Abono recibido en efectivo' : appt.paymentStatus === 'partial' ? 'Saldo pagado en efectivo' : 'Marcar pagada en efectivo'}
                                             </button>
@@ -1994,7 +1984,7 @@ export default function AgendaPage() {
                                         const hasPendingPaymentAction = appt.paymentStatus === 'pending' && Number(appt.price ?? 0) > 0;
                                         return (
                                         <>
-                                            <div className="my-1 border-t" style={{ borderColor: 'var(--border)' }} />
+                                            <div className="my-1 border-t border-(--border)" />
                                             <button
                                                 type="button"
                                                 role="menuitem"
@@ -2013,7 +2003,7 @@ export default function AgendaPage() {
                                                 className={menuItemClass}
                                                 onClick={closeMenu}
                                             >
-                                                <IconBrandWhatsapp size={16} style={{ color: 'var(--brand-whatsapp)' }} />
+                                                <IconBrandWhatsapp size={16} className="text-(--brand-whatsapp)" />
                                                 {hasPendingPaymentAction ? 'Enviar cobro por WhatsApp' : 'Reenviar recordatorio por WhatsApp'}
                                             </a>
                                         </>
@@ -2022,7 +2012,7 @@ export default function AgendaPage() {
 
                                     {waItems.length > 0 && (
                                         <>
-                                            <div className="my-1 border-t" style={{ borderColor: 'var(--border)' }} />
+                                            <div className="my-1 border-t border-(--border)" />
                                             {waItems.map((item) => (
                                                 <a
                                                     key={item.label}
@@ -2033,7 +2023,7 @@ export default function AgendaPage() {
                                                     className={menuItemClass}
                                                     onClick={closeMenu}
                                                 >
-                                                    <IconBrandWhatsapp size={16} style={{ color: 'var(--brand-whatsapp)' }} /> {item.label}
+                                                    <IconBrandWhatsapp size={16} className="text-(--brand-whatsapp)" /> {item.label}
                                                 </a>
                                             ))}
                                         </>
@@ -2041,7 +2031,7 @@ export default function AgendaPage() {
 
                                     {isOpenStatus && (
                                         <>
-                                            <div className="my-1 border-t" style={{ borderColor: 'var(--border)' }} />
+                                            <div className="my-1 border-t border-(--border)" />
                                             <button
                                                 type="button"
                                                 role="menuitem"
@@ -2066,8 +2056,8 @@ export default function AgendaPage() {
                         <div>
                             <div className="flex flex-wrap items-center gap-2">
                                 <span
-                                    className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold"
-                                    style={{ background: `color-mix(in srgb, ${statusColor} 16%, transparent)`, color: 'var(--fg)' }}
+                                    className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold text-(--fg)"
+                                    style={{ background: `color-mix(in srgb, ${statusColor} 16%, transparent)` }}
                                 >
                                     <span className="h-2 w-2 rounded-full" style={{ background: statusColor }} aria-hidden />
                                     {STATUS_LABELS[appt.status] ?? appt.status}
@@ -2079,19 +2069,19 @@ export default function AgendaPage() {
                                 )}
                             </div>
                             <p className="mt-3 text-xl font-bold leading-tight agenda-panel-fg">{clientLabel}</p>
-                            <p className="mt-1 text-sm" style={{ color: 'var(--fg-muted)' }}>
+                            <p className="mt-1 text-sm text-(--fg-muted)">
                                 {[serviceLabel, `${appt.durationMinutes} min`].filter(Boolean).join(' · ')}
                             </p>
                         </div>
 
                         {/* Cuándo */}
-                        <div className="flex flex-wrap items-center gap-3 rounded-2xl p-3.5" style={{ background: 'var(--bg-subtle)' }}>
-                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" style={{ background: 'var(--surface)', color: 'var(--fg-secondary)' }}>
+                        <div className="flex flex-wrap items-center gap-3 rounded-2xl p-3.5 bg-(--bg-subtle)">
+                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-(--surface) text-(--fg-secondary)">
                                 <IconCalendarEvent size={18} />
                             </span>
                             <div className="min-w-0 flex-1">
                                 {dateTitle && <p className="text-sm font-semibold agenda-panel-fg">{dateTitle}</p>}
-                                <p className="text-sm" style={{ color: 'var(--fg-muted)' }}>
+                                <p className="text-sm text-(--fg-muted)">
                                     {appointmentTime(appt.startsAt)} – {appointmentTime(appt.endsAt)}
                                 </p>
                             </div>
@@ -2122,7 +2112,7 @@ export default function AgendaPage() {
                             <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
                                 {modalityLabel && (
                                     <div className="min-w-0">
-                                        <dt className="text-xs" style={{ color: 'var(--fg-muted)' }}>Modalidad</dt>
+                                        <dt className="text-xs text-(--fg-muted)">Modalidad</dt>
                                         <dd className="mt-0.5 flex items-center gap-1.5 text-sm agenda-panel-fg">
                                             {appt.modality === 'online' ? <IconVideo size={14} /> : <IconMapPin size={14} />}
                                             <span className="truncate">{modalityLabel}</span>
@@ -2131,19 +2121,19 @@ export default function AgendaPage() {
                                 )}
                                 {(priceLabel || appt.paymentStatus === 'paid' || appt.paymentStatus === 'pending' || appt.paymentStatus === 'partial') && (
                                     <div className="min-w-0">
-                                        <dt className="text-xs" style={{ color: 'var(--fg-muted)' }}>Pago</dt>
+                                        <dt className="text-xs text-(--fg-muted)">Pago</dt>
                                         <dd className="mt-0.5 text-sm agenda-panel-fg">
                                             {priceLabel ?? '—'}
                                             {appt.paymentStatus === 'paid' ? (
-                                                <span style={{ color: 'var(--accent-ink)' }}> · pagada</span>
+                                                <span className="text-(--accent-ink)"> · pagada</span>
                                             ) : appt.paymentStatus === 'partial' ? (
-                                                <span style={{ color: 'var(--accent-ink)' }}> · abono pagado, falta el saldo</span>
+                                                <span className="text-(--accent-ink)"> · abono pagado, falta el saldo</span>
                                             ) : appt.paymentStatus === 'pending' ? (
                                                 <span style={{ color: 'var(--color-warning, #b45309)' }}>
                                                     {appt.depositAmount ? ` · abono de ${fmtCLP(appt.depositAmount)} pendiente` : ' · pendiente'}
                                                 </span>
                                             ) : appt.paymentStatus === 'waived' ? (
-                                                <span style={{ color: 'var(--fg-muted)' }}> · no se cobra</span>
+                                                <span className="text-(--fg-muted)"> · no se cobra</span>
                                             ) : null}
                                         </dd>
                                     </div>
@@ -2158,9 +2148,9 @@ export default function AgendaPage() {
                             if (!(paid > 0)) return null;
                             const settlement = agendaNoShowSettlement(profile?.depositNoShowPolicy ?? 'forfeit', paid);
                             return (
-                                <div className="rounded-xl border p-3 text-sm leading-relaxed" style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)' }}>
+                                <div className="rounded-xl border p-3 text-sm leading-relaxed bg-(--bg-subtle)" style={{ borderColor: 'var(--border)' }}>
                                     <p className="font-semibold agenda-panel-fg">Según tu regla de inasistencia</p>
-                                    <p className="mt-0.5" style={{ color: 'var(--fg-secondary)' }}>
+                                    <p className="mt-0.5 text-(--fg-secondary)">
                                         {settlement.credit > 0
                                             ? `Pagó ${fmtCLPExact(paid)}: queda como saldo a favor para otra cita.`
                                             : settlement.refund > 0
@@ -2168,7 +2158,7 @@ export default function AgendaPage() {
                                                 : `Pagó ${fmtCLPExact(paid)}: lo conservas completo.`}
                                     </p>
                                     {settlement.refund > 0 ? (
-                                        <p className="mt-1 text-xs" style={{ color: 'var(--fg-muted)' }}>
+                                        <p className="mt-1 text-xs text-(--fg-muted)">
                                             La devolución la haces tú desde Mercado Pago o por transferencia. Puedes cambiar la regla en Reglas de reserva.
                                         </p>
                                     ) : null}
@@ -2177,7 +2167,7 @@ export default function AgendaPage() {
                         })()}
 
                         {appt.internalNotes && (
-                            <div className="rounded-xl p-3 text-sm" style={{ background: 'var(--bg-subtle)', color: 'var(--fg-muted)' }}>
+                            <div className="rounded-xl p-3 text-sm bg-(--bg-subtle) text-(--fg-muted)">
                                 {appt.internalNotes}
                             </div>
                         )}
@@ -2187,7 +2177,7 @@ export default function AgendaPage() {
                                 <p className="mb-2 text-xs font-semibold agenda-panel-fg">Pre-consulta</p>
                                 <div className="flex flex-col gap-2">
                                     {appt.preconsultResponses.map((r, i) => (
-                                        <div key={i} className="rounded-lg p-2.5" style={{ background: 'var(--bg-subtle)' }}>
+                                        <div key={i} className="rounded-lg p-2.5 bg-(--bg-subtle)">
                                             <p className="mb-0.5 text-[11px] font-medium">{r.label}</p>
                                             <p className="whitespace-pre-wrap text-sm">{r.value || <span>—</span>}</p>
                                         </div>
@@ -2198,7 +2188,7 @@ export default function AgendaPage() {
 
                         {/* Avisos al paciente: correo (gratis por defecto) y WhatsApp */}
                         <div className="flex flex-col gap-2.5 border-t pt-4 agenda-panel-border">
-                            <div className="flex flex-col gap-1.5 text-sm" style={{ color: 'var(--fg-muted)' }}>
+                            <div className="flex flex-col gap-1.5 text-sm text-(--fg-muted)">
                                 <p className="flex items-center gap-2">
                                     <IconMail size={16} className="shrink-0" />
                                     <span className="truncate">
@@ -2208,7 +2198,7 @@ export default function AgendaPage() {
                                     </span>
                                 </p>
                                 <p className="flex items-center gap-2">
-                                    <IconBrandWhatsapp size={16} style={{ color: 'var(--brand-whatsapp)' }} className="shrink-0" />
+                                    <IconBrandWhatsapp size={16} className="shrink-0 text-(--brand-whatsapp)" />
                                     <span>{waStatus}</span>
                                 </p>
                             </div>
@@ -2232,7 +2222,7 @@ export default function AgendaPage() {
                                         rel="noreferrer"
                                         className="agenda-panel-btn-outline inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-button border px-3 text-xs font-medium transition-colors hover:bg-(--bg-subtle)"
                                     >
-                                        <IconBrandWhatsapp size={14} style={{ color: 'var(--brand-whatsapp)' }} />
+                                        <IconBrandWhatsapp size={14} className="text-(--brand-whatsapp)" />
                                         {hasPendingPaymentAction ? 'Enviar cobro por WhatsApp' : 'Reenviar por WhatsApp'}
                                     </a>
                                 </div>
@@ -2240,7 +2230,7 @@ export default function AgendaPage() {
                             })()}
 
                             {resendEmailPromptOpen && isOpenStatus && (
-                                <div className="flex flex-col gap-2 rounded-xl border p-3" style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)' }}>
+                                <div className="flex flex-col gap-2 rounded-xl border p-3 bg-(--bg-subtle)" style={{ borderColor: 'var(--border)' }}>
                                     <p className="text-xs font-medium agenda-panel-fg">
                                         Ingresa el correo del {vocab.client} para enviarle el recordatorio gratis:
                                     </p>
@@ -2337,10 +2327,10 @@ export default function AgendaPage() {
                                         <IconChevronDown size={14} className={`shrink-0 transition-transform ${showPreviousNotes ? 'rotate-180' : ''}`} aria-hidden />
                                     </button>
                                     {showPreviousNotes && (
-                                        <div className="flex flex-col gap-2 border-t p-2.5" style={{ borderColor: 'var(--border)' }}>
+                                        <div className="flex flex-col gap-2 border-t p-2.5 border-(--border)">
                                             {previousNotes.map((prev) => (
-                                                <div key={prev.appointmentId} className="rounded-lg p-2.5" style={{ background: 'var(--bg-subtle)' }}>
-                                                    <p className="mb-1 text-[11px] font-semibold capitalize" style={{ color: 'var(--fg-muted)' }}>
+                                                <div key={prev.appointmentId} className="rounded-lg p-2.5 bg-(--bg-subtle)">
+                                                    <p className="mb-1 text-[11px] font-semibold capitalize text-(--fg-muted)">
                                                         {new Date(prev.startsAt).toLocaleDateString('es-CL', {
                                                             weekday: 'short',
                                                             day: 'numeric',
@@ -2349,7 +2339,7 @@ export default function AgendaPage() {
                                                             timeZone: profile?.timezone ?? 'America/Santiago',
                                                         })}
                                                     </p>
-                                                    <p className="whitespace-pre-wrap text-xs" style={{ color: 'var(--fg)' }}>
+                                                    <p className="whitespace-pre-wrap text-xs text-(--fg)">
                                                         {prev.content}
                                                     </p>
                                                 </div>
@@ -2364,21 +2354,21 @@ export default function AgendaPage() {
                         {statusError && (
                             <div
                                 role="alert"
-                                className="rounded-xl border px-3 py-2 text-xs"
-                                style={{ borderColor: 'var(--color-error-border)', background: 'var(--color-error-bg)', color: 'var(--color-error)' }}
+                                className="rounded-xl border px-3 py-2 text-xs bg-(--color-error-bg) text-(--color-error)"
+                                style={{ borderColor: 'var(--color-error-border)' }}
                             >
                                 {statusError}
                             </div>
                         )}
 
                         {confirmCancelId === appt.id && !appt.seriesId && (
-                            <div className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs" style={{ background: 'var(--color-error-bg)', border: '1px solid var(--color-error-border)' }}>
+                            <div className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs bg-(--color-error-bg) border border-(--color-error-border)">
                                 <span className="flex-1">¿Cancelar esta cita?</span>
                                 <button
                                     onClick={() => { setConfirmCancelId(null); void handleStatusChange(appt, 'cancelled'); }}
                                     disabled={savingStatus === 'cancelled'}
-                                    className="rounded-button px-2.5 py-1 text-xs font-semibold transition-opacity hover:opacity-90"
-                                    style={{ background: 'var(--color-error-solid)', color: '#fff' }}
+                                    className="rounded-button px-2.5 py-1 text-xs font-semibold transition-opacity hover:opacity-90 bg-(--color-error-solid)"
+                                    style={{ color: '#fff' }}
                                 >
                                     {savingStatus === 'cancelled' ? <IconLoader2 size={11} className="animate-spin" /> : 'Sí, cancelar'}
                                 </button>
@@ -2392,30 +2382,27 @@ export default function AgendaPage() {
                         )}
 
                         {confirmCancelId === appt.id && appt.seriesId && (
-                            <div className="flex flex-col gap-2 rounded-xl px-3 py-3 text-xs" style={{ background: 'var(--color-error-bg)', border: '1px solid var(--color-error-border)' }}>
+                            <div className="flex flex-col gap-2 rounded-xl px-3 py-3 text-xs bg-(--color-error-bg) border border-(--color-error-border)">
                                 <p>Esta cita es parte de una serie. ¿Qué quieres cancelar?</p>
                                 <div className="flex flex-col gap-1.5">
                                     <button
                                         onClick={() => { void handleStatusChange(appt, 'cancelled'); }}
                                         disabled={!!savingStatus}
-                                        className="w-full rounded-lg px-3 py-2 text-left text-xs font-semibold transition-colors hover:bg-red-500/10"
-                                        style={{ border: '1px solid var(--border)', color: 'var(--fg)' }}
+                                        className="w-full rounded-lg px-3 py-2 text-left text-xs font-semibold transition-colors hover:bg-red-500/10 border border-(--border) text-(--fg)"
                                     >
                                         Solo esta cita
                                     </button>
                                     <button
                                         onClick={() => { void handleCancelSeries(appt, 'future'); }}
                                         disabled={!!savingStatus}
-                                        className="w-full rounded-lg px-3 py-2 text-left text-xs font-semibold transition-colors hover:bg-red-500/10"
-                                        style={{ border: '1px solid var(--border)', color: 'var(--fg)' }}
+                                        className="w-full rounded-lg px-3 py-2 text-left text-xs font-semibold transition-colors hover:bg-red-500/10 border border-(--border) text-(--fg)"
                                     >
                                         Esta y todas las futuras
                                     </button>
                                     <button
                                         onClick={() => { void handleCancelSeries(appt, 'all'); }}
                                         disabled={!!savingStatus}
-                                        className="w-full rounded-lg px-3 py-2 text-left text-xs font-semibold transition-colors hover:bg-red-500/10"
-                                        style={{ border: '1px solid var(--color-error)', color: 'var(--color-error)' }}
+                                        className="w-full rounded-lg px-3 py-2 text-left text-xs font-semibold transition-colors hover:bg-red-500/10 border border-(--color-error) text-(--color-error)"
                                     >
                                         Toda la serie
                                     </button>
@@ -2459,8 +2446,8 @@ export default function AgendaPage() {
                                 ) : (
                                     <div className="flex flex-col gap-2">
                                         <div
-                                            className="px-3 py-2 rounded-xl border text-xs break-all font-mono"
-                                            style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)', color: 'var(--fg-secondary)' }}
+                                            className="px-3 py-2 rounded-xl border text-xs break-all font-mono bg-(--bg-subtle) text-(--fg-secondary)"
+                                            style={{ borderColor: 'var(--border)' }}
                                         >
                                             {npsShareUrl}
                                         </div>
@@ -2716,7 +2703,7 @@ export default function AgendaPage() {
                             <div className="flex items-center justify-between gap-2">
                                 <label className="text-xs font-medium">{vocab.Client}</label>
                                 {clients.length > 0 && (
-                                    <div className="inline-flex rounded-lg border p-0.5 text-xs" style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)' }}>
+                                    <div className="inline-flex rounded-lg border p-0.5 text-xs bg-(--bg-subtle)" style={{ borderColor: 'var(--border)' }}>
                                         <button
                                             type="button"
                                             onClick={() => {
@@ -2755,7 +2742,7 @@ export default function AgendaPage() {
                             {clientMode === 'existing' && clients.length > 0 ? (
                                 <div ref={clientDropRef} className="relative flex flex-col gap-2">
                                     {selectedExistingClient ? (
-                                        <div className="rounded-xl border px-3 py-2.5 flex items-center justify-between gap-2" style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)' }}>
+                                        <div className="rounded-xl border px-3 py-2.5 flex items-center justify-between gap-2 bg-(--bg-subtle)" style={{ borderColor: 'var(--border)' }}>
                                             <div className="min-w-0">
                                                 <p className="text-sm font-medium truncate agenda-panel-fg">
                                                     {selectedExistingClient.firstName} {selectedExistingClient.lastName ?? ''}
@@ -2790,8 +2777,8 @@ export default function AgendaPage() {
 
                                     {clientDropOpen && !form.clientId && (
                                         <div
-                                            className="absolute top-full left-0 right-0 z-50 mt-1 rounded-xl border max-h-52 overflow-y-auto"
-                                            style={{ background: 'var(--surface)', borderColor: 'var(--border)', boxShadow: 'var(--shadow-md)' }}
+                                            className="absolute top-full left-0 right-0 z-50 mt-1 rounded-xl border max-h-52 overflow-y-auto bg-(--surface) shadow-(--shadow-md)"
+                                            style={{ borderColor: 'var(--border)' }}
                                         >
                                             <button
                                                 type="button"
@@ -2803,8 +2790,7 @@ export default function AgendaPage() {
                                                     setClientSearch('');
                                                     if (typed) setForm((p) => ({ ...p, clientName: typed }));
                                                 }}
-                                                className="w-full text-left px-3 py-2 text-xs font-medium hover:bg-(--bg-subtle) transition-colors border-b"
-                                                style={{ borderColor: 'var(--border)', color: 'var(--accent-ink)' }}
+                                                className="w-full text-left px-3 py-2 text-xs font-medium hover:bg-(--bg-subtle) transition-colors border-b border-(--border) text-(--accent-ink)"
                                             >
                                                 {clientSearch.trim() ? `+ Crear "${clientSearch.trim()}" como ${vocab.client} nuevo` : `+ Crear ${vocab.client} nuevo`}
                                             </button>
@@ -2885,7 +2871,7 @@ export default function AgendaPage() {
                             {Boolean(form.clientPhone.trim() || selectedExistingClient?.whatsapp || selectedExistingClient?.phone) && profile?.whatsappRemindersEnabled !== false && (() => {
                                 const hasWaCredits = (profile?.whatsappQuota?.remaining ?? 0) > 0;
                                 return (
-                                    <label className="flex items-start gap-2 rounded-xl border px-3 py-2 text-xs cursor-pointer" style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)' }}>
+                                    <label className="flex items-start gap-2 rounded-xl border px-3 py-2 text-xs cursor-pointer bg-(--bg-subtle)" style={{ borderColor: 'var(--border)' }}>
                                         <input
                                             type="checkbox"
                                             checked={hasWaCredits ? form.whatsappReminderOptIn : false}
@@ -2943,7 +2929,7 @@ export default function AgendaPage() {
                                 </div>
                             </div>
                             {(overlappingAppt || overlappingBlock) && (
-                                <p className="rounded-xl border px-3 py-2 text-xs" style={{ borderColor: 'var(--color-warning, #d97706)', background: 'color-mix(in srgb, var(--color-warning, #d97706) 10%, transparent)', color: 'var(--fg)' }}>
+                                <p className="rounded-xl border px-3 py-2 text-xs text-(--fg)" style={{ borderColor: 'var(--color-warning, #d97706)', background: 'color-mix(in srgb, var(--color-warning, #d97706) 10%, transparent)' }}>
                                     {overlappingAppt
                                         ? `Aviso: ya tienes una cita con ${overlappingAppt.clientName || vocab.client} en este horario. Puedes agendar igual si es sobrecupo.`
                                         : 'Aviso: tienes un bloqueo en este horario. Puedes agendar igual si lo necesitas.'}
@@ -2952,7 +2938,7 @@ export default function AgendaPage() {
                             {Boolean(form.clientPhone.trim() || selectedExistingClient?.whatsapp || selectedExistingClient?.phone) && profile?.whatsappRemindersEnabled !== false && (() => {
                                 const hasWaCredits = (profile?.whatsappQuota?.remaining ?? 0) > 0;
                                 return (
-                                    <label className="flex items-start gap-2 rounded-xl border px-3 py-2 text-xs cursor-pointer" style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)' }}>
+                                    <label className="flex items-start gap-2 rounded-xl border px-3 py-2 text-xs cursor-pointer bg-(--bg-subtle)" style={{ borderColor: 'var(--border)' }}>
                                         <input
                                             type="checkbox"
                                             checked={hasWaCredits ? form.whatsappReminderOptIn : false}
@@ -2973,7 +2959,7 @@ export default function AgendaPage() {
 
                         {/* Bono activo del paciente (visible directo para evitar cobrar por error) */}
                         {form.clientId && activeClientPacks.length > 0 && (
-                            <div className="flex flex-col gap-1.5 rounded-xl border p-3" style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)' }}>
+                            <div className="flex flex-col gap-1.5 rounded-xl border p-3 bg-(--bg-subtle)" style={{ borderColor: 'var(--border)' }}>
                                 <label className="text-xs font-medium">Usar bono del {vocab.client}</label>
                                 <select
                                     value={form.clientPackId}
@@ -3069,7 +3055,7 @@ export default function AgendaPage() {
                                 </span>
                             </button>
                             {showMoreOptions && (
-                        <div className="flex flex-col gap-4 border-t p-3" style={{ borderColor: 'var(--border)' }}>
+                        <div className="flex flex-col gap-4 border-t p-3 border-(--border)">
                         <div className="flex flex-col gap-1.5">
                             <label className="text-xs font-medium">Duración (min)</label>
                             <input
@@ -3203,7 +3189,7 @@ export default function AgendaPage() {
                             {Boolean(form.clientPhone.trim() || selectedExistingClient?.whatsapp || selectedExistingClient?.phone) && profile?.whatsappRemindersEnabled !== false && (() => {
                                 const hasWaCredits = (profile?.whatsappQuota?.remaining ?? 0) > 0;
                                 return (
-                                    <label className="flex items-start gap-2 rounded-xl border px-3 py-2 text-xs cursor-pointer" style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)' }}>
+                                    <label className="flex items-start gap-2 rounded-xl border px-3 py-2 text-xs cursor-pointer bg-(--bg-subtle)" style={{ borderColor: 'var(--border)' }}>
                                         <input
                                             type="checkbox"
                                             checked={hasWaCredits ? form.whatsappReminderOptIn : false}
@@ -3223,7 +3209,7 @@ export default function AgendaPage() {
                         </div>
 
                         {createError && (
-                            <p className="text-sm" style={{ color: 'var(--color-error)' }}>{createError}</p>
+                            <p className="text-sm text-(--color-error)">{createError}</p>
                         )}
                     </div>
                 </Modal>
@@ -3296,7 +3282,7 @@ export default function AgendaPage() {
                                 {range ? <> · {blockRangeLabel(range.startMin, range.endMin)}</> : null}
                             </p>
                             {selectedBlock.reason ? <p className="text-sm agenda-panel-muted">{selectedBlock.reason}</p> : null}
-                            {blockDeleteError ? <p role="alert" className="text-sm" style={{ color: 'var(--color-error)' }}>{blockDeleteError}</p> : null}
+                            {blockDeleteError ? <p role="alert" className="text-sm text-(--color-error)">{blockDeleteError}</p> : null}
                             <div className="flex gap-3 border-t pt-3">
                                 <button
                                     type="button"

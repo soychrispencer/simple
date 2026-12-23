@@ -101,12 +101,8 @@ export function AlertasCompactas({ items }: { items: string[] }) {
             {items.map((item) => (
                 <p
                     key={item}
-                    className="rounded-card border px-3 py-2 text-xs"
-                    style={{
-                        borderColor: 'var(--color-warning-border)',
-                        background: 'var(--color-warning-bg)',
-                        color: 'var(--color-warning-text)',
-                    }}
+                    className="rounded-card border px-3 py-2 text-xs bg-(--color-warning-bg) text-(--color-warning-text)"
+                    style={{ borderColor: 'var(--color-warning-border)' }}
                 >
                     {item}
                 </p>
@@ -149,12 +145,8 @@ export function BotonCTA({
             type="button"
             onClick={onClick}
             disabled={disabled}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-button border px-5 py-3.5 text-sm font-semibold transition-colors disabled:opacity-60"
-            style={{
-                background: 'var(--accent)',
-                color: 'var(--accent-contrast)',
-                borderColor: 'var(--accent)',
-            }}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-button border px-5 py-3.5 text-sm font-semibold transition-colors disabled:opacity-60 bg-(--accent) text-(--accent-contrast)"
+            style={{ borderColor: 'var(--accent)' }}
         >
             {children}
         </button>
@@ -175,12 +167,8 @@ export function BotonSecundario({
             type="button"
             onClick={onClick}
             disabled={disabled}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-button border px-5 py-3.5 text-sm font-semibold transition-colors hover:bg-[var(--bg-subtle)] disabled:opacity-60"
-            style={{
-                background: 'transparent',
-                color: 'var(--fg)',
-                borderColor: 'var(--border)',
-            }}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-button border px-5 py-3.5 text-sm font-semibold transition-colors hover:bg-[var(--bg-subtle)] disabled:opacity-60 text-(--fg)"
+            style={{ background: 'transparent', borderColor: 'var(--border)' }}
         >
             {children}
         </button>

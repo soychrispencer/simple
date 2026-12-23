@@ -353,14 +353,14 @@ function CreatorProfileContent() {
         <FansShell currency={currency} onCurrencyChange={setCurrency}>
             <div className={`mx-auto max-w-2xl space-y-4 px-3 py-4 sm:px-0 ${themedStyle ? 'accent-scope' : ''}`} style={themedStyle}>
                 {asFanPreview ? (
-                    <div className="rounded-2xl border px-4 py-2.5 text-xs font-semibold flex items-center gap-1.5" style={{ borderColor: 'var(--accent)', background: 'var(--accent-subtle)', color: 'var(--accent-ink)' }}>
+                    <div className="rounded-2xl border px-4 py-2.5 text-xs font-semibold flex items-center gap-1.5 bg-(--accent-subtle) text-(--accent-ink)" style={{ borderColor: 'var(--accent)' }}>
                         <IconEye size={15} /> Vista previa: así ve tu página un visitante sin suscripción.
                     </div>
                 ) : null}
                 {toast ? (
                     <div
-                        className="rounded-2xl border px-4 py-2.5 text-xs font-semibold flex items-center justify-between"
-                        style={{ borderColor: 'var(--accent)', background: 'var(--accent-subtle)', color: 'var(--accent-ink)' }}
+                        className="rounded-2xl border px-4 py-2.5 text-xs font-semibold flex items-center justify-between bg-(--accent-subtle) text-(--accent-ink)"
+                        style={{ borderColor: 'var(--accent)' }}
                     >
                         <span className="flex items-center gap-1.5"><IconCheck size={15} /> {toast}</span>
                         <button type="button" onClick={() => setToast(null)}>Cerrar</button>
@@ -376,7 +376,7 @@ function CreatorProfileContent() {
                             <div className="font-bold text-emerald-600 dark:text-emerald-400">
                                 Descuento por desbloqueo: {formatFansMoney(upsellOffer.creditApplied, upsellOffer.currency)} a favor
                             </div>
-                            <div style={{ color: 'var(--fg-muted)' }}>
+                            <div className="text-(--fg-muted)">
                                 Suscríbete a <strong>{upsellOffer.tierName}</strong> pagando solo{' '}
                                 <strong>{formatFansMoney(upsellOffer.discountedPrice, upsellOffer.currency)}</strong> (antes{' '}
                                 {formatFansMoney(upsellOffer.originalPrice, upsellOffer.currency)}).
@@ -407,9 +407,9 @@ function CreatorProfileContent() {
                 {loading ? (
                     <CreatorProfileSkeleton />
                 ) : !creator ? (
-                    <div className="rounded-3xl border p-8 text-center" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                    <div className="rounded-3xl border p-8 text-center bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
                         <h1 className="font-bold text-lg mb-1">Perfil @{handle} no encontrado</h1>
-                        <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Verifica el usuario o vuelve al directorio.</p>
+                        <p className="text-xs text-(--fg-muted)">Verifica el usuario o vuelve al directorio.</p>
                     </div>
                 ) : (
                     <>
@@ -488,8 +488,7 @@ function CreatorProfileContent() {
                                             // Quien ve su propio perfil no puede seguirse ni suscribirse a sí mismo.
                                             <Link
                                                 href="/studio?tab=page"
-                                                className="h-10 rounded-full px-4 text-xs font-bold inline-flex items-center gap-1.5 shadow-sm whitespace-nowrap"
-                                                style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                                                className="h-10 rounded-full px-4 text-xs font-bold inline-flex items-center gap-1.5 shadow-sm whitespace-nowrap bg-(--accent) text-(--accent-contrast)"
                                             >
                                                 Editar mi página
                                             </Link>
@@ -498,8 +497,7 @@ function CreatorProfileContent() {
                                             <button
                                                 type="button"
                                                 onClick={handleSubscribeCta}
-                                                className="hidden sm:inline-flex h-10 rounded-full px-4 text-xs font-bold items-center gap-1.5 shadow-sm whitespace-nowrap"
-                                                style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                                                className="hidden sm:inline-flex h-10 rounded-full px-4 text-xs font-bold items-center gap-1.5 shadow-sm whitespace-nowrap bg-(--accent) text-(--accent-contrast)"
                                             >
                                                 {customCtaLabel}
                                                 {ctaPriceLabel ? <span className="font-semibold opacity-85">· {ctaPriceLabel}</span> : null}
@@ -509,12 +507,8 @@ function CreatorProfileContent() {
                                         <button
                                             type="button"
                                             onClick={handleFollow}
-                                            className="h-10 rounded-full px-3.5 text-xs font-semibold border transition"
-                                            style={{
-                                                borderColor: 'var(--border)',
-                                                background: 'transparent',
-                                                color: creator.followingByMe ? 'var(--fg-muted)' : 'var(--fg)',
-                                            }}
+                                            className="h-10 rounded-full px-3.5 text-xs font-semibold border transition bg-transparent"
+                                            style={{ borderColor: 'var(--border)', color: creator.followingByMe ? 'var(--fg-muted)' : 'var(--fg)' }}
                                         >
                                             {creator.followingByMe ? 'Siguiendo' : 'Seguir'}
                                         </button>
@@ -533,8 +527,8 @@ function CreatorProfileContent() {
                                             <button
                                                 type="button"
                                                 onClick={() => setOverflowMenuOpen((o) => !o)}
-                                                className="h-10 w-10 rounded-full border flex items-center justify-center transition hover:bg-(--bg-subtle)"
-                                                style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
+                                                className="h-10 w-10 rounded-full border flex items-center justify-center transition hover:bg-(--bg-subtle) text-(--fg-muted)"
+                                                style={{ borderColor: 'var(--border)' }}
                                                 aria-label="Más opciones"
                                                 aria-expanded={overflowMenuOpen}
                                             >
@@ -561,8 +555,7 @@ function CreatorProfileContent() {
                                                                 setOverflowMenuOpen(false);
                                                                 void handleBlockCreator();
                                                             }}
-                                                            className="w-full flex items-center gap-2 rounded-xl px-2.5 py-2 font-medium hover:bg-(--bg-subtle)"
-                                                            style={{ color: 'var(--fg-muted)' }}
+                                                            className="w-full flex items-center gap-2 rounded-xl px-2.5 py-2 font-medium hover:bg-(--bg-subtle) text-(--fg-muted)"
                                                         >
                                                             <IconBan size={14} /> Bloquear perfil
                                                         </button>
@@ -585,15 +578,15 @@ function CreatorProfileContent() {
                                     <div className={`text-xs font-medium flex flex-wrap items-center gap-1.5 ${themeLayout === 'minimal' ? 'justify-center' : ''}`} style={{ color: 'var(--fg-muted)' }}>
                                         <span>@{creator.handle}</span>
                                         <span aria-hidden>·</span>
-                                        <span><strong style={{ color: 'var(--fg)' }}>{formatCompactCount(creator.followersCount)}</strong> seguidores</span>
+                                        <span><strong className="text-(--fg)">{formatCompactCount(creator.followersCount)}</strong> seguidores</span>
                                         {creator.subscribersCount > 0 ? (
                                             <>
                                                 <span aria-hidden>·</span>
-                                                <span><strong style={{ color: 'var(--fg)' }}>{formatCompactCount(creator.subscribersCount)}</strong> suscriptores</span>
+                                                <span><strong className="text-(--fg)">{formatCompactCount(creator.subscribersCount)}</strong> suscriptores</span>
                                             </>
                                         ) : null}
                                         {creator.customDomain ? (
-                                            <span className="inline-flex items-center gap-1 rounded-full border border-(--border) px-2 py-0.5 text-[10px] font-bold" style={{ color: 'var(--accent-ink)' }}>
+                                            <span className="inline-flex items-center gap-1 rounded-full border border-(--border) px-2 py-0.5 text-[10px] font-bold text-(--accent-ink)">
                                                 <IconWorld size={11} /> {creator.customDomain} {creator.customDomainVerified ? '✓' : ''}
                                             </span>
                                         ) : null}
@@ -601,12 +594,12 @@ function CreatorProfileContent() {
                                     {(creator.activity?.newSubscribersLast7d ?? 0) >= 2 || (creator.activity?.postsLast30d ?? 0) >= 3 ? (
                                         <div className={`flex flex-wrap items-center gap-1.5 text-[11px] font-semibold ${themeLayout === 'minimal' ? 'justify-center' : ''}`}>
                                             {(creator.activity?.newSubscribersLast7d ?? 0) >= 2 ? (
-                                                <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5" style={{ background: 'var(--accent-subtle)', color: 'var(--accent-ink)' }}>
+                                                <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 bg-(--accent-subtle) text-(--accent-ink)">
                                                     <IconTrendingUp size={12} /> {creator.activity!.newSubscribersLast7d} se unieron esta semana
                                                 </span>
                                             ) : null}
                                             {(creator.activity?.postsLast30d ?? 0) >= 3 ? (
-                                                <span className="inline-flex items-center gap-1 rounded-full border border-(--border) px-2.5 py-0.5" style={{ color: 'var(--fg-muted)' }}>
+                                                <span className="inline-flex items-center gap-1 rounded-full border border-(--border) px-2.5 py-0.5 text-(--fg-muted)">
                                                     <IconCalendarEvent size={12} /> {creator.activity!.postsLast30d} publicaciones este mes
                                                 </span>
                                             ) : null}
@@ -656,7 +649,7 @@ function CreatorProfileContent() {
                                                                 rel="noreferrer"
                                                                 className="inline-flex items-center gap-1.5 rounded-full border border-(--border) bg-(--bg) px-3 py-1 text-[11px] font-semibold hover:opacity-80 transition"
                                                             >
-                                                                <IconExternalLink size={12} style={{ color: 'var(--accent-ink)' }} />
+                                                                <IconExternalLink size={12} className="text-(--accent-ink)" />
                                                                 <span>{lnk.label}</span>
                                                             </a>
                                                         ))}
@@ -671,8 +664,7 @@ function CreatorProfileContent() {
                                             ref={heroCtaRef}
                                             type="button"
                                             onClick={handleSubscribeCta}
-                                            className="sm:hidden mt-1 h-11 w-full rounded-full px-4 text-sm font-bold inline-flex items-center justify-center gap-1.5 shadow-sm"
-                                            style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                                            className="sm:hidden mt-1 h-11 w-full rounded-full px-4 text-sm font-bold inline-flex items-center justify-center gap-1.5 shadow-sm bg-(--accent) text-(--accent-contrast)"
                                         >
                                             {customCtaLabel}
                                             {ctaPriceLabel ? <span className="font-semibold opacity-85">· {ctaPriceLabel}</span> : null}
@@ -702,8 +694,8 @@ function CreatorProfileContent() {
 
                         {creator.billingState?.effectiveStatus === 'paused' || creator.billingState?.effectiveStatus === 'suspended' ? (
                             <div
-                                className="rounded-2xl border px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-2"
-                                style={{ borderColor: 'rgba(245,158,11,0.45)', background: 'rgba(245,158,11,0.1)', color: 'var(--fg)' }}
+                                className="rounded-2xl border px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-2 text-(--fg)"
+                                style={{ borderColor: 'rgba(245,158,11,0.45)', background: 'rgba(245,158,11,0.1)' }}
                             >
                                 <span>
                                     Las nuevas suscripciones y compras de este perfil están pausadas temporalmente. Si ya compraste contenido o tienes una suscripción vigente, conservas tu acceso completo en Mi actividad.
@@ -713,14 +705,14 @@ function CreatorProfileContent() {
 
                         {passCode && !creator.subscribedByMe ? (
                             <div
-                                className="rounded-2xl border px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-2"
-                                style={{ borderColor: 'var(--accent)', background: 'var(--accent-subtle)' }}
+                                className="rounded-2xl border px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-2 bg-(--accent-subtle)"
+                                style={{ borderColor: 'var(--accent)' }}
                             >
                                 <div className="flex items-center gap-2">
-                                    <IconGift size={18} style={{ color: 'var(--accent-ink)' }} />
+                                    <IconGift size={18} className="text-(--accent-ink)" />
                                     <div>
                                         <div className="font-bold">Tienes un acceso exclusivo de regalo ({passCode})</div>
-                                        <div style={{ color: 'var(--fg-muted)' }}>
+                                        <div className="text-(--fg-muted)">
                                             Actívalo sin tarjeta para disfrutar sus publicaciones exclusivas.
                                         </div>
                                     </div>
@@ -729,8 +721,7 @@ function CreatorProfileContent() {
                                     type="button"
                                     disabled={redeemingPass}
                                     onClick={() => void handleRedeemVipPass(passCode)}
-                                    className="h-8 rounded-full px-4 text-xs font-bold"
-                                    style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                                    className="h-8 rounded-full px-4 text-xs font-bold bg-(--accent) text-(--accent-contrast)"
                                 >
                                     {redeemingPass ? 'Activando...' : 'Activar acceso exclusivo'}
                                 </button>
@@ -752,15 +743,15 @@ function CreatorProfileContent() {
 
                         {agendaIntegration && agendaIntegration.services.length > 0 ? (
                             <section
-                                className="rounded-3xl border p-4 space-y-2.5"
-                                style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                                className="rounded-3xl border p-4 space-y-2.5 bg-(--surface)"
+                                style={{ borderColor: 'var(--border)' }}
                             >
                                 <div className="flex items-center justify-between gap-2 flex-wrap">
                                     <div>
                                         <h2 className="text-sm font-bold flex items-center gap-1.5">
-                                            <IconCalendar size={16} style={{ color: 'var(--accent-ink)' }} /> Reserva una sesión 1 a 1
+                                            <IconCalendar size={16} className="text-(--accent-ink)" /> Reserva una sesión 1 a 1
                                         </h2>
-                                        <p className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
+                                        <p className="text-[11px] text-(--fg-muted)">
                                             Videollamada o asesoría directa con {agendaIntegration.displayName} con horarios reales.
                                         </p>
                                     </div>
@@ -768,8 +759,7 @@ function CreatorProfileContent() {
                                         href={agendaIntegration.bookingUrl}
                                         target="_blank"
                                         rel="noreferrer"
-                                        className="h-8 rounded-full px-3.5 text-[11px] font-bold inline-flex items-center gap-1 shrink-0"
-                                        style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                                        className="h-8 rounded-full px-3.5 text-[11px] font-bold inline-flex items-center gap-1 shrink-0 bg-(--accent) text-(--accent-contrast)"
                                     >
                                         Ver disponibilidad <IconExternalLink size={12} />
                                     </a>
@@ -785,11 +775,11 @@ function CreatorProfileContent() {
                                         >
                                             <div className="min-w-0">
                                                 <div className="text-xs font-bold leading-snug line-clamp-2">{svc.name}</div>
-                                                <div className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
+                                                <div className="text-[11px] text-(--fg-muted)">
                                                     {svc.durationMinutes} min · {svc.isOnline ? 'Online' : 'Presencial'}
                                                 </div>
                                             </div>
-                                            <span className="text-xs font-extrabold shrink-0" style={{ color: 'var(--accent-ink)' }}>
+                                            <span className="text-xs font-extrabold shrink-0 text-(--accent-ink)">
                                                 {formatFansMoney(svc.price, (svc.currency as FansCurrencyCode) || currency)}
                                             </span>
                                         </a>
@@ -800,8 +790,8 @@ function CreatorProfileContent() {
 
                         {/* Profile Navigation Tabs */}
                         <div
-                            className="scroll-mt-20 flex gap-1 overflow-x-auto rounded-2xl border p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-                            style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                            className="scroll-mt-20 flex gap-1 overflow-x-auto rounded-2xl border p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden bg-(--surface)"
+                            style={{ borderColor: 'var(--border)' }}
                             role="tablist"
                         >
                             {([
@@ -840,10 +830,10 @@ function CreatorProfileContent() {
                             <div className="space-y-4">
                                 {posts.length > 0 ? (
                                     <div className="flex items-center justify-between">
-                                        <span className="text-xs font-semibold" style={{ color: 'var(--fg-muted)' }}>
+                                        <span className="text-xs font-semibold text-(--fg-muted)">
                                             {posts.length} {posts.length === 1 ? 'publicación' : 'publicaciones'}
                                         </span>
-                                        <div className="inline-flex rounded-xl border p-0.5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                                        <div className="inline-flex rounded-xl border p-0.5 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
                                             <button
                                                 type="button"
                                                 onClick={() => setPostsView('list')}
@@ -870,12 +860,12 @@ function CreatorProfileContent() {
                                     </div>
                                 ) : null}
                                 {posts.length === 0 ? (
-                                    <div className="rounded-3xl border p-8 text-center space-y-2" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
-                                        <div className="mx-auto h-12 w-12 rounded-full flex items-center justify-center" style={{ background: 'var(--accent-subtle)', color: 'var(--accent-ink)' }}>
+                                    <div className="rounded-3xl border p-8 text-center space-y-2 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                                        <div className="mx-auto h-12 w-12 rounded-full flex items-center justify-center bg-(--accent-subtle) text-(--accent-ink)">
                                             <IconSparkles size={22} />
                                         </div>
                                         <p className="text-sm font-bold">{creator.displayName} está preparando su primer contenido</p>
-                                        <p className="text-xs max-w-xs mx-auto" style={{ color: 'var(--fg-muted)' }}>
+                                        <p className="text-xs max-w-xs mx-auto text-(--fg-muted)">
                                             {creator.followingByMe
                                                 ? 'Te avisaremos apenas publique.'
                                                 : 'Síguelo para recibir un aviso cuando publique lo próximo.'}
@@ -884,8 +874,7 @@ function CreatorProfileContent() {
                                             <button
                                                 type="button"
                                                 onClick={handleFollow}
-                                                className="mt-1 h-9 rounded-full px-4 text-xs font-bold"
-                                                style={{ background: 'var(--fans-ink)', color: 'var(--fans-ink-contrast)' }}
+                                                className="mt-1 h-9 rounded-full px-4 text-xs font-bold bg-(--fans-ink) text-(--fans-ink-contrast)"
                                             >
                                                 Seguir gratis
                                             </button>
@@ -986,16 +975,16 @@ function CreatorProfileContent() {
                         {activeSection === 'collections' ? (
                             <div className="space-y-3">
                                 {collections.length === 0 ? (
-                                    <div className="rounded-3xl border p-8 text-center space-y-1" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
-                                        <IconPackage size={22} className="mx-auto" style={{ color: 'var(--accent-ink)' }} />
+                                    <div className="rounded-3xl border p-8 text-center space-y-1 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                                        <IconPackage size={22} className="mx-auto text-(--accent-ink)" />
                                         <p className="text-sm font-bold">Todavía no hay packs</p>
-                                        <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Los packs son colecciones que se compran una vez y quedan para siempre.</p>
+                                        <p className="text-xs text-(--fg-muted)">Los packs son colecciones que se compran una vez y quedan para siempre.</p>
                                     </div>
                                 ) : collections.map((col) => (
                                     <div
                                         key={col.id}
-                                        className="rounded-3xl border p-4 flex flex-col sm:flex-row gap-4 items-start sm:items-center"
-                                        style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                                        className="rounded-3xl border p-4 flex flex-col sm:flex-row gap-4 items-start sm:items-center bg-(--surface)"
+                                        style={{ borderColor: 'var(--border)' }}
                                     >
                                         <div className="h-24 w-full sm:w-28 shrink-0 rounded-2xl overflow-hidden bg-slate-900 relative">
                                             {col.coverUrl ? (
@@ -1017,15 +1006,15 @@ function CreatorProfileContent() {
                                             <div className="flex items-center gap-2 flex-wrap">
                                                 <h3 className="text-base font-bold">{col.title}</h3>
                                                 {col.salesCount > 0 ? (
-                                                    <span className="rounded-full px-2 py-0.5 text-[10px] font-bold" style={{ background: 'var(--accent-subtle)', color: 'var(--accent-ink)' }}>
+                                                    <span className="rounded-full px-2 py-0.5 text-[10px] font-bold bg-(--accent-subtle) text-(--accent-ink)">
                                                         {col.salesCount} vendido{col.salesCount === 1 ? '' : 's'}
                                                     </span>
                                                 ) : null}
                                             </div>
                                             {col.description ? (
-                                                <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>{col.description}</p>
+                                                <p className="text-xs text-(--fg-muted)">{col.description}</p>
                                             ) : null}
-                                            <div className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
+                                            <div className="text-[11px] text-(--fg-muted)">
                                                 Acceso permanente en Mi actividad tras confirmar el pago directo.
                                             </div>
                                         </div>
@@ -1053,8 +1042,7 @@ function CreatorProfileContent() {
                                                         returnPath: `/creador/${creator.handle}`,
                                                     });
                                                 }}
-                                                className="h-10 shrink-0 rounded-2xl px-4 text-xs font-bold"
-                                                style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                                                className="h-10 shrink-0 rounded-2xl px-4 text-xs font-bold bg-(--accent) text-(--accent-contrast)"
                                             >
                                                 Desbloquear pack · {formatApproximateCurrency(col.priceAmount, col.currency, currency)}
                                             </button>
@@ -1073,10 +1061,10 @@ function CreatorProfileContent() {
                             const toDisplay = (amount: number, cur: FansCurrencyCode) => convertFansAmount(amount, cur, currency);
                             if (tiers.length === 0) {
                                 return (
-                                    <div className="rounded-3xl border p-8 text-center space-y-1" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
-                                        <IconSparkles size={22} className="mx-auto" style={{ color: 'var(--accent-ink)' }} />
+                                    <div className="rounded-3xl border p-8 text-center space-y-1 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                                        <IconSparkles size={22} className="mx-auto text-(--accent-ink)" />
                                         <p className="text-sm font-bold">Aún no hay planes de suscripción</p>
-                                        <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Síguelo gratis para enterarte cuando abra su club.</p>
+                                        <p className="text-xs text-(--fg-muted)">Síguelo gratis para enterarte cuando abra su club.</p>
                                     </div>
                                 );
                             }
@@ -1100,8 +1088,7 @@ function CreatorProfileContent() {
                                             >
                                                 {isRecommended ? (
                                                     <span
-                                                        className="absolute -top-2.5 left-4 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide shadow"
-                                                        style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                                                        className="absolute -top-2.5 left-4 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide shadow bg-(--accent) text-(--accent-contrast)"
                                                     >
                                                         Recomendado
                                                     </span>
@@ -1121,25 +1108,25 @@ function CreatorProfileContent() {
                                                         ) : null}
                                                     </div>
                                                     <div className="flex items-baseline gap-1">
-                                                        <span className="text-2xl font-extrabold tracking-tight" style={{ color: 'var(--fg)' }}>
+                                                        <span className="text-2xl font-extrabold tracking-tight text-(--fg)">
                                                             {formatApproximateCurrency(tier.priceAmount, tier.currency, currency)}
                                                         </span>
-                                                        <span className="text-xs" style={{ color: 'var(--fg-muted)' }}>
+                                                        <span className="text-xs text-(--fg-muted)">
                                                             {months === 1 ? '/mes' : `/ ${months} meses`}
                                                         </span>
                                                     </div>
                                                     {months > 1 ? (
-                                                        <div className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
+                                                        <div className="text-[11px] text-(--fg-muted)">
                                                             Equivale a {formatFansMoney(perMonth, currency)}/mes
                                                         </div>
                                                     ) : null}
-                                                    {tier.description ? <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>{tier.description}</p> : null}
+                                                    {tier.description ? <p className="text-xs text-(--fg-muted)">{tier.description}</p> : null}
                                                 </div>
                                                 {tier.perksJson?.length ? (
                                                     <ul className="space-y-1.5 text-xs flex-1">
                                                         {tier.perksJson.map((perk) => (
                                                             <li key={perk} className="flex items-start gap-1.5">
-                                                                <IconCheck size={14} className="shrink-0 mt-px" style={{ color: 'var(--accent-ink)' }} /> {perk}
+                                                                <IconCheck size={14} className="shrink-0 mt-px text-(--accent-ink)" /> {perk}
                                                             </li>
                                                         ))}
                                                     </ul>
@@ -1179,22 +1166,22 @@ function CreatorProfileContent() {
                         {activeSection === 'tips' ? (
                             <div className="space-y-2.5">
                                 {tipMenu.length === 0 ? (
-                                    <div className="rounded-3xl border p-8 text-center space-y-1" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
-                                        <IconCoin size={22} className="mx-auto" style={{ color: 'var(--accent-ink)' }} />
+                                    <div className="rounded-3xl border p-8 text-center space-y-1 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                                        <IconCoin size={22} className="mx-auto text-(--accent-ink)" />
                                         <p className="text-sm font-bold">Sin aportes configurados por ahora</p>
-                                        <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Puedes apoyarlo con una suscripción o pidiéndole contenido a medida.</p>
+                                        <p className="text-xs text-(--fg-muted)">Puedes apoyarlo con una suscripción o pidiéndole contenido a medida.</p>
                                     </div>
                                 ) : tipMenu.map((item) => (
                                     <div
                                         key={item.id}
-                                        className="rounded-2xl border p-3.5 flex items-center justify-between gap-3"
-                                        style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                                        className="rounded-2xl border p-3.5 flex items-center justify-between gap-3 bg-(--surface)"
+                                        style={{ borderColor: 'var(--border)' }}
                                     >
                                         <div>
                                             <div className="text-sm font-bold flex items-center gap-1.5">
-                                                <IconSparkles size={15} style={{ color: 'var(--accent-ink)' }} /> {item.title}
+                                                <IconSparkles size={15} className="text-(--accent-ink)" /> {item.title}
                                             </div>
-                                            {item.description ? <p className="text-xs mt-0.5" style={{ color: 'var(--fg-muted)' }}>{item.description}</p> : null}
+                                            {item.description ? <p className="text-xs mt-0.5 text-(--fg-muted)">{item.description}</p> : null}
                                         </div>
                                         <button
                                             type="button"
@@ -1209,8 +1196,7 @@ function CreatorProfileContent() {
                                                     title: item.title,
                                                 });
                                             }}
-                                            className="h-9 shrink-0 rounded-full px-4 text-xs font-bold inline-flex items-center gap-1"
-                                            style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                                            className="h-9 shrink-0 rounded-full px-4 text-xs font-bold inline-flex items-center gap-1 bg-(--accent) text-(--accent-contrast)"
                                         >
                                             <IconCoin size={14} /> {formatApproximateCurrency(item.priceAmount, item.currency, currency)}
                                         </button>
@@ -1222,13 +1208,13 @@ function CreatorProfileContent() {
                         {activeSection === 'custom' ? (
                             <form
                                 onSubmit={handleCustomRequest}
-                                className="rounded-3xl border p-4 space-y-3"
-                                style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                                className="rounded-3xl border p-4 space-y-3 bg-(--surface)"
+                                style={{ borderColor: 'var(--border)' }}
                             >
                                 <div className="flex items-center gap-2 font-bold text-sm">
-                                    <IconUsers size={17} style={{ color: 'var(--accent-ink)' }} /> Pedir contenido personalizado
+                                    <IconUsers size={17} className="text-(--accent-ink)" /> Pedir contenido personalizado
                                 </div>
-                                <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
+                                <p className="text-xs text-(--fg-muted)">
                                     Pago directo al creador por Mercado Pago o Dólar Digital (USDC).
                                 </p>
                                 <textarea
@@ -1252,8 +1238,7 @@ function CreatorProfileContent() {
                                     <span className="text-xs font-bold">{creator.currency}</span>
                                     <button
                                         type="submit"
-                                        className="flex-1 h-10 rounded-xl text-xs font-bold"
-                                        style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                                        className="flex-1 h-10 rounded-xl text-xs font-bold bg-(--accent) text-(--accent-contrast)"
                                     >
                                         Enviar oferta protegida
                                     </button>
@@ -1269,11 +1254,11 @@ function CreatorProfileContent() {
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
                     <form
                         onSubmit={handleSubmitReport}
-                        className="w-full max-w-md rounded-3xl border p-5 space-y-3"
-                        style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                        className="w-full max-w-md rounded-3xl border p-5 space-y-3 bg-(--surface)"
+                        style={{ borderColor: 'var(--border)' }}
                     >
                         <h3 className="text-base font-bold">Reportar perfil @{creator.handle}</h3>
-                        <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
+                        <p className="text-xs text-(--fg-muted)">
                             Si detectas IA oculta, suplantación de identidad o engaño comercial, nuestro equipo puede revisar y suspender cuentas.
                         </p>
                         <select
@@ -1352,15 +1337,14 @@ function CreatorProfileContent() {
                         <div className="min-w-0 flex-1 leading-tight">
                             <div className="text-xs font-bold truncate">{creator.displayName}</div>
                             {ctaPriceLabel ? (
-                                <div className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>{ctaPriceLabel}</div>
+                                <div className="text-[11px] text-(--fg-muted)">{ctaPriceLabel}</div>
                             ) : null}
                         </div>
                         <button
                             type="button"
                             tabIndex={heroCtaHidden ? 0 : -1}
                             onClick={handleSubscribeCta}
-                            className="h-10 shrink-0 rounded-xl px-4 text-xs font-bold shadow-sm active:scale-95 transition"
-                            style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                            className="h-10 shrink-0 rounded-xl px-4 text-xs font-bold shadow-sm active:scale-95 transition bg-(--accent) text-(--accent-contrast)"
                         >
                             {customCtaLabel}
                         </button>

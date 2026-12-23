@@ -26,8 +26,7 @@ function PrefRow({
 }) {
     return (
         <div
-            className="flex items-start justify-between gap-4 py-3"
-            style={{ borderBottom: '1px solid var(--border)' }}
+            className="flex items-start justify-between gap-4 py-3 border-b border-(--border)"
         >
             <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium text-fg">{title}</p>

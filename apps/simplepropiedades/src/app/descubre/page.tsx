@@ -237,10 +237,10 @@ export default function FeedPage() {
     const emptyState = useMemo(
         () => (
             <div className="h-[calc(100vh-12rem)] rounded-card border flex flex-col items-center justify-center gap-4 px-6 text-center border-(--border) bg-(--surface)">
-                <p className="text-base font-semibold" style={{ color: 'var(--fg)' }}>
+                <p className="text-base font-semibold text-(--fg)">
                     Descubre es solo para videos
                 </p>
-                <p className="max-w-sm text-sm" style={{ color: 'var(--fg-muted)' }}>
+                <p className="max-w-sm text-sm text-(--fg-muted)">
                     Sube un video al publicar tu propiedad para aparecer aquí. Las publicaciones solo con fotos no entran a este feed.
                 </p>
                 <PanelButtonLink href="/panel/publicar" variant="accent">
@@ -272,7 +272,7 @@ export default function FeedPage() {
 
             {loading ? (
                 <div className="h-[calc(100vh-12rem)] rounded-card border flex items-center justify-center border-(--border) bg-(--surface)">
-                    <p className="text-sm inline-flex items-center gap-2" style={{ color: 'var(--fg-muted)' }}>
+                    <p className="text-sm inline-flex items-center gap-2 text-(--fg-muted)">
                         <IconLoader2 size={14} className="animate-spin" />
                         Cargando contenido...
                     </p>

@@ -332,7 +332,7 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
 
             <PanelCard size="md" className="mb-4">
                 <div className="flex items-start gap-3">
-                    <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}>
+                    <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-(--accent-soft) text-(--accent-ink)">
                         <IconUsersGroup size={18} />
                     </div>
                     <div className="flex-1 min-w-0">
@@ -341,7 +341,7 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
                                 {sessionStatusLabel[sessionStatus]}
                             </span>
                         </div>
-                        <div className="flex items-center gap-3 flex-wrap text-xs mb-1" style={{ color: 'var(--fg-muted)' }}>
+                        <div className="flex items-center gap-3 flex-wrap text-xs mb-1 text-(--fg-muted)">
                             <span className="flex items-center gap-1">
                                 <IconCalendarEvent size={12} /> {session ? formatDateTime(session.startsAt) : '—'} · {service.durationMinutes} min{service.sessionRepeatWeekly ? ' · cada semana' : ''}
                             </span>
@@ -362,10 +362,10 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
                             )}
                         </div>
                         {service.description && (
-                            <p className="text-xs mt-2" style={{ color: 'var(--fg-muted)' }}>{service.description}</p>
+                            <p className="text-xs mt-2 text-(--fg-muted)">{service.description}</p>
                         )}
 
-                        <div className="flex items-center gap-2 flex-wrap mt-3 pt-3" style={{ borderTop: '1px solid var(--border)' }}>
+                        <div className="flex items-center gap-2 flex-wrap mt-3 pt-3 border-t border-(--border)">
                             {sessionStatus === 'scheduled' && (
                                 <>
                                     <PanelButton
@@ -469,17 +469,17 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
                         return (
                             <PanelCard key={a.id} size="sm">
                                 <div className="flex items-start gap-3">
-                                    <div className="w-9 h-9 rounded-full flex items-center justify-center shrink-0" style={{ background: 'var(--bg-muted)', color: 'var(--fg-muted)' }}>
+                                    <div className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 bg-(--bg-muted) text-(--fg-muted)">
                                         <IconUser size={14} />
                                     </div>
                                     <div className="flex-1 min-w-0">
                                         <div className="flex items-center gap-2 flex-wrap">
-                                            <span className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>{a.clientName}</span>
+                                            <span className="text-sm font-semibold text-(--fg)">{a.clientName}</span>
                                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium" style={tone}>
                                                 {statusLabel[a.status]}
                                             </span>
                                         </div>
-                                        <div className="flex items-center gap-3 flex-wrap text-xs mt-0.5" style={{ color: 'var(--fg-muted)' }}>
+                                        <div className="flex items-center gap-3 flex-wrap text-xs mt-0.5 text-(--fg-muted)">
                                             {a.clientEmail && (
                                                 <span className="flex items-center gap-1">
                                                     <IconMail size={11} /> {a.clientEmail}
@@ -507,7 +507,7 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
                                                         onClick={() => void handleChangeStatus(a, 'attended')}
                                                         disabled={actionId === a.id}
                                                     >
-                                                        <IconUserCheck size={14} style={{ color: 'var(--color-success)' }} />
+                                                        <IconUserCheck size={14} className="text-(--color-success)" />
                                                     </PanelButton>
                                                 </span>
                                                 <span title="Marcar como no asistió">
@@ -517,7 +517,7 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
                                                         onClick={() => void handleChangeStatus(a, 'no_show')}
                                                         disabled={actionId === a.id}
                                                     >
-                                                        <IconUserX size={14} style={{ color: 'var(--color-warning)' }} />
+                                                        <IconUserX size={14} className="text-(--color-warning)" />
                                                     </PanelButton>
                                                 </span>
                                             </>
@@ -578,7 +578,7 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
                 >
                     <div className="flex flex-col gap-4 px-5 py-4">
                             {error && (
-                                <div className="flex items-start gap-2 p-3 rounded-xl text-xs" style={{ background: 'var(--color-error-bg)', color: 'var(--color-error)' }}>
+                                <div className="flex items-start gap-2 p-3 rounded-xl text-xs bg-(--color-error-bg) text-(--color-error)">
                                     <IconAlertCircle size={14} style={{ flexShrink: 0, marginTop: 1 }} />
                                     {error}
                                 </div>

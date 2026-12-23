@@ -279,8 +279,8 @@ export function SessionDocumentModal({
                         type="button"
                         onClick={() => void handleCopyText()}
                         disabled={!body.trim()}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-button border px-3 text-xs font-medium transition-colors hover:bg-(--bg-subtle) disabled:opacity-50"
-                        style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-button border px-3 text-xs font-medium transition-colors hover:bg-(--bg-subtle) disabled:opacity-50 text-(--fg-secondary)"
+                        style={{ borderColor: 'var(--border)' }}
                     >
                         {copied ? <IconCheck size={14} /> : <IconCopy size={14} />}
                         {copied ? 'Copiado' : 'Copiar texto'}
@@ -289,8 +289,8 @@ export function SessionDocumentModal({
                         <button
                             type="button"
                             onClick={onClose}
-                            className="inline-flex h-9 items-center rounded-button border px-3 text-xs font-medium transition-colors hover:bg-(--bg-subtle)"
-                            style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
+                            className="inline-flex h-9 items-center rounded-button border px-3 text-xs font-medium transition-colors hover:bg-(--bg-subtle) text-(--fg-secondary)"
+                            style={{ borderColor: 'var(--border)' }}
                         >
                             Cerrar
                         </button>
@@ -298,8 +298,7 @@ export function SessionDocumentModal({
                             type="button"
                             onClick={handlePrintPdf}
                             disabled={!body.trim()}
-                            className="inline-flex h-9 items-center gap-1.5 rounded-button px-3.5 text-xs font-semibold text-white transition-opacity disabled:opacity-50"
-                            style={{ background: 'var(--accent)' }}
+                            className="inline-flex h-9 items-center gap-1.5 rounded-button px-3.5 text-xs font-semibold text-white transition-opacity disabled:opacity-50 bg-(--accent)"
                         >
                             <IconPrinter size={14} />
                             Imprimir / Guardar PDF
@@ -311,7 +310,7 @@ export function SessionDocumentModal({
             <div className="flex flex-col gap-3.5">
                 {/* Tipo de documento */}
                 <div>
-                    <p className="mb-1.5 text-xs font-semibold" style={{ color: 'var(--fg-secondary)' }}>
+                    <p className="mb-1.5 text-xs font-semibold text-(--fg-secondary)">
                         Tipo de documento
                     </p>
                     <div className="flex flex-wrap gap-1.5">
@@ -340,7 +339,7 @@ export function SessionDocumentModal({
                 {/* Datos del paciente */}
                 <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                     <label className="flex flex-col gap-1">
-                        <span className="text-xs font-medium" style={{ color: 'var(--fg-secondary)' }}>Paciente</span>
+                        <span className="text-xs font-medium text-(--fg-secondary)">Paciente</span>
                         <input
                             type="text"
                             value={patientName}
@@ -349,7 +348,7 @@ export function SessionDocumentModal({
                         />
                     </label>
                     <label className="flex flex-col gap-1">
-                        <span className="text-xs font-medium" style={{ color: 'var(--fg-secondary)' }}>RUT / ID (opcional)</span>
+                        <span className="text-xs font-medium text-(--fg-secondary)">RUT / ID (opcional)</span>
                         <input
                             type="text"
                             value={patientRut}
@@ -362,7 +361,7 @@ export function SessionDocumentModal({
 
                 {/* Título */}
                 <label className="flex flex-col gap-1">
-                    <span className="text-xs font-medium" style={{ color: 'var(--fg-secondary)' }}>Título del documento</span>
+                    <span className="text-xs font-medium text-(--fg-secondary)">Título del documento</span>
                     <input
                         type="text"
                         value={title}
@@ -374,13 +373,12 @@ export function SessionDocumentModal({
                 {/* Contenido */}
                 <div>
                     <div className="mb-1 flex items-center justify-between gap-2">
-                        <span className="text-xs font-medium" style={{ color: 'var(--fg-secondary)' }}>Contenido</span>
+                        <span className="text-xs font-medium text-(--fg-secondary)">Contenido</span>
                         {noteContent.trim() && (
                             <button
                                 type="button"
                                 onClick={() => setBody((prev) => (prev.trim() ? `${prev.trim()}\n\n${noteContent.trim()}` : noteContent.trim()))}
-                                className="inline-flex items-center gap-1 text-[11px] font-medium hover:underline"
-                                style={{ color: 'var(--accent-ink)' }}
+                                className="inline-flex items-center gap-1 text-[11px] font-medium hover:underline text-(--accent-ink)"
                             >
                                 <IconNotes size={12} />
                                 Copiar desde nota de sesión
@@ -399,14 +397,14 @@ export function SessionDocumentModal({
                 {printError && (
                     <p
                         role="alert"
-                        className="rounded-lg border px-3 py-2 text-xs"
-                        style={{ borderColor: 'var(--color-error-border)', background: 'var(--color-error-bg)', color: 'var(--color-error)' }}
+                        className="rounded-lg border px-3 py-2 text-xs bg-(--color-error-bg) text-(--color-error)"
+                        style={{ borderColor: 'var(--color-error-border)' }}
                     >
                         {printError}
                     </p>
                 )}
 
-                <p className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
+                <p className="text-[11px] text-(--fg-muted)">
                     Se abrirá la vista lista para imprimir o guardar como PDF con tu nombre, especialidad y espacio de firma.
                 </p>
 
@@ -415,8 +413,7 @@ export function SessionDocumentModal({
                         href={`/certificado/${encodeURIComponent(appointment.id)}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 self-start text-xs font-medium hover:underline"
-                        style={{ color: 'var(--accent-ink)' }}
+                        className="inline-flex items-center gap-1.5 self-start text-xs font-medium hover:underline text-(--accent-ink)"
                     >
                         <IconCertificate size={14} />
                         ¿Necesitas un certificado oficial de atención con RUT? Abrir certificado

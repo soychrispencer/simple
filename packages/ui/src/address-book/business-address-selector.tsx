@@ -25,7 +25,7 @@ export function BusinessAddressSelector({
     if (loading) {
         return (
             <PanelCard size="sm">
-                <div className="flex items-center gap-2 text-sm" style={{ color: 'var(--fg-muted)' }}>
+                <div className="flex items-center gap-2 text-sm text-(--fg-muted)">
                     Cargando direcciones...
                 </div>
             </PanelCard>
@@ -38,16 +38,15 @@ export function BusinessAddressSelector({
             <PanelCard size="sm">
                 <div className="flex items-start gap-3">
                     <div
-                        className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-                        style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}
+                        className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-(--accent-soft) text-(--accent-ink)"
                     >
                         <IconMapPin size={18} />
                     </div>
                     <div className="flex-1 min-w-0">
-                        <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>{selected?.label}</p>
-                        <p className="text-xs mt-1" style={{ color: 'var(--fg-secondary)' }}>{selected?.addressLine1}</p>
+                        <p className="text-sm font-semibold text-(--fg)">{selected?.label}</p>
+                        <p className="text-xs mt-1 text-(--fg-secondary)">{selected?.addressLine1}</p>
                         {(selected?.communeName || selected?.regionName) && (
-                            <p className="text-xs mt-0.5" style={{ color: 'var(--fg-muted)' }}>
+                            <p className="text-xs mt-0.5 text-(--fg-muted)">
                                 {[selected.communeName, selected.regionName].filter(Boolean).join(', ')}
                             </p>
                         )}
@@ -64,7 +63,7 @@ export function BusinessAddressSelector({
         return (
             <PanelCard size="sm">
                 <div className="flex flex-col gap-3">
-                    <p className="text-sm" style={{ color: 'var(--fg-secondary)' }}>
+                    <p className="text-sm text-(--fg-secondary)">
                         Selecciona una dirección para tu negocio:
                     </p>
                     <div className="flex gap-3">
@@ -84,7 +83,7 @@ export function BusinessAddressSelector({
         <PanelCard size="sm">
             <div className="flex flex-col gap-3">
                 <div className="flex items-center justify-between">
-                    <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>
+                    <p className="text-sm font-semibold text-(--fg)">
                         Tus direcciones personales
                     </p>
                     <PanelButton variant="ghost" size="sm" onClick={() => setShowPersonal(false)}>
@@ -105,20 +104,19 @@ export function BusinessAddressSelector({
                                     onSelectAddress(address.id);
                                     setShowPersonal(false);
                                 }}
-                                className="flex items-start gap-3 p-3 rounded-lg border text-left transition-colors hover:border-[--accent-border]"
-                                style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
+                                className="flex items-start gap-3 p-3 rounded-lg border text-left transition-colors hover:border-[--accent-border] bg-(--bg)"
+                                style={{ borderColor: 'var(--border)' }}
                             >
                                 <div
-                                    className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
-                                    style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}
+                                    className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 bg-(--accent-soft) text-(--accent-ink)"
                                 >
                                     <IconMapPin size={14} />
                                 </div>
                                 <div className="flex-1 min-w-0">
-                                    <p className="text-sm font-medium" style={{ color: 'var(--fg)' }}>{address.label}</p>
-                                    <p className="text-xs mt-0.5" style={{ color: 'var(--fg-secondary)' }}>{address.addressLine1}</p>
+                                    <p className="text-sm font-medium text-(--fg)">{address.label}</p>
+                                    <p className="text-xs mt-0.5 text-(--fg-secondary)">{address.addressLine1}</p>
                                     {(address.communeName || address.regionName) && (
-                                        <p className="text-xs mt-0.5" style={{ color: 'var(--fg-muted)' }}>
+                                        <p className="text-xs mt-0.5 text-(--fg-muted)">
                                             {[address.communeName, address.regionName].filter(Boolean).join(', ')}
                                         </p>
                                     )}

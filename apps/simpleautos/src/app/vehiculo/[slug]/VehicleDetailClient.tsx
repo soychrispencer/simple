@@ -81,11 +81,8 @@ function CollapsibleSection({
                 <PanelBlockHeader title={title} className="mb-0" />
                 <IconChevronDown
                     size={20}
-                    className="transition-transform duration-200"
-                    style={{
-                        transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)',
-                        color: 'var(--fg-secondary)',
-                    }}
+                    className="transition-transform duration-200 text-(--fg-secondary)"
+                    style={{ transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)' }}
                 />
             </button>
             {isExpanded && <div className="mt-4">{children}</div>}
@@ -125,8 +122,8 @@ export default function VehicleDetailClient({ item }: VehicleDetailClientProps) 
         <div className="mt-5 space-y-2">
             <Link
                 href={buildSimuladorCreditoHrefFromListing(item)}
-                className="flex w-full items-center justify-center rounded-xl border px-4 py-3 text-sm font-semibold transition-colors hover:bg-[var(--bg-subtle)]"
-                style={{ borderColor: 'var(--border)', color: 'var(--fg)' }}
+                className="flex w-full items-center justify-center rounded-xl border px-4 py-3 text-sm font-semibold transition-colors hover:bg-[var(--bg-subtle)] text-(--fg)"
+                style={{ borderColor: 'var(--border)' }}
             >
                 Simular crédito automotriz
             </Link>
@@ -195,7 +192,7 @@ export default function VehicleDetailClient({ item }: VehicleDetailClientProps) 
                     </PublicListingDetailSpecGrid>
 
                     <CollapsibleSection title="Descripción del vendedor" defaultExpanded={true}>
-                        <div className="text-sm leading-relaxed whitespace-pre-wrap md:text-base" style={{ color: 'var(--fg-secondary)' }}>
+                        <div className="text-sm leading-relaxed whitespace-pre-wrap md:text-base text-(--fg-secondary)">
                             {item.description || 'Esta publicación no incluye descripción adicional.'}
                         </div>
                     </CollapsibleSection>

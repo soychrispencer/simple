@@ -201,16 +201,14 @@ function VideoSlideCard({
                                     title: post.caption.slice(0, 60),
                                 });
                             }}
-                            className="mt-2 h-10 rounded-full px-5 text-xs font-bold shadow-lg"
-                            style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                            className="mt-2 h-10 rounded-full px-5 text-xs font-bold shadow-lg bg-(--accent) text-(--accent-contrast)"
                         >
                             Desbloquear por {formatApproximateCurrency(post.ppvPriceAmount, post.currency, displayCurrency)}
                         </button>
                     ) : (
                         <Link
                             href={`/creador/${post.creator.handle}`}
-                            className="mt-2 h-10 inline-flex items-center rounded-full px-5 text-xs font-bold shadow-lg"
-                            style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                            className="mt-2 h-10 inline-flex items-center rounded-full px-5 text-xs font-bold shadow-lg bg-(--accent) text-(--accent-contrast)"
                         >
                             Ver suscripciones
                         </Link>
@@ -349,7 +347,7 @@ export function VideosVerticalViewer({
 
     if (posts.length === 0) {
         return (
-            <div className="rounded-3xl border p-8 text-center text-xs" style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg-muted)' }}>
+            <div className="rounded-3xl border p-8 text-center text-xs bg-(--surface) text-(--fg-muted)" style={{ borderColor: 'var(--border)' }}>
                 No hay videos ni publicaciones con este filtro.
             </div>
         );

@@ -931,12 +931,8 @@ export function UserDetailSheet({
                                                     type="button"
                                                     disabled={active}
                                                     onClick={() => onSerenatasProfile(option.value)}
-                                                    className="flex min-h-11 flex-col items-center justify-center rounded-xl border px-2 py-2 text-sm font-medium transition-colors disabled:cursor-default"
-                                                    style={{
-                                                        borderColor: active ? 'var(--success)' : 'var(--border)',
-                                                        background: active ? 'var(--bg-subtle)' : 'var(--surface)',
-                                                        color: 'var(--fg)',
-                                                    }}
+                                                    className="flex min-h-11 flex-col items-center justify-center rounded-xl border px-2 py-2 text-sm font-medium transition-colors disabled:cursor-default text-(--fg)"
+                                                    style={{ borderColor: active ? 'var(--success)' : 'var(--border)', background: active ? 'var(--bg-subtle)' : 'var(--surface)' }}
                                                 >
                                                     <span>{option.label}</span>
                                                     <span className="text-[11px] font-normal text-[var(--fg-muted)]">{active ? 'Activo' : 'Agregar'}</span>

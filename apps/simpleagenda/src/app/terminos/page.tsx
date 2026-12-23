@@ -1,8 +1,8 @@
 export default function TerminosPage() {
     return (
         <div className="container-app panel-page py-8 max-w-3xl">
-            <h1 className="text-2xl font-bold mb-6" style={{ color: 'var(--fg)' }}>Términos y Condiciones</h1>
-            <div className="prose prose-sm" style={{ color: 'var(--fg)' }}>
+            <h1 className="text-2xl font-bold mb-6 text-(--fg)">Términos y Condiciones</h1>
+            <div className="prose prose-sm text-(--fg)">
                 <p className="mb-4">Última actualización: {new Date().toLocaleDateString('es-CL')}</p>
 
                 <h2 className="text-lg font-semibold mt-6 mb-3">1. Aceptación de términos</h2>

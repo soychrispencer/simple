@@ -227,18 +227,8 @@ export function ModernDateInput({
             ref={popoverRef}
             role="dialog"
             aria-label="Calendario"
-            className="rounded-xl border p-3"
-            style={{
-                position: 'fixed',
-                top: popoverPosition?.top ?? 0,
-                left: popoverPosition?.left ?? 0,
-                width: popoverPosition?.width ?? undefined,
-                visibility: popoverPosition ? 'visible' : 'hidden',
-                zIndex: POPOVER_Z_INDEX,
-                borderColor: 'var(--border)',
-                background: 'var(--surface)',
-                boxShadow: '0 18px 44px rgba(0, 0, 0, 0.16)',
-            }}
+            className="rounded-xl border p-3 bg-(--surface)"
+            style={{ position: 'fixed', top: popoverPosition?.top ?? 0, left: popoverPosition?.left ?? 0, width: popoverPosition?.width ?? undefined, visibility: popoverPosition ? 'visible' : 'hidden', zIndex: POPOVER_Z_INDEX, borderColor: 'var(--border)', boxShadow: '0 18px 44px rgba(0, 0, 0, 0.16)' }}
         >
             <div className="mb-3 flex items-center justify-between gap-2">
                 <button

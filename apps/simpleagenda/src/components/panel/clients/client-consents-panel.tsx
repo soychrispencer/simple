@@ -127,9 +127,9 @@ export function ClientConsentsPanel({
     };
 
     return (
-        <div className="mt-4 rounded-2xl border p-5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+        <div className="mt-4 rounded-2xl border p-5 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <h2 className="flex items-center gap-1.5 text-sm font-semibold" style={{ color: 'var(--fg)' }}>
+                <h2 className="flex items-center gap-1.5 text-sm font-semibold text-(--fg)">
                     <IconFileCertificate size={14} /> Consentimiento informado
                 </h2>
                 {consentServices.length > 0 && (
@@ -146,8 +146,8 @@ export function ClientConsentsPanel({
             </div>
 
             {picking && (
-                <div className="mb-3 rounded-xl border p-3" style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)' }}>
-                    <p className="mb-2 text-xs" style={{ color: 'var(--fg-muted)' }}>¿De qué servicio es el consentimiento?</p>
+                <div className="mb-3 rounded-xl border p-3 bg-(--bg-subtle)" style={{ borderColor: 'var(--border)' }}>
+                    <p className="mb-2 text-xs text-(--fg-muted)">¿De qué servicio es el consentimiento?</p>
                     <div className="flex flex-wrap gap-2">
                         {consentServices.map((service) => (
                             <button
@@ -155,8 +155,8 @@ export function ClientConsentsPanel({
                                 type="button"
                                 onClick={() => void handleRequest(service.id)}
                                 disabled={busyId === 'new'}
-                                className="rounded-full border px-3 py-1.5 text-xs font-medium transition-colors hover:bg-(--surface) disabled:opacity-60"
-                                style={{ borderColor: 'var(--border)', color: 'var(--fg)' }}
+                                className="rounded-full border px-3 py-1.5 text-xs font-medium transition-colors hover:bg-(--surface) disabled:opacity-60 text-(--fg)"
+                                style={{ borderColor: 'var(--border)' }}
                             >
                                 {service.name}
                             </button>
@@ -166,14 +166,14 @@ export function ClientConsentsPanel({
                 </div>
             )}
 
-            {error && <p role="alert" className="mb-3 text-xs" style={{ color: 'var(--color-error)' }}>{error}</p>}
+            {error && <p role="alert" className="mb-3 text-xs text-(--color-error)">{error}</p>}
 
             {consents === null ? (
-                <p className="flex items-center gap-2 text-sm" style={{ color: 'var(--fg-muted)' }}>
+                <p className="flex items-center gap-2 text-sm text-(--fg-muted)">
                     <IconLoader2 size={14} className="animate-spin" /> Cargando…
                 </p>
             ) : consents.length === 0 ? (
-                <p className="text-sm" style={{ color: 'var(--fg-muted)' }}>
+                <p className="text-sm text-(--fg-muted)">
                     {consentServices.length > 0
                         ? 'Todavía no hay consentimientos. Se firman al reservar o con «Pedir firma».'
                         : 'Para usarlo, activa «Pedir consentimiento informado» en las opciones de un servicio.'}
@@ -196,8 +196,8 @@ export function ClientConsentsPanel({
                                     aria-expanded={expanded}
                                 >
                                     <div className="min-w-0 flex-1">
-                                        <p className="truncate text-sm font-medium" style={{ color: 'var(--fg)' }}>{consent.title}</p>
-                                        <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
+                                        <p className="truncate text-sm font-medium text-(--fg)">{consent.title}</p>
+                                        <p className="text-xs text-(--fg-muted)">
                                             {consent.status === 'signed' && consent.signedAt
                                                 ? `Firmó ${consent.signerName ?? ''}${consent.signerRut ? ` (RUT ${consent.signerRut})` : ''} · ${fmt.dateTimeShort(consent.signedAt)}`
                                                 : `Creado ${fmt.dateTimeShort(consent.createdAt)}`}
@@ -209,7 +209,7 @@ export function ClientConsentsPanel({
                                     <IconChevronDown size={14} className={`shrink-0 transition-transform ${expanded ? 'rotate-180' : ''}`} style={{ color: 'var(--fg-muted)' }} />
                                 </button>
                                 {expanded && (
-                                    <div className="border-t px-3 pb-3 pt-3" style={{ borderColor: 'var(--border)' }}>
+                                    <div className="border-t px-3 pb-3 pt-3 border-(--border)">
                                         {consent.status === 'pending' && consent.token && (
                                             <div className="mb-3 flex flex-wrap gap-2">
                                                 <a
@@ -224,34 +224,34 @@ export function ClientConsentsPanel({
                                                 <button
                                                     type="button"
                                                     onClick={() => void handleCopy(consent)}
-                                                    className="inline-flex items-center gap-1.5 rounded-button border px-3 py-1.5 text-xs font-medium"
-                                                    style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
+                                                    className="inline-flex items-center gap-1.5 rounded-button border px-3 py-1.5 text-xs font-medium text-(--fg-secondary)"
+                                                    style={{ borderColor: 'var(--border)' }}
                                                 >
                                                     {copiedId === consent.id ? <IconCheck size={13} /> : <IconCopy size={13} />}
                                                     {copiedId === consent.id ? 'Copiado' : 'Copiar enlace'}
                                                 </button>
                                             </div>
                                         )}
-                                        <div className="max-h-56 overflow-y-auto whitespace-pre-wrap rounded-lg p-3 text-xs leading-relaxed" style={{ background: 'var(--bg-subtle)', color: 'var(--fg-secondary)' }}>
+                                        <div className="max-h-56 overflow-y-auto whitespace-pre-wrap rounded-lg p-3 text-xs leading-relaxed bg-(--bg-subtle) text-(--fg-secondary)">
                                             {consent.body}
                                         </div>
                                         {consent.status !== 'revoked' && (
                                             <div className="mt-3 flex items-center justify-end gap-2">
                                                 {confirmId === consent.id ? (
                                                     <>
-                                                        <span className="text-xs" style={{ color: 'var(--fg-muted)' }}>
+                                                        <span className="text-xs text-(--fg-muted)">
                                                             {consent.status === 'pending' ? '¿Borrar el pedido? El enlace dejará de funcionar.' : '¿Marcar como revocado? Queda registrado.'}
                                                         </span>
                                                         <button
                                                             type="button"
                                                             onClick={() => void handleDelete(consent)}
                                                             disabled={busyId === consent.id}
-                                                            className="rounded-button px-2.5 py-1 text-xs font-semibold"
-                                                            style={{ background: 'var(--color-error-solid)', color: '#fff' }}
+                                                            className="rounded-button px-2.5 py-1 text-xs font-semibold bg-(--color-error-solid)"
+                                                            style={{ color: '#fff' }}
                                                         >
                                                             {busyId === consent.id ? <IconLoader2 size={12} className="animate-spin" /> : 'Sí'}
                                                         </button>
-                                                        <button type="button" onClick={() => setConfirmId(null)} className="rounded-button px-2.5 py-1 text-xs" style={{ color: 'var(--fg-secondary)' }}>
+                                                        <button type="button" onClick={() => setConfirmId(null)} className="rounded-button px-2.5 py-1 text-xs text-(--fg-secondary)">
                                                             No
                                                         </button>
                                                     </>
@@ -259,8 +259,7 @@ export function ClientConsentsPanel({
                                                     <button
                                                         type="button"
                                                         onClick={() => setConfirmId(consent.id)}
-                                                        className="inline-flex items-center gap-1 text-xs"
-                                                        style={{ color: 'var(--fg-muted)' }}
+                                                        className="inline-flex items-center gap-1 text-xs text-(--fg-muted)"
                                                     >
                                                         <IconTrash size={12} /> {consent.status === 'pending' ? 'Borrar pedido' : 'Revocar'}
                                                     </button>

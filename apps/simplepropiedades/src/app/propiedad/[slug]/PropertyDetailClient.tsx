@@ -94,11 +94,8 @@ function CollapsibleSection({
                 <PanelBlockHeader title={title} className="mb-0" />
                 <IconChevronDown
                     size={20}
-                    className="transition-transform duration-200"
-                    style={{
-                        transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)',
-                        color: 'var(--fg-secondary)',
-                    }}
+                    className="transition-transform duration-200 text-(--fg-secondary)"
+                    style={{ transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)' }}
                 />
             </button>
             {isExpanded && <div className="mt-4">{children}</div>}
@@ -114,8 +111,8 @@ export default function PropertyDetailClient({
         item.section === 'sale' || item.section === 'project' ? (
             <Link
                 href={buildSimuladorHipotecarioHrefFromListing(item, valorUF)}
-                className="mt-5 flex w-full items-center justify-center rounded-xl border px-4 py-3 text-sm font-semibold transition-colors hover:bg-[var(--bg-subtle)]"
-                style={{ borderColor: 'var(--border)', color: 'var(--fg)' }}
+                className="mt-5 flex w-full items-center justify-center rounded-xl border px-4 py-3 text-sm font-semibold transition-colors hover:bg-[var(--bg-subtle)] text-(--fg)"
+                style={{ borderColor: 'var(--border)' }}
             >
                 Simular crédito hipotecario
             </Link>
@@ -217,8 +214,7 @@ export default function PropertyDetailClient({
                                 {item.summary.map((entry) => (
                                     <span
                                         key={entry}
-                                        className="rounded-full px-3 py-1 text-xs"
-                                        style={{ background: 'var(--bg-muted)', color: 'var(--fg-secondary)' }}
+                                        className="rounded-full px-3 py-1 text-xs bg-(--bg-muted) text-(--fg-secondary)"
                                     >
                                         {expandCompactPropertyTag(entry)}
                                     </span>
@@ -228,7 +224,7 @@ export default function PropertyDetailClient({
                     ) : null}
 
                     <CollapsibleSection title="Descripción" defaultExpanded={false}>
-                        <p className="text-sm leading-relaxed whitespace-pre-wrap md:text-base" style={{ color: 'var(--fg-secondary)' }}>
+                        <p className="text-sm leading-relaxed whitespace-pre-wrap md:text-base text-(--fg-secondary)">
                             {item.description || 'Esta publicación no incluye descripción adicional.'}
                         </p>
                     </CollapsibleSection>
@@ -252,7 +248,7 @@ export default function PropertyDetailClient({
                         publishedAgo={item.publishedAgo}
                         views={item.views}
                         children={item.section === 'project' ? (
-                            <p className="mt-4 rounded-xl border p-3 text-sm leading-relaxed prop-section-border" style={{ color: 'var(--fg-secondary)' }}>
+                            <p className="mt-4 rounded-xl border p-3 text-sm leading-relaxed prop-section-border text-(--fg-secondary)">
                                 {item.availabilityStatus === 'confirmed'
                                     ? `Disponibilidad confirmada${formatAvailabilityDate(item.availabilityVerifiedAt) ? ` el ${formatAvailabilityDate(item.availabilityVerifiedAt)}` : ''}. Consulta las unidades vigentes antes de avanzar.`
                                     : 'Disponibilidad por confirmar con la inmobiliaria. Escríbenos y verificaremos las unidades vigentes.'}

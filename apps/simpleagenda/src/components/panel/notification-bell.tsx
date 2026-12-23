@@ -92,8 +92,8 @@ export function NotificationBell() {
                 <IconBell size={16} />
                 {unread > 0 ? (
                     <span
-                        className="absolute -top-1 -right-1 min-w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold leading-none px-0.5"
-                        style={{ background: 'var(--color-error-solid)', color: '#fff' }}
+                        className="absolute -top-1 -right-1 min-w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold leading-none px-0.5 bg-(--color-error-solid)"
+                        style={{ color: '#fff' }}
                     >
                         {unread > 9 ? '9+' : unread}
                     </span>
@@ -103,18 +103,18 @@ export function NotificationBell() {
             {open ? (
                 <div
                     ref={panelRef}
-                    className="absolute right-0 top-[calc(100%+8px)] z-50 w-[320px] rounded-xl border animate-slide-down overflow-hidden"
-                    style={{ background: 'var(--surface)', borderColor: 'var(--border)', boxShadow: 'var(--shadow-md)' }}
+                    className="absolute right-0 top-[calc(100%+8px)] z-50 w-[320px] rounded-xl border animate-slide-down overflow-hidden bg-(--surface) shadow-(--shadow-md)"
+                    style={{ borderColor: 'var(--border)' }}
                 >
-                    <div className="flex items-center justify-between px-3.5 py-3 border-b" style={{ borderColor: 'var(--border)' }}>
-                        <span className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>Notificaciones</span>
+                    <div className="flex items-center justify-between px-3.5 py-3 border-b border-(--border)">
+                        <span className="text-sm font-semibold text-(--fg)">Notificaciones</span>
                     </div>
 
                     <div className="max-h-90 overflow-y-auto divide-y" style={{ borderColor: 'var(--border)' }}>
                         {items.length === 0 ? (
                             <div className="px-4 py-8 text-center">
-                                <IconBell size={28} className="mx-auto mb-2 opacity-30" style={{ color: 'var(--fg-muted)' }} />
-                                <p className="text-sm" style={{ color: 'var(--fg-muted)' }}>Sin notificaciones recientes</p>
+                                <IconBell size={28} className="mx-auto mb-2 opacity-30 text-(--fg-muted)" />
+                                <p className="text-sm text-(--fg-muted)">Sin notificaciones recientes</p>
                             </div>
                         ) : (
                             items.map((item) => (
@@ -123,19 +123,19 @@ export function NotificationBell() {
                                     className="flex items-start gap-3 px-3.5 py-3 transition-colors hover:bg-(--bg-subtle)"
                                 >
                                     <span
-                                        className="mt-0.5 w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
-                                        style={{ background: 'var(--bg-subtle)', color: notifColor(item.type) }}
+                                        className="mt-0.5 w-7 h-7 rounded-lg flex items-center justify-center shrink-0 bg-(--bg-subtle)"
+                                        style={{ color: notifColor(item.type) }}
                                     >
                                         <NotifIcon type={item.type} />
                                     </span>
                                     <div className="min-w-0 flex-1">
-                                        <p className="text-sm font-medium leading-snug" style={{ color: 'var(--fg)' }}>
+                                        <p className="text-sm font-medium leading-snug text-(--fg)">
                                             {item.title}
                                         </p>
-                                        <p className="text-xs mt-0.5 leading-snug" style={{ color: 'var(--fg-secondary)' }}>
+                                        <p className="text-xs mt-0.5 leading-snug text-(--fg-secondary)">
                                             {item.body}
                                         </p>
-                                        <p className="text-[11px] mt-1" style={{ color: 'var(--fg-muted)' }}>
+                                        <p className="text-[11px] mt-1 text-(--fg-muted)">
                                             {timeAgo(item.createdAt)}
                                         </p>
                                     </div>
@@ -144,12 +144,11 @@ export function NotificationBell() {
                         )}
                     </div>
 
-                    <div className="px-3.5 py-2.5 border-t text-center" style={{ borderColor: 'var(--border)' }}>
+                    <div className="px-3.5 py-2.5 border-t text-center border-(--border)">
                         <a
                             href="/panel/agenda"
                             onClick={() => setOpen(false)}
-                            className="text-xs font-medium transition-colors hover:underline"
-                            style={{ color: 'var(--accent-ink)' }}
+                            className="text-xs font-medium transition-colors hover:underline text-(--accent-ink)"
                         >
                             Ver agenda completa →
                         </a>

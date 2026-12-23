@@ -157,7 +157,7 @@ export function AgendaReferralsContent() {
                     title="Recomendaciones"
                     description={`Quién te recomendó a quién, para agradecerle a tus ${vocab.clients}.`}
                 />
-                <div className="mt-4 flex items-center gap-2 text-sm" style={{ color: 'var(--fg-muted)' }}>
+                <div className="mt-4 flex items-center gap-2 text-sm text-(--fg-muted)">
                     <IconLoader2 size={16} className="animate-spin" aria-hidden />
                     Cargando referidos...
                 </div>

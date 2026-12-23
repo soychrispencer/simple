@@ -235,7 +235,7 @@ export default function SearchMap({ showMap, publications = [], brandColor = 'va
         <div className="w-full h-96 rounded-xl overflow-hidden border relative autos-map-border">
             {isGeocoding && (
                 <div className="absolute inset-0 flex items-center justify-center bg-white/80 backdrop-blur-sm z-10">
-                    <div className="text-sm" style={{ color: 'var(--fg)' }}>Cargando ubicaciones...</div>
+                    <div className="text-sm text-(--fg)">Cargando ubicaciones...</div>
                 </div>
             )}
             <MapContainer
@@ -271,10 +271,10 @@ export default function SearchMap({ showMap, publications = [], brandColor = 'va
                                             </div>
                                         </div>
                                         <div className="p-3">
-                                            <h3 className="font-semibold text-sm mb-1" style={{ color: 'var(--fg)' }}>
+                                            <h3 className="font-semibold text-sm mb-1 text-(--fg)">
                                                 {pub.title}
                                             </h3>
-                                            <div className="flex items-center gap-2 text-xs mb-2" style={{ color: 'var(--fg-secondary)' }}>
+                                            <div className="flex items-center gap-2 text-xs mb-2 text-(--fg-secondary)">
                                                 {pub.year && <span>{pub.year}</span>}
                                                 {pub.year && <span>•</span>}
                                                 <span>{pub.location}</span>
@@ -296,9 +296,9 @@ export default function SearchMap({ showMap, publications = [], brandColor = 'va
                 ) : (
                     <Marker position={SANTIAGO_COORDS} icon={customIcon}>
                         <Popup>
-                            <div className="p-2 text-sm" style={{ color: 'var(--fg)' }}>
+                            <div className="p-2 text-sm text-(--fg)">
                                 <p className="font-medium">Santiago, Chile</p>
-                                <p className="text-xs" style={{ color: 'var(--fg-secondary)' }}>Aplica filtros para ver publicaciones</p>
+                                <p className="text-xs text-(--fg-secondary)">Aplica filtros para ver publicaciones</p>
                             </div>
                         </Popup>
                     </Marker>

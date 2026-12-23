@@ -92,19 +92,19 @@ export default function PublicListingContactCard(props: {
             <PanelBlockHeader title="Contactar anunciante" className="mb-4" />
             <form className="space-y-3" onSubmit={(event) => void handleSubmit(event)}>
                 <label className="block space-y-1.5">
-                    <span className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>Nombre</span>
+                    <span className="text-xs font-medium text-(--fg-muted)">Nombre</span>
                     <input className="form-input h-10 text-sm" value={contactName} onChange={(event) => setContactName(event.target.value)} required />
                 </label>
                 <label className="block space-y-1.5">
-                    <span className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>Correo</span>
+                    <span className="text-xs font-medium text-(--fg-muted)">Correo</span>
                     <input className="form-input h-10 text-sm" type="email" value={contactEmail} onChange={(event) => setContactEmail(event.target.value)} required />
                 </label>
                 <label className="block space-y-1.5">
-                    <span className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>Teléfono</span>
+                    <span className="text-xs font-medium text-(--fg-muted)">Teléfono</span>
                     <input className="form-input h-10 text-sm" value={contactPhone} onChange={(event) => setContactPhone(event.target.value)} placeholder="+56 9 1234 5678" />
                 </label>
                 <label className="block space-y-1.5">
-                    <span className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>Mensaje</span>
+                    <span className="text-xs font-medium text-(--fg-muted)">Mensaje</span>
                     <textarea className="form-textarea min-h-28 text-sm" value={message} onChange={(event) => setMessage(event.target.value)} required />
                 </label>
                 <div className="space-y-2">

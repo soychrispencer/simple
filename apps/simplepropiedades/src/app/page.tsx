@@ -351,8 +351,8 @@ export default function HomePage() {
                     <div className="absolute inset-x-0 bottom-20 md:bottom-20 z-12">
                         <div className="container-app flex items-center justify-center">
                             <div
-                                className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5"
-                                style={{ borderColor: heroImage ? 'rgba(255,255,255,0.28)' : 'var(--border)', background: heroImage ? 'rgba(0,0,0,0.34)' : 'var(--surface)', boxShadow: 'var(--shadow-sm)' }}
+                                className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 shadow-(--shadow-sm)"
+                                style={{ borderColor: heroImage ? 'rgba(255,255,255,0.28)' : 'var(--border)', background: heroImage ? 'rgba(0,0,0,0.34)' : 'var(--surface)' }}
                             >
                                 {slides.map((_, index) => (
                                     <button
@@ -385,11 +385,8 @@ export default function HomePage() {
                                 return (
                                     <article
                                         key={`empty-slot-${slotIndex}`}
-                                        className="relative overflow-hidden rounded-xl min-h-42.5"
-                                        style={{
-                                            border: '1px solid var(--border)',
-                                            background: `linear-gradient(to right, rgba(0,0,0,0.58), rgba(0,0,0,0.24)), url(${placeholder.imageUrl}) center / cover no-repeat`,
-                                        }}
+                                        className="relative overflow-hidden rounded-xl min-h-42.5 border border-(--border)"
+                                        style={{ background: `linear-gradient(to right, rgba(0,0,0,0.58), rgba(0,0,0,0.24)), url(${placeholder.imageUrl}) center / cover no-repeat` }}
                                     >
                                         <div className="relative z-2 h-full p-4 flex items-start">
                                             <span className="inline-flex w-fit rounded-full border border-white/20 bg-black/25 px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.18em] text-white/80">
@@ -406,8 +403,8 @@ export default function HomePage() {
                             return (
                                 <article
                                     key={ad.id}
-                                    className="relative rounded-xl overflow-hidden min-h-42.5"
-                                    style={{ border: '1px solid var(--border)', background: image ? `linear-gradient(to right, rgba(0,0,0,0.45), rgba(0,0,0,0.2)), url(${image}) center / cover no-repeat` : 'var(--bg-muted)' }}
+                                    className="relative rounded-xl overflow-hidden min-h-42.5 border border-(--border)"
+                                    style={{ background: image ? `linear-gradient(to right, rgba(0,0,0,0.45), rgba(0,0,0,0.2)), url(${image}) center / cover no-repeat` : 'var(--bg-muted)' }}
                                 >
                                     {hasLink ? (
                                         <Link
@@ -442,11 +439,11 @@ export default function HomePage() {
             <PropertyHubSection />
 
             <section className="container-app py-10 sm:py-12">
-                <div className="grid items-center gap-5 rounded-2xl border p-6 sm:p-8 md:grid-cols-[minmax(0,1fr)_auto]" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                <div className="grid items-center gap-5 rounded-2xl border p-6 sm:p-8 md:grid-cols-[minmax(0,1fr)_auto] bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
                     <div className="max-w-2xl">
-                        <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em]" style={{ color: 'var(--fg-muted)' }}>Alianzas inmobiliarias</p>
-                        <h2 className="text-2xl font-semibold" style={{ color: 'var(--fg)' }}>Un canal digital, con el nivel de apoyo que tu equipo necesita.</h2>
-                        <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--fg-secondary)' }}>Publicación de inventario autorizado o comercialización asistida para venta y arriendo.</p>
+                        <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-(--fg-muted)">Alianzas inmobiliarias</p>
+                        <h2 className="text-2xl font-semibold text-(--fg)">Un canal digital, con el nivel de apoyo que tu equipo necesita.</h2>
+                        <p className="mt-2 text-sm leading-relaxed text-(--fg-secondary)">Publicación de inventario autorizado o comercialización asistida para venta y arriendo.</p>
                     </div>
                     <Link href="/alianzas-inmobiliarias" className={getPanelButtonClassName({ className: 'h-11 px-5 text-sm' })} style={getPanelButtonStyle('secondary')}>
                         Conocer alianzas <IconArrowRight size={15} />
@@ -455,8 +452,8 @@ export default function HomePage() {
             </section>
 
             <section className="container-app section-marketing">
-                <h2 className="text-2xl md:text-3xl font-semibold text-center mb-4" style={{ color: 'var(--fg)' }}>¿Por qué Simple?</h2>
-                <p className="text-center text-base mb-12" style={{ color: 'var(--fg-muted)' }}>La plataforma que simplifica todo.</p>
+                <h2 className="text-2xl md:text-3xl font-semibold text-center mb-4 text-(--fg)">¿Por qué Simple?</h2>
+                <p className="text-center text-base mb-12 text-(--fg-muted)">La plataforma que simplifica todo.</p>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                     {[ 
                         { icon: <IconShieldCheck size={20} />, t: 'Verificado', d: 'Propiedades revisadas y corredores certificados.' },
@@ -465,18 +462,18 @@ export default function HomePage() {
                         { icon: <IconUsers size={20} />, t: 'Comunidad', d: 'Miles de compradores y arrendatarios activos.' },
                     ].map((feature) => (
                         <PanelCard key={feature.t} size="md" className="h-full">
-                            <div className="mb-3" style={{ color: 'var(--fg-muted)' }}>{feature.icon}</div>
-                            <h3 className="text-base font-semibold mb-1.5" style={{ color: 'var(--fg)' }}>{feature.t}</h3>
-                            <p className="text-sm leading-relaxed" style={{ color: 'var(--fg-secondary)' }}>{feature.d}</p>
+                            <div className="mb-3 text-(--fg-muted)">{feature.icon}</div>
+                            <h3 className="text-base font-semibold mb-1.5 text-(--fg)">{feature.t}</h3>
+                            <p className="text-sm leading-relaxed text-(--fg-secondary)">{feature.d}</p>
                         </PanelCard>
                     ))}
                 </div>
             </section>
 
-            <section style={{ borderTop: '1px solid var(--border)' }}>
+            <section className="border-t border-(--border)">
                 <div className="container-app section-marketing text-center">
-                    <h2 className="text-3xl md:text-4xl font-semibold mb-4" style={{ color: 'var(--fg)' }}>¿Listo para empezar?</h2>
-                    <p className="text-base mb-8" style={{ color: 'var(--fg-muted)' }}>Publica una propiedad o solicita apoyo para comercializarla.</p>
+                    <h2 className="text-3xl md:text-4xl font-semibold mb-4 text-(--fg)">¿Listo para empezar?</h2>
+                    <p className="text-base mb-8 text-(--fg-muted)">Publica una propiedad o solicita apoyo para comercializarla.</p>
                     <div className="flex flex-wrap items-center justify-center gap-3">
                         <Link href="/panel/publicar" className={getPanelButtonClassName({ className: 'h-12 px-8 text-sm' })} style={getPanelButtonStyle('primary')}>Publicar gratis</Link>
                         <Link href="/servicios/venta-asistida" className={getPanelButtonClassName({ className: 'h-12 px-8 text-sm' })} style={getPanelButtonStyle('secondary')}>Gestión para propietarios</Link>

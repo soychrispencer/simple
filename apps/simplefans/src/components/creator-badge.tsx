@@ -22,8 +22,7 @@ export function CreatorKindBadge({
     if (creatorKind === 'ai_virtual') {
         return (
             <span
-                className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold"
-                style={{ background: 'var(--fans-ai-subtle)', color: 'var(--fans-ai)' }}
+                className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold bg-(--fans-ai-subtle) text-(--fans-ai)"
                 title="Perfil 100% Virtual IA con operador humano verificado"
             >
                 <IconRobot size={13} strokeWidth={2.2} />
@@ -66,8 +65,7 @@ export function ContentLaneBadge({ lane }: { lane: FansContentLane }) {
     if (lane === 'adult_verified') {
         return (
             <span
-                className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold"
-                style={{ background: 'var(--fans-adult-subtle)', color: 'var(--fans-adult)' }}
+                className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold bg-(--fans-adult-subtle) text-(--fans-adult)"
             >
                 <IconFlame size={12} strokeWidth={2.2} />
                 +18 Verificado
@@ -98,7 +96,7 @@ export function CreatorTrustMarks({
             {creatorKind === 'human_verified' ? (
                 verificationStatus === 'verified' ? (
                     <span title="Creador verificado" aria-label="Creador verificado" className="inline-flex">
-                        <IconRosetteDiscountCheckFilled size={iconSize} style={{ color: 'var(--accent-ink)' }} aria-hidden />
+                        <IconRosetteDiscountCheckFilled size={iconSize} className="text-(--accent-ink)" aria-hidden />
                     </span>
                 ) : null
             ) : (
@@ -127,9 +125,9 @@ export function AiDisclosureBanner({ text, compact = false }: { text?: string | 
                 color: 'var(--fg)',
             }}
         >
-            <IconAlertTriangle size={compact ? 14 : 16} className="shrink-0 mt-0.5" style={{ color: 'var(--fans-ai)' }} />
+            <IconAlertTriangle size={compact ? 14 : 16} className="shrink-0 mt-0.5 text-(--fans-ai)" />
             <span>
-                <strong style={{ color: 'var(--fans-ai)' }}>Transparencia IA:</strong>{' '}
+                <strong className="text-(--fans-ai)">Transparencia IA:</strong>{' '}
                 {text || 'Personaje digital operado con IA en SimpleFans. No es una persona presencial.'}
             </span>
         </div>

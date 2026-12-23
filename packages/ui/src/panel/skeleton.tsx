@@ -12,7 +12,7 @@ export function Skeleton({ className }: SkeletonProps) {
 
 export function SkeletonCard({ rows = 3 }: { rows?: number }) {
     return (
-        <div className="rounded-card border p-4" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+        <div className="rounded-card border p-4 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
             <Skeleton className="h-4 w-1/3 mb-3" />
             {Array.from({ length: rows }).map((_, i) => (
                 <Skeleton key={i} className={joinClasses('h-3 mb-2', i === rows - 1 ? 'w-1/2' : 'w-2/3')} />
@@ -23,7 +23,7 @@ export function SkeletonCard({ rows = 3 }: { rows?: number }) {
 
 export function SkeletonList({ count = 3 }: { count?: number }) {
     return (
-        <div className="rounded-card border overflow-hidden" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+        <div className="rounded-card border overflow-hidden bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
             {Array.from({ length: count }).map((_, i) => (
                 <div
                     key={i}

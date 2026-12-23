@@ -314,7 +314,7 @@ export function AgendaScheduleContent() {
     if (loadError) {
         return (
             <div className="space-y-4">
-                <div className="rounded-2xl border px-5 py-4 text-sm flex items-center gap-3" style={{ borderColor: 'var(--color-error-border)', background: 'var(--color-error-bg)', color: 'var(--color-error)' }}>
+                <div className="rounded-2xl border px-5 py-4 text-sm flex items-center gap-3 bg-(--color-error-bg) text-(--color-error)" style={{ borderColor: 'var(--color-error-border)' }}>
                     <IconAlertCircle size={16} className="shrink-0" />
                     <div>
                         <p className="font-medium">{loadError}</p>
@@ -330,7 +330,7 @@ export function AgendaScheduleContent() {
     return (
         <div className="space-y-4">
             {defaultError ? (
-                <div className="mb-4 rounded-2xl border px-4 py-3 text-sm flex items-center gap-2" style={{ borderColor: 'var(--color-error-border)', background: 'var(--color-error-bg)', color: 'var(--color-error)' }}>
+                <div className="mb-4 rounded-2xl border px-4 py-3 text-sm flex items-center gap-2 bg-(--color-error-bg) text-(--color-error)" style={{ borderColor: 'var(--color-error-border)' }}>
                     <IconAlertCircle size={15} className="shrink-0" />
                     {defaultError}
                 </div>

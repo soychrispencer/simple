@@ -27,7 +27,7 @@ export function AgendaBusinessLocationFields({
                 localityLabel="Comuna / ciudad"
             />
 
-            <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
+            <p className="text-xs text-(--fg-muted)">
                 Zona horaria de citas: {timezoneShortLabel(timezone)}
             </p>
         </div>

@@ -41,21 +41,21 @@ function StatCard({
 }) {
     return (
         <div
-            className="p-4 rounded-2xl border"
-            style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+            className="p-4 rounded-2xl border bg-(--surface)"
+            style={{ borderColor: 'var(--border)' }}
         >
             <div className="flex items-center justify-between mb-2">
-                <span className="text-xs uppercase tracking-wide" style={{ color: 'var(--fg-muted)' }}>{label}</span>
+                <span className="text-xs uppercase tracking-wide text-(--fg-muted)">{label}</span>
                 <span
-                    className="w-7 h-7 rounded-lg border flex items-center justify-center"
-                    style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
+                    className="w-7 h-7 rounded-lg border flex items-center justify-center text-(--fg-muted)"
+                    style={{ borderColor: 'var(--border)' }}
                 >
                     <Icon size={14} stroke={1.8} />
                 </span>
             </div>
-            <div className="text-xl font-semibold" style={{ color: 'var(--fg)' }}>{value}</div>
+            <div className="text-xl font-semibold text-(--fg)">{value}</div>
             {hint ? (
-                <div className="text-xs mt-1" style={{ color: 'var(--fg-muted)' }}>{hint}</div>
+                <div className="text-xs mt-1 text-(--fg-muted)">{hint}</div>
             ) : null}
         </div>
     );
@@ -64,11 +64,11 @@ function StatCard({
 function SectionCard({ title, children, right }: { title: string; children: React.ReactNode; right?: React.ReactNode }) {
     return (
         <div
-            className="rounded-2xl border p-4"
-            style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+            className="rounded-2xl border p-4 bg-(--surface)"
+            style={{ borderColor: 'var(--border)' }}
         >
             <div className="flex items-center justify-between mb-3">
-                <h2 className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>{title}</h2>
+                <h2 className="text-sm font-semibold text-(--fg)">{title}</h2>
                 {right}
             </div>
             {children}
@@ -155,15 +155,15 @@ export default function AnalyticsPage() {
                 </Link>
                 <header className="flex items-center justify-between gap-3 mb-2">
                     <div>
-                        <h1 className="text-xl md:text-2xl font-semibold" style={{ color: 'var(--fg)' }}>
+                        <h1 className="text-xl md:text-2xl font-semibold text-(--fg)">
                             Estadísticas
                         </h1>
-                        <p className="text-sm mt-0.5" style={{ color: 'var(--fg-muted)' }}>
+                        <p className="text-sm mt-0.5 text-(--fg-muted)">
                             Resumen de los últimos 12 meses.
                         </p>
                     </div>
                 </header>
-                <div className="flex items-center gap-2 text-sm" style={{ color: 'var(--fg-muted)' }}>
+                <div className="flex items-center gap-2 text-sm text-(--fg-muted)">
                     <IconLoader2 size={16} className="animate-spin" aria-hidden />
                     Cargando estadísticas...
                 </div>
@@ -175,18 +175,18 @@ export default function AnalyticsPage() {
         return (
             <div className="max-w-6xl mx-auto p-4 md:p-6">
                 <div
-                    className="rounded-2xl border p-8 text-center"
-                    style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                    className="rounded-2xl border p-8 text-center bg-(--surface)"
+                    style={{ borderColor: 'var(--border)' }}
                 >
-                    <div className="text-sm" style={{ color: 'var(--fg-muted)' }}>
+                    <div className="text-sm text-(--fg-muted)">
                         No se pudieron cargar las estadísticas. Intenta de nuevo.
                     </div>
                     <button
                         type="button"
                         disabled={refreshing}
                         onClick={() => void load()}
-                        className="mt-3 inline-flex items-center gap-2 px-3 py-2 rounded-button border text-sm disabled:opacity-50"
-                        style={{ borderColor: 'var(--border)', color: 'var(--fg)' }}
+                        className="mt-3 inline-flex items-center gap-2 px-3 py-2 rounded-button border text-sm disabled:opacity-50 text-(--fg)"
+                        style={{ borderColor: 'var(--border)' }}
                     >
                         <IconRefresh size={14} className={refreshing ? 'animate-spin' : ''} /> Reintentar
                     </button>
@@ -204,10 +204,10 @@ export default function AnalyticsPage() {
             </Link>
             <header className="flex items-center justify-between gap-3 mb-2">
                 <div>
-                    <h1 className="text-xl md:text-2xl font-semibold" style={{ color: 'var(--fg)' }}>
+                    <h1 className="text-xl md:text-2xl font-semibold text-(--fg)">
                         Estadísticas
                     </h1>
-                    <p className="text-sm mt-0.5" style={{ color: 'var(--fg-muted)' }}>
+                    <p className="text-sm mt-0.5 text-(--fg-muted)">
                         Resumen de los últimos 12 meses.
                     </p>
                 </div>
@@ -254,13 +254,13 @@ export default function AnalyticsPage() {
             <SectionCard
                 title="Ingresos mensuales"
                 right={
-                    <span className="text-xs" style={{ color: 'var(--fg-muted)' }}>
+                    <span className="text-xs text-(--fg-muted)">
                         {monthly.length} meses
                     </span>
                 }
             >
                 {maxRevenue === 0 ? (
-                    <div className="text-sm py-6 text-center" style={{ color: 'var(--fg-muted)' }}>
+                    <div className="text-sm py-6 text-center text-(--fg-muted)">
                         Aún no hay cobros registrados.
                     </div>
                 ) : (
@@ -280,7 +280,7 @@ export default function AnalyticsPage() {
                                             }}
                                         />
                                     </div>
-                                    <span className="text-[10px] truncate" style={{ color: 'var(--fg-muted)' }}>
+                                    <span className="text-[10px] truncate text-(--fg-muted)">
                                         {row.label}
                                     </span>
                                 </div>
@@ -293,7 +293,7 @@ export default function AnalyticsPage() {
             <div className="grid md:grid-cols-2 gap-4">
                 <SectionCard title="Servicios más solicitados">
                     {byService.length === 0 ? (
-                        <div className="text-sm py-6 text-center" style={{ color: 'var(--fg-muted)' }}>
+                        <div className="text-sm py-6 text-center text-(--fg-muted)">
                             Sin datos todavía.
                         </div>
                     ) : (
@@ -306,18 +306,17 @@ export default function AnalyticsPage() {
                                         <li key={s.serviceId ?? s.serviceName} className="flex items-center gap-3">
                                             <div className="flex-1 min-w-0">
                                                 <div className="flex items-center justify-between gap-2 mb-1">
-                                                    <span className="text-sm truncate" style={{ color: 'var(--fg)' }}>{s.serviceName}</span>
-                                                    <span className="text-xs shrink-0" style={{ color: 'var(--fg-muted)' }}>
+                                                    <span className="text-sm truncate text-(--fg)">{s.serviceName}</span>
+                                                    <span className="text-xs shrink-0 text-(--fg-muted)">
                                                         {s.count} · {fmtCLP(s.revenue)}
                                                     </span>
                                                 </div>
                                                 <div
-                                                    className="h-1.5 rounded-full overflow-hidden"
-                                                    style={{ background: 'var(--bg-subtle)' }}
+                                                    className="h-1.5 rounded-full overflow-hidden bg-(--bg-subtle)"
                                                 >
                                                     <div
-                                                        className="h-full"
-                                                        style={{ width: `${pct}%`, background: 'var(--signal)' }}
+                                                        className="h-full bg-(--signal)"
+                                                        style={{ width: `${pct}%` }}
                                                     />
                                                 </div>
                                             </div>
@@ -329,9 +328,9 @@ export default function AnalyticsPage() {
                     )}
                 </SectionCard>
 
-                <SectionCard title={`${vocab.Clients} más frecuentes`} right={<IconUsers size={14} style={{ color: 'var(--fg-muted)' }} />}>
+                <SectionCard title={`${vocab.Clients} más frecuentes`} right={<IconUsers size={14} className="text-(--fg-muted)" />}>
                     {topClients.length === 0 ? (
-                        <div className="text-sm py-6 text-center" style={{ color: 'var(--fg-muted)' }}>
+                        <div className="text-sm py-6 text-center text-(--fg-muted)">
                             Sin {vocab.clients} recurrentes.
                         </div>
                     ) : (
@@ -339,17 +338,16 @@ export default function AnalyticsPage() {
                             {topClients.map((c, idx) => (
                                 <li
                                     key={(c.clientId ?? '') + c.clientName + idx}
-                                    className="flex items-center gap-3 py-1.5 border-b last:border-b-0"
-                                    style={{ borderColor: 'var(--border)' }}
+                                    className="flex items-center gap-3 py-1.5 border-b last:border-b-0 border-(--border)"
                                 >
                                     <span
-                                        className="w-7 h-7 rounded-lg border flex items-center justify-center text-xs font-semibold shrink-0"
-                                        style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
+                                        className="w-7 h-7 rounded-lg border flex items-center justify-center text-xs font-semibold shrink-0 text-(--fg-muted)"
+                                        style={{ borderColor: 'var(--border)' }}
                                     >
                                         {idx + 1}
                                     </span>
-                                    <span className="flex-1 text-sm truncate" style={{ color: 'var(--fg)' }}>{c.clientName}</span>
-                                    <span className="text-xs shrink-0" style={{ color: 'var(--fg-muted)' }}>
+                                    <span className="flex-1 text-sm truncate text-(--fg)">{c.clientName}</span>
+                                    <span className="text-xs shrink-0 text-(--fg-muted)">
                                         {c.count} cita{c.count === 1 ? '' : 's'}
                                     </span>
                                 </li>
@@ -359,45 +357,45 @@ export default function AnalyticsPage() {
                 </SectionCard>
             </div>
 
-            <SectionCard title="Satisfacción (NPS)" right={<IconHeart size={14} style={{ color: 'var(--fg-muted)' }} />}>
+            <SectionCard title="Satisfacción (NPS)" right={<IconHeart size={14} className="text-(--fg-muted)" />}>
                 {npsStats.count === 0 ? (
-                    <div className="text-sm py-6 text-center" style={{ color: 'var(--fg-muted)' }}>
+                    <div className="text-sm py-6 text-center text-(--fg-muted)">
                         Aún no hay respuestas. Envía la encuesta al completar una cita.
                     </div>
                 ) : (
                     <div className="space-y-4">
                         <div className="grid grid-cols-3 gap-3">
                             <div
-                                className="p-3 rounded-xl border"
-                                style={{ borderColor: 'var(--border)', background: 'var(--accent-soft)' }}
+                                className="p-3 rounded-xl border bg-(--accent-soft)"
+                                style={{ borderColor: 'var(--border)' }}
                             >
-                                <div className="text-xs" style={{ color: 'var(--fg-muted)' }}>Promotores</div>
-                                <div className="text-lg font-semibold" style={{ color: 'var(--accent-ink)' }}>{npsStats.promoters}</div>
+                                <div className="text-xs text-(--fg-muted)">Promotores</div>
+                                <div className="text-lg font-semibold text-(--accent-ink)">{npsStats.promoters}</div>
                             </div>
                             <div
                                 className="p-3 rounded-xl border"
                                 style={{ borderColor: 'var(--border)' }}
                             >
-                                <div className="text-xs" style={{ color: 'var(--fg-muted)' }}>Pasivos</div>
-                                <div className="text-lg font-semibold" style={{ color: 'var(--color-warning)' }}>{npsStats.passives}</div>
+                                <div className="text-xs text-(--fg-muted)">Pasivos</div>
+                                <div className="text-lg font-semibold text-(--color-warning)">{npsStats.passives}</div>
                             </div>
                             <div
                                 className="p-3 rounded-xl border"
                                 style={{ borderColor: 'var(--border)' }}
                             >
-                                <div className="text-xs" style={{ color: 'var(--fg-muted)' }}>Detractores</div>
-                                <div className="text-lg font-semibold" style={{ color: 'var(--color-error)' }}>{npsStats.detractors}</div>
+                                <div className="text-xs text-(--fg-muted)">Detractores</div>
+                                <div className="text-lg font-semibold text-(--color-error)">{npsStats.detractors}</div>
                             </div>
                         </div>
 
-                        <div className="flex items-center gap-4 text-xs" style={{ color: 'var(--fg-muted)' }}>
-                            <span>Promedio: <strong style={{ color: 'var(--fg)' }}>{npsStats.avg !== null ? npsStats.avg.toFixed(1) : '—'}</strong>/10</span>
-                            <span>Score NPS: <strong style={{ color: 'var(--fg)' }}>{npsStats.score !== null ? npsStats.score : '—'}</strong></span>
+                        <div className="flex items-center gap-4 text-xs text-(--fg-muted)">
+                            <span>Promedio: <strong className="text-(--fg)">{npsStats.avg !== null ? npsStats.avg.toFixed(1) : '—'}</strong>/10</span>
+                            <span>Score NPS: <strong className="text-(--fg)">{npsStats.score !== null ? npsStats.score : '—'}</strong></span>
                         </div>
 
                         {lastComments.length > 0 ? (
-                            <div className="pt-2 border-t" style={{ borderColor: 'var(--border)' }}>
-                                <div className="text-xs uppercase tracking-wide mb-2" style={{ color: 'var(--fg-muted)' }}>
+                            <div className="pt-2 border-t border-(--border)">
+                                <div className="text-xs uppercase tracking-wide mb-2 text-(--fg-muted)">
                                     Últimos comentarios
                                 </div>
                                 <ul className="space-y-2">
@@ -422,11 +420,11 @@ export default function AnalyticsPage() {
                                                 <div className="flex-1 min-w-0">
                                                     <div className="flex flex-wrap items-center justify-between gap-2 mb-0.5">
                                                         <div className="flex items-center gap-2 min-w-0">
-                                                            <span className="text-sm truncate" style={{ color: 'var(--fg)' }}>
+                                                            <span className="text-sm truncate text-(--fg)">
                                                                 {r.clientName ?? 'Anónimo'}
                                                             </span>
                                                             {r.submittedAt ? (
-                                                                <span className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
+                                                                <span className="text-[11px] text-(--fg-muted)">
                                                                     · {fmt.dateMedium(r.submittedAt)}
                                                                 </span>
                                                             ) : null}
@@ -450,13 +448,13 @@ export default function AnalyticsPage() {
                                                                         : 'Publicar en web'}
                                                             </button>
                                                         ) : (
-                                                            <span className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
+                                                            <span className="text-[11px] text-(--fg-muted)">
                                                                 Sin autorización pública
                                                             </span>
                                                         )}
                                                     </div>
-                                                    <p className="text-sm" style={{ color: 'var(--fg-secondary)' }}>
-                                                        <IconMessage size={12} className="inline mr-1" style={{ color: 'var(--fg-muted)' }} />
+                                                    <p className="text-sm text-(--fg-secondary)">
+                                                        <IconMessage size={12} className="inline mr-1 text-(--fg-muted)" />
                                                         {r.comment}
                                                     </p>
                                                 </div>

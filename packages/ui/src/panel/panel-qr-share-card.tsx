@@ -94,16 +94,16 @@ export function PanelQrShareCard({
         <PanelCard size="md" className={joinClasses('flex flex-col items-center justify-between text-center', className)}>
             <div>
                 <span
-                    className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-semibold"
-                    style={{ background: 'var(--accent-subtle)', color: 'var(--accent-ink, var(--accent))' }}
+                    className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-semibold bg-(--accent-subtle)"
+                    style={{ color: 'var(--accent-ink, var(--accent))' }}
                 >
                     <IconQrcode size={13} /> {badgeLabel}
                 </span>
-                <h3 className="mt-2 text-base font-semibold" style={{ color: 'var(--fg)' }}>
+                <h3 className="mt-2 text-base font-semibold text-(--fg)">
                     {displayName}
                 </h3>
                 {subtitle ? (
-                    <p className="mt-0.5 text-xs" style={{ color: 'var(--fg-muted)' }}>
+                    <p className="mt-0.5 text-xs text-(--fg-muted)">
                         {subtitle}
                     </p>
                 ) : null}

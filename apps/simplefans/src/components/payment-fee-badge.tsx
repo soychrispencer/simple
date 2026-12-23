@@ -10,7 +10,7 @@ export function PaymentFeeBadge({ fee, showDetail = true }: { fee: PaymentMethod
             <span className={`rounded-full px-2 py-0.5 font-bold ${pillClass}`}>
                 {fee.badge}
             </span>
-            {showDetail ? <span style={{ color: 'var(--fg-muted)' }}>{fee.detail}</span> : null}
+            {showDetail ? <span className="text-(--fg-muted)">{fee.detail}</span> : null}
         </span>
     );
 }

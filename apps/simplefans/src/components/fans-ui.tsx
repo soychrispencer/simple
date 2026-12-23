@@ -106,8 +106,7 @@ export function HeaderSelect({
             <span className="truncate pointer-events-none select-none leading-none">{label}</span>
             <IconChevronDown
                 size={13}
-                className="shrink-0 pointer-events-none"
-                style={{ color: 'var(--fg-muted)' }}
+                className="shrink-0 pointer-events-none text-(--fg-muted)"
                 aria-hidden="true"
             />
             <select
@@ -243,25 +242,23 @@ export function GuestAccessCard({
 }) {
     return (
         <div
-            className="rounded-3xl border p-7 sm:p-8 text-center space-y-3.5"
-            style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+            className="rounded-3xl border p-7 sm:p-8 text-center space-y-3.5 bg-(--surface)"
+            style={{ borderColor: 'var(--border)' }}
         >
             <span
-                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold"
-                style={{ background: 'var(--accent-subtle)', color: 'var(--accent-ink)' }}
+                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold bg-(--accent-subtle) text-(--accent-ink)"
             >
                 <IconSparkles size={13} /> {badge}
             </span>
             <h2 className="text-lg sm:text-xl font-extrabold tracking-tight">{title}</h2>
-            <p className="text-xs sm:text-sm max-w-md mx-auto leading-relaxed" style={{ color: 'var(--fg-muted)' }}>
+            <p className="text-xs sm:text-sm max-w-md mx-auto leading-relaxed text-(--fg-muted)">
                 {description}
             </p>
             <div className="pt-1">
                 <button
                     type="button"
                     onClick={onCtaClick}
-                    className="h-10 rounded-full px-6 text-xs font-bold transition hover:opacity-90 cursor-pointer"
-                    style={{ background: 'var(--fans-ink)', color: 'var(--fans-ink-contrast)' }}
+                    className="h-10 rounded-full px-6 text-xs font-bold transition hover:opacity-90 cursor-pointer bg-(--fans-ink) text-(--fans-ink-contrast)"
                 >
                     {ctaLabel}
                 </button>

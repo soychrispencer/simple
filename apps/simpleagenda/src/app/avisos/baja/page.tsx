@@ -66,7 +66,7 @@ function UnsubscribeContent() {
 
     if (state.kind === 'loading') {
         return (
-            <div className="flex items-center justify-center gap-2 text-sm" style={{ color: 'var(--fg-muted)' }}>
+            <div className="flex items-center justify-center gap-2 text-sm text-(--fg-muted)">
                 <IconLoader2 size={16} className="animate-spin" /> Cargando…
             </div>
         );
@@ -74,8 +74,8 @@ function UnsubscribeContent() {
     if (state.kind === 'invalid') {
         return (
             <div className="text-center">
-                <IconAlertCircle size={32} className="mx-auto mb-3" style={{ color: 'var(--fg-muted)' }} />
-                <p className="text-sm" style={{ color: 'var(--fg)' }}>{state.message}</p>
+                <IconAlertCircle size={32} className="mx-auto mb-3 text-(--fg-muted)" />
+                <p className="text-sm text-(--fg)">{state.message}</p>
             </div>
         );
     }
@@ -84,16 +84,16 @@ function UnsubscribeContent() {
         <div className="text-center">
             {state.unsubscribed
                 ? <IconCircleCheck size={36} className="mx-auto mb-3" style={{ color: 'var(--color-success, #16a34a)' }} />
-                : <IconMailOff size={36} className="mx-auto mb-3" style={{ color: 'var(--fg-muted)' }} />}
-            <h1 className="text-lg font-semibold" style={{ color: 'var(--fg)' }}>
+                : <IconMailOff size={36} className="mx-auto mb-3 text-(--fg-muted)" />}
+            <h1 className="text-lg font-semibold text-(--fg)">
                 {state.unsubscribed ? 'Listo, no te llegarán más mensajes automáticos' : `¿Dejar de recibir mensajes de ${state.professionalName}?`}
             </h1>
-            <p className="mt-2 text-sm" style={{ color: 'var(--fg-muted)' }}>
+            <p className="mt-2 text-sm text-(--fg-muted)">
                 {state.unsubscribed
                     ? `Ya no recibirás saludos ni invitaciones automáticas de ${state.professionalName}. Los avisos de tus citas (confirmación y recordatorios) siguen llegando.`
                     : 'Son los saludos de cumpleaños y las invitaciones a volver a reservar. Los avisos de tus citas seguirán llegando.'}
             </p>
-            {error ? <p role="alert" className="mt-3 text-sm" style={{ color: 'var(--color-error)' }}>{error}</p> : null}
+            {error ? <p role="alert" className="mt-3 text-sm text-(--color-error)">{error}</p> : null}
             <button
                 type="button"
                 onClick={() => void submit(state.unsubscribed)}
@@ -113,7 +113,7 @@ function UnsubscribeContent() {
 export default function AutoMessagesUnsubscribePage() {
     return (
         <div className="flex min-h-[70vh] items-center justify-center px-6 py-12">
-            <div className="w-full max-w-md rounded-2xl border p-8" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+            <div className="w-full max-w-md rounded-2xl border p-8 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
                 <Suspense fallback={null}>
                     <UnsubscribeContent />
                 </Suspense>

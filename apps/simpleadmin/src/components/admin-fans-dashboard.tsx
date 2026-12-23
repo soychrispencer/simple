@@ -74,17 +74,17 @@ function PlatformPaymentsSection({ onNotice, onError }: { onNotice: (msg: string
     const reviewed = (orders ?? []).filter((o) => o.status !== 'pending').slice(0, 8);
 
     return (
-        <section className="rounded-2xl border p-4 space-y-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+        <section className="rounded-2xl border p-4 space-y-3 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
             <div>
                 <h2 className="text-base font-semibold">Pagos de planes por transferencia ({pending.length})</h2>
-                <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
+                <p className="text-xs text-(--fg-muted)">
                     Creadores que pagaron su plan a la cuenta de la plataforma. Revisa que el dinero llegó y confirma para activar el plan.
                 </p>
             </div>
             {orders === null ? (
-                <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Cargando…</p>
+                <p className="text-xs text-(--fg-muted)">Cargando…</p>
             ) : pending.length === 0 ? (
-                <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Sin pagos por confirmar.</p>
+                <p className="text-xs text-(--fg-muted)">Sin pagos por confirmar.</p>
             ) : (
                 <div className="space-y-2">
                     {pending.map((o) => (
@@ -92,17 +92,17 @@ function PlatformPaymentsSection({ onNotice, onError }: { onNotice: (msg: string
                             <div className="flex flex-wrap items-start justify-between gap-3 text-xs">
                                 <div className="space-y-0.5">
                                     <div className="font-bold">@{o.creatorHandle ?? '—'} · {o.title}</div>
-                                    <div style={{ color: 'var(--fg-muted)' }}>
+                                    <div className="text-(--fg-muted)">
                                         {o.payerName} ({o.payerEmail}) · Ref. <span className="font-mono">{o.reference}</span>
                                     </div>
-                                    <div style={{ color: 'var(--fg-muted)' }}>
+                                    <div className="text-(--fg-muted)">
                                         {o.hasProof ? 'Comprobante subido' : 'Aún sin comprobante'}
                                     </div>
                                 </div>
                                 <div className="text-right">
                                     <div className="text-sm font-bold">{formatPlatformAmount(o.amount, o.currency)}</div>
                                     {o.local ? (
-                                        <div style={{ color: 'var(--fg-muted)' }}>≈ {formatPlatformAmount(o.local.localAmount, o.local.localCurrency)}</div>
+                                        <div className="text-(--fg-muted)">≈ {formatPlatformAmount(o.local.localAmount, o.local.localCurrency)}</div>
                                     ) : null}
                                 </div>
                             </div>
@@ -110,8 +110,7 @@ function PlatformPaymentsSection({ onNotice, onError }: { onNotice: (msg: string
                                 <div className="text-xs">
                                     <button
                                         type="button"
-                                        className="font-semibold underline"
-                                        style={{ color: 'var(--accent-ink)' }}
+                                        className="font-semibold underline text-(--accent-ink)"
                                         onClick={() => setOpenProofId(openProofId === o.id ? null : o.id)}
                                     >
                                         {openProofId === o.id ? 'Ocultar comprobante' : 'Ver comprobante'}
@@ -134,9 +133,9 @@ function PlatformPaymentsSection({ onNotice, onError }: { onNotice: (msg: string
                 </div>
             )}
             {reviewed.length > 0 ? (
-                <div className="border-t pt-2 space-y-1 text-xs" style={{ borderColor: 'var(--border)' }}>
+                <div className="border-t pt-2 space-y-1 text-xs border-(--border)">
                     {reviewed.map((o) => (
-                        <div key={o.id} className="flex justify-between gap-2" style={{ color: 'var(--fg-muted)' }}>
+                        <div key={o.id} className="flex justify-between gap-2 text-(--fg-muted)">
                             <span>@{o.creatorHandle ?? '—'} · {o.title} · {formatPlatformAmount(o.amount, o.currency)}</span>
                             <span className="font-semibold">{o.status === 'approved' ? 'Confirmado' : 'Rechazado'}</span>
                         </div>
@@ -255,7 +254,7 @@ export function AdminFansDashboard() {
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <h1 className="text-2xl font-bold tracking-tight">SimpleFans · Verificación y moderación</h1>
-                    <p className="text-sm" style={{ color: 'var(--fg-muted)' }}>
+                    <p className="text-sm text-(--fg-muted)">
                         Control de identidad, perfiles IA, contenido +18 y reportes.
                     </p>
                 </div>
@@ -268,27 +267,27 @@ export function AdminFansDashboard() {
             {notice ? <PanelNotice tone="success">{notice}</PanelNotice> : null}
 
             {loading || !data ? (
-                <div className="h-40 rounded-2xl border animate-pulse" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }} />
+                <div className="h-40 rounded-2xl border animate-pulse bg-(--surface)" style={{ borderColor: 'var(--border)' }} />
             ) : (
                 <>
                     {/* Summary KPIs */}
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                        <div className="rounded-2xl border p-4" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
-                            <div className="text-xs" style={{ color: 'var(--fg-muted)' }}>Creadores (Reales / IA)</div>
+                        <div className="rounded-2xl border p-4 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                            <div className="text-xs text-(--fg-muted)">Creadores (Reales / IA)</div>
                             <div className="text-xl font-bold mt-1">
-                                {data.summary.totalCreators} <span className="text-xs font-normal" style={{ color: 'var(--fg-muted)' }}>({data.summary.humanCreators} R · {data.summary.aiCreators} IA)</span>
+                                {data.summary.totalCreators} <span className="text-xs font-normal text-(--fg-muted)">({data.summary.humanCreators} R · {data.summary.aiCreators} IA)</span>
                             </div>
                         </div>
-                        <div className="rounded-2xl border p-4" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
-                            <div className="text-xs" style={{ color: 'var(--fg-muted)' }}>Identidades por revisar</div>
+                        <div className="rounded-2xl border p-4 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                            <div className="text-xs text-(--fg-muted)">Identidades por revisar</div>
                             <div className="text-xl font-bold mt-1">{data.summary.pendingKycCount}</div>
                         </div>
-                        <div className="rounded-2xl border p-4" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
-                            <div className="text-xs" style={{ color: 'var(--fg-muted)' }}>Publicaciones por revisar</div>
+                        <div className="rounded-2xl border p-4 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                            <div className="text-xs text-(--fg-muted)">Publicaciones por revisar</div>
                             <div className="text-xl font-bold mt-1">{data.summary.pendingPostsCount}</div>
                         </div>
-                        <div className="rounded-2xl border p-4" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
-                            <div className="text-xs" style={{ color: 'var(--fg-muted)' }}>Reportes abiertos</div>
+                        <div className="rounded-2xl border p-4 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                            <div className="text-xs text-(--fg-muted)">Reportes abiertos</div>
                             <div className="text-xl font-bold mt-1">{data.summary.openReportsCount}</div>
                         </div>
                     </div>
@@ -296,10 +295,10 @@ export function AdminFansDashboard() {
                     <PlatformPaymentsSection onNotice={setNotice} onError={setError} />
 
                     {/* Verification Queue */}
-                    <section className="rounded-2xl border p-4 space-y-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                    <section className="rounded-2xl border p-4 space-y-3 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
                         <h2 className="text-base font-semibold">Solicitudes de verificación</h2>
                         {data.verifications.length === 0 ? (
-                            <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Sin solicitudes pendientes.</p>
+                            <p className="text-xs text-(--fg-muted)">Sin solicitudes pendientes.</p>
                         ) : (
                             <div className="space-y-2">
                                 {data.verifications.map((v) => (
@@ -308,24 +307,24 @@ export function AdminFansDashboard() {
                                             <div className="font-bold">
                                                 @{v.handle} ({v.displayName}) · {v.kind === 'human_2257' ? 'Persona real' : v.kind === 'ai_operator_kyc' ? 'Operador IA' : 'Gemelo IA'}
                                             </div>
-                                            <div style={{ color: 'var(--fg-muted)' }}>
+                                            <div className="text-(--fg-muted)">
                                                 Titular: {v.fullLegalName} · País {v.documentCountry}{v.documentLast4 ? ` · ID ****${v.documentLast4}` : ''} · Nac {v.birthDate} · Estado: <strong>{v.status === 'pending' ? 'Pendiente' : v.status === 'approved' ? 'Aprobado' : 'Rechazado'}</strong>
                                             </div>
                                             {v.evidenceNotes ? (
-                                                <div style={{ color: 'var(--fg-muted)' }}>Nota: {v.evidenceNotes}</div>
+                                                <div className="text-(--fg-muted)">Nota: {v.evidenceNotes}</div>
                                             ) : null}
                                             {v.twinRealPersonEmail ? (
-                                                <div style={{ color: 'var(--fg-muted)' }}>Autorización Gemelo IA: {v.twinRealPersonEmail}</div>
+                                                <div className="text-(--fg-muted)">Autorización Gemelo IA: {v.twinRealPersonEmail}</div>
                                             ) : null}
                                             {v.documentFrontUrl || v.selfieUrl ? (
                                                 <div className="flex flex-wrap gap-3 pt-1">
                                                     {v.documentFrontUrl ? (
-                                                        <a href={v.documentFrontUrl} target="_blank" rel="noreferrer" className="font-semibold underline" style={{ color: 'var(--accent-ink)' }}>
+                                                        <a href={v.documentFrontUrl} target="_blank" rel="noreferrer" className="font-semibold underline text-(--accent-ink)">
                                                             Ver documento adjunto ↗
                                                         </a>
                                                     ) : null}
                                                     {v.selfieUrl ? (
-                                                        <a href={v.selfieUrl} target="_blank" rel="noreferrer" className="font-semibold underline" style={{ color: 'var(--accent-ink)' }}>
+                                                        <a href={v.selfieUrl} target="_blank" rel="noreferrer" className="font-semibold underline text-(--accent-ink)">
                                                             Ver selfie adjunta ↗
                                                         </a>
                                                     ) : null}
@@ -365,10 +364,10 @@ export function AdminFansDashboard() {
                     </section>
 
                     {/* Open Abuse / Fraud Reports */}
-                    <section className="rounded-2xl border p-4 space-y-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                    <section className="rounded-2xl border p-4 space-y-3 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
                         <h2 className="text-base font-semibold">Reportes de suplantación y fraude</h2>
                         {data.reports.length === 0 ? (
-                            <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Sin reportes registrados.</p>
+                            <p className="text-xs text-(--fg-muted)">Sin reportes registrados.</p>
                         ) : (
                             <div className="space-y-2">
                                 {data.reports.map((r) => (
@@ -377,7 +376,7 @@ export function AdminFansDashboard() {
                                             <div className="font-bold">
                                                 @{r.targetHandle} · {REPORT_REASON_LABELS[r.reason] ?? r.reason} · {r.status === 'open' ? 'Abierto' : 'Resuelto'}
                                             </div>
-                                            <div style={{ color: 'var(--fg-muted)' }}>
+                                            <div className="text-(--fg-muted)">
                                                 {r.details || 'Sin detalles'} (reportó: {r.reporterEmail ?? 'usuario'})
                                             </div>
                                         </div>
@@ -403,17 +402,17 @@ export function AdminFansDashboard() {
                     </section>
 
                     {/* Posts in Review Queue */}
-                    <section className="rounded-2xl border p-4 space-y-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                    <section className="rounded-2xl border p-4 space-y-3 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
                         <h2 className="text-base font-semibold">Publicaciones en revisión</h2>
                         {data.postsInReview.length === 0 ? (
-                            <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>No hay publicaciones pendientes en cola.</p>
+                            <p className="text-xs text-(--fg-muted)">No hay publicaciones pendientes en cola.</p>
                         ) : (
                             <div className="space-y-2">
                                 {data.postsInReview.map((p) => (
                                     <div key={p.id} className="rounded-xl border p-3 flex flex-wrap items-center justify-between gap-3" style={{ borderColor: 'var(--border)' }}>
                                         <div className="text-xs">
                                             <div className="font-bold">@{p.handle} · {p.contentLane === 'adult_verified' ? 'Solo adultos (+18)' : 'Todo público'}</div>
-                                            <div style={{ color: 'var(--fg-muted)' }}>{p.caption}</div>
+                                            <div className="text-(--fg-muted)">{p.caption}</div>
                                         </div>
                                         <div className="flex gap-2">
                                             <PanelButton type="button" variant="primary" onClick={() => void handlePost(p.id, 'published')}>
@@ -430,10 +429,10 @@ export function AdminFansDashboard() {
                     </section>
 
                     {/* Creator Profiles Directory & Suspension Controls */}
-                    <section className="rounded-2xl border p-4 space-y-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                    <section className="rounded-2xl border p-4 space-y-3 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
                         <h2 className="text-base font-semibold">Creadores en SimpleFans ({data.profiles.length})</h2>
                         {data.profiles.length === 0 ? (
-                            <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>No hay perfiles registrados.</p>
+                            <p className="text-xs text-(--fg-muted)">No hay perfiles registrados.</p>
                         ) : (
                             <div className="space-y-2">
                                 {data.profiles.map((prof) => (
@@ -442,7 +441,7 @@ export function AdminFansDashboard() {
                                             <div className="font-bold">
                                                 @{prof.handle} · {prof.displayName}
                                             </div>
-                                            <div style={{ color: 'var(--fg-muted)' }}>
+                                            <div className="text-(--fg-muted)">
                                                 {prof.creatorKind === 'human_verified' ? 'Persona real' : prof.creatorKind === 'ai_virtual' ? 'Perfil IA' : 'Gemelo IA'} · {prof.contentLane === 'adult_verified' ? '+18' : 'Todo público'} · KYC: {prof.verificationStatus === 'verified' ? 'Verificado' : prof.verificationStatus === 'suspended' ? 'Suspendido' : 'Pendiente'} · Plan: <strong>{prof.saasPlan}</strong> ({prof.billingState?.effectiveStatus ?? prof.saasStatus ?? 'active'}{prof.billingState?.daysRemaining !== null && prof.billingState?.daysRemaining !== undefined ? ` · ${prof.billingState.daysRemaining}d` : ''}) · {prof.subscribersCount} subs · {prof.isPublished ? 'Publicado' : 'Oculto'}
                                             </div>
                                         </div>
@@ -461,10 +460,10 @@ export function AdminFansDashboard() {
 
                     {/* Configurable SaaS Plans & 14-day Trial Settings */}
                     {data.plans && data.plans.length > 0 ? (
-                        <section className="rounded-2xl border p-4 space-y-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                        <section className="rounded-2xl border p-4 space-y-3 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
                             <div>
                                 <h2 className="text-base font-semibold">Planes comerciales y prueba post-KYC (SimpleFans)</h2>
-                                <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
+                                <p className="text-xs text-(--fg-muted)">
                                     Sin plan gratis permanente. Al aprobar el KYC del creador comienza la prueba gratis configurable (14 días por defecto).
                                 </p>
                             </div>
@@ -481,10 +480,10 @@ export function AdminFansDashboard() {
                                         setPlanDrafts((prev) => ({ ...prev, [pl.id]: { ...draft, ...patch } }));
                                     return (
                                         <div key={pl.id} className="rounded-xl border p-3.5 space-y-2.5 text-xs" style={{ borderColor: 'var(--border)' }}>
-                                            <div className="font-bold text-sm">{pl.name} <span className="text-[11px] font-normal" style={{ color: 'var(--fg-muted)' }}>({pl.id})</span></div>
+                                            <div className="font-bold text-sm">{pl.name} <span className="text-[11px] font-normal text-(--fg-muted)">({pl.id})</span></div>
                                             <div className="grid grid-cols-2 gap-2">
                                                 <label className="space-y-1">
-                                                    <span className="block text-[11px]" style={{ color: 'var(--fg-muted)' }}>Precio USD/mes</span>
+                                                    <span className="block text-[11px] text-(--fg-muted)">Precio USD/mes</span>
                                                     <input
                                                         type="number"
                                                         min={1}
@@ -495,7 +494,7 @@ export function AdminFansDashboard() {
                                                     />
                                                 </label>
                                                 <label className="space-y-1">
-                                                    <span className="block text-[11px]" style={{ color: 'var(--fg-muted)' }}>Cuota GB</span>
+                                                    <span className="block text-[11px] text-(--fg-muted)">Cuota GB</span>
                                                     <input
                                                         type="number"
                                                         min={1}
@@ -506,7 +505,7 @@ export function AdminFansDashboard() {
                                                     />
                                                 </label>
                                                 <label className="space-y-1">
-                                                    <span className="block text-[11px]" style={{ color: 'var(--fg-muted)' }}>Máx. perfiles</span>
+                                                    <span className="block text-[11px] text-(--fg-muted)">Máx. perfiles</span>
                                                     <input
                                                         type="number"
                                                         min={1}
@@ -517,7 +516,7 @@ export function AdminFansDashboard() {
                                                     />
                                                 </label>
                                                 <label className="space-y-1">
-                                                    <span className="block text-[11px]" style={{ color: 'var(--fg-muted)' }}>Días prueba / gracia</span>
+                                                    <span className="block text-[11px] text-(--fg-muted)">Días prueba / gracia</span>
                                                     <div className="flex gap-1">
                                                         <input
                                                             type="number"

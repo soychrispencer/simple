@@ -129,11 +129,8 @@ export function PanelProfileBrandImages({
             type="button"
             onClick={() => logoUploadRef.current?.openPicker()}
             disabled={imageUploading}
-            className="absolute -bottom-0.5 -right-0.5 flex size-6 items-center justify-center rounded-full border-2 border-white/90 shadow-sm transition-opacity hover:opacity-90 disabled:opacity-60 sm:size-7"
-            style={{
-                background: 'var(--accent)',
-                color: 'var(--accent-contrast, #fff)',
-            }}
+            className="absolute -bottom-0.5 -right-0.5 flex size-6 items-center justify-center rounded-full border-2 border-white/90 shadow-sm transition-opacity hover:opacity-90 disabled:opacity-60 sm:size-7 bg-(--accent)"
+            style={{ color: 'var(--accent-contrast, #fff)' }}
             aria-label={logoActionLabel}
         >
             {logoUploading ? (
@@ -189,11 +186,7 @@ export function PanelProfileBrandImages({
                 />
             ) : (
                 <div
-                    className="flex h-full w-full items-center justify-center text-sm font-semibold"
-                    style={{
-                        background: 'var(--bg-subtle)',
-                        color: 'var(--accent-ink)',
-                    }}
+                    className="flex h-full w-full items-center justify-center text-sm font-semibold bg-(--bg-subtle) text-(--accent-ink)"
                 >
                     Portada pendiente
                 </div>
@@ -237,8 +230,8 @@ export function PanelProfileBrandImages({
 
     const marketplaceCardPreview = (
         <div
-            className="mx-auto w-full max-w-lg overflow-hidden rounded-[1.1rem] border shadow-sm ring-1 ring-black/[0.03] dark:ring-white/10"
-            style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+            className="mx-auto w-full max-w-lg overflow-hidden rounded-[1.1rem] border shadow-sm ring-1 ring-black/[0.03] dark:ring-white/10 bg-(--surface)"
+            style={{ borderColor: 'var(--border)' }}
         >
             {marketplaceHero}
 
@@ -246,16 +239,14 @@ export function PanelProfileBrandImages({
                 <div className="flex items-end justify-between gap-4">
                     <div className="min-w-0 flex-1">
                         <p
-                            className="text-[10px] font-semibold uppercase tracking-[0.14em]"
-                            style={{ color: 'var(--fg-muted)' }}
+                            className="text-[10px] font-semibold uppercase tracking-[0.14em] text-(--fg-muted)"
                         >
                             Cobertura
                         </p>
                         <p
-                            className="mt-1 flex min-w-0 items-center gap-1.5 text-sm font-medium"
-                            style={{ color: 'var(--fg-secondary)' }}
+                            className="mt-1 flex min-w-0 items-center gap-1.5 text-sm font-medium text-(--fg-secondary)"
                         >
-                            <IconMap size={15} className="shrink-0" style={{ color: 'var(--accent-ink)' }} aria-hidden />
+                            <IconMap size={15} className="shrink-0 text-(--accent-ink)" aria-hidden />
                             <span className="truncate" title={resolvedSubtitle ?? undefined}>
                                 {resolvedSubtitle ?? 'Por confirmar'}
                             </span>
@@ -263,40 +254,37 @@ export function PanelProfileBrandImages({
                     </div>
                     <div className="shrink-0 text-right">
                         <p
-                            className="text-[10px] font-semibold uppercase tracking-[0.14em]"
-                            style={{ color: 'var(--fg-muted)' }}
+                            className="text-[10px] font-semibold uppercase tracking-[0.14em] text-(--fg-muted)"
                         >
                             Desde
                         </p>
-                        <p className="mt-1 text-xl font-bold leading-none tracking-tight" style={{ color: 'var(--fg)' }}>
+                        <p className="mt-1 text-xl font-bold leading-none tracking-tight text-(--fg)">
                             —
                         </p>
                     </div>
                 </div>
 
                 <div
-                    className="flex items-start justify-between gap-3 border-t pt-3"
-                    style={{ borderColor: 'var(--border)' }}
+                    className="flex items-start justify-between gap-3 border-t pt-3 border-(--border)"
                 >
                     <div className="min-w-0">
                         <p
-                            className="text-[10px] font-semibold uppercase tracking-[0.14em]"
-                            style={{ color: 'var(--fg-muted)' }}
+                            className="text-[10px] font-semibold uppercase tracking-[0.14em] text-(--fg-muted)"
                         >
                             Servicio principal
                         </p>
-                        <p className="mt-1 truncate text-base font-semibold" style={{ color: 'var(--fg)' }}>
+                        <p className="mt-1 truncate text-base font-semibold text-(--fg)">
                             {resolvedSubtitle ?? 'Servicio destacado'}
                         </p>
-                        <p className="mt-1 text-xs" style={{ color: 'var(--fg-muted)' }}>
+                        <p className="mt-1 text-xs text-(--fg-muted)">
                             Configura servicios en Mi negocio
                         </p>
                     </div>
                 </div>
 
                 <span
-                    className="mt-auto inline-flex h-10 w-full items-center justify-center gap-1 rounded-xl text-sm font-semibold"
-                    style={{ background: 'var(--accent)', color: 'var(--accent-contrast, #fff)' }}
+                    className="mt-auto inline-flex h-10 w-full items-center justify-center gap-1 rounded-xl text-sm font-semibold bg-(--accent)"
+                    style={{ color: 'var(--accent-contrast, #fff)' }}
                 >
                     {marketplaceCtaLabel}
                     <IconChevronRight size={16} aria-hidden />
@@ -307,8 +295,8 @@ export function PanelProfileBrandImages({
 
     const profilePagePreview = (
         <div
-            className="mx-auto w-full max-w-lg overflow-hidden rounded-[1.1rem] border shadow-sm ring-1 ring-black/[0.03] dark:ring-white/10"
-            style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
+            className="mx-auto w-full max-w-lg overflow-hidden rounded-[1.1rem] border shadow-sm ring-1 ring-black/[0.03] dark:ring-white/10 bg-(--bg)"
+            style={{ borderColor: 'var(--border)' }}
         >
             <div className="flex flex-col items-center px-4 pt-4">
                 <div className="relative w-full">
@@ -337,20 +325,20 @@ export function PanelProfileBrandImages({
                 </div>
 
                 <div className="flex w-full flex-col items-center px-2 pb-5 pt-11 text-center">
-                    <h3 className="max-w-full truncate text-xl font-bold" style={{ color: 'var(--fg)' }} title={resolvedName}>
+                    <h3 className="max-w-full truncate text-xl font-bold text-(--fg)" title={resolvedName}>
                         {resolvedName}
                     </h3>
                     {resolvedProfession ? (
-                        <p className="mt-1 max-w-full truncate text-sm font-semibold" style={{ color: 'var(--accent-ink)' }} title={resolvedProfession}>
+                        <p className="mt-1 max-w-full truncate text-sm font-semibold text-(--accent-ink)" title={resolvedProfession}>
                             {resolvedProfession}
                         </p>
                     ) : (
-                        <p className="mt-1 text-sm" style={{ color: 'var(--fg-muted)' }}>
+                        <p className="mt-1 text-sm text-(--fg-muted)">
                             Rubro o especialidad
                         </p>
                     )}
                     {resolvedLocation ? (
-                        <p className="mt-2 flex items-center gap-1 text-xs" style={{ color: 'var(--fg-muted)' }}>
+                        <p className="mt-2 flex items-center gap-1 text-xs text-(--fg-muted)">
                             <IconMapPin size={12} aria-hidden />
                             <span className="truncate" title={resolvedLocation}>{resolvedLocation}</span>
                         </p>
@@ -399,8 +387,7 @@ export function PanelProfileBrandImages({
                 <>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <p
-                            className="text-[10px] font-semibold uppercase tracking-[0.14em]"
-                            style={{ color: 'var(--fg-muted)' }}
+                            className="text-[10px] font-semibold uppercase tracking-[0.14em] text-(--fg-muted)"
                         >
                             {previewLabel}
                         </p>
@@ -409,8 +396,7 @@ export function PanelProfileBrandImages({
                                 href={previewHref}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="inline-flex items-center gap-1 text-xs font-medium transition-opacity hover:opacity-80"
-                                style={{ color: 'var(--accent-ink)' }}
+                                className="inline-flex items-center gap-1 text-xs font-medium transition-opacity hover:opacity-80 text-(--accent-ink)"
                             >
                                 {previewLinkLabel}
                                 <IconExternalLink size={13} aria-hidden />
@@ -421,8 +407,7 @@ export function PanelProfileBrandImages({
                     {isProfilePage ? profilePagePreview : marketplaceCardPreview}
 
                     <p
-                        className="text-center text-xs leading-relaxed"
-                        style={{ color: 'var(--fg-muted)' }}
+                        className="text-center text-xs leading-relaxed text-(--fg-muted)"
                     >
                         {hint ?? DEFAULT_BRAND_HINT}
                     </p>

@@ -193,15 +193,11 @@ export function PanelShell({
                     />
                     <aside className="absolute left-0 top-0 h-full w-[min(340px,88vw)] p-3">
                         <div
-                            className="flex h-full flex-col rounded-card border p-3"
-                            style={{
-                                borderColor: 'var(--border)',
-                                background: 'var(--surface)',
-                                boxShadow: 'var(--shadow-md)',
-                            }}
+                            className="flex h-full flex-col rounded-card border p-3 bg-(--surface) shadow-(--shadow-md)"
+                            style={{ borderColor: 'var(--border)' }}
                         >
                             <div className="mb-3 flex items-center justify-between gap-2 px-1">
-                                <span className="text-sm" style={{ color: 'var(--fg-muted)' }}>
+                                <span className="text-sm text-(--fg-muted)">
                                     {mobileDrawerTitle} · {roleLabel}
                                 </span>
                                 <button
@@ -226,14 +222,14 @@ export function PanelShell({
                                 >
                                     <PanelUserAvatar user={{ ...user, name: userName, role: roleLabel }} />
                                     <span className="min-w-0 flex-1">
-                                        <span className="block truncate text-sm" style={{ color: 'var(--fg)' }}>
+                                        <span className="block truncate text-sm text-(--fg)">
                                             {userName}
                                         </span>
-                                        <span className="block truncate text-xs" style={{ color: 'var(--fg-muted)' }}>
+                                        <span className="block truncate text-xs text-(--fg-muted)">
                                             {accountLabel} · {roleLabel}
                                         </span>
                                     </span>
-                                    <IconSettings size={16} stroke={1.8} className="shrink-0" style={{ color: 'var(--fg-muted)' }} aria-hidden />
+                                    <IconSettings size={16} stroke={1.8} className="shrink-0 text-(--fg-muted)" aria-hidden />
                                 </Link>
                             ) : (
                                 <div
@@ -242,12 +238,12 @@ export function PanelShell({
                                 >
                                     <PanelUserAvatar user={{ ...user, name: userName, role: roleLabel }} />
                                     <span className="min-w-0 flex-1">
-                                        <span className="block truncate text-sm" style={{ color: 'var(--fg)' }}>
+                                        <span className="block truncate text-sm text-(--fg)">
                                             {userName}
                                         </span>
                                         <span
-                                            className="mt-1 inline-flex rounded-[5px] border px-1.5 py-[0.2rem] text-[10px] font-medium uppercase tracking-[0.04em]"
-                                            style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
+                                            className="mt-1 inline-flex rounded-[5px] border px-1.5 py-[0.2rem] text-[10px] font-medium uppercase tracking-[0.04em] text-(--fg-muted)"
+                                            style={{ borderColor: 'var(--border)' }}
                                         >
                                             {roleLabel}
                                         </span>
@@ -259,8 +255,8 @@ export function PanelShell({
                                 <button
                                     type="button"
                                     onClick={() => { setMobileOpen(false); openPanelCommandPalette(); }}
-                                    className="mb-3 flex h-10 w-full items-center gap-2 rounded-[10px] border px-2.5 text-sm transition-colors hover:bg-[var(--bg-subtle)]"
-                                    style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
+                                    className="mb-3 flex h-10 w-full items-center gap-2 rounded-[10px] border px-2.5 text-sm transition-colors hover:bg-[var(--bg-subtle)] text-(--fg-muted)"
+                                    style={{ borderColor: 'var(--border)' }}
                                 >
                                     <IconSearch size={15} stroke={1.9} aria-hidden />
                                     Buscar
@@ -274,7 +270,7 @@ export function PanelShell({
                             />
 
                             {footer ? (
-                                <div className="mt-3 border-t pt-3" style={{ borderColor: 'var(--border)' }}>
+                                <div className="mt-3 border-t pt-3 border-(--border)">
                                     <Link
                                         href={footer.href}
                                         onClick={() => setMobileOpen(false)}
@@ -296,16 +292,16 @@ export function PanelShell({
             <section className="min-w-0 flex-1 overflow-x-clip">
                 {showVerificationBanner && !isVerified ? (
                     <div
-                        className="flex items-center justify-between border-b px-4 py-3"
-                        style={{ background: 'var(--color-warning-subtle)', borderColor: 'rgba(217, 119, 6, 0.3)' }}
+                        className="flex items-center justify-between border-b px-4 py-3 bg-(--color-warning-subtle)"
+                        style={{ borderColor: 'rgba(217, 119, 6, 0.3)' }}
                     >
                         <div className="flex flex-1 items-center gap-3">
                             <div className="text-lg">⚠️</div>
                             <div className="flex-1">
-                                <p className="text-sm font-medium" style={{ color: 'var(--fg)' }}>
+                                <p className="text-sm font-medium text-(--fg)">
                                     Tu email aún no está verificado
                                 </p>
-                                <p className="mt-1 text-xs" style={{ color: 'var(--fg-muted)' }}>
+                                <p className="mt-1 text-xs text-(--fg-muted)">
                                     Revisa tu bandeja de entrada para confirmar tu email y desbloquear todas las funciones.
                                 </p>
                             </div>

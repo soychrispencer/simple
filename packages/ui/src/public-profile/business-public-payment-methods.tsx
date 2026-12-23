@@ -36,7 +36,7 @@ export function BusinessPublicPaymentMethodsSection({
         : [];
 
     return (
-        <div className="grid gap-3 border-t pt-3" style={{ borderColor: 'var(--border)' }}>
+        <div className="grid gap-3 border-t pt-3 border-(--border)">
             <div>
                 <p className="text-xs uppercase tracking-[0.18em] pp-secondary">Medios de pago</p>
                 {paymentMethods.requiresAdvancePayment ? (

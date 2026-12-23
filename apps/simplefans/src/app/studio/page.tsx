@@ -759,22 +759,20 @@ function StudioContent() {
                 ) : null}
 
                 {!authLoading && !user ? (
-                    <div className="rounded-(--radius-card) border p-8 text-center space-y-4" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                    <div className="rounded-(--radius-card) border p-8 text-center space-y-4 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
                         <span
-                            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold"
-                            style={{ background: 'var(--accent-subtle)', color: 'var(--accent-ink)' }}
+                            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold bg-(--accent-subtle) text-(--accent-ink)"
                         >
                             <IconSparkles size={13} /> Para creadores
                         </span>
                         <h1 className="text-xl font-bold">Conviértete en creador en SimpleFans</h1>
-                        <p className="text-xs max-w-md mx-auto leading-relaxed" style={{ color: 'var(--fg-muted)' }}>
+                        <p className="text-xs max-w-md mx-auto leading-relaxed text-(--fg-muted)">
                             Publica contenido, crea tus suscripciones en USD y cobra directo con <strong>0% comisión siempre</strong>. Incluye 14 días de prueba gratis sin pago adelantado al aprobar tu verificación.
                         </p>
                         <button
                             type="button"
                             onClick={() => openAuth('register')}
-                            className="h-10 rounded-(--radius-button) px-6 text-xs font-semibold"
-                            style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                            className="h-10 rounded-(--radius-button) px-6 text-xs font-semibold bg-(--accent) text-(--accent-contrast)"
                         >
                             Comenzar 14 días de prueba
                         </button>
@@ -851,7 +849,7 @@ function StudioContent() {
                                             />
                                             <div>
                                                 <div className="text-xs font-bold">{activeProfile.displayName}</div>
-                                                <div className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>@{activeProfile.handle}</div>
+                                                <div className="text-[11px] text-(--fg-muted)">@{activeProfile.handle}</div>
                                             </div>
                                         </div>
                                     )}
@@ -860,8 +858,7 @@ function StudioContent() {
                                         <ContentLaneBadge lane={activeProfile.contentLane} />
                                         <Link
                                             href={`/creador/${activeProfile.handle}`}
-                                            className="inline-flex items-center gap-1 text-xs font-semibold hover:underline pl-1"
-                                            style={{ color: 'var(--accent-ink)' }}
+                                            className="inline-flex items-center gap-1 text-xs font-semibold hover:underline pl-1 text-(--accent-ink)"
                                         >
                                             Ver perfil <IconExternalLink size={13} />
                                         </Link>
@@ -870,38 +867,37 @@ function StudioContent() {
                             </PanelCard>
                             </>
                         ) : !showCreateForm ? (
-                            <div className="rounded-(--radius-card) border p-6 sm:p-8 space-y-5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                            <div className="rounded-(--radius-card) border p-6 sm:p-8 space-y-5 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
                                 <div className="space-y-2 max-w-2xl">
                                     <span
-                                        className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold"
-                                        style={{ background: 'var(--accent-subtle)', color: 'var(--accent-ink)' }}
+                                        className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold bg-(--accent-subtle) text-(--accent-ink)"
                                     >
                                         <IconSparkles size={13} /> Conviértete en creador
                                     </span>
                                     <h1 className="text-xl sm:text-2xl font-bold tracking-tight">
                                         Monetiza tu contenido y comunidad con 0% comisión
                                     </h1>
-                                    <p className="text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--fg-muted)' }}>
+                                    <p className="text-xs sm:text-sm leading-relaxed text-(--fg-muted)">
                                         Crea tu página de creador para ofrecer suscripciones mensuales en USD, packs de contenido, aportes y pedidos personalizados, cobrando directo en tu cuenta.
                                     </p>
                                 </div>
 
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                     <div className="rounded-2xl p-3.5 space-y-1 bg-(--bg-subtle)">
-                                        <div className="text-xs font-bold" style={{ color: 'var(--accent-ink)' }}>0% comisión siempre</div>
-                                        <p className="text-[11px] leading-relaxed" style={{ color: 'var(--fg-muted)' }}>
+                                        <div className="text-xs font-bold text-(--accent-ink)">0% comisión siempre</div>
+                                        <p className="text-[11px] leading-relaxed text-(--fg-muted)">
                                             Cada venta de suscripciones, packs, aportes o pedidos va directo para ti.
                                         </p>
                                     </div>
                                     <div className="rounded-2xl p-3.5 space-y-1 bg-(--bg-subtle)">
-                                        <div className="text-xs font-bold" style={{ color: 'var(--accent-ink)' }}>Cobro directo</div>
-                                        <p className="text-[11px] leading-relaxed" style={{ color: 'var(--fg-muted)' }}>
+                                        <div className="text-xs font-bold text-(--accent-ink)">Cobro directo</div>
+                                        <p className="text-[11px] leading-relaxed text-(--fg-muted)">
                                             Tus fans te pagan por transferencia, link de pago, Mercado Pago o USDC, directo a tu cuenta.
                                         </p>
                                     </div>
                                     <div className="rounded-2xl p-3.5 space-y-1 bg-(--bg-subtle)">
-                                        <div className="text-xs font-bold" style={{ color: 'var(--accent-ink)' }}>14 días de prueba gratis</div>
-                                        <p className="text-[11px] leading-relaxed" style={{ color: 'var(--fg-muted)' }}>
+                                        <div className="text-xs font-bold text-(--accent-ink)">14 días de prueba gratis</div>
+                                        <p className="text-[11px] leading-relaxed text-(--fg-muted)">
                                             Diseña tu página y catálogo sin pagar por adelantado hasta aprobar tu verificación.
                                         </p>
                                     </div>
@@ -911,15 +907,14 @@ function StudioContent() {
                                     <button
                                         type="button"
                                         onClick={() => setShowCreateForm(true)}
-                                        className="h-10 rounded-(--radius-button) px-6 text-xs font-semibold inline-flex items-center gap-1.5"
-                                        style={{ background: 'var(--fans-ink)', color: 'var(--fans-ink-contrast)' }}
+                                        className="h-10 rounded-(--radius-button) px-6 text-xs font-semibold inline-flex items-center gap-1.5 bg-(--fans-ink) text-(--fans-ink-contrast)"
                                     >
                                         <IconSparkles size={14} /> Quiero ser creador
                                     </button>
                                     <Link
                                         href="/explorar"
-                                        className="h-10 rounded-(--radius-button) border px-5 text-xs font-semibold inline-flex items-center"
-                                        style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
+                                        className="h-10 rounded-(--radius-button) border px-5 text-xs font-semibold inline-flex items-center bg-(--bg)"
+                                        style={{ borderColor: 'var(--border)' }}
                                     >
                                         Explorar creadores
                                     </Link>
@@ -949,7 +944,7 @@ function StudioContent() {
                                                     ? `Período de gracia · Quedan ${activeProfile.billingState.daysRemaining ?? 0} días para renovar`
                                                     : 'Perfil comercial pausado · Renueva un plan para reactivar ventas'}
                                     </div>
-                                    <div style={{ color: 'var(--fg-muted)' }}>
+                                    <div className="text-(--fg-muted)">
                                         {activeProfile.billingState?.effectiveStatus === 'pending_verification'
                                             ? 'Necesitas la verificación aprobada para publicar. Mientras tanto arma tu página y tus precios, sin pagar nada: los 14 días gratis empiezan al aprobarse.'
                                             : activeProfile.billingState?.effectiveStatus === 'trialing'
@@ -961,8 +956,7 @@ function StudioContent() {
                                 </div>
                                 <Link
                                     href={activeProfile.billingState?.effectiveStatus === 'pending_verification' ? '/cuenta?tab=verification' : '/cuenta?tab=plan'}
-                                    className="h-8 rounded-(--radius-button) px-3.5 text-xs font-semibold shrink-0 inline-flex items-center"
-                                    style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                                    className="h-8 rounded-(--radius-button) px-3.5 text-xs font-semibold shrink-0 inline-flex items-center bg-(--accent) text-(--accent-contrast)"
                                 >
                                     {activeProfile.billingState?.effectiveStatus === 'pending_verification' ? 'Ir a verificación →' : 'Ver planes en Mi cuenta →'}
                                 </Link>
@@ -973,8 +967,8 @@ function StudioContent() {
                         {showCreateForm && (!activeProfile || canManageAgency) ? (
                             <form
                                 onSubmit={handleCreateProfile}
-                                className="rounded-(--radius-card) border p-5 space-y-3"
-                                style={{ borderColor: 'var(--accent)', background: 'var(--surface)' }}
+                                className="rounded-(--radius-card) border p-5 space-y-3 bg-(--surface)"
+                                style={{ borderColor: 'var(--accent)' }}
                             >
                                 <div className="flex items-center justify-between gap-2">
                                     <h2 className="text-base font-bold">
@@ -983,8 +977,8 @@ function StudioContent() {
                                     <button
                                         type="button"
                                         onClick={() => setShowCreateForm(false)}
-                                        className="h-8 rounded-(--radius-button) border px-3 text-xs font-semibold"
-                                        style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
+                                        className="h-8 rounded-(--radius-button) border px-3 text-xs font-semibold bg-(--bg)"
+                                        style={{ borderColor: 'var(--border)' }}
                                     >
                                         Cancelar
                                     </button>
@@ -1011,7 +1005,7 @@ function StudioContent() {
                                     ))}
                                 </div>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 items-start gap-2.5">
-                                    <label className="grid gap-1 text-[11px] font-semibold" style={{ color: 'var(--fg-muted)' }}>
+                                    <label className="grid gap-1 text-[11px] font-semibold text-(--fg-muted)">
                                         Nombre público
                                         <input
                                             required
@@ -1026,10 +1020,10 @@ function StudioContent() {
                                             style={{ borderColor: 'var(--border)', background: 'var(--bg)', color: 'var(--fg)' }}
                                         />
                                     </label>
-                                    <label className="grid min-w-0 gap-1 text-[11px] font-semibold" style={{ color: 'var(--fg-muted)' }}>
+                                    <label className="grid min-w-0 gap-1 text-[11px] font-semibold text-(--fg-muted)">
                                         Tu @usuario
-                                        <span className="flex h-10 min-w-0 items-center rounded-(--radius-button) border px-3 text-xs font-normal" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
-                                            <span style={{ color: 'var(--fg-muted)' }}>@</span>
+                                        <span className="flex h-10 min-w-0 items-center rounded-(--radius-button) border px-3 text-xs font-normal bg-(--bg)" style={{ borderColor: 'var(--border)' }}>
+                                            <span className="text-(--fg-muted)">@</span>
                                             <input
                                                 required
                                                 minLength={3}
@@ -1048,18 +1042,18 @@ function StudioContent() {
                                         </span>
                                     </label>
                                 </div>
-                                <label className="grid gap-1 text-[11px] font-semibold" style={{ color: 'var(--fg-muted)' }}>
+                                <label className="grid gap-1 text-[11px] font-semibold text-(--fg-muted)">
                                     <span>Titular <span className="font-normal">(opcional)</span></span>
                                     <input value={headline} onChange={(e) => setHeadline(e.target.value)} placeholder="Ej: Rutinas de fuerza y nutrición real" className="w-full h-10 rounded-(--radius-button) border px-3 text-xs font-normal" style={{ borderColor: 'var(--border)', background: 'var(--bg)', color: 'var(--fg)' }} />
                                 </label>
-                                <label className="grid gap-1 text-[11px] font-semibold" style={{ color: 'var(--fg-muted)' }}>
+                                <label className="grid gap-1 text-[11px] font-semibold text-(--fg-muted)">
                                     <span>Sobre ti <span className="font-normal">(opcional)</span></span>
                                     <textarea rows={2} value={bio} onChange={(e) => setBio(e.target.value)} placeholder="Cuéntales a tus fans qué van a encontrar en tu perfil" className="w-full rounded-xl border p-3 text-xs font-normal" style={{ borderColor: 'var(--border)', background: 'var(--bg)', color: 'var(--fg)' }} />
                                 </label>
 
                                 {creatorKind !== 'human_verified' ? (
-                                    <div className="rounded-2xl p-3 space-y-2 text-xs" style={{ background: 'var(--fans-ai-subtle)' }}>
-                                        <div className="font-bold flex items-center gap-1" style={{ color: 'var(--fans-ai)' }}>
+                                    <div className="rounded-2xl p-3 space-y-2 text-xs bg-(--fans-ai-subtle)">
+                                        <div className="font-bold flex items-center gap-1 text-(--fans-ai)">
                                             <IconRobot size={15} /> Aviso visible de Perfil IA
                                         </div>
                                         <input value={aiDisclosure} onChange={(e) => setAiDisclosure(e.target.value)} className="w-full h-9 rounded-(--radius-button) border px-2.5 text-xs" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }} />
@@ -1069,7 +1063,7 @@ function StudioContent() {
                                     </div>
                                 ) : null}
 
-                                <p className="text-[11px] leading-relaxed" style={{ color: 'var(--fg-muted)' }}>
+                                <p className="text-[11px] leading-relaxed text-(--fg-muted)">
                                     Precios en dólares (US$). Después de crear tu perfil verificas tu identidad en Mi cuenta (documento y selfie):
                                     al aprobarse puedes publicar, empiezan tus 14 días gratis y apareces en Explorar. Mientras tanto puedes armar tu página y tus precios.
                                 </p>
@@ -1077,8 +1071,7 @@ function StudioContent() {
                                 <button
                                     type="submit"
                                     disabled={creatingProfile}
-                                    className="h-10 rounded-(--radius-button) px-5 text-xs font-semibold disabled:opacity-60"
-                                    style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                                    className="h-10 rounded-(--radius-button) px-5 text-xs font-semibold disabled:opacity-60 bg-(--accent) text-(--accent-contrast)"
                                 >
                                     {creatingProfile ? 'Creando tu perfil…' : 'Crear mi perfil'}
                                 </button>
@@ -1087,8 +1080,8 @@ function StudioContent() {
 
                         {/* Pending Collaboration Consent Inbox */}
                         {overview?.pendingCollabInvites?.length > 0 ? (
-                            <div className="rounded-(--radius-card) border p-4 space-y-2.5" style={{ borderColor: 'var(--accent)', background: 'var(--accent-soft)' }}>
-                                <div className="text-xs font-bold flex items-center gap-1.5" style={{ color: 'var(--accent-ink)' }}>
+                            <div className="rounded-(--radius-card) border p-4 space-y-2.5 bg-(--accent-soft)" style={{ borderColor: 'var(--accent)' }}>
+                                <div className="text-xs font-bold flex items-center gap-1.5 text-(--accent-ink)">
                                     <IconUsers size={16} /> Invitaciones de colaboración pendientes ({overview.pendingCollabInvites.length})
                                 </div>
                                 {overview.pendingCollabInvites.map((inv: any) => (
@@ -1204,7 +1197,7 @@ function StudioContent() {
                                 {tab === 'growth' ? (
                                     <div className="space-y-4">
                                         {/* Summary + Sub-navigation */}
-                                        <div className="rounded-(--radius-card) border p-3.5 space-y-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                                        <div className="rounded-(--radius-card) border p-3.5 space-y-3 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
                                             <div className="flex flex-wrap items-center justify-between gap-2">
                                                 <div className="flex flex-wrap items-center gap-1.5">
                                                     {([
@@ -1237,10 +1230,10 @@ function StudioContent() {
                                                         </button>
                                                     ))}
                                                 </div>
-                                                <div className="flex items-center gap-3 text-[11px]" style={{ color: 'var(--fg-muted)' }}>
+                                                <div className="flex items-center gap-3 text-[11px] text-(--fg-muted)">
                                                     <span><strong>{totalTierSubscribers}</strong> suscriptor{totalTierSubscribers === 1 ? '' : 'es'} activo{totalTierSubscribers === 1 ? '' : 's'}</span>
                                                     <span>·</span>
-                                                    <Link href="/mensajes?broadcast=1" className="font-semibold hover:underline" style={{ color: 'var(--accent-ink)' }}>
+                                                    <Link href="/mensajes?broadcast=1" className="font-semibold hover:underline text-(--accent-ink)">
                                                         Difusión masiva y Top fans →
                                                     </Link>
                                                 </div>
@@ -1250,24 +1243,24 @@ function StudioContent() {
                                         {growthSubTab === 'catalog' ? (
                                             <div className="space-y-4">
                                                 {/* Subscription Tiers (full-width section, 2-col inner cards) */}
-                                                <div className="rounded-(--radius-card) border p-4 sm:p-5 space-y-3.5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                                                <div className="rounded-(--radius-card) border p-4 sm:p-5 space-y-3.5 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
                                                     <div className="flex items-center justify-between gap-3">
                                                         <div className="min-w-0">
                                                             <h3 className="text-sm font-bold">Suscripciones ({overview?.tiers?.length ?? 0})</h3>
-                                                            <p className="text-[11px] truncate" style={{ color: 'var(--fg-muted)' }}>Planes recurrentes con acceso exclusivo a tu contenido.</p>
+                                                            <p className="text-[11px] truncate text-(--fg-muted)">Planes recurrentes con acceso exclusivo a tu contenido.</p>
                                                         </div>
                                                         <button
                                                             type="button"
                                                             onClick={() => setActiveCreateModal('tier')}
-                                                            className="h-8 sm:h-9 shrink-0 rounded-(--radius-button) px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap border transition hover:opacity-85"
-                                                            style={{ background: 'var(--accent-subtle)', color: 'var(--accent-ink)', borderColor: 'var(--accent-border)' }}
+                                                            className="h-8 sm:h-9 shrink-0 rounded-(--radius-button) px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap border transition hover:opacity-85 bg-(--accent-subtle) text-(--accent-ink)"
+                                                            style={{ borderColor: 'var(--accent-border)' }}
                                                         >
                                                             <IconPlus size={14} /> Nueva suscripción
                                                         </button>
                                                     </div>
 
                                                     {(overview?.tiers?.length ?? 0) === 0 ? (
-                                                        <p className="text-xs rounded-2xl border border-dashed p-3.5 text-center" style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}>
+                                                        <p className="text-xs rounded-2xl border border-dashed p-3.5 text-center text-(--fg-muted)" style={{ borderColor: 'var(--border)' }}>
                                                             Aún no tienes planes de suscripción. Toca <strong>Nueva suscripción</strong> para crear el primero.
                                                         </p>
                                                     ) : (
@@ -1276,7 +1269,7 @@ function StudioContent() {
                                                             const tierCurr = (t.currency || activeProfile.currency || 'USD') as FansCurrencyCode;
                                                             const perksList: string[] = Array.isArray(t.perksJson) ? t.perksJson : [];
                                                             return (
-                                                                <div key={t.id} className="text-xs p-3 rounded-2xl space-y-2 border" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
+                                                                <div key={t.id} className="text-xs p-3 rounded-2xl space-y-2 border bg-(--bg)" style={{ borderColor: 'var(--border)' }}>
                                                                     {editingTierId === t.id ? (
                                                                         <div className="space-y-2">
                                                                             <div className="flex gap-1.5">
@@ -1288,7 +1281,7 @@ function StudioContent() {
                                                                                     style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
                                                                                 />
                                                                                 <div className="relative w-24 shrink-0">
-                                                                                    <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[10px] font-bold" style={{ color: 'var(--fg-muted)' }}>US$</span>
+                                                                                    <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[10px] font-bold text-(--fg-muted)">US$</span>
                                                                                     <input
                                                                                         type="number"
                                                                                         min={1}
@@ -1347,8 +1340,7 @@ function StudioContent() {
                                                                                 <button
                                                                                     type="button"
                                                                                     onClick={() => void handleSaveTierEdit(t.id)}
-                                                                                    className="h-8 rounded-(--radius-button) px-3 text-[11px] font-semibold"
-                                                                                    style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                                                                                    className="h-8 rounded-(--radius-button) px-3 text-[11px] font-semibold bg-(--accent) text-(--accent-contrast)"
                                                                                 >
                                                                                     Guardar cambios
                                                                                 </button>
@@ -1366,7 +1358,7 @@ function StudioContent() {
                                                                                             </span>
                                                                                         ) : null}
                                                                                     </div>
-                                                                                    <div className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
+                                                                                    <div className="text-[11px] text-(--fg-muted)">
                                                                                         Cada {t.billingPeriodDays}d{t.trialDays ? ` · ${t.trialDays}d gratis` : ''} · {t.subscribersCount ?? 0} suscriptor(es)
                                                                                     </div>
                                                                                 </div>
@@ -1374,8 +1366,8 @@ function StudioContent() {
                                                                                     <button
                                                                                         type="button"
                                                                                         onClick={() => void handleToggleTierActive(t.id, t.isActive === false)}
-                                                                                        className="h-6 rounded-lg border px-2 text-[10px] font-bold"
-                                                                                        style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: t.isActive === false ? '#10B981' : 'var(--fg-muted)' }}
+                                                                                        className="h-6 rounded-lg border px-2 text-[10px] font-bold bg-(--surface)"
+                                                                                        style={{ borderColor: 'var(--border)', color: t.isActive === false ? '#10B981' : 'var(--fg-muted)' }}
                                                                                     >
                                                                                         {t.isActive === false ? 'Activar' : 'Pausar'}
                                                                                     </button>
@@ -1391,7 +1383,7 @@ function StudioContent() {
                                                                                             setEditTierDesc(t.description || '');
                                                                                             setEditTierPerksInput(perksList.join(', '));
                                                                                         }}
-                                                                                        style={{ color: 'var(--accent-ink)' }}
+                                                                                        className="text-(--accent-ink)"
                                                                                     >
                                                                                         <IconPencil size={14} />
                                                                                     </button>
@@ -1406,12 +1398,12 @@ function StudioContent() {
                                                                                 </div>
                                                                             </div>
                                                                             {t.description ? (
-                                                                                <p className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>{t.description}</p>
+                                                                                <p className="text-[11px] text-(--fg-muted)">{t.description}</p>
                                                                             ) : null}
                                                                             {perksList.length > 0 ? (
                                                                                 <div className="flex flex-wrap gap-1.5 pt-0.5">
                                                                                     {perksList.map((perk, idx) => (
-                                                                                        <span key={`${t.id}-p-${idx}`} className="rounded-full border px-2 py-0.5 text-[10px] font-medium" style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg-muted)' }}>
+                                                                                        <span key={`${t.id}-p-${idx}`} className="rounded-full border px-2 py-0.5 text-[10px] font-medium bg-(--surface) text-(--fg-muted)" style={{ borderColor: 'var(--border)' }}>
                                                                                             ✓ {perk}
                                                                                         </span>
                                                                                     ))}
@@ -1427,28 +1419,28 @@ function StudioContent() {
                                                 </div>
 
                                                 {/* Packs de contenido */}
-                                                <div className="rounded-(--radius-card) border p-4 sm:p-5 space-y-3.5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                                                <div className="rounded-(--radius-card) border p-4 sm:p-5 space-y-3.5 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
                                                     <div className="flex items-center justify-between gap-3">
                                                         <div className="min-w-0">
                                                             <h3 className="text-sm font-bold flex items-center gap-1.5">
-                                                                <IconPackage size={15} style={{ color: 'var(--accent-ink)' }} /> Packs de contenido ({overview?.collections?.length ?? 0})
+                                                                <IconPackage size={15} className="text-(--accent-ink)" /> Packs de contenido ({overview?.collections?.length ?? 0})
                                                             </h3>
-                                                            <p className="text-[11px] truncate" style={{ color: 'var(--fg-muted)' }}>
+                                                            <p className="text-[11px] truncate text-(--fg-muted)">
                                                                 Sets completos de fotos, videos o audios para venta única en tu perfil.
                                                             </p>
                                                         </div>
                                                         <button
                                                             type="button"
                                                             onClick={() => setActiveCreateModal('collection')}
-                                                            className="h-8 sm:h-9 shrink-0 rounded-(--radius-button) px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap border transition hover:opacity-85"
-                                                            style={{ background: 'var(--accent-subtle)', color: 'var(--accent-ink)', borderColor: 'var(--accent-border)' }}
+                                                            className="h-8 sm:h-9 shrink-0 rounded-(--radius-button) px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap border transition hover:opacity-85 bg-(--accent-subtle) text-(--accent-ink)"
+                                                            style={{ borderColor: 'var(--accent-border)' }}
                                                         >
                                                             <IconPlus size={14} /> Nuevo pack
                                                         </button>
                                                     </div>
 
                                                     {(overview?.collections?.length ?? 0) === 0 ? (
-                                                        <p className="text-xs rounded-2xl border border-dashed p-3.5 text-center" style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}>
+                                                        <p className="text-xs rounded-2xl border border-dashed p-3.5 text-center text-(--fg-muted)" style={{ borderColor: 'var(--border)' }}>
                                                             Aún no tienes packs publicados. Toca <strong>Nuevo pack</strong> para agrupar fotos, videos o audios.
                                                         </p>
                                                     ) : (
@@ -1458,7 +1450,7 @@ function StudioContent() {
                                                             const rev = col.revenueAmount ?? ((col.salesCount ?? 0) * col.priceAmount);
                                                             const isEditingCol = editingCollectionId === col.id;
                                                             return (
-                                                                <div key={col.id} className="text-xs p-2.5 rounded-2xl border space-y-2" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
+                                                                <div key={col.id} className="text-xs p-2.5 rounded-2xl border space-y-2 bg-(--bg)" style={{ borderColor: 'var(--border)' }}>
                                                                     {isEditingCol ? (
                                                                         <div className="space-y-2">
                                                                             <div className="flex gap-1.5">
@@ -1470,7 +1462,7 @@ function StudioContent() {
                                                                                     style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
                                                                                 />
                                                                                 <div className="relative w-24 shrink-0">
-                                                                                    <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[10px] font-bold" style={{ color: 'var(--fg-muted)' }}>US$</span>
+                                                                                    <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[10px] font-bold text-(--fg-muted)">US$</span>
                                                                                     <input
                                                                                         type="number"
                                                                                         min={1}
@@ -1500,8 +1492,7 @@ function StudioContent() {
                                                                                 <button
                                                                                     type="button"
                                                                                     onClick={() => void handleSaveCollectionEdit(col.id)}
-                                                                                    className="h-7 rounded-lg px-3 text-[11px] font-bold"
-                                                                                    style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                                                                                    className="h-7 rounded-lg px-3 text-[11px] font-bold bg-(--accent) text-(--accent-contrast)"
                                                                                 >
                                                                                     Guardar
                                                                                 </button>
@@ -1513,7 +1504,7 @@ function StudioContent() {
                                                                             {col.coverUrl ? (
                                                                                 <img src={col.coverUrl} alt={col.title} className="h-11 w-11 rounded-xl object-cover shrink-0 bg-slate-900" />
                                                                             ) : (
-                                                                                <div className="h-11 w-11 rounded-xl shrink-0 flex items-center justify-center" style={{ background: 'var(--surface)', color: 'var(--fg-muted)' }}>
+                                                                                <div className="h-11 w-11 rounded-xl shrink-0 flex items-center justify-center bg-(--surface) text-(--fg-muted)">
                                                                                     <IconPackage size={16} />
                                                                                 </div>
                                                                             )}
@@ -1526,10 +1517,10 @@ function StudioContent() {
                                                                                         </span>
                                                                                     ) : null}
                                                                                 </div>
-                                                                                <div className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
+                                                                                <div className="text-[11px] text-(--fg-muted)">
                                                                                     {col.itemsCount} archivos · {formatApproximateCurrency(col.priceAmount, colCurr, currency)}
                                                                                 </div>
-                                                                                <div className="text-[10px] font-semibold" style={{ color: 'var(--accent-ink)' }}>
+                                                                                <div className="text-[10px] font-semibold text-(--accent-ink)">
                                                                                     {col.salesCount ?? 0} vendido(s){rev > 0 ? ` · ${formatApproximateCurrency(rev, colCurr, currency)}` : ''}
                                                                                 </div>
                                                                             </div>
@@ -1538,8 +1529,8 @@ function StudioContent() {
                                                                             <button
                                                                                 type="button"
                                                                                 onClick={() => void handleToggleCollectionActive(col.id, col.isActive === false)}
-                                                                                className="h-6 rounded-lg border px-2 text-[10px] font-bold"
-                                                                                style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: col.isActive === false ? '#10B981' : 'var(--fg-muted)' }}
+                                                                                className="h-6 rounded-lg border px-2 text-[10px] font-bold bg-(--surface)"
+                                                                                style={{ borderColor: 'var(--border)', color: col.isActive === false ? '#10B981' : 'var(--fg-muted)' }}
                                                                             >
                                                                                 {col.isActive === false ? 'Activar' : 'Pausar'}
                                                                             </button>
@@ -1552,7 +1543,7 @@ function StudioContent() {
                                                                                     setEditCollectionDesc(col.description || '');
                                                                                     setEditCollectionPrice(String(col.priceAmount));
                                                                                 }}
-                                                                                style={{ color: 'var(--accent-ink)' }}
+                                                                                className="text-(--accent-ink)"
                                                                             >
                                                                                 <IconPencil size={14} />
                                                                             </button>
@@ -1575,24 +1566,24 @@ function StudioContent() {
                                                 </div>
 
                                                 {/* Tip Menu (full-width section, 2-col inner cards) */}
-                                                <div className="rounded-(--radius-card) border p-4 sm:p-5 space-y-3.5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                                                <div className="rounded-(--radius-card) border p-4 sm:p-5 space-y-3.5 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
                                                     <div className="flex items-center justify-between gap-3">
                                                         <div className="min-w-0">
                                                             <h3 className="text-sm font-bold">Lista de aportes ({overview?.tipMenu?.length ?? 0})</h3>
-                                                            <p className="text-[11px] truncate" style={{ color: 'var(--fg-muted)' }}>Detalles rápidos o regalos que tus fans compran al instante.</p>
+                                                            <p className="text-[11px] truncate text-(--fg-muted)">Detalles rápidos o regalos que tus fans compran al instante.</p>
                                                         </div>
                                                         <button
                                                             type="button"
                                                             onClick={() => setActiveCreateModal('tip')}
-                                                            className="h-8 sm:h-9 shrink-0 rounded-(--radius-button) px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap border transition hover:opacity-85"
-                                                            style={{ background: 'var(--accent-subtle)', color: 'var(--accent-ink)', borderColor: 'var(--accent-border)' }}
+                                                            className="h-8 sm:h-9 shrink-0 rounded-(--radius-button) px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap border transition hover:opacity-85 bg-(--accent-subtle) text-(--accent-ink)"
+                                                            style={{ borderColor: 'var(--accent-border)' }}
                                                         >
                                                             <IconPlus size={14} /> Nuevo aporte
                                                         </button>
                                                     </div>
 
                                                     {(overview?.tipMenu?.length ?? 0) === 0 ? (
-                                                        <p className="text-xs rounded-2xl border border-dashed p-3.5 text-center" style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}>
+                                                        <p className="text-xs rounded-2xl border border-dashed p-3.5 text-center text-(--fg-muted)" style={{ borderColor: 'var(--border)' }}>
                                                             Aún no tienes opciones de aporte. Toca <strong>Nuevo aporte</strong> para crear la primera.
                                                         </p>
                                                     ) : (
@@ -1600,7 +1591,7 @@ function StudioContent() {
                                                         {(overview?.tipMenu ?? []).map((m: any) => {
                                                             const tipCurr = (m.currency || activeProfile.currency || 'USD') as FansCurrencyCode;
                                                             return (
-                                                                <div key={m.id} className="text-xs p-3 rounded-2xl border space-y-1.5" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
+                                                                <div key={m.id} className="text-xs p-3 rounded-2xl border space-y-1.5 bg-(--bg)" style={{ borderColor: 'var(--border)' }}>
                                                                     {editingTipId === m.id ? (
                                                                         <div className="space-y-2">
                                                                             <div className="flex items-center gap-1.5">
@@ -1611,7 +1602,7 @@ function StudioContent() {
                                                                                     style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
                                                                                 />
                                                                                 <div className="relative w-24 shrink-0">
-                                                                                    <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[10px] font-bold" style={{ color: 'var(--fg-muted)' }}>US$</span>
+                                                                                    <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[10px] font-bold text-(--fg-muted)">US$</span>
                                                                                     <input
                                                                                         type="number"
                                                                                         min={1}
@@ -1641,8 +1632,7 @@ function StudioContent() {
                                                                                 <button
                                                                                     type="button"
                                                                                     onClick={() => void handleSaveTipEdit(m.id)}
-                                                                                    className="h-8 rounded-(--radius-button) px-3 text-[11px] font-semibold"
-                                                                                    style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                                                                                    className="h-8 rounded-(--radius-button) px-3 text-[11px] font-semibold bg-(--accent) text-(--accent-contrast)"
                                                                                 >
                                                                                     Guardar
                                                                                 </button>
@@ -1655,7 +1645,7 @@ function StudioContent() {
                                                                                     {m.title} · {formatApproximateCurrency(m.priceAmount, tipCurr, currency)}
                                                                                 </div>
                                                                                 {m.description ? (
-                                                                                    <p className="text-[11px] mt-0.5" style={{ color: 'var(--fg-muted)' }}>{m.description}</p>
+                                                                                    <p className="text-[11px] mt-0.5 text-(--fg-muted)">{m.description}</p>
                                                                                 ) : null}
                                                                             </div>
                                                                             <div className="flex items-center gap-1.5 shrink-0">
@@ -1668,7 +1658,7 @@ function StudioContent() {
                                                                                         setEditTipPrice(String(m.priceAmount));
                                                                                         setEditTipDesc(m.description || '');
                                                                                     }}
-                                                                                    style={{ color: 'var(--accent-ink)' }}
+                                                                                    className="text-(--accent-ink)"
                                                                                 >
                                                                                     <IconPencil size={14} />
                                                                                 </button>
@@ -1692,10 +1682,10 @@ function StudioContent() {
 
                                                 {/* Optional 1-on-1 Sessions Integration */}
                                                 {overview?.availableAgendaProfile || activeProfile.agendaSlug ? (
-                                                    <div className="rounded-(--radius-card) border p-4 sm:p-5 space-y-2.5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                                                    <div className="rounded-(--radius-card) border p-4 sm:p-5 space-y-2.5 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
                                                         <div className="flex flex-wrap items-center justify-between gap-2">
                                                             <h3 className="text-sm font-bold flex items-center gap-1.5">
-                                                                <IconCalendar size={15} style={{ color: 'var(--accent-ink)' }} /> Sesiones y reservas 1 a 1
+                                                                <IconCalendar size={15} className="text-(--accent-ink)" /> Sesiones y reservas 1 a 1
                                                             </h3>
                                                             {activeProfile.agendaSlug ? (
                                                                 <span className="rounded-full bg-emerald-500/15 text-emerald-500 px-2 py-0.5 text-[10px] font-bold">
@@ -1703,7 +1693,7 @@ function StudioContent() {
                                                                 </span>
                                                             ) : null}
                                                         </div>
-                                                        <p className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
+                                                        <p className="text-[11px] text-(--fg-muted)">
                                                             Opcional: permite que tus fans reserven videollamadas o asesorías 1 a 1 desde tu perfil usando tu agenda conectada.
                                                         </p>
                                                         <div className="flex flex-wrap gap-2">
@@ -1721,8 +1711,8 @@ function StudioContent() {
                                                                         setAgendaSlugDraft(overview.availableAgendaProfile.slug);
                                                                         void handleSaveAgendaIntegration(overview.availableAgendaProfile.slug);
                                                                     }}
-                                                                    className="h-9 rounded-(--radius-button) border px-3 text-xs font-semibold"
-                                                                    style={{ borderColor: 'var(--accent)', color: 'var(--accent-ink)' }}
+                                                                    className="h-9 rounded-(--radius-button) border px-3 text-xs font-semibold text-(--accent-ink)"
+                                                                    style={{ borderColor: 'var(--accent)' }}
                                                                 >
                                                                     Usar {overview.availableAgendaProfile.slug}
                                                                 </button>
@@ -1730,8 +1720,7 @@ function StudioContent() {
                                                             <button
                                                                 type="button"
                                                                 onClick={() => void handleSaveAgendaIntegration()}
-                                                                className="h-9 rounded-(--radius-button) px-4 text-xs font-semibold"
-                                                                style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                                                                className="h-9 rounded-(--radius-button) px-4 text-xs font-semibold bg-(--accent) text-(--accent-contrast)"
                                                             >
                                                                 Guardar
                                                             </button>
@@ -1765,7 +1754,7 @@ function StudioContent() {
                                             const renderCampaignStatusPill = (opts: { isPaused: boolean; isExpired: boolean; isExhausted: boolean }) => {
                                                 if (opts.isPaused) {
                                                     return (
-                                                        <span className="rounded-full px-2.5 py-0.5 text-[10px] font-bold" style={{ background: 'var(--surface)', color: 'var(--fg-muted)', border: '1px solid var(--border)' }}>
+                                                        <span className="rounded-full px-2.5 py-0.5 text-[10px] font-bold bg-(--surface) text-(--fg-muted) border border-(--border)">
                                                             Pausado
                                                         </span>
                                                     );
@@ -1783,40 +1772,40 @@ function StudioContent() {
                                                 <div className="space-y-4">
                                                     {promoList.length > 0 || passList.length > 0 ? (
                                                         <div className="grid grid-cols-3 gap-2.5">
-                                                            <div className="rounded-2xl border px-3.5 py-2.5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
-                                                                <div className="text-[11px] font-semibold" style={{ color: 'var(--fg-muted)' }}>Clics totales</div>
+                                                            <div className="rounded-2xl border px-3.5 py-2.5 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                                                                <div className="text-[11px] font-semibold text-(--fg-muted)">Clics totales</div>
                                                                 <div className="text-base font-bold">{totalClicks}</div>
                                                             </div>
-                                                            <div className="rounded-2xl border px-3.5 py-2.5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
-                                                                <div className="text-[11px] font-semibold" style={{ color: 'var(--fg-muted)' }}>Canjes totales</div>
+                                                            <div className="rounded-2xl border px-3.5 py-2.5 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                                                                <div className="text-[11px] font-semibold text-(--fg-muted)">Canjes totales</div>
                                                                 <div className="text-base font-bold">{totalPromoUses + totalPassUses}</div>
                                                             </div>
-                                                            <div className="rounded-2xl border px-3.5 py-2.5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
-                                                                <div className="text-[11px] font-semibold" style={{ color: 'var(--fg-muted)' }}>Conversión media</div>
-                                                                <div className="text-base font-bold" style={{ color: 'var(--accent-ink)' }}>{avgConvPct}%</div>
+                                                            <div className="rounded-2xl border px-3.5 py-2.5 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                                                                <div className="text-[11px] font-semibold text-(--fg-muted)">Conversión media</div>
+                                                                <div className="text-base font-bold text-(--accent-ink)">{avgConvPct}%</div>
                                                             </div>
                                                         </div>
                                                     ) : null}
 
                                                     {/* Promo Links & Ad Campaign Tracking */}
-                                                    <div className="rounded-(--radius-card) border p-4 sm:p-5 space-y-3.5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                                                    <div className="rounded-(--radius-card) border p-4 sm:p-5 space-y-3.5 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
                                                         <div className="flex items-center justify-between gap-3">
                                                             <div className="min-w-0">
                                                                 <h3 className="text-sm font-bold flex items-center gap-1.5"><IconLink size={15} /> Cupones y campañas</h3>
-                                                                <p className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>Mide clics, tasa de conversión y cupos desde tus redes o anuncios.</p>
+                                                                <p className="text-[11px] text-(--fg-muted)">Mide clics, tasa de conversión y cupos desde tus redes o anuncios.</p>
                                                             </div>
                                                             <button
                                                                 type="button"
                                                                 onClick={() => setActiveCreateModal('promo')}
-                                                                className="h-8 sm:h-9 shrink-0 rounded-(--radius-button) px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap border transition hover:opacity-85"
-                                                                style={{ background: 'var(--accent-subtle)', color: 'var(--accent-ink)', borderColor: 'var(--accent-border)' }}
+                                                                className="h-8 sm:h-9 shrink-0 rounded-(--radius-button) px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap border transition hover:opacity-85 bg-(--accent-subtle) text-(--accent-ink)"
+                                                                style={{ borderColor: 'var(--accent-border)' }}
                                                             >
                                                                 <IconPlus size={14} /> Nueva campaña
                                                             </button>
                                                         </div>
 
                                                         {promoList.length === 0 ? (
-                                                            <p className="text-xs rounded-2xl border border-dashed p-4 text-center" style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}>
+                                                            <p className="text-xs rounded-2xl border border-dashed p-4 text-center text-(--fg-muted)" style={{ borderColor: 'var(--border)' }}>
                                                                 Aún no tienes enlaces o cupones activos. Toca <strong>Nueva campaña</strong> para crear el primero.
                                                             </p>
                                                         ) : (
@@ -1847,8 +1836,7 @@ function StudioContent() {
                                                                                     <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                                                                                         <span className="font-bold text-sm tracking-tight">{pl.code}</span>
                                                                                         <span
-                                                                                            className="rounded-full px-2 py-0.5 text-[10px] font-extrabold whitespace-nowrap"
-                                                                                            style={{ background: 'var(--accent-subtle)', color: 'var(--accent-ink)' }}
+                                                                                            className="rounded-full px-2 py-0.5 text-[10px] font-extrabold whitespace-nowrap bg-(--accent-subtle) text-(--accent-ink)"
                                                                                         >
                                                                                             {pl.discountPct > 0 ? `-${pl.discountPct}%` : 'Solo link'}
                                                                                         </span>
@@ -1856,8 +1844,8 @@ function StudioContent() {
                                                                                     {renderCampaignStatusPill({ isPaused, isExpired, isExhausted })}
                                                                                 </div>
 
-                                                                                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px]" style={{ color: 'var(--fg-muted)' }}>
-                                                                                    <span className="font-semibold" style={{ color: 'var(--fg)' }}>{pl.sourceLabel}</span>
+                                                                                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-(--fg-muted)">
+                                                                                    <span className="font-semibold text-(--fg)">{pl.sourceLabel}</span>
                                                                                     {pl.expiresAt ? (
                                                                                         <span className="whitespace-nowrap">
                                                                                             · Vence {new Date(pl.expiresAt).toLocaleDateString('es-CL', { day: 'numeric', month: 'short', year: 'numeric' })}
@@ -1866,31 +1854,31 @@ function StudioContent() {
                                                                                 </div>
 
                                                                                 <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                                                                                    <span className="rounded-lg border px-2 py-0.5 font-semibold" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                                                                                    <span className="rounded-lg border px-2 py-0.5 font-semibold bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
                                                                                         {clicks} clics
                                                                                     </span>
-                                                                                    <span className="rounded-lg border px-2 py-0.5 font-semibold" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                                                                                    <span className="rounded-lg border px-2 py-0.5 font-semibold bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
                                                                                         {uses} usos
                                                                                     </span>
-                                                                                    <span className="rounded-lg border px-2 py-0.5 font-bold" style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--accent-ink)' }}>
+                                                                                    <span className="rounded-lg border px-2 py-0.5 font-bold bg-(--surface) text-(--accent-ink)" style={{ borderColor: 'var(--border)' }}>
                                                                                         {convPct}% conv.
                                                                                     </span>
                                                                                 </div>
 
                                                                                 {hasLimit && usedPct !== null ? (
                                                                                     <div className="space-y-1">
-                                                                                        <div className="flex items-center justify-between text-[10px]" style={{ color: 'var(--fg-muted)' }}>
+                                                                                        <div className="flex items-center justify-between text-[10px] text-(--fg-muted)">
                                                                                             <span>Cupos usados: {uses} / {maxUses}</span>
                                                                                             <span>Quedan {remaining}</span>
                                                                                         </div>
-                                                                                        <div className="h-1.5 rounded-full overflow-hidden" style={{ background: 'var(--surface)' }}>
-                                                                                            <div className="h-full rounded-full transition-all" style={{ width: `${usedPct}%`, background: 'var(--accent)' }} />
+                                                                                        <div className="h-1.5 rounded-full overflow-hidden bg-(--surface)">
+                                                                                            <div className="h-full rounded-full transition-all bg-(--accent)" style={{ width: `${usedPct}%` }} />
                                                                                         </div>
                                                                                     </div>
                                                                                 ) : null}
                                                                             </div>
 
-                                                                            <div className="flex flex-wrap items-center justify-between gap-1.5 pt-2 border-t" style={{ borderColor: 'var(--border)' }}>
+                                                                            <div className="flex flex-wrap items-center justify-between gap-1.5 pt-2 border-t border-(--border)">
                                                                                 <div className="flex items-center gap-1.5">
                                                                                     <button
                                                                                         type="button"
@@ -1899,8 +1887,8 @@ function StudioContent() {
                                                                                             void navigator.clipboard?.writeText(url);
                                                                                             setNotice(`Link copiado: ?promo=${pl.code}`);
                                                                                         }}
-                                                                                        className="h-7 rounded-full border px-2.5 text-[11px] font-bold inline-flex items-center gap-1"
-                                                                                        style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                                                                                        className="h-7 rounded-full border px-2.5 text-[11px] font-bold inline-flex items-center gap-1 bg-(--surface)"
+                                                                                        style={{ borderColor: 'var(--border)' }}
                                                                                     >
                                                                                         <IconCopy size={11} /> Copiar link
                                                                                     </button>
@@ -1910,8 +1898,8 @@ function StudioContent() {
                                                                                             void navigator.clipboard?.writeText(pl.code);
                                                                                             setNotice(`Código copiado: ${pl.code}`);
                                                                                         }}
-                                                                                        className="h-7 rounded-full border px-2.5 text-[11px] font-semibold inline-flex items-center gap-1"
-                                                                                        style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                                                                                        className="h-7 rounded-full border px-2.5 text-[11px] font-semibold inline-flex items-center gap-1 bg-(--surface)"
+                                                                                        style={{ borderColor: 'var(--border)' }}
                                                                                     >
                                                                                         Código
                                                                                     </button>
@@ -1941,16 +1929,16 @@ function StudioContent() {
                                                                                             type="button"
                                                                                             disabled={isToggling}
                                                                                             onClick={() => void handleToggleCampaignActive('promo', pl.id, isPaused)}
-                                                                                            className="h-7 rounded-full border px-2.5 text-[11px] font-semibold disabled:opacity-50"
-                                                                                            style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                                                                                            className="h-7 rounded-full border px-2.5 text-[11px] font-semibold disabled:opacity-50 bg-(--surface)"
+                                                                                            style={{ borderColor: 'var(--border)' }}
                                                                                         >
                                                                                             {isPaused ? 'Activar' : 'Pausar'}
                                                                                         </button>
                                                                                         <button
                                                                                             type="button"
                                                                                             onClick={() => setConfirmDeleteCampaignKey(itemKey)}
-                                                                                            className="h-7 w-7 rounded-full border inline-flex items-center justify-center text-rose-500"
-                                                                                            style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                                                                                            className="h-7 w-7 rounded-full border inline-flex items-center justify-center text-rose-500 bg-(--surface)"
+                                                                                            style={{ borderColor: 'var(--border)' }}
                                                                                             title="Eliminar campaña"
                                                                                         >
                                                                                             <IconTrash size={12} />
@@ -1966,26 +1954,26 @@ function StudioContent() {
                                                     </div>
 
                                                     {/* Exclusive Trial Passes */}
-                                                    <div className="rounded-(--radius-card) border p-4 sm:p-5 space-y-3.5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                                                    <div className="rounded-(--radius-card) border p-4 sm:p-5 space-y-3.5 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
                                                         <div className="flex items-center justify-between gap-3">
                                                             <div className="min-w-0">
                                                                 <h3 className="text-sm font-bold flex items-center gap-1.5">
-                                                                    <IconGift size={15} style={{ color: 'var(--accent-ink)' }} /> Pases de acceso exclusivo
+                                                                    <IconGift size={15} className="text-(--accent-ink)" /> Pases de acceso exclusivo
                                                                 </h3>
-                                                                <p className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>Invita gratis por tiempo limitado (24h, 48h o 72h) para que conozcan tu contenido exclusivo.</p>
+                                                                <p className="text-[11px] text-(--fg-muted)">Invita gratis por tiempo limitado (24h, 48h o 72h) para que conozcan tu contenido exclusivo.</p>
                                                             </div>
                                                             <button
                                                                 type="button"
                                                                 onClick={() => setActiveCreateModal('vip_pass')}
-                                                                className="h-8 sm:h-9 shrink-0 rounded-(--radius-button) px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap border transition hover:opacity-85"
-                                                                style={{ background: 'var(--accent-subtle)', color: 'var(--accent-ink)', borderColor: 'var(--accent-border)' }}
+                                                                className="h-8 sm:h-9 shrink-0 rounded-(--radius-button) px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap border transition hover:opacity-85 bg-(--accent-subtle) text-(--accent-ink)"
+                                                                style={{ borderColor: 'var(--accent-border)' }}
                                                             >
                                                                 <IconPlus size={14} /> Nuevo pase
                                                             </button>
                                                         </div>
 
                                                         {passList.length === 0 ? (
-                                                            <p className="text-xs rounded-2xl border border-dashed p-4 text-center" style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}>
+                                                            <p className="text-xs rounded-2xl border border-dashed p-4 text-center text-(--fg-muted)" style={{ borderColor: 'var(--border)' }}>
                                                                 Aún no tienes pases creados. Toca <strong>Nuevo pase</strong> para invitar gratis por tiempo limitado.
                                                             </p>
                                                         ) : (
@@ -2013,8 +2001,7 @@ function StudioContent() {
                                                                                     <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                                                                                         <span className="font-bold text-sm tracking-tight">{vp.code}</span>
                                                                                         <span
-                                                                                            className="rounded-full px-2 py-0.5 text-[10px] font-extrabold whitespace-nowrap"
-                                                                                            style={{ background: 'var(--accent-subtle)', color: 'var(--accent-ink)' }}
+                                                                                            className="rounded-full px-2 py-0.5 text-[10px] font-extrabold whitespace-nowrap bg-(--accent-subtle) text-(--accent-ink)"
                                                                                         >
                                                                                             {vp.durationHours}h gratis
                                                                                         </span>
@@ -2022,22 +2009,22 @@ function StudioContent() {
                                                                                     {renderCampaignStatusPill({ isPaused, isExpired, isExhausted })}
                                                                                 </div>
 
-                                                                                <div className="text-[11px] font-medium leading-snug" style={{ color: 'var(--fg-muted)' }}>
+                                                                                <div className="text-[11px] font-medium leading-snug text-(--fg-muted)">
                                                                                     {vp.label}
                                                                                 </div>
 
                                                                                 <div className="space-y-1">
-                                                                                    <div className="flex items-center justify-between text-[10px]" style={{ color: 'var(--fg-muted)' }}>
+                                                                                    <div className="flex items-center justify-between text-[10px] text-(--fg-muted)">
                                                                                         <span>Canjes usados: {used} / {max}</span>
                                                                                         <span>Quedan {remaining}</span>
                                                                                     </div>
-                                                                                    <div className="h-1.5 rounded-full overflow-hidden" style={{ background: 'var(--surface)' }}>
-                                                                                        <div className="h-full rounded-full transition-all" style={{ width: `${usedPct}%`, background: 'var(--accent)' }} />
+                                                                                    <div className="h-1.5 rounded-full overflow-hidden bg-(--surface)">
+                                                                                        <div className="h-full rounded-full transition-all bg-(--accent)" style={{ width: `${usedPct}%` }} />
                                                                                     </div>
                                                                                 </div>
                                                                             </div>
 
-                                                                            <div className="flex flex-wrap items-center justify-between gap-1.5 pt-2 border-t" style={{ borderColor: 'var(--border)' }}>
+                                                                            <div className="flex flex-wrap items-center justify-between gap-1.5 pt-2 border-t border-(--border)">
                                                                                 <div className="flex items-center gap-1.5">
                                                                                     <button
                                                                                         type="button"
@@ -2046,8 +2033,8 @@ function StudioContent() {
                                                                                             void navigator.clipboard?.writeText(url);
                                                                                             setNotice(`Link copiado: ?pass=${vp.code}`);
                                                                                         }}
-                                                                                        className="h-7 rounded-full border px-2.5 text-[11px] font-bold inline-flex items-center gap-1"
-                                                                                        style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                                                                                        className="h-7 rounded-full border px-2.5 text-[11px] font-bold inline-flex items-center gap-1 bg-(--surface)"
+                                                                                        style={{ borderColor: 'var(--border)' }}
                                                                                     >
                                                                                         <IconCopy size={11} /> Copiar link
                                                                                     </button>
@@ -2057,8 +2044,8 @@ function StudioContent() {
                                                                                             void navigator.clipboard?.writeText(vp.code);
                                                                                             setNotice(`Código copiado: ${vp.code}`);
                                                                                         }}
-                                                                                        className="h-7 rounded-full border px-2.5 text-[11px] font-semibold inline-flex items-center gap-1"
-                                                                                        style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                                                                                        className="h-7 rounded-full border px-2.5 text-[11px] font-semibold inline-flex items-center gap-1 bg-(--surface)"
+                                                                                        style={{ borderColor: 'var(--border)' }}
                                                                                     >
                                                                                         Código
                                                                                     </button>
@@ -2088,16 +2075,16 @@ function StudioContent() {
                                                                                             type="button"
                                                                                             disabled={isToggling}
                                                                                             onClick={() => void handleToggleCampaignActive('pass', vp.id, isPaused)}
-                                                                                            className="h-7 rounded-full border px-2.5 text-[11px] font-semibold disabled:opacity-50"
-                                                                                            style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                                                                                            className="h-7 rounded-full border px-2.5 text-[11px] font-semibold disabled:opacity-50 bg-(--surface)"
+                                                                                            style={{ borderColor: 'var(--border)' }}
                                                                                         >
                                                                                             {isPaused ? 'Activar' : 'Pausar'}
                                                                                         </button>
                                                                                         <button
                                                                                             type="button"
                                                                                             onClick={() => setConfirmDeleteCampaignKey(itemKey)}
-                                                                                            className="h-7 w-7 rounded-full border inline-flex items-center justify-center text-rose-500"
-                                                                                            style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                                                                                            className="h-7 w-7 rounded-full border inline-flex items-center justify-center text-rose-500 bg-(--surface)"
+                                                                                            style={{ borderColor: 'var(--border)' }}
                                                                                             title="Eliminar pase"
                                                                                         >
                                                                                             <IconTrash size={12} />
@@ -2135,11 +2122,11 @@ function StudioContent() {
                                                 });
 
                                             return (
-                                                <div className="rounded-(--radius-card) border p-4 sm:p-5 space-y-4" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                                                <div className="rounded-(--radius-card) border p-4 sm:p-5 space-y-4 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
                                                     <div className="flex flex-wrap items-start justify-between gap-2">
                                                         <div>
                                                             <h3 className="text-sm font-bold">Pedidos personalizados ({allOrders.length})</h3>
-                                                            <p className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
+                                                            <p className="text-[11px] text-(--fg-muted)">
                                                                 Contenido a pedido solicitado desde tu perfil · Pago retenido hasta la entrega · 0% comisión.
                                                             </p>
                                                         </div>
@@ -2179,11 +2166,11 @@ function StudioContent() {
                                                     ) : null}
 
                                                     {allOrders.length === 0 ? (
-                                                        <p className="text-xs py-6 text-center" style={{ color: 'var(--fg-muted)' }}>
+                                                        <p className="text-xs py-6 text-center text-(--fg-muted)">
                                                             No tienes pedidos personalizados todavía.
                                                         </p>
                                                     ) : filteredOrders.length === 0 ? (
-                                                        <p className="text-xs py-6 text-center" style={{ color: 'var(--fg-muted)' }}>
+                                                        <p className="text-xs py-6 text-center text-(--fg-muted)">
                                                             No hay pedidos en esta categoría.
                                                         </p>
                                                     ) : (
@@ -2201,24 +2188,20 @@ function StudioContent() {
                                                                 return (
                                                                     <div
                                                                         key={req.id}
-                                                                        className="rounded-2xl border p-4 space-y-3 text-xs"
-                                                                        style={{
-                                                                            borderColor: isOpen ? 'var(--accent-border)' : 'var(--border)',
-                                                                            background: 'var(--bg)',
-                                                                        }}
+                                                                        className="rounded-2xl border p-4 space-y-3 text-xs bg-(--bg)"
+                                                                        style={{ borderColor: isOpen ? 'var(--accent-border)' : 'var(--border)' }}
                                                                     >
                                                                         <div className="flex flex-wrap items-start justify-between gap-2">
                                                                             <div className="space-y-1">
                                                                                 <div className="flex flex-wrap items-center gap-2">
                                                                                     <span className="text-sm font-bold">{req.fanName || 'Fan'}</span>
                                                                                     <span
-                                                                                        className="rounded-full px-2.5 py-0.5 text-[11px] font-extrabold"
-                                                                                        style={{ background: 'var(--accent-subtle)', color: 'var(--accent-ink)' }}
+                                                                                        className="rounded-full px-2.5 py-0.5 text-[11px] font-extrabold bg-(--accent-subtle) text-(--accent-ink)"
                                                                                     >
                                                                                         {formatApproximateCurrency(req.offeredAmount, reqCurr, currency)}
                                                                                     </span>
                                                                                 </div>
-                                                                                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]" style={{ color: 'var(--fg-muted)' }}>
+                                                                                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-(--fg-muted)">
                                                                                     <span>Pedido el {formatOrderDate(req.createdAt)}</span>
                                                                                     {isOpen ? (
                                                                                         <span
@@ -2251,8 +2234,8 @@ function StudioContent() {
                                                                         </div>
 
                                                                         <div
-                                                                            className="rounded-xl border px-3 py-2.5 text-xs leading-relaxed"
-                                                                            style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                                                                            className="rounded-xl border px-3 py-2.5 text-xs leading-relaxed bg-(--surface)"
+                                                                            style={{ borderColor: 'var(--border)' }}
                                                                         >
                                                                             {req.prompt}
                                                                         </div>
@@ -2263,8 +2246,7 @@ function StudioContent() {
                                                                                     <button
                                                                                         type="button"
                                                                                         onClick={() => setActiveOrderModal({ mode: 'deliver', request: req })}
-                                                                                        className="h-9 rounded-(--radius-button) px-4 text-xs font-semibold inline-flex items-center gap-1.5"
-                                                                                        style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                                                                                        className="h-9 rounded-(--radius-button) px-4 text-xs font-semibold inline-flex items-center gap-1.5 bg-(--accent) text-(--accent-contrast)"
                                                                                     >
                                                                                         <IconGift size={14} /> {draftFile ? 'Continuar entrega' : 'Entregar pedido'}
                                                                                     </button>
@@ -2272,8 +2254,8 @@ function StudioContent() {
                                                                                         type="button"
                                                                                         disabled={openingOrderChatId === req.id}
                                                                                         onClick={() => void handleOpenOrderChat(req)}
-                                                                                        className="h-9 rounded-(--radius-button) border px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50"
-                                                                                        style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                                                                                        className="h-9 rounded-(--radius-button) border px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50 bg-(--surface)"
+                                                                                        style={{ borderColor: 'var(--border)' }}
                                                                                     >
                                                                                         <IconMessage size={13} /> {openingOrderChatId === req.id ? 'Abriendo…' : 'Ir al chat'}
                                                                                     </button>
@@ -2281,33 +2263,33 @@ function StudioContent() {
                                                                                 <button
                                                                                     type="button"
                                                                                     onClick={() => setActiveOrderModal({ mode: 'reject', request: req })}
-                                                                                    className="h-9 rounded-(--radius-button) border px-3.5 text-xs font-semibold text-rose-600 dark:text-rose-400"
-                                                                                    style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                                                                                    className="h-9 rounded-(--radius-button) border px-3.5 text-xs font-semibold text-rose-600 dark:text-rose-400 bg-(--surface)"
+                                                                                    style={{ borderColor: 'var(--border)' }}
                                                                                 >
                                                                                     Rechazar
                                                                                 </button>
                                                                             </div>
                                                                         ) : (
                                                                             <div
-                                                                                className="rounded-xl border px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px]"
-                                                                                style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                                                                                className="rounded-xl border px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] bg-(--surface)"
+                                                                                style={{ borderColor: 'var(--border)' }}
                                                                             >
                                                                                 <div className="space-y-0.5 min-w-0">
                                                                                     {isDelivered && req.deliveredVaultItemTitle ? (
                                                                                         <div className="font-semibold">
-                                                                                            Archivo entregado: <span style={{ color: 'var(--accent-ink)' }}>{req.deliveredVaultItemTitle}</span>
+                                                                                            Archivo entregado: <span className="text-(--accent-ink)">{req.deliveredVaultItemTitle}</span>
                                                                                         </div>
                                                                                     ) : null}
                                                                                     {req.creatorNote ? (
-                                                                                        <div style={{ color: 'var(--fg-muted)' }}>Nota: {req.creatorNote}</div>
+                                                                                        <div className="text-(--fg-muted)">Nota: {req.creatorNote}</div>
                                                                                     ) : null}
                                                                                 </div>
                                                                                 <button
                                                                                     type="button"
                                                                                     disabled={openingOrderChatId === req.id}
                                                                                     onClick={() => void handleOpenOrderChat(req)}
-                                                                                    className="h-7 rounded-full border px-3 text-[11px] font-semibold inline-flex items-center gap-1 shrink-0 disabled:opacity-50"
-                                                                                    style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
+                                                                                    className="h-7 rounded-full border px-3 text-[11px] font-semibold inline-flex items-center gap-1 shrink-0 disabled:opacity-50 bg-(--bg)"
+                                                                                    style={{ borderColor: 'var(--border)' }}
                                                                                 >
                                                                                     <IconMessage size={12} /> Ver chat
                                                                                 </button>
@@ -2354,7 +2336,7 @@ function StudioContent() {
                                                     ? 'Nueva campaña / cupón'
                                                     : 'Nuevo pase de acceso exclusivo'}
                                 </h3>
-                                <p className="text-xs mt-0.5" style={{ color: 'var(--fg-muted)' }}>
+                                <p className="text-xs mt-0.5 text-(--fg-muted)">
                                     {activeCreateModal === 'tier'
                                         ? 'Define precio base en USD, duración del ciclo y beneficios exclusivos.'
                                         : activeCreateModal === 'tip'
@@ -2369,8 +2351,8 @@ function StudioContent() {
                             <button
                                 type="button"
                                 onClick={() => setActiveCreateModal(null)}
-                                className="h-8 w-8 rounded-full border flex items-center justify-center shrink-0 hover:opacity-80"
-                                style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
+                                className="h-8 w-8 rounded-full border flex items-center justify-center shrink-0 hover:opacity-80 bg-(--bg)"
+                                style={{ borderColor: 'var(--border)' }}
                                 aria-label="Cerrar ventana"
                             >
                                 <IconX size={15} />
@@ -2381,7 +2363,7 @@ function StudioContent() {
                             <form onSubmit={handleCreateTier} className="space-y-3">
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                                     <div className="sm:col-span-2 space-y-1">
-                                        <label className="text-[11px] font-bold block" style={{ color: 'var(--fg-muted)' }}>Nombre</label>
+                                        <label className="text-[11px] font-bold block text-(--fg-muted)">Nombre</label>
                                         <input
                                             required
                                             autoFocus
@@ -2393,9 +2375,9 @@ function StudioContent() {
                                         />
                                     </div>
                                     <div className="space-y-1">
-                                        <label className="text-[11px] font-bold block" style={{ color: 'var(--fg-muted)' }}>Precio (USD)</label>
+                                        <label className="text-[11px] font-bold block text-(--fg-muted)">Precio (USD)</label>
                                         <div className="relative">
-                                            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold" style={{ color: 'var(--fg-muted)' }}>US$</span>
+                                            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-(--fg-muted)">US$</span>
                                             <input
                                                 required
                                                 type="number"
@@ -2410,7 +2392,7 @@ function StudioContent() {
                                 </div>
                                 <div className="grid grid-cols-2 gap-2.5">
                                     <div className="space-y-1">
-                                        <label className="text-[11px] font-bold block" style={{ color: 'var(--fg-muted)' }}>Ciclo de cobro</label>
+                                        <label className="text-[11px] font-bold block text-(--fg-muted)">Ciclo de cobro</label>
                                         <select value={tierPeriodDays} onChange={(e) => setTierPeriodDays(Number(e.target.value))} className="w-full h-10 rounded-(--radius-button) border px-2.5 text-xs" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
                                             <option value={30}>Mensual (30 días)</option>
                                             <option value={90}>Trimestral (90 días)</option>
@@ -2418,7 +2400,7 @@ function StudioContent() {
                                         </select>
                                     </div>
                                     <div className="space-y-1">
-                                        <label className="text-[11px] font-bold block" style={{ color: 'var(--fg-muted)' }}>Prueba gratis</label>
+                                        <label className="text-[11px] font-bold block text-(--fg-muted)">Prueba gratis</label>
                                         <select value={tierTrialDays} onChange={(e) => setTierTrialDays(Number(e.target.value))} className="w-full h-10 rounded-(--radius-button) border px-2.5 text-xs" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
                                             <option value={0}>Sin prueba gratis</option>
                                             <option value={3}>3 días gratis</option>
@@ -2427,7 +2409,7 @@ function StudioContent() {
                                     </div>
                                 </div>
                                 <div className="space-y-1">
-                                    <label className="text-[11px] font-bold block" style={{ color: 'var(--fg-muted)' }}>Descripción (opcional)</label>
+                                    <label className="text-[11px] font-bold block text-(--fg-muted)">Descripción (opcional)</label>
                                     <input
                                         value={tierDesc}
                                         onChange={(e) => setTierDesc(e.target.value)}
@@ -2437,7 +2419,7 @@ function StudioContent() {
                                     />
                                 </div>
                                 <div className="space-y-1">
-                                    <label className="text-[11px] font-bold block" style={{ color: 'var(--fg-muted)' }}>Beneficios separados por coma</label>
+                                    <label className="text-[11px] font-bold block text-(--fg-muted)">Beneficios separados por coma</label>
                                     <input
                                         value={tierPerksInput}
                                         onChange={(e) => setTierPerksInput(e.target.value)}
@@ -2450,7 +2432,7 @@ function StudioContent() {
                                     <button type="button" onClick={() => setActiveCreateModal(null)} className="h-10 rounded-(--radius-button) border px-4 text-xs font-semibold" style={{ borderColor: 'var(--border)' }}>
                                         Cancelar
                                     </button>
-                                    <button type="submit" className="h-10 rounded-(--radius-button) px-5 text-xs font-semibold" style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}>
+                                    <button type="submit" className="h-10 rounded-(--radius-button) px-5 text-xs font-semibold bg-(--accent) text-(--accent-contrast)">
                                         Crear suscripción
                                     </button>
                                 </div>
@@ -2461,7 +2443,7 @@ function StudioContent() {
                             <form onSubmit={handleCreateTipMenu} className="space-y-3">
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                                     <div className="sm:col-span-2 space-y-1">
-                                        <label className="text-[11px] font-bold block" style={{ color: 'var(--fg-muted)' }}>Título del aporte</label>
+                                        <label className="text-[11px] font-bold block text-(--fg-muted)">Título del aporte</label>
                                         <input
                                             required
                                             autoFocus
@@ -2473,9 +2455,9 @@ function StudioContent() {
                                         />
                                     </div>
                                     <div className="space-y-1">
-                                        <label className="text-[11px] font-bold block" style={{ color: 'var(--fg-muted)' }}>Precio (USD)</label>
+                                        <label className="text-[11px] font-bold block text-(--fg-muted)">Precio (USD)</label>
                                         <div className="relative">
-                                            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold" style={{ color: 'var(--fg-muted)' }}>US$</span>
+                                            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-(--fg-muted)">US$</span>
                                             <input
                                                 required
                                                 type="number"
@@ -2489,7 +2471,7 @@ function StudioContent() {
                                     </div>
                                 </div>
                                 <div className="space-y-1">
-                                    <label className="text-[11px] font-bold block" style={{ color: 'var(--fg-muted)' }}>Qué incluye (opcional)</label>
+                                    <label className="text-[11px] font-bold block text-(--fg-muted)">Qué incluye (opcional)</label>
                                     <input
                                         value={tipDesc}
                                         onChange={(e) => setTipDesc(e.target.value)}
@@ -2502,7 +2484,7 @@ function StudioContent() {
                                     <button type="button" onClick={() => setActiveCreateModal(null)} className="h-10 rounded-(--radius-button) border px-4 text-xs font-semibold" style={{ borderColor: 'var(--border)' }}>
                                         Cancelar
                                     </button>
-                                    <button type="submit" className="h-10 rounded-(--radius-button) px-5 text-xs font-semibold" style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}>
+                                    <button type="submit" className="h-10 rounded-(--radius-button) px-5 text-xs font-semibold bg-(--accent) text-(--accent-contrast)">
                                         Agregar aporte
                                     </button>
                                 </div>
@@ -2513,7 +2495,7 @@ function StudioContent() {
                             <form onSubmit={handleCreateCollection} className="space-y-3">
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                                     <div className="sm:col-span-2 space-y-1">
-                                        <label className="text-[11px] font-bold block" style={{ color: 'var(--fg-muted)' }}>Nombre del pack</label>
+                                        <label className="text-[11px] font-bold block text-(--fg-muted)">Nombre del pack</label>
                                         <input
                                             required
                                             autoFocus
@@ -2525,9 +2507,9 @@ function StudioContent() {
                                         />
                                     </div>
                                     <div className="space-y-1">
-                                        <label className="text-[11px] font-bold block" style={{ color: 'var(--fg-muted)' }}>Precio (USD)</label>
+                                        <label className="text-[11px] font-bold block text-(--fg-muted)">Precio (USD)</label>
                                         <div className="relative">
-                                            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold" style={{ color: 'var(--fg-muted)' }}>US$</span>
+                                            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-(--fg-muted)">US$</span>
                                             <input
                                                 required
                                                 type="number"
@@ -2541,7 +2523,7 @@ function StudioContent() {
                                     </div>
                                 </div>
                                 <div className="space-y-1">
-                                    <label className="text-[11px] font-bold block" style={{ color: 'var(--fg-muted)' }}>Descripción (opcional)</label>
+                                    <label className="text-[11px] font-bold block text-(--fg-muted)">Descripción (opcional)</label>
                                     <input
                                         value={collectionDesc}
                                         onChange={(e) => setCollectionDesc(e.target.value)}
@@ -2552,12 +2534,12 @@ function StudioContent() {
                                 </div>
                                 <div className="space-y-2">
                                     <div className="flex items-center justify-between gap-2">
-                                        <span className="text-[11px] font-bold" style={{ color: 'var(--fg-muted)' }}>
+                                        <span className="text-[11px] font-bold text-(--fg-muted)">
                                             Archivos incluidos ({collectionVaultIds.length} elegido(s))
                                         </span>
                                         <label
-                                            className="h-8 rounded-(--radius-button) border px-3 text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                                            style={{ borderColor: 'var(--accent)', color: 'var(--accent-ink)', background: 'var(--bg)' }}
+                                            className="h-8 rounded-(--radius-button) border px-3 text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer text-(--accent-ink) bg-(--bg)"
+                                            style={{ borderColor: 'var(--accent)' }}
                                         >
                                             <IconUpload size={13} /> {uploadingOfferMedia ? 'Subiendo…' : 'Subir media'}
                                             <input
@@ -2577,7 +2559,7 @@ function StudioContent() {
                                         </label>
                                     </div>
                                     {(overview?.vaultItems ?? []).length > 0 ? (
-                                        <div className="max-h-36 overflow-y-auto flex flex-wrap gap-1.5 p-2.5 rounded-2xl border" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
+                                        <div className="max-h-36 overflow-y-auto flex flex-wrap gap-1.5 p-2.5 rounded-2xl border bg-(--bg)" style={{ borderColor: 'var(--border)' }}>
                                             {overview.vaultItems.map((vi: any) => {
                                                 const picked = collectionVaultIds.includes(vi.id);
                                                 return (
@@ -2598,7 +2580,7 @@ function StudioContent() {
                                             })}
                                         </div>
                                     ) : (
-                                        <p className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
+                                        <p className="text-[11px] text-(--fg-muted)">
                                             Sube una o más fotos/videos con el botón de arriba para armar tu pack.
                                         </p>
                                     )}
@@ -2607,7 +2589,7 @@ function StudioContent() {
                                     <button type="button" onClick={() => setActiveCreateModal(null)} className="h-10 rounded-(--radius-button) border px-4 text-xs font-semibold" style={{ borderColor: 'var(--border)' }}>
                                         Cancelar
                                     </button>
-                                    <button type="submit" className="h-10 rounded-(--radius-button) px-5 text-xs font-semibold" style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}>
+                                    <button type="submit" className="h-10 rounded-(--radius-button) px-5 text-xs font-semibold bg-(--accent) text-(--accent-contrast)">
                                         Publicar pack
                                     </button>
                                 </div>
@@ -2618,7 +2600,7 @@ function StudioContent() {
                             <form onSubmit={handleCreatePromo} className="space-y-3">
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                                     <div className="sm:col-span-2 space-y-1">
-                                        <label className="text-[11px] font-bold block" style={{ color: 'var(--fg-muted)' }}>Código</label>
+                                        <label className="text-[11px] font-bold block text-(--fg-muted)">Código</label>
                                         <input
                                             autoFocus
                                             value={promoCode}
@@ -2629,7 +2611,7 @@ function StudioContent() {
                                         />
                                     </div>
                                     <div className="space-y-1">
-                                        <label className="text-[11px] font-bold block" style={{ color: 'var(--fg-muted)' }}>Descuento (%)</label>
+                                        <label className="text-[11px] font-bold block text-(--fg-muted)">Descuento (%)</label>
                                         <div className="relative">
                                             <input
                                                 type="number"
@@ -2640,12 +2622,12 @@ function StudioContent() {
                                                 className="w-full h-10 rounded-xl border pl-3 pr-7 text-xs font-semibold"
                                                 style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
                                             />
-                                            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold" style={{ color: 'var(--fg-muted)' }}>%</span>
+                                            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-(--fg-muted)">%</span>
                                         </div>
                                     </div>
                                 </div>
                                 <div className="space-y-1">
-                                    <label className="text-[11px] font-bold block" style={{ color: 'var(--fg-muted)' }}>Canal u origen</label>
+                                    <label className="text-[11px] font-bold block text-(--fg-muted)">Canal u origen</label>
                                     <input
                                         value={promoSource}
                                         onChange={(e) => setPromoSource(e.target.value)}
@@ -2656,7 +2638,7 @@ function StudioContent() {
                                 </div>
                                 <div className="grid grid-cols-2 gap-2.5">
                                     <div className="space-y-1">
-                                        <label className="text-[11px] font-bold block" style={{ color: 'var(--fg-muted)' }}>Cupo máximo</label>
+                                        <label className="text-[11px] font-bold block text-(--fg-muted)">Cupo máximo</label>
                                         <input
                                             type="number"
                                             min={1}
@@ -2668,7 +2650,7 @@ function StudioContent() {
                                         />
                                     </div>
                                     <div className="space-y-1">
-                                        <label className="text-[11px] font-bold block" style={{ color: 'var(--fg-muted)' }}>Vigencia</label>
+                                        <label className="text-[11px] font-bold block text-(--fg-muted)">Vigencia</label>
                                         <select
                                             value={promoExpiresHours}
                                             onChange={(e) => setPromoExpiresHours(e.target.value)}
@@ -2686,7 +2668,7 @@ function StudioContent() {
                                     <button type="button" onClick={() => setActiveCreateModal(null)} className="h-10 rounded-(--radius-button) border px-4 text-xs font-semibold" style={{ borderColor: 'var(--border)' }}>
                                         Cancelar
                                     </button>
-                                    <button type="submit" className="h-10 rounded-(--radius-button) px-5 text-xs font-semibold" style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}>
+                                    <button type="submit" className="h-10 rounded-(--radius-button) px-5 text-xs font-semibold bg-(--accent) text-(--accent-contrast)">
                                         Crear campaña
                                     </button>
                                 </div>
@@ -2697,7 +2679,7 @@ function StudioContent() {
                             <form onSubmit={handleCreateVipPass} className="space-y-3">
                                 <div className="grid grid-cols-2 gap-2.5">
                                     <div className="space-y-1">
-                                        <label className="text-[11px] font-bold block" style={{ color: 'var(--fg-muted)' }}>Código (opcional)</label>
+                                        <label className="text-[11px] font-bold block text-(--fg-muted)">Código (opcional)</label>
                                         <input
                                             autoFocus
                                             value={vipPassCode}
@@ -2708,7 +2690,7 @@ function StudioContent() {
                                         />
                                     </div>
                                     <div className="space-y-1">
-                                        <label className="text-[11px] font-bold block" style={{ color: 'var(--fg-muted)' }}>Duración</label>
+                                        <label className="text-[11px] font-bold block text-(--fg-muted)">Duración</label>
                                         <select
                                             value={vipPassHours}
                                             onChange={(e) => setVipPassHours(Number(e.target.value))}
@@ -2723,7 +2705,7 @@ function StudioContent() {
                                 </div>
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                                     <div className="sm:col-span-2 space-y-1">
-                                        <label className="text-[11px] font-bold block" style={{ color: 'var(--fg-muted)' }}>Etiqueta visible</label>
+                                        <label className="text-[11px] font-bold block text-(--fg-muted)">Etiqueta visible</label>
                                         <input
                                             value={vipPassLabel}
                                             onChange={(e) => setVipPassLabel(e.target.value)}
@@ -2733,7 +2715,7 @@ function StudioContent() {
                                         />
                                     </div>
                                     <div className="space-y-1">
-                                        <label className="text-[11px] font-bold block" style={{ color: 'var(--fg-muted)' }}>Cupos</label>
+                                        <label className="text-[11px] font-bold block text-(--fg-muted)">Cupos</label>
                                         <input
                                             type="number"
                                             min={1}
@@ -2749,7 +2731,7 @@ function StudioContent() {
                                     <button type="button" onClick={() => setActiveCreateModal(null)} className="h-10 rounded-(--radius-button) border px-4 text-xs font-semibold" style={{ borderColor: 'var(--border)' }}>
                                         Cancelar
                                     </button>
-                                    <button type="submit" className="h-10 rounded-(--radius-button) px-5 text-xs font-semibold" style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}>
+                                    <button type="submit" className="h-10 rounded-(--radius-button) px-5 text-xs font-semibold bg-(--accent) text-(--accent-contrast)">
                                         Crear pase
                                     </button>
                                 </div>
@@ -2775,8 +2757,8 @@ function StudioContent() {
                         aria-label={activeOrderModal.mode === 'deliver' ? 'Entregar pedido personalizado' : 'Rechazar pedido personalizado'}
                     >
                         <div
-                            className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-(--radius-card) border p-5 space-y-4 shadow-xl"
-                            style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                            className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-(--radius-card) border p-5 space-y-4 shadow-xl bg-(--surface)"
+                            style={{ borderColor: 'var(--border)' }}
                             onClick={(e) => e.stopPropagation()}
                         >
                             <div className="flex items-start justify-between gap-3">
@@ -2784,23 +2766,23 @@ function StudioContent() {
                                     <h3 className="text-base font-bold">
                                         {activeOrderModal.mode === 'deliver' ? 'Entregar pedido personalizado' : 'Rechazar pedido'}
                                     </h3>
-                                    <p className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
+                                    <p className="text-[11px] text-(--fg-muted)">
                                         {req.fanName || 'Fan'} · {formatApproximateCurrency(req.offeredAmount, reqCurr, currency)} · Pedido el {formatOrderDate(req.createdAt)}
                                     </p>
                                 </div>
                                 <button
                                     type="button"
                                     onClick={() => setActiveOrderModal(null)}
-                                    className="h-8 w-8 rounded-full border inline-flex items-center justify-center shrink-0"
-                                    style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
+                                    className="h-8 w-8 rounded-full border inline-flex items-center justify-center shrink-0 bg-(--bg)"
+                                    style={{ borderColor: 'var(--border)' }}
                                     aria-label="Cerrar ventana"
                                 >
                                     <IconX size={15} />
                                 </button>
                             </div>
 
-                            <div className="rounded-2xl border p-3 text-xs space-y-1" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
-                                <div className="text-[10px] font-bold uppercase tracking-wide" style={{ color: 'var(--fg-muted)' }}>
+                            <div className="rounded-2xl border p-3 text-xs space-y-1 bg-(--bg)" style={{ borderColor: 'var(--border)' }}>
+                                <div className="text-[10px] font-bold uppercase tracking-wide text-(--fg-muted)">
                                     Lo que pidió el fan
                                 </div>
                                 <p className="leading-relaxed">{req.prompt}</p>
@@ -2810,12 +2792,12 @@ function StudioContent() {
                                 <div className="space-y-3">
                                     <div className="space-y-2">
                                         <div className="flex items-center justify-between gap-2">
-                                            <label className="text-[11px] font-bold" style={{ color: 'var(--fg-muted)' }}>
+                                            <label className="text-[11px] font-bold text-(--fg-muted)">
                                                 1. Archivo del pedido
                                             </label>
                                             <label
-                                                className="h-8 rounded-(--radius-button) border px-3 text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                                                style={{ borderColor: 'var(--accent)', color: 'var(--accent-ink)', background: 'var(--accent-subtle)' }}
+                                                className="h-8 rounded-(--radius-button) border px-3 text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer text-(--accent-ink) bg-(--accent-subtle)"
+                                                style={{ borderColor: 'var(--accent)' }}
                                             >
                                                 <IconUpload size={13} /> {uploadingOfferMedia ? 'Subiendo archivo…' : 'Subir video, foto o audio'}
                                                 <input
@@ -2860,8 +2842,8 @@ function StudioContent() {
 
                                         {selectedVaultItem ? (
                                             <div
-                                                className="rounded-2xl border p-2.5 flex items-center justify-between gap-3"
-                                                style={{ borderColor: 'var(--accent-border)', background: 'var(--accent-subtle)' }}
+                                                className="rounded-2xl border p-2.5 flex items-center justify-between gap-3 bg-(--accent-subtle)"
+                                                style={{ borderColor: 'var(--accent-border)' }}
                                             >
                                                 <div className="flex items-center gap-2.5 min-w-0">
                                                     {selectedVaultItem.mediaType === 'image' && selectedVaultItem.url ? (
@@ -2873,15 +2855,15 @@ function StudioContent() {
                                                         />
                                                     ) : (
                                                         <div
-                                                            className="h-10 w-10 rounded-lg border flex items-center justify-center text-[10px] font-bold uppercase shrink-0"
-                                                            style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                                                            className="h-10 w-10 rounded-lg border flex items-center justify-center text-[10px] font-bold uppercase shrink-0 bg-(--surface)"
+                                                            style={{ borderColor: 'var(--border)' }}
                                                         >
                                                             {selectedVaultItem.mediaType || 'FILE'}
                                                         </div>
                                                     )}
                                                     <div className="min-w-0">
                                                         <div className="text-xs font-bold truncate">{selectedVaultItem.title}</div>
-                                                        <div className="text-[10px]" style={{ color: 'var(--fg-muted)' }}>
+                                                        <div className="text-[10px] text-(--fg-muted)">
                                                             Listo para desbloquear al fan · {selectedVaultItem.mediaType}
                                                         </div>
                                                     </div>
@@ -2892,21 +2874,20 @@ function StudioContent() {
                                                         ...prev,
                                                         [req.id]: { ...draft, vaultItemId: '' },
                                                     }))}
-                                                    className="text-[11px] font-bold shrink-0"
-                                                    style={{ color: 'var(--fg-muted)' }}
+                                                    className="text-[11px] font-bold shrink-0 text-(--fg-muted)"
                                                 >
                                                     Quitar
                                                 </button>
                                             </div>
                                         ) : (
-                                            <p className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
+                                            <p className="text-[11px] text-(--fg-muted)">
                                                 Debes subir o elegir un archivo específico antes de poder confirmar la entrega.
                                             </p>
                                         )}
                                     </div>
 
                                     <div className="space-y-1">
-                                        <label className="text-[11px] font-bold block" style={{ color: 'var(--fg-muted)' }}>
+                                        <label className="text-[11px] font-bold block text-(--fg-muted)">
                                             2. Nota de entrega para el fan (opcional)
                                         </label>
                                         <textarea
@@ -2922,7 +2903,7 @@ function StudioContent() {
                                         />
                                     </div>
 
-                                    <div className="rounded-xl border px-3 py-2 text-[11px]" style={{ borderColor: 'var(--border)', background: 'var(--bg)', color: 'var(--fg-muted)' }}>
+                                    <div className="rounded-xl border px-3 py-2 text-[11px] bg-(--bg) text-(--fg-muted)" style={{ borderColor: 'var(--border)' }}>
                                         Al enviar, este archivo se entregará directamente por chat al fan y el pago retenido pasará a tu saldo disponible.
                                     </div>
 
@@ -2939,8 +2920,7 @@ function StudioContent() {
                                             type="button"
                                             disabled={!draft.vaultItemId || isSubmitting || uploadingOfferMedia}
                                             onClick={() => void handleRespondCustomRequest(req.id, 'deliver')}
-                                            className="h-10 rounded-(--radius-button) px-5 text-xs font-semibold disabled:opacity-40"
-                                            style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                                            className="h-10 rounded-(--radius-button) px-5 text-xs font-semibold disabled:opacity-40 bg-(--accent) text-(--accent-contrast)"
                                         >
                                             {isSubmitting ? 'Enviando entrega…' : 'Enviar por chat y liberar pago'}
                                         </button>
@@ -2956,7 +2936,7 @@ function StudioContent() {
                                     </div>
 
                                     <div className="space-y-1">
-                                        <label className="text-[11px] font-bold block" style={{ color: 'var(--fg-muted)' }}>
+                                        <label className="text-[11px] font-bold block text-(--fg-muted)">
                                             Motivo del rechazo (opcional, lo verá el fan)
                                         </label>
                                         <textarea

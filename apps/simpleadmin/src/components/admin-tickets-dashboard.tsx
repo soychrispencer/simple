@@ -92,7 +92,7 @@ export function AdminTicketsDashboard() {
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <h1 className="text-xl font-semibold">SimpleTickets — Operación y Supervisión</h1>
-                    <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
+                    <p className="text-xs text-(--fg-muted)">
                         Monitoreo de organizadores, eventos, incidentes de pago/webhooks, auditoría y planes configurables (sin acceso a tokens OAuth).
                     </p>
                 </div>
@@ -105,51 +105,51 @@ export function AdminTicketsDashboard() {
             {error ? <PanelNotice tone="error">{error}</PanelNotice> : null}
 
             {loading || !data ? (
-                <div className="rounded-2xl border p-8 text-center text-sm" style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}>
+                <div className="rounded-2xl border p-8 text-center text-sm text-(--fg-muted)" style={{ borderColor: 'var(--border)' }}>
                     Cargando consola SimpleTickets…
                 </div>
             ) : (
                 <>
                     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                        <div className="rounded-2xl border p-4" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
-                            <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Organizadores</p>
+                        <div className="rounded-2xl border p-4 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                            <p className="text-xs text-(--fg-muted)">Organizadores</p>
                             <p className="mt-1 text-xl font-semibold">{data.metrics.organizersCount}</p>
-                            <p className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
+                            <p className="text-[11px] text-(--fg-muted)">
                                 {data.metrics.mpConnectedCount} con Mercado Pago
                             </p>
                         </div>
-                        <div className="rounded-2xl border p-4" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
-                            <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Eventos</p>
+                        <div className="rounded-2xl border p-4 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                            <p className="text-xs text-(--fg-muted)">Eventos</p>
                             <p className="mt-1 text-xl font-semibold">{data.metrics.eventsCount}</p>
-                            <p className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
+                            <p className="text-[11px] text-(--fg-muted)">
                                 {data.metrics.publishedEventsCount} publicados/activos
                             </p>
                         </div>
-                        <div className="rounded-2xl border p-4" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
-                            <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Volumen procesado</p>
+                        <div className="rounded-2xl border p-4 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                            <p className="text-xs text-(--fg-muted)">Volumen procesado</p>
                             <p className="mt-1 text-xl font-semibold">{formatClp(data.metrics.paidGrossAmount)}</p>
-                            <p className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
+                            <p className="text-[11px] text-(--fg-muted)">
                                 {data.metrics.paidOrdersCount} órdenes · Fee SimpleTickets: {formatClp(data.metrics.platformFeeAmount)}
                             </p>
                         </div>
-                        <div className="rounded-2xl border p-4" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
-                            <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Incidentes / Revisión</p>
+                        <div className="rounded-2xl border p-4 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                            <p className="text-xs text-(--fg-muted)">Incidentes / Revisión</p>
                             <p className="mt-1 text-xl font-semibold">{data.metrics.webhookIncidentsCount}</p>
-                            <p className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
+                            <p className="text-[11px] text-(--fg-muted)">
                                 {data.metrics.pendingRefundsCount} devoluciones pendientes/revisión
                             </p>
                         </div>
                     </div>
 
                     {/* Incidentes operativos */}
-                    <section className="rounded-2xl border p-4 space-y-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                    <section className="rounded-2xl border p-4 space-y-3 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
                         <h2 className="text-base font-semibold">Incidentes de pagos, webhooks y devoluciones ({data.incidents.length})</h2>
                         {data.incidents.length === 0 ? (
-                            <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Sin incidentes abiertos en SimpleTickets.</p>
+                            <p className="text-xs text-(--fg-muted)">Sin incidentes abiertos en SimpleTickets.</p>
                         ) : (
                             <div className="overflow-x-auto">
                                 <table className="w-full text-left text-xs">
-                                    <thead className="border-b" style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}>
+                                    <thead className="border-b border-(--border) text-(--fg-muted)">
                                         <tr>
                                             <th className="px-3 py-2">Origen</th>
                                             <th className="px-3 py-2">Referencia</th>
@@ -175,10 +175,10 @@ export function AdminTicketsDashboard() {
                     </section>
 
                     {/* Planes configurables */}
-                    <section className="rounded-2xl border p-4 space-y-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                    <section className="rounded-2xl border p-4 space-y-3 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
                         <div>
                             <h2 className="text-base font-semibold">Planes configurables SimpleTickets</h2>
-                            <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
+                            <p className="text-xs text-(--fg-muted)">
                                 Límites parametrizados en base de datos para validación comercial (Free / Evento / Pro / Productora).
                             </p>
                         </div>
@@ -194,7 +194,7 @@ export function AdminTicketsDashboard() {
                                     <p className="text-base font-semibold">
                                         {formatClp(plan.priceClp)} <span className="text-xs font-normal">/ {plan.billingMode}</span>
                                     </p>
-                                    <p className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
+                                    <p className="text-[11px] text-(--fg-muted)">
                                         Eventos activos: {plan.limits?.maxActiveEvents ?? '∞'} · Equipo: {plan.limits?.maxStaffMembers ?? '∞'}
                                     </p>
                                     <div className="flex flex-wrap gap-1.5 pt-1">
@@ -215,11 +215,11 @@ export function AdminTicketsDashboard() {
 
                     {/* Organizadores & Eventos */}
                     <div className="grid gap-4 lg:grid-cols-2">
-                        <section className="rounded-2xl border p-4 space-y-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                        <section className="rounded-2xl border p-4 space-y-3 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
                             <h2 className="text-base font-semibold">Organizadores ({data.organizers.length})</h2>
                             <div className="overflow-x-auto">
                                 <table className="w-full text-left text-xs">
-                                    <thead className="border-b" style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}>
+                                    <thead className="border-b border-(--border) text-(--fg-muted)">
                                         <tr>
                                             <th className="px-2 py-2">Nombre</th>
                                             <th className="px-2 py-2">MP</th>
@@ -233,7 +233,7 @@ export function AdminTicketsDashboard() {
                                             <tr key={o.id}>
                                                 <td className="px-2 py-2">
                                                     <p className="font-medium">{o.displayName}</p>
-                                                    <p className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>/{o.slug}</p>
+                                                    <p className="text-[11px] text-(--fg-muted)">/{o.slug}</p>
                                                 </td>
                                                 <td className="px-2 py-2">{o.mpConnected ? 'Conectado' : 'Pendiente'}</td>
                                                 <td className="px-2 py-2">{o.eventsCount}</td>
@@ -254,11 +254,11 @@ export function AdminTicketsDashboard() {
                             </div>
                         </section>
 
-                        <section className="rounded-2xl border p-4 space-y-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                        <section className="rounded-2xl border p-4 space-y-3 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
                             <h2 className="text-base font-semibold">Eventos recientes ({data.events.length})</h2>
                             <div className="overflow-x-auto">
                                 <table className="w-full text-left text-xs">
-                                    <thead className="border-b" style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}>
+                                    <thead className="border-b border-(--border) text-(--fg-muted)">
                                         <tr>
                                             <th className="px-2 py-2">Evento</th>
                                             <th className="px-2 py-2">Estado</th>
@@ -271,7 +271,7 @@ export function AdminTicketsDashboard() {
                                             <tr key={ev.id}>
                                                 <td className="px-2 py-2">
                                                     <p className="font-medium">{ev.title}</p>
-                                                    <p className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>{ev.organizerName}</p>
+                                                    <p className="text-[11px] text-(--fg-muted)">{ev.organizerName}</p>
                                                 </td>
                                                 <td className="px-2 py-2">{ev.status}</td>
                                                 <td className="px-2 py-2">{ev.ticketsSold}</td>
@@ -285,14 +285,14 @@ export function AdminTicketsDashboard() {
                     </div>
 
                     {/* Auditoría */}
-                    <section className="rounded-2xl border p-4 space-y-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                    <section className="rounded-2xl border p-4 space-y-3 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
                         <h2 className="text-base font-semibold">Auditoría reciente</h2>
                         {data.auditLogs.length === 0 ? (
-                            <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Sin registros de auditoría aún.</p>
+                            <p className="text-xs text-(--fg-muted)">Sin registros de auditoría aún.</p>
                         ) : (
                             <div className="overflow-x-auto">
                                 <table className="w-full text-left text-xs">
-                                    <thead className="border-b" style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}>
+                                    <thead className="border-b border-(--border) text-(--fg-muted)">
                                         <tr>
                                             <th className="px-2 py-2">Entidad</th>
                                             <th className="px-2 py-2">Acción</th>

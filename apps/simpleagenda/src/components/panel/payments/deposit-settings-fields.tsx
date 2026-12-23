@@ -89,7 +89,7 @@ export function DepositSettingsFields({
     return (
         <div className="mb-4 space-y-3">
             <div className="flex flex-col gap-1.5">
-                <span className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>¿Cuánto se paga al reservar?</span>
+                <span className="text-xs font-medium text-(--fg-muted)">¿Cuánto se paga al reservar?</span>
                 <Choice
                     ariaLabel="Cuánto se paga al reservar"
                     value={value.advancePaymentMode}
@@ -102,10 +102,10 @@ export function DepositSettingsFields({
             </div>
 
             {value.advancePaymentMode === 'deposit' ? (
-                <div className="space-y-3 rounded-xl border p-3" style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)' }}>
+                <div className="space-y-3 rounded-xl border p-3 bg-(--bg-subtle)" style={{ borderColor: 'var(--border)' }}>
                     <div className="flex flex-wrap items-end gap-3">
                         <div className="flex flex-col gap-1.5">
-                            <span className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>Abono</span>
+                            <span className="text-xs font-medium text-(--fg-muted)">Abono</span>
                             <Choice
                                 ariaLabel="Tipo de abono"
                                 value={value.depositType}
@@ -117,11 +117,11 @@ export function DepositSettingsFields({
                             />
                         </div>
                         <label className="flex flex-col gap-1.5">
-                            <span className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>
+                            <span className="text-xs font-medium text-(--fg-muted)">
                                 {value.depositType === 'percent' ? 'Porcentaje del precio' : 'Monto'}
                             </span>
                             <div className="flex items-center gap-1.5">
-                                {value.depositType === 'fixed' ? <span className="text-sm" style={{ color: 'var(--fg-muted)' }}>$</span> : null}
+                                {value.depositType === 'fixed' ? <span className="text-sm text-(--fg-muted)">$</span> : null}
                                 <input
                                     type="number"
                                     inputMode="numeric"
@@ -133,21 +133,21 @@ export function DepositSettingsFields({
                                     className="field-input w-28"
                                     aria-label={value.depositType === 'percent' ? 'Porcentaje del abono' : 'Monto del abono'}
                                 />
-                                {value.depositType === 'percent' ? <span className="text-sm" style={{ color: 'var(--fg-muted)' }}>%</span> : null}
+                                {value.depositType === 'percent' ? <span className="text-sm text-(--fg-muted)">%</span> : null}
                             </div>
                         </label>
                     </div>
                     {exampleDeposit.isDeposit ? (
-                        <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
+                        <p className="text-xs text-(--fg-muted)">
                             Ejemplo: en una atención de {fmtCLP(examplePrice)}, el {clientLabel} paga {fmtCLP(exampleDeposit.amount)} al reservar y {fmtCLP(examplePrice - exampleDeposit.amount)} en la cita.
                         </p>
                     ) : (
-                        <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
+                        <p className="text-xs text-(--fg-muted)">
                             Si el abono es igual o mayor que el precio de una atención, se pide el total.
                         </p>
                     )}
 
-                    <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
+                    <p className="text-xs text-(--fg-muted)">
                         Qué pasa con lo pagado si no llega o cancela con menos de {cancellationHours} h de aviso se define en{' '}
                         <Link href="/panel/disponibilidad/reservas" className="font-semibold underline">Reglas de reserva</Link>.
                     </p>

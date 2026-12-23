@@ -378,7 +378,7 @@ function ServiciosConfigPageContent() {
                                     {profile?.acceptsMp && Number(form.price) > 0 ? (() => {
                                         const fee = mercadoPagoFeeEstimate(Number(form.price));
                                         return (
-                                            <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
+                                            <p className="text-xs text-(--fg-muted)">
                                                 Si te pagan con Mercado Pago recibes aprox. {fmtCLPExact(fee.net)}: la comisión de Mercado Pago ({fmtCLPExact(fee.fee)}, 3,19% + IVA) va incluida en el precio.
                                             </p>
                                         );

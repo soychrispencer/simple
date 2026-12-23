@@ -70,11 +70,8 @@ export function ExploreCreatorCard({
 
     return (
         <article
-            className="rounded-3xl border overflow-hidden flex flex-col justify-between transition hover:shadow-md"
-            style={{
-                borderColor: cr.isFeatured ? 'color-mix(in srgb, #F59E0B 45%, var(--border))' : 'var(--border)',
-                background: 'var(--surface)',
-            }}
+            className="rounded-3xl border overflow-hidden flex flex-col justify-between transition hover:shadow-md bg-(--surface)"
+            style={{ borderColor: cr.isFeatured ? 'color-mix(in srgb, #F59E0B 45%, var(--border))' : 'var(--border)' }}
         >
             <div>
                 <Link
@@ -145,13 +142,13 @@ export function ExploreCreatorCard({
                             <CreatorKindBadge creatorKind={cr.creatorKind} verificationStatus={cr.verificationStatus} compact />
                             {cr.contentLane === 'adult_verified' ? <ContentLaneBadge lane={cr.contentLane} /> : null}
                         </div>
-                        <div className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
+                        <div className="text-[11px] text-(--fg-muted)">
                             @{cr.handle} · {cr.countryCode} · {cr.subscribersCount} suscriptores · {cr.followersCount} seguidores
                         </div>
                     </div>
 
                     {cr.headline || cr.bio ? (
-                        <p className="text-xs line-clamp-2 leading-relaxed" style={{ color: 'var(--fg-muted)' }}>
+                        <p className="text-xs line-clamp-2 leading-relaxed text-(--fg-muted)">
                             {cr.headline || cr.bio}
                         </p>
                     ) : null}
@@ -171,14 +168,14 @@ export function ExploreCreatorCard({
                 </div>
             </div>
 
-            <div className="px-4 py-3 border-t flex items-center justify-between gap-2" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
+            <div className="px-4 py-3 border-t flex items-center justify-between gap-2 border-(--border) bg-(--bg)">
                 <div className="text-xs">
                     {cr.minPriceAmount !== null ? (
                         <span>
                             Desde <strong style={{ color: accentInk }}>{formatApproximateCurrency(cr.minPriceAmount, cr.currency, displayCurrency)}</strong>/mes
                         </span>
                     ) : (
-                        <span style={{ color: 'var(--fg-muted)' }}>Perfil gratuito</span>
+                        <span className="text-(--fg-muted)">Perfil gratuito</span>
                     )}
                 </div>
                 <Link

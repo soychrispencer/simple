@@ -130,8 +130,8 @@ export function SerenataRoleSwitcher() {
                     </div>
                 </PanelNotice>
             ) : null}
-            <label className="inline-flex max-w-full items-center gap-2 rounded-xl border px-2.5 py-1.5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
-                <span className="shrink-0 text-xs" style={{ color: 'var(--fg-muted)' }}>
+            <label className="inline-flex max-w-full items-center gap-2 rounded-xl border px-2.5 py-1.5 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                <span className="shrink-0 text-xs text-(--fg-muted)">
                     {roles.length > 0 ? 'Trabajando como' : 'Empieza con'}
                 </span>
                 <select

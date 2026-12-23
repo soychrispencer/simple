@@ -180,8 +180,7 @@ export function BusinessPublicContactCard({
                     <PanelField label="Sitio web">
                         <div className="flex items-center overflow-hidden rounded-xl border" style={{ borderColor: 'var(--border)' }}>
                             <span
-                                className="flex shrink-0 items-center gap-1.5 px-3 py-2.5 text-xs"
-                                style={{ background: 'var(--bg-muted)', color: 'var(--fg-muted)', borderRight: '1px solid var(--border)' }}
+                                className="flex shrink-0 items-center gap-1.5 px-3 py-2.5 text-xs bg-(--bg-muted) text-(--fg-muted) border-r border-(--border)"
                             >
                                 <IconWorld size={13} /> https://
                             </span>
@@ -200,8 +199,8 @@ export function BusinessPublicContactCard({
             </div>
 
             {socialEnabled ? (
-                <div className="mt-4 pt-4" style={{ borderTop: '1px solid var(--border)' }}>
-                    <p className="mb-3 text-xs font-semibold" style={{ color: 'var(--fg-secondary)' }}>Redes sociales</p>
+                <div className="mt-4 pt-4 border-t border-(--border)">
+                    <p className="mb-3 text-xs font-semibold text-(--fg-secondary)">Redes sociales</p>
                     <div className="grid gap-2 sm:grid-cols-2">
                         {socialLinks.map((link, idx) => {
                             const info = BUSINESS_SOCIAL_PLATFORM_META[link.platform];
@@ -209,15 +208,13 @@ export function BusinessPublicContactCard({
                             return (
                                 <div key={idx} className="flex items-center gap-2">
                                     <div
-                                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
-                                        style={{ background: 'var(--bg-muted)', color: 'var(--fg-muted)' }}
+                                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-(--bg-muted) text-(--fg-muted)"
                                     >
                                         <Icon size={15} />
                                     </div>
                                     <div className="flex flex-1 items-center overflow-hidden rounded-xl border" style={{ borderColor: 'var(--border)' }}>
                                         <span
-                                            className="shrink-0 whitespace-nowrap px-2.5 py-2 text-[11px]"
-                                            style={{ background: 'var(--bg-muted)', color: 'var(--fg-muted)', borderRight: '1px solid var(--border)' }}
+                                            className="shrink-0 whitespace-nowrap px-2.5 py-2 text-[11px] bg-(--bg-muted) text-(--fg-muted) border-r border-(--border)"
                                         >
                                             {info.shortBase}
                                         </span>
@@ -264,7 +261,7 @@ export function BusinessPublicContactCard({
                                         style={{ color: 'var(--fg-secondary)' }}
                                         disabled={disabled}
                                     >
-                                        Agregar red social <IconChevronDown size={14} style={{ color: 'var(--fg-muted)' }} />
+                                        Agregar red social <IconChevronDown size={14} className="text-(--fg-muted)" />
                                     </button>
                                     {showPlatformPicker ? (
                                         <div

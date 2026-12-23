@@ -578,7 +578,7 @@ export function PanelMediaUploader(props: PanelMediaUploaderProps) {
                             className="h-full w-full object-cover"
                         />
                     ) : (
-                        <div className="flex h-full w-full items-center justify-center text-center text-[11px]" style={{ color: 'var(--fg-muted)' }}>
+                        <div className="flex h-full w-full items-center justify-center text-center text-[11px] text-(--fg-muted)">
                             Resube esta foto
                         </div>
                     )}
@@ -624,8 +624,8 @@ export function PanelMediaUploader(props: PanelMediaUploaderProps) {
                             <button
                                 type="button"
                                 data-panel-media-action="true"
-                                className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-semibold"
-                                style={{ background: 'color-mix(in oklab, var(--surface) 92%, transparent)', color: 'var(--fg)' }}
+                                className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-semibold text-(--fg)"
+                                style={{ background: 'color-mix(in oklab, var(--surface) 92%, transparent)' }}
                                 onClick={() => setCover(item.id)}
                             >
                                 <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -665,14 +665,14 @@ export function PanelMediaUploader(props: PanelMediaUploaderProps) {
                 background: 'color-mix(in oklab, var(--surface) 96%, var(--bg-subtle) 4%)',
             }}
         >
-            <span className="text-[11px] font-medium" style={{ color: 'var(--fg-muted)' }}>{label}</span>
+            <span className="text-[11px] font-medium text-(--fg-muted)">{label}</span>
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
-                <span className="inline-flex h-14 w-14 items-center justify-center rounded-card" style={{ background: 'color-mix(in oklab, var(--bg-subtle) 78%, transparent)', color: 'var(--fg-muted)' }}>
+                <span className="inline-flex h-14 w-14 items-center justify-center rounded-card text-(--fg-muted)" style={{ background: 'color-mix(in oklab, var(--bg-subtle) 78%, transparent)' }}>
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                         <path d="M4.5 18.5L8.5 13.5L12 17L14 15L19.5 20.5M7 8.5H7.01M6.8 20.5H17.2C18.8802 20.5 19.7202 20.5 20.362 20.173C20.9265 19.8854 21.3854 19.4265 21.673 18.862C22 18.2202 22 17.3802 22 15.7V8.3C22 6.61984 22 5.77976 21.673 5.13803C21.3854 4.57354 20.9265 4.1146 20.362 3.82698C19.7202 3.5 18.8802 3.5 17.2 3.5H6.8C5.11984 3.5 4.27976 3.5 3.63803 3.82698C3.07354 4.1146 2.6146 4.57354 2.32698 5.13803C2 5.77976 2 6.61984 2 8.3V15.7C2 17.3802 2 18.2202 2.32698 18.862C2.6146 19.4265 3.07354 19.8854 3.63803 20.173C4.27976 20.5 5.11984 20.5 6.8 20.5Z" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
                 </span>
-                <span className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>Pendiente</span>
+                <span className="text-xs font-medium text-(--fg-muted)">Pendiente</span>
             </div>
         </div>
     );
@@ -715,36 +715,33 @@ export function PanelMediaUploader(props: PanelMediaUploaderProps) {
                 <div className="space-y-3">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="min-w-0">
-                            <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>{dropzoneTitle}</p>
-                            <p className="mt-1 text-xs" style={{ color: 'var(--fg-muted)' }}>{summaryHelper}</p>
+                            <p className="text-sm font-semibold text-(--fg)">{dropzoneTitle}</p>
+                            <p className="mt-1 text-xs text-(--fg-muted)">{summaryHelper}</p>
                         </div>
-                        <div className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium" style={{ background: 'var(--bg-muted)', color: 'var(--fg-secondary)' }}>
+                        <div className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium bg-(--bg-muted) text-(--fg-secondary)">
                             <span>{orderedItems.length} / {maxItems}</span>
                             <span aria-hidden="true">•</span>
                             <span>{orderedItems.length >= minItems ? 'Listo' : `Falta ${minItems - orderedItems.length}`}</span>
                         </div>
                     </div>
                     <div className="space-y-2">
-                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs" style={{ color: 'var(--fg-muted)' }}>
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-(--fg-muted)">
                             <span>
                                 {missingRecommended > 0 ? `Faltan ${missingRecommended} recomendadas` : 'Cobertura recomendada completa'}
                             </span>
                             <span>Portada = primera foto</span>
                         </div>
-                        <div className="h-2 overflow-hidden rounded-full" style={{ background: 'var(--bg-muted)' }}>
+                        <div className="h-2 overflow-hidden rounded-full bg-(--bg-muted)">
                             <div
-                                className="h-full rounded-full transition-[width] duration-200"
-                                style={{
-                                    width: `${progressPercent}%`,
-                                    background: 'var(--fg)',
-                                }}
+                                className="h-full rounded-full transition-[width] duration-200 bg-(--fg)"
+                                style={{ width: `${progressPercent}%` }}
                             />
                         </div>
                     </div>
                 </div>
 
                 <div className="flex justify-end">
-                    <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
+                    <p className="text-xs text-(--fg-muted)">
                         {canOrder ? 'Arrastra y suelta para ordenar' : 'La primera imagen será la portada'}
                     </p>
                 </div>
@@ -761,17 +758,14 @@ export function PanelMediaUploader(props: PanelMediaUploaderProps) {
                     >
                         <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
                             <span
-                                className="inline-flex h-14 w-14 items-center justify-center rounded-card"
-                                style={{
-                                    background: fileDragActive ? 'var(--surface)' : 'color-mix(in oklab, var(--bg-subtle) 78%, transparent)',
-                                    color: 'var(--fg-muted)',
-                                }}
+                                className="inline-flex h-14 w-14 items-center justify-center rounded-card text-(--fg-muted)"
+                                style={{ background: fileDragActive ? 'var(--surface)' : 'color-mix(in oklab, var(--bg-subtle) 78%, transparent)' }}
                             >
                                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                                     <path d="M12 16V7M12 7L8.5 10.5M12 7L15.5 10.5M5 17.5V18.5C5 19.6046 5.89543 20.5 7 20.5H17C18.1046 20.5 19 19.6046 19 18.5V17.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
                                 </svg>
                             </span>
-                            <span className="text-sm font-medium" style={{ color: 'var(--fg)' }}>
+                            <span className="text-sm font-medium text-(--fg)">
                                 {processing ? 'Procesando…' : emptyHint}
                             </span>
                         </div>
@@ -782,7 +776,7 @@ export function PanelMediaUploader(props: PanelMediaUploaderProps) {
                 </div>
             </div>
 
-            {error ? <p className="text-sm" style={{ color: 'var(--danger)' }}>{error}</p> : null}
+            {error ? <p className="text-sm text-(--danger)">{error}</p> : null}
         </div>
     );
 }
@@ -826,8 +820,8 @@ export function PanelVideoUploader(props: PanelVideoUploaderProps) {
     return (
         <div className={joinClasses('space-y-3', className)}>
             <div>
-                <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>{title}</p>
-                {description ? <p className="text-sm mt-1" style={{ color: 'var(--fg-muted)' }}>{description}</p> : null}
+                <p className="text-sm font-semibold text-(--fg)">{title}</p>
+                {description ? <p className="text-sm mt-1 text-(--fg-muted)">{description}</p> : null}
             </div>
 
             <div
@@ -863,9 +857,9 @@ export function PanelVideoUploader(props: PanelVideoUploaderProps) {
 
                 {asset ? (
                     <div className="space-y-3">
-                        <div className="rounded-card border p-4" style={{ borderColor: 'var(--border)', background: 'var(--bg-muted)' }}>
+                        <div className="rounded-card border p-4 bg-(--bg-muted)" style={{ borderColor: 'var(--border)' }}>
                             <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
-                                <div className="shrink-0 rounded-card border p-1.5 shadow-sm" style={{ width: '116px', borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                                <div className="shrink-0 rounded-card border p-1.5 shadow-sm bg-(--surface)" style={{ width: '116px', borderColor: 'var(--border)' }}>
                                     <div className="relative w-[116px] overflow-hidden rounded-card border" style={{ borderColor: 'color-mix(in oklab, var(--border) 80%, transparent)', background: '#020617' }}>
                                         <video
                                             src={asset.previewUrl}
@@ -890,8 +884,8 @@ export function PanelVideoUploader(props: PanelVideoUploaderProps) {
                                     </div>
                                 </div>
                                 <div className="min-w-0 flex-1">
-                                    <p className="truncate text-sm font-semibold" style={{ color: 'var(--fg)' }}>{asset.name}</p>
-                                    <p className="mt-1 text-xs" style={{ color: 'var(--fg-muted)' }}>
+                                    <p className="truncate text-sm font-semibold text-(--fg)">{asset.name}</p>
+                                    <p className="mt-1 text-xs text-(--fg-muted)">
                                         {formatPanelVideoResolution(asset.width, asset.height)} · {formatPanelVideoDuration(asset.durationSeconds)} · {formatPanelMediaBytes(asset.sizeBytes)}
                                     </p>
                                     <div className="mt-3 flex flex-wrap gap-2">
@@ -915,20 +909,20 @@ export function PanelVideoUploader(props: PanelVideoUploaderProps) {
                         }}
                     >
                         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-5">
-                            <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl" style={{ background: 'var(--bg-subtle)', color: 'var(--fg)' }}>
+                            <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-(--bg-subtle) text-(--fg)">
                                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                                     <path d="M15 10L19 7V17L15 14M5 19H13C14.1046 19 15 18.1046 15 17V7C15 5.89543 14.1046 5 13 5H5C3.89543 5 3 5.89543 3 7V17C3 18.1046 3.89543 19 5 19Z" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
                                 </svg>
                             </span>
 
                             <div className="min-w-0 flex-1">
-                                <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>
+                                <p className="text-sm font-semibold text-(--fg)">
                                     {processing ? 'Procesando video...' : 'Subir clip vertical 9:16'}
                                 </p>
-                                <p className="mt-1 text-sm" style={{ color: 'var(--fg-muted)' }}>
+                                <p className="mt-1 text-sm text-(--fg-muted)">
                                     Material promocional vertical para aparecer en el feed Descubre.
                                 </p>
-                                <p className="mt-2 text-xs" style={{ color: 'var(--fg-muted)' }}>{helperText}</p>
+                                <p className="mt-2 text-xs text-(--fg-muted)">{helperText}</p>
                             </div>
                             <div className="flex shrink-0 justify-start sm:ml-auto sm:justify-end">
                                 <PanelButton type="button" variant="secondary" disabled={processing} onClick={() => inputRef.current?.click()}>
@@ -986,8 +980,8 @@ export function PanelDocumentUploader(props: PanelDocumentUploaderProps) {
     return (
         <div className={joinClasses('space-y-3', className)}>
             <div>
-                <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>{title}</p>
-                <p className="text-sm mt-1" style={{ color: 'var(--fg-muted)' }}>{description}</p>
+                <p className="text-sm font-semibold text-(--fg)">{title}</p>
+                <p className="text-sm mt-1 text-(--fg-muted)">{description}</p>
             </div>
 
             <div
@@ -1031,7 +1025,7 @@ export function PanelDocumentUploader(props: PanelDocumentUploaderProps) {
                     }}
                 >
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-5">
-                        <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl" style={{ background: 'var(--bg-subtle)', color: 'var(--fg)' }}>
+                        <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-(--bg-subtle) text-(--fg)">
                             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                                 <path d="M14 3H7C5.89543 3 5 3.89543 5 5V19C5 20.1046 5.89543 21 7 21H17C18.1046 21 19 20.1046 19 19V8L14 3Z" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
                                 <path d="M14 3V8H19" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
@@ -1040,11 +1034,11 @@ export function PanelDocumentUploader(props: PanelDocumentUploaderProps) {
                         </span>
 
                         <div className="min-w-0 flex-1">
-                            <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>Agregar documentos</p>
-                            <p className="mt-1 text-sm" style={{ color: 'var(--fg-muted)' }}>
+                            <p className="text-sm font-semibold text-(--fg)">Agregar documentos</p>
+                            <p className="mt-1 text-sm text-(--fg-muted)">
                                 Archivos de apoyo, legales o comerciales para complementar el aviso.
                             </p>
-                            <p className="mt-2 text-xs" style={{ color: 'var(--fg-muted)' }}>
+                            <p className="mt-2 text-xs text-(--fg-muted)">
                                 {helperText} · {items.length} / {maxItems}
                             </p>
                         </div>
@@ -1060,10 +1054,10 @@ export function PanelDocumentUploader(props: PanelDocumentUploaderProps) {
                 {items.length > 0 ? (
                     <div className="space-y-2">
                         {items.map((item) => (
-                            <div key={item.id} className="flex items-center justify-between gap-3 rounded-card border px-4 py-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                            <div key={item.id} className="flex items-center justify-between gap-3 rounded-card border px-4 py-3 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
                                 <div className="min-w-0">
-                                    <p className="truncate text-sm font-medium" style={{ color: 'var(--fg)' }}>{item.name}</p>
-                                    <p className="text-xs mt-1" style={{ color: 'var(--fg-muted)' }}>{formatPanelMediaBytes(item.sizeBytes)}</p>
+                                    <p className="truncate text-sm font-medium text-(--fg)">{item.name}</p>
+                                    <p className="text-xs mt-1 text-(--fg-muted)">{formatPanelMediaBytes(item.sizeBytes)}</p>
                                 </div>
                                 <PanelButton type="button" variant="ghost" size="sm" onClick={() => removeItem(item.id)}>
                                     Quitar

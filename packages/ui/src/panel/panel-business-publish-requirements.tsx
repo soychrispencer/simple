@@ -61,11 +61,8 @@ export function PanelBusinessPublishRequirements({
 
     return (
         <div
-            className="rounded-xl border p-3 text-left"
-            style={{
-                borderColor: 'var(--color-warning-border)',
-                background: 'var(--color-warning-bg)',
-            }}
+            className="rounded-xl border p-3 text-left bg-(--color-warning-bg)"
+            style={{ borderColor: 'var(--color-warning-border)' }}
         >
             <PanelBusinessPublishRequirementsList items={items} title={title} />
         </div>

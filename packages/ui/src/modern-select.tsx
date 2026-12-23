@@ -160,7 +160,7 @@ export function ModernSelect({
                             ) : null}
                 <span className="whitespace-nowrap tabular-nums">{option.label}</span>
                         </span>
-                        {isSelected ? <IconCheck size={14} style={{ color: 'var(--fg-secondary)' }} /> : null}
+                        {isSelected ? <IconCheck size={14} className="text-(--fg-secondary)" /> : null}
                     </button>
                 );
             })}
@@ -195,7 +195,7 @@ export function ModernSelect({
                 }}
             >
                 {leadingIcon ? (
-                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--fg-muted)' }}>
+                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-(--fg-muted)">
                         {leadingIcon}
                     </span>
                 ) : null}

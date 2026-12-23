@@ -27,11 +27,11 @@ export function FinanceSummaryCards({ cards }: { cards: FinanceSummaryCard[] }) 
                 return (
                     <div
                         key={card.label}
-                        className="rounded-card border p-4"
-                        style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                        className="rounded-card border p-4 bg-(--surface)"
+                        style={{ borderColor: 'var(--border)' }}
                     >
                         <div className="flex items-center justify-between mb-2">
-                            <span className="text-xs font-medium uppercase tracking-wide" style={{ color: 'var(--fg-muted)' }}>
+                            <span className="text-xs font-medium uppercase tracking-wide text-(--fg-muted)">
                                 {card.label}
                             </span>
                             {card.icon ? (
@@ -43,9 +43,9 @@ export function FinanceSummaryCards({ cards }: { cards: FinanceSummaryCard[] }) 
                                 </span>
                             ) : null}
                         </div>
-                        <p className="text-xl font-semibold" style={{ color: 'var(--fg)' }}>{card.value}</p>
+                        <p className="text-xl font-semibold text-(--fg)">{card.value}</p>
                         {card.hint ? (
-                            <p className="mt-1 text-xs" style={{ color: 'var(--fg-muted)' }}>{card.hint}</p>
+                            <p className="mt-1 text-xs text-(--fg-muted)">{card.hint}</p>
                         ) : null}
                     </div>
                 );

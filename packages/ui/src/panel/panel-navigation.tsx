@@ -110,7 +110,7 @@ export function PanelPillNav(props: PanelPillNavProps) {
         <>
             {showMobileDropdown ? (
                 <div className={`${visibilityClass.mobile} space-y-2`}>
-                    <p className="text-[11px] uppercase tracking-[0.16em]" style={{ color: 'var(--fg-muted)' }}>
+                    <p className="text-[11px] uppercase tracking-[0.16em] text-(--fg-muted)">
                         {mobileLabel}
                     </p>
                     <button
@@ -120,12 +120,12 @@ export function PanelPillNav(props: PanelPillNavProps) {
                         style={{ background: 'var(--bg-muted)', color: 'var(--fg)' }}
                     >
                         <div className="min-w-0 flex items-center gap-2 text-sm font-medium">
-                            {activeItem?.leading ? <span style={{ color: 'var(--fg-muted)' }}>{activeItem.leading}</span> : null}
+                            {activeItem?.leading ? <span className="text-(--fg-muted)">{activeItem.leading}</span> : null}
                             <span className="truncate">{activeItem?.label}</span>
                         </div>
                         <span
-                            className="shrink-0 transition-transform"
-                            style={{ transform: `rotate(${mobileOpen ? '180deg' : '0deg'})`, color: 'var(--fg-muted)' }}
+                            className="shrink-0 transition-transform text-(--fg-muted)"
+                            style={{ transform: `rotate(${mobileOpen ? '180deg' : '0deg'})` }}
                             aria-hidden="true"
                         >
                             <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
@@ -135,7 +135,7 @@ export function PanelPillNav(props: PanelPillNavProps) {
                     </button>
 
                     {mobileOpen ? (
-                        <div className="overflow-hidden rounded-card border" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
+                        <div className="overflow-hidden rounded-card border bg-(--bg)" style={{ borderColor: 'var(--border)' }}>
                             {items.map((item, index) => {
                                 const isActive = item.key === activeKey;
                                 const isDisabled = Boolean(item.disabled);
@@ -304,8 +304,7 @@ export function PanelSearchField(props: PanelSearchFieldProps) {
     return (
         <div className={joinClasses('relative', className)}>
             <span
-                className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                style={{ color: 'var(--fg-muted)' }}
+                className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none text-(--fg-muted)"
                 aria-hidden="true"
             >
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none">

@@ -2631,7 +2631,7 @@ function SortablePhotoTile({ photo, index, onRemove }: { photo: PanelMediaAsset;
         >
             <img src={photo.previewUrl || photo.dataUrl} alt={`Foto ${index + 1}`} className="w-full h-full object-cover pointer-events-none" />
             {index === 0 && (
-                <div className="absolute top-1.5 left-1.5 flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold" style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}>
+                <div className="absolute top-1.5 left-1.5 flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold bg-(--accent) text-(--accent-contrast)">
                     <IconStar size={8} fill="currentColor" /> Portada
                 </div>
             )}

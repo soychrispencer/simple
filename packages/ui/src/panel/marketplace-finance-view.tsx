@@ -58,11 +58,11 @@ export function MarketplaceFinanceView({ vertical }: { vertical: 'autos' | 'prop
             <div className="container-app panel-page py-4 lg:py-8">
                 <div className="flex items-start justify-between gap-3 mb-5 lg:mb-6 flex-wrap">
                     <div className="min-w-0">
-                        <h1 className="text-2xl font-bold" style={{ color: 'var(--fg)' }}>{copy.title}</h1>
-                        <p className="text-sm mt-0.5" style={{ color: 'var(--fg-muted)' }}>{copy.description}</p>
+                        <h1 className="text-2xl font-bold text-(--fg)">{copy.title}</h1>
+                        <p className="text-sm mt-0.5 text-(--fg-muted)">{copy.description}</p>
                     </div>
                 </div>
-                <div className="flex items-center gap-2 text-sm" style={{ color: 'var(--fg-muted)' }}>
+                <div className="flex items-center gap-2 text-sm text-(--fg-muted)">
                     <IconLoader2 size={14} className="animate-spin" /> Cargando datos...
                 </div>
             </div>
@@ -74,8 +74,8 @@ export function MarketplaceFinanceView({ vertical }: { vertical: 'autos' | 'prop
             <div className="container-app panel-page py-4 lg:py-8">
                 <div className="flex items-start justify-between gap-3 mb-5 lg:mb-6 flex-wrap">
                     <div className="min-w-0">
-                        <h1 className="text-2xl font-bold" style={{ color: 'var(--fg)' }}>{copy.title}</h1>
-                        <p className="text-sm mt-0.5" style={{ color: 'var(--fg-muted)' }}>{copy.description}</p>
+                        <h1 className="text-2xl font-bold text-(--fg)">{copy.title}</h1>
+                        <p className="text-sm mt-0.5 text-(--fg-muted)">{copy.description}</p>
                     </div>
                 </div>
                 <PanelNotice tone="neutral">
@@ -121,8 +121,8 @@ export function MarketplaceFinanceView({ vertical }: { vertical: 'autos' | 'prop
         <div className="container-app panel-page py-4 lg:py-8">
             <div className="flex items-start justify-between gap-3 mb-5 lg:mb-6 flex-wrap">
                 <div className="min-w-0">
-                    <h1 className="text-2xl font-bold" style={{ color: 'var(--fg)' }}>{copy.title}</h1>
-                    <p className="text-sm mt-0.5" style={{ color: 'var(--fg-muted)' }}>{copy.description}</p>
+                    <h1 className="text-2xl font-bold text-(--fg)">{copy.title}</h1>
+                    <p className="text-sm mt-0.5 text-(--fg-muted)">{copy.description}</p>
                 </div>
             </div>
 
@@ -138,21 +138,20 @@ export function MarketplaceFinanceView({ vertical }: { vertical: 'autos' | 'prop
                 {!hasData ? (
                     <PanelCard size="lg" className="flex flex-col items-center gap-3 text-center py-10">
                         <div
-                            className="w-12 h-12 rounded-2xl flex items-center justify-center"
-                            style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}
+                            className="w-12 h-12 rounded-2xl flex items-center justify-center bg-(--accent-soft) text-(--accent-ink)"
                         >
                             <IconTrendingUp size={22} />
                         </div>
-                        <p className="text-base font-semibold" style={{ color: 'var(--fg)' }}>
+                        <p className="text-base font-semibold text-(--fg)">
                             Sin datos aún
                         </p>
-                        <p className="text-sm max-w-md" style={{ color: 'var(--fg-muted)' }}>
+                        <p className="text-sm max-w-md text-(--fg-muted)">
                             Cuando tengas publicaciones activas con visitas y contactos, verás tus estadísticas aquí.
                         </p>
                     </PanelCard>
                 ) : sectionData.length > 0 ? (
                     <PanelCard size="md">
-                        <h3 className="text-sm font-semibold mb-3" style={{ color: 'var(--fg)' }}>Visitas por sección</h3>
+                        <h3 className="text-sm font-semibold mb-3 text-(--fg)">Visitas por sección</h3>
                         <FinanceBarChart data={sectionData} />
                     </PanelCard>
                 ) : null}

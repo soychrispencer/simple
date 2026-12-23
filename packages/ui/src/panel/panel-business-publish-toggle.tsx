@@ -97,17 +97,8 @@ export function PanelBusinessPublishToggle({
             ref={popoverRef}
             role="dialog"
             aria-label="Requisitos para publicar"
-            className="rounded-xl border p-3 shadow-lg"
-            style={{
-                position: 'fixed',
-                top: position.top,
-                left: popoverLeft,
-                width: popoverWidth,
-                zIndex: FLOATING_POPOVER_Z_INDEX,
-                borderColor: 'var(--border)',
-                background: 'var(--surface)',
-                boxShadow: '0 12px 40px color-mix(in oklab, var(--fg) 18%, transparent)',
-            }}
+            className="rounded-xl border p-3 shadow-lg bg-(--surface)"
+            style={{ position: 'fixed', top: position.top, left: popoverLeft, width: popoverWidth, zIndex: FLOATING_POPOVER_Z_INDEX, borderColor: 'var(--border)', boxShadow: '0 12px 40px color-mix(in oklab, var(--fg) 18%, transparent)' }}
         >
             <PanelBusinessPublishRequirementsList items={requirements} />
         </div>

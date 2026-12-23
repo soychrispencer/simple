@@ -238,12 +238,12 @@ export function ClientImportDialog({ vocab, onClose, onImported }: { vocab: Voca
 
                 {stage.kind === 'done' ? (
                     <p className="flex items-start gap-2 text-(--fg)">
-                        <IconCheck size={16} className="mt-0.5 shrink-0" style={{ color: 'var(--color-success)' }} />
+                        <IconCheck size={16} className="mt-0.5 shrink-0 text-(--color-success)" />
                         <span>Listo: agregamos {n(stage.result.created)} {vocab.clients} a tu agenda{(stage.result.duplicates ?? 0) > 0 ? ` y omitimos ${n(stage.result.duplicates)} que ya estaban` : ''}.</span>
                     </p>
                 ) : null}
 
-                {error ? <p className="text-sm" style={{ color: 'var(--color-error)' }}>{error}</p> : null}
+                {error ? <p className="text-sm text-(--color-error)">{error}</p> : null}
             </div>
         </AgendaScrollModal>
     );

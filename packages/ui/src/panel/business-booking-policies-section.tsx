@@ -52,7 +52,7 @@ export function BusinessBookingPoliciesSection({
                 ) : undefined}
             />
             {generating ? (
-                <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Puede tardar hasta medio minuto.</p>
+                <p className="text-xs text-(--fg-muted)">Puede tardar hasta medio minuto.</p>
             ) : generateError ? (
                 <p className="text-xs" role="alert" style={{ color: 'var(--color-danger, #b91c1c)' }}>{generateError}</p>
             ) : null}

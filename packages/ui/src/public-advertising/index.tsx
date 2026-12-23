@@ -337,11 +337,8 @@ export function PublicAdCardRow({
                         return (
                             <article
                                 key={`ad-placeholder-${slotIndex}`}
-                                className="relative min-h-40 overflow-hidden rounded-xl"
-                                style={{
-                                    border: '1px solid var(--border)',
-                                    background: `linear-gradient(to right, rgba(0,0,0,0.58), rgba(0,0,0,0.24)), url(${imageUrl}) center / cover no-repeat`,
-                                }}
+                                className="relative min-h-40 overflow-hidden rounded-xl border border-(--border)"
+                                style={{ background: `linear-gradient(to right, rgba(0,0,0,0.58), rgba(0,0,0,0.24)), url(${imageUrl}) center / cover no-repeat` }}
                             >
                                 <div className="relative z-2 flex h-full items-start p-4">
                                     <span className="inline-flex w-fit rounded-full border border-white/20 bg-black/25 px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.18em] text-white/80">
@@ -360,13 +357,10 @@ export function PublicAdCardRow({
                     return (
                         <article
                             key={ad.id}
-                            className="relative min-h-40 overflow-hidden rounded-xl"
-                            style={{
-                                border: '1px solid var(--border)',
-                                background: image
+                            className="relative min-h-40 overflow-hidden rounded-xl border border-(--border)"
+                            style={{ background: image
                                     ? `linear-gradient(to right, rgba(0,0,0,0.45), rgba(0,0,0,0.2)), url(${image}) center / cover no-repeat`
-                                    : 'var(--bg-muted)',
-                            }}
+                                    : 'var(--bg-muted)' }}
                         >
                             {hasLink ? (
                                 <Link

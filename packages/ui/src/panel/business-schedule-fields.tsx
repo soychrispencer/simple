@@ -51,7 +51,7 @@ export function BusinessScheduleOvernightHint({
 }) {
     if (!startTime || !endTime || !scheduleCrossesMidnight(startTime, endTime)) return null;
     return (
-        <p className="mt-1.5 text-xs leading-5" style={{ color: 'var(--fg-muted)' }}>
+        <p className="mt-1.5 text-xs leading-5 text-(--fg-muted)">
             {formatBusinessScheduleRange(startTime, endTime)}. El cierre es al día siguiente (turno nocturno).
         </p>
     );
@@ -104,7 +104,7 @@ export function BusinessScheduleRangeFields({
                 </PanelField>
             </div>
             <BusinessScheduleOvernightHint startTime={startTime} endTime={endTime} />
-            {error ? <p className="text-xs" style={{ color: 'var(--color-error)' }}>{error}</p> : null}
+            {error ? <p className="text-xs text-(--color-error)">{error}</p> : null}
             {footer}
         </div>
     );

@@ -884,8 +884,8 @@ export default function PublicacionesPage() {
                                     <div className="mb-6 flex h-24 w-24 items-center justify-center rounded-full bg-green-500/10 text-green-500 ring-4 ring-green-500/20">
                                         <IconPlugConnected size={48} />
                                     </div>
-                                    <h4 className="mb-2 text-2xl font-bold" style={{ color: 'var(--fg)' }}>¡Publicado Exitosamente!</h4>
-                                    <p className="mb-8 max-w-sm text-sm" style={{ color: 'var(--fg-secondary)' }}>
+                                    <h4 className="mb-2 text-2xl font-bold text-(--fg)">¡Publicado Exitosamente!</h4>
+                                    <p className="mb-8 max-w-sm text-sm text-(--fg-secondary)">
                                         Tu propiedad ha sido publicada en tu cuenta de Instagram. Puede tardar unos segundos en aparecer en tu feed.
                                     </p>
                                     
@@ -959,15 +959,12 @@ export default function PublicacionesPage() {
                                 {/* Lado derecho: Descripción editable */}
                                 <div className="w-full md:w-1/2 flex flex-col min-h-0 flex-1">
                                     <div
-                                        className="mb-4 rounded-[1.25rem] border p-4"
-                                        style={{
-                                            borderColor: 'var(--border)',
-                                            background: 'var(--surface)',
-                                        }}
+                                        className="mb-4 rounded-[1.25rem] border p-4 bg-(--surface)"
+                                        style={{ borderColor: 'var(--border)' }}
                                     >
                                         <div className="mb-3">
-                                            <div className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>Templates de SimplePropiedades</div>
-                                            <div className="text-[11px]" style={{ color: 'var(--fg-secondary)' }}>
+                                            <div className="text-sm font-semibold text-(--fg)">Templates de SimplePropiedades</div>
+                                            <div className="text-[11px] text-(--fg-secondary)">
                                                 {templatesLoading ? 'Analizando la ficha y el contexto del aviso...' : activeTemplate ? `3:4 · ${activeTemplate.score}/100` : 'Sin template'}
                                             </div>
                                         </div>
@@ -994,12 +991,11 @@ export default function PublicacionesPage() {
                                     </div>
                                     <div className="mb-2 flex items-center justify-between shrink-0">
                                         <label 
-                                            className="text-xs font-semibold uppercase tracking-wider"
-                                            style={{ color: 'var(--fg-muted)' }}
+                                            className="text-xs font-semibold uppercase tracking-wider text-(--fg-muted)"
                                         >
                                             Pie de foto (Editable)
                                         </label>
-                                        <span className="text-[10px] opacity-50" style={{ color: 'var(--fg)' }}>
+                                        <span className="text-[10px] opacity-50 text-(--fg)">
                                             {previewCaption.length} / 2200
                                         </span>
                                     </div>

@@ -437,8 +437,7 @@ export function MarketplaceHeader({
                 <IconBell size={16} stroke={1.9} />
                 {unreadNotifications > 0 ? (
                   <span
-                    className="absolute -top-1 -right-1 min-w-4 h-4 rounded-full px-1 flex items-center justify-center text-[10px] font-semibold"
-                    style={{ background: 'var(--fg)', color: 'var(--bg)' }}
+                    className="absolute -top-1 -right-1 min-w-4 h-4 rounded-full px-1 flex items-center justify-center text-[10px] font-semibold bg-(--fg) text-(--bg)"
                   >
                     {unreadNotifications > 9 ? '9+' : unreadNotifications}
                   </span>
@@ -451,16 +450,16 @@ export function MarketplaceHeader({
                   style={{ background: 'var(--surface)', borderColor: 'var(--border)', boxShadow: 'var(--shadow-md)' }}
                 >
                   <div className="mb-2 flex items-center justify-between gap-3 px-1 py-1">
-                    <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>
+                    <p className="text-sm font-semibold text-(--fg)">
                       Notificaciones
                     </p>
-                    <span className="shrink-0 text-xs" style={{ color: 'var(--fg-muted)' }}>
+                    <span className="shrink-0 text-xs text-(--fg-muted)">
                       {unreadNotifications} sin leer
                     </span>
                   </div>
                   <div className="max-h-[min(65dvh,28rem)] space-y-1.5 overflow-y-auto overscroll-contain px-0.5">
                     {notifications.length === 0 ? (
-                      <div className="rounded-lg px-3 py-5 text-sm leading-relaxed" style={{ color: 'var(--fg-muted)' }}>
+                      <div className="rounded-lg px-3 py-5 text-sm leading-relaxed text-(--fg-muted)">
                         Sin novedades por ahora.
                       </div>
                     ) : (
@@ -478,21 +477,20 @@ export function MarketplaceHeader({
                           className="flex items-start gap-3 rounded-card px-3 py-3 transition-colors hover:bg-[var(--bg-subtle)]"
                         >
                           <span
-                            className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-card"
-                            style={{ background: 'var(--bg-subtle)', color: 'var(--fg-muted)' }}
+                            className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-card bg-(--bg-subtle) text-(--fg-muted)"
                           >
                             <ItemIcon size={17} stroke={1.75} />
                           </span>
                           <span className="min-w-0 flex-1 space-y-1">
                             {item.categoryLabel ? (
-                              <p className="text-xs font-medium uppercase tracking-wide" style={{ color: 'var(--fg-muted)' }}>
+                              <p className="text-xs font-medium uppercase tracking-wide text-(--fg-muted)">
                                 {item.categoryLabel}
                               </p>
                             ) : null}
-                            <p className="text-sm leading-relaxed" style={{ color: 'var(--fg)' }}>
+                            <p className="text-sm leading-relaxed text-(--fg)">
                               {item.title}
                             </p>
-                            <p className="text-xs leading-relaxed" style={{ color: 'var(--fg-muted)' }}>
+                            <p className="text-xs leading-relaxed text-(--fg-muted)">
                               {item.time}
                             </p>
                           </span>
@@ -552,13 +550,13 @@ export function MarketplaceHeader({
                   className="z-[60] rounded-card border p-2 animate-slide-down"
                   style={accountPopoverStyle}
                 >
-                  <div className="mb-1 flex items-center gap-3 rounded-lg px-2.5 py-2" style={{ background: 'var(--bg-subtle)' }}>
+                  <div className="mb-1 flex items-center gap-3 rounded-lg px-2.5 py-2 bg-(--bg-subtle)">
                     <HeaderAccountAvatar avatar={userAvatar} name={userName} />
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-medium" style={{ color: 'var(--fg)' }}>
+                      <p className="truncate text-sm font-medium text-(--fg)">
                         {userName}
                       </p>
-                      <p className="truncate text-xs" style={{ color: 'var(--fg-muted)' }}>
+                      <p className="truncate text-xs text-(--fg-muted)">
                         {user?.email}
                       </p>
                     </div>
@@ -575,9 +573,9 @@ export function MarketplaceHeader({
                           {showSectionDivider ? (
                             <div className="my-2 px-2.5">
                               {item.sectionHidden ? (
-                                <div className="border-t" style={{ borderColor: 'var(--border)' }} />
+                                <div className="border-t border-(--border)" />
                               ) : (
-                                <p className="text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: 'var(--fg-muted)' }}>
+                                <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-(--fg-muted)">
                                   {item.section}
                                 </p>
                               )}
@@ -612,8 +610,8 @@ export function MarketplaceHeader({
                           <span className="flex-1 truncate font-medium">{item.label}</span>
                           {item.badge ? (
                             <span
-                              className="text-[10px] font-medium px-1.5 py-[0.2rem] rounded-[5px] border uppercase tracking-[0.04em]"
-                              style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
+                              className="text-[10px] font-medium px-1.5 py-[0.2rem] rounded-[5px] border uppercase tracking-[0.04em] text-(--fg-muted)"
+                              style={{ borderColor: 'var(--border)' }}
                             >
                               {item.badge}
                             </span>
@@ -624,15 +622,14 @@ export function MarketplaceHeader({
                     })}
                   </nav>
 
-                  <div className="sticky -bottom-2 -mx-2 -mb-2 mt-2 border-t px-2 pb-2 pt-2" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                  <div className="sticky -bottom-2 -mx-2 -mb-2 mt-2 border-t px-2 pb-2 pt-2 border-(--border) bg-(--surface)">
                     <button
                       type="button"
                       onClick={() => {
                         setAccountOpen(false);
                         void logout();
                       }}
-                      className="group w-full flex items-center gap-2.5 rounded-card px-2.5 py-2 text-sm transition-colors hover:bg-[var(--bg-subtle)]"
-                      style={{ color: 'var(--fg-secondary)' }}
+                      className="group w-full flex items-center gap-2.5 rounded-card px-2.5 py-2 text-sm transition-colors hover:bg-[var(--bg-subtle)] text-(--fg-secondary)"
                     >
                       <span
                         className="w-9 h-9 rounded-[10px] border flex items-center justify-center transition-colors group-hover:border-[var(--border-strong)] group-hover:text-[var(--fg)]"
@@ -723,7 +720,7 @@ export function MarketplaceHeader({
                   </div>
                 ) : null}
 
-                <div className="my-2 border-t" style={{ borderColor: 'var(--border)' }} />
+                <div className="my-2 border-t border-(--border)" />
 
                 {publicLinks.map((l) => {
                   if (l.items?.length) {
@@ -754,14 +751,12 @@ export function MarketplaceHeader({
                     key={l.href}
                     href={l.href}
                     onClick={() => setMenuOpen(false)}
-                    className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm transition-colors hover:bg-[var(--bg-subtle)]"
-                    style={{ color: 'var(--fg-secondary)' }}
+                    className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm transition-colors hover:bg-[var(--bg-subtle)] text-(--fg-secondary)"
                   >
                     <span>{l.label}</span>
                     {l.isNew ? (
                       <span
-                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium"
-                        style={{ background: 'var(--bg-muted)', color: 'var(--fg-muted)' }}
+                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-(--bg-muted) text-(--fg-muted)"
                       >
                         <IconSparkles size={10} />
                         Nuevo

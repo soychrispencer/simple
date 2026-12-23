@@ -333,8 +333,7 @@ export function AgendaPublicSite({ profile, previewMode = false }: { profile: Ag
                             type="button"
                             disabled={findingNext}
                             onClick={() => void handleNextAvailable()}
-                            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] px-3 py-1.5 text-xs font-semibold transition-colors hover:border-[var(--accent)] disabled:opacity-60"
-                            style={{ color: 'var(--fg)' }}
+                            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] px-3 py-1.5 text-xs font-semibold transition-colors hover:border-[var(--accent)] disabled:opacity-60 text-(--fg)"
                         >
                             {findingNext ? 'Buscando hora…' : 'Primer disponible →'}
                         </button>

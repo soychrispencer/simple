@@ -15,11 +15,11 @@ export function PublicBreadcrumbs(props: { items: PublicBreadcrumbItem[]; classN
             {items.map((item, index) => (
                 <span key={`${item.label}-${index}`} className="inline-flex items-center gap-1.5">
                     {item.href ? (
-                        <Link href={item.href} style={{ color: 'var(--fg-secondary)' }}>
+                        <Link href={item.href} className="text-(--fg-secondary)">
                             {item.label}
                         </Link>
                     ) : (
-                        <span style={{ color: 'var(--fg)' }}>{item.label}</span>
+                        <span className="text-(--fg)">{item.label}</span>
                     )}
                     {index < items.length - 1 ? <span>/</span> : null}
                 </span>

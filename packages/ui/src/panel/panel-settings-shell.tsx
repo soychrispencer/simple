@@ -48,7 +48,7 @@ export function PanelSettingsShell({
 
             <div className="grid min-w-0 gap-6 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-8">
                 <div className="lg:hidden">
-                    <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color: 'var(--fg-muted)' }}>
+                    <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.08em] text-(--fg-muted)">
                         Sección
                     </label>
                     <select
@@ -75,7 +75,7 @@ export function PanelSettingsShell({
                     <div className="sticky top-24 space-y-5">
                         {groups.map((group) => (
                             <div key={group.label} className="space-y-1">
-                                <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: 'var(--fg-muted)' }}>
+                                <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-(--fg-muted)">
                                     {group.label}
                                 </p>
                                 {group.items.map((item) => {
@@ -106,13 +106,13 @@ export function PanelSettingsShell({
                     {activeItem ? (
                         <div>
                             {activeGroup ? (
-                                <p className="text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color: 'var(--fg-muted)' }}>
+                                <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-(--fg-muted)">
                                     {activeGroup.label}
                                 </p>
                             ) : null}
-                            <h2 className="mt-0.5 text-lg font-semibold" style={{ color: 'var(--fg)' }}>{activeItem.label}</h2>
+                            <h2 className="mt-0.5 text-lg font-semibold text-(--fg)">{activeItem.label}</h2>
                             {description ? (
-                                <p className="mt-1 text-sm" style={{ color: 'var(--fg-muted)' }}>{description}</p>
+                                <p className="mt-1 text-sm text-(--fg-muted)">{description}</p>
                             ) : null}
                         </div>
                     ) : null}

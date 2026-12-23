@@ -157,15 +157,15 @@ export default function PanelHomePage() {
                             <Link href="/panel/equipo" className="block">
                                 <PanelCard size="md" className="flex items-center justify-between gap-4 transition-opacity hover:opacity-95">
                                     <div className="flex items-center gap-3">
-                                        <div className="flex h-11 w-11 items-center justify-center rounded-2xl" style={{ background: 'var(--bg-muted)', color: 'var(--fg)' }}>
+                                        <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-(--bg-muted) text-(--fg)">
                                             <IconUsers size={18} />
                                         </div>
                                         <div>
-                                            <p className="font-semibold" style={{ color: 'var(--fg)' }}>Equipo</p>
-                                            <p className="text-sm" style={{ color: 'var(--fg-muted)' }}>Invita a tu equipo y define qué puede gestionar cada persona.</p>
+                                            <p className="font-semibold text-(--fg)">Equipo</p>
+                                            <p className="text-sm text-(--fg-muted)">Invita a tu equipo y define qué puede gestionar cada persona.</p>
                                         </div>
                                     </div>
-                                    <IconChevronRight size={14} style={{ color: 'var(--fg-faint)' }} />
+                                    <IconChevronRight size={14} className="text-(--fg-faint)" />
                                 </PanelCard>
                             </Link>
                         ) : null}
@@ -179,15 +179,15 @@ export default function PanelHomePage() {
                             <Link href="/panel/publicaciones?tab=products" className="block lg:col-span-2">
                                 <PanelCard size="md" className="flex items-center justify-between gap-4 transition-opacity hover:opacity-95">
                                     <div className="flex items-center gap-3">
-                                        <div className="flex h-11 w-11 items-center justify-center rounded-2xl" style={{ background: 'var(--bg-muted)', color: 'var(--fg)' }}>
+                                        <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-(--bg-muted) text-(--fg)">
                                             <IconShoppingBag size={18} />
                                         </div>
                                         <div>
-                                            <p className="font-semibold" style={{ color: 'var(--fg)' }}>Productos</p>
-                                            <p className="text-sm" style={{ color: 'var(--fg-muted)' }}>Publícalos y adminístralos desde Publicaciones.</p>
+                                            <p className="font-semibold text-(--fg)">Productos</p>
+                                            <p className="text-sm text-(--fg-muted)">Publícalos y adminístralos desde Publicaciones.</p>
                                         </div>
                                     </div>
-                                    <IconChevronRight size={14} style={{ color: 'var(--fg-faint)' }} />
+                                    <IconChevronRight size={14} className="text-(--fg-faint)" />
                                 </PanelCard>
                             </Link>
 
@@ -195,7 +195,7 @@ export default function PanelHomePage() {
                                 <PanelBlockHeader
                                     title="Publicaciones activas"
                                     actions={(
-                                        <Link href="/panel/publicaciones" className="text-sm flex items-center gap-1" style={{ color: 'var(--fg-muted)' }}>
+                                        <Link href="/panel/publicaciones" className="text-sm flex items-center gap-1 text-(--fg-muted)">
                                             Ver todas
                                             <IconChevronRight size={11} />
                                         </Link>
@@ -218,7 +218,7 @@ export default function PanelHomePage() {
                                             const coverUrl = getListingCoverUrl(item);
                                             return (
                                             <PanelListRow key={item.id} divider={index > 0} className="flex items-center gap-3 px-4 py-3">
-                                                <div className="w-12 h-9 rounded-md shrink-0 overflow-hidden flex items-center justify-center" style={{ background: 'var(--bg-muted)', color: 'var(--fg-faint)' }}>
+                                                <div className="w-12 h-9 rounded-md shrink-0 overflow-hidden flex items-center justify-center bg-(--bg-muted) text-(--fg-faint)">
                                                     {coverUrl ? (
                                                         <img src={coverUrl} alt="" className="h-full w-full object-cover" loading="lazy" />
                                                     ) : (
@@ -226,12 +226,12 @@ export default function PanelHomePage() {
                                                     )}
                                                 </div>
                                                 <div className="flex-1 min-w-0">
-                                                    <p className="type-listing-title line-clamp-1" style={{ color: 'var(--fg)' }}>{item.title}</p>
-                                                    <div className="text-sm" style={{ color: 'var(--fg-muted)' }}>
+                                                    <p className="type-listing-title line-clamp-1 text-(--fg)">{item.title}</p>
+                                                    <div className="text-sm text-(--fg-muted)">
                                                         {item.price} · {item.views.toLocaleString('es-CL')} visitas · {item.leads.toLocaleString('es-CL')} contactos
                                                     </div>
                                                 </div>
-                                                <IconChevronRight size={13} style={{ color: 'var(--fg-faint)' }} />
+                                                <IconChevronRight size={13} className="text-(--fg-faint)" />
                                             </PanelListRow>
                                             );
                                         })}
@@ -256,12 +256,12 @@ export default function PanelHomePage() {
                                             .slice(0, 4)
                                             .map((item, index) => (
                                                 <PanelListRow key={item.id} divider={index > 0} className="flex items-start gap-3 px-4 py-2.5">
-                                                    <div className="w-1.5 h-1.5 rounded-full mt-1.5 shrink-0" style={{ background: 'var(--fg-muted)' }} />
+                                                    <div className="w-1.5 h-1.5 rounded-full mt-1.5 shrink-0 bg-(--fg-muted)" />
                                                     <div>
-                                                        <p className="text-sm" style={{ color: 'var(--fg-secondary)' }}>
+                                                        <p className="text-sm text-(--fg-secondary)">
                                                             {item.title} quedó con estado <strong>{item.status}</strong>.
                                                         </p>
-                                                        <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>{formatAgo(item.updatedAt)}</p>
+                                                        <p className="text-xs text-(--fg-muted)">{formatAgo(item.updatedAt)}</p>
                                                     </div>
                                                 </PanelListRow>
                                             ))}

@@ -102,14 +102,14 @@ export function OperatorProfileFields({
             <div>
                 {tierLocked ? (
                     <>
-                        <p className="mb-2 text-sm font-medium" style={{ color: 'var(--fg)' }}>Tipo de espacio</p>
+                        <p className="mb-2 text-sm font-medium text-(--fg)">Tipo de espacio</p>
                         <PanelNotice tone="info">
                             <strong>{tierLabel}</strong> · Este espacio conserva su tipo y su equipo. Aquí puedes ajustar la actividad; para configurar tu espacio personal, selecciónalo desde el selector de espacios.
                         </PanelNotice>
                     </>
                 ) : (
                     <>
-                        <p className="mb-2 text-sm font-medium" style={{ color: 'var(--fg)' }}>¿Cómo trabajas?</p>
+                        <p className="mb-2 text-sm font-medium text-(--fg)">¿Cómo trabajas?</p>
                         <div className="grid gap-3 md:grid-cols-3" role="group" aria-label="Cómo trabajas">
                             {tierOptions.map((option) => (
                                 <PanelChoiceCard
@@ -123,19 +123,19 @@ export function OperatorProfileFields({
                                     }}
                                     className="min-h-24"
                                 >
-                                    <span className="block font-semibold" style={{ color: 'var(--fg)' }}>{option.label}</span>
-                                    <span className="mt-1 block text-sm leading-5" style={{ color: 'var(--fg-muted)' }}>{option.description}</span>
+                                    <span className="block font-semibold text-(--fg)">{option.label}</span>
+                                    <span className="mt-1 block text-sm leading-5 text-(--fg-muted)">{option.description}</span>
                                 </PanelChoiceCard>
                             ))}
                         </div>
-                        <p className="mt-2 text-xs" style={{ color: 'var(--fg-muted)' }}>El permiso de cada integrante se administra por separado.</p>
+                        <p className="mt-2 text-xs text-(--fg-muted)">El permiso de cada integrante se administra por separado.</p>
                     </>
                 )}
             </div>
 
             {showSubtypeSelect ? (
                 <div>
-                    <p className="mb-2 text-sm font-medium" style={{ color: 'var(--fg)' }}>¿Qué actividad describe mejor tu trabajo?</p>
+                    <p className="mb-2 text-sm font-medium text-(--fg)">¿Qué actividad describe mejor tu trabajo?</p>
                     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" role="group" aria-label="Actividad principal">
                         {subtypes.map((item) => (
                             <PanelChoiceCard
@@ -151,9 +151,9 @@ export function OperatorProfileFields({
                                 }}
                                 className="min-h-24"
                             >
-                                <span className="block font-semibold" style={{ color: 'var(--fg)' }}>{item.label}</span>
+                                <span className="block font-semibold text-(--fg)">{item.label}</span>
                                 {item.description ? (
-                                    <span className="mt-1 block text-sm leading-5" style={{ color: 'var(--fg-muted)' }}>{item.description}</span>
+                                    <span className="mt-1 block text-sm leading-5 text-(--fg-muted)">{item.description}</span>
                                 ) : null}
                             </PanelChoiceCard>
                         ))}
@@ -181,15 +181,14 @@ export function OperatorProfileFields({
                 <PanelCard size="sm" tone="subtle" className="space-y-3 border sm:col-span-2">
                     <div>
                         <p
-                            className="text-xs font-semibold uppercase tracking-[0.14em]"
-                            style={{ color: 'var(--accent-ink)' }}
+                            className="text-xs font-semibold uppercase tracking-[0.14em] text-(--accent-ink)"
                         >
                             Así te ayuda SimplePropiedades
                         </p>
-                        <p className="mt-1 font-semibold" style={{ color: 'var(--fg)' }}>
+                        <p className="mt-1 font-semibold text-(--fg)">
                             {rolePreview.title}
                         </p>
-                        <p className="mt-1 text-sm leading-6" style={{ color: 'var(--fg-muted)' }}>
+                        <p className="mt-1 text-sm leading-6 text-(--fg-muted)">
                             {rolePreview.description}
                         </p>
                     </div>
@@ -197,8 +196,8 @@ export function OperatorProfileFields({
                         {['Perfil profesional', 'Publicaciones y proyectos', 'Contactos y métricas'].map((item) => (
                             <span
                                 key={item}
-                                className="rounded-full border px-3 py-1 text-xs font-medium"
-                                style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
+                                className="rounded-full border px-3 py-1 text-xs font-medium text-(--fg-secondary)"
+                                style={{ borderColor: 'var(--border)' }}
                             >
                                 {item}
                             </span>

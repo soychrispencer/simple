@@ -118,8 +118,8 @@ export function PanelIntentSelector({
     return (
         <PanelCard size="lg" className="space-y-4 p-4 md:p-6">
             <div className="space-y-1">
-                <p className="text-lg font-semibold" style={{ color: 'var(--fg)' }}>¿Qué quieres resolver primero?</p>
-                <p className="text-sm leading-6" style={{ color: 'var(--fg-muted)' }}>
+                <p className="text-lg font-semibold text-(--fg)">¿Qué quieres resolver primero?</p>
+                <p className="text-sm leading-6 text-(--fg-muted)">
                     Simple reúne publicaciones, contactos y seguimiento. Elige por dónde partir; puedes combinar las herramientas después.
                 </p>
             </div>
@@ -132,12 +132,12 @@ export function PanelIntentSelector({
                         className="flex flex-col gap-3 rounded-2xl border p-4 transition-colors hover:bg-bg-muted"
                         style={{ borderColor: 'var(--border)' }}
                     >
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl" style={{ background: 'var(--bg-muted)', color: 'var(--fg)' }}>
+                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-(--bg-muted) text-(--fg)">
                             {option.icon}
                         </div>
                         <div className="space-y-1">
-                            <p className="font-medium" style={{ color: 'var(--fg)' }}>{option.title}</p>
-                            <p className="text-sm leading-6" style={{ color: 'var(--fg-muted)' }}>{option.description}</p>
+                            <p className="font-medium text-(--fg)">{option.title}</p>
+                            <p className="text-sm leading-6 text-(--fg-muted)">{option.description}</p>
                         </div>
                     </Link>
                 ))}

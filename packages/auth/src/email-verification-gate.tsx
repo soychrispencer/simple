@@ -64,18 +64,17 @@ export function EmailVerificationGate({ appLabel, email, logout, refreshSession 
     return (
         <div className="container-app flex min-h-[400px] max-w-xl flex-col items-center justify-center py-20 text-center">
             <div
-                className="mb-6 flex size-16 items-center justify-center rounded-full"
-                style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}
+                className="mb-6 flex size-16 items-center justify-center rounded-full bg-(--accent-soft) text-(--accent-ink)"
             >
                 <IconMail size={32} />
             </div>
-            <h2 className="text-xl font-semibold" style={{ color: 'var(--fg)' }}>
+            <h2 className="text-xl font-semibold text-(--fg)">
                 Verifica tu correo para entrar al panel
             </h2>
-            <p className="mt-2 text-sm" style={{ color: 'var(--fg-muted)' }}>
+            <p className="mt-2 text-sm text-(--fg-muted)">
                 Tu cuenta existe en {appLabel}, pero el panel se desbloquea cuando confirmas tu correo.
             </p>
-            <p className="mt-2 text-sm" style={{ color: 'var(--fg-muted)' }}>
+            <p className="mt-2 text-sm text-(--fg-muted)">
                 Te enviamos el enlace a <strong>{email}</strong>.
             </p>
             {error ? (
@@ -101,7 +100,7 @@ export function EmailVerificationGate({ appLabel, email, logout, refreshSession 
                     Cerrar sesión
                 </PanelButton>
             </div>
-            <p className="mt-6 max-w-sm text-xs leading-relaxed" style={{ color: 'var(--fg-muted)' }}>
+            <p className="mt-6 max-w-sm text-xs leading-relaxed text-(--fg-muted)">
                 ¿No llegó? Revisa Spam, Promociones o Correo no deseado. El enlace vence en 3 días; puedes pedir uno nuevo con el botón de arriba.
             </p>
         </div>

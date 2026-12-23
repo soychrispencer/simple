@@ -97,9 +97,9 @@ function AgendaInboxAlertsSettings() {
                 }
                 action={
                     alerts.notificationPermission === 'granted' ? (
-                        <span className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>Activas</span>
+                        <span className="text-xs font-medium text-(--fg-muted)">Activas</span>
                     ) : alerts.notificationPermission === 'denied' ? (
-                        <span className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>Bloqueadas</span>
+                        <span className="text-xs font-medium text-(--fg-muted)">Bloqueadas</span>
                     ) : (
                         <PanelButton
                             type="button"

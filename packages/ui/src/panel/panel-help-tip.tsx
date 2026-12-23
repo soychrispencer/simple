@@ -49,8 +49,7 @@ export function PanelHelpTip({ label, children, align = 'start' }: { label: stri
                 aria-label={`Ayuda: ${label}`}
                 aria-expanded={open}
                 aria-controls={panelId}
-                className="inline-flex size-5 items-center justify-center rounded-full transition-colors hover:bg-(--bg-subtle)"
-                style={{ color: 'var(--fg-muted)' }}
+                className="inline-flex size-5 items-center justify-center rounded-full transition-colors hover:bg-(--bg-subtle) text-(--fg-muted)"
             >
                 <IconHelpCircle size={15} aria-hidden />
             </button>

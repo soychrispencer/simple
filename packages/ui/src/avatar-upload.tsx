@@ -266,12 +266,8 @@ export const AvatarUpload = forwardRef<AvatarUploadHandle, AvatarUploadProps>(fu
                     <button
                         type="button"
                         onClick={openFilePicker}
-                        className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full border-2 shadow-sm transition-opacity hover:opacity-90"
-                        style={{
-                            borderColor: 'var(--surface, #fff)',
-                            background: 'var(--accent)',
-                            color: 'var(--accent-contrast, #fff)',
-                        }}
+                        className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full border-2 shadow-sm transition-opacity hover:opacity-90 bg-(--accent)"
+                        style={{ borderColor: 'var(--surface, #fff)', color: 'var(--accent-contrast, #fff)' }}
                         aria-label={imageUrl ? 'Cambiar foto de perfil' : 'Agregar foto de perfil'}
                     >
                         <IconPlus size={14} stroke={2.5} aria-hidden />
@@ -306,18 +302,16 @@ export const AvatarUpload = forwardRef<AvatarUploadHandle, AvatarUploadProps>(fu
             {isModalOpen && imageUrl ? (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
                     <div
-                        className="flex max-h-[90vh] w-full max-w-lg flex-col rounded-2xl p-6"
-                        style={{ background: 'var(--bg)' }}
+                        className="flex max-h-[90vh] w-full max-w-lg flex-col rounded-2xl p-6 bg-(--bg)"
                     >
                         <div className="mb-4 flex items-center justify-between">
-                            <h3 className="text-xl font-semibold" style={{ color: 'var(--fg)' }}>
+                            <h3 className="text-xl font-semibold text-(--fg)">
                                 Ajustar foto
                             </h3>
                             <button
                                 type="button"
                                 onClick={() => setShowGrid(!showGrid)}
-                                className="rounded-lg px-3 py-1 text-xs"
-                                style={{ background: 'var(--bg-subtle)', color: 'var(--fg)' }}
+                                className="rounded-lg px-3 py-1 text-xs bg-(--bg-subtle) text-(--fg)"
                             >
                                 {showGrid ? 'Ocultar guía' : 'Mostrar guía'}
                             </button>
@@ -346,7 +340,7 @@ export const AvatarUpload = forwardRef<AvatarUploadHandle, AvatarUploadProps>(fu
                             />
                         </div>
                         <div className="mt-4">
-                            <label className="mb-2 block text-sm" style={{ color: 'var(--fg-muted)' }}>
+                            <label className="mb-2 block text-sm text-(--fg-muted)">
                                 Zoom
                             </label>
                             <input

@@ -88,16 +88,15 @@ function ExploreDirectoryContent() {
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                         <h1 className="text-xl font-extrabold flex items-center gap-2 tracking-tight">
-                            <IconSparkles size={20} style={{ color: 'var(--accent-ink)' }} /> Explorar creadores
+                            <IconSparkles size={20} className="text-(--accent-ink)" /> Explorar creadores
                         </h1>
-                        <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
+                        <p className="text-xs text-(--fg-muted)">
                             Creadores reales verificados, perfiles IA y salas activas sin comisiones ocultas.
                         </p>
                     </div>
                     <Link
                         href="/studio"
-                        className="h-9 px-4 rounded-full text-xs font-bold inline-flex items-center shrink-0 transition hover:opacity-90"
-                        style={{ background: 'var(--fans-ink)', color: 'var(--fans-ink-contrast)' }}
+                        className="h-9 px-4 rounded-full text-xs font-bold inline-flex items-center shrink-0 transition hover:opacity-90 bg-(--fans-ink) text-(--fans-ink-contrast)"
                     >
                         Crear perfil
                     </Link>
@@ -105,12 +104,12 @@ function ExploreDirectoryContent() {
 
                 {/* Compact 1-line Search & Expandable Filters */}
                 <section
-                    className="rounded-2xl border p-2 space-y-2"
-                    style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                    className="rounded-2xl border p-2 space-y-2 bg-(--surface)"
+                    style={{ borderColor: 'var(--border)' }}
                 >
                     <div className="flex items-center gap-1.5">
                         <div className="relative flex-1 min-w-0">
-                            <IconSearch size={15} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--fg-muted)' }} />
+                            <IconSearch size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-(--fg-muted)" />
                             <input
                                 type="search"
                                 value={searchInput}
@@ -134,8 +133,7 @@ function ExploreDirectoryContent() {
                             <span className="hidden sm:inline">Filtros</span>
                             {activeFilterCount > 0 ? (
                                 <span
-                                    className="h-4 min-w-[16px] px-1 rounded-full text-[10px] font-bold inline-flex items-center justify-center"
-                                    style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                                    className="h-4 min-w-[16px] px-1 rounded-full text-[10px] font-bold inline-flex items-center justify-center bg-(--accent) text-(--accent-contrast)"
                                 >
                                     {activeFilterCount}
                                 </span>
@@ -262,9 +260,9 @@ function ExploreDirectoryContent() {
                 {loading ? (
                     <ExploreSkeleton count={4} />
                 ) : creators.length === 0 ? (
-                    <div className="rounded-3xl border p-8 text-center space-y-2" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                    <div className="rounded-3xl border p-8 text-center space-y-2 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
                         <div className="text-sm font-bold">No encontramos creadores con esos filtros</div>
-                        <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
+                        <p className="text-xs text-(--fg-muted)">
                             Prueba limpiar la búsqueda o ampliar las categorías.
                         </p>
                     </div>
@@ -273,10 +271,10 @@ function ExploreDirectoryContent() {
                         {featuredCreators.length > 0 ? (
                             <section className="space-y-3">
                                 <div className="flex items-center justify-between gap-2 px-1">
-                                    <h2 className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5" style={{ color: 'var(--fg)' }}>
+                                    <h2 className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 text-(--fg)">
                                         <IconStarFilled size={13} className="text-amber-500" /> Creadores destacados
                                     </h2>
-                                    <Link href="/studio?tab=wallet" className="text-xs font-semibold hover:underline" style={{ color: 'var(--accent-ink)' }}>
+                                    <Link href="/studio?tab=wallet" className="text-xs font-semibold hover:underline text-(--accent-ink)">
                                         Destacar mi perfil →
                                     </Link>
                                 </div>
@@ -296,11 +294,11 @@ function ExploreDirectoryContent() {
                         {regularCreators.length > 0 ? (
                             <section className="space-y-3">
                                 <div className="flex items-center justify-between gap-2 px-1">
-                                    <h2 className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--fg-muted)' }}>
+                                    <h2 className="text-xs font-bold uppercase tracking-wider text-(--fg-muted)">
                                         {featuredCreators.length > 0 ? 'Más creadores' : 'Creadores en Simple'}
                                     </h2>
                                     {featuredCreators.length === 0 ? (
-                                        <Link href="/studio?tab=wallet" className="text-xs font-semibold hover:underline" style={{ color: 'var(--accent-ink)' }}>
+                                        <Link href="/studio?tab=wallet" className="text-xs font-semibold hover:underline text-(--accent-ink)">
                                             Destacar mi perfil →
                                         </Link>
                                     ) : null}

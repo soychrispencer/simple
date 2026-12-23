@@ -166,8 +166,7 @@ export function WorkZonesPicker({ value, onChange, disabled = false }: WorkZones
                 >
                     <div className="flex items-start gap-3">
                         <span
-                            className="flex size-11 shrink-0 items-center justify-center rounded-2xl"
-                            style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}
+                            className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-(--accent-soft) text-(--accent-ink)"
                         >
                             <IconMapPin size={22} stroke={1.75} aria-hidden />
                         </span>
@@ -270,8 +269,7 @@ export function WorkZonesPicker({ value, onChange, disabled = false }: WorkZones
 
                             <div className="flex flex-wrap items-center gap-2">
                                 <span
-                                    className="rounded-full px-2.5 py-1 text-xs font-semibold"
-                                    style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}
+                                    className="rounded-full px-2.5 py-1 text-xs font-semibold bg-(--accent-soft) text-(--accent-ink)"
                                 >
                                     {draft.length} seleccionada{draft.length === 1 ? '' : 's'}
                                 </span>

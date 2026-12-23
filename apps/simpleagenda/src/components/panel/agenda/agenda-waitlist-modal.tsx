@@ -354,7 +354,7 @@ export function AgendaWaitlistModal({
                                             onClick={() => void markContacted(entry)}
                                             className="inline-flex items-center gap-1.5 border border-(--border) px-2.5 transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline justify-center h-9 rounded-button text-sm font-medium"
                                         >
-                                            <IconBrandWhatsapp size={14} style={{ color: 'var(--brand-whatsapp)' }} aria-hidden /> Avisar
+                                            <IconBrandWhatsapp size={14} className="text-(--brand-whatsapp)" aria-hidden /> Avisar
                                         </a>
                                     )}
                                     <button
@@ -368,8 +368,7 @@ export function AgendaWaitlistModal({
                                         type="button"
                                         onClick={() => remove(entry)}
                                         aria-label={`Quitar a ${entry.clientName} de la lista`}
-                                        className="inline-flex h-8 w-8 items-center justify-center rounded-button border border-(--border) transition-colors hover:bg-red-500/10 disabled:opacity-50"
-                                        style={{ color: 'var(--color-error)' }}
+                                        className="inline-flex h-8 w-8 items-center justify-center rounded-button border border-(--border) transition-colors hover:bg-red-500/10 disabled:opacity-50 text-(--color-error)"
                                     >
                                         <IconTrash size={13} aria-hidden />
                                     </button>

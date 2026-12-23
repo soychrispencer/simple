@@ -50,11 +50,10 @@ export function PanelGroupedNavList({
                 <div key={group.section ?? 'main'} className="space-y-2">
                     {group.section ? (
                         collapsed || group.hidden ? (
-                            <div className="mx-2 border-t" style={{ borderColor: 'var(--border)' }} aria-hidden />
+                            <div className="mx-2 border-t border-(--border)" aria-hidden />
                         ) : (
                             <p
-                                className="px-2.5 text-[10px] font-semibold uppercase tracking-[0.14em]"
-                                style={{ color: 'var(--fg-muted)' }}
+                                className="px-2.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-(--fg-muted)"
                             >
                                 {group.section}
                             </p>
@@ -115,8 +114,8 @@ export function PanelGroupedNavList({
                                             </span>
                                             {item.badge ? (
                                                 <span
-                                                    className="rounded-[5px] border px-1.5 py-[0.2rem] text-[10px] font-medium uppercase tracking-[0.04em]"
-                                                    style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
+                                                    className="rounded-[5px] border px-1.5 py-[0.2rem] text-[10px] font-medium uppercase tracking-[0.04em] text-(--fg-muted)"
+                                                    style={{ borderColor: 'var(--border)' }}
                                                 >
                                                     {item.badge}
                                                 </span>
@@ -124,13 +123,8 @@ export function PanelGroupedNavList({
                                         </span>
                                     ) : (
                                         <span
-                                            className="pointer-events-none absolute left-[calc(100%+10px)] top-1/2 z-60 -translate-y-1/2 translate-x-1 whitespace-nowrap rounded-[10px] border px-2.5 py-1.5 text-sm font-medium opacity-0 transition-all group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100"
-                                            style={{
-                                                background: 'var(--surface)',
-                                                borderColor: 'var(--border)',
-                                                color: 'var(--fg)',
-                                                boxShadow: 'var(--shadow-sm)',
-                                            }}
+                                            className="pointer-events-none absolute left-[calc(100%+10px)] top-1/2 z-60 -translate-y-1/2 translate-x-1 whitespace-nowrap rounded-[10px] border px-2.5 py-1.5 text-sm font-medium opacity-0 transition-all group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100 bg-(--surface) text-(--fg) shadow-(--shadow-sm)"
+                                            style={{ borderColor: 'var(--border)' }}
                                         >
                                             {item.label}
                                         </span>

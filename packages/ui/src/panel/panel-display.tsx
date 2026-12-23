@@ -109,20 +109,20 @@ export function PanelSummaryCard(props: PanelSummaryCardProps) {
     return (
         <div className={joinClasses('rounded-card border p-4', className)} style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
             {eyebrow ? (
-                <p className="text-xs uppercase tracking-[0.16em]" style={{ color: 'var(--fg-muted)' }}>
+                <p className="text-xs uppercase tracking-[0.16em] text-(--fg-muted)">
                     {eyebrow}
                 </p>
             ) : null}
             <div className={eyebrow ? 'mt-2' : ''}>
-                <p className="text-lg font-semibold" style={{ color: 'var(--fg)' }}>
+                <p className="text-lg font-semibold text-(--fg)">
                     {title}
                 </p>
             </div>
             {rows && rows.length > 0 ? (
-                <div className="space-y-2 mt-3 text-sm" style={{ color: 'var(--fg-secondary)' }}>
+                <div className="space-y-2 mt-3 text-sm text-(--fg-secondary)">
                     {rows.map((row, index) => (
                         <div key={`${String(row.label)}-${index}`} className="flex items-start justify-between gap-3">
-                            <span style={{ color: 'var(--fg-muted)' }}>{row.label}</span>
+                            <span className="text-(--fg-muted)">{row.label}</span>
                             <span className={joinClasses('text-right', row.valueClassName)} style={{ color: 'var(--fg-secondary)' }}>
                                 {row.value}
                             </span>
@@ -240,8 +240,7 @@ export function PanelPageHeader(props: PanelPageHeaderProps) {
             {backHref ? (
                 <a
                     href={backHref}
-                    className="inline-flex items-center gap-1 text-xs font-medium mb-3 transition-colors"
-                    style={{ color: 'var(--fg-muted)' }}
+                    className="inline-flex items-center gap-1 text-xs font-medium mb-3 transition-colors text-(--fg-muted)"
                     onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--accent-ink)'; }}
                     onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--fg-muted)'; }}
                 >
@@ -251,11 +250,11 @@ export function PanelPageHeader(props: PanelPageHeaderProps) {
             ) : null}
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0">
-                    <h1 className="text-2xl font-bold" style={{ color: 'var(--fg)' }}>
+                    <h1 className="text-2xl font-bold text-(--fg)">
                         {title}
                     </h1>
                     {description ? (
-                        <p className="mt-1 text-sm break-words" style={{ color: 'var(--fg-muted)' }}>
+                        <p className="mt-1 text-sm break-words text-(--fg-muted)">
                             {description}
                         </p>
                     ) : null}
@@ -279,23 +278,22 @@ export function PanelAccountProfileCard(props: PanelAccountProfileCardProps) {
         <PanelCard className={joinClasses('space-y-4', className)} size="md">
             <div className="flex items-center gap-4">
                 <div
-                    className="w-16 h-16 rounded-full flex items-center justify-center shrink-0"
-                    style={{ background: 'var(--accent-subtle)', color: 'var(--accent-ink)' }}
+                    className="w-16 h-16 rounded-full flex items-center justify-center shrink-0 bg-(--accent-subtle) text-(--accent-ink)"
                 >
                     <IconUser size={24} />
                 </div>
                 <div className="min-w-0">
-                    <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>{name}</p>
-                    <p className="text-sm" style={{ color: 'var(--fg-muted)' }}>{email}</p>
+                    <p className="text-sm font-semibold text-(--fg)">{name}</p>
+                    <p className="text-sm text-(--fg-muted)">{email}</p>
                     {role ? (
-                        <p className="text-xs uppercase tracking-[0.16em] mt-1" style={{ color: 'var(--fg-muted)' }}>
+                        <p className="text-xs uppercase tracking-[0.16em] mt-1 text-(--fg-muted)">
                             {role}
                         </p>
                     ) : null}
                 </div>
             </div>
             {subtitle ? (
-                <p className="text-sm" style={{ color: 'var(--fg-secondary)' }}>{subtitle}</p>
+                <p className="text-sm text-(--fg-secondary)">{subtitle}</p>
             ) : null}
         </PanelCard>
     );
@@ -306,18 +304,18 @@ export function PanelField(props: PanelFieldProps) {
     const fieldId = useId();
     return (
         <div className={joinClasses('flex flex-col gap-1.5', className)}>
-            <label htmlFor={fieldId} className="inline-flex items-center gap-1.5 text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>
+            <label htmlFor={fieldId} className="inline-flex items-center gap-1.5 text-xs font-medium text-(--fg-muted)">
                 {icon ? <span className="inline-flex shrink-0 text-[var(--fg-muted)]" aria-hidden>{icon}</span> : null}
                 <span>
                     {label}
-                    {required ? <span style={{ color: 'var(--color-error)' }} className="ml-0.5">*</span> : null}
+                    {required ? <span className="ml-0.5 text-(--color-error)">*</span> : null}
                 </span>
                 {help ? <PanelHelpTip label={label}>{help}</PanelHelpTip> : null}
             </label>
             {React.isValidElement(children)
                 ? React.cloneElement(children as React.ReactElement<Record<string, unknown>>, { id: fieldId })
                 : children}
-            {hint ? <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>{hint}</p> : null}
+            {hint ? <p className="text-xs text-(--fg-muted)">{hint}</p> : null}
         </div>
     );
 }
@@ -393,8 +391,8 @@ export function PanelEmptyState(props: PanelEmptyStateProps) {
     return (
         <div className={joinClasses('rounded-card border p-6 md:p-7 text-center', className)} style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
             {illustration ? <div aria-hidden="true" className="mb-3 flex justify-center">{illustration}</div> : null}
-            <p className="text-base font-semibold" style={{ color: 'var(--fg)' }}>{title}</p>
-            <p className="text-sm mt-2" style={{ color: 'var(--fg-secondary)' }}>{description}</p>
+            <p className="text-base font-semibold text-(--fg)">{title}</p>
+            <p className="text-sm mt-2 text-(--fg-secondary)">{description}</p>
             {action ? <div className="mt-4 flex items-center justify-center">{action}</div> : null}
         </div>
     );

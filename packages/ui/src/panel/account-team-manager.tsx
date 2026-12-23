@@ -332,15 +332,15 @@ export function AccountTeamManager({ vertical, invitationToken, user, openAuth, 
                         {preview ? (
                             <>
                                 <div className="flex items-start gap-3">
-                                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl" style={{ background: 'var(--bg-muted)', color: 'var(--accent-ink)' }}>
+                                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-(--bg-muted) text-(--accent-ink)">
                                         <IconBuildingStore size={19} />
                                     </span>
                                     <div>
-                                        <p className="font-semibold" style={{ color: 'var(--fg)' }}>{preview.accountName}</p>
-                                        <p className="mt-1 text-sm" style={{ color: 'var(--fg-muted)' }}>
+                                        <p className="font-semibold text-(--fg)">{preview.accountName}</p>
+                                        <p className="mt-1 text-sm text-(--fg-muted)">
                                             Invitación para {preview.email} como {roleLabel(preview.role).toLowerCase()}.
                                         </p>
-                                        <p className="mt-1 text-xs" style={{ color: 'var(--fg-faint)' }}>{formatExpiry(preview.expiresAt)}</p>
+                                        <p className="mt-1 text-xs text-(--fg-faint)">{formatExpiry(preview.expiresAt)}</p>
                                     </div>
                                 </div>
                                 {!user ? (
@@ -412,8 +412,8 @@ export function AccountTeamManager({ vertical, invitationToken, user, openAuth, 
             {invite ? (
                 <PanelCard size="md" className="mb-4 space-y-3">
                     <PanelBlockHeader title="Enlace de invitación" />
-                    <p className="text-sm leading-6" style={{ color: 'var(--fg-muted)' }}>
-                        Comparte el enlace con <strong style={{ color: 'var(--fg)' }}>{invite.email}</strong>. {formatExpiry(invite.expiresAt)}.
+                    <p className="text-sm leading-6 text-(--fg-muted)">
+                        Comparte el enlace con <strong className="text-(--fg)">{invite.email}</strong>. {formatExpiry(invite.expiresAt)}.
                     </p>
                     <div className="flex flex-col gap-2 sm:flex-row">
                         <input
@@ -435,35 +435,34 @@ export function AccountTeamManager({ vertical, invitationToken, user, openAuth, 
                     <PanelBlockHeader
                         title="Personas del equipo"
                         description={account?.name ?? 'Espacio de trabajo'}
-                        actions={<span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs" style={{ background: 'var(--bg-muted)', color: 'var(--fg-muted)' }}><IconUsers size={14} /> {memberCount.toLocaleString('es-CL')}</span>}
+                        actions={<span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs bg-(--bg-muted) text-(--fg-muted)"><IconUsers size={14} /> {memberCount.toLocaleString('es-CL')}</span>}
                     />
-                    {loading ? <p className="text-sm" style={{ color: 'var(--fg-muted)' }}>Cargando equipo…</p> : members.length === 0 ? (
+                    {loading ? <p className="text-sm text-(--fg-muted)">Cargando equipo…</p> : members.length === 0 ? (
                         <PanelNotice tone="neutral">Todavía no hay integrantes en este espacio.</PanelNotice>
                     ) : (
                         <div className="divide-y" style={{ borderColor: 'var(--border)' }}>
                             {members.map((member) => (
                                 <div key={member.userId} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center">
                                     <div className="min-w-0 flex-1">
-                                        <p className="truncate text-sm font-semibold" style={{ color: 'var(--fg)' }}>
-                                            {member.name || member.email || 'Integrante'} {member.isCurrentUser ? <span className="font-normal" style={{ color: 'var(--fg-muted)' }}>· Tú</span> : null}
+                                        <p className="truncate text-sm font-semibold text-(--fg)">
+                                            {member.name || member.email || 'Integrante'} {member.isCurrentUser ? <span className="font-normal text-(--fg-muted)">· Tú</span> : null}
                                         </p>
-                                        <p className="mt-1 truncate text-xs" style={{ color: 'var(--fg-muted)' }}>{member.email}</p>
+                                        <p className="mt-1 truncate text-xs text-(--fg-muted)">{member.email}</p>
                                     </div>
                                     {member.isCurrentUser && member.role !== 'owner' ? (
                                         <div className="flex items-center gap-3">
-                                            <span className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>{roleLabel(member.role)}</span>
+                                            <span className="text-xs font-medium text-(--fg-muted)">{roleLabel(member.role)}</span>
                                             <button
                                                 type="button"
                                                 disabled={saving}
                                                 onClick={() => void handleRemove(member)}
-                                                className="rounded-lg px-2 py-2 text-xs font-medium transition-colors hover:bg-[var(--bg-muted)]"
-                                                style={{ color: 'var(--fg-muted)' }}
+                                                className="rounded-lg px-2 py-2 text-xs font-medium transition-colors hover:bg-[var(--bg-muted)] text-(--fg-muted)"
                                             >
                                                 Salir del espacio
                                             </button>
                                         </div>
                                     ) : member.role === 'owner' || !canManage || member.isCurrentUser ? (
-                                        <span className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>{roleLabel(member.role)}</span>
+                                        <span className="text-xs font-medium text-(--fg-muted)">{roleLabel(member.role)}</span>
                                     ) : (
                                         <div className="flex flex-wrap items-center gap-2">
                                             <select
@@ -481,8 +480,7 @@ export function AccountTeamManager({ vertical, invitationToken, user, openAuth, 
                                                 type="button"
                                                 disabled={saving}
                                                 onClick={() => void handleRemove(member)}
-                                                className="rounded-lg px-2 py-2 text-xs font-medium transition-colors hover:bg-[var(--bg-muted)]"
-                                                style={{ color: 'var(--fg-muted)' }}
+                                                className="rounded-lg px-2 py-2 text-xs font-medium transition-colors hover:bg-[var(--bg-muted)] text-(--fg-muted)"
                                             >
                                                 Quitar
                                             </button>
@@ -491,8 +489,7 @@ export function AccountTeamManager({ vertical, invitationToken, user, openAuth, 
                                                     type="button"
                                                     disabled={saving}
                                                     onClick={() => void handleOwnershipTransfer(member)}
-                                                    className="rounded-lg px-2 py-2 text-xs font-medium transition-colors hover:bg-[var(--bg-muted)]"
-                                                    style={{ color: 'var(--fg-muted)' }}
+                                                    className="rounded-lg px-2 py-2 text-xs font-medium transition-colors hover:bg-[var(--bg-muted)] text-(--fg-muted)"
                                                 >
                                                     Transferir propiedad
                                                 </button>
@@ -504,8 +501,8 @@ export function AccountTeamManager({ vertical, invitationToken, user, openAuth, 
                         </div>
                     )}
                     {membersHaveMore ? (
-                        <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-3" style={{ borderColor: 'var(--border)' }}>
-                            <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
+                        <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-3 border-(--border)">
+                            <p className="text-xs text-(--fg-muted)">
                                 Mostrando {members.length.toLocaleString('es-CL')} de {memberCount.toLocaleString('es-CL')} personas.
                             </p>
                             <PanelButton type="button" size="sm" variant="secondary" loading={loadingMoreMembers} onClick={() => void loadMoreMembers()}>
@@ -514,16 +511,16 @@ export function AccountTeamManager({ vertical, invitationToken, user, openAuth, 
                         </div>
                     ) : null}
                     {canManage && invitationCount > 0 ? (
-                        <div className="space-y-3 border-t pt-4" style={{ borderColor: 'var(--border)' }}>
+                        <div className="space-y-3 border-t pt-4 border-(--border)">
                             <div className="flex items-center justify-between gap-3">
-                                <h3 className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>Invitaciones pendientes</h3>
-                                <span className="text-xs" style={{ color: 'var(--fg-muted)' }}>{invitationCount.toLocaleString('es-CL')}</span>
+                                <h3 className="text-sm font-semibold text-(--fg)">Invitaciones pendientes</h3>
+                                <span className="text-xs text-(--fg-muted)">{invitationCount.toLocaleString('es-CL')}</span>
                             </div>
                             {invitations.map((invitation) => (
-                                <div key={invitation.id} className="flex flex-col gap-2 rounded-xl px-3 py-3 sm:flex-row sm:items-center" style={{ background: 'var(--bg-subtle)' }}>
+                                <div key={invitation.id} className="flex flex-col gap-2 rounded-xl px-3 py-3 sm:flex-row sm:items-center bg-(--bg-subtle)">
                                     <div className="min-w-0 flex-1">
-                                        <p className="truncate text-sm font-medium" style={{ color: 'var(--fg)' }}>{invitation.email}</p>
-                                        <p className="mt-1 text-xs" style={{ color: 'var(--fg-muted)' }}>
+                                        <p className="truncate text-sm font-medium text-(--fg)">{invitation.email}</p>
+                                        <p className="mt-1 text-xs text-(--fg-muted)">
                                             {roleLabel(invitation.role)} · {formatExpiry(invitation.expiresAt)}
                                         </p>
                                     </div>
@@ -532,8 +529,7 @@ export function AccountTeamManager({ vertical, invitationToken, user, openAuth, 
                                             type="button"
                                             disabled={saving}
                                             onClick={() => void handleRevokeInvitation(invitation)}
-                                            className="self-start rounded-lg px-3 py-2 text-xs font-medium transition-colors hover:bg-[var(--bg-muted)] sm:self-auto"
-                                            style={{ color: 'var(--fg-muted)' }}
+                                            className="self-start rounded-lg px-3 py-2 text-xs font-medium transition-colors hover:bg-[var(--bg-muted)] sm:self-auto text-(--fg-muted)"
                                         >
                                             Revocar
                                         </button>
@@ -541,8 +537,8 @@ export function AccountTeamManager({ vertical, invitationToken, user, openAuth, 
                                 </div>
                             ))}
                             {invitationsHaveMore ? (
-                                <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-3" style={{ borderColor: 'var(--border)' }}>
-                                    <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
+                                <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-3 border-(--border)">
+                                    <p className="text-xs text-(--fg-muted)">
                                         Mostrando {invitations.length.toLocaleString('es-CL')} de {invitationCount.toLocaleString('es-CL')} invitaciones.
                                     </p>
                                     <PanelButton type="button" size="sm" variant="secondary" loading={loadingMoreInvitations} onClick={() => void loadMoreInvitations()}>
@@ -556,12 +552,12 @@ export function AccountTeamManager({ vertical, invitationToken, user, openAuth, 
 
                 <PanelCard size="md" className="h-fit space-y-4">
                     <div className="flex items-start gap-3">
-                        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl" style={{ background: 'var(--bg-muted)', color: 'var(--accent-ink)' }}>
+                        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-(--bg-muted) text-(--accent-ink)">
                             <IconUserPlus size={19} />
                         </span>
                         <div>
-                            <h2 className="font-semibold" style={{ color: 'var(--fg)' }}>Invita a alguien</h2>
-                            <p className="mt-1 text-sm leading-5" style={{ color: 'var(--fg-muted)' }}>La persona aceptará con su propio correo de Simple.</p>
+                            <h2 className="font-semibold text-(--fg)">Invita a alguien</h2>
+                            <p className="mt-1 text-sm leading-5 text-(--fg-muted)">La persona aceptará con su propio correo de Simple.</p>
                         </div>
                     </div>
                     {!teamEnabled ? (
@@ -604,7 +600,7 @@ export function AccountTeamManager({ vertical, invitationToken, user, openAuth, 
                             </PanelButton>
                         </form>
                     )}
-                    <p className="border-t pt-3 text-xs leading-5" style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}>
+                    <p className="border-t pt-3 text-xs leading-5 border-(--border) text-(--fg-muted)">
                         Cada persona conserva su cuenta y puede cambiar entre su espacio personal y los equipos donde trabaja.
                     </p>
                 </PanelCard>

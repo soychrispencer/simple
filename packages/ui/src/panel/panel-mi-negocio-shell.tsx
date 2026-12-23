@@ -70,7 +70,7 @@ export function PanelMiNegocioLoading({
             onTabChange={onTabChange}
             embedded={embedded}
         >
-            <div className="flex items-center gap-2 text-sm" style={{ color: 'var(--fg-muted)' }}>
+            <div className="flex items-center gap-2 text-sm text-(--fg-muted)">
                 <IconLoader2 size={16} className="animate-spin" aria-hidden />
                 {message}
             </div>

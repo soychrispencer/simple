@@ -188,9 +188,9 @@ function previewUrl(pathname: string | null): string | null {
 
 function SummaryItem({ label, value }: { label: string; value: string }) {
     return (
-        <div className="flex items-center justify-between gap-4 rounded-card border px-4 py-3 text-sm" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
-            <span style={{ color: 'var(--fg-secondary)' }}>{label}</span>
-            <span className="text-right font-medium break-all" style={{ color: 'var(--fg)' }}>{value}</span>
+        <div className="flex items-center justify-between gap-4 rounded-card border px-4 py-3 text-sm bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+            <span className="text-(--fg-secondary)">{label}</span>
+            <span className="text-right font-medium break-all text-(--fg)">{value}</span>
         </div>
     );
 }
@@ -550,17 +550,17 @@ export function PublicProfileEditor({ vertical, section, publicLinkBelowBrand }:
                             <input className="form-input" value={form.displayName} onChange={(event) => handleDisplayNameChange(event.target.value)} placeholder={vertical === 'propiedades' ? 'Ej: Inmobiliaria Las Condes' : 'Ej: Ignacio Autos Boutique'} />
                         </PanelField>
 
-                        <div className="rounded-xl border px-4 py-3" style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)' }}>
-                            <p className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>Actividad del espacio</p>
+                        <div className="rounded-xl border px-4 py-3 bg-(--bg-subtle)" style={{ borderColor: 'var(--border)' }}>
+                            <p className="text-xs font-medium text-(--fg-muted)">Actividad del espacio</p>
                             <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
-                                <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>
+                                <p className="text-sm font-semibold text-(--fg)">
                                     {resolveOperatorDisplayLabel(vertical, form.accountKind, form.operatorSubtype, form.operatorSubtypeCustom)}
                                 </p>
-                                <Link href="/panel/mi-negocio" className="text-xs font-semibold underline underline-offset-2" style={{ color: 'var(--accent-ink)' }}>
+                                <Link href="/panel/mi-negocio" className="text-xs font-semibold underline underline-offset-2 text-(--accent-ink)">
                                     Cambiar en Mi negocio
                                 </Link>
                             </div>
-                            <p className="mt-1 text-xs" style={{ color: 'var(--fg-muted)' }}>
+                            <p className="mt-1 text-xs text-(--fg-muted)">
                                 Simple usa esta actividad para adaptar tu espacio y presentar tu negocio.
                             </p>
                         </div>
@@ -893,10 +893,10 @@ export function PublicProfileEditor({ vertical, section, publicLinkBelowBrand }:
             style={{ borderColor: 'var(--border)' }}
         >
             <div className="min-w-0">
-                <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>Apariencia</p>
-                <p className="mt-0.5 text-xs" style={{ color: 'var(--fg-muted)' }}>Personaliza el diseño y colores de tu página pública.</p>
+                <p className="text-sm font-semibold text-(--fg)">Apariencia</p>
+                <p className="mt-0.5 text-xs text-(--fg-muted)">Personaliza el diseño y colores de tu página pública.</p>
             </div>
-            <svg className="ml-3 h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5" style={{ color: 'var(--fg-muted)' }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+            <svg className="ml-3 h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5 text-(--fg-muted)" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18l6-6-6-6"/></svg>
         </Link>
     );
 

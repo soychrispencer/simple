@@ -11,7 +11,7 @@ function AgencyMark({ name, logoUrl, size = 32 }: { name: string; logoUrl?: stri
         return <img src={logoUrl} alt={`Logo de ${name}`} width={size} height={size} className="rounded-xl object-cover shrink-0" style={{ width: size, height: size }} />;
     }
     return (
-        <span className="rounded-xl inline-flex items-center justify-center text-[11px] font-bold shrink-0" style={{ width: size, height: size, background: 'var(--bg)', color: 'var(--accent-ink)' }} aria-hidden>
+        <span className="rounded-xl inline-flex items-center justify-center text-[11px] font-bold shrink-0 bg-(--bg) text-(--accent-ink)" style={{ width: size, height: size }} aria-hidden>
             {(name || 'A').slice(0, 1).toUpperCase()}
         </span>
     );
@@ -99,14 +99,14 @@ export function StudioAgencyAccess({
     if (!activeProfile?.isLegalOwner) return null;
 
     return (
-        <div ref={cardRef} className="scroll-mt-20 rounded-(--radius-card) border p-4 sm:p-5 space-y-4" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+        <div ref={cardRef} className="scroll-mt-20 rounded-(--radius-card) border p-4 sm:p-5 space-y-4 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
             <div className="flex items-start gap-3">
-                <span className="h-9 w-9 rounded-full flex items-center justify-center shrink-0" style={{ background: 'var(--accent-subtle)', color: 'var(--accent-ink)' }}>
+                <span className="h-9 w-9 rounded-full flex items-center justify-center shrink-0 bg-(--accent-subtle) text-(--accent-ink)">
                     <IconBuildingStore size={18} />
                 </span>
                 <div className="space-y-0.5">
                     <h3 className="text-sm font-bold">Agencia que gestiona tu perfil</h3>
-                    <p className="text-xs leading-relaxed" style={{ color: 'var(--fg-muted)' }}>
+                    <p className="text-xs leading-relaxed text-(--fg-muted)">
                         Si trabajas con una agencia, puedes darle acceso para que publique y responda por ti. Sigues siendo la dueña o el dueño:
                         ves todo lo que se vende y puedes quitar el acceso cuando quieras.
                     </p>
@@ -114,20 +114,20 @@ export function StudioAgencyAccess({
             </div>
 
             {inviteAgency?.isSelf ? (
-                <div className="rounded-2xl border p-3 text-[11px] leading-relaxed" style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)', color: 'var(--fg-muted)' }}>
+                <div className="rounded-2xl border p-3 text-[11px] leading-relaxed bg-(--bg-subtle) text-(--fg-muted)" style={{ borderColor: 'var(--border)' }}>
                     Este es tu propio link de agencia. Compártelo con los creadores que quieras gestionar.
                 </div>
             ) : null}
 
             {inviteAgency && !inviteAgency.isSelf && !isManaged ? (
-                <div className="rounded-2xl border p-3.5 space-y-2.5" style={{ borderColor: 'var(--accent)', background: 'var(--accent-subtle)' }}>
+                <div className="rounded-2xl border p-3.5 space-y-2.5 bg-(--accent-subtle)" style={{ borderColor: 'var(--accent)' }}>
                     <div className="flex items-center gap-2.5">
                         <AgencyMark name={inviteAgency.name} logoUrl={inviteAgency.logoUrl} />
                         <div className="text-xs font-bold">
                             {inviteAgency.name} quiere gestionar @{activeProfile.handle}
                         </div>
                     </div>
-                    <p className="text-[11px] leading-relaxed" style={{ color: 'var(--fg-muted)' }}>
+                    <p className="text-[11px] leading-relaxed text-(--fg-muted)">
                         Podrá publicar, responder mensajes y armar su equipo para este perfil. Tus ingresos siguen llegando a tus cuentas de cobro.
                     </p>
                     <div className="flex flex-wrap gap-2">
@@ -135,16 +135,15 @@ export function StudioAgencyAccess({
                             type="button"
                             disabled={saving}
                             onClick={() => void save({ operatorUserId: inviteAgency.id })}
-                            className="h-9 rounded-(--radius-button) px-4 text-xs font-semibold disabled:opacity-50"
-                            style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                            className="h-9 rounded-(--radius-button) px-4 text-xs font-semibold disabled:opacity-50 bg-(--accent) text-(--accent-contrast)"
                         >
                             Dar acceso
                         </button>
                         <button
                             type="button"
                             onClick={onInviteHandled}
-                            className="h-9 rounded-(--radius-button) border px-4 text-xs font-semibold"
-                            style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
+                            className="h-9 rounded-(--radius-button) border px-4 text-xs font-semibold bg-(--bg)"
+                            style={{ borderColor: 'var(--border)' }}
                         >
                             Ahora no
                         </button>
@@ -168,8 +167,8 @@ export function StudioAgencyAccess({
                         type="button"
                         disabled={saving}
                         onClick={() => void save({ operatorEmail: '' })}
-                        className="h-8 rounded-(--radius-button) border px-3.5 text-[11px] font-semibold text-rose-500 disabled:opacity-50"
-                        style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
+                        className="h-8 rounded-(--radius-button) border px-3.5 text-[11px] font-semibold text-rose-500 disabled:opacity-50 bg-(--bg)"
+                        style={{ borderColor: 'var(--border)' }}
                     >
                         Quitar acceso
                     </button>
@@ -182,7 +181,7 @@ export function StudioAgencyAccess({
                     }}
                     className="space-y-1.5"
                 >
-                    <label className="text-[11px] font-bold block" style={{ color: 'var(--fg-muted)' }}>
+                    <label className="text-[11px] font-bold block text-(--fg-muted)">
                         Correo de la cuenta de la agencia en Simple
                     </label>
                     <div className="flex gap-2">
@@ -197,25 +196,24 @@ export function StudioAgencyAccess({
                         <button
                             type="submit"
                             disabled={saving || !emailDraft.trim()}
-                            className="h-9 rounded-(--radius-button) px-3.5 text-xs font-semibold disabled:opacity-50"
-                            style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                            className="h-9 rounded-(--radius-button) px-3.5 text-xs font-semibold disabled:opacity-50 bg-(--accent) text-(--accent-contrast)"
                         >
                             Dar acceso
                         </button>
                     </div>
-                    <p className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
+                    <p className="text-[11px] text-(--fg-muted)">
                         ¿Tu agencia te mandó un link? Ábrelo y solo tendrás que confirmar.
                     </p>
                 </form>
             )}
 
             {auditLogs.length > 0 ? (
-                <div className="pt-3 border-t space-y-1.5" style={{ borderColor: 'var(--border)' }}>
+                <div className="pt-3 border-t space-y-1.5 border-(--border)">
                     <h4 className="text-xs font-bold">Actividad reciente en tu perfil</h4>
-                    <div className="space-y-1 max-h-36 overflow-y-auto text-[11px]" style={{ color: 'var(--fg-muted)' }}>
+                    <div className="space-y-1 max-h-36 overflow-y-auto text-[11px] text-(--fg-muted)">
                         {auditLogs.slice(0, 8).map((log) => (
                             <div key={log.id} className="truncate">
-                                <strong style={{ color: 'var(--fg)' }}>{log.actorName}</strong> ({ROLE_ES[log.actorRole] ?? log.actorRole}): {log.summary}
+                                <strong className="text-(--fg)">{log.actorName}</strong> ({ROLE_ES[log.actorRole] ?? log.actorRole}): {log.summary}
                             </div>
                         ))}
                     </div>

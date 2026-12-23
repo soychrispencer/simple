@@ -200,13 +200,8 @@ function CardSidebar({
                         <button
                             type="button"
                             onClick={onToggle}
-                            className="flex h-10 w-10 items-center justify-center rounded-[10px] border transition-colors hover:bg-[var(--bg-subtle)] hover:border-[var(--border-strong)] hover:text-[var(--fg)]"
-                            style={{
-                                borderColor: 'var(--border)',
-                                background: 'var(--surface)',
-                                color: 'var(--fg-muted)',
-                                boxShadow: 'var(--shadow-xs)',
-                            }}
+                            className="flex h-10 w-10 items-center justify-center rounded-[10px] border transition-colors hover:bg-[var(--bg-subtle)] hover:border-[var(--border-strong)] hover:text-[var(--fg)] shadow-(--shadow-xs)"
+                            style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg-muted)' }}
                             aria-label={collapsed ? 'Expandir sidebar' : 'Contraer sidebar'}
                         >
                             {collapsed ? <IconChevronRight size={15} /> : <IconChevronLeft size={15} />}
@@ -231,14 +226,14 @@ function CardSidebar({
                         {!collapsed ? (
                             <>
                                 <span className="min-w-0 flex-1">
-                                    <span className="block text-sm truncate" style={{ color: 'var(--fg)' }}>
+                                    <span className="block text-sm truncate text-(--fg)">
                                         {userName}
                                     </span>
-                                    <span className="block text-xs truncate" style={{ color: 'var(--fg-muted)' }}>
+                                    <span className="block text-xs truncate text-(--fg-muted)">
                                         {accountLabel} · {userRoleLabel}
                                     </span>
                                 </span>
-                                <IconSettings size={15} stroke={1.8} className="shrink-0" style={{ color: 'var(--fg-muted)' }} aria-hidden />
+                                <IconSettings size={15} stroke={1.8} className="shrink-0 text-(--fg-muted)" aria-hidden />
                             </>
                         ) : null}
                     </Link>
@@ -251,10 +246,10 @@ function CardSidebar({
                         <SidebarAvatar user={user} />
                         {!collapsed ? (
                             <span className="min-w-0 flex-1">
-                                <span className="block text-sm truncate" style={{ color: 'var(--fg)' }}>
+                                <span className="block text-sm truncate text-(--fg)">
                                     {userName}
                                 </span>
-                                <span className="block text-xs truncate" style={{ color: 'var(--fg-muted)' }}>
+                                <span className="block text-xs truncate text-(--fg-muted)">
                                     {userRoleLabel}
                                 </span>
                             </span>
@@ -288,7 +283,7 @@ function CardSidebar({
                 />
 
                 {footerHref ? (
-                    <div className="pt-3 mt-3 border-t" style={{ borderColor: 'var(--border)' }}>
+                    <div className="pt-3 mt-3 border-t border-(--border)">
                         <Link
                             href={footerHref}
                             className={`group flex h-10 items-center rounded-[10px] border transition-colors hover:bg-[var(--bg-subtle)] hover:border-[var(--border-strong)] hover:text-[var(--fg)] ${

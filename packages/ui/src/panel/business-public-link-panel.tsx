@@ -236,7 +236,7 @@ export function BusinessPublicLinkPanel({ adapter, variant = 'default', showPubl
                             <IconCheck size={14} className="text-accent-ink" />
                         )}
                         {!checkingSlug && slugAvailable === false && (
-                            <IconX size={14} style={{ color: 'var(--color-error)' }} />
+                            <IconX size={14} className="text-(--color-error)" />
                         )}
                     </div>
                 </div>

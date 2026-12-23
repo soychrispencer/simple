@@ -1107,8 +1107,8 @@ export default function PublicacionesPage() {
                                     <div className="mb-6 flex h-20 w-24 items-center justify-center rounded-full bg-green-500/10 text-green-500 ring-4 ring-green-500/20">
                                         <IconPlugConnected size={40} />
                                     </div>
-                                    <h4 className="mb-2 text-xl font-bold" style={{ color: 'var(--fg)' }}>¡Publicado Exitosamente!</h4>
-                                    <p className="mb-8 max-w-sm text-sm" style={{ color: 'var(--fg-secondary)' }}>
+                                    <h4 className="mb-2 text-xl font-bold text-(--fg)">¡Publicado Exitosamente!</h4>
+                                    <p className="mb-8 max-w-sm text-sm text-(--fg-secondary)">
                                         Tu vehículo ha sido publicado en tu cuenta de Instagram. Puede tardar unos segundos en aparecer en tu feed.
                                     </p>
                                     
@@ -1229,8 +1229,8 @@ export default function PublicacionesPage() {
                                         >
                                             <div className="mb-3 flex items-center justify-between gap-3">
                                                 <div>
-                                                    <div className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>Templates de SimpleAutos</div>
-                                                    <div className="text-[11px]" style={{ color: 'var(--fg-secondary)' }}>
+                                                    <div className="text-sm font-semibold text-(--fg)">Templates de SimpleAutos</div>
+                                                    <div className="text-[11px] text-(--fg-secondary)">
                                                         {templatesLoading ? (
                                                             <div className="space-y-1">
                                                                 <div className="flex items-center gap-2">
@@ -1300,12 +1300,11 @@ export default function PublicacionesPage() {
                                         </div>
                                         <div className="mb-2 flex items-center justify-between shrink-0">
                                             <label 
-                                                className="text-[11px] font-bold uppercase tracking-wider opacity-60"
-                                                style={{ color: 'var(--fg)' }}
+                                                className="text-[11px] font-bold uppercase tracking-wider opacity-60 text-(--fg)"
                                             >
                                                 Pie de foto (Editable)
                                             </label>
-                                            <span className="text-[10px] opacity-40" style={{ color: 'var(--fg)' }}>
+                                            <span className="text-[10px] opacity-40 text-(--fg)">
                                                 {previewCaption.length} / 2200
                                             </span>
                                         </div>

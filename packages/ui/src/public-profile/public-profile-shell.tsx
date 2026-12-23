@@ -317,7 +317,7 @@ export function PublicProfileShell({
                             </div>
 
                             {socialLinks.length > 0 ? (
-                                <div className="grid gap-2 border-t pt-3" style={{ borderColor: 'var(--border)' }}>
+                                <div className="grid gap-2 border-t pt-3 border-(--border)">
                                     {socialLinks.map((item) => (
                                         <a
                                             key={item.key}

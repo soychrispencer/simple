@@ -474,9 +474,9 @@ export default function PagadosPage() {
 
             {!loading && !isPro && (
                 <div className="mb-6 flex items-start gap-3 rounded-2xl border p-4 text-sm agenda-pagos-surface">
-                    <IconLock size={16} className="mt-0.5 shrink-0" style={{ color: 'var(--accent-ink)' }} />
+                    <IconLock size={16} className="mt-0.5 shrink-0 text-(--accent-ink)" />
                     <p className="agenda-pagos-muted">
-                        Con Pro ves cuánto cobraste por mes, por método de pago y puedes exportar a Excel. <Link href="/panel/configuracion/plan" className="font-semibold" style={{ color: 'var(--accent-ink)' }}>Ver planes</Link>
+                        Con Pro ves cuánto cobraste por mes, por método de pago y puedes exportar a Excel. <Link href="/panel/configuracion/plan" className="font-semibold text-(--accent-ink)">Ver planes</Link>
                     </p>
                 </div>
             )}
@@ -584,7 +584,7 @@ export default function PagadosPage() {
                                                 }}
                                             />
                                         </div>
-                                        <span className="text-[10px] capitalize truncate w-full text-center" style={{ color: 'var(--fg-muted)' }}>
+                                        <span className="text-[10px] capitalize truncate w-full text-center text-(--fg-muted)">
                                             {b.label}
                                         </span>
                                     </div>
@@ -595,23 +595,23 @@ export default function PagadosPage() {
 
                     {/* Method breakdown */}
                     <div className="p-4 rounded-2xl border agenda-pagos-surface">
-                        <p className="text-xs font-semibold uppercase tracking-wider mb-3" style={{ color: 'var(--fg-muted)' }}>
+                        <p className="text-xs font-semibold uppercase tracking-wider mb-3 text-(--fg-muted)">
                             Por método
                         </p>
                         {methodBreakdown.length === 0 ? (
-                            <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Sin cobros en este período.</p>
+                            <p className="text-xs text-(--fg-muted)">Sin cobros en este período.</p>
                         ) : (
                             <div className="flex flex-col gap-2.5">
                                 {methodBreakdown.map((m) => (
                                     <div key={m.key}>
                                         <div className="flex items-center justify-between mb-1">
-                                            <span className="text-xs" style={{ color: 'var(--fg)' }}>{m.label}</span>
-                                            <span className="text-xs font-semibold" style={{ color: 'var(--fg-muted)' }}>{m.pct}%</span>
+                                            <span className="text-xs text-(--fg)">{m.label}</span>
+                                            <span className="text-xs font-semibold text-(--fg-muted)">{m.pct}%</span>
                                         </div>
-                                        <div className="h-1.5 rounded-full overflow-hidden" style={{ background: 'var(--border)' }}>
+                                        <div className="h-1.5 rounded-full overflow-hidden bg-(--border)">
                                             <div
-                                                className="h-full rounded-full transition-all"
-                                                style={{ width: `${m.pct}%`, background: 'var(--signal)' }}
+                                                className="h-full rounded-full transition-all bg-(--signal)"
+                                                style={{ width: `${m.pct}%` }}
                                             />
                                         </div>
                                     </div>
@@ -625,14 +625,14 @@ export default function PagadosPage() {
             {/* Payments list */}
             {loading ? null : settledPayments.length === 0 ? (
                 <div
-                    className="rounded-2xl border flex flex-col items-center justify-center py-24 text-center"
-                    style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                    className="rounded-2xl border flex flex-col items-center justify-center py-24 text-center bg-(--surface)"
+                    style={{ borderColor: 'var(--border)' }}
                 >
-                    <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4" style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}>
+                    <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4 bg-(--accent-soft) text-(--accent-ink)">
                         <IconCreditCard size={24} />
                     </div>
-                    <h2 className="text-lg font-semibold mb-2" style={{ color: 'var(--fg)' }}>Aún no hay pagos registrados</h2>
-                    <p className="text-sm max-w-sm" style={{ color: 'var(--fg-muted)' }}>
+                    <h2 className="text-lg font-semibold mb-2 text-(--fg)">Aún no hay pagos registrados</h2>
+                    <p className="text-sm max-w-sm text-(--fg-muted)">
                         Cuando marques una cita como pagada (o te paguen por Mercado Pago), aparecerá aquí.
                         {pending.length > 0 ? ' Revisa lo que tienes en Por cobrar.' : ''}
                     </p>
@@ -642,11 +642,8 @@ export default function PagadosPage() {
                     {settledPayments.map((payment, i, arr) => (
                         <div
                             key={payment.id}
-                            className="flex items-center gap-4 p-4"
-                            style={{
-                                borderBottom: i < arr.length - 1 ? '1px solid var(--border)' : 'none',
-                                background: 'var(--surface)',
-                            }}
+                            className="flex items-center gap-4 p-4 bg-(--surface)"
+                            style={{ borderBottom: i < arr.length - 1 ? '1px solid var(--border)' : 'none' }}
                         >
                             <div
                                 className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
@@ -657,7 +654,7 @@ export default function PagadosPage() {
 
                             <div className="flex-1 min-w-0">
                                 <div className="flex items-center gap-2 flex-wrap">
-                                    <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>
+                                    <p className="text-sm font-semibold text-(--fg)">
                                         {fmtCLP(payment.amount)}
                                     </p>
                                     <span
@@ -667,18 +664,18 @@ export default function PagadosPage() {
                                         {STATUS_LABELS[payment.status] ?? payment.status}
                                     </span>
                                     {overdueIds.has(payment.id) && (
-                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold" style={{ background: 'var(--color-error-subtle)', color: 'var(--color-error)' }}>
+                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-(--color-error-subtle) text-(--color-error)">
                                             <IconAlertTriangle size={10} />
                                             Atrasado
                                         </span>
                                     )}
                                     {payment.method && (
-                                        <span className="text-xs" style={{ color: 'var(--fg-muted)' }}>
+                                        <span className="text-xs text-(--fg-muted)">
                                             {METHOD_LABELS[payment.method] ?? payment.method}
                                         </span>
                                     )}
                                     {payment.status === 'paid' && payment.boletaIssuedAt ? (
-                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold" style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}>
+                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-(--accent-soft) text-(--accent-ink)">
                                             <IconCheck size={10} />
                                             Boleta{payment.boletaNumber ? ` N° ${payment.boletaNumber}` : ' emitida'}
                                         </span>
@@ -701,8 +698,8 @@ export default function PagadosPage() {
                                             target="_blank"
                                             rel="noopener noreferrer"
                                             aria-label="Enviar recordatorio por WhatsApp"
-                                            className="inline-flex items-center justify-center gap-1 w-9 h-9 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-medium border transition-colors hover:bg-(--bg-subtle)"
-                                            style={{ borderColor: 'var(--border)', color: 'var(--brand-whatsapp)' }}
+                                            className="inline-flex items-center justify-center gap-1 w-9 h-9 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-medium border transition-colors hover:bg-(--bg-subtle) text-(--brand-whatsapp)"
+                                            style={{ borderColor: 'var(--border)' }}
                                             title="Enviar recordatorio por WhatsApp"
                                         >
                                             <IconBrandWhatsapp size={15} />
@@ -715,8 +712,7 @@ export default function PagadosPage() {
                                         onClick={() => void handleMarkPaid(payment)}
                                         disabled={markingPaid === payment.id}
                                         aria-label="Marcar como pagado"
-                                        className="inline-flex items-center justify-center gap-1.5 w-9 h-9 sm:w-auto sm:h-auto sm:px-3 sm:py-1.5 rounded-button text-xs font-semibold transition-opacity hover:opacity-90 disabled:opacity-60"
-                                        style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                                        className="inline-flex items-center justify-center gap-1.5 w-9 h-9 sm:w-auto sm:h-auto sm:px-3 sm:py-1.5 rounded-button text-xs font-semibold transition-opacity hover:opacity-90 disabled:opacity-60 bg-(--accent) text-(--accent-contrast)"
                                     >
                                         {markingPaid === payment.id ? <IconLoader2 size={14} className="animate-spin" /> : <IconCheck size={14} />}
                                         <span className="hidden sm:inline">Pagado</span>
@@ -729,8 +725,8 @@ export default function PagadosPage() {
                                         rel="noopener noreferrer"
                                         aria-label="Comprobante para reembolso"
                                         title="Comprobante para reembolso (Isapre o seguro)"
-                                        className="inline-flex items-center justify-center gap-1 w-9 h-9 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-medium border transition-colors hover:bg-(--bg-subtle)"
-                                        style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
+                                        className="inline-flex items-center justify-center gap-1 w-9 h-9 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-medium border transition-colors hover:bg-(--bg-subtle) text-(--fg-secondary)"
+                                        style={{ borderColor: 'var(--border)' }}
                                     >
                                         <IconReceipt size={14} />
                                         <span className="hidden sm:inline">Comprobante</span>
@@ -753,8 +749,8 @@ export default function PagadosPage() {
                                     type="button"
                                     aria-label="Editar cobro"
                                     onClick={() => handleOpenEdit(payment)}
-                                    className="w-9 h-9 sm:w-8 sm:h-8 rounded-button flex items-center justify-center border transition-colors hover:bg-(--bg-subtle)"
-                                    style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
+                                    className="w-9 h-9 sm:w-8 sm:h-8 rounded-button flex items-center justify-center border transition-colors hover:bg-(--bg-subtle) text-(--fg-secondary)"
+                                    style={{ borderColor: 'var(--border)' }}
                                     title="Editar cobro"
                                 >
                                     <IconEdit size={14} />
@@ -763,8 +759,8 @@ export default function PagadosPage() {
                                     type="button"
                                     aria-label="Eliminar cobro"
                                     onClick={() => handleDelete(payment)}
-                                    className="flex w-8 h-8 rounded-button items-center justify-center border transition-colors hover:bg-red-500/10 hover:border-red-500/40"
-                                    style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
+                                    className="flex w-8 h-8 rounded-button items-center justify-center border transition-colors hover:bg-red-500/10 hover:border-red-500/40 text-(--fg-muted)"
+                                    style={{ borderColor: 'var(--border)' }}
                                     title="Eliminar cobro"
                                 >
                                     <IconTrash size={13} />
@@ -796,8 +792,7 @@ export default function PagadosPage() {
                             <button
                                 onClick={() => void handleCreate()}
                                 disabled={creating}
-                                className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-60"
-                                style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                                className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-60 bg-(--accent) text-(--accent-contrast)"
                             >
                                 {creating && <IconLoader2 size={14} className="animate-spin" />}
                                 {creating ? 'Guardando...' : 'Registrar'}
@@ -816,7 +811,7 @@ export default function PagadosPage() {
                             {/* Client */}
                             {clients.length > 0 && (
                                 <div className="flex flex-col gap-1.5">
-                                    <label className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>{vocab.Client}</label>
+                                    <label className="text-xs font-medium text-(--fg-muted)">{vocab.Client}</label>
                                     <select
                                         value={form.clientId}
                                         onChange={(e) => setForm((p) => ({ ...p, clientId: e.target.value, appointmentId: '' }))}
@@ -833,7 +828,7 @@ export default function PagadosPage() {
                             {/* Appointment (filtered by client) */}
                             {appointments.filter((a) => !form.clientId || a.clientId === form.clientId).length > 0 && (
                                 <div className="flex flex-col gap-1.5">
-                                    <label className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>Cita (opcional)</label>
+                                    <label className="text-xs font-medium text-(--fg-muted)">Cita (opcional)</label>
                                     <select
                                         value={form.appointmentId}
                                         onChange={(e) => {
@@ -864,7 +859,7 @@ export default function PagadosPage() {
 
                             {/* Amount */}
                             <div className="flex flex-col gap-1.5">
-                                <label className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>Monto (CLP) *</label>
+                                <label className="text-xs font-medium text-(--fg-muted)">Monto (CLP) *</label>
                                 <input
                                     type="number"
                                     min={0}
@@ -877,7 +872,7 @@ export default function PagadosPage() {
 
                             {/* Method */}
                             <div className="flex flex-col gap-1.5">
-                                <label className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>Método de pago</label>
+                                <label className="text-xs font-medium text-(--fg-muted)">Método de pago</label>
                                 <div className="grid grid-cols-2 gap-2">
                                     {(['transfer', 'cash', 'card', 'mercadopago'] as const).map((m) => (
                                         <button
@@ -899,7 +894,7 @@ export default function PagadosPage() {
 
                             {/* Status */}
                             <div className="flex flex-col gap-1.5">
-                                <label className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>Estado</label>
+                                <label className="text-xs font-medium text-(--fg-muted)">Estado</label>
                                 <div className="flex gap-2">
                                     {(['pending', 'paid'] as const).map((s) => (
                                         <button
@@ -920,7 +915,7 @@ export default function PagadosPage() {
 
                             {/* Notes */}
                             <div className="flex flex-col gap-1.5">
-                                <label className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>Nota interna (opcional)</label>
+                                <label className="text-xs font-medium text-(--fg-muted)">Nota interna (opcional)</label>
                                 <input
                                     type="text"
                                     placeholder="Ej.: sesión 3, abono"
@@ -931,7 +926,7 @@ export default function PagadosPage() {
                             </div>
 
                             {createError && (
-                                <p className="text-sm" style={{ color: 'var(--color-error)' }}>{createError}</p>
+                                <p className="text-sm text-(--color-error)">{createError}</p>
                             )}
                     </div>
                 </AgendaScrollModal>
@@ -949,8 +944,7 @@ export default function PagadosPage() {
                             <button
                                 onClick={() => void handleSaveEdit()}
                                 disabled={editSaving || !editAmount || Number(editAmount) <= 0}
-                                className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-60"
-                                style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                                className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-60 bg-(--accent) text-(--accent-contrast)"
                             >
                                 {editSaving && <IconLoader2 size={14} className="animate-spin" />}
                                 {editSaving ? 'Guardando...' : 'Guardar cambios'}
@@ -967,7 +961,7 @@ export default function PagadosPage() {
                 >
                     <div className="flex flex-col gap-4">
                             <div className="flex flex-col gap-1.5">
-                                <label className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>Monto (CLP) *</label>
+                                <label className="text-xs font-medium text-(--fg-muted)">Monto (CLP) *</label>
                                 <input
                                     type="number"
                                     min={0}
@@ -977,7 +971,7 @@ export default function PagadosPage() {
                                 />
                             </div>
                             <div className="flex flex-col gap-1.5">
-                                <label className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>Método</label>
+                                <label className="text-xs font-medium text-(--fg-muted)">Método</label>
                                 <div className="grid grid-cols-2 gap-2">
                                     {(['transfer', 'cash', 'card', 'mercadopago'] as const).map((m) => (
                                         <button
@@ -997,7 +991,7 @@ export default function PagadosPage() {
                                 </div>
                             </div>
                             <div className="flex flex-col gap-1.5">
-                                <label className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>Nota interna (opcional)</label>
+                                <label className="text-xs font-medium text-(--fg-muted)">Nota interna (opcional)</label>
                                 <input
                                     type="text"
                                     value={editNotes}
