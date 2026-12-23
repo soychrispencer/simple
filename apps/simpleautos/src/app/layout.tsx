@@ -4,19 +4,10 @@ import { ThemeProvider } from '@simple/ui/theme';
 import { simpleFontClassName } from '@simple/ui/fonts';
 import { ClientProviders } from '@/components/client-providers';
 import { buildSimpleAppMetadata } from '@simple/config';
-import { validateEnvVars } from '@/lib/env-validation';
 
 export const metadata: Metadata = buildSimpleAppMetadata('simpleautos');
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://simpleautos.app';
-
-// Validar variables de entorno al inicio de la aplicación
-if (typeof window === 'undefined') {
-    const validation = validateEnvVars();
-    if (!validation.valid) {
-        console.error('[SimpleAutos] Configuración inválida. Por favor revisa las variables de entorno.');
-    }
-}
 
 const siteSchema = {
     '@context': 'https://schema.org',
@@ -28,7 +19,7 @@ const siteSchema = {
             url: APP_URL,
             logo: {
                 '@type': 'ImageObject',
-                url: `${APP_URL}/icon.png`,
+                url: `${APP_URL}/icon`,
             },
         },
         {

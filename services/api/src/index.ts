@@ -368,6 +368,7 @@ import {
     sendWelcomeEmail,
 } from './lib/auth-email.js';
 import { SESSION_COOKIE_NAME } from './lib/session-cookie.js';
+import { crossSiteGuard } from './lib/cross-site-guard.js';
 import {
     loginSchema,
     registerSchema,
@@ -1673,6 +1674,8 @@ app.use(
         credentials: true,
     })
 );
+
+app.use('*', crossSiteGuard({ isProduction }));
 
 // Global request error logger for debugging 500s
 app.use('*', async (c, next) => {

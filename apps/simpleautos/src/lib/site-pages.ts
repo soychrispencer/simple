@@ -38,7 +38,7 @@ const pages: Record<SitePageKey, SiteInfoPageData> = {
             {
                 title: 'Qué somos',
                 paragraphs: [
-                    'Somos una vertical especializada dentro del ecosistema Simple para vehículos livianos, SUVs, pickups, motos, náutica y otros segmentos que requieren catálogos, medios y atributos más ordenados.',
+                    'Somos la app de Simple para vehículos livianos, SUVs, pickups, motos, náutica y otros segmentos que requieren catálogos, medios y atributos más ordenados.',
                     'El objetivo es que una publicación no dependa solo de estar “arriba”, sino de tener estructura, calidad visual, datos claros y herramientas comerciales que ayuden a convertir.',
                 ],
             },

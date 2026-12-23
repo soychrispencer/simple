@@ -3,7 +3,7 @@
  * Extraído de index.ts para modularización incremental.
  */
 
-const DEFAULT_CORS_ORIGINS = [
+const LOCAL_ORIGINS = [
     'http://localhost:3000',
     'http://localhost:3001',
     'http://localhost:3002',
@@ -13,9 +13,12 @@ const DEFAULT_CORS_ORIGINS = [
     'http://localhost:3006',
     'http://localhost:3008',
     'http://localhost:3009',
+] as const;
+
+// simpletickets.app no va aquí: pertenece a un tercero. SimpleTickets se agrega cuando tenga dominio propio.
+const DEFAULT_CORS_ORIGINS = [
     'https://simpleautos.app',
     'https://simpleserenatas.app',
-    'https://simpletickets.app',
     'https://simplepropiedades.app',
     'https://simpleagenda.app',
     'https://simplefans.app',
@@ -30,17 +33,17 @@ const DEFAULT_CORS_ORIGINS = [
     'https://www.simpleadmin.app',
     'https://www.simpleplataforma.app',
     'https://www.simpleserenatas.app',
-    'https://www.simpletickets.app',
     'https://www.simpletiendas.app',
 ] as const;
 
-export function getAllowedOrigins(): Set<string> {
+export function getAllowedOrigins(options?: { isProduction?: boolean }): Set<string> {
+    const production = options?.isProduction ?? process.env.NODE_ENV === 'production';
     const raw = process.env.CORS_ORIGINS;
     const extraOrigins = (raw ?? '')
         .split(',')
         .map((item) => item.trim())
         .filter(Boolean);
-    return new Set([...DEFAULT_CORS_ORIGINS, ...extraOrigins]);
+    return new Set([...DEFAULT_CORS_ORIGINS, ...(production ? [] : LOCAL_ORIGINS), ...extraOrigins]);
 }
 
 export const allowedOrigins = getAllowedOrigins();

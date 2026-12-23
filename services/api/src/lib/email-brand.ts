@@ -178,7 +178,11 @@ export function getEmailBrandProfileForVertical(vertical: EmailBrandVertical | n
     if (vertical === 'autos') return getEmailBrandProfile('https://simpleautos.app');
     if (vertical === 'propiedades') return getEmailBrandProfile('https://simplepropiedades.app');
     if (vertical === 'serenatas') return getEmailBrandProfile('https://simpleserenatas.app');
-    if (vertical === 'tickets') return getEmailBrandProfile('https://simpletickets.app');
+    // SimpleTickets todavía no tiene dominio: sus enlaces van a la portada de Simple.
+    if (vertical === 'tickets') {
+        const portal = getEmailBrandProfile('https://simpleplataforma.app');
+        return { ...getEmailBrandProfile('http://localhost:3006'), siteUrl: portal.siteUrl, logoUrl: portal.logoUrl };
+    }
     if (vertical === 'fans') return getEmailBrandProfile('https://simplefans.app');
     if (vertical === 'tiendas') return getEmailBrandProfile('https://simpletiendas.app');
     return getEmailBrandProfile('https://simpleplataforma.app');

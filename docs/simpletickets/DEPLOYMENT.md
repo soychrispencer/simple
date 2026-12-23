@@ -1,5 +1,7 @@
 # Despliegue y Entorno — SimpleTickets
 
+> **Atención:** `simpletickets.app` pertenece a un tercero. No lo agregues a `CORS_ORIGINS`, Google ni Mercado Pago; reemplázalo por el dominio propio cuando exista.
+
 ## 1. Puertos y dominios
 
 - **Desarrollo local:**
@@ -16,7 +18,7 @@
 - `SESSION_SECRET` (secreto robusto en producción)
 - `API_BASE_URL` (HTTPS en producción para webhooks Mercado Pago)
 - `TICKETS_APP_URL=https://simpletickets.app` (en local `http://localhost:3006`)
-- `CORS_ORIGINS` (incluir `https://simpletickets.app,https://www.simpletickets.app`)
+- `CORS_ORIGINS` (incluir el dominio propio de la app)
 - `MP_OPERATOR_APP_ID`, `MP_OPERATOR_APP_SECRET`, `MP_OPERATOR_OAUTH_STATE_SECRET`
 - `MERCADO_PAGO_WEBHOOK_SECRET` (en local opcional `MERCADO_PAGO_WEBHOOK_ALLOW_UNSIGNED=true`)
 - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`

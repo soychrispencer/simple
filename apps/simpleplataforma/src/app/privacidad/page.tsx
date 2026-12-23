@@ -37,10 +37,10 @@ export default function PrivacidadPage() {
                     El sitio <strong>simpleplataforma.app</strong> (información institucional del ecosistema).
                 </li>
                 <li>
-                    Las verticales vinculadas: <strong>SimpleAutos</strong> (simpleautos.app),{' '}
+                    Las apps de Simple: <strong>SimpleAutos</strong> (simpleautos.app),{' '}
                     <strong>SimplePropiedades</strong> (simplepropiedades.app), <strong>SimpleAgenda</strong>{' '}
                     (simpleagenda.app), <strong>SimpleSerenatas</strong> (simpleserenatas.app),{' '}
-                    <strong>SimpleTickets</strong> (simpletickets.app), <strong>SimpleTiendas</strong> (simpletiendas.app) y herramientas de
+                    <strong>SimpleTickets</strong> (en desarrollo), <strong>SimpleTiendas</strong> (simpletiendas.app) y herramientas de
                     administración asociadas.
                 </li>
                 <li>

@@ -38,7 +38,7 @@ const pages: Record<SitePageKey, SiteInfoPageData> = {
             {
                 title: 'Qué somos',
                 paragraphs: [
-                    'Somos la vertical inmobiliaria del ecosistema Simple. La plataforma busca ordenar fichas, medios, atributos, visibilidad y operación para que la publicación deje de ser solo una vitrina y se convierta en una herramienta comercial real.',
+                    'Somos la app de propiedades de Simple. La plataforma busca ordenar fichas, medios, atributos, visibilidad y operación para que la publicación deje de ser solo una vitrina y se convierta en una herramienta comercial real.',
                     'El foco está en propiedades usadas, arriendos, proyectos y estructuras de publicación que permitan trabajar mejor tanto a independientes como a equipos con inventario mayor.',
                 ],
             },

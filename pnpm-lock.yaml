@@ -684,6 +684,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
+      next:
+        specifier: 'catalog:'
+        version: 16.5.3(@babel/core@7.29.21)(@playwright/test@1.66.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       typescript:
         specifier: 'catalog:'
         version: 6.0.3

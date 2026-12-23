@@ -15,9 +15,9 @@ type MyPlatform = {
     detail: string | null;
 };
 
-const PLATFORM_INFO: Record<SimplePlatformKey, { name: string; url: string; pitch: string }> = {
+const PLATFORM_INFO: Record<SimplePlatformKey, { name: string; url: string | null; pitch: string }> = {
     tiendas: { name: 'SimpleTiendas', url: 'https://simpletiendas.app', pitch: 'Tu tienda online con cobro directo y 0% comisión.' },
-    tickets: { name: 'SimpleTickets', url: 'https://simpletickets.app', pitch: 'Vende entradas con QR y 0% comisión por ticket.' },
+    tickets: { name: 'SimpleTickets', url: null, pitch: 'Vende entradas con QR y 0% comisión por ticket.' },
     agenda: { name: 'SimpleAgenda', url: 'https://simpleagenda.app', pitch: 'Tu página de reservas, agenda y cobros.' },
     autos: { name: 'SimpleAutos', url: 'https://simpleautos.app', pitch: 'Publica y vende autos.' },
     propiedades: { name: 'SimplePropiedades', url: 'https://simplepropiedades.app', pitch: 'Publica propiedades en venta o arriendo.' },
@@ -85,7 +85,9 @@ export function PanelAccountPlatforms({ current }: { current: SimplePlatformKey 
                         <div className="mt-auto text-sm">
                             {isCurrent
                                 ? <span className="text-[var(--fg-muted)]">Estás aquí</span>
-                                : (
+                                : !info.url
+                                    ? <span className="text-[var(--fg-muted)]">Disponible pronto</span>
+                                    : (
                                     <a
                                         href={`${info.url}/panel`}
                                         target="_blank"

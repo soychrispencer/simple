@@ -19,6 +19,7 @@
   },
   "devDependencies": {
     "@types/node": "catalog:",
+    "next": "catalog:",
     "typescript": "catalog:"
   }
 }

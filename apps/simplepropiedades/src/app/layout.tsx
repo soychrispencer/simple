@@ -19,7 +19,7 @@ const siteSchema = {
             url: APP_URL,
             logo: {
                 '@type': 'ImageObject',
-                url: `${APP_URL}/icon.png`,
+                url: `${APP_URL}/icon`,
             },
         },
         {
