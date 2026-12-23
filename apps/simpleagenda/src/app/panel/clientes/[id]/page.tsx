@@ -135,6 +135,7 @@ export default function ClienteFichaPage() {
     const [uploadKind, setUploadKind] = useState<AttachmentKind>('document');
     const [uploading, setUploading] = useState(false);
     const [uploadError, setUploadError] = useState('');
+    const [exportError, setExportError] = useState('');
     const [deletingAttId, setDeletingAttId] = useState<string | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [activeTab, setActiveTab] = useState<'overview' | 'history' | 'notes' | 'data'>('overview');
@@ -373,10 +374,11 @@ export default function ClienteFichaPage() {
     const handleExportData = async () => {
         if (!client) return;
         setExportingData(true);
+        setExportError('');
         try {
             await downloadClientData(client.id, `${client.firstName} ${client.lastName ?? ''}`.trim());
         } catch (err) {
-            window.alert(err instanceof Error ? err.message : 'No pudimos descargar los datos.');
+            setExportError(err instanceof Error ? err.message : 'No pudimos descargar los datos.');
         } finally {
             setExportingData(false);
         }
@@ -473,6 +475,8 @@ export default function ClienteFichaPage() {
                                 </button>
                             </div>
                         </div>
+
+                        {exportError ? <p role="alert" className="mt-2 text-xs text-(--color-error)">{exportError}</p> : null}
 
                         <div className="flex flex-wrap items-center gap-1.5 mt-3">
                             {assignedTags.map((t) => (

@@ -66,7 +66,7 @@ import {
 import {
     estimatePropertyValue, fetchPublishAddressBook, pickDefaultPublishAddress, fetchPropertyValuationSources, geocodeListingLocation, getCommunesForRegion, LOCATION_COMMUNES, LOCATION_REGIONS, refreshPropertyValuationSources, resolveLocationNames, createAddressBookEntry,
 } from '@simple/utils';
-import { PanelActions, PanelBlockHeader, PanelButton, PanelCard, PanelChoiceCard, PanelIconButton, PanelNotice, PanelSummaryCard, PanelScrollModal, MarketplacePublishMessageNotice, MarketplacePublishPlanLimitNotice, useMarketplacePublishPlanLimit, isMarketplacePublishBlockedByPlan, useMarketplaceOperatorPublishDefaults, optimizeListingPhotoFile, type PanelDocumentAsset, type PanelMediaAsset, type PanelVideoAsset } from '@simple/ui/panel';
+import { PanelActions, PanelBlockHeader, PanelButton, PanelCard, PanelChoiceCard, PanelIconButton, PanelNotice, PanelSummaryCard, PanelScrollModal, MarketplacePublishMessageNotice, MarketplacePublishPlanLimitNotice, useMarketplacePublishPlanLimit, isMarketplacePublishBlockedByPlan, usePanelConfirm, useMarketplaceOperatorPublishDefaults, optimizeListingPhotoFile, type PanelDocumentAsset, type PanelMediaAsset, type PanelVideoAsset } from '@simple/ui/panel';
 import { ListingLocationEditor, pickListingLocationFieldErrors } from '@simple/ui/location';
 import { useGoogleMapsBrowserKey } from '@simple/ui/address-book';
 import { PROPERTY_PUBLISH_STEPS } from '@/components/panel/publish/publish-steps';
@@ -3609,6 +3609,7 @@ function StepSuccess(props: { published: PublishedListing; onReset: () => void }
 }
 
 export default function PublishWizardPage() {
+    const { confirm } = usePanelConfirm();
     const router = useRouter();
     const searchParams = useSearchParams();
     const { requireAuth, refreshSession } = useAuth();
@@ -4304,7 +4305,9 @@ export default function PublishWizardPage() {
     };
 
     const resetWizard = async (options?: { confirm?: boolean }) => {
-        if (options?.confirm !== false && !window.confirm('¿Reiniciar el borrador? Se borrarán todos los datos y volverás al paso 1.')) {
+        if (options?.confirm !== false && !await confirm({
+            title: '¿Reiniciar el borrador?', message: 'Se borrarán todos los datos y volverás al paso 1.', confirmLabel: 'Reiniciar', tone: 'danger',
+        })) {
             return;
         }
         setResettingWizard(true);

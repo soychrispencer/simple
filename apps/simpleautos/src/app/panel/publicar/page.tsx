@@ -25,7 +25,7 @@ import { mergeAutosPublishDraft, prepareAutosDraftMedia, serializeAutosPublishDr
 import { useAuth } from '@simple/auth';
 import { mapPanelListingToPublishForm } from '@/lib/map-listing-to-publish-form';
 import { PanelButton, optimizeListingPhotoFile, PanelChoiceCard, PanelIconButton, PanelSummaryCard, PanelScrollModal } from '@simple/ui/panel';
-import { PanelCard, PanelNotice, MarketplacePublishMessageNotice, MarketplacePublishPlanLimitNotice, useMarketplacePublishPlanLimit, isMarketplacePublishBlockedByPlan, useMarketplaceOperatorPublishDefaults } from '@simple/ui/panel';
+import { PanelCard, PanelNotice, MarketplacePublishMessageNotice, MarketplacePublishPlanLimitNotice, useMarketplacePublishPlanLimit, isMarketplacePublishBlockedByPlan, usePanelConfirm, useMarketplaceOperatorPublishDefaults } from '@simple/ui/panel';
 import { MarketplaceOperatorPublishHint, MarketplaceAutosFleetRentFields, MarketplaceAutosConsignmentFields, MarketplaceListingCopyFields } from '@simple/ui/publish';
 import { SimplePublishLayout, SimplePublishCtaCard, SimplePublishSuccessScreen, SimplePublishPageFrame, SimplePublishScreenHeader, SimplePublishPreviewCard, SimplePublishMediaScreen, SimplePublishVideoBlock, SimplePublishMediaUploadNotice, SimplePublishPhotoProcessNotice, SimplePublishSection, SimplePublishOptionalSection, SimplePublishPriceBlock, SimplePublishRequiredMark, formatClPriceInput, parseDigits, resolveOfferPriceValue, getOfferPriceValidationError, scrollToFirstPublishError, type SimplePublishPhotoProcessProgress, type SimplePublishPreviewCardProps } from '@simple/ui/simple-publish';
 import { generateAutosListingDescription, generateAutosListingTitle, isSupportedExternalVideoUrl, validatePublishVideoFile, fetchSubscriptionCatalog, type DraftMediaUploadProgress, estimateVehicleValue, buildVehicleFeatureCodes, getVehicleEquipmentLabels, vehicleAppearanceOptionsForType, vehicleTechEquipmentOptionsForType, DEFAULT_VEHICLE_CONDITION, vehicleConditionsForPublisher, type VehicleConditionValue, buildVehicleCardSummaryTags, getVerticalConfig, getPublishTypeDefinitions, PUBLISH_SELECTOR_TITLE, isCatalogPublishType, createOperatorService, createOperatorProduct, operatorServiceToPublication, operatorProductToPublication, getOperatorServiceCategories, getOperatorProductCategories, validateBusinessServiceModality, type PublishType } from '@simple/utils';
@@ -581,6 +581,7 @@ function buildVehicleValuationRequest(form: FormData, catalog: PublishWizardCata
 // =============================================================================
 
 export default function PublicarPage() {
+    const { confirm } = usePanelConfirm();
     const router = useRouter();
     const searchParams = useSearchParams();
     const { requireAuth } = useAuth();
@@ -822,7 +823,9 @@ const googleMapsApiKey = useGoogleMapsBrowserKey();
     };
 
     const resetWizard = async (options?: { confirm?: boolean }) => {
-        if (options?.confirm !== false && !window.confirm('¿Reiniciar el borrador? Se borrarán todos los datos y volverás al paso 1.')) {
+        if (options?.confirm !== false && !await confirm({
+            title: '¿Reiniciar el borrador?', message: 'Se borrarán todos los datos y volverás al paso 1.', confirmLabel: 'Reiniciar', tone: 'danger',
+        })) {
             return;
         }
         setResettingWizard(true);

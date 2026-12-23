@@ -14,7 +14,9 @@ import {
     PanelCard,
     PanelEmptyState,
     PanelNotice,
+    PanelField,
     PanelPillNav,
+    PanelScrollModal,
     PanelStatCard,
     PanelStatusBadge,
 } from '@simple/ui/panel';
@@ -90,6 +92,8 @@ export function FinanzasView({
     const [loadingPayouts, setLoadingPayouts] = useState(false);
     const [payoutSerenata, setPayoutSerenata] = useState<Serenata | null>(null);
     const [payoutUpdatingId, setPayoutUpdatingId] = useState<string | null>(null);
+    const [settling, setSettling] = useState<{ movementId: string; reference: string } | null>(null);
+    const [payoutError, setPayoutError] = useState('');
     const canManageOwnerPayout = accountUser?.role === 'admin' || accountUser?.role === 'superadmin';
 
     const period = useMemo(
@@ -186,19 +190,22 @@ export function FinanzasView({
     async function markOwnerPayout(
         movement: (typeof movements)[number],
         status: 'pending' | 'paid',
+        reference = '',
     ) {
         if (movement.source !== 'platform_lead') return;
         setPayoutUpdatingId(movement.id);
-        const reference = status === 'paid'
-            ? window.prompt('Referencia de liquidación (opcional):', movement.ownerPayoutReference ?? '') ?? ''
-            : '';
+        setPayoutError('');
         const response = await serenatasApi.markOwnerPayout(movement.id, {
             status,
             amount: movement.netClp ?? movement.price ?? undefined,
             reference: reference.trim() || null,
         });
         setPayoutUpdatingId(null);
-        if (!response.ok) return;
+        if (!response.ok) {
+            setPayoutError('No pudimos guardar la liquidación. Inténtalo nuevamente.');
+            return;
+        }
+        setSettling(null);
         await refresh();
     }
 
@@ -322,10 +329,10 @@ export function FinanzasView({
                                                                 size="sm"
                                                                 variant="secondary"
                                                                 disabled={payoutUpdatingId === row.id}
-                                                                onClick={() => void markOwnerPayout(
-                                                                    row,
-                                                                    row.ownerPayoutStatus === 'paid' ? 'pending' : 'paid',
-                                                                )}
+                                                                onClick={() => {
+                                                                    if (row.ownerPayoutStatus === 'paid') void markOwnerPayout(row, 'pending');
+                                                                    else { setPayoutError(''); setSettling({ movementId: row.id, reference: row.ownerPayoutReference ?? '' }); }
+                                                                }}
                                                             >
                                                                 {row.ownerPayoutStatus === 'paid' ? 'Marcar pendiente' : 'Marcar liquidado'}
                                                             </PanelButton>
@@ -435,6 +442,30 @@ export function FinanzasView({
                         )}
                     </PanelCard>
                 </div>
+            ) : null}
+
+            {payoutError && !settling ? <PanelNotice tone="error">{payoutError}</PanelNotice> : null}
+
+            {settling ? (
+                <PanelScrollModal title="Marcar como liquidado" size="sm" onClose={() => setSettling(null)}>
+                    <form
+                        className="space-y-4"
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            const movement = movements.find((item) => item.id === settling.movementId);
+                            if (movement) void markOwnerPayout(movement, 'paid', settling.reference);
+                        }}
+                    >
+                        <PanelField label="Referencia de liquidación" hint="Opcional. Por ejemplo, el número de la transferencia.">
+                            <input className="form-input" value={settling.reference} onChange={(event) => setSettling({ ...settling, reference: event.target.value })} />
+                        </PanelField>
+                        {payoutError ? <PanelNotice tone="error">{payoutError}</PanelNotice> : null}
+                        <div className="flex justify-end gap-2">
+                            <PanelButton type="button" variant="secondary" size="sm" onClick={() => setSettling(null)}>Cancelar</PanelButton>
+                            <PanelButton type="submit" size="sm" disabled={payoutUpdatingId === settling.movementId}>Marcar liquidado</PanelButton>
+                        </div>
+                    </form>
+                </PanelScrollModal>
             ) : null}
 
             {payoutSerenata ? (

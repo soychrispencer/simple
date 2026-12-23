@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { API_BASE } from '@simple/config';
-import { PanelButton, PanelNotice, PanelPageHeader } from '@simple/ui/panel';
+import { PanelButton, PanelNotice, PanelPageHeader, usePanelConfirm } from '@simple/ui/panel';
 
 type NewsItem = { id: string; title: string; body: string; linkHref: string | null; linkLabel: string | null; publishedAt: string | null };
 type Draft = { id: string | null; title: string; body: string; linkHref: string; linkLabel: string; published: boolean };
@@ -18,6 +18,7 @@ function whatsappText(items: NewsItem[]): string {
 
 /** Novedades de SimpleAgenda que se publican en su página pública. */
 export function AdminNews() {
+    const { confirm } = usePanelConfirm();
     const [items, setItems] = useState<NewsItem[]>([]);
     const [draft, setDraft] = useState<Draft>(EMPTY);
     const [selected, setSelected] = useState<string[]>([]);
@@ -63,7 +64,7 @@ export function AdminNews() {
     };
 
     const remove = async (item: NewsItem) => {
-        if (!window.confirm(`Se eliminará «${item.title}». ¿Continuar?`)) return;
+        if (!await confirm({ title: '¿Eliminar esta novedad?', message: `Se eliminará «${item.title}».`, confirmLabel: 'Eliminar', tone: 'danger' })) return;
         if (!await request(`/${item.id}`, 'DELETE')) return;
         if (draft.id === item.id) setDraft(EMPTY);
         setSelected((current) => current.filter((id) => id !== item.id));

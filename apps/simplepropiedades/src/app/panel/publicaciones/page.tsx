@@ -610,7 +610,7 @@ export default function PublicacionesPage() {
                     setNotice(`Publicación duplicada: "${result.item.title}". Recargando...`);
                     await loadListings();
                 } else {
-                    alert(result.error ?? 'No se pudo duplicar la publicación');
+                    setNotice(result.error ?? 'No se pudo duplicar la publicación');
                 }
             },
         });

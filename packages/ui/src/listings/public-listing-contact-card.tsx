@@ -2,9 +2,10 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { IconBrandWhatsapp, IconMail, IconPhone } from '@tabler/icons-react';
+import { IconBrandWhatsapp, IconFlag, IconMail, IconPhone } from '@tabler/icons-react';
 import { submitListingConversation } from '@simple/utils';
 import { PanelBlockHeader, PanelButton, PanelCard } from '../panel/index';
+import { ListingReportDialog } from './listing-report-dialog';
 
 /** Mensaje y accesos directos para contactar a quien publica un aviso. */
 export function PublicListingContactCard(props: {
@@ -29,6 +30,7 @@ export function PublicListingContactCard(props: {
     const [message, setMessage] = useState(`Hola, me interesa ${props.listingTitle}. ¿Sigue disponible?`);
     const [submitting, setSubmitting] = useState(false);
     const [feedback, setFeedback] = useState<string | null>(null);
+    const [reportOpen, setReportOpen] = useState(false);
     const [threadId, setThreadId] = useState<string | null>(null);
 
     const whatsappNumber = props.seller?.whatsapp?.trim() || props.seller?.phone?.trim() || null;
@@ -165,6 +167,14 @@ export function PublicListingContactCard(props: {
                     </p>
                 </div>
             </form>
+            <button
+                type="button"
+                onClick={() => setReportOpen(true)}
+                className="mt-4 inline-flex items-center gap-1.5 text-xs text-(--fg-muted) underline-offset-2 transition hover:text-(--color-error) hover:underline"
+            >
+                <IconFlag size={14} aria-hidden /> Reportar publicación
+            </button>
+            <ListingReportDialog open={reportOpen} listingId={props.listingId} title={props.listingTitle} onClose={() => setReportOpen(false)} />
         </PanelCard>
     );
 }

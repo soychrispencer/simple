@@ -34,6 +34,7 @@ import {
     reelSpecPlaceholder,
     shortenListingLocation,
     type MarketplaceReelSpec,
+    ListingReportDialog,
 } from '@simple/ui/listings';
 
 const FILTERS: Array<{ value: SocialSection; label: string }> = [
@@ -66,11 +67,13 @@ function sectionLabel(section: SocialSection): string {
 }
 
 function DiscoverClipShareMenu({
+    listingId,
     href,
     title,
     price,
     onCopied,
 }: {
+    listingId: string;
     href: string;
     title: string;
     price: string;
@@ -78,6 +81,7 @@ function DiscoverClipShareMenu({
 }) {
     const menuAnchorRef = useRef<HTMLDivElement>(null);
     const [open, setOpen] = useState(false);
+    const [reportOpen, setReportOpen] = useState(false);
 
     const shareUrl = () => {
         if (typeof window === 'undefined') return href;
@@ -89,9 +93,7 @@ function DiscoverClipShareMenu({
         shareText: `Mira esto: ${title} - ${price}`,
         onClose: () => setOpen(false),
         onCopied: (message) => onCopied(message || 'Link copiado'),
-        onReport: () => {
-            alert('Función de reportar próximamente disponible');
-        },
+        onReport: () => setReportOpen(true),
         onOpenListing: () => {
             if (typeof window === 'undefined') return;
             window.open(shareUrl(), '_blank', 'noopener,noreferrer');
@@ -118,6 +120,7 @@ function DiscoverClipShareMenu({
                 onClose={() => setOpen(false)}
                 items={items}
             />
+            <ListingReportDialog open={reportOpen} listingId={listingId} title={title} onClose={() => setReportOpen(false)} />
         </div>
     );
 }
@@ -421,6 +424,7 @@ export default function FeedPage() {
                                         </div>
                                         <span className="marketplace-reel-card__meta-menu">
                                             <DiscoverClipShareMenu
+                                                listingId={clip.id}
                                                 href={clip.href}
                                                 title={clip.title}
                                                 price={clip.price}

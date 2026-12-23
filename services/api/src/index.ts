@@ -459,6 +459,8 @@ import { createPublicRouter } from './modules/public/index.js';
 import { createAdminNewsRouter, createPublicNewsRouter } from './modules/news/router.js';
 import { createPartnershipInquiryRouter } from './modules/public/partnership-inquiries.js';
 import { createPartnershipInquiryDelivery } from './modules/public/partnership-inquiry-delivery.js';
+import { createListingReportRouter } from './modules/public/listing-reports.js';
+import { createListingReportDelivery } from './modules/public/listing-report-delivery.js';
 import { attachSerenataPaymentOrder, createSerenatasRouter, getSerenataPaymentTarget, markSerenataPaymentFailed, publishPaidSerenataToOwners } from './modules/serenatas/index.js';
 import type {
     AccountRecord,
@@ -1704,6 +1706,7 @@ app.onError((error, c) => {
 
 app.route('/', createSystemRouter({
     serviceName: 'simple-v2-api',
+    checkDatabase: () => pgClient`select 1`,
     env: {
         NODE_ENV: env.NODE_ENV,
         STORAGE_PROVIDER: process.env.STORAGE_PROVIDER,
@@ -3275,6 +3278,8 @@ app.route('/api/public/partnership-inquiries', createPartnershipInquiryRouter({
     ...createPartnershipInquiryDelivery({ db, timelineEvents, eq }),
     allowLocalOrigins: process.env.NODE_ENV !== 'production',
 }));
+
+app.route('/api/public/listing-reports', createListingReportRouter(createListingReportDelivery()));
 
 app.use('/api/platform/*', requireVerifiedSession);
 app.route('/api/platform', createPlatformRouter({

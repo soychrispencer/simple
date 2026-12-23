@@ -68,4 +68,5 @@ export type {
     OwnerListingStatus,
     PublicListingCardProps,
 } from '../listing-card/types';
+export { ListingReportDialog, type ListingReportDialogProps } from './listing-report-dialog';
 export { PublicListingContactCard } from './public-listing-contact-card';

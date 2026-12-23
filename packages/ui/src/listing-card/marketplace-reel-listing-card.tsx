@@ -23,6 +23,7 @@ import {
     buildDefaultReelShareMenuItems,
     type MarketplaceReelShareMenuItem,
 } from './marketplace-reel-share-menu';
+import { ListingReportDialog } from '../listings/listing-report-dialog';
 import { LISTING_CARD_COMMERCIAL_ASPECT, LISTING_SOCIAL_VERTICAL_ASPECT } from './shared/card-layout';
 import { abbreviateListingSpecLabel, reelSpecPlaceholder, shortenListingLocation } from './shared/build-reel-specs';
 
@@ -68,7 +69,8 @@ export type MarketplaceReelListingCardProps = {
     onSellerNavigate?: () => void;
     shareText: string;
     shareMenuItems?: MarketplaceReelShareMenuItem[];
-    onReport?: () => void;
+    /** Publicación que se puede reportar desde el menú. Sin ella, la opción no aparece. */
+    reportListingId?: string;
     emptyMediaIcon?: ReactNode;
     emptyMediaLabel?: string;
     /** Vista previa del wizard: misma apariencia, sin navegación ni menús funcionales. */
@@ -246,7 +248,7 @@ export default function MarketplaceReelListingCard({
     onSellerNavigate,
     shareText,
     shareMenuItems,
-    onReport,
+    reportListingId,
     emptyMediaIcon,
     emptyMediaLabel = 'Sin fotos',
     preview = false,
@@ -264,6 +266,7 @@ export default function MarketplaceReelListingCard({
     const [showShareToast, setShowShareToast] = useState(false);
     const [shareToastMessage, setShareToastMessage] = useState('Link copiado');
     const [showMoreMenu, setShowMoreMenu] = useState(false);
+    const [reportOpen, setReportOpen] = useState(false);
     const videoRef = useRef<HTMLVideoElement>(null);
     const cardRef = useRef<HTMLDivElement>(null);
     const menuAnchorRef = useRef<HTMLDivElement>(null);
@@ -317,7 +320,7 @@ export default function MarketplaceReelListingCard({
                     setShowShareToast(true);
                     setTimeout(() => setShowShareToast(false), 2000);
                 },
-                onReport,
+                onReport: reportListingId && !preview ? () => setReportOpen(true) : undefined,
                 onOpenListing: preview
                     ? undefined
                     : () => {
@@ -325,7 +328,7 @@ export default function MarketplaceReelListingCard({
                         window.open(shareUrl(), '_blank', 'noopener,noreferrer');
                     },
             }),
-        [onReport, preview, shareMenuItems, shareText, shareUrl],
+        [reportListingId, preview, shareMenuItems, shareText, shareUrl],
     );
 
     const currentMedia = media[currentMediaIndex];
@@ -647,6 +650,10 @@ export default function MarketplaceReelListingCard({
         </span>
     ) : null;
 
+    const reportDialog = reportListingId ? (
+        <ListingReportDialog open={reportOpen} listingId={reportListingId} title={title} onClose={() => setReportOpen(false)} />
+    ) : null;
+
     if (isList) {
         return (
             <div
@@ -729,6 +736,7 @@ export default function MarketplaceReelListingCard({
                         {shareToastMessage}
                     </div>
                 ) : null}
+                {reportDialog}
             </div>
         );
     }
@@ -849,6 +857,7 @@ export default function MarketplaceReelListingCard({
                 ) : null}
                 {mediaDots}
             </div>
+            {reportDialog}
         </div>
     );
 }

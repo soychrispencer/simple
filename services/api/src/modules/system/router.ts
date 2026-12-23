@@ -5,6 +5,8 @@ import path from 'path';
 
 export interface SystemRouterDeps {
     serviceName: string;
+    /** Falla o se demora si la base de datos no responde. */
+    checkDatabase: () => Promise<unknown>;
     env: {
         NODE_ENV?: string;
         STORAGE_PROVIDER?: string;
@@ -14,8 +16,24 @@ export interface SystemRouterDeps {
     };
 }
 
+async function isDatabaseReady(check: () => Promise<unknown>, timeoutMs = 3_000): Promise<boolean> {
+    let timer: NodeJS.Timeout | undefined;
+    try {
+        await Promise.race([
+            check(),
+            new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('La base de datos no respondió a tiempo.')), timeoutMs); }),
+        ]);
+        return true;
+    } catch (error) {
+        console.error('[health] Base de datos no disponible', error instanceof Error ? error.message : error);
+        return false;
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
 export function createSystemRouter(deps: SystemRouterDeps) {
-    const { serviceName, env } = deps;
+    const { serviceName, env, checkDatabase } = deps;
 
     const app = new Hono();
 
@@ -39,6 +57,19 @@ export function createSystemRouter(deps: SystemRouterDeps) {
     // Health endpoints
     app.get('/health', handleHealthcheck);
     app.get('/api/health', handleHealthcheck);
+
+    // Las rutas de arriba solo dicen que el proceso vive. Esta confirma que además puede atender:
+    // es la que debe consultar un monitor externo.
+    let lastReady: { at: number; ok: Promise<boolean> } | null = null;
+    app.get('/api/health/ready', async (c) => {
+        // Es pública: una sola consulta cada pocos segundos, por muchas visitas que reciba.
+        if (!lastReady || Date.now() - lastReady.at > 3_000) {
+            lastReady = { at: Date.now(), ok: isDatabaseReady(checkDatabase) };
+        }
+        const ok = await lastReady.ok;
+        c.header('Cache-Control', 'no-store');
+        return c.json({ ok, service: serviceName, database: ok ? 'ok' : 'error' }, ok ? 200 : 503);
+    });
 
     /** Clave de Maps para el navegador (Places). Pública por diseño (referrer-restricted en GCP). */
     app.get('/api/public/maps-browser-key', (c) => {

@@ -23,6 +23,7 @@ import {
 } from '@simple/utils';
 import { PanelButton } from './panel-button.js';
 import { PanelCard } from './panel-card.js';
+import { usePanelConfirm } from './panel-confirm-provider.js';
 import { PanelField } from './panel-display.js';
 import { PanelNotice, PanelSwitch } from './panel-primitives.js';
 import { PUBLIC_PROFILE_SUBSCRIPTION_TOOL_NOTICE } from './business-copy.js';
@@ -106,6 +107,7 @@ export function BusinessPaymentMethodsEditor({
     hideSaveButton = false,
     advancePaymentIsDeposit = false,
 }: BusinessPaymentMethodsEditorProps) {
+    const { confirm } = usePanelConfirm();
     const labels = {
         ...DEFAULT_COPY,
         ...copy,
@@ -181,9 +183,9 @@ export function BusinessPaymentMethodsEditor({
                             <PanelButton
                                 variant="secondary"
                                 size="sm"
-                                onClick={() => {
+                                onClick={async () => {
                                     const current = value.advancePaymentInstructions.trim();
-                                    if (current && !window.confirm('¿Reemplazar tus instrucciones actuales por el texto sugerido?')) return;
+                                    if (current && !await confirm({ title: '¿Reemplazar tus instrucciones?', message: 'El texto sugerido ocupará el lugar del que escribiste.', confirmLabel: 'Reemplazar' })) return;
                                     onChange(patchValue(value, {
                                         advancePaymentInstructions: suggestAdvancePaymentInstructions(value, { isDeposit: advancePaymentIsDeposit }),
                                     }));

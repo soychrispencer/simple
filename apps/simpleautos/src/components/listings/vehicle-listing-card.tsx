@@ -185,7 +185,7 @@ export default function VehicleListingCard({ data, mode }: Props) {
                 onNavigate={() => router.push(data.href)}
                 onSellerNavigate={data.sellerProfileHref ? () => router.push(data.sellerProfileHref!) : undefined}
                 shareText={`Mira este vehículo: ${data.title} - ${data.price}`}
-                onReport={() => alert('Función de reportar próximamente disponible')}
+                reportListingId={data.id}
                 emptyMediaIcon={<IconCar size={28} className="text-white/40" />}
             />
         );
@@ -220,7 +220,7 @@ export default function VehicleListingCard({ data, mode }: Props) {
             onNavigate={() => router.push(data.href)}
             onSellerNavigate={data.sellerProfileHref ? () => router.push(data.sellerProfileHref!) : undefined}
             shareText={`Mira este vehículo: ${data.title} - ${data.price}`}
-            onReport={() => alert('Función de reportar próximamente disponible')}
+            reportListingId={data.id}
             emptyMediaIcon={<IconCar size={28} className="text-white/40" />}
             className={mode === 'feed' ? 'simpleautos-integrated-feed-card' : undefined}
         />

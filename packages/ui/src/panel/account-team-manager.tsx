@@ -18,6 +18,7 @@ import {
     type SimpleAccount,
 } from '@simple/utils';
 import { PanelButton } from './panel-button.js';
+import { usePanelConfirm } from './panel-confirm-provider.js';
 import { PanelCard } from './panel-card.js';
 import { PanelBlockHeader, PanelNotice } from './panel-primitives.js';
 import { PanelField, PanelPageHeader } from './panel-display.js';
@@ -53,6 +54,7 @@ export type AccountTeamManagerProps = {
 };
 
 export function AccountTeamManager({ vertical, invitationToken, user, openAuth, logout, navigate, replaceRoute }: AccountTeamManagerProps) {
+    const { confirm } = usePanelConfirm();
     const [account, setAccount] = useState<SimpleAccount | null>(null);
     const [members, setMembers] = useState<AccountMembership[]>([]);
     const [invitations, setInvitations] = useState<AccountInvitation[]>([]);
@@ -241,7 +243,11 @@ export function AccountTeamManager({ vertical, invitationToken, user, openAuth, 
 
     async function handleOwnershipTransfer(member: AccountMembership) {
         const name = member.name?.trim() || member.email || 'esta persona';
-        if (!window.confirm(`¿Transferir la propiedad de ${account?.name ?? 'este espacio'} a ${name}? Esa persona quedará como dueña y tú seguirás como administrador. Después podrás salir del espacio si lo necesitas.`)) return;
+        if (!await confirm({
+            title: `¿Transferir la propiedad a ${name}?`,
+            message: `Será la nueva persona dueña de ${account?.name ?? 'este espacio'} y tú seguirás como administrador. Después podrás salir del espacio si lo necesitas.`,
+            confirmLabel: 'Transferir', tone: 'danger',
+        })) return;
         setSaving(true);
         setError(null);
         setNotice(null);
@@ -263,10 +269,13 @@ export function AccountTeamManager({ vertical, invitationToken, user, openAuth, 
     async function handleRemove(member: AccountMembership) {
         const name = member.name?.trim() || member.email || 'esta persona';
         const isSelfLeaving = Boolean(member.isCurrentUser);
-        const confirmation = isSelfLeaving
-            ? `¿Quieres salir de ${account?.name ?? 'este espacio'}? Tu acceso se quitará. Las publicaciones, contactos, seguimientos y visitas seguirán en el espacio; lo que estaba asignado a ti quedará disponible para que el equipo lo reasigne. Tu cuenta personal se mantiene.`
-            : `¿Quitar a ${name} de este equipo?`;
-        if (!window.confirm(confirmation)) return;
+        const message = isSelfLeaving
+            ? `Tu acceso se quitará. Las publicaciones, contactos, seguimientos y visitas seguirán en el espacio; lo que estaba asignado a ti quedará disponible para que el equipo lo reasigne. Tu cuenta personal se mantiene.`
+            : 'Perderá el acceso a este espacio. Puedes volver a invitarle cuando quieras.';
+        if (!await confirm({
+            title: isSelfLeaving ? `¿Salir de ${account?.name ?? 'este espacio'}?` : `¿Quitar a ${name} del equipo?`,
+            message, confirmLabel: isSelfLeaving ? 'Salir' : 'Quitar', tone: 'danger',
+        })) return;
         setSaving(true);
         setError(null);
         const result = await removeAccountMember(member.userId);
