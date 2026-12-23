@@ -129,7 +129,7 @@ export default function PublicStorePage() {
                 {/* Portada oficial estilo Tienda Oficial Mercado Libre */}
                 <section className="container-app pt-5">
                     <div className="overflow-hidden rounded-2xl border border-(--border) bg-(--surface) shadow-xs">
-                        <div className="relative h-32 bg-linear-to-r from-[#24124D] via-[#4C1D95] to-[#7C3AED] sm:h-40">
+                        <div className="relative h-32 bg-linear-to-r from-[#24124D] via-[#4B34B8] to-[#7859FF] sm:h-40">
                             {store.bannerUrl ? (
                                 <img src={store.bannerUrl} alt={store.displayName} className="h-full w-full object-cover" />
                             ) : (
