@@ -371,7 +371,7 @@ export default function OrganizerSettingsPage() {
 
             {slug ? (
                 <PanelQrShareCard
-                    publicUrl={`${typeof window !== 'undefined' ? window.location.origin : 'https://simpletickets.app'}/organizador/${slug}`}
+                    publicUrl={`${typeof window !== 'undefined' ? window.location.origin : ''}/organizador/${slug}`}
                     displayName={displayName || 'Tu productora'}
                     subtitle="Comparte tu cartelera pública o imprime el cartel QR para boletería, afiches o redes sociales."
                     printPillLabel="SIMPLETICKETS · CARTELERA OFICIAL"

@@ -441,6 +441,19 @@ async function run() {
     refunds.length = 0;
     const oddRefund = await refundTicketOrder({ order: await orderRow(oddOrder.publicId), reason: 'Monto distinto', actorUserId: user!.id, gateway });
     check('se devuelve lo recibido, no el total', oddRefund.amount === 500 && oddRefund.giftCardAmount === 0 && refunds.length === 1 && refunds[0]!.amount === undefined && (await balance()) === 3_000, { oddRefund, refunds });
+    const gone = await makeEvent('Cancelado en revisión');
+    const goneOrder: any = (await buy(gone.slug, { items: [{ ticketTypeId: gone.ticketTypes[0].id, quantity: 1 }] })).order;
+    const goneRow = await orderRow(goneOrder.publicId);
+    await applyVerifiedPaymentConfirmation({
+        orderId: goneRow.id, provider: 'mercadopago', providerPaymentId: `corto-${tag}`, confirmedVia: 'webhook',
+        providerPayload: { status: 'approved', transaction_amount: 900, currency_id: 'CLP', external_reference: goneRow.id },
+    });
+    const { cancelTicketEventWithRefunds: cancelEvent } = await import('../src/modules/tickets/refunds-and-cancellation.js');
+    const broken = { ...gateway, refundPaymentTotal: async () => { throw new Error('caído'); } };
+    const goneCancel = await cancelEvent({ accountId: account!.id, actorUserId: user!.id, eventId: gone.id, reason: 'Prueba', refundPaidOrders: true, gateway: broken });
+    check('al cancelar, si falla la devolución sigue en revisión', goneCancel.summary.refundsReview === 1 && (await orderRow(goneOrder.publicId)).status === 'payment_review', goneCancel.summary);
+    const goneRefund = await refundTicketOrder({ order: await orderRow(goneOrder.publicId), reason: 'Reintento', actorUserId: user!.id, gateway });
+    check('el reintento devuelve lo recibido', goneRefund.amount === 900 && (await orderRow(goneOrder.publicId)).status === 'refunded', goneRefund);
     check('la orden queda devuelta', (await orderRow(oddOrder.publicId)).status === 'refunded' && (await typeRow(oddType)).soldCount === 1);
 
     const drift = await db.execute(sql`SELECT t.name, t.sold_count, t.reserved_count FROM ticket_types t JOIN ticket_events e ON e.id = t.event_id WHERE e.account_id = ${account!.id} AND (t.sold_count < 0 OR t.reserved_count < 0 OR t.sold_count + t.reserved_count > t.quota)`);

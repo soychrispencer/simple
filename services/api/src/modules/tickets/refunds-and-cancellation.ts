@@ -274,7 +274,8 @@ export async function cancelTicketEventWithRefunds(input: {
                 });
                 deliveryIds.push(delivery.id);
                 freeOrdersVoided += 1;
-            } else if (isPaidOrderStatus(order.status)) {
+            } else if (isPaidOrderStatus(order.status) || order.status === 'payment_review') {
+                // En revisión también hay dinero recibido que devolver.
                 paid.push(order);
             }
         }
@@ -313,7 +314,10 @@ export async function cancelTicketEventWithRefunds(input: {
                 summary.skipped.push({ orderPublicId: order.publicId, reason: 'Tiene entradas ya usadas en el acceso' });
                 continue;
             }
-            await db.update(ticketOrders).set({ status: 'refund_pending', updatedAt: new Date() }).where(eq(ticketOrders.id, order.id));
+            // En revisión se conserva el estado: ahí se devuelve lo recibido, no el total de la orden.
+            if (order.status !== 'payment_review') {
+                await db.update(ticketOrders).set({ status: 'refund_pending', updatedAt: new Date() }).where(eq(ticketOrders.id, order.id));
+            }
             summary.refundsReview += 1;
         }
     }

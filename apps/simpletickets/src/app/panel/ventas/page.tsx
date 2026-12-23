@@ -276,9 +276,15 @@ export default function OrganizerSalesPage() {
                                         <span className="font-semibold text-(--fg)">{orderStatusLabel(selectedOrder.status)}</span>
                                     </div>
                                     <div className="flex justify-between">
-                                        <span className="text-(--fg-muted)">Total pagado</span>
+                                        <span className="text-(--fg-muted)">{selectedOrder.status === 'payment_review' ? 'Total de la orden' : 'Total pagado'}</span>
                                         <span className="font-semibold text-(--fg)">{formatClp(selectedOrder.total)}</span>
                                     </div>
+                                    {selectedOrder.status === 'payment_review' && selectedOrder.receivedAmount != null ? (
+                                        <div className="flex justify-between">
+                                            <span className="text-(--fg-muted)">Monto recibido</span>
+                                            <span className="font-semibold text-(--fg)">{formatClp(selectedOrder.receivedAmount)}</span>
+                                        </div>
+                                    ) : null}
                                     <div className="flex justify-between">
                                         <span className="text-(--fg-muted)">Comisión SimpleTickets</span>
                                         <span className="font-semibold text-(--accent)">{formatClp(selectedOrder.platformFee)}</span>
