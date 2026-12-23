@@ -14,7 +14,8 @@
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
     "composite": true,
-    "resolveJsonModule": true
+    "resolveJsonModule": true,
+    "tsBuildInfoFile": "dist/.tsbuildinfo"
   },
   "include": [
     "src/**/*.ts",
@@ -26,10 +27,10 @@
   ],
   "references": [
     {
-      "path": "../types"
+      "path": "../config"
     },
     {
-      "path": "../config"
+      "path": "../types"
     }
   ],
   "extends": "../../tsconfig.base.json"

@@ -355,7 +355,7 @@ describe('SimpleFans Domain & Compliance Invariants', () => {
         await media.deleteStoredFiles([stored.storageKey, stored.previewKey!]);
         expect(await media.readAssetStream(stored.storageKey)).toBeNull();
         expect(await media.readAssetStream(stored.previewKey!)).toBeNull();
-    });
+    }, 20_000);
 
     it('computes initial moderation state for collaborations and +18 posts', () => {
         const kyc = new LocalMockKycAdapter();

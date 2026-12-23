@@ -278,7 +278,7 @@ export const SUBSCRIPTION_PLANS_BY_VERTICAL: Record<VerticalType, SubscriptionPl
     plataforma: [
         {
             id: 'free',
-            name: 'Gratuito',
+            name: 'Gratis',
             description: 'Plan base para plataforma.',
             priceMonthly: 0,
             currency: 'CLP',

@@ -117,31 +117,29 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@dnd-kit/core": "^6.3.1",
-    "@dnd-kit/sortable": "^10.0.0",
-    "@dnd-kit/utilities": "^3.2.2",
+    "@dnd-kit/core": "catalog:",
+    "@dnd-kit/sortable": "catalog:",
+    "@dnd-kit/utilities": "catalog:",
     "@simple/config": "workspace:*",
     "@simple/types": "workspace:*",
     "@simple/utils": "workspace:*",
     "@teispace/next-themes": "^2.0.4",
     "clsx": "^2.1.1",
-    "react-easy-crop": "^6.0.2"
+    "react-easy-crop": "^6.2.5",
+    "swiper": "^14.5.0"
   },
   "peerDependencies": {
-    "@tabler/icons-react": "^3.44.0",
-    "@teispace/next-themes": "^2.0.4",
-    "next": "^16.0.0",
-    "react": "^19.2.4",
-    "react-dom": "^19.2.4",
-    "swiper": "^12.1.2"
+    "@tabler/icons-react": "catalog:",
+    "next": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:"
   },
   "devDependencies": {
-    "@tabler/icons-react": "^3.44.0",
-    "@types/node": "^26.0.1",
-    "@types/react": "^19.2.17",
-    "@types/react-dom": "^19.2.3",
-    "next": "^16.2.9",
-    "swiper": "^14.0.1",
-    "typescript": "^6.0.3"
+    "@tabler/icons-react": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "next": "catalog:",
+    "typescript": "catalog:"
   }
 }

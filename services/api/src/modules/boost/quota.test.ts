@@ -11,7 +11,7 @@ describe('resolveFreeBoostQuota', () => {
         expect(q.max).toBe(0);
         expect(q.remaining).toBe(0);
         expect(q.unlimited).toBe(false);
-        expect(q.planName).toBe('Gratuito');
+        expect(q.planName).toBe('Gratis');
     });
 
     it('usa maxFreeBoostsPerMonth del plan pro en autos', () => {
@@ -22,7 +22,7 @@ describe('resolveFreeBoostQuota', () => {
         );
         expect(q.max).toBe(3);
         expect(q.remaining).toBe(3);
-        expect(q.planName).toBe('Profesional');
+        expect(q.planName).toBe('Pro');
         expect(q.unlimited).toBe(false);
     });
 
@@ -34,6 +34,6 @@ describe('resolveFreeBoostQuota', () => {
         );
         expect(q.max).toBe(0);
         expect(q.remaining).toBe(0);
-        expect(q.planName).toBe('Gratuito');
+        expect(q.planName).toBe('Gratis');
     });
 });

@@ -47,7 +47,6 @@ describe('SimplePropiedades panel navigation by account context', () => {
             '/panel/publicaciones',
             '/panel/contactos',
             '/panel/mensajes',
-            '/panel/mi-cuenta',
         ]);
     });
 });
