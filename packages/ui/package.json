@@ -16,6 +16,10 @@
       "types": "./dist/address-book/index.d.ts",
       "default": "./dist/address-book/index.js"
     },
+    "./og-image": {
+      "types": "./dist/brand/og-image.d.ts",
+      "default": "./dist/brand/og-image.js"
+    },
     "./brand": {
       "types": "./dist/brand/index.d.ts",
       "default": "./dist/brand/index.js"

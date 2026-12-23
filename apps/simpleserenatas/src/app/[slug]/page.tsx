@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { buildSimplePageMetadata } from '@simple/config';
 import { notFound } from 'next/navigation';
 import { fetchPublicMariachiBySlug } from '@/lib/fetch-public-mariachi';
 import { isReservedPublicSlug } from '@/lib/public-mariachi-routes';
@@ -10,23 +11,19 @@ type PageProps = {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
     const { slug } = await params;
-    if (isReservedPublicSlug(slug)) return { title: 'Simple Serenatas' };
+    if (isReservedPublicSlug(slug)) return {};
     const profile = await fetchPublicMariachiBySlug(slug);
     if (!profile) {
-        return { title: 'Mariachi no encontrado · Simple Serenatas' };
+        return buildSimplePageMetadata('simpleserenatas', { title: 'Mariachi no encontrado', description: 'Este mariachi ya no está disponible.', index: false });
     }
     const location = [profile.group.comunaBase, profile.group.region].filter(Boolean).join(', ');
     const description = profile.group.description?.trim()
-        || `Contrata ${profile.group.name}${location ? ` en ${location}` : ''} con Simple Serenatas.`;
-    return {
-        title: `${profile.group.name} · Simple Serenatas`,
+        || `Contrata ${profile.group.name}${location ? ` en ${location}` : ''} con SimpleSerenatas.`;
+    return buildSimplePageMetadata('simpleserenatas', {
+        title: profile.group.name,
         description,
-        openGraph: {
-            title: profile.group.name,
-            description,
-            images: profile.group.coverUrl ? [{ url: profile.group.coverUrl }] : undefined,
-        },
-    };
+        image: profile.group.coverUrl,
+    });
 }
 
 export default async function MariachiPublicProfilePage({ params }: PageProps) {

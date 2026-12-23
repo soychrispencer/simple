@@ -1,4 +1,5 @@
 import { type Metadata } from 'next';
+import { buildSimplePageMetadata } from '@simple/config';
 import { notFound } from 'next/navigation';
 import { fetchValorUF } from '@/lib/hipotecario/fetch-uf';
 import { fetchPublicListing } from '@/lib/public-listings';
@@ -8,49 +9,18 @@ interface Props {
     params: Promise<{ slug: string }> | { slug: string };
 }
 
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://simplepropiedades.app';
-
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const resolvedParams = await params;
     const slug = resolvedParams.slug;
     const item = await fetchPublicListing(slug);
 
-    if (!item) {
-        return {
-            title: 'Publicación no encontrada | SimplePropiedades',
-        };
-    }
+    if (!item) return buildSimplePageMetadata('simplepropiedades', { title: 'Publicación no encontrada', description: 'Esta publicación ya no está disponible.', index: false });
 
-    const title = `${item.title} - ${item.price} | SimplePropiedades`;
-    const description = item.description
-        ? item.description.slice(0, 160)
-        : `Mira esta propiedad en SimplePropiedades. Ubicada en ${item.location || 'Chile'}.`;
-    const ogImage = item.images?.[0] || '/og-default.png';
-
-    return {
-        metadataBase: new URL(APP_URL),
-        title,
-        description,
-        openGraph: {
-            title,
-            description,
-            images: [
-                {
-                    url: ogImage,
-                    width: 1200,
-                    height: 630,
-                    alt: item.title,
-                },
-            ],
-            type: 'website',
-        },
-        twitter: {
-            card: 'summary_large_image',
-            title,
-            description,
-            images: [ogImage],
-        },
-    };
+    return buildSimplePageMetadata('simplepropiedades', {
+        title: `${item.title} - ${item.price}`,
+        description: item.description || `${item.title} en ${item.location || 'Chile'}. Contacta directo en SimplePropiedades.`,
+        image: item.images?.[0],
+    });
 }
 
 export default async function PropertyDetailPage({ params }: Props) {

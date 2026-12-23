@@ -7,13 +7,13 @@ const ROOT = resolve(import.meta.dirname, '../../..');
 /** Tope de `style={{` por carpeta. Solo puede bajar: usa clases del tema en vez de estilos inline. */
 const LIMITS: Record<string, number> = {
     'apps/simpleadmin': 45,
-    'apps/simpleagenda': 312,
+    'apps/simpleagenda': 293,
     'apps/simpleautos': 46,
-    'apps/simplefans': 604,
+    'apps/simplefans': 579,
     'apps/simpleplataforma': 0,
     'apps/simplepropiedades': 40,
     'apps/simpleserenatas': 8,
-    'apps/simpletiendas': 8,
+    'apps/simpletiendas': 1,
     'packages/auth': 10,
     'packages/config': 0,
     'packages/logger': 0,
@@ -28,7 +28,8 @@ function countInlineStyles(dir: string): number {
     return readdirSync(dir, { withFileTypes: true }).reduce((total, entry) => {
         const path = join(dir, entry.name);
         if (entry.isDirectory()) return total + countInlineStyles(path);
-        if (!entry.name.endsWith('.tsx')) return total;
+        // Las imágenes para compartir (ImageResponse) solo admiten estilos inline.
+        if (!entry.name.endsWith('.tsx') || /(og|opengraph|twitter)-image/.test(entry.name)) return total;
         return total + (readFileSync(path, 'utf8').match(/style=\{\{/g)?.length ?? 0);
     }, 0);
 }

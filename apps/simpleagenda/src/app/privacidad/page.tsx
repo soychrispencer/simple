@@ -1,4 +1,11 @@
+import { buildSimplePageMetadata } from '@simple/config';
 import { CookiePreferencesButton } from '@/components/analytics/cookie-preferences-button';
+
+export const metadata = buildSimplePageMetadata('simpleagenda', {
+    title: 'Política de privacidad',
+    description: 'Qué datos usa SimpleAgenda, para qué y cómo pedir que los borremos.',
+    image: '/hero/reserva-online-confirmada.png',
+});
 
 export default function PrivacidadPage() {
     return (

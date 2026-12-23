@@ -1,19 +1,5 @@
 // Shared helper functions
 
-import { appendFileSync } from 'fs';
-
-// Debug logging
-export function createDebugLogger(logFilePath: string) {
-    return function logDebug(message: string): void {
-        const timestamp = new Date().toISOString();
-        try {
-            appendFileSync(logFilePath, `[${timestamp}] ${message}\n`);
-        } catch {
-            // Silent fail - logging should never crash the app
-        }
-    };
-}
-
 // Type coercion helpers
 export function asString(value: unknown): string {
     if (value === null || value === undefined) return '';

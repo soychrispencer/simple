@@ -2,6 +2,16 @@ import type { SiteInfoPageData } from '@/components/content/site-info-page';
 
 type SitePageKey = 'nosotros' | 'contacto' | 'blog' | 'terminos' | 'privacidad' | 'faq';
 
+/** Nombre corto de cada página, para la pestaña y los buscadores. */
+export const SITE_PAGE_NAMES: Record<SitePageKey, string> = {
+    nosotros: 'Nosotros',
+    contacto: 'Contacto',
+    blog: 'Blog',
+    terminos: 'Términos y condiciones',
+    privacidad: 'Política de privacidad',
+    faq: 'Preguntas frecuentes',
+};
+
 const footerNav = [
     { label: 'Nosotros', href: '/nosotros' },
     { label: 'Contacto', href: '/contacto' },

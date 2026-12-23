@@ -283,6 +283,7 @@ h4,
 .type-detail-title,
 .type-detail-price,
 .type-kpi-value {
+    text-wrap: balance;
     font-family: var(--font-display, var(--font-sans));
     font-weight: 600;
     letter-spacing: -0.02em;

@@ -151,7 +151,7 @@ export function createMediaRouter(deps: MediaRouterDeps) {
             return c.json({ ok: false, error: 'No autenticado' }, 401);
         }
 
-        logDebug(`[UPLOAD START] User: ${user.email} (${user.id})`);
+        logDebug(`[UPLOAD START] User: ${user.id}`);
 
         try {
             const formData = await c.req.formData();
@@ -275,14 +275,14 @@ export function createMediaRouter(deps: MediaRouterDeps) {
             return c.json({ ok: true, result: returnedResult }, 200);
         } catch (error: unknown) {
             const errMsg = error instanceof Error ? error.message : String(error);
-            const stack = error instanceof Error ? error.stack : '';
-            logDebug(`[UPLOAD ERROR] ${errMsg}\nStack: ${stack}`);
             console.error('[API] Upload error:', error);
 
             const isConfigError =
                 /faltan variables|Missing required|Unknown storage provider/i.test(errMsg);
             const status = isConfigError ? 503 : 500;
-            const clientMessage = isConfigError
+            const clientMessage = isConfigError && process.env.NODE_ENV === 'production'
+                ? 'No pudimos subir el archivo. Intenta nuevamente en unos minutos.'
+                : isConfigError
                 ? `${errMsg} En desarrollo local puedes definir STORAGE_PROVIDER=local en services/api/.env.local.`
                 : errMsg || 'No pudimos subir el archivo.';
 

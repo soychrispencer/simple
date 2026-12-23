@@ -34,7 +34,7 @@ export const metadata: Metadata = {
         'Chile',
     ],
     alternates: {
-        canonical: '/',
+        canonical: './',
     },
     openGraph: {
         type: 'website',

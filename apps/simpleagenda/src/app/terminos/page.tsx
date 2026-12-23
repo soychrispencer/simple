@@ -1,3 +1,10 @@
+import { buildSimplePageMetadata } from '@simple/config';
+export const metadata = buildSimplePageMetadata('simpleagenda', {
+    title: 'Términos y condiciones',
+    description: 'Condiciones de uso de SimpleAgenda.',
+    image: '/hero/reserva-online-confirmada.png',
+});
+
 export default function TerminosPage() {
     return (
         <div className="container-app panel-page py-8 max-w-3xl">

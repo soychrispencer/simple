@@ -14,7 +14,7 @@ import { formatAgo, formatRelativeTimestamp, publicSectionLabel } from './lib/fo
 import { activeSubscriptionToResponse, paymentOrderToResponse } from './modules/payments/presentation.js';
 import { canManageAccountRole } from './modules/accounts/permissions.js';
 import { runAccountManagerWrite } from './modules/accounts/write-access.js';
-import { createDebugLogger, asString, asNumber, asObject } from './modules/shared/index.js';
+import { asString, asNumber, asObject } from './modules/shared/index.js';
 import type { ValuationFeedRecord, VehicleValuationFeedRecord, ValuationHistoricalPoint, ValuationSourceBreakdown, ValuationConfidenceBreakdown, ValuationFeedLicense, ValuationFeedTransport, ValuationFeedHealth, ValuationFeedSourceStatus, ValuationFeedConnectorLoadResult, ValuationFeedConnector, VehicleValuationFeedConnector, ValuationComparable, VehicleValuationComparable } from './modules/shared/index.js';
 import { serve } from '@hono/node-server';
 import { Hono } from 'hono';
@@ -554,10 +554,8 @@ const {
 });
 
 const API_ROOT_DIR = path.resolve(__dirname, '..');
-const DEBUG_LOG_FILE = path.resolve(process.cwd(), 'api_debug.log');
-const logDebug = createDebugLogger(DEBUG_LOG_FILE);
-
-logDebug('--- API RESTARTED ---');
+/** Detalle de depuración: solo aparece en desarrollo. */
+const logDebug = (message: string) => logger.debug(message);
 
 const SESSION_COOKIE = SESSION_COOKIE_NAME;
 const OAUTH_STATE_COOKIE = 'simple_oauth_state';
@@ -1691,9 +1689,7 @@ app.onError((error, c) => {
         return error.getResponse();
     }
     const errMsg = error instanceof Error ? error.message : String(error);
-    const stack = error instanceof Error ? error.stack : '';
-    logDebug(`[GLOBAL ERROR] ${c.req.method} ${c.req.path} - ${errMsg}\nStack: ${stack}`);
-    console.error('[simple-api] unhandled request error', error);
+    logger.error(`[simple-api] ${c.req.method} ${c.req.path}`, error);
     return c.json(
         {
             ok: false,
