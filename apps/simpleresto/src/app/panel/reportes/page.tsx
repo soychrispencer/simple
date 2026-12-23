@@ -88,7 +88,7 @@ export default function ReportesPage() {
     if (!allowed) {
         return (
             <PanelPageFrame>
-                <RestoPageHeader eyebrow={<>Reportes · {activeLocation.name}</>} title="Reportes" />
+                <RestoPageHeader title="Reportes" />
                 <PanelNotice tone="info" className="mt-6">Solo el dueño o un administrador puede ver las ventas del local.</PanelNotice>
             </PanelPageFrame>
         );
@@ -100,7 +100,6 @@ export default function ReportesPage() {
     return (
         <PanelPageFrame>
             <RestoPageHeader
-                eyebrow={<>Reportes · {activeLocation.name}</>}
                 title="Reportes"
                 description={view === 'products' ? 'Qué destacar, ajustar o retirar de tu carta.' : view === 'ask' ? 'Respuestas a partir de los datos de tu local.' : invalid ? 'Elige las fechas del reporte.' : <>Cómo le fue a tu local: {rangeLabel(range)}.</>}
                 actions={view !== 'sales' ? undefined : <PanelSegmentedToggle items={PRESETS} activeKey={preset} size="md" onChange={(next) => {

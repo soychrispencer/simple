@@ -13,6 +13,7 @@ import { useResto } from '@/components/resto-context';
 import { RestoPageHeader } from '@/components/ui/resto-page-header';
 import { printKitchenTicket } from '@/lib/print-ticket';
 import { createIdempotencyKey, restoOrderingApi, type RestoApiError, type RestoOrder, type RestoResult } from '@/lib/resto-api';
+import { settingsHref } from '@/lib/navigation';
 
 type Column = 'new' | 'preparing' | 'ready' | 'done';
 
@@ -105,9 +106,7 @@ export default function PedidosPage() {
 
     const header = (
         <RestoPageHeader
-            eyebrow={<>Pedidos · {activeLocation.name}</>}
             title="Pedidos"
-            description="Lo que piden tus clientes, en el orden en que llega."
             actions={<LiveIndicator />}
         />
     );
@@ -150,7 +149,7 @@ export default function PedidosPage() {
                             </p>
                         </div>
                     </div>
-                    <Link href={!hasTables ? '/panel/ajustes' : '/panel/mesas'} className="rp-cta shrink-0">
+                    <Link href={!hasTables ? settingsHref('como-opera') : '/panel/mesas'} className="rp-cta shrink-0">
                         {!hasTables ? 'Ir a Ajustes' : 'Crear mesas'}
                     </Link>
                 </div>

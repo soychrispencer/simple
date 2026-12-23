@@ -31,6 +31,7 @@ import { DiscountModal } from './discount-modal';
 import { OpenShiftForm } from './open-shift-form';
 import { draftToSplit, NO_SPLIT, SplitPicker, type SplitDraft } from './split-picker';
 import { NO_TIP, tipAmount, TipPicker, type TipChoice } from './tip-picker';
+import { settingsHref } from '@/lib/navigation';
 
 const SYNC_MS = 4_000;
 
@@ -501,7 +502,7 @@ export function CheckoutModal({ open, location, orders, table, initialMethod = '
                         ) : (
                             <PanelNotice tone="neutral">
                                 <p>Conecta tu cuenta de Mercado Pago para cobrar con QR o enlace.</p>
-                                <Link href="/panel/ajustes#mercadopago" className="mt-2 inline-block font-semibold underline underline-offset-4">Ir a Ajustes</Link>
+                                <Link href={settingsHref('mercadopago')} className="mt-2 inline-block font-semibold underline underline-offset-4">Ir a Ajustes</Link>
                             </PanelNotice>
                         )
                     ) : method === 'gift_card' ? (

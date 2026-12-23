@@ -44,7 +44,7 @@ export function SellScreen() {
     if (!location) return null;
     return (
         <PanelPageFrame>
-            <RestoPageHeader eyebrow={<>Venta · {location.name}</>} title="Vender" />
+            <RestoPageHeader title="Vender" />
             {menu ? menu.categories.length > 0 ? <SellBoard key={location.id} location={location} menu={menu} onStaleMenu={load} /> : (
                 <PanelEmptyState
                     className="mt-8"

@@ -15,6 +15,7 @@ import { useResto } from '@/components/resto-context';
 import { CheckoutModal } from '@/components/till/checkout-modal';
 import { RestoPageHeader } from '@/components/ui/resto-page-header';
 import { createIdempotencyKey, restoApi, restoDeliveryApi, type RestoDelivery, type RestoDeliveryConnection, type RestoLocation, type RestoOrder } from '@/lib/resto-api';
+import { settingsHref } from '@/lib/navigation';
 
 /** Sin los avisos de Uber, el estado se consulta desde aquí. */
 const SYNC_MS = 20_000;
@@ -91,7 +92,7 @@ export default function DeliveryPage() {
     const steps = connection ? [
         { label: 'Conecta tu cuenta de Uber Direct', done: connection.connected },
         { label: 'Completa el punto de retiro', done: location.settings.deliveryPickup !== null },
-        { label: 'Publica tu menú', done: location.settings.publicMenu, href: '/panel/ajustes#menu-publico' },
+        { label: 'Publica tu menú', done: location.settings.publicMenu, href: settingsHref('menu-publico') },
         { label: 'Empieza a recibir pedidos', done: enabled },
     ] : [];
     const missing = steps.filter((step) => !step.done).length;
@@ -165,9 +166,7 @@ export default function DeliveryPage() {
 
     const header = (
         <RestoPageHeader
-            eyebrow={<>Delivery · {location.name}</>}
             title="Delivery"
-            description="Pedidos a domicilio desde tu menú público, con repartidores de Uber Direct."
             actions={(
                 <>
                     <LiveIndicator />

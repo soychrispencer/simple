@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { Suspense, useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
     PanelButton,
     PanelField,
@@ -39,6 +40,7 @@ import {
     type RestoLocation,
     type UpdateLocationSettingsInput,
 } from '@/lib/resto-api';
+import { settingsGroupOf, visibleSettings, type SettingsGroupId } from '@/lib/navigation';
 import { useIdempotentKey } from '@/lib/use-idempotent-key';
 
 type FormState = {
@@ -77,7 +79,13 @@ function conflictLocation(error: RestoApiError): RestoLocation | null {
     return location?.id ? location : null;
 }
 
-export default function AjustesPage() {
+export default function Page() {
+    return <Suspense><AjustesPage /></Suspense>;
+}
+
+function AjustesPage() {
+    const router = useRouter();
+    const requested = useSearchParams().get('s');
     const { activeLocation, upsertLocation, can, reload } = useResto();
     const { toast } = useToast();
     const settingsKey = useIdempotentKey('update-location-settings');
@@ -99,12 +107,17 @@ export default function AjustesPage() {
         }
     }, [activeLocation, baseVersion, form]);
 
+    const groups = visibleSettings(activeLocation?.flags ?? {});
+    // Un enlace antiguo trae solo el ancla: su grupo se deduce de ella.
+    const [anchorGroup] = useState<SettingsGroupId | null>(() => (typeof window === 'undefined' ? null : settingsGroupOf(window.location.hash.slice(1))));
+    const group = groups.find((item) => item.id === (requested ?? anchorGroup))?.id ?? 'local';
+
     // Los datos llegan después de cargar la página, así que el navegador no alcanza a bajar solo a la sección del enlace.
     const ready = Boolean(activeLocation && form);
     useEffect(() => {
         const target = ready && window.location.hash ? document.getElementById(window.location.hash.slice(1)) : null;
         target?.scrollIntoView({ block: 'start' });
-    }, [ready]);
+    }, [ready, group]);
 
     if (!activeLocation || !form) return null;
     const location = activeLocation;
@@ -199,19 +212,28 @@ export default function AjustesPage() {
     return (
         <PanelPageFrame>
             <RestoPageHeader
-                eyebrow={<>Ajustes · {location.name}</>}
                 title="Ajustes"
-                description="Datos del local, horario, impuestos, cobros y tu plan."
             />
 
             {!canManage ? (
                 <PanelNotice tone="info" className="mt-6">Solo el dueño o un administrador puede cambiar estos ajustes.</PanelNotice>
             ) : null}
 
-            <div className="rp-settings mt-4">
+            <div className="rn-settings mt-6">
+                <nav className="rn-groups" aria-label="Grupos de ajustes">
+                    {groups.map((item) => (
+                        <button key={item.id} type="button" aria-current={item.id === group} onClick={() => router.replace(`/panel/ajustes?s=${item.id}`, { scroll: false })}>
+                            {item.label}<small>{item.hint}</small>
+                        </button>
+                    ))}
+                </nav>
+                <div className="rp-settings min-w-0">
+                {group === 'local' ? (
+                    <>
                 <form onSubmit={handleSave} noValidate>
                     <SettingsSection
-                        title="Local"
+                        id="datos"
+                        title="Datos del local"
                         description={<>Así se identifica tu local. El nombre y los datos de contacto aparecen en tu menú público.</>}
                     >
                         <fieldset disabled={!canManage || saving} className="grid gap-5 sm:grid-cols-2">
@@ -243,6 +265,7 @@ export default function AjustesPage() {
                     </SettingsSection>
 
                     <SettingsSection
+                        id="impuestos"
                         title="Impuestos"
                         description="Define cómo se interpretan los precios de tu carta. La misma tasa se usa en tus boletas electrónicas."
                     >
@@ -297,7 +320,6 @@ export default function AjustesPage() {
                         </div>
                     ) : null}
                 </form>
-
                 <OpeningHoursCard
                     location={location}
                     canManage={canManage}
@@ -306,46 +328,12 @@ export default function AjustesPage() {
                         setBaseVersion(fresh.version);
                     }}
                 />
-
-                {location.flags.public_menu && location.flags.catalog ? (
-                    <PublicMenuCard
-                        location={location}
-                        canManage={canManage}
-                        onUpdated={(fresh) => {
-                            upsertLocation(fresh);
-                            setBaseVersion(fresh.version);
-                        }}
-                    />
+                    </>
                 ) : null}
-
-                {location.flags.ordering && location.flags.catalog ? (
-                    <GuestExperienceCard
-                        location={location}
-                        canManage={canManage}
-                        onUpdated={(fresh) => {
-                            upsertLocation(fresh);
-                            setBaseVersion(fresh.version);
-                        }}
-                    />
-                ) : null}
-                {location.flags.ordering ? <NotificationsCard locationId={location.id} /> : null}
-
-                {location.flags.settlement ? (
-                    <SettingsSection
-                        id="mercadopago"
-                        title="Cobros con Mercado Pago"
-                        description="Conecta la cuenta de tu negocio para cobrar con QR o enlace desde la caja. El dinero llega directo a tu cuenta; Simple no lo retiene."
-                    >
-                        <MercadoPagoIntegrationCard embedded vertical="resto" description="Se usa en todos tus locales." />
-                    </SettingsSection>
-                ) : null}
-
-                {location.flags.settlement ? <FiscalCard locationId={location.id} /> : null}
-
-                {location.flags.delivery && location.flags.ordering ? <UberDirectRow locationId={location.id} /> : null}
-                {location.flags.channels && location.flags.ordering && canManage ? <DeliveryAppsCard key={`apps-${location.id}`} locationId={location.id} timezone={location.timezone} /> : null}
-
+                {group === 'operacion' ? (
+                    <>
                 <SettingsSection
+                    id="como-opera"
                     title="Cómo opera tu local"
                     description="Activa solo lo que usas; SimpleResto se adapta y muestra únicamente lo necesario."
                 >
@@ -374,22 +362,76 @@ export default function AjustesPage() {
                         })}
                     </ul>
                 </SettingsSection>
-
+                {location.flags.inventory && location.settings.capabilities.hasInventory ? <InventorySettingsCard location={location} canManage={canManage} onUpdated={upsertLocation} /> : null}
+                {location.flags.ordering ? <NotificationsCard locationId={location.id} /> : null}
+                    </>
+                ) : null}
+                {group === 'pedidos' ? (
+                    <>
+                {location.flags.public_menu && location.flags.catalog ? (
+                    <PublicMenuCard
+                        location={location}
+                        canManage={canManage}
+                        onUpdated={(fresh) => {
+                            upsertLocation(fresh);
+                            setBaseVersion(fresh.version);
+                        }}
+                    />
+                ) : null}
+                {location.flags.ordering && location.flags.catalog ? (
+                    <GuestExperienceCard
+                        location={location}
+                        canManage={canManage}
+                        onUpdated={(fresh) => {
+                            upsertLocation(fresh);
+                            setBaseVersion(fresh.version);
+                        }}
+                    />
+                ) : null}
+                {location.flags.kiosk && location.flags.ordering && canManage ? <KioskCard key={`totem-${location.id}`} locationId={location.id} charges={Boolean(location.flags.settlement)} /> : null}
+                {location.flags.delivery && location.flags.ordering ? <UberDirectRow locationId={location.id} /> : null}
+                {location.flags.channels && location.flags.ordering && canManage ? <DeliveryAppsCard key={`apps-${location.id}`} locationId={location.id} timezone={location.timezone} /> : null}
+                    </>
+                ) : null}
+                {group === 'cobros' ? (
+                    <>
+                {location.flags.settlement ? (
+                    <SettingsSection
+                        id="mercadopago"
+                        title="Cobros con Mercado Pago"
+                        description="Conecta la cuenta de tu negocio para cobrar con QR o enlace desde la caja. El dinero llega directo a tu cuenta; Simple no lo retiene."
+                    >
+                        <MercadoPagoIntegrationCard embedded vertical="resto" description="Se usa en todos tus locales." />
+                    </SettingsSection>
+                ) : null}
+                {location.flags.settlement ? <FiscalCard locationId={location.id} /> : null}
+                    </>
+                ) : null}
+                {group === 'clientes' ? (
+                    <>
                 {location.flags.customers ? <LoyaltySettingsCard location={location} canManage={canManage} onUpdated={upsertLocation} /> : null}
                 {location.flags.customers ? <ReservationSettingsCard location={location} canManage={canManage} onUpdated={upsertLocation} /> : null}
                 {location.flags.customers && location.flags.ordering ? <FeedbackSettingsCard location={location} canManage={canManage} onUpdated={upsertLocation} /> : null}
                 {location.flags.messaging && location.flags.ordering && canManage ? <WhatsappCard key={`whatsapp-${location.id}`} location={location} onUpdated={upsertLocation} /> : null}
-                {location.flags.inventory && location.settings.capabilities.hasInventory ? <InventorySettingsCard location={location} canManage={canManage} onUpdated={upsertLocation} /> : null}
+                    </>
+                ) : null}
+                {group === 'conexiones' ? (
+                    <>
                 {location.flags.ai ? <AiSettingsCard key={location.id} location={location} canManage={canManage} onUpdated={upsertLocation} /> : null}
-
-                {location.flags.kiosk && location.flags.ordering && canManage ? <KioskCard key={`totem-${location.id}`} locationId={location.id} charges={Boolean(location.flags.settlement)} /> : null}
                 {location.flags.api && canManage ? <ApiKeysCard key={`api-${location.id}`} locationId={location.id} /> : null}
+                    </>
+                ) : null}
+                {group === 'plan' ? (
+                    <>
+                {canManage ? <PlanCard /> : null}
                 {canManage ? (
-                    <SettingsSection title="Locales" description="Suma otro local con su propia carta, caja y equipo. Puedes copiar los precios de este.">
+                    <SettingsSection id="locales" title="Locales" description="Suma otro local con su propia carta, caja y equipo. Puedes copiar los precios de este.">
                         <Link href="/panel/locales" className="rp-text-button">Ver y agregar locales</Link>
                     </SettingsSection>
                 ) : null}
-                {canManage ? <PlanCard /> : null}
+                    </>
+                ) : null}
+                </div>
             </div>
         </PanelPageFrame>
     );

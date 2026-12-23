@@ -51,7 +51,7 @@ function TeamPage() {
     const thisWeek = monday === mondayOf(today);
     return (
         <PanelPageFrame>
-            <RestoPageHeader eyebrow={location.name} title="Equipo" description="Quién trabaja, cuándo y cuántas horas." />
+            <RestoPageHeader title="Equipo" />
             {week ? <div className="mt-8"><ClockCard location={location} mine={week.mine} nextShift={thisWeek ? nextLabel : null} onChanged={() => void load()} /></div> : null}
             <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
                 <div className="ro-segment" role="tablist" aria-label="Equipo">

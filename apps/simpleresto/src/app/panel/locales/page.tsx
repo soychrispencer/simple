@@ -70,9 +70,7 @@ export default function BranchesPage() {
     return (
         <PanelPageFrame>
             <RestoPageHeader
-                eyebrow={state.status === 'ready' ? state.context.business.name : undefined}
                 title="Locales"
-                description="Lo que pasa hoy en cada local. Entra a uno para operarlo."
                 actions={can('location:manage') ? <PanelButton variant="primary" className="h-11 px-5" onClick={() => setAdding(true)}><IconPlus size={18} stroke={2} /> Agregar local</PanelButton> : null}
             />
             {error ? <div className="mt-6"><PanelNotice tone="error">{error}</PanelNotice></div> : null}

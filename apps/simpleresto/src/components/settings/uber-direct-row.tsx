@@ -21,7 +21,7 @@ export function UberDirectRow({ locationId }: { locationId: string }) {
 
     const connected = connection?.connected ?? false;
     return (
-        <SettingsSection title="Delivery con Uber Direct" description="Envía pedidos con repartidores de Uber usando la cuenta de tu negocio.">
+        <SettingsSection id="uber-direct" title="Delivery con Uber Direct" description="Envía pedidos con repartidores de Uber usando la cuenta de tu negocio.">
             <SettingsRow
                 title="Uber Direct"
                 description={!connection ? 'Consultando el estado…' : connected ? 'Tu cuenta está conectada. Se usa en todos tus locales.' : 'Conecta tu cuenta para recibir pedidos a domicilio.'}

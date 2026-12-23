@@ -22,7 +22,7 @@ export default function CustomersPage() {
     if (!activeLocation) return null;
     const location = activeLocation;
     const money = (amountMinor: number) => formatMoney({ amountMinor, currency: location.currency as CurrencyCode });
-    const header = <RestoPageHeader eyebrow={<>Clientes · {location.name}</>} title="Clientes" description="Quiénes vuelven, cómo premiarlos y qué opinan." />;
+    const header = <RestoPageHeader title="Clientes" />;
     if (!can('customers:manage')) return <PanelPageFrame>{header}<PanelNotice tone="neutral" className="mt-8">Solo el dueño ve la lista de clientes. Puedes buscarlos al cobrar.</PanelNotice></PanelPageFrame>;
     return (
         <PanelPageFrame>

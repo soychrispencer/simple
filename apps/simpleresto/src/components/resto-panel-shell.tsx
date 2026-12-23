@@ -1,44 +1,22 @@
 'use client';
 
 import { useEffect, useMemo, type ReactNode } from 'react';
+import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { IconArmchair, IconBuildingStore, IconCalendarEvent, IconClockHour4, IconCashRegister, IconChartBar, IconChefHat, IconHome, IconListDetails, IconMessageCircle, IconMoped, IconPackage, IconReceipt, IconSettings, IconShoppingBagPlus, IconUsers } from '@tabler/icons-react';
+import { IconChartBar, IconHome, IconListDetails, IconSettings, IconShoppingBagPlus, IconToolsKitchen2, IconUsers } from '@tabler/icons-react';
 import { MarketplaceHeader } from '@simple/marketplace-header';
-import { PanelButton, PanelNotice, PanelShell, SkeletonCard } from '@simple/ui/panel';
+import { openPanelMobileMenu, PanelBottomNav, PanelButton, PanelNotice, PanelShell, SkeletonCard, type PanelCommandItem } from '@simple/ui/panel';
+import { AreaTabs } from '@/components/area-tabs';
 import { OfflineBar } from '@/components/offline/offline-bar';
 import { LocationSwitcher } from '@/components/locations/location-switcher';
 import { LiveOrdersProvider, useOptionalLiveOrders } from '@/components/live-orders-context';
 import { useResto } from '@/components/resto-context';
+import { buildAreas, findArea, settingsHref, visibleSettings, type NavAreaId } from '@/lib/navigation';
 
 const ROLE_LABEL = { owner: 'Dueño', staff: 'Equipo' } as const;
 const ONBOARDING_PATH = '/panel/empezar';
 
-/**
- * Navegación por flags (ADR-021): cada módulo aparece solo si su flag está
- * activo en el local; Cocina, además, si el dueño la encendió en Ajustes.
- */
-function buildNavItems(flags: Record<string, boolean>, hasKitchen: boolean, hasInventory: boolean, seesSales: boolean, seesCustomers: boolean, newOrders: number, manyLocations: boolean) {
-    return [
-        { href: '/panel', label: 'Inicio', icon: IconHome },
-        ...(flags.ordering ? [
-            ...(flags.pos && flags.catalog ? [{ href: '/panel/vender', label: 'Vender', icon: IconShoppingBagPlus }] : []),
-            { href: '/panel/pedidos', label: 'Pedidos', icon: IconListDetails, badge: newOrders > 0 ? String(newOrders) : undefined },
-            ...(flags.kitchen && hasKitchen ? [{ href: '/panel/cocina', label: 'Cocina', icon: IconChefHat }] : []),
-            { href: '/panel/mesas', label: 'Mesas', icon: IconArmchair },
-            ...(flags.customers ? [{ href: '/panel/reservas', label: 'Reservas', icon: IconCalendarEvent }] : []),
-            ...(flags.messaging ? [{ href: '/panel/mensajes', label: 'Mensajes', icon: IconMessageCircle }] : []),
-            ...(flags.delivery ? [{ href: '/panel/delivery', label: 'Delivery', icon: IconMoped }] : []),
-            ...(flags.settlement ? [{ href: '/panel/caja', label: 'Caja', icon: IconCashRegister }] : []),
-            ...(flags.customers && seesCustomers ? [{ href: '/panel/clientes', label: 'Clientes', icon: IconUsers }] : []),
-            ...(flags.settlement && seesSales ? [{ href: '/panel/reportes', label: 'Reportes', icon: IconChartBar }] : []),
-        ] : []),
-        ...(flags.catalog ? [{ href: '/panel/menu', label: 'Menú', icon: IconReceipt }] : []),
-        ...(flags.catalog && flags.inventory && hasInventory ? [{ href: '/panel/inventario', label: 'Inventario', icon: IconPackage }] : []),
-        ...(flags.team ? [{ href: '/panel/equipo', label: 'Equipo', icon: IconClockHour4 }] : []),
-        ...(manyLocations && seesSales ? [{ href: '/panel/locales', label: 'Locales', icon: IconBuildingStore }] : []),
-        { href: '/panel/ajustes', label: 'Ajustes', icon: IconSettings },
-    ];
-}
+const AREA_ICONS: Record<NavAreaId, typeof IconHome> = { home: IconHome, sell: IconShoppingBagPlus, orders: IconListDetails, menu: IconToolsKitchen2, customers: IconUsers, business: IconChartBar };
 
 /** Flags que exige cada sección; sin ellos, su URL directa vuelve al inicio. */
 const SECTION_FLAGS: Array<{ path: string; flags: string[] }> = [
@@ -147,14 +125,37 @@ export function RestoPanelShell({ children }: { children: ReactNode }) {
 
 function ShellFrame({ userName, role, drawerTitle, children }: { userName: string; role: keyof typeof ROLE_LABEL; drawerTitle: string; children: ReactNode }) {
     const { state, activeLocation, can } = useResto();
+    const pathname = usePathname() ?? '/panel';
     const manyLocations = state.status === 'ready' && state.context.locations.length > 1;
     const seesSales = can('sales:read');
     const seesCustomers = can('customers:manage');
+    const manages = can('location:manage');
     const live = useOptionalLiveOrders();
     const newOrders = live?.newOrders ?? 0;
+    const calls = live?.calls.length ?? 0;
+    const flags = activeLocation?.flags;
     const hasKitchen = activeLocation?.settings.capabilities.hasKitchen ?? false;
     const hasInventory = activeLocation?.settings.capabilities.hasInventory ?? false;
-    const navItems = useMemo(() => buildNavItems(activeLocation?.flags ?? {}, hasKitchen, hasInventory, seesSales, seesCustomers, newOrders, manyLocations), [activeLocation?.flags, hasInventory, hasKitchen, manyLocations, newOrders, seesCustomers, seesSales]);
+    const areas = useMemo(() => buildAreas({ flags: flags ?? {}, hasKitchen, hasInventory, seesSales, seesCustomers, manyLocations }), [flags, hasInventory, hasKitchen, manyLocations, seesCustomers, seesSales]);
+    const current = findArea(areas, pathname);
+    const badges = { '/panel/pedidos': newOrders, '/panel/mesas': calls };
+    const badgeOf = (tabs: Array<{ href: string }>) => tabs.reduce((sum, tab) => sum + ((badges as Record<string, number>)[tab.href] ?? 0), 0);
+    const navItems = areas.map((area) => ({ href: area.tabs[0].href, label: area.label, icon: AREA_ICONS[area.id], badge: badgeOf(area.tabs) ? String(badgeOf(area.tabs)) : undefined }));
+    const activeHref = current ? current.area.tabs[0].href : pathname.startsWith('/panel/ajustes') ? '/panel/ajustes' : null;
+    const commands = useMemo<PanelCommandItem[]>(() => [
+        ...areas.flatMap((area) => area.tabs.map((tab) => ({ id: tab.href, label: area.tabs.length > 1 && tab.label === 'Todos' ? 'Todos los pedidos' : tab.label, href: tab.href, group: 'Ir a', keywords: `${area.label} ${tab.keywords ?? ''}` }))),
+        ...(manages ? visibleSettings(flags ?? {}).flatMap((group) => group.entries.map((entry) => ({ id: entry.id, label: entry.label, href: settingsHref(entry.id), group: 'Ajustes', description: group.label, keywords: entry.keywords }))) : []),
+    ], [areas, flags, manages]);
+    // En el teléfono: lo de todos los días a un toque; el resto, en «Más».
+    const daily = areas.filter((area) => area.id === 'home' || area.id === 'sell' || area.id === 'orders' || area.id === 'menu');
+    const bottomNav = (
+        <PanelBottomNav
+            LinkComponent={Link}
+            onMoreClick={() => openPanelMobileMenu()}
+            moreActive={!daily.some((area) => area.id === current?.area.id)}
+            items={daily.map((area) => ({ href: area.tabs[0].href, label: area.label, icon: AREA_ICONS[area.id], active: area.id === current?.area.id }))}
+        />
+    );
     return (
         <div className="flex min-h-screen min-w-0 flex-col bg-(--bg) text-(--fg)">
             <div className="shrink-0">
@@ -162,13 +163,25 @@ function ShellFrame({ userName, role, drawerTitle, children }: { userName: strin
             </div>
             <PanelShell
                 navItems={navItems}
+                activeHref={activeHref}
                 user={{ name: userName, role: ROLE_LABEL[role] }}
                 roleLabel={ROLE_LABEL[role]}
                 collapsedStorageKey="simpleresto:panel:collapsed"
                 mobileDrawerTitle={drawerTitle}
+                footerHref="/panel/ajustes"
+                footerLabel="Ajustes"
+                footerIcon={IconSettings}
+                bottomNav={bottomNav}
+                commandPalette={{ items: commands, placeholder: 'Buscar una sección o un ajuste…' }}
             >
-                <div className="container-app print:hidden"><LocationSwitcher /><OfflineBar /></div>
-                {children}
+                <div className="container-app print:hidden">
+                    <div className="rn-bar">
+                        {current ? <AreaTabs area={current.area} activeHref={current.tab.href} badges={badges} /> : null}
+                        <LocationSwitcher />
+                    </div>
+                    <OfflineBar />
+                </div>
+                <div className="rn-content" data-tabs={Boolean(current && current.area.tabs.length > 1 && pathname === current.tab.href)}>{children}</div>
             </PanelShell>
         </div>
     );

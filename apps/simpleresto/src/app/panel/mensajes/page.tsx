@@ -11,6 +11,7 @@ import { RestoPageHeader } from '@/components/ui/resto-page-header';
 import { localToday } from '@/lib/local-time';
 import { messagingApi, type RestoChat, type RestoChatDetail, type RestoChatMessage } from '@/lib/messaging-api';
 import { useIdempotentKey } from '@/lib/use-idempotent-key';
+import { settingsHref } from '@/lib/navigation';
 
 type Filter = 'all' | 'waiting';
 const who = (chat: Pick<RestoChat, 'name' | 'phone'>) => chat.name || chat.phone;
@@ -41,7 +42,7 @@ export default function MessagesPage() {
     return (
         <PanelPageFrame>
             <div className={openId ? 'max-lg:hidden' : undefined}>
-                <RestoPageHeader eyebrow={<>WhatsApp · {activeLocation.name}</>} title="Mensajes" description={assistant ? 'El asistente responde, toma pedidos y reservas. Tú entras cuando haga falta.' : 'Lo que te escriben tus clientes, en un solo lugar.'} />
+                <RestoPageHeader title="Mensajes" description={assistant ? 'El asistente responde, toma pedidos y reservas. Tú entras cuando haga falta.' : 'Lo que te escriben tus clientes, en un solo lugar.'} />
             </div>
             {error ? <PanelNotice tone="error" className="mt-6">{error}</PanelNotice> : null}
             {!data ? (error ? null : <div className="mt-8"><SkeletonList /></div>) : data.items.length === 0 ? (
@@ -49,11 +50,11 @@ export default function MessagesPage() {
                     <span className="rp-empty-icon"><IconBrandWhatsapp size={26} stroke={1.7} /></span>
                     <h2 className="font-display text-xl font-semibold tracking-tight">{data.connected ? 'Todavía no te escriben' : 'Atiende WhatsApp desde aquí'}</h2>
                     <p className="max-w-md text-sm text-fg-secondary">{data.connected ? 'Cuando un cliente escriba a tu número, la conversación aparecerá aquí.' : 'Conecta el número de tu local: el asistente responde horarios y carta, y arma pedidos y reservas que el cliente confirma.'}</p>
-                    {!data.connected && can('location:manage') ? <Link href="/panel/ajustes#whatsapp" className="rp-ghost-link">Conectar WhatsApp</Link> : null}
+                    {!data.connected && can('location:manage') ? <Link href={settingsHref('whatsapp')} className="rp-ghost-link">Conectar WhatsApp</Link> : null}
                 </div>
             ) : (
                 <>
-                    {!data.connected ? <PanelNotice tone="warning" className="mt-6">WhatsApp está desconectado: no llegan mensajes nuevos. {can('location:manage') ? <Link href="/panel/ajustes#whatsapp" className="font-semibold underline underline-offset-4">Conectar en Ajustes</Link> : 'Avísale al dueño.'}</PanelNotice> : null}
+                    {!data.connected ? <PanelNotice tone="warning" className="mt-6">WhatsApp está desconectado: no llegan mensajes nuevos. {can('location:manage') ? <Link href={settingsHref('whatsapp')} className="font-semibold underline underline-offset-4">Conectar en Ajustes</Link> : 'Avísale al dueño.'}</PanelNotice> : null}
                     <div className="rw-layout mt-6" data-open={openId !== null}>
                         <section className="rw-list" aria-label="Conversaciones">
                             <div className="ro-segment mb-3" role="tablist" aria-label="Filtrar conversaciones">

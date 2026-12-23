@@ -12,7 +12,6 @@ import { useResto } from '@/components/resto-context';
 import { AddTablesModal } from '@/components/tables/add-tables-modal';
 import { TABLE_STATE_LABEL, TableDetailModal } from '@/components/tables/table-detail-modal';
 import { RestoPageHeader } from '@/components/ui/resto-page-header';
-import { StatTile } from '@/components/ui/stat-tile';
 import { createIdempotencyKey, restoApi, type RestoTable } from '@/lib/resto-api';
 
 /** Siguiente número libre para "Mesa N" según las mesas que ya existen. */
@@ -71,9 +70,7 @@ export default function MesasPage() {
 
     const header = (
         <RestoPageHeader
-            eyebrow={<>Salón · {location.name}</>}
             title="Mesas"
-            description="Cada mesa tiene su QR: el cliente escanea, pide y el pedido llega aquí al instante."
             actions={(
                 <>
                     <LiveIndicator />
@@ -146,16 +143,12 @@ export default function MesasPage() {
                 </div>
             ) : (
                 <>
-                    <div className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
-                        <StatTile label="Ocupadas" value={live.tables.length - counts.free} hint={`de ${live.tables.length} mesas`} />
-                        <StatTile label="Pedido nuevo" value={counts.new_order} hint="Esperan que alguien los tome" tone="accent" icon={counts.new_order > 0 ? <span className="ro-pulse" aria-hidden /> : undefined} />
-                        <StatTile label="Listo para llevar" value={counts.ready} hint="La cocina ya terminó" />
-                        <StatTile
-                            label={settles ? 'Falta cobrar' : 'Abierto en salón'}
-                            value={<span className="text-[1.5rem]">{money(openTotal)}</span>}
-                            hint={!settles ? 'Suma de pedidos sin cerrar' : counts.to_collect === 0 ? 'En pedidos abiertos' : `${counts.to_collect} ${counts.to_collect === 1 ? 'mesa lista' : 'mesas listas'} para pagar`}
-                        />
-                    </div>
+                    <p className="rn-summary mt-6">
+                        <span><strong>{live.tables.length - counts.free}</strong> de {live.tables.length} ocupadas</span>
+                        {counts.new_order > 0 ? <span data-tone="accent"><strong>{counts.new_order}</strong> con pedido nuevo</span> : null}
+                        {counts.ready > 0 ? <span data-tone="success"><strong>{counts.ready}</strong> con platos listos</span> : null}
+                        <span><strong>{money(openTotal)}</strong> {settles ? 'por cobrar' : 'en pedidos abiertos'}</span>
+                    </p>
 
                     <div className="mt-8 grid gap-8">
                         {zones.map(([zone, tables]) => (

@@ -93,9 +93,7 @@ export default function ReservationsPage() {
     return (
         <PanelPageFrame>
             <RestoPageHeader
-                eyebrow={<>Salón · {location.name}</>}
                 title="Reservas"
-                description="Quién viene, a qué hora y quién espera mesa."
                 actions={(
                     <>
                         <PanelButton variant="secondary" className="h-11 px-4" onClick={() => setEditing({ kind: 'waitlist', reservation: null })}>Anotar en la espera</PanelButton>

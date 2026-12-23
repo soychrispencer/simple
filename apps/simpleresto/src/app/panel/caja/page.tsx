@@ -170,7 +170,6 @@ export default function CajaPage() {
 
     const header = (
         <RestoPageHeader
-            eyebrow={<>Caja · {location.name}</>}
             title="Caja"
             description={shift
                 ? <>Abierta {elapsedLabel(shift.openedAt, now)}{shift.openedBy ? ` por ${shift.openedBy}` : ''}, con {money(shift.openingFloatMinor)} de inicio.</>

@@ -46,7 +46,7 @@ export default function CocinaPage() {
 
     return (
         <PanelPageFrame>
-            <RestoPageHeader eyebrow={<>Cocina · {location.name}</>} title="Cocina" description="Los pedidos en una pantalla grande, en el orden en que llegan." />
+            <RestoPageHeader title="Cocina" />
             <div className="rp-surface mt-8 overflow-hidden">
                 <div className="rp-empty-hero">
                     <PanelEmptyState
@@ -103,7 +103,6 @@ function KitchenBoard({ timezone, locationId, locationName, canOperate }: { time
             <div className="rk-screen" data-immersive={immersive}>
                 <header className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <p className="rp-eyebrow mb-1">{locationName}</p>
                         <h1 className="rp-title">Cocina</h1>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">

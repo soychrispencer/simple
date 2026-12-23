@@ -45,7 +45,7 @@ export default function InventoryPage() {
     if (!activeLocation) return null;
     const location = activeLocation;
     const money = (amountMinor: number) => formatMoney({ amountMinor, currency: location.currency as CurrencyCode });
-    const header = <RestoPageHeader eyebrow={<>Inventario · {location.name}</>} title="Inventario" description="Lo que queda, lo que cuesta cada plato y lo que conviene comprar." />;
+    const header = <RestoPageHeader title="Inventario" />;
 
     async function enable() {
         setEnabling(true);

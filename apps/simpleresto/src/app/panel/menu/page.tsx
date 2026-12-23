@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import Link from 'next/link';
 import {
     IconArchive,
-    IconCircleCheck,
     IconEye,
     IconEyeOff,
     IconExternalLink,
@@ -12,7 +11,6 @@ import {
     IconPhoto,
     IconPlus,
     IconSearch,
-    IconCircleOff,
     IconToolsKitchen2,
     IconLanguage,
     IconSparkles,
@@ -37,7 +35,6 @@ import { ProductFormModal } from '@/components/product-form-modal';
 import { useResto } from '@/components/resto-context';
 import { RestoPageHeader } from '@/components/ui/resto-page-header';
 import { RowMenu } from '@/components/ui/row-menu';
-import { StatTile } from '@/components/ui/stat-tile';
 import {
     createIdempotencyKey,
     restoCatalogApi,
@@ -205,12 +202,11 @@ export default function MenuPage() {
 
     if (!activeLocation || !locationId) return null;
 
-    const eyebrow = <>Carta · {activeLocation.name}</>;
 
     if (state.status === 'loading') {
         return (
             <PanelPageFrame>
-                <RestoPageHeader eyebrow={eyebrow} title="Menú" />
+                <RestoPageHeader title="Carta" />
                 <div className="mt-8" role="status" aria-live="polite">
                     <span className="sr-only">Cargando tu carta…</span>
                     <SkeletonList />
@@ -222,7 +218,7 @@ export default function MenuPage() {
     if (state.status === 'error') {
         return (
             <PanelPageFrame>
-                <RestoPageHeader eyebrow={eyebrow} title="Menú" />
+                <RestoPageHeader title="Carta" />
                 <PanelNotice tone="error" className="mt-8">{state.error.message}</PanelNotice>
                 {state.error.code !== 'feature_disabled' ? (
                     <PanelButton className="mt-4" variant="secondary" onClick={() => { setState({ status: 'loading' }); void load(); }}>Reintentar</PanelButton>
@@ -241,7 +237,6 @@ export default function MenuPage() {
         draft: catalog.products.filter(FILTERS.draft).length,
     };
     const publicMenuOn = Boolean(activeLocation.flags.public_menu && activeLocation.settings.publicMenu);
-    const toggleFilter = (next: Filter) => setFilter((current) => (current === next ? 'all' : next));
 
     const categoryForm = canEdit ? (
         <form onSubmit={handleCreateCategory} noValidate className="grid gap-2">
@@ -267,11 +262,7 @@ export default function MenuPage() {
     return (
         <PanelPageFrame>
             <RestoPageHeader
-                eyebrow={eyebrow}
-                title="Menú"
-                description={isEmpty
-                    ? 'Arma tu carta: productos con precio, foto y opciones. Lo que publiques aparece en tu menú público.'
-                    : 'Precios y disponibilidad de este local. Los cambios se ven al instante en tu menú público.'}
+                title="Carta"
                 actions={(
                     <>
                         {publicMenuOn ? (
@@ -317,13 +308,6 @@ export default function MenuPage() {
                 </div>
             ) : (
                 <>
-                    <div className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
-                        <StatTile label="Productos" value={counts.all} hint={`${catalog.categories.length} ${catalog.categories.length === 1 ? 'categoría' : 'categorías'}`} onClick={() => setFilter('all')} />
-                        <StatTile label="A la venta" value={counts.sellable} hint="Publicados, con precio y stock" icon={<IconCircleCheck size={16} stroke={2} />} tone="accent" active={filter === 'sellable'} onClick={() => toggleFilter('sellable')} />
-                        <StatTile label="Agotados hoy" value={counts.soldout} hint="Visibles, sin poder venderse" icon={<IconCircleOff size={16} stroke={2} />} tone="warning" active={filter === 'soldout'} onClick={() => toggleFilter('soldout')} />
-                        <StatTile label="Borradores" value={counts.draft} hint="No aparecen en el menú" icon={<IconEyeOff size={16} stroke={2} />} active={filter === 'draft'} onClick={() => toggleFilter('draft')} />
-                    </div>
-
                     <div className="mt-8 grid gap-8 lg:grid-cols-[220px_minmax(0,1fr)]">
                         <aside className="hidden lg:block">
                             <div className="sticky top-6 grid gap-5">
@@ -345,7 +329,8 @@ export default function MenuPage() {
                         </aside>
 
                         <div className="min-w-0">
-                            <label className="rp-search mb-6 flex h-11 items-center gap-2 px-3.5">
+                            <div className="mb-6 flex flex-wrap items-center gap-3">
+                            <label className="rp-search flex h-11 min-w-56 flex-1 items-center gap-2 px-3.5">
                                 <IconSearch size={18} stroke={1.8} className="text-fg-muted" aria-hidden />
                                 <input
                                     type="search"
@@ -355,12 +340,13 @@ export default function MenuPage() {
                                     className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none"
                                     aria-label="Buscar producto"
                                 />
-                                {filter !== 'all' ? (
-                                    <button type="button" className="rp-filter-pill" onClick={() => setFilter('all')}>
-                                        {{ sellable: 'A la venta', soldout: 'Agotados', draft: 'Borradores', all: '' }[filter]} ✕
-                                    </button>
-                                ) : null}
                             </label>
+                            <div className="overflow-x-auto"><div className="ro-segment" role="group" aria-label="Filtrar productos">
+                                {([['all', 'Todos'], ['sellable', 'A la venta'], ['soldout', 'Agotados'], ['draft', 'Borradores']] as const).map(([id, label]) => (
+                                    <button key={id} type="button" className="whitespace-nowrap" aria-selected={filter === id} aria-pressed={filter === id} onClick={() => setFilter(id)}>{label} <span className="ml-1 tabular-nums text-fg-muted">{counts[id]}</span></button>
+                                ))}
+                            </div></div>
+                            </div>
 
                             {visibleSections.length === 0 ? (
                                 <div className="rp-surface px-6 py-12 text-center">
