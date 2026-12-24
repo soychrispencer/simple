@@ -6,7 +6,7 @@
     "dev": "next dev --turbopack --port 3009",
     "dev:webpack": "next dev --webpack --port 3009",
     "build": "next build",
-    "start": "next start -p 3009",
+    "start": "next start",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

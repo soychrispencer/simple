@@ -58,6 +58,7 @@ pnpm run dev:all
 ```bash
 # Desarrollo
 pnpm run dev:all              # Todas las apps + API (webpack; menos RAM)
+pnpm run dev:all agenda tickets  # Solo esas apps + API
 pnpm run dev:all:turbo        # Igual, con Turbopack (más rápido, mucho más RAM)
 pnpm run dev:api              # Solo API
 pnpm run dev:autos            # Solo SimpleAutos (Turbopack)

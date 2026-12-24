@@ -12,6 +12,7 @@
     "build": "tsc --build"
   },
   "dependencies": {
+    "@simple/utils": "workspace:*",
     "jspdf": "^4.2.1"
   },
   "peerDependencies": {
