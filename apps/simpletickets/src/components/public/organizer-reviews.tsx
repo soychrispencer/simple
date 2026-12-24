@@ -11,15 +11,15 @@ export function OrganizerReviews({ slug }: { slug: string }) {
     if (!reviews.length) return null;
     return (
         <section>
-            <h2 className="mb-1 text-lg font-semibold text-(--fg)">Opiniones de asistentes</h2>
-            <p className="mb-4 text-xs text-(--fg-muted)">Solo opinan personas que compraron su entrada.</p>
+            <h2 className="mb-1 text-xl font-semibold tracking-tight">Opiniones de asistentes</h2>
+            <p className="mb-4 text-sm text-(--fg-muted)">Solo opinan personas que compraron su entrada.</p>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 {reviews.map((r) => (
-                    <article key={r.id} className="tickets-card space-y-2 p-5">
-                        <p className="flex items-center justify-between gap-3 text-sm font-semibold text-(--fg)">{r.authorName}<span className="tickets-nums inline-flex items-center gap-1"><IconStarFilled size={14} className="text-(--accent-ink)" />{r.rating}</span></p>
-                        <p className="text-xs text-(--fg-muted)">{r.eventTitle}</p>
-                        {r.comment ? <p className="text-sm text-(--fg-secondary)">{r.comment}</p> : null}
-                        {r.reply ? <p className="tk-panel text-sm text-(--fg-secondary)"><strong className="text-(--fg)">Respuesta:</strong> {r.reply}</p> : null}
+                    <article key={r.id} className="simple-card space-y-2 p-6">
+                        <p className="flex items-center justify-between gap-3 font-semibold">{r.authorName}<span className="tabular-nums inline-flex items-center gap-1"><IconStarFilled size={14}  />{r.rating}</span></p>
+                        <p className="text-sm text-(--fg-muted)">{r.eventTitle}</p>
+                        {r.comment ? <p className="text-(--fg-muted)">{r.comment}</p> : null}
+                        {r.reply ? <p className="rounded-(--radius-small) bg-(--bg-subtle) p-4 text-(--fg-muted)"><strong className="text-(--fg)">Respuesta:</strong> {r.reply}</p> : null}
                     </article>
                 ))}
             </div>

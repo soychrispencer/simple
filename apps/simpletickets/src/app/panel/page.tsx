@@ -2,310 +2,86 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import {
-    IconAlertTriangle,
-    IconArrowRight,
-    IconBuildingBank,
-    IconCalendarEvent,
-    IconChevronRight,
-    IconExternalLink,
-    IconQrcode,
-    IconReceipt,
-    IconTicket,
-} from '@tabler/icons-react';
+import { IconArrowRight, IconCalendarEvent, IconCreditCard, IconPencil, IconQrcode } from '@tabler/icons-react';
+import { SimpleAction, SimpleLoading, SimpleStatLink, SimpleTaskList, type SimpleTask } from '@simple/ui/layout';
 import { fmtTodayLabel } from '@simple/utils';
-import { usePanelFormatters } from '@simple/auth';
-import {
-    PanelButton,
-    PanelCard,
-    PanelInstallAppCard,
-    PanelPageHeader,
-    PanelStatusBadge,
-    SkeletonCard,
-    SkeletonList,
-    PanelEmptyState,
-    getPanelButtonClassName,    PanelNotice,
-} from '@simple/ui/panel';
-import { TicketsOnboardingRail } from '@/components/panel/tickets-onboarding-rail';
 import { fetchTicketsOverview, type OrganizerOverviewResponse } from '@/lib/tickets-api';
-import { eventStatusLabel, formatClp, formatShortDate, plural } from '@/lib/format';
+import { formatClp, formatShortDate, plural } from '@/lib/format';
 
-type AttentionTask = {
-    key: string;
-    title: string;
-    detail: string;
-    actionLabel: string;
-    href: string;
-    tone: 'warning' | 'info';
-};
+const DAY = 86_400_000;
 
-export default function TicketsPanelDashboardPage() {
-    const fmt = usePanelFormatters();
+/** Inicio del panel: el evento que viene, lo pendiente y cuánto se ha vendido. */
+export default function TicketsHomePage() {
     const [data, setData] = useState<OrganizerOverviewResponse | null>(null);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
+    const [failed, setFailed] = useState(false);
 
     useEffect(() => {
         let active = true;
-        void fetchTicketsOverview()
-            .then((res) => {
-                if (!active) return;
-                setData(res);
-                setError(null);
-            })
-            .catch((err) => {
-                if (!active) return;
-                setError(err instanceof Error ? err.message : 'Error cargando tu panel.');
-            })
-            .finally(() => {
-                if (active) setLoading(false);
-            });
+        void fetchTicketsOverview().then((res) => { if (active) setData(res); }).catch(() => { if (active) setFailed(true); });
         return () => { active = false; };
     }, []);
 
-    if (loading) {
-        return (
-            <div className="space-y-6">
-                <PanelPageHeader title="Inicio" description="Cargando resumen de tu productora…" />
-                <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-                    <SkeletonCard />
-                    <SkeletonCard />
-                    <SkeletonCard />
-                    <SkeletonCard />
-                </div>
-                <SkeletonList count={3} />
-            </div>
-        );
-    }
+    if (failed) return <p className="simple-notice simple-notice--error">No pudimos cargar tu resumen. Recarga la página en un momento.</p>;
+    if (!data) return <SimpleLoading label="Cargando tu resumen" />;
 
-    if (error || !data) {
-        return (
-            <PanelNotice tone="error">{error ?? 'No pudimos cargar tu resumen.'}</PanelNotice>
-        );
-    }
+    const { summary, organizer, payment } = data;
+    const now = Date.now();
+    const next = data.events.filter((event) => ['published', 'sold_out', 'sales_paused'].includes(event.status) && Date.parse(event.endsAt) >= now)
+        .sort((a, b) => a.startsAt.localeCompare(b.startsAt))[0];
+    const drafts = data.events.filter((event) => event.status === 'draft');
+    const settingUp = data.events.every((event) => event.status === 'draft');
+    const isToday = Boolean(next && Date.parse(next.startsAt) - now < DAY);
 
-    const activeEvents = data.events.filter((e) => e.status === 'published' || e.status === 'sold_out');
-    const draftEvents = data.events.filter((e) => e.status === 'draft');
-    const upcomingEvents = data.events.slice(0, 6);
-    const todayLabel = fmtTodayLabel(fmt.timezone || 'America/Santiago');
-
-    const attentionTasks: AttentionTask[] = [];
-    if (!data.payment.connected) {
-        attentionTasks.push({
-            key: 'mp-connect',
-            title: 'Conecta Mercado Pago para ventas pagadas',
-            detail: 'Sin comisión SimpleTickets ($0). Los pagos de tus entradas llegan directo a tu cuenta.',
-            actionLabel: 'Conectar Mercado Pago',
-            href: '/panel/configuracion#pagos',
-            tone: 'warning',
-        });
-    } else if (!data.runtime.readyForPaidSales && data.runtime.blockers[0]) {
-        attentionTasks.push({
-            key: 'runtime-blocker',
-            title: 'Revisa configuración de pasarela',
-            detail: data.runtime.blockers[0],
-            actionLabel: 'Ver configuración',
-            href: '/panel/configuracion#pagos',
-            tone: 'warning',
-        });
-    }
-
-    if (draftEvents.length > 0) {
-        attentionTasks.push({
-            key: 'draft-events',
-            title: `Tienes ${plural(draftEvents.length, 'evento')} en borrador`,
-            detail: `Último borrador: ${draftEvents[0].title}`,
-            actionLabel: 'Revisar y publicar',
-            href: `/panel/eventos/${encodeURIComponent(draftEvents[0].id)}`,
-            tone: 'info',
-        });
-    }
+    const steps: SimpleTask[] = [
+        { icon: IconCreditCard, title: 'Conecta Mercado Pago', detail: 'El dinero de tus entradas llega directo a tu cuenta', href: '/panel/configuracion#pagos', done: payment.connected || Boolean(organizer.acceptsBankTransfer) },
+        { icon: IconCalendarEvent, title: 'Crea tu evento', detail: 'Escríbelo o sube el afiche', href: '/panel/eventos/nuevo', done: data.events.length > 0 },
+        { icon: IconPencil, title: 'Publícalo', detail: drafts[0] ? `${drafts[0].title} está en borrador` : 'Queda en la cartelera y listo para compartir', href: drafts[0] ? `/panel/eventos/${encodeURIComponent(drafts[0].id)}` : '/panel/eventos/nuevo' },
+    ];
+    const pending: SimpleTask[] = settingUp ? [] : [
+        ...(!payment.connected ? [{ icon: IconCreditCard, title: 'Conecta Mercado Pago', detail: 'Para vender con tarjeta y recibir el dinero en tu cuenta', href: '/panel/configuracion#pagos' }] : []),
+        ...drafts.slice(0, 3).map((event) => ({ icon: IconPencil, title: event.title, detail: 'En borrador, falta publicarlo', href: `/panel/eventos/${encodeURIComponent(event.id)}` })),
+    ];
+    const left = next ? next.ticketTypes.reduce((sum, type) => sum + type.quantity, 0) - next.ticketsSold : 0;
 
     return (
-        <div className="space-y-6">
-            <PanelPageHeader
-                title="Inicio"
-                description={`${data.organizer.displayName} · ${todayLabel}`}
-                actions={
-                    <Link href="/panel/eventos">
-                        <PanelButton variant="secondary" size="sm">
-                            <IconTicket size={16} />
-                            Ver eventos
-                        </PanelButton>
+        <div className="simple-enter grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-3 lg:items-start">
+            <header className="mb-2 lg:col-span-3">
+                <h1 className="type-page-title">{settingUp ? 'Prepara tu primer evento' : isToday ? 'Hoy es el día' : next ? 'Tu próximo evento' : 'Todo al día'}</h1>
+                <p className="mt-2 text-(--fg-muted) first-letter:uppercase">{fmtTodayLabel('America/Santiago')}</p>
+            </header>
+
+            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:col-span-2">
+                {settingUp ? <SimpleTaskList title="Para empezar a vender" tasks={steps} LinkComponent={Link} /> : null}
+                {next ? (
+                    <Link href={`/panel/eventos/${encodeURIComponent(next.id)}`} className="simple-card simple-card--signal block p-6">
+                        <span className="block text-xl font-semibold tracking-tight">{next.title}</span>
+                        <span className="mt-1 block text-sm">{formatShortDate(next.startsAt, next.timezone)}, {next.venueName}</span>
+                        <span className="mt-8 block text-[2.75rem] leading-none font-semibold tracking-tighter tabular-nums lg:text-[3.5rem]">{next.ticketsSold.toLocaleString('es-CL')}</span>
+                        <span className="mt-2 block text-sm">{next.ticketsSold === 1 ? 'entrada vendida' : 'entradas vendidas'}{left > 0 ? `, quedan ${left.toLocaleString('es-CL')}` : ''}</span>
                     </Link>
-                }
-            />
-
-            <TicketsOnboardingRail />
-
-            <PanelInstallAppCard
-                appName="SimpleTickets"
-                storageKey="simpletickets:install-card-snoozed-until"
-            />
-
-            {/* Requiere tu atención */}
-            {attentionTasks.length > 0 ? (
-                <PanelCard size="md" className="space-y-3">
-                    <div className="flex items-center justify-between">
-                        <h2 className="text-base font-semibold text-(--fg)">Requiere tu atención</h2>
-                        <span className="tickets-nums text-xs font-medium text-(--fg-muted)">
-                            {plural(attentionTasks.length, 'pendiente')}
-                        </span>
-                    </div>
-                    <div className="divide-y divide-(--border)">
-                        {attentionTasks.map((task) => (
-                            <div
-                                key={task.key}
-                                className="flex flex-col gap-3 py-3 first:pt-1 last:pb-1 sm:flex-row sm:items-center sm:justify-between"
-                            >
-                                <div className="flex items-start gap-3">
-                                    <div
-                                        className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${
-                                            task.tone === 'warning'
-                                                ? 'bg-(--color-warning-bg) text-(--color-warning-text)'
-                                                : 'bg-(--accent-soft) text-(--accent-ink)'
-                                        }`}
-                                    >
-                                        {task.tone === 'warning' ? <IconBuildingBank size={16} /> : <IconAlertTriangle size={16} />}
-                                    </div>
-                                    <div className="min-w-0">
-                                        <p className="text-sm font-semibold text-(--fg)">{task.title}</p>
-                                        <p className="mt-0.5 text-xs text-(--fg-muted)">{task.detail}</p>
-                                    </div>
-                                </div>
-                                <Link href={task.href} className="shrink-0">
-                                    <PanelButton variant="secondary" size="sm">
-                                        {task.actionLabel}
-                                        <IconChevronRight size={14} />
-                                    </PanelButton>
-                                </Link>
-                            </div>
-                        ))}
-                    </div>
-                </PanelCard>
-            ) : null}
-
-            {/* KPIs */}
-            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-                <Link href="/panel/eventos" className="block group">
-                    <PanelCard className="p-4 transition group-hover:border-(--border-strong)">
-                        <p className="text-xs font-medium text-(--fg-muted)">Eventos activos</p>
-                        <p className="tickets-nums mt-1 text-2xl font-semibold text-(--fg)">{activeEvents.length}</p>
-                        <p className="tickets-nums mt-1 text-xs text-(--fg-muted)">{data.events.length} eventos totales</p>
-                    </PanelCard>
-                </Link>
-                <Link href="/panel/asistentes" className="block group">
-                    <PanelCard className="p-4 transition group-hover:border-(--border-strong)">
-                        <p className="text-xs font-medium text-(--fg-muted)">Entradas vendidas</p>
-                        <p className="tickets-nums mt-1 text-2xl font-semibold text-(--fg)">{data.summary.paidTickets}</p>
-                        <p className="tickets-nums mt-1 text-xs text-(--fg-muted)">{data.summary.paidOrders} {data.summary.paidOrders === 1 ? 'orden pagada' : 'órdenes pagadas'}</p>
-                    </PanelCard>
-                </Link>
-                <Link href="/panel/ventas" className="block group">
-                    <PanelCard className="p-4 transition group-hover:border-(--border-strong)">
-                        <p className="text-xs font-medium text-(--fg-muted)">Recaudación bruta</p>
-                        <p className="tickets-nums mt-1 text-2xl font-semibold text-(--fg)">{formatClp(data.summary.paidGross)}</p>
-                        <p className="tickets-nums mt-1 text-xs text-(--fg-muted)">
-                            Pasarela MP: {formatClp(data.summary.providerFees)} · Simple: $0
-                        </p>
-                    </PanelCard>
-                </Link>
-                <Link href="/panel/reportes" className="block group">
-                    <PanelCard className="p-4 transition group-hover:border-(--border-strong)">
-                        <p className="text-xs font-medium text-(--fg-muted)">Neto organizador</p>
-                        <p className="tickets-nums mt-1 text-2xl font-semibold text-(--accent-ink)">{formatClp(data.summary.netCollected)}</p>
-                        <p className="tickets-nums mt-1 text-xs text-(--fg-muted)">
-                            Devoluciones: {formatClp(data.summary.refundedTotal)}
-                        </p>
-                    </PanelCard>
-                </Link>
+                ) : null}
+                {pending.length > 0 ? <SimpleTaskList title="Pendientes" tasks={pending} LinkComponent={Link} /> : null}
+                {next && isToday
+                    ? <SimpleAction href={`/panel/accesos?eventId=${encodeURIComponent(next.id)}`} LinkComponent={Link}>Abrir la puerta</SimpleAction>
+                    : <SimpleAction href="/panel/eventos/nuevo" LinkComponent={Link}>Crear un evento</SimpleAction>}
             </div>
 
-            {/* Próximos eventos */}
-            <PanelCard className="p-5">
-                <div className="mb-4 flex items-center justify-between">
-                    <div>
-                        <h2 className="text-base font-semibold text-(--fg)">Tus eventos</h2>
-                        <p className="text-xs text-(--fg-muted)">Accede rápido al scanner de puerta, cartelera pública o edición.</p>
-                    </div>
-                    <Link href="/panel/eventos" className="inline-flex items-center gap-1 text-xs font-semibold text-(--accent-ink)">
-                        <span className="whitespace-nowrap">Ver todos</span> <IconArrowRight size={14} />
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-1">
+                <div className="col-span-2 grid lg:col-span-1"><SimpleStatLink href="/panel/ventas" value={formatClp(summary.netCollected)} label={summary.providerFees > 0 ? 'Recibido, ya sin la tarifa de Mercado Pago' : 'Recibido'} LinkComponent={Link} /></div>
+                <SimpleStatLink href="/panel/asistentes" value={summary.paidTickets.toLocaleString('es-CL')} label="Entradas vendidas" LinkComponent={Link} />
+                <SimpleStatLink href="/panel/eventos" value={data.events.length.toLocaleString('es-CL')} label="Eventos" LinkComponent={Link} />
+                {next ? (
+                    <Link href={`/panel/accesos?eventId=${encodeURIComponent(next.id)}`} className="simple-card simple-card--small col-span-2 flex items-center justify-between gap-3 p-5 lg:col-span-1">
+                        <span className="flex items-center gap-3 font-semibold"><IconQrcode size={20} aria-hidden />Escanear entradas</span>
+                        <IconArrowRight size={20} className="shrink-0" aria-hidden />
                     </Link>
-                </div>
-
-                {upcomingEvents.length === 0 ? (
-                    <PanelEmptyState
-                        illustration={<IconCalendarEvent size={28} className="text-(--fg-muted)" />}
-                        title="Aún no has creado eventos"
-                        description="Crea tu primer evento en borrador, configura tus entradas y publícalo cuando estés listo."
-                        action={<Link href="/panel/eventos/nuevo" className={getPanelButtonClassName({ variant: 'accent' })}>Crear primer evento</Link>}
-                    />
-                ) : (
-                    <div className="divide-y divide-(--border)">
-                        {upcomingEvents.map((event) => {
-                            const statusTone =
-                                event.status === 'published'
-                                    ? 'success'
-                                    : event.status === 'sold_out'
-                                        ? 'warning'
-                                        : event.status === 'cancelled'
-                                            ? 'danger'
-                                            : 'neutral';
-
-                            return (
-                                <div key={event.id} className="flex flex-col gap-3 py-3.5 sm:flex-row sm:items-center sm:justify-between">
-                                    <div className="min-w-0">
-                                        <div className="flex flex-wrap items-center gap-2">
-                                            <span className="truncate text-sm font-semibold text-(--fg)">{event.title}</span>
-                                            <PanelStatusBadge label={eventStatusLabel(event.status)} tone={statusTone} size="sm" />
-                                        </div>
-                                        <p className="tickets-nums mt-1 text-xs text-(--fg-muted)">
-                                            {formatShortDate(event.startsAt, event.timezone)} · {event.venueName} · {event.ticketsSold} vendidas ({formatClp(event.grossSales)})
-                                        </p>
-                                    </div>
-                                    <div className="flex flex-wrap items-center gap-2">
-                                        {event.status === 'published' || event.status === 'sold_out' ? (
-                                            <Link href={`/evento/${encodeURIComponent(event.slug)}`} target="_blank">
-                                                <PanelButton variant="secondary" size="sm">
-                                                    <IconExternalLink size={14} />
-                                                    Página pública
-                                                </PanelButton>
-                                            </Link>
-                                        ) : null}
-                                        <Link href={`/panel/accesos?eventId=${encodeURIComponent(event.id)}`}>
-                                            <PanelButton variant="secondary" size="sm">
-                                                <IconQrcode size={14} />
-                                                Puerta
-                                            </PanelButton>
-                                        </Link>
-                                        <Link href={`/panel/eventos/${encodeURIComponent(event.id)}`}>
-                                            <PanelButton variant="primary" size="sm">Gestionar</PanelButton>
-                                        </Link>
-                                    </div>
-                                </div>
-                            );
-                        })}
-                    </div>
-                )}
-            </PanelCard>
-
-            {/* Quick links */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <Link href="/panel/ventas" className="rounded-2xl border border-(--border) bg-(--surface) p-4 transition hover:border-(--border-strong)">
-                    <IconReceipt size={20} className="text-(--accent-ink)" />
-                    <p className="mt-2 text-sm font-semibold text-(--fg)">Órdenes y reportes</p>
-                    <p className="mt-0.5 text-xs text-(--fg-muted)">Conciliación en vivo, tarifas de pasarela, devoluciones y CSV.</p>
-                </Link>
-                <Link href="/panel/asistentes" className="rounded-2xl border border-(--border) bg-(--surface) p-4 transition hover:border-(--border-strong)">
-                    <IconTicket size={20} className="text-(--accent-ink)" />
-                    <p className="mt-2 text-sm font-semibold text-(--fg)">Listado de asistentes</p>
-                    <p className="mt-0.5 text-xs text-(--fg-muted)">Busca compradores, reenvía QRs o gestiona ingresos.</p>
-                </Link>
-                <Link href="/panel/accesos" className="rounded-2xl border border-(--border) bg-(--surface) p-4 transition hover:border-(--border-strong)">
-                    <IconQrcode size={20} className="text-(--accent-ink)" />
-                    <p className="mt-2 text-sm font-semibold text-(--fg)">Escanear en la puerta</p>
-                    <p className="mt-0.5 text-xs text-(--fg-muted)">Escanea QR desde la cámara del teléfono en tiempo real.</p>
-                </Link>
+                ) : null}
+                {organizer.slug ? (
+                    <Link href={`/organizador/${encodeURIComponent(organizer.slug)}`} className="simple-card simple-card--small col-span-2 flex items-center justify-between gap-3 p-5 lg:col-span-1">
+                        <span className="min-w-0"><span className="block font-semibold">Ver mi página</span><span className="block truncate text-sm text-(--fg-muted)">{organizer.displayName}, {plural(organizer.followers ?? 0, 'seguidor', 'seguidores')}</span></span>
+                        <IconArrowRight size={20} className="shrink-0" aria-hidden />
+                    </Link>
+                ) : null}
             </div>
         </div>
     );

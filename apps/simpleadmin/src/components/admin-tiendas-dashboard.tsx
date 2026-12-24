@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { IconAlertTriangle, IconCheck, IconRefresh, IconShieldCheck } from '@tabler/icons-react';
+import { IconCheck } from '@tabler/icons-react';
 import { PanelButton, PanelNotice, PanelCard, PanelPageHeader, SkeletonList } from '@simple/ui/panel';
 import {
     fetchAdminTiendasOverview,
@@ -10,7 +10,8 @@ import {
     type AdminTiendasOverview,
 } from '@/lib/api';
 
-const VERIFICATION_LABELS: Record<string, string> = { unverified: 'Sin verificar', pending: 'Pendiente', verified: 'Verificada', rejected: 'Rechazada' };
+const VERIFICATION_LABELS: Record<string, string> = {
+    none: 'Sin verificar', unverified: 'Sin verificar', pending: 'Pendiente', verified: 'Verificada', rejected: 'Rechazada' };
 const REPORT_STATUS_LABELS: Record<string, string> = { open: 'Abierto', resolved: 'Resuelto', dismissed: 'Descartado' };
 
 export function AdminTiendasDashboard() {
@@ -56,15 +57,12 @@ export function AdminTiendasDashboard() {
     };
 
     return (
-        <div className="container-app panel-page space-y-5 py-6">
+        <div className="simple-enter space-y-5">
             <PanelPageHeader
-                title="SimpleTiendas"
-                description="Verificación de tiendas, denuncias de compradores y suspensiones."
-                actions={
-                    <PanelButton variant="secondary" onClick={() => void load()} disabled={loading}>
-                        <IconRefresh size={16} /> Actualizar
-                    </PanelButton>
-                }
+                title="Tiendas"
+                description="Verificación y denuncias."
+                onRefresh={() => void load()}
+                refreshing={loading}
             />
 
             {error ? <PanelNotice tone="error">{error}</PanelNotice> : null}
@@ -73,23 +71,21 @@ export function AdminTiendasDashboard() {
                 <SkeletonList count={5} />
             ) : (
                 <>
-                    {/* Reportes antifraude */}
+                    {/* Denuncias */}
                     <PanelCard className="space-y-3">
-                        <h2 className="flex items-center gap-2 text-sm font-semibold text-(--fg)">
-                            <IconAlertTriangle size={18} className="text-warning" />
-                            Reportes antifraude ({data?.reports.length ?? 0})
+                        <h2 className="text-xl font-semibold tracking-tight">Denuncias ({data?.reports.length ?? 0})
                         </h2>
                         {data?.reports.length ? (
-                            <div className="divide-y divide-(--border) text-xs">
+                            <div className="divide-y divide-(--border) text-sm">
                                 {data.reports.map((rep) => (
                                     <div key={rep.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                                         <div>
                                             <p className="font-semibold">
                                                 {rep.reason}{' '}
-                                                {rep.storeName ? `· Tienda: ${rep.storeName}` : ''}
+                                                {rep.storeName ? `en ${rep.storeName}` : ''}
                                             </p>
                                             <p className="text-(--fg-muted)">
-                                                Reportado por {rep.reporterEmail} · Estado: <strong>{REPORT_STATUS_LABELS[rep.status] ?? rep.status}</strong>
+                                                Reportado por {rep.reporterEmail}, Estado: <strong>{REPORT_STATUS_LABELS[rep.status] ?? rep.status}</strong>
                                             </p>
                                             {rep.details ? <p className="mt-1 text-(--fg-muted)">{rep.details}</p> : null}
                                         </div>
@@ -117,26 +113,23 @@ export function AdminTiendasDashboard() {
                                 ))}
                             </div>
                         ) : (
-                            <p className="text-xs text-(--fg-muted)">Sin reportes pendientes.</p>
+                            <p className="text-sm text-(--fg-muted)">No hay denuncias.</p>
                         )}
                     </PanelCard>
 
                     {/* Tiendas y verificación de RUT */}
                     <PanelCard className="space-y-3">
-                        <h2 className="flex items-center gap-2 text-sm font-semibold text-(--fg)">
-                            <IconShieldCheck size={18} />
-                            Tiendas registradas ({data?.stores.length ?? 0})
+                        <h2 className="text-xl font-semibold tracking-tight">Tiendas ({data?.stores.length ?? 0})
                         </h2>
-                        <div className="divide-y divide-(--border) text-xs">
+                        <div className="divide-y divide-(--border) text-sm">
                             {data?.stores.map((st) => (
                                 <div key={st.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                                     <div>
-                                        <p className="text-sm font-bold">
-                                            {st.displayName} <span className="font-normal text-(--fg-muted)">(/tienda/{st.slug})</span>
+                                        <p className="text-sm font-semibold">
+                                            {st.displayName}
                                         </p>
                                         <p className="text-(--fg-muted)">
-                                            RUT: {st.taxId || 'No informado'} · Razón social: {st.legalName || 'No informada'} · Verificación:{' '}
-                                            <strong>{VERIFICATION_LABELS[st.verificationStatus] ?? st.verificationStatus}</strong> · {st.completedOrdersCount} ventas
+                                            {st.legalName ? `${st.legalName}, ` : ''}{st.taxId ? `RUT ${st.taxId}` : 'sin RUT'}. {VERIFICATION_LABELS[st.verificationStatus] ?? st.verificationStatus}, {st.completedOrdersCount} ventas
                                         </p>
                                     </div>
                                     <div className="flex flex-wrap gap-2">
@@ -162,7 +155,7 @@ export function AdminTiendasDashboard() {
                                         <PanelButton
                                             type="button"
                                             variant={st.isSuspended ? 'secondary' : 'danger'}
-                                            size="sm"
+                                           
                                             onClick={() => void handleSuspend(st.id, !st.isSuspended)}
                                         >
                                             {st.isSuspended ? 'Reactivar tienda' : 'Suspender tienda'}

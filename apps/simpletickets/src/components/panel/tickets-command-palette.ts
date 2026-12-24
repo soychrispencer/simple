@@ -41,7 +41,7 @@ export function buildTicketsCommandItems(navItems: TicketsPanelNavItem[]): Panel
         ...navItems.map((item) => ({ id: item.href, label: item.label, href: item.href, group: 'Ir a' })),
         {
             id: 'nuevo-evento',
-            label: 'Crear nuevo evento',
+            label: 'Nuevo evento',
             href: '/panel/eventos/nuevo',
             group: 'Acciones',
             keywords: 'publicar concierto entrada',

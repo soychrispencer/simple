@@ -2,7 +2,6 @@
 
 import { formatClp } from '@simple/utils';
 import { useCallback, useEffect, useState } from 'react';
-import { IconRefresh } from '@tabler/icons-react';
 import { PanelButton, PanelNotice, usePanelConfirm, PanelStatCard, PanelCard, PanelPageHeader, SkeletonList } from '@simple/ui/panel';
 import {
     fetchAdminTicketsOverview,
@@ -98,15 +97,12 @@ export function AdminTicketsDashboard() {
     }
 
     return (
-        <div className="container-app panel-page space-y-5 py-6">
+        <div className="simple-enter space-y-5">
             <PanelPageHeader
-                title="SimpleTickets"
-                description="Organizadores, eventos, pagos por revisar y planes."
-                actions={
-                    <PanelButton variant="secondary" onClick={() => void load()} disabled={loading}>
-                        <IconRefresh size={16} /> Actualizar
-                    </PanelButton>
-                }
+                title="Tickets"
+                description="Organizadores, eventos y pagos."
+                onRefresh={() => void load()}
+                refreshing={loading}
             />
 
             {notice ? <PanelNotice tone="success">{notice}</PanelNotice> : null}
@@ -118,19 +114,19 @@ export function AdminTicketsDashboard() {
                 <>
                     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                         <PanelStatCard label="Organizadores" value={data.metrics.organizersCount} meta={<>{data.metrics.mpConnectedCount} con Mercado Pago</>} />
-                        <PanelStatCard label="Eventos" value={data.metrics.eventsCount} meta={<>{data.metrics.publishedEventsCount} publicados/activos</>} />
-                        <PanelStatCard label="Volumen procesado" value={formatClp(data.metrics.paidGrossAmount)} meta={<>{data.metrics.paidOrdersCount} órdenes · Comisión Simple: {formatClp(data.metrics.platformFeeAmount)}</>} />
-                        <PanelStatCard label="Incidentes / Revisión" value={data.metrics.webhookIncidentsCount} meta={<>{data.metrics.pendingRefundsCount} devoluciones pendientes/revisión</>} />
+                        <PanelStatCard label="Eventos" value={data.metrics.eventsCount} meta={<>{data.metrics.publishedEventsCount} publicados</>} />
+                        <PanelStatCard label="Vendido" value={formatClp(data.metrics.paidGrossAmount)} meta={`${data.metrics.paidOrdersCount} pagadas, ganamos ${formatClp(data.metrics.platformFeeAmount)}`} />
+                        <PanelStatCard label="Por revisar" value={data.metrics.webhookIncidentsCount} meta={<>{data.metrics.pendingRefundsCount} devoluciones</>} />
                     </div>
 
                     {/* Incidentes operativos */}
                     <PanelCard className="space-y-3">
-                        <h2 className="text-sm font-semibold text-(--fg)">Pagos y devoluciones por revisar ({data.incidents.length})</h2>
+                        <h2 className="text-xl font-semibold tracking-tight">Pagos y devoluciones por revisar<span className="ml-2 font-normal text-(--fg-muted)">{data.incidents.length}</span></h2>
                         {data.incidents.length === 0 ? (
-                            <p className="text-xs text-(--fg-muted)">No hay nada por revisar.</p>
+                            <p className="text-sm text-(--fg-muted)">No hay nada por revisar.</p>
                         ) : (
                             <div className="overflow-x-auto">
-                                <table className="table-stack w-full text-left text-xs">
+                                <table className="table-stack w-full text-left text-sm">
                                     <thead className="border-b border-(--border) text-(--fg-muted)">
                                         <tr>
                                             <th className="px-3 py-2">Origen</th>
@@ -159,34 +155,34 @@ export function AdminTicketsDashboard() {
                     {/* Planes configurables */}
                     <PanelCard className="space-y-3">
                         <div>
-                            <h2 className="text-sm font-semibold text-(--fg)">Planes</h2>
-                            <p className="text-xs text-(--fg-muted)">
+                            <h2 className="text-xl font-semibold tracking-tight">Planes</h2>
+                            <p className="text-sm text-(--fg-muted)">
                                 Precio, límites y estado de cada plan.
                             </p>
                         </div>
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                             {data.plans.map((plan) => (
-                                <div key={plan.id} className="rounded-xl border border-(--border) p-3 space-y-2">
+                                <div key={plan.id} className="rounded-(--radius-small) bg-(--bg-subtle) p-4 space-y-2">
                                     <div className="flex items-center justify-between gap-2">
                                         <span className="font-semibold text-sm">{plan.name}</span>
-                                        <span className="rounded-full border border-(--border) px-2 py-0.5 text-2xs font-medium text-(--fg-muted)">
+                                        <span className="simple-tag">
                                             {plan.isHypothesis ? 'En prueba' : 'Confirmado'}
                                         </span>
                                     </div>
                                     <p className="text-base font-semibold">
-                                        {formatClp(plan.priceClp)} <span className="text-xs font-normal">{BILLING_LABELS[plan.billingMode] ?? plan.billingMode}</span>
+                                        {formatClp(plan.priceClp)} <span className="text-sm font-normal">{BILLING_LABELS[plan.billingMode] ?? plan.billingMode}</span>
                                     </p>
-                                    <p className="text-2xs text-(--fg-muted)">
-                                        Eventos activos: {plan.limits?.maxActiveEvents ?? 'sin límite'} · Equipo: {plan.limits?.maxStaffMembers ?? 'sin límite'}
+                                    <p className="text-sm text-(--fg-muted)">
+                                        Eventos activos: {plan.limits?.maxActiveEvents ?? 'sin límite'}, Equipo: {plan.limits?.maxStaffMembers ?? 'sin límite'}
                                     </p>
                                     <div className="flex flex-wrap gap-1.5 pt-1">
-                                        <PanelButton variant="secondary" size="sm" onClick={() => void editPlanPrice(plan.id, plan.priceClp)}>
+                                        <PanelButton variant="secondary" onClick={() => void editPlanPrice(plan.id, plan.priceClp)}>
                                             Editar precio
                                         </PanelButton>
-                                        <PanelButton variant="secondary" size="sm" onClick={() => void togglePlanActive(plan.id, plan.isActive)}>
+                                        <PanelButton variant="secondary" onClick={() => void togglePlanActive(plan.id, plan.isActive)}>
                                             {plan.isActive ? 'Desactivar' : 'Activar'}
                                         </PanelButton>
-                                        <PanelButton variant="secondary" size="sm" onClick={() => void togglePlanHypothesis(plan.id, plan.isHypothesis)}>
+                                        <PanelButton variant="secondary" onClick={() => void togglePlanHypothesis(plan.id, plan.isHypothesis)}>
                                             {plan.isHypothesis ? 'Confirmar' : 'Volver a prueba'}
                                         </PanelButton>
                                     </div>
@@ -198,9 +194,9 @@ export function AdminTicketsDashboard() {
                     {/* Organizadores & Eventos */}
                     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                         <PanelCard className="space-y-3">
-                            <h2 className="text-sm font-semibold text-(--fg)">Organizadores ({data.organizers.length})</h2>
+                            <h2 className="text-xl font-semibold tracking-tight">Organizadores<span className="ml-2 font-normal text-(--fg-muted)">{data.organizers.length}</span></h2>
                             <div className="overflow-x-auto">
-                                <table className="table-stack w-full text-left text-xs">
+                                <table className="table-stack w-full text-left text-sm">
                                     <thead className="border-b border-(--border) text-(--fg-muted)">
                                         <tr>
                                             <th className="px-2 py-2">Nombre</th>
@@ -215,7 +211,7 @@ export function AdminTicketsDashboard() {
                                             <tr key={o.id}>
                                                 <td data-label="Nombre" className="px-2 py-2">
                                                     <p className="font-medium">{o.displayName}</p>
-                                                    <p className="text-2xs text-(--fg-muted)">/{o.slug}</p>
+                                                    <p className="text-sm text-(--fg-muted)">/{o.slug}</p>
                                                 </td>
                                                 <td data-label="Mercado Pago" className="px-2 py-2">{o.mpConnected ? 'Conectado' : 'Pendiente'}</td>
                                                 <td data-label="Eventos" className="px-2 py-2">{o.eventsCount}</td>
@@ -223,7 +219,7 @@ export function AdminTicketsDashboard() {
                                                 <td data-label="Prueba" className="px-2 py-2 text-right">
                                                     <PanelButton
                                                         variant="secondary"
-                                                        size="sm"
+                                                       
                                                         onClick={() => void grantPilotPro(o.accountId, o.displayName)}
                                                     >
                                                         Dar Pro 30 días
@@ -237,9 +233,9 @@ export function AdminTicketsDashboard() {
                         </PanelCard>
 
                         <PanelCard className="space-y-3">
-                            <h2 className="text-sm font-semibold text-(--fg)">Eventos recientes ({data.events.length})</h2>
+                            <h2 className="text-xl font-semibold tracking-tight">Eventos recientes<span className="ml-2 font-normal text-(--fg-muted)">{data.events.length}</span></h2>
                             <div className="overflow-x-auto">
-                                <table className="table-stack w-full text-left text-xs">
+                                <table className="table-stack w-full text-left text-sm">
                                     <thead className="border-b border-(--border) text-(--fg-muted)">
                                         <tr>
                                             <th className="px-2 py-2">Evento</th>
@@ -253,7 +249,7 @@ export function AdminTicketsDashboard() {
                                             <tr key={ev.id}>
                                                 <td data-label="Evento" className="px-2 py-2">
                                                     <p className="font-medium">{ev.title}</p>
-                                                    <p className="text-2xs text-(--fg-muted)">{ev.organizerName}</p>
+                                                    <p className="text-sm text-(--fg-muted)">{ev.organizerName}</p>
                                                 </td>
                                                 <td data-label="Estado" className="px-2 py-2">{EVENT_STATUS_LABELS[ev.status] ?? ev.status}</td>
                                                 <td data-label="Entradas" className="px-2 py-2">{ev.ticketsSold}</td>
@@ -268,12 +264,12 @@ export function AdminTicketsDashboard() {
 
                     {/* Auditoría */}
                     <PanelCard className="space-y-3">
-                        <h2 className="text-sm font-semibold text-(--fg)">Auditoría reciente</h2>
+                        <h2 className="text-xl font-semibold tracking-tight">Últimos cambios</h2>
                         {data.auditLogs.length === 0 ? (
-                            <p className="text-xs text-(--fg-muted)">Sin registros de auditoría aún.</p>
+                            <p className="text-sm text-(--fg-muted)">Todavía no hay cambios.</p>
                         ) : (
                             <div className="overflow-x-auto">
-                                <table className="table-stack w-full text-left text-xs">
+                                <table className="table-stack w-full text-left text-sm">
                                     <thead className="border-b border-(--border) text-(--fg-muted)">
                                         <tr>
                                             <th className="px-2 py-2">Entidad</th>

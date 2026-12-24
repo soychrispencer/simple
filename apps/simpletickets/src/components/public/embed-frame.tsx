@@ -21,8 +21,8 @@ export function EmbedFrame({ event, params }: { event: TicketEventView; params: 
     return (
         <div ref={root} className="bg-(--surface)">
             <div className="border-b border-(--border) px-4 py-3">
-                <p className="text-sm font-semibold text-(--fg)">{event.title}</p>
-                <p className="text-xs text-(--fg-muted)">{formatShortDate(event.startsAt, event.timezone)} · {event.venueName}</p>
+                <p className="font-semibold">{event.title}</p>
+                <p className="text-sm text-(--fg-muted)">{formatShortDate(event.startsAt, event.timezone)}, {event.venueName}</p>
             </div>
             <EventCheckoutClient event={event} params={params} embedded />
         </div>

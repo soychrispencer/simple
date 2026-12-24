@@ -5,30 +5,28 @@ import { IconPlus } from '@tabler/icons-react';
 import { MarketplaceHeader } from '@simple/marketplace-header';
 import { getTicketsPanelNavItems, isTicketsPanelNavActive } from '@/components/panel/panel-nav-config';
 
-export function Header({ variant = 'site' }: { variant?: 'site' | 'panel' } = {}) {
-    const getItems = useCallback(() => getTicketsPanelNavItems(), []);
+const PUBLIC_LINKS = [
+    { href: '/', label: 'Eventos' },
+    { href: '/mis-entradas', label: 'Mis entradas' },
+    { href: '/organizadores', label: 'Organiza un evento' },
+];
 
-    const publicLinks = variant === 'panel'
-        ? []
-        : [
-            { href: '/#eventos', label: 'Eventos' },
-            { href: '/mis-entradas', label: 'Mis entradas' },
-            { href: '/#planes', label: 'Planes' },
-            { href: '/panel', label: 'Soy organizador' },
-        ];
+export function Header() {
+    const getItems = useCallback(() => getTicketsPanelNavItems(), []);
 
     return (
         <MarketplaceHeader
             brandAppId="simpletickets"
-            publicLinks={publicLinks}
+            appSwitcher
+            desktopNavigationAt="lg"
+            publicLinks={PUBLIC_LINKS}
             getPanelNavItems={getItems}
             isPanelNavActive={isTicketsPanelNavActive}
             fetchPanelNotifications={async () => []}
+            notificationSlot={<></>}
             primaryActionLabel="Crear evento"
             primaryActionHref="/panel/eventos/nuevo"
             primaryActionIcon={IconPlus}
-            guestRegisterLabel="Crear evento"
-            desktopNavigationAt="lg"
         />
     );
 }

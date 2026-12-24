@@ -6,7 +6,7 @@ import type { TiendaBankTransferDetails, TiendaShippingConfig } from '@simple/ty
 import { BrandIcon } from '@simple/ui/brand';
 import { MediaImage } from '@simple/ui/content';
 import { SimpleAction, SimpleLoading } from '@simple/ui/layout';
-import { PanelField, PanelNotice, PanelSwitch } from '@simple/ui/panel';
+import { PanelField, PanelNotice, PanelSwitchRow } from '@simple/ui/panel';
 import {
     buildMercadoPagoConnectUrl,
     disconnectMercadoPagoIntegration,
@@ -196,9 +196,11 @@ export default function ConfigurarMiTiendaPage() {
                                 ? <button type="button" className="simple-chip simple-chip--soft" onClick={() => void handleDisconnectMp()}>Desconectar</button>
                                 : <a href={buildMercadoPagoConnectUrl('tiendas', typeof window !== 'undefined' ? window.location.href : '/panel/mi-tienda')} className="simple-chip simple-chip--ink">Conectar</a>}
                         </li>
-                        <SwitchRow title="Transferencia" detail={isVerified ? 'El comprador sube su comprobante' : 'Se activa al verificar tu RUT, para evitar estafas'} checked={isVerified && acceptsBankTransfer} disabled={!isVerified} onChange={setAcceptsBankTransfer} />
-                        <SwitchRow title="Pago al retirar" detail="Reservan y te pagan en la tienda" checked={acceptsCashOnPickup} onChange={setAcceptsCashOnPickup} />
                     </ul>
+                    <div className="border-t border-(--border)">
+                        <PanelSwitchRow title="Transferencia" detail={isVerified ? 'El comprador sube su comprobante' : 'Se activa al verificar tu RUT, para evitar estafas'} checked={isVerified && acceptsBankTransfer} disabled={!isVerified} onChange={setAcceptsBankTransfer} />
+                        <PanelSwitchRow title="Pago al retirar" detail="Reservan y te pagan en la tienda" checked={acceptsCashOnPickup} onChange={setAcceptsCashOnPickup} />
+                    </div>
                     {isVerified && acceptsBankTransfer ? (
                         <div className="animate-scale-in grid gap-5 border-t border-(--border) pt-5 sm:grid-cols-2">
                             <PanelField label="Banco"><input type="text" value={bankDetails.bankName} onChange={(event) => patchBank({ bankName: event.target.value })} className="form-input" /></PanelField>
@@ -211,10 +213,10 @@ export default function ConfigurarMiTiendaPage() {
                 </Block>
 
                 <Block title="Cómo entregas">
-                    <ul>
-                        <SwitchRow title="Envío a domicilio" checked={shipping.shippingEnabled} onChange={(shippingEnabled) => patchShipping({ shippingEnabled })} />
-                        <SwitchRow title="Retiro en tu tienda" detail="Siempre gratis" checked={shipping.pickupEnabled} onChange={(pickupEnabled) => patchShipping({ pickupEnabled })} />
-                    </ul>
+                    <div>
+                        <PanelSwitchRow title="Envío a domicilio" checked={shipping.shippingEnabled} onChange={(shippingEnabled) => patchShipping({ shippingEnabled })} />
+                        <PanelSwitchRow title="Retiro en tu tienda" detail="Siempre gratis" checked={shipping.pickupEnabled} onChange={(pickupEnabled) => patchShipping({ pickupEnabled })} />
+                    </div>
                     {shipping.shippingEnabled ? (
                         <div className="grid gap-5 border-t border-(--border) pt-5 sm:grid-cols-2">
                             <PanelField label="Envío en tu región"><input type="number" min={0} inputMode="numeric" value={shipping.localRateClp} onChange={(event) => patchShipping({ localRateClp: Number(event.target.value) })} className="form-input" /></PanelField>
@@ -251,17 +253,5 @@ function Block({ title, detail, children }: { title: string; detail?: string; ch
             </div>
             {children}
         </section>
-    );
-}
-
-function SwitchRow({ title, detail, checked, disabled, onChange }: { title: string; detail?: string; checked: boolean; disabled?: boolean; onChange: (next: boolean) => void }) {
-    return (
-        <li className="simple-row">
-            <span className="min-w-0 flex-1">
-                <span className="simple-row__title">{title}</span>
-                {detail ? <span className="simple-row__detail whitespace-normal!">{detail}</span> : null}
-            </span>
-            <PanelSwitch checked={checked} onChange={onChange} disabled={disabled} ariaLabel={title} />
-        </li>
     );
 }

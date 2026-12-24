@@ -1,9 +1,10 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
-import { IconCheck, IconDownload, IconMail, IconRefresh, IconSearch, IconX } from '@tabler/icons-react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { IconDownload } from '@tabler/icons-react';
+import { SimpleLoading } from '@simple/ui/layout';
+import { PanelButton, PanelScrollModal, PanelSectionTabs, usePanelConfirm, useToast } from '@simple/ui/panel';
 import type { TicketSaleOrderDetail, TicketSalesResponse, TicketSalesStatusFilter } from '@simple/types';
-import { PanelButton, PanelCard, PanelPageHeader, PanelScrollModal, PanelSectionTabs, PanelSelect, usePanelConfirm, useToast, PanelStatCard } from '@simple/ui/panel';
 import { salesTabs } from '@/components/panel/panel-section-tabs';
 import {
     confirmOrganizerBankTransfer,
@@ -15,7 +16,7 @@ import {
 import { RefundForm } from '@/components/panel/refund-form';
 import { formatClp, formatShortDate, orderStatusLabel, plural } from '@/lib/format';
 
-const CHANNEL: Record<string, string> = { box_office: 'Taquilla', courtesy: 'Cortesía' };
+const CHANNEL: Record<string, string> = { box_office: 'taquilla', courtesy: 'cortesía' };
 const DELIVERY: Record<string, string> = { refund: 'Devolución', resend: 'Reenvío' };
 const PAID = ['paid', 'partially_refunded'];
 
@@ -62,13 +63,13 @@ export default function OrganizerSalesPage() {
     async function handleConfirmTransfer(publicId: string, buyerName: string) {
         const ok = await confirm({
             title: `Confirmar transferencia de ${buyerName}`,
-            message: `Se marcará la orden ${publicId} como pagada, se emitirán los códigos QR y se enviarán al correo del comprador.`,
-            confirmLabel: 'Confirmar pago y emitir QR',
+            message: `Revisa que el dinero esté en tu cuenta. Le enviamos sus entradas por correo.`,
+            confirmLabel: 'Confirmar pago',
         });
         if (!ok) return;
         try {
             await confirmOrganizerBankTransfer(publicId);
-            toast('Transferencia confirmada y entradas QR emitidas', 'success');
+            toast('Pago confirmado y entradas enviadas', 'success');
             await load();
             if (selectedOrder?.publicId === publicId) {
                 setSelectedOrder(await fetchOrganizerSaleDetail(publicId));
@@ -90,248 +91,125 @@ export default function OrganizerSalesPage() {
         }
     }
 
-    return (
-        <div className="space-y-6">
-            <PanelPageHeader
-                title="Órdenes y ventas"
-                description="Todo lo vendido, en línea y en taquilla, con lo que recibiste después de comisiones y devoluciones."
-                actions={
-                    <div className="flex flex-wrap gap-2">
-                        <a href={getSalesExportCsvUrl({ q, status })} download>
-                            <PanelButton variant="secondary" size="sm">
-                                <IconDownload size={15} />
-                                Exportar CSV
-                            </PanelButton>
-                        </a>
-                        <PanelButton variant="secondary" size="sm" onClick={() => void load()}>
-                            <IconRefresh size={15} />
-                            Actualizar
-                        </PanelButton>
-                    </div>
-                }
-            />
+    const needsConfirm = (order: { paymentMethod?: string | null; status: string }) => order.paymentMethod === 'bank_transfer' && ['awaiting_payment', 'pending'].includes(order.status);
+    const detail = selectedOrder;
+    const facts: Array<[string, ReactNode]> = detail ? [
+        ['Compró', <>{detail.buyerName}<span className="block text-sm text-(--fg-muted)">{detail.buyerEmail}</span></>],
+        ['Estado', orderStatusLabel(detail.status)],
+        [detail.status === 'payment_review' ? 'Total de la orden' : 'Total', formatClp(detail.total)],
+        ...(detail.status === 'payment_review' && detail.receivedAmount != null ? [['Monto recibido', formatClp(detail.receivedAmount)] as [string, ReactNode]] : []),
+        ...(detail.providerFee != null ? [['Tarifa de Mercado Pago', formatClp(detail.providerFee)] as [string, ReactNode]] : []),
+        ...(detail.providerPaymentId ? [['Número de pago', detail.providerPaymentId] as [string, ReactNode]] : []),
+    ] : [];
 
+    return (
+        <div className="simple-enter grid grid-cols-[minmax(0,1fr)] gap-5">
+            <header className="flex items-center justify-between gap-3">
+                <h1 className="type-page-title">Ventas</h1>
+                <a href={getSalesExportCsvUrl({ q, status })} download className="simple-chip"><IconDownload size={18} aria-hidden />Planilla</a>
+            </header>
             <PanelSectionTabs items={salesTabs} activeKey="ordenes" />
 
             {data ? (
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                    <PanelStatCard label="Ventas brutas" value={formatClp(data.summary.paidGross)} meta={<>{data.summary.paidOrders} órdenes · {data.summary.paidTickets} entradas</>} />
-                    <PanelStatCard label="Comisión SimpleTickets" value="$0" meta="0% por venta" />
-                    <PanelStatCard label="Comisión pasarela (MP)" value={formatClp(data.summary.providerFees)} meta={data.summary.unknownProviderFeeOrders > 0
-                                ? `${plural(data.summary.unknownProviderFeeOrders, 'orden', 'órdenes')} sin costo de Mercado Pago informado`
-                                : 'Informada por Mercado Pago'} />
-                    <PanelStatCard label="Neto organizador" value={formatClp(data.summary.netCollected)} meta={<>Reembolsado: {formatClp(data.summary.refundedTotal)}</>} />
+                <div className="grid gap-3 lg:grid-cols-3">
+                    <div className="simple-card simple-card--signal p-6">
+                        <p className="font-semibold">Recibido</p>
+                        <p className="mt-2 text-[2.75rem] leading-none font-semibold tracking-tighter tabular-nums">{formatClp(data.summary.netCollected)}</p>
+                        <p className="mt-3 text-sm">{data.summary.unknownProviderFeeOrders > 0 ? `Falta la tarifa de Mercado Pago de ${plural(data.summary.unknownProviderFeeOrders, 'orden', 'órdenes')}` : 'Ya sin tarifas ni devoluciones'}</p>
+                    </div>
+                    <dl className="simple-card px-6 py-3 lg:col-span-2">
+                        {[
+                            [`Vendido en ${plural(data.summary.paidOrders, 'orden', 'órdenes')}`, formatClp(data.summary.paidGross)],
+                            ['Tarifa de Mercado Pago', formatClp(data.summary.providerFees)],
+                            ['Devuelto', formatClp(data.summary.refundedTotal)],
+                        ].map(([label, value]) => (
+                            <div key={label} className="flex min-h-12 items-center justify-between gap-4 border-b border-(--border) last:border-b-0">
+                                <dt className="text-(--fg-muted)">{label}</dt><dd className="font-semibold tabular-nums">{value}</dd>
+                            </div>
+                        ))}
+                    </dl>
                 </div>
             ) : null}
 
-            {/* Filters */}
-            <div className="flex flex-col gap-3 sm:flex-row">
-                <div className="relative flex-1">
-                    <IconSearch size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-(--fg-muted)" />
-                    <input
-                        type="search"
-                        value={q}
-                        onChange={(e) => setQ(e.target.value)}
-                        placeholder="Buscar por orden (ORD-...), comprador o correo…"
-                        className="form-input h-10 w-full rounded-button border border-(--border) bg-(--surface) pl-9 pr-3 text-sm"
-                    />
-                </div>
-                <div className="w-full sm:w-56">
-                    <PanelSelect
-                        value={status}
-                        onChange={(e) => setStatus(e.target.value as TicketSalesStatusFilter)}
-                    >
-                        <option value="all">Todos los estados</option>
-                        <option value="paid">Pagadas</option>
-                        <option value="pending">Pendientes</option>
-                        <option value="review">En revisión</option>
-                        <option value="refunded">Reembolsadas</option>
-                        <option value="failed">Expiradas / Fallidas</option>
-                    </PanelSelect>
-                </div>
+            <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_14rem]">
+                <input type="search" aria-label="Buscar ventas" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nombre, correo u orden" className="form-input" />
+                <select aria-label="Estado" className="form-select" value={status} onChange={(e) => setStatus(e.target.value as TicketSalesStatusFilter)}>
+                    <option value="all">Todas</option>
+                    <option value="paid">Pagadas</option>
+                    <option value="pending">Pendientes</option>
+                    <option value="review">En revisión</option>
+                    <option value="refunded">Devueltas</option>
+                    <option value="failed">Sin pagar</option>
+                </select>
             </div>
 
-            <PanelCard className="overflow-hidden">
-                {loading ? (
-                    <div className="p-8 text-center text-sm text-(--fg-muted)">Cargando órdenes…</div>
-                ) : !data?.orders.length ? (
-                    <div className="p-8 text-center text-sm text-(--fg-muted)">No hay órdenes para este filtro.</div>
-                ) : (
-                    <div className="overflow-x-auto">
-                        <table className="table-stack w-full text-left text-sm">
-                            <thead className="border-b border-(--border) bg-(--bg-subtle) text-xs font-semibold text-(--fg-muted)">
-                                <tr>
-                                    <th className="px-4 py-3">Orden</th>
-                                    <th className="px-4 py-3">Evento</th>
-                                    <th className="px-4 py-3">Comprador</th>
-                                    <th className="px-4 py-3">Entradas</th>
-                                    <th className="px-4 py-3">Total</th>
-                                    <th className="px-4 py-3">Estado</th>
-                                    <th className="px-4 py-3 text-right">Acciones</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-(--border)">
-                                {data.orders.map((order) => (
-                                    <tr key={order.publicId} className="hover:bg-(--bg-subtle)/50">
-                                        <td data-label="Orden" className="px-4 py-3 font-mono text-xs font-semibold text-(--fg)">
-                                            {order.publicId}
-                                            <div className="font-sans font-normal text-2xs text-(--fg-muted)">
-                                                {formatShortDate(order.createdAt)}
-                                            </div>
-                                        </td>
-                                        <td data-label="Evento" className="px-4 py-3 text-xs text-(--fg)">{order.event.title}</td>
-                                        <td data-label="Comprador" className="px-4 py-3">
-                                            <div className="text-xs font-medium text-(--fg)">{order.buyerName}</div>
-                                            <div className="text-2xs text-(--fg-muted)">{order.buyerEmail}</div>
-                                        </td>
-                                        <td data-label="Entradas" className="px-4 py-3 text-xs text-(--fg)">{order.ticketCount}</td>
-                                        <td data-label="Total" className="px-4 py-3 text-xs font-semibold text-(--fg)">
-                                            {order.total === 0 ? 'Gratis' : formatClp(order.total)}
-                                        </td>
-                                        <td data-label="Estado" className="px-4 py-3">
-                                            <div className="flex flex-wrap items-center gap-1.5">
-                                                <span className="rounded-full border border-(--border) px-2 py-0.5 text-2xs font-medium text-(--fg-secondary)">
-                                                    {orderStatusLabel(order.status)}
-                                                </span>
-                                                {order.paymentMethod === 'bank_transfer' ? (
-                                                    <span className="rounded-full bg-(--accent-soft) px-2 py-0.5 text-2xs font-semibold text-(--accent-ink)">
-                                                        Transferencia
-                                                    </span>
-                                                ) : null}
-                                                {order.channel && CHANNEL[order.channel] ? <span className="tk-chip">{CHANNEL[order.channel]}</span> : null}
-                                            </div>
-                                        </td>
-                                        <td data-label="Acciones" className="px-4 py-3 text-right">
-                                            <div className="flex items-center justify-end gap-1.5">
-                                                {order.paymentMethod === 'bank_transfer' && (order.status === 'awaiting_payment' || order.status === 'pending') ? (
-                                                    <PanelButton
-                                                        variant="accent"
-                                                        size="sm"
-                                                        onClick={() => void handleConfirmTransfer(order.publicId, order.buyerName)}
-                                                    >
-                                                        <IconCheck size={14} />
-                                                        Confirmar
-                                                    </PanelButton>
-                                                ) : null}
-                                                <PanelButton variant="secondary" size="sm" onClick={() => void openDetail(order.publicId)}>
-                                                    Detalle
-                                                </PanelButton>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-                )}
-            </PanelCard>
+            {loading && !data ? <SimpleLoading label="Cargando ventas" /> : !data?.orders.length ? (
+                <p className="simple-card p-6 text-(--fg-muted)">{q || status !== 'all' ? 'No hay ventas así.' : 'Tus ventas aparecerán aquí.'}</p>
+            ) : (
+                <ul className={`simple-card px-5 py-2 transition-opacity ${loading ? 'opacity-60' : ''}`}>
+                    {data.orders.map((order) => (
+                        <li key={order.publicId} className="simple-row flex-wrap sm:flex-nowrap">
+                            <button type="button" className="simple-row__main text-left" onClick={() => void openDetail(order.publicId)}>
+                                <span className="min-w-0 flex-1">
+                                    <span className="simple-row__title">{order.buyerName}</span>
+                                    <span className="simple-row__detail">{plural(order.ticketCount, 'entrada')}, {order.event.title}</span>
+                                    <span className="simple-row__detail">{[formatShortDate(order.createdAt), order.paymentMethod === 'bank_transfer' ? 'transferencia' : null, order.channel ? CHANNEL[order.channel] : null].filter(Boolean).join(', ')}</span>
+                                </span>
+                                <span className="shrink-0 text-right">
+                                    <span className="block font-semibold tabular-nums">{order.total === 0 ? 'Gratis' : formatClp(order.total)}</span>
+                                    {order.status === 'paid' ? null : <span className="simple-tag mt-1">{orderStatusLabel(order.status)}</span>}
+                                </span>
+                            </button>
+                            {needsConfirm(order) ? <button type="button" className="simple-chip simple-chip--ink w-full sm:w-auto" onClick={() => void handleConfirmTransfer(order.publicId, order.buyerName)}>Confirmar pago</button> : null}
+                        </li>
+                    ))}
+                </ul>
+            )}
 
-            {/* Order detail modal */}
-            {(selectedOrder || detailLoading) ? (
+            {detail || detailLoading ? (
                 <PanelScrollModal
-                    title={selectedOrder?.event.title ?? 'Detalle de la venta'}
-                    subtitle={selectedOrder?.publicId}
+                    title={detail?.event.title ?? 'Venta'}
+                    subtitle={detail?.publicId}
                     onClose={() => { if (!detailLoading) setSelectedOrder(null); }}
                     size="xl"
                     height="tall"
-                    footer={selectedOrder && PAID.includes(selectedOrder.status) ? (
+                    footer={detail && (PAID.includes(detail.status) || needsConfirm(detail)) ? (
                         <div className="modal-actions">
-                            <PanelButton variant="secondary" onClick={() => void handleResend(selectedOrder.publicId)}>
-                                <IconMail size={14} />
-                                Reenviar entradas
-                            </PanelButton>
+                            {needsConfirm(detail)
+                                ? <PanelButton variant="accent" onClick={() => void handleConfirmTransfer(detail.publicId, detail.buyerName)}>Confirmar pago</PanelButton>
+                                : <PanelButton variant="secondary" onClick={() => void handleResend(detail.publicId)}>Reenviar entradas</PanelButton>}
                         </div>
                     ) : undefined}
                 >
-                        {detailLoading && !selectedOrder ? (
-                            <p className="text-sm text-(--fg-muted)">Cargando detalle…</p>
-                        ) : selectedOrder ? (
-                            <div className="space-y-4">
-
-                                <div className="grid gap-2 rounded-xl bg-(--bg-subtle) p-3.5 text-xs">
-                                    <div className="flex justify-between">
-                                        <span className="text-(--fg-muted)">Comprador</span>
-                                        <span className="font-medium text-(--fg)">{selectedOrder.buyerName} ({selectedOrder.buyerEmail})</span>
-                                    </div>
-                                    <div className="flex justify-between">
-                                        <span className="text-(--fg-muted)">Estado</span>
-                                        <span className="font-semibold text-(--fg)">{orderStatusLabel(selectedOrder.status)}</span>
-                                    </div>
-                                    <div className="flex justify-between">
-                                        <span className="text-(--fg-muted)">{selectedOrder.status === 'payment_review' ? 'Total de la orden' : 'Total pagado'}</span>
-                                        <span className="font-semibold text-(--fg)">{formatClp(selectedOrder.total)}</span>
-                                    </div>
-                                    {selectedOrder.status === 'payment_review' && selectedOrder.receivedAmount != null ? (
-                                        <div className="flex justify-between">
-                                            <span className="text-(--fg-muted)">Monto recibido</span>
-                                            <span className="font-semibold text-(--fg)">{formatClp(selectedOrder.receivedAmount)}</span>
-                                        </div>
-                                    ) : null}
-                                    <div className="flex justify-between">
-                                        <span className="text-(--fg-muted)">Comisión SimpleTickets</span>
-                                        <span className="font-semibold text-(--accent)">{formatClp(selectedOrder.platformFee)}</span>
-                                    </div>
-                                    {selectedOrder.providerFee != null ? (
-                                        <div className="flex justify-between">
-                                            <span className="text-(--fg-muted)">Comisión Mercado Pago</span>
-                                            <span>{formatClp(selectedOrder.providerFee)}</span>
-                                        </div>
-                                    ) : null}
-                                    {selectedOrder.providerPaymentId ? (
-                                        <div className="flex justify-between">
-                                            <span className="text-(--fg-muted)">ID Pago Mercado Pago</span>
-                                            <span className="font-mono">{selectedOrder.providerPaymentId}</span>
-                                        </div>
-                                    ) : null}
-                                </div>
-
-                                <div>
-                                    <p className="mb-2 text-xs font-semibold text-(--fg-muted)">Ítems</p>
-                                    <div className="space-y-1.5 text-xs">
-                                        {selectedOrder.items.map((item) => (
-                                            <div key={item.id} className="flex justify-between rounded-lg border border-(--border) px-3 py-2">
-                                                <span>{item.quantity}x {item.name}</span>
-                                                <span className="font-semibold">{formatClp(item.subtotal)}</span>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-
-                                {selectedOrder.addons?.length ? (
-                                    <div>
-                                        <p className="mb-2 text-xs font-semibold text-(--fg-muted)">Adicionales</p>
-                                        <ul className="space-y-1.5 text-xs">{selectedOrder.addons.map((a) => <li key={a.id} className="flex justify-between rounded-lg border border-(--border) px-3 py-2"><span>{a.quantity}x {a.name} · {a.redeemed} entregados</span><span className="font-semibold">{formatClp(a.subtotal)}</span></li>)}</ul>
-                                    </div>
-                                ) : null}
-                                {selectedOrder.answers?.length ? (
-                                    <dl className="tk-panel space-y-1.5 text-xs">{selectedOrder.answers.map((a) => <div key={a.label} className="flex justify-between gap-3"><dt className="text-(--fg-muted)">{a.label}</dt><dd className="text-right text-(--fg)">{a.value}</dd></div>)}</dl>
-                                ) : null}
-                                {selectedOrder.refunds.length ? (
-                                    <div>
-                                        <p className="mb-2 text-xs font-semibold text-(--fg-muted)">Devoluciones</p>
-                                        <ul className="space-y-1 text-xs">{selectedOrder.refunds.map((r) => <li key={r.id} className="flex justify-between gap-3 rounded-lg bg-(--bg-subtle) px-3 py-1.5"><span>{formatShortDate(r.requestedAt)} · {r.reason}</span><span className="font-semibold">{formatClp(r.amount)}{r.status === 'approved' ? '' : r.status === 'failed' ? ' · Falló' : ' · En proceso'}</span></li>)}</ul>
-                                    </div>
-                                ) : null}
-
-                                {selectedOrder.deliveries.length > 0 ? (
-                                    <div>
-                                        <p className="mb-2 text-xs font-semibold text-(--fg-muted)">Historial de correos</p>
-                                        <div className="space-y-1 text-2xs text-(--fg-secondary)">
-                                            {selectedOrder.deliveries.map((del) => (
-                                                <div key={del.id} className="flex justify-between rounded-lg bg-(--bg-subtle) px-3 py-1.5">
-                                                    <span>{DELIVERY[del.reason] ?? 'Entradas'} para {del.recipient}</span>
-                                                    <span className="font-semibold">{del.status === 'sent' ? 'Enviado' : del.status === 'skipped' ? 'No se envió' : 'Falló'}</span>
-                                                </div>
-                                            ))}
-                                        </div>
-                                    </div>
-                                ) : null}
-
-                                {selectedOrder.refundEligibility.allowed ? <RefundForm key={`${selectedOrder.publicId}-${selectedOrder.refunds.length}`} order={selectedOrder} onDone={(order) => { setSelectedOrder(order); void load(); }} /> : null}
-                            </div>
-                        ) : null}
+                    {!detail ? <SimpleLoading label="Cargando la venta" /> : (
+                        <div className="grid gap-6">
+                            <DetailList rows={facts} />
+                            <DetailList title="Entradas" rows={detail.items.map((item) => [`${item.quantity} × ${item.name}`, formatClp(item.subtotal)])} />
+                            <DetailList title="Adicionales" rows={(detail.addons ?? []).map((a) => [`${a.quantity} × ${a.name}, ${a.redeemed} entregados`, formatClp(a.subtotal)])} />
+                            <DetailList title="Respuestas" rows={(detail.answers ?? []).map((a) => [a.label, a.value])} />
+                            <DetailList title="Devoluciones" rows={detail.refunds.map((r) => [`${formatShortDate(r.requestedAt)}, ${r.reason}`, `${formatClp(r.amount)}${r.status === 'approved' ? '' : r.status === 'failed' ? ', falló' : ', en proceso'}`])} />
+                            <DetailList title="Correos" rows={detail.deliveries.map((d) => [`${DELIVERY[d.reason] ?? 'Entradas'} para ${d.recipient}`, d.status === 'sent' ? 'Enviado' : d.status === 'skipped' ? 'No se envió' : 'Falló'])} />
+                            {detail.refundEligibility.allowed ? <RefundForm key={`${detail.publicId}-${detail.refunds.length}`} order={detail} onDone={(order) => { setSelectedOrder(order); void load(); }} /> : null}
+                        </div>
+                    )}
                 </PanelScrollModal>
             ) : null}
         </div>
+    );
+}
+
+function DetailList({ title, rows }: { title?: string; rows: Array<[ReactNode, ReactNode]> }) {
+    if (!rows.length) return null;
+    return (
+        <section>
+            {title ? <h3 className="mb-1 font-semibold">{title}</h3> : null}
+            <dl>
+                {rows.map(([label, value], index) => (
+                    <div key={index} className="flex min-h-12 items-center justify-between gap-4 border-b border-(--border) py-2 last:border-b-0">
+                        <dt className="min-w-0 text-(--fg-muted)">{label}</dt><dd className="text-right">{value}</dd>
+                    </div>
+                ))}
+            </dl>
+        </section>
     );
 }

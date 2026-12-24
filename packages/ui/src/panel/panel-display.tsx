@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useId, useState, type MouseEventHandler, type ReactNode } from 'react';
-import { IconUser } from '@tabler/icons-react';
+import { IconRefresh, IconUser } from '@tabler/icons-react';
 import { joinClasses } from '../shared/join-classes';
 import { PanelCard } from './panel-card.js';
 import { PanelHelpTip } from './panel-help-tip.js';
@@ -69,6 +69,9 @@ export type PanelFieldProps = {
 };
 
 export type PanelPageHeaderProps = {
+    /** Vuelve a pedir los datos: un botón redondo junto al título. */
+    onRefresh?: () => void;
+    refreshing?: boolean;
     title: string;
     description?: ReactNode;
     actions?: ReactNode;
@@ -221,7 +224,7 @@ export function PanelIconButton(props: PanelIconButtonProps) {
 }
 
 export function PanelPageHeader(props: PanelPageHeaderProps) {
-    const { title, description, actions, backHref, className, size = 'panel', as: Heading = 'h1' } = props;
+    const { title, description, actions, backHref, className, size = 'panel', as: Heading = 'h1', onRefresh, refreshing = false } = props;
 
     return (
         <div className={joinClasses('mb-5 lg:mb-6', className)}>
@@ -237,10 +240,19 @@ export function PanelPageHeader(props: PanelPageHeaderProps) {
                 </a>
             ) : null}
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                <div className="min-w-0">
-                    <Heading className={`${size === 'public' ? 'type-public-title' : Heading === 'h2' ? 'type-section-title' : 'type-page-title'} text-(--fg)`}>
+                <div className="min-w-0 flex-1">
+                    {onRefresh ? (
+                        <div className="flex items-center justify-between gap-3">
+                            <Heading className={`${size === 'public' ? 'type-public-title' : Heading === 'h2' ? 'type-section-title' : 'type-page-title'} text-(--fg)`}>
+                                {title}
+                            </Heading>
+                            <button type="button" className="simple-round shrink-0" aria-label="Actualizar" disabled={refreshing} onClick={onRefresh}>
+                                <IconRefresh size={22} aria-hidden className={refreshing ? 'animate-spin motion-reduce:animate-none' : ''} />
+                            </button>
+                        </div>
+                    ) : <Heading className={`${size === 'public' ? 'type-public-title' : Heading === 'h2' ? 'type-section-title' : 'type-page-title'} text-(--fg)`}>
                         {title}
-                    </Heading>
+                    </Heading>}
                     {description ? (
                         <p className="mt-1 text-sm break-words text-(--fg-muted)">
                             {description}

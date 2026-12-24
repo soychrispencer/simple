@@ -3,11 +3,11 @@
 import { useEffect, useState } from 'react';
 import { IconCopy, IconDownload } from '@tabler/icons-react';
 import type { TicketEventView, TicketFunnelResponse } from '@simple/types';
-import { PanelCard, useToast, PanelStatCard } from '@simple/ui/panel';
+import { PanelCard, useToast, PanelStatCard, PanelSelectField } from '@simple/ui/panel';
 import { qrDataUrl } from '@/lib/dynamic-qr';
 import { formatClp, formatEventDate } from '@/lib/format';
 import { fetchFunnel } from '@/lib/tickets-panel-api';
-import { Empty, SelectField } from '../fields';
+import { Empty } from '../fields';
 
 const SOURCES: Record<string, string> = { directo: 'Directo', promotor: 'Promotores', referido: 'Invitación de un amigo', correo: 'Correo' };
 
@@ -27,21 +27,21 @@ export function EventSummary({ event }: { event: TicketEventView }) {
                 <PanelStatCard label="A este ritmo" value={funnel?.forecast ? `${funnel.forecast.projectedTotal} entradas` : 'Sin datos aún'} meta={<>{funnel?.forecast ? (funnel.forecast.sellOutDate ? `Se agotaría cerca del ${formatEventDate(funnel.forecast.sellOutDate)}` : `${String(funnel.forecast.perDay).replace('.', ',')} al día en la última semana`) : 'Aparece con las primeras ventas.'}</>} />
             </div>
             <PanelCard className="space-y-4">
-                <h2 className="text-sm font-semibold text-(--fg)">De la visita a la compra</h2>
+                <h2 className="text-xl font-semibold tracking-tight">De la visita a la compra</h2>
                 {error ? <Empty>No pudimos cargar este informe.</Empty> : !funnel ? <p className="text-sm text-(--fg-muted)">Cargando…</p> : (
                     <>
                         <ul className="space-y-3">
                             {steps.map((s) => (
                                 <li key={s.label}>
-                                    <div className="flex justify-between text-xs"><span className="text-(--fg-secondary)">{s.label}</span><strong className="tickets-nums text-(--fg)">{s.value}</strong></div>
-                                    <progress aria-label={s.label} className="tk-progress mt-1.5" value={s.value} max={top} />
+                                    <div className="flex justify-between text-sm"><span className="text-(--fg-secondary)">{s.label}</span><strong className="tabular-nums text-(--fg)">{s.value}</strong></div>
+                                    <progress aria-label={s.label} className="simple-progress mt-1.5" value={s.value} max={top} />
                                 </li>
                             ))}
                         </ul>
-                        <p className="tk-hint">Compra {String(funnel.conversionRate).replace('.', ',')}% de quienes visitan la página.</p>
+                        <p className="mt-1 text-sm text-(--fg-muted)">Compra {String(funnel.conversionRate).replace('.', ',')}% de quienes visitan la página.</p>
                         {funnel.bySource.length ? (
-                            <div className="overflow-x-auto">
-                                <table className="tk-table"><thead><tr><th>De dónde llegan</th><th>Visitas</th><th>Compras</th><th>Recaudado</th></tr></thead>
+                            <div className="simple-table">
+                                <table><thead><tr><th>De dónde llegan</th><th>Visitas</th><th>Compras</th><th>Recaudado</th></tr></thead>
                                     <tbody>{funnel.bySource.map((s) => <tr key={s.source}><td>{SOURCES[s.source] ?? s.source}</td><td>{s.views}</td><td>{s.paidOrders}</td><td>{formatClp(s.revenue)}</td></tr>)}</tbody></table>
                             </div>
                         ) : null}
@@ -68,15 +68,15 @@ function ShareEvent({ event }: { event: TicketEventView }) {
 
     return (
         <PanelCard className="space-y-4">
-            <h2 className="text-sm font-semibold text-(--fg)">Compartir</h2>
+            <h2 className="text-xl font-semibold tracking-tight">Compartir</h2>
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-[1fr_auto]">
                 <div className="space-y-4">
-                    <SelectField label="Abrir con" value={typeId} onChange={setTypeId} options={[{ value: '', label: 'La página del evento' }, ...event.ticketTypes.map((t) => ({ value: t.id, label: `${t.name} ya elegida` }))]} />
+                    <PanelSelectField label="Abrir con" value={typeId} onChange={setTypeId} options={[{ value: '', label: 'La página del evento' }, ...event.ticketTypes.map((t) => ({ value: t.id, label: `${t.name} ya elegida` }))]} />
                     <CopyLine label="Enlace" value={direct} onCopy={copy} />
-                    <SelectField label="Vender en tu propio sitio" value={mode} onChange={setMode} options={[{ value: 'completo', label: 'Mostrar la compra completa' }, { value: 'boton', label: 'Mostrar solo un botón' }]} />
+                    <PanelSelectField label="Vender en tu propio sitio" value={mode} onChange={setMode} options={[{ value: 'completo', label: 'Mostrar la compra completa' }, { value: 'boton', label: 'Mostrar solo un botón' }]} />
                     <CopyLine label="Código para pegar en tu sitio" value={widget} onCopy={copy} />
                 </div>
-                {qr ? <div className="flex flex-col items-center"><img src={qr} alt="Código QR del evento para afiches" className="h-40 w-40 rounded-xl border border-(--border) bg-white" /><a href={qr} download={`qr-${event.slug}.png`} className="tk-btn-ghost mt-2"><IconDownload size={14} />QR para afiches</a></div> : null}
+                {qr ? <div className="flex flex-col items-center"><img src={qr} alt="Código QR del evento para afiches" className="h-40 w-40 rounded-xl border border-(--border) bg-white" /><a href={qr} download={`qr-${event.slug}.png`} className="simple-chip simple-chip--soft mt-2"><IconDownload size={14} />QR para afiches</a></div> : null}
             </div>
         </PanelCard>
     );
@@ -84,6 +84,6 @@ function ShareEvent({ event }: { event: TicketEventView }) {
 
 function CopyLine({ label, value, onCopy }: { label: string; value: string; onCopy: (value: string) => void }) {
     return (
-        <div><p className="tk-label">{label}</p><div className="flex gap-2"><input readOnly aria-label={label} value={value} onFocus={(e) => e.target.select()} className="tk-input min-w-0 font-mono" /><button type="button" aria-label={`Copiar ${label.toLowerCase()}`} className="tk-step" onClick={() => onCopy(value)}><IconCopy size={15} /></button></div></div>
+        <div><p className="mb-1.5 block text-sm text-(--fg-muted)">{label}</p><div className="flex gap-2"><input readOnly aria-label={label} value={value} onFocus={(e) => e.target.select()} className="form-input min-w-0 font-mono" /><button type="button" aria-label={`Copiar ${label.toLowerCase()}`} className="simple-round simple-round--muted" onClick={() => onCopy(value)}><IconCopy size={15} /></button></div></div>
     );
 }

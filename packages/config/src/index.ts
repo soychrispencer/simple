@@ -160,8 +160,8 @@ const SIMPLE_APP_BRANDS: Record<SimpleAppId, SimpleAppBrand> = {
         category: 'business',
         siteUrl: 'https://simpleadmin.app',
         keywords: ['SimpleAdmin', 'admin', 'panel', 'moderación', 'ecosistema', 'Simple'],
-        accentLight: '#111111',
-        accentDark: '#F4F4F5',
+        accentLight: '#0B0B0C',
+        accentDark: '#FFFFFF',
     },
     simpleplataforma: {
         id: 'simpleplataforma',
@@ -220,8 +220,8 @@ const SIMPLE_APP_BRANDS: Record<SimpleAppId, SimpleAppBrand> = {
         category: 'events',
         siteUrl: 'http://localhost:3006',
         keywords: ['SimpleTickets', 'entradas', 'eventos', 'ticketera', 'QR', 'Chile', 'Mercado Pago'],
-        accentLight: '#0E7490',
-        accentDark: '#22D3EE',
+        accentLight: '#0B0B0C',
+        accentDark: '#FFFFFF',
     },
     simpleresto: {
         id: 'simpleresto',

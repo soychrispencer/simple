@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { IconSparkles, IconZoomIn, IconZoomOut } from '@tabler/icons-react';
+import { IconZoomIn, IconZoomOut } from '@tabler/icons-react';
 import { findOrphanSeat, type TicketSeatView } from '@simple/types';
 import { formatClp } from '@/lib/format';
 import type { Checkout } from './use-checkout';
@@ -52,36 +52,36 @@ export function SeatMapPicker({ checkout }: { checkout: Pick<Checkout, 'event' |
     }
 
     return (
-        <div className="tk-panel space-y-3">
+        <div className="rounded-(--radius-small) bg-(--bg-subtle) p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs font-semibold text-(--fg)">Elige tus butacas</p>
-                <button type="button" className="tk-btn-ghost" onClick={() => setLarge(!large)} aria-pressed={large}>
+                <p className="font-semibold">Elige tus butacas</p>
+                <button type="button" className="simple-chip" onClick={() => setLarge(!large)} aria-pressed={large}>
                     {large ? <IconZoomOut size={14} /> : <IconZoomIn size={14} />}{large ? 'Alejar' : 'Acercar'}
                 </button>
             </div>
             <div className="flex items-center gap-2">
-                <label className="text-xs text-(--fg-secondary)" htmlFor="together">Butacas juntas</label>
-                <select id="together" className="form-input tickets-nums h-10 rounded-button text-xs" value={together} onChange={(e) => setTogether(Number(e.target.value))}>
+                <label className="text-sm text-(--fg-muted)" htmlFor="together">Butacas juntas</label>
+                <select id="together" className="form-select w-auto! tabular-nums" value={together} onChange={(e) => setTogether(Number(e.target.value))}>
                     {Array.from({ length: Math.min(10, event.maxTicketsPerOrder ?? 10) }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}
                 </select>
-                <button type="button" className="tk-btn-ghost flex-1" onClick={pickBest}><IconSparkles size={14} className="shrink-0" />Las mejores</button>
+                <button type="button" className="simple-chip flex-1" onClick={pickBest}>Las mejores</button>
             </div>
-            {message ? <p role="status" className="tk-hint">{message}</p> : null}
+            {message ? <p role="status" className="mt-1 text-sm text-(--fg-muted)">{message}</p> : null}
 
-            <div className="rounded-lg border border-dashed border-(--border) bg-(--surface) py-1.5 text-center text-2xs font-semibold uppercase tracking-[0.14em] text-(--fg-muted)">
+            <div className="rounded-(--radius-small) bg-(--bg-muted) py-2 text-center text-sm">
                 {map.stageLabel || 'Escenario'}
             </div>
             <div className="max-h-96 space-y-4 overflow-auto pb-1">
                 {sections.map((section) => (
                     <div key={section.id} className="w-max min-w-full space-y-1.5">
-                        <p className="sticky left-0 flex items-center gap-1.5 text-2xs font-semibold text-(--fg-secondary)">
+                        <p className="sticky left-0 flex items-center gap-1.5 font-semibold">
                             <svg viewBox="0 0 10 10" aria-hidden className="h-2.5 w-2.5"><circle cx="5" cy="5" r="5" fill={section.color || 'currentColor'} /></svg>
-                            {section.name}{section.price != null ? ` · ${section.price ? formatClp(section.price) : 'Gratis'}` : ''}
+                            {section.name}{section.price != null ? `, ${section.price ? formatClp(section.price) : 'gratis'}` : ''}
                             <span className="font-normal text-(--fg-muted)">({section.open} libres)</span>
                         </p>
                         {section.rows.map((row) => (
                             <div key={row.label} className="flex items-center justify-center gap-1">
-                                <span className="w-5 shrink-0 text-center text-2xs text-(--fg-muted)">{row.label}</span>
+                                <span className="w-5 shrink-0 text-center text-sm text-(--fg-muted)">{row.label}</span>
                                 {row.seats.map((seat) => {
                                     const selected = seatIds.includes(seat.id);
                                     const taken = seat.status !== 'available';
@@ -89,10 +89,10 @@ export function SeatMapPicker({ checkout }: { checkout: Pick<Checkout, 'event' |
                                         <button key={seat.id} type="button" disabled={taken} aria-pressed={selected}
                                             aria-label={`${seat.label}${taken ? ', ocupada' : ''}`} title={seat.label}
                                             onClick={() => selectSeats(selected ? seatIds.filter((id) => id !== seat.id) : [...seatIds, seat.id])}
-                                            className={`tickets-nums shrink-0 rounded-t-lg rounded-b text-2xs font-semibold transition ${large ? 'h-10 w-10' : 'h-8 w-8 sm:h-7 sm:w-7'} ${
-                                                selected ? 'bg-(--button-primary-bg) text-(--accent-contrast)'
-                                                    : taken ? 'cursor-not-allowed bg-(--border) text-(--fg-muted) opacity-50'
-                                                        : 'border border-(--border) bg-(--surface) text-(--fg) hover:border-(--accent)'}`}>
+                                            className={`tabular-nums shrink-0 rounded-full text-sm transition ${large ? 'size-11' : 'size-8'} ${
+                                                selected ? 'bg-(--accent) font-semibold text-(--accent-contrast)'
+                                                    : taken ? 'cursor-not-allowed text-(--fg-muted) opacity-40'
+                                                        : 'bg-(--surface) hover:bg-(--app-color) hover:text-black'}`}>
                                             {seat.seatNumber}
                                         </button>
                                     );
@@ -102,9 +102,9 @@ export function SeatMapPicker({ checkout }: { checkout: Pick<Checkout, 'event' |
                     </div>
                 ))}
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-(--border) pt-2.5 text-xs text-(--fg-secondary)">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-(--border) pt-2.5 text-sm text-(--fg-muted)">
                 <span aria-live="polite">{chosen.length ? <><strong className="text-(--fg)">Tus butacas:</strong> {chosen.map((s) => s.label).join(', ')}</> : 'Toca una butaca libre para elegirla.'}</span>
-                {chosen.length ? <button type="button" className="font-semibold text-(--accent-ink) underline" onClick={() => selectSeats([])}>Limpiar</button> : null}
+                {chosen.length ? <button type="button" className="font-semibold underline" onClick={() => selectSeats([])}>Limpiar</button> : null}
             </div>
         </div>
     );

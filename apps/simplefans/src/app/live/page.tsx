@@ -27,7 +27,7 @@ import {
 } from '@/lib/fans-api';
 import { CheckoutBottomSheet, type CheckoutTarget } from '@/components/checkout-sheet';
 import { SimpleAction, SimpleTabs } from '@simple/ui/layout';
-import { PanelButton, PanelField, PanelScrollModal, PanelSwitch } from '@simple/ui/panel';
+import { PanelButton, PanelField, PanelScrollModal, PanelSwitchRow } from '@simple/ui/panel';
 import { FansShell } from '@/components/fans-shell';
 import { CreatorAvatar } from '@/components/fans-ui';
 
@@ -814,26 +814,18 @@ function LiveCoStreamContent() {
                         <PanelField label="De qué se trata">
                             <input required maxLength={120} value={liveTitle} onChange={(e) => setLiveTitle(e.target.value)} placeholder="Entrenamos juntos 20 minutos" className="form-input" />
                         </PanelField>
-                        <div className="grid gap-4 rounded-[1.25rem] bg-(--bg-subtle) p-5">
-                            <SwitchRow title="Poner una meta" detail="Tus fans ven cuánto falta y pueden aportar." checked={enableGoal} onChange={setEnableGoal} />
-                            {enableGoal ? (
-                                <div className="grid gap-4 sm:grid-cols-2">
+                        <div className="rounded-[1.25rem] bg-(--bg-subtle) px-5 py-1">
+                            <PanelSwitchRow title="Poner una meta" detail="Tus fans ven cuánto falta y pueden aportar." checked={enableGoal} onChange={setEnableGoal}>
                                     <PanelField label="Para qué"><input value={liveGoalTitle} onChange={(e) => setLiveGoalTitle(e.target.value)} placeholder="Una clase extra" className="form-input bg-(--surface)!" /></PanelField>
                                     <PanelField label="Cuánto, en dólares"><input type="number" min={5} step={1} inputMode="numeric" value={liveGoalAmount} onChange={(e) => setLiveGoalAmount(e.target.value)} className="form-input bg-(--surface)!" /></PanelField>
-                                </div>
-                            ) : null}
+                            </PanelSwitchRow>
                         </div>
-                        <div className="grid gap-4 rounded-[1.25rem] bg-(--bg-subtle) p-5">
-                            <SwitchRow title="Invitar a otro creador" detail="Salen los dos y se reparten los aportes." checked={enableCoHost} onChange={setEnableCoHost} />
-                            {enableCoHost ? (
-                                <>
-                                    <div className="grid gap-4 sm:grid-cols-2">
+                        <div className="rounded-[1.25rem] bg-(--bg-subtle) px-5 py-1">
+                            <PanelSwitchRow title="Invitar a otro creador" detail="Salen los dos y se reparten los aportes." checked={enableCoHost} onChange={setEnableCoHost}>
                                         <PanelField label="Su usuario"><input value={coHostHandle} onChange={(e) => setCoHostHandle(e.target.value)} placeholder="@usuario" className="form-input bg-(--surface)!" /></PanelField>
                                         <PanelField label="Su parte, en %"><input type="number" min={5} max={70} inputMode="numeric" value={coHostPct} onChange={(e) => setCoHostPct(e.target.value)} className="form-input bg-(--surface)!" /></PanelField>
-                                    </div>
-                                    <p className="text-(--fg-muted)">Tú recibes el {100 - guestShare}% y tu invitado el {guestShare}%.</p>
-                                </>
-                            ) : null}
+                                <p className="text-(--fg-muted) sm:col-span-2">Tú recibes el {100 - guestShare}% y tu invitado el {guestShare}%.</p>
+                            </PanelSwitchRow>
                         </div>
                         {hostFormError ? <p className="simple-notice simple-notice--error" role="alert">{hostFormError}</p> : null}
                     </form>
@@ -853,14 +845,6 @@ function LiveCoStreamContent() {
     );
 }
 
-function SwitchRow({ title, detail, checked, onChange }: { title: string; detail: string; checked: boolean; onChange: (next: boolean) => void }) {
-    return (
-        <div className="flex items-center justify-between gap-4">
-            <div><p className="font-semibold">{title}</p><p className="text-sm text-(--fg-muted)">{detail}</p></div>
-            <PanelSwitch checked={checked} onChange={onChange} ariaLabel={title} />
-        </div>
-    );
-}
 
 export default function LivePage() {
     return (

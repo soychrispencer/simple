@@ -1,12 +1,11 @@
 'use client';
 
 import { ErrorView, ErrorHomeLink, ErrorSecondaryLink } from '@simple/ui/feedback';
-import { Header } from '@/components/layout/header';
+import { TicketsPage } from '@/components/layout/tickets-page';
 
 export default function NotFound() {
     return (
-        <>
-            <Header variant="site" />
+        <TicketsPage>
             <ErrorView
                 code="404"
                 title="Página no encontrada"
@@ -14,6 +13,6 @@ export default function NotFound() {
                 primaryAction={<ErrorHomeLink />}
                 secondaryAction={<ErrorSecondaryLink href="/mis-entradas">Ver mis entradas</ErrorSecondaryLink>}
             />
-        </>
+        </TicketsPage>
     );
 }

@@ -17,8 +17,8 @@ export function getAdminSectionTabs(
                 { key: 'resumen', label: 'Resumen', href: '/' },
                 ...(isSuperadmin
                     ? [
-                        { key: 'uso', label: 'Uso del panel', href: '/uso' },
-                        { key: 'sistema', label: 'Sistema y auditoría', href: '/sistema' },
+                        { key: 'uso', label: 'Uso', href: '/uso' },
+                        { key: 'sistema', label: 'Sistema', href: '/sistema' },
                     ]
                     : []),
             ];
@@ -26,14 +26,16 @@ export function getAdminSectionTabs(
             return [
                 { key: 'usuarios', label: 'Usuarios', href: '/cuentas' },
                 ...(isSuperadmin
-                    ? [{ key: 'agenda', label: 'Perfiles SimpleAgenda', href: '/cuentas/agenda' }]
+                    ? [{ key: 'agenda', label: 'Agenda', href: '/cuentas/agenda' }]
                     : []),
             ];
         case 'operacion':
             return [
                 { key: 'conversaciones', label: 'Conversaciones', href: '/operacion' },
                 { key: 'publicaciones', label: 'Publicaciones', href: '/operacion/publicaciones' },
-                { key: 'fans', label: 'SimpleFans', href: '/operacion/fans' },
+                { key: 'fans', label: 'Fans', href: '/operacion/fans' },
+                { key: 'tickets', label: 'Tickets', href: '/tickets' },
+                { key: 'tiendas', label: 'Tiendas', href: '/tiendas' },
             ];
         case 'crecimiento':
             return [
@@ -61,7 +63,7 @@ export function AdminSectionBar({
     if (items.length <= 1) return null;
 
     return (
-        <div className="container-app pt-5 pb-1">
+        <div className="mb-5">
             <PanelSectionTabs items={items} activeKey={activeKey} ariaLabel={`Subsecciones de ${section}`} />
         </div>
     );

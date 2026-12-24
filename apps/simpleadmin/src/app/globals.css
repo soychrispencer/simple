@@ -1,25 +1,19 @@
 @import "tailwindcss";
 
-/* SimpleAdmin — Spencer System · accent ink */
-
 @source "../../../../packages/ui/src";
 @source "../../../../packages/auth/src";
 @import "../../../../packages/ui/src/theme-base.css";
 @import "../../../../packages/ui/src/theme-sober.css";
+@import "../../../../packages/ui/src/theme-simple.css";
 
+/* La administración no tiene color propio: usa solo la tinta de Simple. */
 :root {
-    --accent: #111111;
-    --accent-subtle: rgba(17, 17, 17, 0.10);
-    --accent-soft: rgba(17, 17, 17, 0.06);
-    --accent-border: rgba(17, 17, 17, 0.16);
-    --accent-contrast: #ffffff;
+    --app-color: #0b0b0c;
+    --app-color-contrast: #ffffff;
 }
 
 .dark,
 [data-theme="dark"] {
-    --accent: #F4F4F5;
-    --accent-subtle: rgba(244, 244, 245, 0.18);
-    --accent-soft: rgba(244, 244, 245, 0.10);
-    --accent-border: rgba(244, 244, 245, 0.34);
-    --accent-contrast: #111111;
+    --app-color: #ffffff;
+    --app-color-contrast: #0b0b0c;
 }

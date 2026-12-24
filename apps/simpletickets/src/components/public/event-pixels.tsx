@@ -65,10 +65,10 @@ export function EventPixels({ metaPixelId, gaMeasurementId, onReady }: { metaPix
     };
     return (
         <div role="region" aria-label="Medición de visitas" className="fixed inset-x-3 bottom-20 z-50 mx-auto flex max-w-lg flex-wrap items-center justify-between gap-3 rounded-2xl border border-(--border) bg-(--surface) p-4 shadow-lg lg:bottom-4">
-            <p className="min-w-0 flex-1 text-xs text-(--fg-secondary)">Este organizador usa herramientas de medición para saber cómo funcionan sus anuncios.</p>
+            <p className="min-w-0 flex-1 text-sm text-(--fg-muted)">Este organizador usa herramientas de medición para saber cómo funcionan sus anuncios.</p>
             <div className="flex gap-2">
-                <button type="button" className="tk-btn-ghost" onClick={() => choose('no')}>No, gracias</button>
-                <button type="button" className="tk-btn-ghost" onClick={() => choose('si')}>Permitir</button>
+                <button type="button" className="simple-chip simple-chip--soft" onClick={() => choose('no')}>No, gracias</button>
+                <button type="button" className="simple-chip simple-chip--soft" onClick={() => choose('si')}>Permitir</button>
             </div>
         </div>
     );

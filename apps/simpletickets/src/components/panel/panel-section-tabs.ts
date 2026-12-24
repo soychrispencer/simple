@@ -11,10 +11,10 @@ export const salesTabs: PanelSectionTabItem[] = [
 
 /** Configuración de la productora (una sola puerta en menú). */
 export const settingsProducerTabs: PanelSectionTabItem[] = [
-    { key: 'organizador', label: 'Organizador y pagos', href: '/panel/configuracion' },
-    { key: 'equipo', label: 'Equipo y roles', href: '/panel/equipo' },
-    { key: 'planes', label: 'Plan y licencias', href: '/panel/planes' },
-    { key: 'desarrolladores', label: 'API y webhooks', href: '/panel/desarrolladores' },
+    { key: 'organizador', label: 'Marca y pagos', href: '/panel/configuracion' },
+    { key: 'equipo', label: 'Equipo', href: '/panel/equipo' },
+    { key: 'planes', label: 'Plan', href: '/panel/planes' },
+    { key: 'desarrolladores', label: 'Conexiones', href: '/panel/desarrolladores' },
 ];
 
 /** Tu cuenta personal compartida en el ecosistema Simple. */

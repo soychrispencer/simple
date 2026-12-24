@@ -43,3 +43,5 @@ export { SimpleBar, type SimpleBarItem, type SimpleBarProps } from './simple-bar
 export { SimpleAction, SimpleLoading } from './simple-action';
 export { SimpleTabs, type SimpleTabItem } from './simple-tabs';
 export { SimpleMenu, type SimpleMenuItem } from './simple-menu';
+export { SimplePage } from './simple-page';
+export { SimpleTaskList, SimpleStatLink, type SimpleTask } from './simple-tasks';

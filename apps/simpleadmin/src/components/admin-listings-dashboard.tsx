@@ -2,30 +2,9 @@
 
 import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import {
-    IconBuildingStore,
-    IconCar,
-    IconCheck,
-    IconHome,
-    IconPlayerPause,
-    IconRefresh,
-    IconSearch,
-    IconUserSearch,
-} from '@tabler/icons-react';
+import { IconSearch } from '@tabler/icons-react';
 import { ModernSelect } from '@simple/ui';
-import {
-    PanelButton,
-    PanelCard,
-    PanelEmptyState,
-    PanelList,
-    PanelListHeader,
-    PanelListRow,
-    PanelNotice,
-    PanelPageHeader,
-    PanelStatCard,
-    PanelStatusBadge,
-    SkeletonList,
-} from '@simple/ui/panel';
+import { PanelCard, PanelEmptyState, PanelList, PanelListHeader, PanelListRow, PanelNotice, PanelPageHeader, PanelStatCard, PanelStatusBadge, SkeletonList } from '@simple/ui/panel';
 import {
     fetchAdminListings,
     updateAdminListingStatus,
@@ -149,28 +128,24 @@ export function AdminListingsDashboard({ currentUser }: { currentUser: AdminSess
         : null;
 
     return (
-        <div className="container-app panel-page space-y-5 py-6">
+        <div className="simple-enter space-y-5">
             <PanelPageHeader
                 title="Publicaciones"
                 description={scopedVertical
-                    ? `Moderación de avisos en Simple${scopedVertical === 'autos' ? 'Autos' : 'Propiedades'}.`
-                    : 'Revisión y moderación de avisos publicados en SimpleAutos y SimplePropiedades.'}
-                actions={(
-                    <PanelButton variant="secondary" onClick={() => void load()} disabled={loading}>
-                        <IconRefresh size={16} /> Actualizar
-                    </PanelButton>
-                )}
+                    ? `Los avisos de ${scopedVertical === 'autos' ? 'Autos' : 'Propiedades'}.`
+                    : 'Los avisos de Autos y Propiedades.'}
+                onRefresh={() => void load()}
+                refreshing={loading}
             />
 
             <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-                <PanelStatCard label="Total avisos" value={String(stats.total)} meta="En catálogo" icon={<IconBuildingStore size={17} />} />
-                <PanelStatCard label="Activas" value={String(stats.active)} meta="Visibles al público" icon={<IconCheck size={17} />} />
-                <PanelStatCard label="Pausadas / borrador" value={String(stats.pausedOrDraft)} meta="Fuera de vitrina" icon={<IconPlayerPause size={17} />} />
+                <PanelStatCard label="Avisos" value={String(stats.total)} meta="En total" />
+                <PanelStatCard label="Activas" value={String(stats.active)} meta="Visibles al público" />
+                <PanelStatCard label="Sin publicar" value={String(stats.pausedOrDraft)} meta="Pausadas o en borrador" />
                 <PanelStatCard
-                    label="Distribución"
+                    label="Autos y propiedades"
                     value={`${stats.autos} / ${stats.propiedades}`}
-                    meta="Autos · Propiedades"
-                    icon={stats.autos >= stats.propiedades ? <IconCar size={17} /> : <IconHome size={17} />}
+                    meta="Cuántos hay de cada uno"
                 />
             </div>
 
@@ -182,7 +157,7 @@ export function AdminListingsDashboard({ currentUser }: { currentUser: AdminSess
                             type="search"
                             value={query}
                             onChange={(event) => setQuery(event.target.value)}
-                            placeholder="Buscar por título, slug, titular o correo…"
+                            placeholder="Título, dueño o correo"
                             className="form-input pl-9"
                         />
                     </div>
@@ -191,7 +166,7 @@ export function AdminListingsDashboard({ currentUser }: { currentUser: AdminSess
                         onChange={(value) => setVertical(value as 'all' | 'autos' | 'propiedades')}
                         options={VERTICAL_OPTIONS}
                         disabled={scopedVertical === 'autos' || scopedVertical === 'propiedades'}
-                        ariaLabel="Filtrar por plataforma"
+                        ariaLabel="Filtrar por app"
                     />
                     <ModernSelect
                         value={statusFilter}
@@ -230,18 +205,18 @@ export function AdminListingsDashboard({ currentUser }: { currentUser: AdminSess
                                 className="grid grid-cols-1 gap-3 p-4 md:grid-cols-[minmax(0,1.5fr)_minmax(0,0.7fr)_96px_minmax(0,1.1fr)_minmax(0,1fr)] md:items-center"
                             >
                                 <div className="min-w-0">
-                                    <p className="truncate text-sm font-medium text-(--fg)">{item.title}</p>
-                                    <p className="mt-0.5 truncate text-xs text-(--fg-muted)">
-                                        {SECTION_LABELS[item.section] ?? item.section}
-                                        {item.price ? ` · ${item.price}` : ''}
-                                        {item.href ? ` · /${item.href}` : ''}
+                                    <p className="truncate font-semibold">{item.title}</p>
+                                    <p className="mt-0.5 truncate text-sm text-(--fg-muted)">
+                                        {item.vertical === 'autos' ? 'Autos' : 'Propiedades'}, {(SECTION_LABELS[item.section] ?? item.section).toLowerCase()}
+                                        {item.price ? `, ${item.price}` : ''}
+                                        
                                     </p>
-                                    <p className="mt-0.5 text-2xs text-(--fg-muted)">
+                                    <p className="mt-0.5 text-sm text-(--fg-muted)">
                                         Actualizada {new Date(item.updatedAt).toLocaleDateString('es-CL')}
                                     </p>
                                 </div>
 
-                                <div>
+                                <div className="max-md:hidden">
                                     <PanelStatusBadge
                                         label={item.vertical === 'autos' ? 'Autos' : 'Propiedades'}
                                         tone="neutral"
@@ -249,23 +224,23 @@ export function AdminListingsDashboard({ currentUser }: { currentUser: AdminSess
                                     />
                                 </div>
 
-                                <div>
+                                <div className="max-md:hidden">
                                     <PanelStatusBadge label={badge.label} tone={badge.tone} size="sm" />
                                 </div>
 
                                 <div className="min-w-0">
-                                    <p className="truncate text-xs font-medium text-(--fg)">{item.ownerName}</p>
-                                    <p className="truncate text-xs text-(--fg-muted)">{item.ownerEmail || 'Sin correo'}</p>
+                                    <p className="truncate font-semibold">{item.ownerName}</p>
+                                    <p className="truncate text-sm text-(--fg-muted)">{item.ownerEmail || 'Sin correo'}</p>
                                     <Link
                                         href={`/cuentas?q=${encodeURIComponent(item.ownerEmail || item.ownerName)}&user=${encodeURIComponent(item.ownerId)}`}
-                                        className="mt-1 inline-flex items-center gap-1 text-2xs font-medium text-(--fg) underline decoration-(--border) underline-offset-2 hover:decoration-(--fg)"
+                                        className="mt-1 inline-flex items-center gap-1 font-semibold underline decoration-(--border) underline-offset-2 hover:decoration-(--fg)"
                                     >
-                                        <IconUserSearch size={12} /> Abrir ficha
+                                        Abrir ficha
                                     </Link>
                                 </div>
 
                                 <div className="flex items-center justify-end gap-2">
-                                    <div className="w-36">
+                                    <div className="w-full md:w-36">
                                         <ModernSelect
                                             value={selectValue}
                                             onChange={(value) => void changeStatus(item.id, value as 'active' | 'paused' | 'draft' | 'sold' | 'archived')}

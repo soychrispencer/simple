@@ -2,12 +2,11 @@
 
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
-import { Header } from '@/components/layout/header';
-import { Footer } from '@/components/layout/footer';
+import { TicketsPage } from '@/components/layout/tickets-page';
 import { saveEmailPreference } from '@/lib/tickets-public-api';
 
 export default function PreferencesPage() {
-    return <><Header variant="site" /><main className="mx-auto w-full max-w-lg flex-1 px-4 py-14"><Suspense><Preferences /></Suspense></main><Footer /></>;
+    return <TicketsPage><div className="mx-auto w-full max-w-lg px-5 py-10"><Suspense><Preferences /></Suspense></div></TicketsPage>;
 }
 
 // La baja se confirma con un botón: los lectores de correo abren enlaces solos y darían de baja sin querer.
@@ -23,19 +22,19 @@ function Preferences() {
     };
     if (!email || !params.get('s')) {
         return (
-            <div className="tickets-card space-y-4 p-6 text-sm text-(--fg-secondary)">
+            <div className="simple-card space-y-4 p-6">
                 <h1 className="type-page-title text-(--fg)">No pudimos abrir este enlace</h1>
                 <p>El enlace está incompleto. Ábrelo de nuevo desde el correo que recibiste.</p>
             </div>
         );
     }
     return (
-        <div className="tickets-card space-y-4 p-6 text-sm text-(--fg-secondary)">
+        <div className="simple-card space-y-4 p-6">
             <h1 className="type-page-title text-(--fg)">Novedades por correo</h1>
-            {subscribed === false ? <><p role="status">Listo. {email} no recibirá más novedades de este organizador. Las entradas que compres seguirán llegando.</p><button type="button" className="tk-btn-ghost" onClick={() => save(true)}>Volver a recibirlas</button></>
+            {subscribed === false ? <><p role="status">Listo. {email} no recibirá más novedades de este organizador. Las entradas que compres seguirán llegando.</p><button type="button" className="simple-chip simple-chip--soft" onClick={() => save(true)}>Volver a recibirlas</button></>
                 : subscribed ? <p role="status">Volverás a recibir novedades en {email}.</p>
-                    : <><p>¿Quieres dejar de recibir novedades de este organizador en <strong className="text-(--fg)">{email}</strong>?</p><button type="button" className="tk-btn" onClick={() => save(false)}>Darme de baja</button></>}
-            {error ? <p role="alert" className="tk-error">{error}</p> : null}
+                    : <><p>¿Quieres dejar de recibir novedades de este organizador en <strong className="text-(--fg)">{email}</strong>?</p><button type="button" className="simple-chip simple-chip--ink" onClick={() => save(false)}>Darme de baja</button></>}
+            {error ? <p role="alert" className="simple-notice simple-notice--error">{error}</p> : null}
         </div>
     );
 }

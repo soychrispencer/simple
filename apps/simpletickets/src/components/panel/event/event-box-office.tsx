@@ -2,13 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { TicketAddonView, TicketBoxOfficeInput, TicketBoxOfficeResponse, TicketEventView, TicketSeatView } from '@simple/types';
-import { PanelButton, PanelCard, useToast } from '@simple/ui/panel';
+import { PanelButton, PanelCard, useToast, PanelTextField, PanelSelectField, PanelSwitchRow } from '@simple/ui/panel';
 import { SeatMapPicker } from '@/components/public/checkout/seat-map-picker';
 import { QtyStepper } from '@/components/public/checkout/ticket-type-selector';
 import { formatClp, plural } from '@/lib/format';
 import { fetchOrganizerEvent } from '@/lib/tickets-api';
 import { fetchAddons, sellBoxOffice } from '@/lib/tickets-panel-api';
-import { Field, messageOf, SelectField, Toggle } from '../fields';
+import { messageOf } from '../fields';
 
 type Method = TicketBoxOfficeInput['paymentMethod'];
 const METHODS: Array<{ value: Method; label: string }> = [{ value: 'cash', label: 'Efectivo' }, { value: 'card', label: 'Tarjeta en tu máquina' }, { value: 'bank_transfer', label: 'Transferencia recibida' }, { value: 'courtesy', label: 'Cortesía' }];
@@ -68,35 +68,35 @@ export function EventBoxOffice({ event, onSold }: { event: TicketEventView; onSo
     return (
         <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[1.3fr_1fr]">
             <PanelCard className="space-y-4">
-                <div><h2 className="text-sm font-semibold text-(--fg)">Vender en persona</h2><p className="tk-hint">Usa los mismos cupos que la venta en línea.</p></div>
+                <div><h2 className="text-xl font-semibold tracking-tight">Vender en persona</h2><p className="mt-1 text-sm text-(--fg-muted)">Usa los mismos cupos que la venta en línea.</p></div>
                 {seats.length ? <SeatMapPicker checkout={{ event, seatIds, selectSeats, seatType, types }} /> : null}
                 <ul className="divide-y divide-(--border)">
                     {types.map((t) => {
                         const left = Math.max(0, t.available ?? t.quantity - t.sold - t.reserved);
                         return (
                             <li key={t.id} className="flex items-center justify-between gap-3 py-3">
-                                <div><p className="text-sm font-medium text-(--fg)">{t.name}</p><p className="tk-hint">{t.price ? formatClp(t.price) : 'Gratis'} · Quedan {left}</p></div>
-                                {seated.has(t.id) ? <span className="tk-chip">{qty[t.id] ?? 0} por butaca</span> : <QtyStepper label={t.name} value={qty[t.id] ?? 0} canAdd={(qty[t.id] ?? 0) < left} onChange={(d) => { change(); setQty((prev) => ({ ...prev, [t.id]: Math.max(0, (prev[t.id] ?? 0) + d) })); }} />}
+                                <div><p className="font-semibold">{t.name}</p><p className="mt-1 text-sm text-(--fg-muted)">{t.price ? formatClp(t.price) : 'Gratis'}, quedan {left}</p></div>
+                                {seated.has(t.id) ? <span className="simple-tag">{qty[t.id] ?? 0} por butaca</span> : <QtyStepper label={t.name} value={qty[t.id] ?? 0} canAdd={(qty[t.id] ?? 0) < left} onChange={(d) => { change(); setQty((prev) => ({ ...prev, [t.id]: Math.max(0, (prev[t.id] ?? 0) + d) })); }} />}
                             </li>
                         );
                     })}
                     {addons.map((a) => (
                         <li key={a.id} className="flex items-center justify-between gap-3 py-3">
-                            <div><p className="text-sm text-(--fg)">{a.name}</p><p className="tk-hint">{a.price ? formatClp(a.price) : 'Gratis'}{a.available != null ? ` · Quedan ${a.available}` : ''}</p></div>
+                            <div><p className="text-sm text-(--fg)">{a.name}</p><p className="mt-1 text-sm text-(--fg-muted)">{a.price ? formatClp(a.price) : 'Gratis'}{a.available != null ? `, quedan ${a.available}` : ''}</p></div>
                             <QtyStepper label={a.name} value={addonQty[a.id] ?? 0} canAdd={a.available == null || (addonQty[a.id] ?? 0) < a.available} onChange={(d) => { change(); setAddonQty((prev) => ({ ...prev, [a.id]: Math.max(0, (prev[a.id] ?? 0) + d) })); }} />
                         </li>
                     ))}
                 </ul>
             </PanelCard>
             <PanelCard className="space-y-4">
-                <SelectField label="Cómo paga" value={method} onChange={(v) => { change(); setMethod(v as Method); }} options={METHODS} hint={method === 'courtesy' ? undefined : 'Cobra primero. Aquí solo queda registrado.'} />
-                <Field label="Nombre (opcional)" value={buyer.name} onChange={(name) => { change(); setBuyer({ ...buyer, name }); }} />
-                <Field label="Correo para enviar las entradas (opcional)" type="email" value={buyer.email} onChange={(email) => { change(); setBuyer({ ...buyer, email }); }} />
-                <Field label="Nota (opcional)" value={buyer.note} onChange={(note) => { change(); setBuyer({ ...buyer, note }); }} />
-                <Toggle label="Entra ahora" hint="Marca el ingreso al vender, sin escanear." checked={admitNow} onChange={(v) => { change(); setAdmitNow(v); }} />
-                <div className="flex items-baseline justify-between border-t border-(--border) pt-4"><span className="text-sm text-(--fg-secondary)">Total</span><strong className="tickets-nums text-2xl text-(--fg)">{formatClp(total)}</strong></div>
+                <PanelSelectField label="Cómo paga" value={method} onChange={(v) => { change(); setMethod(v as Method); }} options={METHODS} hint={method === 'courtesy' ? undefined : 'Cobra primero. Aquí solo queda registrado.'} />
+                <PanelTextField label="Nombre (opcional)" value={buyer.name} onChange={(name) => { change(); setBuyer({ ...buyer, name }); }} />
+                <PanelTextField label="Correo para enviar las entradas (opcional)" type="email" value={buyer.email} onChange={(email) => { change(); setBuyer({ ...buyer, email }); }} />
+                <PanelTextField label="Nota (opcional)" value={buyer.note} onChange={(note) => { change(); setBuyer({ ...buyer, note }); }} />
+                <PanelSwitchRow title="Entra ahora" detail="Marca el ingreso al vender, sin escanear." checked={admitNow} onChange={(v) => { change(); setAdmitNow(v); }} />
+                <div className="flex items-baseline justify-between border-t border-(--border) pt-4"><span className="text-(--fg-muted)">Total</span><strong className="tabular-nums text-2xl text-(--fg)">{formatClp(total)}</strong></div>
                 <PanelButton variant="accent" className="w-full" disabled={busy || !items.length} onClick={() => void sell()}>{busy ? 'Registrando…' : method === 'courtesy' ? 'Entregar cortesía' : 'Registrar venta'}</PanelButton>
-                {sale ? <div role="status" className="tk-ok flex-col"><p>Venta {sale.publicId}: {plural(sale.ticketCount, 'entrada')} por {formatClp(sale.total)}.</p><a href={sale.orderUrl} target="_blank" rel="noopener noreferrer" className="font-semibold underline">Abrir entradas para mostrar o imprimir</a></div> : null}
+                {sale ? <div role="status" className="simple-notice bg-(--bg-subtle) flex-col"><p>Venta {sale.publicId}: {plural(sale.ticketCount, 'entrada')} por {formatClp(sale.total)}.</p><a href={sale.orderUrl} target="_blank" rel="noopener noreferrer" className="font-semibold underline">Abrir entradas para mostrar o imprimir</a></div> : null}
             </PanelCard>
         </div>
     );

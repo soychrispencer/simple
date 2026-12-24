@@ -1,15 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, it } from 'vitest';
-import { getSimpleAppBrand, getSimpleBrandArtwork, type SimpleAppId } from './index';
+import { getSimpleBrandArtwork, type SimpleAppId } from './index';
 
-const APPS: SimpleAppId[] = ['simpletickets', 'simpleadmin'];
+const APPS: SimpleAppId[] = ['simpleagenda', 'simpleautos', 'simplepropiedades', 'simpleserenatas', 'simplefans', 'simpletiendas', 'simpletickets', 'simpleadmin'];
 
-it.each(APPS)('%s usa en su tema los mismos colores de marca que la configuración', (appId) => {
+it.each(APPS)('%s usa en su tema el mismo color que su ícono', (appId) => {
     const css = readFileSync(resolve(import.meta.dirname, `../../../apps/${appId}/src/app/globals.css`), 'utf8');
-    const accents = [...css.matchAll(/--accent:\s*(#[0-9a-f]{6})/gi)].map((match) => match[1].toUpperCase());
-    const brand = getSimpleAppBrand(appId);
-    expect(accents).toEqual([brand.accentLight.toUpperCase(), brand.accentDark.toUpperCase()]);
+    const color = css.match(/--app-color:\s*(#[0-9a-f]{6})/i)?.[1].toUpperCase();
+    expect(color).toBe(getSimpleBrandArtwork(appId).color.toUpperCase());
 });
 
 it('los íconos usan en el tema los mismos colores que los archivos de marca', () => {

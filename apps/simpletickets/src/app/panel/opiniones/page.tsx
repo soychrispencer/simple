@@ -3,8 +3,8 @@
 import { useEffect, useState } from 'react';
 import { IconStarFilled } from '@tabler/icons-react';
 import type { TicketReviewView } from '@simple/types';
-import { PanelButton, PanelCard, PanelPageHeader, useToast } from '@simple/ui/panel';
-import { AreaField, Empty, messageOf } from '@/components/panel/fields';
+import { PanelButton, PanelCard, PanelPageHeader, useToast, PanelAreaField } from '@simple/ui/panel';
+import { Empty, messageOf } from '@/components/panel/fields';
 import { formatShortDate, plural } from '@/lib/format';
 import { fetchReviews, replyReview } from '@/lib/tickets-panel-api';
 
@@ -36,9 +36,9 @@ function Review({ review: r, onReply }: { review: TicketReviewView; onReply: (re
     }
     return (
         <PanelCard className="space-y-3">
-            <div className="flex items-start justify-between gap-3"><div><p className="text-sm font-semibold text-(--fg)">{r.authorName}</p><p className="tk-hint">{r.eventTitle} · {formatShortDate(r.createdAt)}</p></div><span className="tk-chip"><IconStarFilled size={13} className="text-(--accent)" />{r.rating} de 5</span></div>
-            {r.comment ? <p className="whitespace-pre-line text-sm text-(--fg-secondary)">{r.comment}</p> : null}
-            {draft !== null ? <><AreaField label="Tu respuesta, visible para todos" value={draft} onChange={setDraft} /><div className="flex gap-2"><PanelButton variant="accent" size="sm" onClick={() => void save()}>Publicar respuesta</PanelButton><PanelButton size="sm" onClick={() => setDraft(null)}>Cancelar</PanelButton></div></> : <>{r.reply ? <p className="tk-panel text-sm text-(--fg-secondary)">{r.reply}</p> : null}<button type="button" className="tk-btn-ghost" onClick={() => setDraft(r.reply ?? '')}>{r.reply ? 'Editar respuesta' : 'Responder'}</button></>}
+            <div className="flex items-start justify-between gap-3"><div><p className="font-semibold">{r.authorName}</p><p className="mt-1 text-sm text-(--fg-muted)">{r.eventTitle}, {formatShortDate(r.createdAt)}</p></div><span className="simple-tag"><IconStarFilled size={13} className="text-(--accent)" />{r.rating} de 5</span></div>
+            {r.comment ? <p className="whitespace-pre-line text-(--fg-muted)">{r.comment}</p> : null}
+            {draft !== null ? <><PanelAreaField label="Tu respuesta, visible para todos" value={draft} onChange={setDraft} /><div className="flex gap-2"><PanelButton variant="accent" size="sm" onClick={() => void save()}>Publicar respuesta</PanelButton><PanelButton size="sm" onClick={() => setDraft(null)}>Cancelar</PanelButton></div></> : <>{r.reply ? <p className="rounded-(--radius-small) bg-(--bg-subtle) p-4 text-(--fg-muted)">{r.reply}</p> : null}<button type="button" className="simple-chip simple-chip--soft" onClick={() => setDraft(r.reply ?? '')}>{r.reply ? 'Editar respuesta' : 'Responder'}</button></>}
         </PanelCard>
     );
 }

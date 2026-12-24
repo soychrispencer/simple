@@ -28,7 +28,7 @@ export function agendaPlanOriginLabel(origin: AgendaPlanOrigin, expiresAt?: stri
     const until = formatShortDate(expiresAt);
     switch (origin) {
         case 'mercadopago': return `Paga con Mercado Pago${billingCycle === 'annual' ? ' (anual)' : ''}`;
-        case 'ending': return until ? `Pagó · no renueva · hasta ${until}` : 'Pagó · no renueva';
+        case 'ending': return until ? `Pagó, no renueva, hasta ${until}` : 'Pagó, no renueva';
         case 'gift': return until ? `Regalo hasta ${until}` : 'Regalo sin fecha';
         case 'trial': return until ? `Prueba hasta ${until}` : 'Prueba';
         case 'expired': return 'Vencido';

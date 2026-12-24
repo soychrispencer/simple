@@ -2,8 +2,17 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import type { CreateTicketCampaignInput, TicketCampaignView, TicketEventView } from '@simple/types';
-import { PanelButton, PanelCard, PanelPageHeader, usePanelConfirm, useToast } from '@simple/ui/panel';
-import { AreaField, Empty, Field, messageOf, SelectField } from '@/components/panel/fields';
+import {
+    PanelButton,
+    PanelCard,
+    PanelPageHeader,
+    usePanelConfirm,
+    useToast,
+    PanelTextField,
+    PanelAreaField,
+    PanelSelectField,
+} from '@simple/ui/panel';
+import { Empty, messageOf } from '@/components/panel/fields';
 import { formatShortDate, plural } from '@/lib/format';
 import { fetchOrganizerEvents } from '@/lib/tickets-api';
 import { createCampaign, fetchCampaigns } from '@/lib/tickets-panel-api';
@@ -45,19 +54,19 @@ export default function CampaignsPage() {
                 {!events.length ? <Empty>Publica un evento para enviar mensajes.</Empty> : (
                     <form onSubmit={send} className="space-y-4">
                         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                            <SelectField label="Evento" value={form.eventId} onChange={(eventId) => set({ eventId })} options={events.map((e) => ({ value: e.id, label: e.title }))} />
-                            <SelectField label="Para quién" value={form.audience} onChange={(v) => set({ audience: v as CreateTicketCampaignInput['audience'] })} options={(['all', 'not_admitted', 'admitted', 'subscribers'] as const).map((value) => ({ value, label: AUDIENCE[value] }))} hint={form.audience === 'subscribers' ? 'Personas de todos tus eventos que aceptaron recibir novedades. Pueden darse de baja en cada correo.' : undefined} />
+                            <PanelSelectField label="Evento" value={form.eventId} onChange={(eventId) => set({ eventId })} options={events.map((e) => ({ value: e.id, label: e.title }))} />
+                            <PanelSelectField label="Para quién" value={form.audience} onChange={(v) => set({ audience: v as CreateTicketCampaignInput['audience'] })} options={(['all', 'not_admitted', 'admitted', 'subscribers'] as const).map((value) => ({ value, label: AUDIENCE[value] }))} hint={form.audience === 'subscribers' ? 'Personas de todos tus eventos que aceptaron recibir novedades. Pueden darse de baja en cada correo.' : undefined} />
                         </div>
-                        <Field label="Asunto" required minLength={3} maxLength={160} value={form.subject} onChange={(subject) => set({ subject })} />
-                        <AreaField label="Mensaje" rows={7} value={form.body} onChange={(body) => set({ body })} />
+                        <PanelTextField label="Asunto" required minLength={3} maxLength={160} value={form.subject} onChange={(subject) => set({ subject })} />
+                        <PanelAreaField label="Mensaje" rows={7} value={form.body} onChange={(body) => set({ body })} />
                         <PanelButton type="submit" variant="accent" disabled={busy || form.body.trim().length < 10}>{busy ? 'Enviando…' : 'Enviar mensaje'}</PanelButton>
                     </form>
                 )}
             </PanelCard>
             <PanelCard>
-                <h2 className="mb-2 text-sm font-semibold text-(--fg)">Enviados</h2>
+                <h2 className="mb-2 text-xl font-semibold tracking-tight">Enviados</h2>
                 {!campaigns ? <p className="text-sm text-(--fg-muted)">Cargando…</p> : !campaigns.length ? <Empty>Aquí verás los mensajes y cuántas personas los recibieron.</Empty> : (
-                    <div className="overflow-x-auto"><table className="tk-table"><thead><tr><th>Mensaje</th><th>Para</th><th>Enviados</th><th>Fecha</th></tr></thead><tbody>{campaigns.map((c) => <tr key={c.id}><td><span className="font-medium text-(--fg)">{c.subject}</span><br />{c.eventTitle}</td><td>{AUDIENCE[c.audience]}</td><td>{c.sent} de {c.recipients}{c.failed ? ` · ${c.failed} con error` : ''}{c.skipped ? ` · ${c.skipped} omitidos` : ''}</td><td>{formatShortDate(c.createdAt)}</td></tr>)}</tbody></table></div>
+                    <div className="simple-table"><table><thead><tr><th>Mensaje</th><th>Para</th><th>Enviados</th><th>Fecha</th></tr></thead><tbody>{campaigns.map((c) => <tr key={c.id}><td><span className="font-medium text-(--fg)">{c.subject}</span><br />{c.eventTitle}</td><td>{AUDIENCE[c.audience]}</td><td>{c.sent} de {c.recipients}{c.failed ? `, ${c.failed} con error` : ''}{c.skipped ? `, ${c.skipped} omitidos` : ''}</td><td>{formatShortDate(c.createdAt)}</td></tr>)}</tbody></table></div>
                 )}
             </PanelCard>
         </div>

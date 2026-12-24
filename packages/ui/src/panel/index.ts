@@ -17,6 +17,16 @@ export {
     type PanelSwitchProps,
     type FormErrorProps,
 } from './panel-primitives';
+export {
+    PanelTextField,
+    PanelAreaField,
+    PanelSelectField,
+    PanelSwitchRow,
+    type PanelTextFieldProps,
+    type PanelAreaFieldProps,
+    type PanelSelectFieldProps,
+    type PanelSwitchRowProps,
+} from './panel-fields';
 export { PanelFilterChip, type PanelFilterChipProps } from './panel-filter-chip';
 export { PanelShell, PANEL_MOBILE_MENU_EVENT, openPanelMobileMenu, type PanelShellProps } from './panel-shell';
 export {
