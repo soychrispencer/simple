@@ -1,102 +1,346 @@
 @import "tailwindcss";
 
-/* SimplePlataforma — Spencer System · tinta + el color de cada app */
+/* Simple — la marca madre: solo blanco y negro. El color lo pone cada app (theme-simple.css). */
 
 @source "../../../../packages/ui/src";
 @import "../../../../packages/ui/src/theme-base.css";
 @import "../../../../packages/ui/src/theme-sober.css";
+@import "../../../../packages/ui/src/theme-simple.css";
 
-:root {
-    --accent: #111111;
-    --accent-subtle: rgba(17, 17, 17, 0.08);
-    --accent-soft: rgba(17, 17, 17, 0.06);
-    --accent-border: rgba(17, 17, 17, 0.14);
-    --accent-contrast: #ffffff;
+/* ── Encabezado y pie ─────────────────────────────────────────────────────── */
+.site-wrap {
+    display: flex;
+    min-height: 100dvh;
+    max-width: 90rem;
+    flex-direction: column;
+    margin-inline: auto;
+    padding: max(1.5rem, env(safe-area-inset-top)) max(1.25rem, 5%) 0;
 }
 
-.dark,
-[data-theme="dark"] {
-    --accent: #F4F4F5;
-    --accent-subtle: rgba(244, 244, 245, 0.12);
-    --accent-soft: rgba(244, 244, 245, 0.06);
-    --accent-border: rgba(244, 244, 245, 0.24);
-    --accent-contrast: #111111;
+.site-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
 }
 
-/* Textos legales */
-.plt-fg { color: var(--fg); }
-.plt-muted { color: var(--fg-muted); }
-.plt-secondary { color: var(--fg-secondary); }
-.plt-border { border-color: var(--border); }
-.plt-subtle { background: var(--bg-subtle); }
+.site-mark {
+    display: flex;
+    height: 3rem;
+    align-items: center;
+    border-radius: 0.5rem;
+    color: var(--fg);
+}
 
-/* ── Color de cada app ──────────────────────────────────────────────────────
-   --app: fondo de iconos y bloques · --app-on: lo que va encima
-   --app-ink: texto de color sobre el fondo de la página */
-.app-agenda { --app: #002E32; --app-on: #B8DB3A; --app-ink: #0B5A5F; }
-.app-autos { --app: #E84A1F; --app-on: #FFFFFF; --app-ink: #C93C14; }
-.app-propiedades { --app: #4F46E5; --app-on: #FFFFFF; --app-ink: #4F46E5; }
-.app-serenatas { --app: #E11D48; --app-on: #FFFFFF; --app-ink: #C8163E; }
-.app-fans { --app: #0284C7; --app-on: #FFFFFF; --app-ink: #0270AB; }
-.app-tiendas { --app: #7859FF; --app-on: #2DD4BF; --app-ink: #5B3CE0; }
+.site-mark svg { width: 3rem; height: 2.75rem; }
 
-.dark .app-agenda { --app-ink: #B8DB3A; }
-.dark .app-autos { --app-ink: #FF7A52; }
-.dark .app-propiedades { --app-ink: #9A94FF; }
-.dark .app-serenatas { --app-ink: #FB6B85; }
-.dark .app-fans { --app-ink: #38BDF8; }
-.dark .app-tiendas { --app-ink: #B4A3FF; }
+.site-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 2rem;
+    margin-top: auto;
+    border-top: 1px solid var(--border);
+    padding-block: 1.5rem max(1.5rem, env(safe-area-inset-bottom));
+    color: var(--fg-muted);
+    font-size: 0.875rem;
+}
+
+.site-footer nav {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 1.5rem;
+}
+
+.site-footer nav a {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+}
+
+.site-footer a:hover { color: var(--fg); }
+.site-footer > :last-child { margin-left: auto; }
+
+@media (max-width: 899px) {
+    .site-footer nav { order: -1; flex-basis: 100%; }
+    .site-footer p { flex: 1; }
+}
 
 /* ── Portada ──────────────────────────────────────────────────────────────── */
-.home-wrap { width: 100%; max-width: 1180px; margin: 0 auto; padding-inline: 1.25rem; }
-@media (min-width: 768px) { .home-wrap { padding-inline: 2rem; } }
-
-.home-mark { background: var(--fg); color: var(--bg); }
-
-.home-hero-title {
-    font-family: var(--font-display);
-    font-size: clamp(2.75rem, 8.4vw, 6.75rem);
-    font-weight: 700;
-    line-height: 0.98;
-    letter-spacing: -0.05em;
+.home {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding-bottom: 4rem;
 }
 
-.home-title {
-    font-family: var(--font-display);
-    font-size: clamp(1.875rem, 4vw, 3rem);
-    font-weight: 700;
-    line-height: 1.08;
+.home-hero {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1.5rem 2rem;
+    padding-block: 2.5rem 2rem;
+}
+
+.home-hero > * { animation: simple-rise var(--motion-enter) var(--motion-ease) backwards; }
+.home-hero > :last-child { animation-delay: 60ms; }
+
+.home-hero__title {
+    margin-left: -0.05em;
+    font-size: clamp(4.5rem, 14vw, 12.5rem);
+    font-weight: 600;
+    line-height: 0.9;
+    letter-spacing: -0.06em;
+}
+
+.home-hero__lead {
+    max-width: 20rem;
+    color: var(--fg-muted);
+    font-size: 1.25rem;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+}
+
+/* El punto de Simple pasa por el color de cada app y vuelve a ser tinta. */
+.home-dot {
+    display: inline-block;
+    width: 0.17em;
+    height: 0.17em;
+    margin-left: 0.05em;
+    border-radius: 9999px;
+    background: var(--fg);
+    animation: home-dot 9s ease-in-out infinite;
+}
+
+@keyframes home-dot {
+    0%, 8%, 100% { background: var(--fg); }
+    13%, 21% { background: #BFF230; }
+    26%, 34% { background: #FF9130; }
+    39%, 47% { background: #5ABBFF; }
+    52%, 60% { background: #B497FF; }
+    65%, 73% { background: #FF6A8C; }
+    78%, 82% { background: #2FDFC6; }
+    87%, 92% { background: #FFA8E6; }
+}
+
+.home-apps {
+    display: grid;
+    scroll-margin-top: 1rem;
+    gap: 1rem;
+}
+
+.app-tile {
+    position: relative;
+    isolation: isolate;
+    display: block;
+    height: 21.25rem;
+    overflow: hidden;
+    border-radius: var(--radius-large);
+    background: #0b0b0c;
+    color: #ffffff;
+    transition: transform var(--motion-touch) var(--motion-ease);
+}
+
+.dark .app-tile { background: #1a1a1d; }
+.app-tile:is([data-brand="simpleagenda"], [data-brand="simpleautos"]) { height: 27.5rem; }
+a.app-tile:active { transform: scale(0.98); }
+
+.app-tile__photo {
+    z-index: -2;
+    object-fit: cover;
+    transition: transform var(--motion-enter) var(--motion-ease);
+}
+
+a.app-tile:hover .app-tile__photo { transform: scale(1.03); }
+
+[data-brand="simpleagenda"] .app-tile__photo { object-position: 50% 24%; }
+[data-brand="simpleautos"] .app-tile__photo { object-position: 60% 60%; }
+[data-brand="simplepropiedades"] .app-tile__photo { object-position: 80% 60%; }
+[data-brand="simpletiendas"] .app-tile__photo { object-position: 50% 100%; }
+[data-brand="simplefans"] .app-tile__photo { object-position: 50% 22%; }
+
+/* Oscurece solo arriba y abajo, donde va el texto. */
+.app-tile::before {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(180deg, rgb(11 11 12 / 0.2), transparent 38%, transparent 45%, rgb(11 11 12 / 0.88));
+    content: '';
+}
+
+/* La foto de Tiendas es blanca: el texto va en tinta y sin sombra. */
+.app-tile[data-brand="simpletiendas"] { background: #f4f4f6; color: #0b0b0c; }
+.app-tile[data-brand="simpletiendas"]::before { display: none; }
+
+.app-tile .app-tile__icon { position: absolute; top: 1.25rem; left: 1.25rem; width: 3rem; height: 3rem; border-radius: 0.875rem; }
+
+.app-tile__foot {
+    position: absolute;
+    right: 1.25rem;
+    bottom: 1.25rem;
+    left: 1.5rem;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.app-tile__name {
+    display: block;
+    font-size: 1.75rem;
+    font-weight: 600;
+    line-height: 1.1;
     letter-spacing: -0.035em;
-    text-wrap: balance;
 }
 
-.home-ink { color: var(--app-ink); transition: color 0.3s ease; }
+.app-tile__detail { display: block; margin-top: 0.125rem; }
 
-.home-chip { border: 1px solid var(--border); background: var(--surface); transition: border-color 0.2s ease, box-shadow 0.2s ease; }
-.home-chip:hover { border-color: var(--border-strong); }
-.home-chip[aria-pressed="true"] { border-color: var(--app-ink); box-shadow: 0 0 0 3px color-mix(in srgb, var(--app-ink) 18%, transparent); }
-.home-chip:focus-visible { outline: 2px solid var(--app-ink); outline-offset: 2px; }
+.app-tile__go {
+    display: flex;
+    width: 3.25rem;
+    height: 3.25rem;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    background: var(--brand-tile);
+    color: #0b0b0c;
+    transition: transform var(--motion-change) var(--motion-ease);
+}
 
-.home-app-icon { background: var(--app); color: var(--app-on); }
+a.app-tile:hover .app-tile__go { transform: translateX(3px); }
 
-.home-stage { background: var(--app); color: #fff; transition: background-color 0.35s ease; }
-.dark .home-stage { border: 1px solid rgba(255, 255, 255, 0.08); }
-.home-stage-cta { background: #fff; color: #111; }
-.home-preview { background: var(--surface); color: var(--fg); box-shadow: 0 30px 60px -24px rgba(0, 0, 0, 0.5); }
-.home-preview-icon { background: color-mix(in srgb, var(--app-ink) 14%, var(--surface)); color: var(--app-ink); }
-.home-preview-tag { background: color-mix(in srgb, var(--app-ink) 12%, transparent); color: var(--app-ink); }
+.app-tile__soon {
+    flex-shrink: 0;
+    border-radius: 9999px;
+    padding: 0.625rem 1rem;
+    background: #ffffff;
+    color: #0b0b0c;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.2;
+}
 
-.home-enter { animation: home-enter 0.35s ease both; }
-/* Solo desplaza: el texto nunca queda transparente aunque la animación se pause. */
-@keyframes home-enter { from { transform: translateY(8px); } }
+.app-tile__ticket {
+    position: absolute;
+    top: 2rem;
+    right: 1.5rem;
+    z-index: -1;
+    display: flex;
+    width: min(17.5rem, 66%);
+    height: 10rem;
+    flex-direction: column;
+    justify-content: space-between;
+    border-radius: 1.75rem;
+    padding: 1.5rem;
+    background: #232326;
+    transform: rotate(-7deg);
+}
 
-.home-card { border: 1px solid var(--border); background: var(--surface); transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease; }
-.home-card:hover { transform: translateY(-4px); border-color: var(--border-strong); box-shadow: var(--shadow-md); }
+.app-tile__ticket-name {
+    font-size: 1.75rem;
+    font-weight: 600;
+    line-height: 1.05;
+    letter-spacing: -0.035em;
+}
 
-.home-account { background: var(--fg); color: var(--bg); }
-.home-account-step { border-top: 1px solid color-mix(in srgb, var(--bg) 20%, transparent); }
+.app-tile__ticket-foot {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    border-top: 2px dashed #5f5f66;
+    padding-top: 0.75rem;
+}
+
+.home-account {
+    display: grid;
+    gap: 2rem;
+    padding: 2rem 1.5rem;
+}
+
+.home-account__lead,
+.home-account__detail { color: #c9c9ce; }
+.home-account__lead { max-width: 24rem; margin-top: 1rem; }
+.home-account__detail { display: block; }
+
+.home-account li {
+    display: flex;
+    gap: 1.25rem;
+    padding-block: 1.25rem;
+}
+
+.home-account li + li { border-top: 1px solid #45454b; }
+.home-account strong { font-size: 1.25rem; font-weight: 600; letter-spacing: -0.02em; }
+.home-account__number { width: 1rem; color: #c9c9ce; font-size: 1.25rem; }
+
+.home-help {
+    display: grid;
+    gap: 1.75rem;
+    padding-block: 4rem 1rem;
+}
+
+.home-help > div { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+@media (min-width: 640px) and (max-width: 899px) {
+    .home-apps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .app-tile:last-child { grid-column: span 2; }
+}
+
+@media (min-width: 900px) {
+    .home-hero { padding-block: 4rem 3rem; }
+    .home-apps { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+    .app-tile { grid-column: span 4; }
+    .app-tile[data-brand="simpleagenda"] { grid-column: span 5; }
+    .app-tile[data-brand="simpleautos"] { grid-column: span 7; }
+    .app-tile:is([data-brand="simpletickets"], [data-brand="simplefans"]) { grid-column: span 6; }
+
+    .home-account {
+        grid-template-columns: 1.1fr 1fr;
+        align-items: center;
+        padding: 3.5rem;
+    }
+
+    .home-help {
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        padding-block: 5rem 2rem;
+    }
+}
+
+/* ── Páginas legales ──────────────────────────────────────────────────────── */
+.legal {
+    width: 100%;
+    max-width: 48rem;
+    margin-inline: auto;
+    padding-block: 3rem 4rem;
+}
+
+.legal__date { margin-top: 0.75rem; color: var(--fg-muted); }
+
+.legal__text {
+    display: grid;
+    gap: 1rem;
+    margin-top: 2rem;
+    padding: 1.75rem 1.5rem;
+    color: var(--fg-secondary);
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.legal__text h2 { margin-bottom: 0.5rem; color: var(--fg); font-size: 1.25rem; line-height: 1.2; letter-spacing: -0.02em; }
+.legal__text h3 { margin-block: 1rem 0.25rem; color: var(--fg); font-size: 1rem; }
+.legal__text p + p { margin-top: 0.75rem; }
+.legal__text ul { padding-left: 1.25rem; list-style: disc; }
+.legal__text ol { padding-left: 1.25rem; list-style: decimal; }
+.legal__text li + li { margin-top: 0.375rem; }
+.legal__text a { color: var(--fg); text-decoration: underline; text-underline-offset: 0.2em; }
+
+@media (min-width: 900px) {
+    .legal__text { padding: 2.5rem; }
+}
 
 @media (prefers-reduced-motion: reduce) {
-    .home-enter { animation: none; }
-    .home-card:hover { transform: none; }
+    .home-dot, .home-hero > * { animation: none; }
+    a.app-tile:hover .app-tile__photo, a.app-tile:hover .app-tile__go { transform: none; }
 }
