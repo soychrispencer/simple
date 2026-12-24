@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 import { and, desc, eq, inArray, or, sql } from 'drizzle-orm';
 import { db } from '../../db/index.js';
 import { ticketEvents, ticketOrders, tickets } from '../../db/schema/tickets.js';
@@ -127,7 +128,7 @@ export async function recoverBuyerOrdersByEmail(input: {
 
     const transporter = getAuthMailerTransporter();
     if (!transporter) {
-        console.info('[simpletickets:recover] SMTP no configurado en local. Enlaces generados:', {
+        logger.info('[simpletickets:recover] SMTP no configurado en local. Enlaces generados:', {
             email: normalizedEmail,
             count: links.length,
             firstUrl: links[0]?.url,
@@ -179,7 +180,7 @@ export async function recoverBuyerOrdersByEmail(input: {
             attachments: emailPkg.attachments,
         });
     } catch (error) {
-        console.error('[simpletickets:recover] failed to send recovery email', error);
+        logger.error('[simpletickets:recover] failed to send recovery email', error);
     }
 
     return { ok: true, message: genericMessage };

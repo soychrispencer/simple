@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 import { and, desc, eq, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
 import { db } from '../../db/index.js';
 import { agendaAppointments, agendaPromotions, googleAdsAccounts, metaAdCampaigns, metaAdCredits } from '../../db/schema.js';
@@ -372,9 +373,9 @@ export async function applyMetaAdPayment(userId: string, campaignId: string, ord
     if (paid.creditAppliedClp > 0) {
         await addMetaAdCredit({ userId, campaignId: paid.id, amountClp: -paid.creditAppliedClp, reason: 'used', note: 'Saldo usado en esta campaña' });
     }
-    await createMetaAdOfferPromotion(paid).catch((error) => console.error('[meta-ads] no se pudo crear el cupón de la oferta', paid.id, error));
+    await createMetaAdOfferPromotion(paid).catch((error) => logger.error(`[meta-ads] no se pudo crear el cupón de la oferta ${paid.id}`, error));
     void launchPaidMetaAdCampaign(paid.id).catch((error) => {
-        console.error('[meta-ads] ALERTA: no se pudo publicar la campaña pagada', paid.id, error);
+        logger.error(`[meta-ads] ALERTA: no se pudo publicar la campaña pagada ${paid.id}`, error);
     });
     return paid;
 }
@@ -429,7 +430,7 @@ async function publishPendingChannels(campaign: MetaAdCampaignRow, metaConfig: M
             launched += 1;
         } catch (error) {
             stats.meta = { status: 'failed', error: readableMetaError(error).slice(0, 500) };
-            console.error(`[meta-ads] ALERTA: falló la publicación en Meta de ${campaign.id}: ${stats.meta.error}`);
+            logger.error(`[meta-ads] ALERTA: falló la publicación en Meta de ${campaign.id}: ${stats.meta.error}`);
         }
     }
 
@@ -438,7 +439,7 @@ async function publishPendingChannels(campaign: MetaAdCampaignRow, metaConfig: M
         const customerId = await getGoogleAdsCustomerId(campaign.vertical, campaign.targetId);
         if (!customerId) {
             stats.google = { status: 'waiting_account' };
-            console.warn(`[google-ads] falta vincular la cuenta de Google Ads en SimpleAdmin: campaña ${campaign.id}`);
+            logger.warn(`[google-ads] falta vincular la cuenta de Google Ads en SimpleAdmin: campaña ${campaign.id}`);
         } else {
             try {
                 const destination = new URL(campaign.destinationUrl);
@@ -459,7 +460,7 @@ async function publishPendingChannels(campaign: MetaAdCampaignRow, metaConfig: M
                 launched += 1;
             } catch (error) {
                 stats.google = { status: 'failed', error: readableMetaError(error).slice(0, 500) };
-                console.error(`[google-ads] ALERTA: falló la publicación en Google de ${campaign.id}: ${stats.google.error}`);
+                logger.error(`[google-ads] ALERTA: falló la publicación en Google de ${campaign.id}: ${stats.google.error}`);
             }
         }
     }
@@ -579,18 +580,18 @@ export async function syncMetaAdCampaigns(): Promise<{ synced: number; launched:
             }).where(eq(metaAdCampaigns.id, campaign.id));
             const fresh = { ...campaign, status: nextStatus, channelStats: stats, ...totals };
             if ((nextStatus === 'rejected' || nextStatus === 'failed') && campaign.status !== nextStatus) {
-                console.error(`[meta-ads] anuncio rechazado o con problemas en ${campaign.id}; se devuelve como saldo`);
+                logger.error(`[meta-ads] anuncio rechazado o con problemas en ${campaign.id}; se devuelve como saldo`);
                 await settleMetaAdCampaign(fresh, nextStatus);
             } else if (nextStatus === 'active' && !campaign.approvedEmailAt) {
                 await db.update(metaAdCampaigns).set({ approvedEmailAt: new Date() }).where(eq(metaAdCampaigns.id, campaign.id));
-                void sendMetaAdsEmail(campaign.userId, 'approved', { campaign: fresh }).catch((error) => console.warn('[meta-ads] correo aprobado', error));
+                void sendMetaAdsEmail(campaign.userId, 'approved', { campaign: fresh }).catch((error) => logger.warn('[meta-ads] correo aprobado', { error: error instanceof Error ? error.message : String(error) }));
             } else if (nextStatus === 'completed' && campaign.endAt && Date.now() - campaign.endAt.getTime() > 24 * 3_600_000) {
                 // Las plataformas tardan en cerrar el gasto: se liquida un día después de terminar.
                 await settleMetaAdCampaign(fresh, 'completed');
             }
             synced += 1;
         } catch (error) {
-            console.warn('[meta-ads] sync error', row.id, readableMetaError(error));
+            logger.warn(`[meta-ads] sync error ${row.id}`, { error: readableMetaError(error) });
         }
     }
     return { synced, launched };
@@ -616,7 +617,7 @@ export async function settleMetaAdCampaign(campaign: MetaAdCampaignRow, outcome:
     }
     const results = campaign.vertical === 'agenda' ? (await countAgendaBookingsByCampaign([campaign.id])).get(campaign.id) : undefined;
     void sendMetaAdsEmail(campaign.userId, outcome === 'completed' ? 'results' : outcome, { campaign, creditClp: credit, bookings: results?.bookings ?? 0, bookedAmountClp: results?.amountClp ?? 0 })
-        .catch((error) => console.warn('[meta-ads] correo de cierre', error));
+        .catch((error) => logger.warn('[meta-ads] correo de cierre', { error: error instanceof Error ? error.message : String(error) }));
 }
 
 // ── SimpleAdmin ─────────────────────────────────────────────────────────────
@@ -678,6 +679,6 @@ export async function linkGoogleAdsAccount(input: { vertical: string; targetId: 
     if (account.currency !== 'CLP') return { ok: false, error: `La cuenta está en ${account.currency || 'otra moneda'}; debe estar en CLP.` };
     await db.insert(googleAdsAccounts).values(input)
         .onConflictDoUpdate({ target: [googleAdsAccounts.vertical, googleAdsAccounts.targetId], set: { customerId: input.customerId, linkedBy: input.linkedBy } });
-    void syncMetaAdCampaigns().catch((error) => console.warn('[google-ads] sync tras vincular', error));
+    void syncMetaAdCampaigns().catch((error) => logger.warn('[google-ads] sync tras vincular', { error: error instanceof Error ? error.message : String(error) }));
     return { ok: true, name: account.name };
 }

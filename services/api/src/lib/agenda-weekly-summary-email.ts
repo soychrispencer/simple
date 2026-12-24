@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 import { formatClp } from '@simple/utils';
 import { isProduction } from '../env.js';
 import { getEmailBrandProfile } from './email-brand.js';
@@ -93,7 +94,7 @@ export async function sendAgendaWeeklySummaryEmail(
     const transporter = getAuthMailerTransporter();
     if (!transporter) {
         if (isProduction) throw new Error('Agenda email delivery is not configured');
-        console.info(`[agenda-weekly-summary] (dev) ${subject} → ${prefs.email}\n${textBody}`);
+        logger.info(`[agenda-weekly-summary] (dev) ${subject} → ${prefs.email}\n${textBody}`);
         return 'sent';
     }
     const brand = getEmailBrandProfile(appUrl);

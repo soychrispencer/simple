@@ -1,4 +1,5 @@
-import { generateGeminiText } from '../../lib/gemini.js';
+import { logger } from '@simple/logger';
+import { geminiApiKey, generateGeminiText } from '../../lib/gemini.js';
 
 export type GenerateBookingPoliciesInput = {
     vertical?: 'agenda' | 'serenatas' | 'autos' | 'propiedades';
@@ -44,7 +45,7 @@ function verticalContext(vertical?: GenerateBookingPoliciesInput['vertical']) {
 export async function generateBookingPoliciesText(
     input: GenerateBookingPoliciesInput,
 ): Promise<{ ok: true; text: string } | { ok: false; error: string }> {
-    const apiKey = process.env.GOOGLE_AI_API_KEY;
+    const apiKey = geminiApiKey();
     if (!apiKey) {
         return { ok: true, text: FALLBACK_POLICIES };
     }
@@ -81,7 +82,7 @@ ${input.existingText ? `TEXTO ACTUAL (referencia de tono):\n${input.existingText
         if (!text) return { ok: true, text: FALLBACK_POLICIES };
         return { ok: true, text };
     } catch (error) {
-        console.error('[generate-booking-policies] error', error);
+        logger.error('[generate-booking-policies] error', error);
         return { ok: true, text: FALLBACK_POLICIES };
     }
 }

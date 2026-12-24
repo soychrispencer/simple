@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 import { Hono, type Context } from 'hono';
 import { and, asc, desc, eq, gt, gte, inArray, lte, ne, sql } from 'drizzle-orm';
 import { z } from 'zod';
@@ -891,7 +892,7 @@ export function createSerenatasRouter(deps: SerenatasRouterDeps) {
             }
             plan = await resolveActiveSerenataBillingPlan(user.id, billingProfileType);
         } catch (err) {
-            console.error('[serenatas/me/plan] DB error:', err);
+            logger.error('[serenatas/me/plan] DB error:', err);
             return jsonError(
                 c,
                 'No pudimos consultar tu suscripción. Si acabas de actualizar el servidor, aplica las migraciones pendientes.',
@@ -1215,7 +1216,7 @@ export function createSerenatasRouter(deps: SerenatasRouterDeps) {
         const serenataListDbError = (err: unknown, phase: string) => {
             const message = getNestedErrorMessage(err);
             const missingSchema = isSerenataSchemaError(message);
-            console.error('[serenatas] list failed', { phase, userId: user.id, message, err });
+            logger.error('[serenatas] list failed', undefined, { phase, userId: user.id, message, err });
             return jsonError(
                 c,
                 missingSchema
@@ -1241,7 +1242,7 @@ export function createSerenatasRouter(deps: SerenatasRouterDeps) {
                 await runPendingSerenataLifecycle();
             } catch (lifecycleErr) {
                 const msg = lifecycleErr instanceof Error ? lifecycleErr.message : String(lifecycleErr);
-                console.error('[serenatas] lifecycle on list failed (non-blocking)', { message: msg, err: lifecycleErr });
+                logger.error('[serenatas] lifecycle on list failed (non-blocking)', undefined, { message: msg, err: lifecycleErr });
             }
 
             try {
@@ -1258,7 +1259,7 @@ export function createSerenatasRouter(deps: SerenatasRouterDeps) {
                     }
                 } catch (reminderErr) {
                     const msg = reminderErr instanceof Error ? reminderErr.message : String(reminderErr);
-                    console.error('[serenatas] closure reminders on list failed (non-blocking)', { message: msg, err: reminderErr });
+                    logger.error('[serenatas] closure reminders on list failed (non-blocking)', undefined, { message: msg, err: reminderErr });
                 }
                 return c.json({ ok: true, items });
             } catch (err) {
@@ -1876,7 +1877,7 @@ export function createSerenatasRouter(deps: SerenatasRouterDeps) {
     const groupDbError = (c: Context, err: unknown, phase: string, userId: string) => {
         const message = getNestedErrorMessage(err);
         const missingSchema = isSerenataSchemaError(message);
-        console.error('[serenatas] groups failed', { phase, userId, message, err });
+        logger.error('[serenatas] groups failed', undefined, { phase, userId, message, err });
         return jsonError(
             c,
             missingSchema
@@ -2199,7 +2200,7 @@ export function createSerenatasRouter(deps: SerenatasRouterDeps) {
                 });
             } catch (error) {
                 await db.delete(serenataGroupInvites).where(eq(serenataGroupInvites.id, invite.id));
-                console.error('[serenatas] group invite email failed', { email, error });
+                logger.error('[serenatas] group invite email failed', undefined, { email, error });
                 const detail = error instanceof Error ? error.message : '';
                 const message = detail && (detail.includes('SMTP') || detail.includes('rechazado') || detail.includes('configured'))
                     ? detail

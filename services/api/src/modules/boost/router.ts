@@ -212,7 +212,7 @@ export function createBoostRouter(deps: BoostRouterDeps) {
             : target.section;
 
         if (!deps.isBoostSectionAllowed(vertical, section)) {
-            return c.json({ ok: false, error: 'Sección inválida para esta vertical' }, 400);
+            return c.json({ ok: false, error: 'Sección inválida para esta app' }, 400);
         }
 
         const plans = deps.getBoostPlans(vertical, section);

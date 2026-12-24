@@ -1569,26 +1569,21 @@ app.use(
 
 app.use('*', crossSiteGuard({ isProduction }));
 
-// Global request error logger for debugging 500s
-app.use('*', async (c, next) => {
-    try {
-        await next();
-    } catch (err) {
-        console.error(`[API ERROR] ${c.req.method} ${c.req.path} -`, err);
-        throw err; // Re-throw to be caught by app.onError
-    }
-});
-
 app.onError((error, c) => {
     if (error instanceof HTTPException) {
         return error.getResponse();
+    }
+    // Cuerpo vacío o mal escrito: es un problema de la solicitud, no del servidor.
+    if (error instanceof SyntaxError && /JSON/i.test(error.message)) {
+        logger.warn(`[simple-api] ${c.req.method} ${c.req.path}: JSON inválido`, { error: error.message });
+        return c.json({ ok: false, error: 'No pudimos leer los datos enviados. Recarga la página e inténtalo de nuevo.' }, 400);
     }
     const errMsg = error instanceof Error ? error.message : String(error);
     logger.error(`[simple-api] ${c.req.method} ${c.req.path}`, error);
     return c.json(
         {
             ok: false,
-            error: 'Internal server error',
+            error: 'Algo falló de nuestro lado. Inténtalo de nuevo en unos minutos.',
             details: !isProduction ? errMsg : undefined,
         },
         500
@@ -2451,7 +2446,7 @@ const ensureMarketplaceDraftProfileForUser = async (user: AppUser, vertical: Ver
             upsertPublicProfileCache(mapPublicProfileRow(result.value));
         }
     } catch (error) {
-        console.error('[marketplace] draft profile bootstrap failed:', error);
+        logger.error('[marketplace] draft profile bootstrap failed:', error);
     }
 };
 

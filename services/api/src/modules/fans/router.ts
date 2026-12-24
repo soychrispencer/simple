@@ -1,5 +1,7 @@
+import { logger } from '@simple/logger';
+import { parsePosition } from '../../lib/query-params.js';
 import { randomUUID } from 'node:crypto';
-import { and, desc, eq, gt, inArray, ne, or, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, lt, ne, or, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import type { DrizzleDb } from '../../db/index.js';
@@ -319,7 +321,7 @@ export function createFansRouter(deps: FansRouterDeps) {
         const category = c.req.query('category')?.trim() || undefined;
         const onlyVideos = c.req.query('media') === 'videos';
         const limit = Math.min(30, Math.max(2, Number.parseInt(c.req.query('limit') ?? '12', 10) || 12));
-        const offset = Math.max(0, Number.parseInt(c.req.query('offset') ?? '0', 10) || 0);
+        const offset = parsePosition(c.req.query('offset'));
 
         const [rawPagedPosts, stories, creatorRows, liveRooms, viewerPrefs, viewerBlockRows] = await Promise.all([
             listFansFeedPosts({
@@ -2244,7 +2246,7 @@ export function createFansRouter(deps: FansRouterDeps) {
             }).where(eq(fansCreatorVerifications.id, existingPending.id)).returning();
 
             void enqueueKycAutoChecks(db, existingPending.id)
-                .catch((err) => console.error('[kyc-auto] no se pudo analizar la verificación', err));
+                .catch((err) => logger.error('[kyc-auto] no se pudo analizar la verificación', err));
             return c.json({ ok: true, verification: updated, updated: true }, 200);
         }
 
@@ -2266,7 +2268,7 @@ export function createFansRouter(deps: FansRouterDeps) {
 
         // Ayudas automáticas para el revisor (en segundo plano, no bloquea la respuesta).
         void enqueueKycAutoChecks(db, submission.id)
-            .catch((err) => console.error('[kyc-auto] no se pudo analizar la verificación', err));
+            .catch((err) => logger.error('[kyc-auto] no se pudo analizar la verificación', err));
 
         // Aviso al equipo revisor; si el correo falla, la solicitud igual queda registrada.
         void sendFansKycReviewRequestEmail(db, {
@@ -2274,7 +2276,7 @@ export function createFansRouter(deps: FansRouterDeps) {
             displayName: access.profile.displayName,
             kind: parsed.data.kind,
             documentCountry: parsed.data.documentCountry.toUpperCase(),
-        }).catch((err) => console.error('[fans-kyc-email] no se pudo enviar el aviso', err));
+        }).catch((err) => logger.error('[fans-kyc-email] no se pudo enviar el aviso', err));
 
         return c.json({ ok: true, verification: submission }, 201);
     });
@@ -3835,19 +3837,20 @@ export function createFansRouter(deps: FansRouterDeps) {
         )).limit(1);
 
         if (existing) {
-            await db.delete(fansFollows).where(eq(fansFollows.id, existing.id));
-            await db.update(fansCreatorProfiles)
+            const removed = await db.delete(fansFollows).where(eq(fansFollows.id, existing.id)).returning({ id: fansFollows.id });
+            if (removed.length > 0) await db.update(fansCreatorProfiles)
                 .set({ followersCount: sql`GREATEST(0, ${fansCreatorProfiles.followersCount} - 1)` })
                 .where(eq(fansCreatorProfiles.id, creatorId));
             return c.json({ ok: true, following: false });
         }
 
-        await db.insert(fansFollows).values({
+        // Un doble toque no debe fallar ni sumar dos veces.
+        const added = await db.insert(fansFollows).values({
             fanUserId: user.id,
             creatorProfileId: creatorId,
             promoCode,
-        });
-        await db.update(fansCreatorProfiles)
+        }).onConflictDoNothing().returning({ id: fansFollows.id });
+        if (added.length > 0) await db.update(fansCreatorProfiles)
             .set({ followersCount: sql`${fansCreatorProfiles.followersCount} + 1` })
             .where(eq(fansCreatorProfiles.id, creatorId));
         return c.json({ ok: true, following: true });
@@ -3885,15 +3888,15 @@ export function createFansRouter(deps: FansRouterDeps) {
         )).limit(1);
 
         if (existing) {
-            await db.delete(fansPostLikes).where(eq(fansPostLikes.id, existing.id));
-            await db.update(fansPosts)
+            const removed = await db.delete(fansPostLikes).where(eq(fansPostLikes.id, existing.id)).returning({ id: fansPostLikes.id });
+            if (removed.length > 0) await db.update(fansPosts)
                 .set({ likesCount: sql`GREATEST(0, ${fansPosts.likesCount} - 1)` })
                 .where(eq(fansPosts.id, postId));
             return c.json({ ok: true, liked: false });
         }
 
-        await db.insert(fansPostLikes).values({ postId, userId: user.id });
-        await db.update(fansPosts)
+        const added = await db.insert(fansPostLikes).values({ postId, userId: user.id }).onConflictDoNothing().returning({ id: fansPostLikes.id });
+        if (added.length > 0) await db.update(fansPosts)
             .set({ likesCount: sql`${fansPosts.likesCount} + 1` })
             .where(eq(fansPosts.id, postId));
         return c.json({ ok: true, liked: true });
@@ -3951,15 +3954,15 @@ export function createFansRouter(deps: FansRouterDeps) {
         )).limit(1);
 
         if (existing) {
-            await db.delete(fansCommentLikes).where(eq(fansCommentLikes.id, existing.id));
-            await db.update(fansPostComments)
+            const removed = await db.delete(fansCommentLikes).where(eq(fansCommentLikes.id, existing.id)).returning({ id: fansCommentLikes.id });
+            if (removed.length > 0) await db.update(fansPostComments)
                 .set({ likesCount: sql`GREATEST(0, ${fansPostComments.likesCount} - 1)` })
                 .where(eq(fansPostComments.id, commentId));
             return c.json({ ok: true, liked: false });
         }
 
-        await db.insert(fansCommentLikes).values({ commentId, userId: user.id });
-        await db.update(fansPostComments)
+        const added = await db.insert(fansCommentLikes).values({ commentId, userId: user.id }).onConflictDoNothing().returning({ id: fansCommentLikes.id });
+        if (added.length > 0) await db.update(fansPostComments)
             .set({ likesCount: sql`${fansPostComments.likesCount} + 1` })
             .where(eq(fansPostComments.id, commentId));
         return c.json({ ok: true, liked: true });
@@ -4044,6 +4047,15 @@ export function createFansRouter(deps: FansRouterDeps) {
             .orderBy(fansTiers.sortOrder, fansTiers.priceAmount)
             .limit(1);
 
+        // Primero se toma el cupo: si dos personas canjean el último, solo entra una.
+        const [claimed] = await db.update(fansVipPasses).set({
+            redemptionsCount: sql`${fansVipPasses.redemptionsCount} + 1`,
+        }).where(and(
+            eq(fansVipPasses.id, pass.id),
+            lt(fansVipPasses.redemptionsCount, fansVipPasses.maxRedemptions),
+        )).returning({ id: fansVipPasses.id });
+        if (!claimed) return c.json({ ok: false, error: 'Se agotaron los cupos de este pase exclusivo.' }, 410);
+
         if (existingSub) {
             await db.update(fansSubscriptions).set({
                 tierId: firstTier?.id ?? existingSub.tierId,
@@ -4068,10 +4080,6 @@ export function createFansRouter(deps: FansRouterDeps) {
                 expiresAt: passEndsAt,
             });
         }
-
-        await db.update(fansVipPasses).set({
-            redemptionsCount: sql`${fansVipPasses.redemptionsCount} + 1`,
-        }).where(eq(fansVipPasses.id, pass.id));
 
         const activeSubs = await db.select({ id: fansSubscriptions.id }).from(fansSubscriptions).where(and(
             eq(fansSubscriptions.creatorProfileId, creator.id),
@@ -4113,7 +4121,7 @@ export function createFansRouter(deps: FansRouterDeps) {
             return c.json({ ok: true, bookmarked: false });
         }
 
-        await db.insert(fansBookmarks).values({ fanUserId: user.id, postId });
+        await db.insert(fansBookmarks).values({ fanUserId: user.id, postId }).onConflictDoNothing();
         return c.json({ ok: true, bookmarked: true });
     });
 

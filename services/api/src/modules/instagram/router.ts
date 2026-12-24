@@ -431,7 +431,7 @@ export function createInstagramRouter(deps: InstagramRouterDeps) {
             return c.json({ ok: false, error: 'Publicación no encontrada' }, 404);
         }
         if (listing.vertical !== parsed.data.vertical) {
-            return c.json({ ok: false, error: 'La publicación no corresponde a esta vertical.' }, 409);
+            return c.json({ ok: false, error: 'La publicación no corresponde a esta app.' }, 409);
         }
         if (!await canManageListing(user, listing)) {
             return c.json({ ok: false, error: 'No tienes permisos sobre esta publicación' }, 403);
@@ -473,7 +473,7 @@ export function createInstagramRouter(deps: InstagramRouterDeps) {
                 return c.json({ ok: false, error: 'Publicacion no encontrada' }, 404);
             }
             if (listing.vertical !== parsed.data.vertical) {
-                return c.json({ ok: false, error: 'La publicacion no corresponde a esta vertical.' }, 409);
+                return c.json({ ok: false, error: 'La publicación no corresponde a esta app.' }, 409);
             }
             if (!await canManageListing(user, listing)) {
                 return c.json({ ok: false, error: 'No tienes permisos sobre esta publicacion' }, 403);
@@ -536,7 +536,7 @@ export function createInstagramRouter(deps: InstagramRouterDeps) {
                 return c.json({ ok: false, error: 'Publicacion no encontrada' }, 404);
             }
             if (listing.vertical !== vertical) {
-                return c.json({ ok: false, error: 'La publicacion no corresponde a esta vertical.' }, 409);
+                return c.json({ ok: false, error: 'La publicación no corresponde a esta app.' }, 409);
             }
             if (!await canManageListing(user, listing)) {
                 return c.json({ ok: false, error: 'No tienes permisos sobre esta publicacion' }, 403);

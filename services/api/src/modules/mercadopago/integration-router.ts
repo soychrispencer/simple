@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 import { getCookie } from 'hono/cookie';
@@ -258,7 +259,7 @@ export function createMercadoPagoIntegrationRouter(deps: MercadoPagoIntegrationR
                 try {
                     await deps.onMercadoPagoOperatorConnected(user.id, vertical, attempt.accountId);
                 } catch (error) {
-                    console.warn('[mercadopago] OAuth connected, but workspace cache refresh failed', {
+                    logger.warn('[mercadopago] OAuth connected, but workspace cache refresh failed', {
                         vertical,
                         errorType: error instanceof Error ? error.name : 'UnknownError',
                     });
@@ -270,7 +271,7 @@ export function createMercadoPagoIntegrationRouter(deps: MercadoPagoIntegrationR
                 ? error.message
                 : 'No pudimos guardar la conexión con Mercado Pago. Inténtalo nuevamente; si el problema continúa, contacta a soporte.';
             if (!(error instanceof MercadoPagoOperatorOAuthError) && !isSocialIntegrationAccessError(error)) {
-                console.error('[mercadopago] OAuth token save failed', {
+                logger.error('[mercadopago] OAuth token save failed', undefined, {
                     vertical,
                     errorType: error instanceof Error ? error.name : 'UnknownError',
                 });

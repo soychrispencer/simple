@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 /**
  * Avisos automáticos de SimpleAgenda (etapa 4b):
  * - encuesta después de la cita (sale sola X horas después de que termina);
@@ -402,7 +403,7 @@ export async function sendDueAutoMessages(now = new Date()): Promise<number> {
             const sent = await sendDueAutoMessagesForProfile(profile, now);
             total += sent.birthday + sent.winback + sent.packEnding;
         } catch (error) {
-            console.error('[agenda] auto messages failed for', profile.id, error);
+            logger.error(`[agenda] auto messages failed for ${profile.id}`, error);
         }
     }
     return total;

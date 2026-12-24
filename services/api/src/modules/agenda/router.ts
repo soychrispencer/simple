@@ -1,4 +1,6 @@
-import { parseLimit } from '../../lib/query-params.js';
+import { likeContains } from '../../lib/like-pattern.js';
+import { logger } from '@simple/logger';
+import { parseLimit, parsePosition } from '../../lib/query-params.js';
 import { isGoogleConnectionExpired } from './runtime-support.js';
 import { MAX_SESSION_DATES, bookedForSession, normalizeSessionDates, sessionStarts } from './group-sessions.js';
 import { Hono } from 'hono';
@@ -1157,7 +1159,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
                 googleCalendarOwnerUserId: result.ownerUserId,
             };
         } catch {
-            console.warn('[agenda] property visit calendar sync did not complete', { visitId: visit.id });
+            logger.warn('[agenda] property visit calendar sync did not complete', { visitId: visit.id });
             return visit;
         }
     }
@@ -1318,7 +1320,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         const query = (c.req.query('q') ?? '').trim().slice(0, 120);
         const conditions: SQL[] = [eq(accountUsers.accountId, context.accountId)];
         if (query) {
-            const pattern = `%${query}%`;
+            const pattern = likeContains(query);
             conditions.push(or(
                 ilike(users.name, pattern),
                 ilike(users.email, pattern),
@@ -3530,7 +3532,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             const estimate = await estimateMetaDelivery(config, withRubroInterests(normalizeMetaAudience(body.audience, profile.city ?? null), profile.profession), budget.daily);
             return c.json({ ok: true, estimate });
         } catch (error) {
-            console.warn('[meta-ads] estimate error', error instanceof Error ? error.message : error);
+            logger.warn('[meta-ads] estimate error', { error: error instanceof Error ? error.message : String(error) });
             return c.json({ ok: true, estimate: null });
         }
     });
@@ -3552,7 +3554,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         const { sendAdsRefundRequestEmail } = await import('../../lib/agenda-email.js');
         for (const email of await listSuperadminEmails()) {
             void sendAdsRefundRequestEmail(email, { customer: `${user.name ?? ''} <${user.email}>`, amountClp: result.amountClp })
-                .catch((error) => console.error('[meta-ads] ALERTA: no se pudo avisar la solicitud de reembolso', user.id, error));
+                .catch((error) => logger.error(`[meta-ads] ALERTA: no se pudo avisar la solicitud de reembolso ${user.id}`, error));
         }
         return c.json(result);
     });
@@ -3620,7 +3622,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
                 payload: { source: 'import' },
             });
         }
-        if (!dryRun) console.info(`[agenda] Clients imported: profileId=${profile.id} source=${sourceLabel} created=${result.created.length} duplicates=${result.plan.duplicates} invalid=${result.plan.invalid.length}`);
+        if (!dryRun) logger.info(`[agenda] Clients imported: profileId=${profile.id} source=${sourceLabel} created=${result.created.length} duplicates=${result.plan.duplicates} invalid=${result.plan.invalid.length}`);
         return c.json({
             ok: true,
             dryRun,
@@ -3993,7 +3995,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             }
             await logAudit({ professionalId: profileId, userId, entityType: 'client', entityId: clientId, action, metadata, ctx: c });
         } catch (error) {
-            console.error('[agenda] No se pudo registrar el acceso a la ficha:', error);
+            logger.error('[agenda] No se pudo registrar el acceso a la ficha:', error);
         }
     }
 
@@ -4606,7 +4608,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
                     }
                 }
             } catch (err) {
-                console.error('[agenda] Failed to create manual MP checkout preference:', err);
+                logger.error('[agenda] Failed to create manual MP checkout preference:', err);
             }
         }
         const calendarEvent = await syncToGoogleCalendar(profile, { ...firstAppt, googleEventId: null, modality: firstAppt.modality }, 'create');
@@ -4655,7 +4657,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
                 bankTransferData: firstAppt.bookingPaymentMethod === 'transfer' && profile.acceptsTransfer ? ((profile.bankTransferData ?? null) as Record<string, string> | null) : null,
                 instructions: profile.advancePaymentInstructions ?? null,
             } : null;
-            void sendBookingConfirmationEmail(firstAppt.clientEmail, { appointmentId: firstAppt.id, clientName: firstAppt.clientName ?? 'Paciente', professionalName: profile.displayName ?? 'el profesional', slug: profile.slug, serviceName: svcName, startsAt: firstAppt.startsAt, endsAt: firstAppt.endsAt, durationMinutes: firstAppt.durationMinutes, modality: firstAppt.modality, price: firstAppt.price, currency: firstAppt.currency, meetingUrl: firstAppt.meetingUrl, location: firstAppt.location, timezone: tz, status: 'confirmed', paymentStatus: firstAppt.paymentStatus, seriesDates: seriesId ? appointmentsList.map((a: any) => a.startsAt) : null, seriesFrequency: seriesId ? effectiveFrequency : null, paymentMethods: manualPaymentMethods, policies: bookingEmailPolicies(profile, agendaAppUrl, firstAppt), cancelUrl: `${agendaAppUrl}/mi-cita?appt=${firstAppt.id}&slug=${profile.slug}`, appUrl: agendaAppUrl }).catch((err: any) => console.error('[agenda] Failed to send confirmation email:', err));
+            void sendBookingConfirmationEmail(firstAppt.clientEmail, { appointmentId: firstAppt.id, clientName: firstAppt.clientName ?? 'Paciente', professionalName: profile.displayName ?? 'el profesional', slug: profile.slug, serviceName: svcName, startsAt: firstAppt.startsAt, endsAt: firstAppt.endsAt, durationMinutes: firstAppt.durationMinutes, modality: firstAppt.modality, price: firstAppt.price, currency: firstAppt.currency, meetingUrl: firstAppt.meetingUrl, location: firstAppt.location, timezone: tz, status: 'confirmed', paymentStatus: firstAppt.paymentStatus, seriesDates: seriesId ? appointmentsList.map((a: any) => a.startsAt) : null, seriesFrequency: seriesId ? effectiveFrequency : null, paymentMethods: manualPaymentMethods, policies: bookingEmailPolicies(profile, agendaAppUrl, firstAppt), cancelUrl: `${agendaAppUrl}/mi-cita?appt=${firstAppt.id}&slug=${profile.slug}`, appUrl: agendaAppUrl }).catch((err: any) => logger.error('[agenda] Failed to send confirmation email:', err));
         }
         const { insertPlatformNotifications } = await import('../platform/notifications-service.js');
         void insertPlatformNotifications({
@@ -4960,7 +4962,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
                     if (withCheckout) updatedAppointment = withCheckout;
                 }
             } catch (err) {
-                console.error('[agenda] Failed to create MP checkout preference on manual reminder:', err);
+                logger.error('[agenda] Failed to create MP checkout preference on manual reminder:', err);
             }
         }
         const hasPendingOnlinePayment = updatedAppointment.paymentStatus === 'pending'
@@ -5024,7 +5026,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
                 status: 'failed',
                 errorMessage,
             });
-            console.error('[agenda] Manual reminder email failed for', updatedAppointment.id, ':', err);
+            logger.error(`[agenda] Manual reminder email failed for ${updatedAppointment.id}`, err);
             return c.json({ ok: false, error: 'No pudimos enviar el correo recordatorio. Intenta nuevamente.' }, 502);
         }
     });
@@ -5668,7 +5670,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
         const profile = await getCurrentAgendaProfile(user.id);
         if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
-        await renewDueMemberships(new Date(), profile.id).catch((error) => console.error('[agenda] renovación de membresías:', error));
+        await renewDueMemberships(new Date(), profile.id).catch((error) => logger.error('[agenda] renovación de membresías:', error));
         const clientId = c.req.query('clientId'); const status = c.req.query('status');
         const conditions: SQL[] = [eq(agendaClientPacks.professionalId, profile.id)];
         if (clientId) conditions.push(eq(agendaClientPacks.clientId, clientId));
@@ -6036,7 +6038,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             policies: bookingEmailPolicies(profile, baseUrl, appointment),
             cancelUrl: `${baseUrl}/mi-cita?appt=${appointment.id}&slug=${profile.slug}`,
             appUrl: baseUrl,
-        }).catch((error: unknown) => console.error('[agenda] Payment confirmation email error:', error));
+        }).catch((error: unknown) => logger.error('[agenda] Payment confirmation email error:', error));
     }
 
     app.post('/payments', requireVerifiedSession, async (c) => {
@@ -6398,7 +6400,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             }
             return c.json({ ok: true, summary });
         } catch (error) {
-            console.error('[agenda] weekly summary test failed', error);
+            logger.error('[agenda] weekly summary test failed', error);
             return c.json({ ok: false, error: 'No pudimos enviar el correo. Inténtalo más tarde.' }, 502);
         }
     });
@@ -6657,7 +6659,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             });
             if (!saved) return c.redirect(`${process.env.AGENDA_APP_URL ?? 'http://localhost:3004'}/panel/mi-cuenta/integraciones?mp=error&message=${encodeURIComponent('Tu acceso al perfil o espacio cambió. Inicia la conexión nuevamente.')}`);
             return c.redirect(`${process.env.AGENDA_APP_URL ?? 'http://localhost:3004'}/panel/mi-cuenta/integraciones?mp=connected`);
-        } catch (e) { console.error('[agenda] MP OAuth callback error:', e); return c.redirect(`${process.env.AGENDA_APP_URL ?? 'http://localhost:3004'}/panel/mi-cuenta/integraciones?mp=error`); }
+        } catch (e) { logger.error('[agenda] MP OAuth callback error:', e); return c.redirect(`${process.env.AGENDA_APP_URL ?? 'http://localhost:3004'}/panel/mi-cuenta/integraciones?mp=error`); }
     });
 
     app.delete('/mercadopago/disconnect', requireVerifiedSession, async (c) => {
@@ -6801,7 +6803,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             });
             return c.json({ ok: true });
         } catch (error) {
-            console.error('[agenda] MP webhook error:', error);
+            logger.error('[agenda] MP webhook error:', error);
             return c.json({ ok: false, error: 'No se pudo registrar la notificación de pago.' }, 503);
         }
     });
@@ -7011,7 +7013,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
                 sent++;
             } catch (error) {
                 failed++;
-                console.error('[agenda] manual 24h reminder failed for', appt.id, ':', error);
+                logger.error(`[agenda] manual 24h reminder failed for ${appt.id}`, error);
             }
         }
         return c.json({ ok: true, sent, failed });
@@ -7209,7 +7211,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         const result = await endAgendaPlanFromAdmin(user.id, accountId, account.isPersonal, user.id);
         if (!result.ok) return c.json({ ok: false, error: result.error }, result.status as 400 | 403 | 404 | 409 | 502);
         if (!result.keepsUntil) deps.cancelActiveSubscriptionForUser(user.id, 'agenda', accountId);
-        console.info(`[agenda] User self-cancelled plan: userId=${user.id} keepsUntil=${result.keepsUntil?.toISOString() ?? 'now'}`);
+        logger.info(`[agenda] User self-cancelled plan: userId=${user.id} keepsUntil=${result.keepsUntil?.toISOString() ?? 'now'}`);
         const message = result.keepsUntil
             ? `Listo: no se renovará el cobro. Mantienes tu plan hasta el ${new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Santiago' }).format(result.keepsUntil)} y después tu cuenta pasa a Gratis. Tus datos se conservan.`
             : 'Listo: tu cuenta pasó a Gratis. Tus datos se conservan.';
@@ -7379,7 +7381,7 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
             }
             if (matched && result.meetingUrl) appointment.meetingUrl = result.meetingUrl;
         } catch (error) {
-            console.error('[agenda] Booking calendar sync error:', error);
+            logger.error('[agenda] Booking calendar sync error:', error);
         }
     }
 
@@ -7499,7 +7501,7 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
         const modalityRaw = c.req.query('modality')?.trim() || c.req.query('modalidad')?.trim();
         const modality = modalityRaw === 'online' || modalityRaw === 'presential' ? modalityRaw : 'all';
         const limit = parseLimit(c.req.query('limit'), 24, 60);
-        const offset = Math.max(Number(c.req.query('offset') ?? 0), 0);
+        const offset = parsePosition(c.req.query('offset'));
 
         const rows = await db
             .select({
@@ -8203,7 +8205,7 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
                     policies: bookingEmailPolicies(profile, baseUrl, updated),
                     cancelUrl: `${baseUrl}/mi-cita?appt=${updated.id}&slug=${profile.slug}`,
                     appUrl: baseUrl,
-                }).catch((error: unknown) => console.error('[agenda] Reschedule confirmation email error:', error));
+                }).catch((error: unknown) => logger.error('[agenda] Reschedule confirmation email error:', error));
             }
         }
         return c.json({ ok: true, startsAt: updated.startsAt, timezone });
@@ -8338,7 +8340,7 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
                     clientName: updated.clientName ?? 'Paciente',
                     dateLabel: `${fmtD2(updated.startsAt)} a las ${fmtT2(updated.startsAt)}`,
                     reason: typeof body.reason === 'string' ? body.reason.trim() || null : null,
-                }).catch((err: unknown) => console.error('[agenda] Failed to send professional cancellation email:', err)),
+                }).catch((err: unknown) => logger.error('[agenda] Failed to send professional cancellation email:', err)),
             );
         }
         return c.json({ ok: true, message: 'Cita cancelada correctamente.' });
@@ -8377,7 +8379,7 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
             if (!checkoutUrl) return c.json({ ok: false, error: 'El pago en línea no está disponible para esta cita.' }, 409);
             return c.json({ ok: true, checkoutUrl });
         } catch (error) {
-            console.error('[agenda] MP checkout retry error:', error);
+            logger.error('[agenda] MP checkout retry error:', error);
             return c.json({ ok: false, error: 'No se pudo abrir Mercado Pago. Vuelve a intentarlo.' }, 502);
         }
     });
@@ -8420,7 +8422,7 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
         });
         void import('../../lib/agenda-email.js')
             .then((mail) => mail.sendAgendaWaitlistEmailForUser(profile.userId, { clientName: data.clientName, clientPhone: data.clientPhone }))
-            .catch((error) => console.warn('[agenda] correo de lista de espera', error));
+            .catch((error) => logger.warn('[agenda] correo de lista de espera', { error: error instanceof Error ? error.message : String(error) }));
         return c.json({ ok: true });
     });
 
@@ -8896,14 +8898,14 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
                     ? 'Nueva cita pendiente de pago'
                     : status === 'pending' ? 'Nueva cita pendiente de aprobación' : 'Nueva cita online confirmada') + (metaAdCampaignId ? ' desde tu anuncio' : ''),
                 message: `${String(body.clientName)} reservó para ${fmtD3(startsAt)} a las ${fmtT3(startsAt)}${serviceName ? ` (${serviceName})` : ''}.${metaAdCampaignId ? ' Llegó desde tu anuncio.' : ''}`,
-            }).catch((err: unknown) => console.error('[agenda] Failed to send professional new booking email:', err)),
+            }).catch((err: unknown) => logger.error('[agenda] Failed to send professional new booking email:', err)),
         );
         let checkoutUrl: string|null = null;
         if (appointment.paymentStatus === 'pending') {
             try {
                 checkoutUrl = await ensureBookingCheckout(profile, appointment.id);
             } catch (error) {
-                console.error('[agenda] MP checkout creation error:', error);
+                logger.error('[agenda] MP checkout creation error:', error);
             }
         }
         const clientEmail2 = typeof body.clientEmail === 'string' && body.clientEmail ? body.clientEmail : null;
@@ -8916,7 +8918,7 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
                 bankTransferData: (!appointment.bookingPaymentMethod || appointment.bookingPaymentMethod === 'transfer') && profile.acceptsTransfer ? ((profile.bankTransferData ?? null) as Record<string,string>|null) : null,
                 instructions: profile.advancePaymentInstructions ?? null,
                 checkoutUrl,
-            }, policies: bookingEmailPolicies(profile, baseUrl, appointment), cancelUrl: `${baseUrl}/mi-cita?appt=${appointment.id}&slug=${profile.slug}`, appUrl: baseUrl }).catch((err: any) => console.error('[agenda] Failed to send booking confirmation email:', err));
+            }, policies: bookingEmailPolicies(profile, baseUrl, appointment), cancelUrl: `${baseUrl}/mi-cita?appt=${appointment.id}&slug=${profile.slug}`, appUrl: baseUrl }).catch((err: any) => logger.error('[agenda] Failed to send booking confirmation email:', err));
         }
         await logAudit({ professionalId: profile.id, entityType: 'appointment', entityId: appointment.id, action: 'create', metadata: { source: 'public_booking', seriesId: publicSeriesId, occurrences: insertedAppointments.length, serviceId, serviceName, clientName: typeof body.clientName === 'string' ? body.clientName.slice(0,100) : null }, ctx: c });
         void (async () => {
@@ -8933,7 +8935,7 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
                     initialMessage: notes,
                 });
             } catch (error) {
-                console.error('[agenda] No se pudo crear el hilo de mensajes:', error);
+                logger.error('[agenda] No se pudo crear el hilo de mensajes:', error);
             }
         })();
         return c.json({ ok: true, appointment, appointments: insertedAppointments, seriesId: publicSeriesId, checkoutUrl });

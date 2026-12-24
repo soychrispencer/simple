@@ -274,7 +274,7 @@ export function createMediaRouter(deps: MediaRouterDeps) {
             return c.json({ ok: true, result: returnedResult }, 200);
         } catch (error: unknown) {
             const errMsg = error instanceof Error ? error.message : String(error);
-            console.error('[API] Upload error:', error);
+            logger.error('[API] Upload error:', error);
 
             const isConfigError =
                 /faltan variables|Missing required|Unknown storage provider/i.test(errMsg);
@@ -320,7 +320,7 @@ export function createStorageRouter(deps: StorageRouterDeps) {
 
             return c.json({ ok: true, healthy: isHealthy }, 200);
         } catch (error) {
-            console.error('[API] Storage health check error:', error);
+            logger.error('[API] Storage health check error:', error);
             return c.json(
                 { ok: false, error: error instanceof Error ? error.message : 'Storage health check failed' },
                 500

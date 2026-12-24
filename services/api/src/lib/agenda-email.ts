@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 import { isProduction } from '../env.js';
 import { getEmailBrandProfile } from './email-brand.js';
 import { ensureEmailLogoCache } from './email-brand-logo.js';
@@ -45,7 +46,7 @@ async function sendAgendaActionEmail(
         if (isProduction) {
             throw new Error('Agenda email delivery is not configured');
         }
-        console.info(`[agenda-email] (dev) ${subject} → ${to}: ${input.actionUrl}`);
+        logger.info(`[agenda-email] (dev) ${subject} → ${to}: ${input.actionUrl}`);
         return 'skipped_dev';
     }
 
@@ -89,7 +90,7 @@ export async function sendAgendaProfessionalNewBookingEmail(
     input: { title: string; message: string; panelPath?: string },
 ): Promise<void> {
     if (!shouldSendRequestsEmail(prefs)) {
-        console.debug('[agenda-email] new booking skipped (prefs)', { userId: prefs.userId });
+        logger.debug('[agenda-email] new booking skipped (prefs)', { userId: prefs.userId });
         return;
     }
     await sendAgendaActionEmail(prefs.email, input.title, {
@@ -138,7 +139,7 @@ export async function sendAgendaProfessionalCancellationEmail(
     input: { clientName: string; dateLabel: string; reason?: string | null },
 ): Promise<void> {
     if (!shouldSendAgendaEmail(prefs)) {
-        console.debug('[agenda-email] cancellation skipped (prefs)', { userId: prefs.userId });
+        logger.debug('[agenda-email] cancellation skipped (prefs)', { userId: prefs.userId });
         return;
     }
     const title = 'Un paciente canceló su cita';

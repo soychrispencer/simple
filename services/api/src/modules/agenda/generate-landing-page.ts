@@ -1,5 +1,6 @@
+import { logger } from '@simple/logger';
 import { z } from 'zod';
-import { generateGeminiText } from '../../lib/gemini.js';
+import { geminiApiKey, generateGeminiText } from '../../lib/gemini.js';
 import type {
     OperatorSiteLandingBrief,
     OperatorSiteLandingContent,
@@ -90,7 +91,7 @@ function clean(value: string | null | undefined, max = 500): string {
 export async function generateAgendaLandingPageContent(
     input: LandingPageGenerationInput,
 ): Promise<{ ok: true; content: OperatorSiteLandingContent } | { ok: false; error: string }> {
-    const apiKey = process.env.GOOGLE_AI_API_KEY;
+    const apiKey = geminiApiKey();
     if (!apiKey) {
         return { ok: false, error: 'La generación con IA no está configurada en este entorno.' };
     }
@@ -149,7 +150,7 @@ Genera el JSON ahora.`;
         const content = landingContentSchema.parse(JSON.parse(raw));
         return { ok: true, content };
     } catch (error) {
-        console.error('[agenda-landing-generation] generation failed', error instanceof Error ? error.message : 'unknown error');
+        logger.error('[agenda-landing-generation] generation failed', error);
         return { ok: false, error: 'La IA no pudo escribir tu página en este momento. Inténtalo de nuevo en unos minutos.' };
     }
 }

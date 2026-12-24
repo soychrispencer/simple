@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 import type { DrizzleDb } from '../../db/index.js';
 import { confirmMercadoPagoOrder, findFansOrderIdForMpPayment } from './checkout-service.js';
 
@@ -11,7 +12,7 @@ export async function processFansMercadoPagoPayment(input: {
     collectorId: string;
 }): Promise<{ status: 200 | 503; body: Record<string, unknown> }> {
     const retry = (reason: string) => {
-        console.error('[fans] pago de Mercado Pago sin confirmar; se espera un nuevo aviso', { paymentId: input.paymentId, reason });
+        logger.error('[fans] pago de Mercado Pago sin confirmar; se espera un nuevo aviso', undefined, { paymentId: input.paymentId, reason });
         return { status: 503 as const, body: { ok: false, error: 'No pudimos confirmar el pago todavía.' } };
     };
 

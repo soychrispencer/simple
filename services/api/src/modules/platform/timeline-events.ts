@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 import type { TimelineEventInput } from '@simple/utils';
 
 /**
@@ -44,7 +45,7 @@ export function emitTimelineEvent(
     input: TimelineEventInput,
 ): void {
     void recordTimelineEvent(db, timelineEvents, input).catch((error: unknown) => {
-        console.error('[timeline] emit failed', input.type, error);
+        logger.error(`[timeline] emit failed ${input.type}`, error);
     });
 }
 

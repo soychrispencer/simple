@@ -1,22 +1,17 @@
+import { logger } from '@simple/logger';
 import cron from 'node-cron';
 import { and, eq, gte, inArray, isNotNull, isNull, lte, sql } from 'drizzle-orm';
 import { db } from '../../db/index.js';
+import { runCronJob } from '../../lib/cron-lock.js';
 import { accountRelationshipTasks, platformNotifications } from '../../db/schema.js';
 import { createAccountNotificationRecipientResolver, insertPlatformNotifications } from './notifications-service.js';
 
-const RELATIONSHIP_TASK_CRON_LOCK_KEY = 839_203;
 const REMINDER_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 async function sendUpcomingTaskReminders(): Promise<void> {
     const now = new Date();
     const windowEnd = new Date(now.getTime() + REMINDER_WINDOW_MS);
     await db.transaction(async (tx) => {
-        const lockResult = await tx.execute(
-            sql`SELECT pg_try_advisory_xact_lock(${RELATIONSHIP_TASK_CRON_LOCK_KEY}) AS acquired`,
-        );
-        const lockRow = (lockResult as { rows?: Array<{ acquired?: boolean }> }).rows?.[0];
-        if (lockRow?.acquired !== true) return;
-
         const tasks = await tx.select({
             id: accountRelationshipTasks.id,
             accountId: accountRelationshipTasks.accountId,
@@ -121,23 +116,17 @@ async function sendUpcomingTaskReminders(): Promise<void> {
         }
 
         if (sentCount > 0) {
-            console.info(`[relationship-reminders] avisos creados: ${sentCount}`);
+            logger.info(`[relationship-reminders] avisos creados: ${sentCount}`);
         }
     });
 }
 
 export function registerRelationshipTaskReminderCron(): void {
     if (process.env.SIMPLE_RELATIONSHIP_TASK_REMINDERS_ENABLED === 'false') {
-        console.info('[relationship-reminders] cron desactivado por configuración');
+        logger.info('[relationship-reminders] cron desactivado por configuración');
         return;
     }
 
-    cron.schedule('*/15 * * * *', async () => {
-        try {
-            await sendUpcomingTaskReminders();
-        } catch (error) {
-            console.error('[relationship-reminders] no se pudieron revisar los próximos pasos', error);
-        }
-    });
-    console.info('[relationship-reminders] recordatorios internos programados');
+    cron.schedule('*/15 * * * *', () => runCronJob('contactos: próximos pasos', sendUpcomingTaskReminders));
+    logger.info('[relationship-reminders] recordatorios internos programados');
 }

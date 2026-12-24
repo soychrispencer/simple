@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 import { and, eq, gte, isNotNull, lte, or, sql } from 'drizzle-orm';
 import { db, type DrizzleDb } from '../../db/index.js';
 import {
@@ -150,11 +151,11 @@ export async function applyMercadoPagoPayment(
         if (paymentStatus !== 'approved' && paymentStatus !== 'authorized') return null;
         if (['approved', 'refund_required', 'refunded'].includes(order.paymentStatus)) return null;
         if (String(payment.currency_id ?? 'CLP').toUpperCase() !== 'CLP') {
-            console.error('[simpletiendas] Pago en otra moneda', { orderNumber: order.orderNumber, paymentId });
+            logger.error('[simpletiendas] Pago en otra moneda', undefined, { orderNumber: order.orderNumber, paymentId });
             return null;
         }
         if (!(Number(payment.transaction_amount) >= order.totalClp)) {
-            console.error('[simpletiendas] Pago por un monto menor al del pedido', { orderNumber: order.orderNumber, paymentId });
+            logger.error('[simpletiendas] Pago por un monto menor al del pedido', undefined, { orderNumber: order.orderNumber, paymentId });
             return null;
         }
 
@@ -256,7 +257,7 @@ export async function releaseExpiredTiendaOrders(now = new Date(), limit = 50): 
                     const accessToken = await getFreshStoreAccessToken(store);
                     if (accessToken) payments = await searchPaymentsByExternalReference(order.id, accessToken);
                 } catch (error) {
-                    console.warn('[simpletiendas] No se pudo consultar el pago antes de vencer el pedido', {
+                    logger.warn('[simpletiendas] No se pudo consultar el pago antes de vencer el pedido', {
                         orderNumber: order.orderNumber,
                         error: error instanceof Error ? error.message : String(error),
                     });
@@ -274,7 +275,7 @@ export async function releaseExpiredTiendaOrders(now = new Date(), limit = 50): 
             }
             if (await expireUnpaidOrder(order.id, store.displayName)) released += 1;
         } catch (error) {
-            console.error('[simpletiendas] Error al vencer pedido', order.orderNumber, error);
+            logger.error(`[simpletiendas] Error al vencer pedido ${order.orderNumber}`, error);
         }
     }
     return released;
@@ -333,7 +334,7 @@ export async function renewTiendaMercadoPagoConnections(now = new Date()): Promi
                 });
             }
         } catch (error) {
-            console.error('[simpletiendas] Error al renovar Mercado Pago', store.id, error);
+            logger.error(`[simpletiendas] Error al renovar Mercado Pago ${store.id}`, error);
         }
     }
 }

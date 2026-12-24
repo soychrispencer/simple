@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 const GEMINI_TEXT_MODEL = 'gemini-3.8-flash';
 /** Respaldo más liviano para cuando el principal está saturado (503) o no responde a tiempo. */
 const GEMINI_FALLBACK_MODEL = 'gemini-flash-lite-latest';
@@ -5,6 +6,11 @@ const GEMINI_FALLBACK_MODEL = 'gemini-flash-lite-latest';
 type GeminiGenerateContentResponse = {
     candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
 };
+
+/** Llave de Gemini para toda la API; vacía si no está configurada. */
+export function geminiApiKey(): string {
+    return (process.env.GOOGLE_AI_API_KEY || process.env.GEMINI_API_KEY || '').trim();
+}
 
 export async function generateGeminiText(
     prompt: string,
@@ -22,11 +28,11 @@ export async function generateGeminiText(
     } catch (error) {
         if (!(error instanceof Error) || (error.name !== 'TimeoutError' && error.name !== 'AbortError')) throw error;
     }
-    console.info(`[gemini] ${GEMINI_TEXT_MODEL} ${response?.status ?? 'sin respuesta a tiempo'} en ${Date.now() - started} ms`);
+    logger.info(`[gemini] ${GEMINI_TEXT_MODEL} ${response?.status ?? 'sin respuesta a tiempo'} en ${Date.now() - started} ms`);
     // 400: si el modelo dejara de aceptar el nivel de razonamiento, la IA sigue funcionando con el respaldo.
     if (!response || response.status === 400 || RETRYABLE_STATUS.has(response.status)) {
         response = await requestGemini(GEMINI_FALLBACK_MODEL, prompt, apiKey, options.responseSchema, deadline, undefined, options.image);
-        console.info(`[gemini] ${GEMINI_FALLBACK_MODEL} ${response.status} en ${Date.now() - started} ms`);
+        logger.info(`[gemini] ${GEMINI_FALLBACK_MODEL} ${response.status} en ${Date.now() - started} ms`);
     }
 
     if (!response.ok) {

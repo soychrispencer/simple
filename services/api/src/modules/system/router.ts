@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 import fs from 'fs/promises';
@@ -25,7 +26,7 @@ async function isDatabaseReady(check: () => Promise<unknown>, timeoutMs = 3_000)
         ]);
         return true;
     } catch (error) {
-        console.error('[health] Base de datos no disponible', error instanceof Error ? error.message : error);
+        logger.error('[health] Base de datos no disponible', error);
         return false;
     } finally {
         clearTimeout(timer);

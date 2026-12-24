@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 import { and, eq, ne, sql } from 'drizzle-orm';
 import type { TimelineActor, TimelineEventInput, TimelinePersonRef } from '@simple/utils';
 import { db } from '../../db/index.js';
@@ -87,7 +88,7 @@ export function emitSerenataTimelineAsync(
             },
         });
     })().catch((error: unknown) => {
-        console.error('[timeline] serenata emit failed', type, error);
+        logger.error(`[timeline] serenata emit failed ${type}`, error);
     });
 }
 
@@ -115,6 +116,6 @@ export function maybeEmitSerenataRelationshipCreated(item: SerenataRow, actor: T
             payload: { source: item.source ?? 'unknown', role: 'contractor' },
         });
     })().catch((error: unknown) => {
-        console.error('[timeline] relationship.created failed', error);
+        logger.error('[timeline] relationship.created failed', error);
     });
 }

@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 import type { PaymentsRouterDeps } from './router.js';
 import type { BoostTargetType } from '../boost/types.js';
 
@@ -96,7 +97,7 @@ export async function confirmPaymentFromProvider(
             // El monto pagado debe cubrir lo cobrado (presupuesto + servicio).
             const paidAmount = Number((providerPayload as Record<string, unknown> | null)?.transaction_amount ?? nextOrder.amount);
             if (!isDevApprovedPayment && Number.isFinite(paidAmount) && paidAmount + 1 < Number(nextOrder.amount)) {
-                console.error(`[payments] ALERTA: pago de publicidad ${nextOrder.id} menor al cobrado (${paidAmount} < ${nextOrder.amount})`);
+                logger.error(`[payments] ALERTA: pago de publicidad ${nextOrder.id} menor al cobrado (${paidAmount} < ${nextOrder.amount})`);
                 return { ok: false, error: 'El monto pagado no coincide con la campaña.', status: 409 };
             }
             const applied = await deps.metaAdsPayments.applyPaid(input.userId, metaAdsMeta.campaignId, nextOrder.id);

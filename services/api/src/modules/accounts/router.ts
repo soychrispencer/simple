@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 import { and, asc, desc, inArray, sql } from 'drizzle-orm';
@@ -1026,7 +1027,7 @@ export function createAccountsRouter(deps: AccountsRouterDeps) {
         origin,
       });
     } catch (error) {
-      console.error('[accounts] invitation email delivery failed', { accountId: account.id, email });
+      logger.error('[accounts] invitation email delivery failed', undefined, { accountId: account.id, email });
     }
     return c.json({ ok: true, inviteUrl, email, role, expiresAt: result.invitation.expiresAt, emailSent });
   });
@@ -1285,7 +1286,7 @@ export function createAccountsRouter(deps: AccountsRouterDeps) {
     }).catch((error: unknown) => ({ error } as const));
 
     if ('error' in changed) {
-      console.error('[accounts] ownership transfer failed', changed.error);
+      logger.error('[accounts] ownership transfer failed', undefined, { error: changed.error });
       return c.json({ ok: false, error: 'No pudimos transferir la propiedad. Actualiza el equipo e inténtalo nuevamente.' }, 500);
     }
     if (changed.status === 'not_owner') {
@@ -1311,7 +1312,7 @@ export function createAccountsRouter(deps: AccountsRouterDeps) {
         metadata: { accountId: account.id, formerOwnerUserId: user.id },
       });
     } catch (error) {
-      console.warn('[accounts] ownership transferred but notification could not be created', { accountId: account.id, error });
+      logger.warn('[accounts] ownership transferred but notification could not be created', { accountId: account.id, error });
     }
     return c.json({ ok: true, formerOwnerUserId: user.id, ownerUserId: targetUserId });
   });
@@ -1529,10 +1530,10 @@ export function createAccountsRouter(deps: AccountsRouterDeps) {
               deps.eq(deps.tables.agendaAccountVisits.accountId, account.id),
             ));
         } else {
-          console.warn('[accounts] could not remove a former member property visit from Google Calendar', { visitId: visit.id });
+          logger.warn('[accounts] could not remove a former member property visit from Google Calendar', { visitId: visit.id });
         }
       } catch {
-        console.warn('[accounts] property visit calendar cleanup failed during member removal', { visitId: visit.id });
+        logger.warn('[accounts] property visit calendar cleanup failed during member removal', { visitId: visit.id });
       }
     }
     deps.removeAccountUserCache(targetUserId, target.id);
@@ -1772,7 +1773,7 @@ export function createAccountsRouter(deps: AccountsRouterDeps) {
     try {
       await deps.issueEmailVerification(user.id, normalizedEmail, origin);
     } catch (error) {
-      console.error('Email change verification error:', error);
+      logger.error('Email change verification error:', error);
       await deps.db.update(deps.tables.users).set({
         pendingEmail: null,
         updatedAt: new Date(),

@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 import { canManageAccountRole, isAccountMemberRole } from '../accounts/permissions.js';
@@ -1231,7 +1232,7 @@ export function createMessagesRouter(deps: MessagesRouterDeps) {
                     accountId: senderRole === 'seller' ? null : thread.accountId,
                 });
             } catch (error) {
-                console.error('[messages] No se pudo notificar el mensaje:', error);
+                logger.error('[messages] No se pudo notificar el mensaje:', error);
             }
         })();
         const entries = await listMessageEntries(updatedThread.id);

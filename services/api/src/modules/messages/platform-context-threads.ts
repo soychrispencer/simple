@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 import type { MessageSenderRole } from './row-mappers.js';
 import type { MessageServiceDeps } from './service.js';
 import {
@@ -185,7 +186,7 @@ export function scheduleSerenataMessageThread(serenata: {
                 initialMessage: serenata.message ?? null,
             });
         } catch (error) {
-            console.error('[serenatas] No se pudo crear el hilo de mensajes:', error);
+            logger.error('[serenatas] No se pudo crear el hilo de mensajes:', error);
         }
     })();
 }

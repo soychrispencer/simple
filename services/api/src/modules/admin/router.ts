@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 import { parseLimit } from '../../lib/query-params.js';
 import { Hono } from 'hono';
 import { z } from 'zod';
@@ -217,7 +218,7 @@ export function createAdminRouter(deps: AdminRouterDeps) {
                 VALUES (${input.actorUserId}, ${input.action}, ${input.entityType}, ${input.entityId}, ${JSON.stringify(input.payload ?? {})}::jsonb)
             `);
         } catch (error) {
-            console.error('[admin audit] error creating log', error);
+            logger.error('[admin audit] error creating log', error);
         }
     };
 
@@ -256,8 +257,7 @@ export function createAdminRouter(deps: AdminRouterDeps) {
 
         const rawStatus = c.req.query('status') ?? 'all';
         const statusFilter = rawStatus === 'sent' || rawStatus === 'failed' || rawStatus === 'skipped' ? rawStatus : 'all';
-        const rawLimit = Number(c.req.query('limit') ?? 40);
-        const limit = Number.isFinite(rawLimit) ? Math.max(1, Math.min(100, Math.trunc(rawLimit))) : 40;
+        const limit = parseLimit(c.req.query('limit'), 40, 100);
 
         const [summaryRows, logRows] = await Promise.all([
             deps.db.execute(deps.sql`
@@ -530,11 +530,9 @@ export function createAdminRouter(deps: AdminRouterDeps) {
             suspended: filtered.filter((u: any) => u.status === 'suspended').length,
         };
 
-        const rawPageSize = Number(c.req.query('pageSize') ?? 25);
-        const pageSize = Number.isFinite(rawPageSize) ? Math.min(Math.max(Math.trunc(rawPageSize), 1), 200) : 25;
+        const pageSize = parseLimit(c.req.query('pageSize'), 25, 200);
         const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
-        const rawPage = Number(c.req.query('page') ?? 1);
-        const page = Number.isFinite(rawPage) ? Math.min(Math.max(Math.trunc(rawPage), 1), pageCount) : 1;
+        const page = parseLimit(c.req.query('page'), 1, pageCount);
         const items = c.req.query('page') || c.req.query('pageSize')
             ? filtered.slice((page - 1) * pageSize, page * pageSize)
             : filtered;
@@ -625,7 +623,7 @@ export function createAdminRouter(deps: AdminRouterDeps) {
         try {
             await deps.permanentlyDeleteUser(userId);
         } catch (error) {
-            console.error('[admin] permanentlyDeleteUser failed', { userId, error });
+            logger.error('[admin] permanentlyDeleteUser failed', undefined, { userId, error });
             const detail = error instanceof Error ? error.message : String(error);
             if (/transfiere la propiedad del espacio empresarial/i.test(detail)) {
                 return c.json(
@@ -1271,7 +1269,7 @@ export function createAdminRouter(deps: AdminRouterDeps) {
 
             return c.json({ ok: true, results });
         } catch (error) {
-            console.error('[admin subscriptions] error:', error);
+            logger.error('[admin subscriptions] error:', error);
             const message = error instanceof Error ? error.message : 'Error al actualizar suscripciones';
             return c.json({ ok: false, error: message }, 500);
         }
@@ -1600,8 +1598,7 @@ export function createAdminRouter(deps: AdminRouterDeps) {
         const userId = (c.req.param('id') ?? '').trim();
         if (!userId) return c.json({ ok: false, error: 'Usuario inválido' }, 400);
 
-        const rawLimit = Number(c.req.query('limit') ?? 30);
-        const limit = Number.isFinite(rawLimit) ? Math.max(1, Math.min(100, Math.trunc(rawLimit))) : 30;
+        const limit = parseLimit(c.req.query('limit'), 30, 100);
 
         const rows = await deps.db.execute(deps.sql`
             SELECT
@@ -1999,10 +1996,10 @@ export function createAdminRouter(deps: AdminRouterDeps) {
                 await deleteAgendaProfessionalData(tx, dbSchema, profile.id);
             });
         } catch (error) {
-            console.error('[admin] delete agenda profile failed', { profileId, error });
+            logger.error('[admin] delete agenda profile failed', undefined, { profileId, error });
             return c.json({ ok: false, error: 'No se pudo eliminar el perfil: aún tiene datos vinculados.' }, 500);
         }
-        console.info('[admin] agenda profile deleted', { profileId, slug: profile.slug, by: admin.id });
+        logger.info('[admin] agenda profile deleted', { profileId, slug: profile.slug, by: admin.id });
         return c.json({ ok: true });
     });
 
@@ -2179,7 +2176,7 @@ export function createAdminRouter(deps: AdminRouterDeps) {
             });
             return c.json({ ok: true, ...result });
         } catch (error) {
-            console.error('[admin] list conversations failed', error);
+            logger.error('[admin] list conversations failed', error);
             return c.json({ ok: false, error: 'No se pudieron cargar las conversaciones.' }, 500);
         }
     });
@@ -2244,7 +2241,7 @@ export function createAdminRouter(deps: AdminRouterDeps) {
             if (error instanceof Error && error.message === 'INVALID_MESSAGE') {
                 return c.json({ ok: false, error: 'La respuesta debe tener hasta 6000 caracteres.' }, 400);
             }
-            console.error('[admin] capture inbound manual failed', error);
+            logger.error('[admin] capture inbound manual failed', error);
             return c.json({ ok: false, error: 'No se pudo registrar el contacto.' }, 500);
         }
     });
@@ -2277,7 +2274,7 @@ export function createAdminRouter(deps: AdminRouterDeps) {
                 if (error.message === 'PHONE_REQUIRED') return c.json({ ok: false, error: 'Indica el WhatsApp del destinatario.' }, 400);
                 if (error.message === 'EMAIL_REQUIRED') return c.json({ ok: false, error: 'Indica el correo del destinatario.' }, 400);
             }
-            console.error('[admin] record outbound message failed', error);
+            logger.error('[admin] record outbound message failed', error);
             return c.json({ ok: false, error: 'No se pudo guardar el mensaje enviado.' }, 500);
         }
     });
@@ -2309,7 +2306,7 @@ export function createAdminRouter(deps: AdminRouterDeps) {
             });
             return c.json({ ok: true });
         } catch (error) {
-            console.error('[admin] update conversation status failed', error);
+            logger.error('[admin] update conversation status failed', error);
             return c.json({ ok: false, error: 'No se pudo actualizar el estado.' }, 500);
         }
     });

@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 import { isProduction } from '../env.js';
 import { getEmailBrandProfile } from './email-brand.js';
 import { ensureEmailLogoCache } from './email-brand-logo.js';
@@ -21,7 +22,7 @@ export async function sendNotificationTestEmail(userId: string, email: string, n
         if (isProduction) {
             throw new Error('Correo no configurado en el servidor');
         }
-        console.info(`[notification-test] (dev) email → ${email}: ${panelUrl}`);
+        logger.info(`[notification-test] (dev) email → ${email}: ${panelUrl}`);
         await touchUserLastNotificationAt(userId, 'email');
         await logUserNotificationDelivery(userId, 'email', 'test', TEST_EMAIL_SUBJECT);
         return;

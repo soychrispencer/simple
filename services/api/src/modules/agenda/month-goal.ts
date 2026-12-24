@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 /**
  * Meta del mes y resumen semanal del profesional (etapa 5a).
  * - Meta: ingresos (Pro) o citas del mes, con el avance en la zona horaria del profesional.
@@ -231,7 +232,7 @@ export async function sendDueWeeklySummaries(send: WeeklySummarySender, now = ne
         } catch (error) {
             // Se libera la reserva para reintentar en la próxima hora (hasta las 12).
             await db.update(agendaProfessionalProfiles).set({ weeklySummarySentAt: previous ?? null }).where(eq(agendaProfessionalProfiles.id, profile.id));
-            console.error('[agenda] weekly summary failed for', profile.id, error);
+            logger.error(`[agenda] weekly summary failed for ${profile.id}`, error);
         }
     }
     return sent;

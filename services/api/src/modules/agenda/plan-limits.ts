@@ -203,7 +203,7 @@ export async function downgradeExpiredAgendaProProfiles(): Promise<number> {
           AND plan_expires_at <= now()
     `);
 
-    return Number((result as { rowCount?: number }).rowCount ?? 0);
+    return result.count;
 }
 
 /** Sin trial ni Pro activo: bloquea funciones de pago y aplica límites legacy. */

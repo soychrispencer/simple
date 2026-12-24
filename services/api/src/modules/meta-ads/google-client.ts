@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 /**
  * Google Ads (anuncios en el buscador) por REST, sin dependencias.
  *
@@ -41,7 +42,7 @@ export function readGoogleAdsConfig(env: NodeJS.ProcessEnv = process.env): Googl
             apiVersion: env.GOOGLE_ADS_API_VERSION?.trim() || 'v26',
         };
     } catch {
-        console.error('[google-ads] GOOGLE_ADS_SERVICE_ACCOUNT_JSON no es un JSON válido');
+        logger.error('[google-ads] GOOGLE_ADS_SERVICE_ACCOUNT_JSON no es un JSON válido');
         return null;
     }
 }

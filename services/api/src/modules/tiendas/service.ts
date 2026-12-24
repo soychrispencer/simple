@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 import { randomUUID } from 'node:crypto';
 import { and, asc, desc, eq, gte, inArray, lte, or, sql } from 'drizzle-orm';
 import { db } from '../../db/index.js';
@@ -60,7 +61,7 @@ import {
     getFreshStoreAccessToken,
     releaseOrderReservation,
 } from './order-lifecycle.js';
-import { generateGeminiText } from '../../lib/gemini.js';
+import { geminiApiKey, generateGeminiText } from '../../lib/gemini.js';
 import {
     sendTiendaFavoriteAlertEmail,
     sendTiendaOrderChatEmail,
@@ -1356,7 +1357,7 @@ export async function createTiendaOrder(input: {
                 .returning();
             if (updated) finalOrder = updated;
         } catch (err) {
-            console.error('[simpletiendas] Failed to create MercadoPago preference', err);
+            logger.error('[simpletiendas] Failed to create MercadoPago preference', err);
             await discardUnpayableOrder(createdOrder.id);
             throw new TiendaDomainError(
                 'No pudimos iniciar el pago con Mercado Pago. No se hizo ningún cobro y tus productos siguen en la bolsa. Inténtalo de nuevo en unos minutos.',
@@ -2704,7 +2705,7 @@ async function settleTiendaSubscriptionPayment(input: {
         try {
             mpPayment = await getPaymentById(cleanPaymentId);
         } catch (err) {
-            console.error('[simpletiendas][billing] Error fetching MP payment', cleanPaymentId, err);
+            logger.error(`[simpletiendas][billing] Error fetching MP payment ${cleanPaymentId}`, err);
             return { ok: false, activated: false, status: 'mp_lookup_failed' };
         }
     }
@@ -2750,7 +2751,7 @@ async function settleTiendaSubscriptionPayment(input: {
         if (check.reason === 'NOT_APPROVED') {
             return { ok: true, activated: false, status: String(mpPayment.status ?? 'pending'), orderId: order.id };
         }
-        console.warn('[simpletiendas][billing] Payment rejected by invariant check:', check.reason, { orderId: order.id, paymentId: cleanPaymentId });
+        logger.warn(`[simpletiendas][billing] Payment rejected by invariant check: ${check.reason}`, { orderId: order.id, paymentId: cleanPaymentId });
         return { ok: false, activated: false, status: check.reason.toLowerCase(), orderId: order.id };
     }
 
@@ -3576,7 +3577,7 @@ export async function generateSellerProductAiDraft(input: {
         categories,
     });
 
-    const apiKey = (process.env.GOOGLE_AI_API_KEY ?? '').trim();
+    const apiKey = geminiApiKey();
     if (!apiKey) {
         return { ...fallback, source: 'smart_template' as const };
     }
@@ -3648,7 +3649,7 @@ export async function generateSellerProductAiDraft(input: {
             source: 'gemini' as const,
         };
     } catch (err) {
-        console.warn('[simpletiendas-ai] Fallback a plantilla inteligente:', err);
+        logger.warn('[simpletiendas-ai] Fallback a plantilla inteligente:', { error: err instanceof Error ? err.message : String(err) });
         return { ...fallback, source: 'smart_template' as const };
     }
 }

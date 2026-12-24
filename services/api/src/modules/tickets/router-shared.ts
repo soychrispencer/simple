@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 import type { Context } from 'hono';
 import { z } from 'zod';
 import { TicketDomainError } from './events.js';
@@ -203,7 +204,7 @@ export function handleTicketsError(c: Context, error: unknown) {
     if (error instanceof TicketDomainError || error instanceof TicketInventoryError) {
         return c.json({ ok: false, error: error.message, code: error.code }, error.statusCode as 400);
     }
-    console.error('[tickets-api] unexpected error', error);
+    logger.error('[tickets-api] unexpected error', error);
     return c.json({ ok: false, error: 'Error interno procesando la operación.' }, 500);
 }
 

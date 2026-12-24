@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { Context } from 'hono';
 import { db } from '../../db/index.js';
@@ -212,6 +213,6 @@ export async function logTicketAudit(input: {
             userAgent,
         });
     } catch (error) {
-        console.error('[tickets-audit] failed to record audit event', error);
+        logger.error('[tickets-audit] failed to record audit event', error);
     }
 }

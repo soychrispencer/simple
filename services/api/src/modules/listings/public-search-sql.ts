@@ -1,3 +1,4 @@
+import { likeContains } from '../../lib/like-pattern.js';
 import { sql, type SQL } from 'drizzle-orm';
 import { listings } from '../../db/schema.js';
 import type { PublicListingSearchQuery } from '../public/listing-search.js';
@@ -137,8 +138,8 @@ export function buildPublicListingSearchSqlConditions(query: PublicListingSearch
             conditions.push(sql`(
                 ${lowerJsonText(sql`${listings.rawData}->'setup'->>'propertyType'`)} = ${propertyType}
                 OR ${lowerJsonText(sql`${listings.rawData}->'basic'->>'propertyType'`)} = ${propertyType}
-                OR ${lowerJsonText(sql`${listings.rawData}->'setup'->>'propertyType'`)} LIKE ${`%${propertyType}%`}
-                OR ${lowerJsonText(sql`${listings.rawData}->'basic'->>'propertyType'`)} LIKE ${`%${propertyType}%`}
+                OR ${lowerJsonText(sql`${listings.rawData}->'setup'->>'propertyType'`)} LIKE ${likeContains(propertyType)}
+                OR ${lowerJsonText(sql`${listings.rawData}->'basic'->>'propertyType'`)} LIKE ${likeContains(propertyType)}
             )`);
         }
     }
@@ -172,17 +173,17 @@ export function buildPublicListingSearchSqlConditions(query: PublicListingSearch
     }
 
     if (query.salesStage) {
-        const stage = `%${query.salesStage.toLowerCase()}%`;
+        const stage = likeContains(query.salesStage.toLowerCase());
         conditions.push(sql`${lowerJsonText(sql`${listings.rawData}->'project'->>'salesStage'`)} LIKE ${stage}`);
     }
 
     if (query.deliveryStatus) {
-        const delivery = `%${query.deliveryStatus.toLowerCase()}%`;
+        const delivery = likeContains(query.deliveryStatus.toLowerCase());
         conditions.push(sql`${lowerJsonText(sql`${listings.rawData}->'project'->>'deliveryStatus'`)} LIKE ${delivery}`);
     }
 
     if (query.q) {
-        const term = `%${query.q.toLowerCase()}%`;
+        const term = likeContains(query.q.toLowerCase());
         conditions.push(sql`(
             lower(${listings.title}) LIKE ${term}
             OR lower(coalesce(${listings.description}, '')) LIKE ${term}

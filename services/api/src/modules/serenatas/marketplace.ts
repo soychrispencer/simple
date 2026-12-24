@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 import { Hono, type Context } from 'hono';
 import { and, asc, desc, eq, gt, gte, inArray, isNotNull, lte, ne } from 'drizzle-orm';
 import { z } from 'zod';
@@ -1734,7 +1735,7 @@ export function registerMarketplaceRoutes(app: Hono, deps: MarketplaceDeps) {
                 });
             } catch (error) {
                 await db.delete(serenataProviderGroupMemberInvites).where(eq(serenataProviderGroupMemberInvites.id, invite.id));
-                console.error('[serenatas] provider group member invite email failed', { email, error });
+                logger.error('[serenatas] provider group member invite email failed', undefined, { email, error });
                 const detail = error instanceof Error ? error.message : '';
                 const message = detail && (detail.includes('SMTP') || detail.includes('rechazado') || detail.includes('configured'))
                     ? detail

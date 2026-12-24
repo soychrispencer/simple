@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 import { isProduction } from '../env.js';
 import { getEmailBrandProfile } from './email-brand.js';
 import { ensureEmailLogoCache } from './email-brand-logo.js';
@@ -42,7 +43,7 @@ async function sendSerenatasActionEmail(
         if (isProduction) {
             throw new Error('Serenatas email delivery is not configured');
         }
-        console.info(`[serenatas-email] (dev) ${subject} → ${to}: ${input.actionUrl}`);
+        logger.info(`[serenatas-email] (dev) ${subject} → ${to}: ${input.actionUrl}`);
         return 'skipped_dev';
     }
 
@@ -78,7 +79,7 @@ async function sendSerenatasActionEmail(
         throw new Error(`Correo rechazado por el servidor SMTP: ${info.response ?? 'sin detalle'}`);
     }
 
-    console.info('[serenatas-email] sent', {
+    logger.info('[serenatas-email] sent', {
         subject,
         messageId: info?.messageId,
         to,
@@ -91,7 +92,7 @@ export async function sendSerenataInvitationEmail(
     input: { title: string; message: string; panelPath?: string },
 ): Promise<void> {
     if (!shouldSendInvitationEmail(prefs)) {
-        console.debug('[serenatas-email] invitation skipped (prefs)', { userId: prefs.userId });
+        logger.debug('[serenatas-email] invitation skipped (prefs)', { userId: prefs.userId });
         return;
     }
     await sendSerenatasActionEmail(prefs.email, input.title, {
@@ -112,7 +113,7 @@ export async function sendSerenataRequestEmail(
     input: { title: string; message: string; panelPath?: string },
 ): Promise<void> {
     if (!shouldSendRequestsEmail(prefs)) {
-        console.debug('[serenatas-email] requests skipped (prefs)', { userId: prefs.userId });
+        logger.debug('[serenatas-email] requests skipped (prefs)', { userId: prefs.userId });
         return;
     }
     await sendSerenatasActionEmail(prefs.email, input.title, {
@@ -133,7 +134,7 @@ export async function sendSerenataAgendaEmail(
     input: { title: string; message: string; panelPath?: string },
 ): Promise<void> {
     if (!shouldSendAgendaEmail(prefs)) {
-        console.debug('[serenatas-email] agenda skipped (prefs)', { userId: prefs.userId });
+        logger.debug('[serenatas-email] agenda skipped (prefs)', { userId: prefs.userId });
         return;
     }
     await sendSerenatasActionEmail(prefs.email, input.title, {

@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 import type { Context, Hono } from 'hono';
 import { z } from 'zod';
 import { rateLimit } from '../../lib/rate-limit.js';
@@ -117,7 +118,7 @@ export function mountModernPublicRoutes(app: Hono, deps: Pick<TicketsRouterDeps,
             const response = await handleMcpRequest(body);
             return response ? c.json(response) : c.body(null, 202);
         } catch (error) {
-            console.error('[tickets-mcp]', error);
+            logger.error('[tickets-mcp]', error);
             return c.json({ jsonrpc: '2.0', id: null, error: { code: -32603, message: 'Error interno' } }, 500);
         }
     });

@@ -14,7 +14,7 @@ function escapeSvgText(value: string): string {
 function clampTemplateText(value: string, maxLength: number): string {
     const normalized = value.replace(/\s+/g, ' ').trim();
     if (normalized.length <= maxLength) return normalized;
-    return `${normalized.slice(0, Math.max(0, maxLength - 1)).trimEnd()}â€¦`;
+    return `${normalized.slice(0, Math.max(0, maxLength - 1)).trimEnd()}…`;
 }
 
 // SVG icon paths (24x24 viewBox) for highlights / badges / location / discount
@@ -54,17 +54,17 @@ function getHighlightIconKey(text: string): string {
     if (t === 'nuevo') return 'nuevo';
     if (t.includes('km')) return 'km';
     if (t.includes('bencina') || t.includes('gasolina')) return 'bencina';
-    if (t.includes('diesel') || t.includes('diÃ©sel') || t.includes('petrÃ³leo')) return 'diesel';
+    if (t.includes('diesel') || t.includes('diésel') || t.includes('petróleo')) return 'diesel';
     if (t.includes('dorm')) return 'dorm';
     if (t.includes('bano')) return 'bano';
-    if (t.includes('mÂ²') || t.includes('m2') || t.includes('mt')) return 'superficie';
+    if (t.includes('m²') || t.includes('m2') || t.includes('mt')) return 'superficie';
     if (t.includes('casa')) return 'casa';
     if (t.includes('depto') || t.includes('departamento')) return 'depto';
     if (t.includes('terreno') || t.includes('sitio') || t.includes('parcela')) return 'terreno';
     return 'servicio'; // fallback
 }
 
-// FunciÃ³n simple para crear texto SVG usando <text> (evita fontconfig)
+// Función simple para crear texto SVG usando <text> (evita fontconfig)
 // Nota: text-to-svg fue removido porque requiere fuentes del sistema no disponibles en Docker
 function svgTextElement(
     text: string,
@@ -428,7 +428,7 @@ export async function buildInstagramTemplateOverlaySvg(
     const pricePrefix = escapeSvgText(priceLockup.prefix);
     const priceAmount = escapeSvgText(priceLockup.amount);
     const highlights = (template.highlights ?? []).slice(0, 4).map((item: string) => clampTemplateText(item, 18));
-    const summaryLine = clampTemplateText(highlights.join('   Â·   '), 64);
+    const summaryLine = clampTemplateText(highlights.join('   ·   '), 64);
     const badgeText = escapeSvgText(clampTemplateText(template.branding.badgeText, 18));
     const ctaLabel = escapeSvgText(clampTemplateText(template.ctaLabel, 26));
     const topBandHeight = template.layoutVariant === 'portrait' ? 128 : 104;

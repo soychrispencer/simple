@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 import { createHash, randomBytes } from 'node:crypto';
 import nodemailer from 'nodemailer';
 import { and, eq, isNull } from 'drizzle-orm';
@@ -6,7 +7,7 @@ import { db } from '../db/index.js';
 import { emailVerificationTokens } from '../db/schema.js';
 import { asString } from '../modules/shared/index.js';
 import { formatAgendaFromAddress, formatEmailFromAddress } from './smtp-from.js';
-import { getEmailBrandProfile, type EmailBrandProfile } from './email-brand.js';
+import { getEmailBrandProfile, getEmailBrandProfileForVertical, type EmailBrandProfile } from './email-brand.js';
 import { ensureEmailLogoCache } from './email-brand-logo.js';
 import {
     buildActionEmailPackage,
@@ -133,7 +134,7 @@ function buildAuthActionMail(
 ): ActionEmailPackage {
     const mail = buildActionEmailPackage({ brand, ...input });
     if (!mail.attachments.length) {
-        console.warn('[auth-email] logo inline no disponible (reinicia la API)', { appId: brand.appId });
+        logger.warn('[auth-email] logo inline no disponible (reinicia la API)', { appId: brand.appId });
     }
     return mail;
 }
@@ -143,19 +144,19 @@ async function skipAccountEmail(userId: string | undefined, kind: string): Promi
     if (!userId) return false;
     const prefs = await getUserNotificationPrefs(userId);
     if (!prefs || shouldSendAccountEmail(prefs)) return false;
-    console.debug('[auth-email] skipped (emailNotifyAccount off)', { kind, userId });
+    logger.debug('[auth-email] skipped (emailNotifyAccount off)', { kind, userId });
     return true;
 }
 
 async function skipAgendaEmail(clientEmail: string, kind: string): Promise<boolean> {
     const prefs = await getUserNotificationPrefsByEmail(clientEmail);
     if (!prefs || shouldSendAgendaEmail(prefs)) return false;
-    console.debug('[auth-email] skipped (emailNotifyAgenda off)', { kind, email: clientEmail });
+    logger.debug('[auth-email] skipped (emailNotifyAgenda off)', { kind, email: clientEmail });
     return true;
 }
 
 function logAuthEmailDelivery(kind: string, brand: EmailBrandProfile, info: any): void {
-    console.info(`[auth-email] ${kind} sent`, {
+    logger.info(`[auth-email] ${kind} sent`, {
         appName: brand.appName,
         messageId: info?.messageId,
         accepted: Array.isArray(info?.accepted) ? info.accepted.length : 0,
@@ -180,7 +181,7 @@ async function sendPasswordResetEmail(
         if (isProduction) {
             throw new Error('Password reset email delivery is not configured');
         }
-        console.info(`Password reset link for ${email}: ${resetUrl}`);
+        logger.info(`Password reset link for ${email}: ${resetUrl}`);
         return;
     }
     const headline = 'Restablece tu contraseña';
@@ -230,7 +231,7 @@ async function sendEmailVerificationEmail(
         if (isProduction) {
             throw new Error('Email verification delivery is not configured');
         }
-        console.info(`Email verification link for ${email}: ${verificationUrl}`);
+        logger.info(`Email verification link for ${email}: ${verificationUrl}`);
         return;
     }
     const headline = 'Confirma tu correo';
@@ -266,7 +267,7 @@ async function sendEmailVerificationEmail(
         throw new Error(`Email verification rejected by SMTP provider: ${info.response ?? 'unknown response'}`);
     }
     if (!isProduction) {
-        console.info(`[auth-email] (dev) Email verification link for ${email}: ${verificationUrl}`);
+        logger.info(`[auth-email] (dev) Email verification link for ${email}: ${verificationUrl}`);
     }
 }
 
@@ -278,7 +279,7 @@ async function sendPasswordChangedEmail(email: string, origin: string, userId?: 
         if (isProduction) {
             throw new Error('Password changed email delivery is not configured');
         }
-        console.info(`Password changed notice for ${email} on ${brand.appName}`);
+        logger.info(`Password changed notice for ${email} on ${brand.appName}`);
         return;
     }
     const headline = 'Contraseña actualizada';
@@ -320,7 +321,7 @@ async function sendWelcomeEmail(email: string, name: string, origin: string, use
         if (isProduction) {
             throw new Error('Welcome email delivery is not configured');
         }
-        console.info(`Welcome email for ${email} on ${brand.appName}`);
+        logger.info(`Welcome email for ${email} on ${brand.appName}`);
         return;
     }
     const headline = '¡Cuenta activada!';
@@ -417,7 +418,7 @@ async function sendBookingConfirmationEmail(clientEmail: string, data: BookingEm
         if (isProduction) {
             throw new Error('Booking confirmation email delivery is not configured');
         }
-        console.info(`[agenda] Booking confirmation for ${clientEmail}: ${data.cancelUrl}`);
+        logger.info(`[agenda] Booking confirmation for ${clientEmail}: ${data.cancelUrl}`);
         return;
     }
     const bookingState = getBookingEmailState(data);
@@ -510,7 +511,7 @@ async function sendAppointmentReminderEmail(clientEmail: string, data: {
     const transporter = getAuthMailerTransporter();
     if (!transporter) {
         if (isProduction) throw new Error('Appointment reminder delivery is not configured');
-        console.info(`[agenda] Reminder for ${clientEmail}: ${data.dateLabel}`);
+        logger.info(`[agenda] Reminder for ${clientEmail}: ${data.dateLabel}`);
         return false;
     }
     const appUrl = data.appUrl ?? 'https://simpleagenda.app';
@@ -593,40 +594,39 @@ async function sendAppointmentReviewEmail(clientEmail: string, data: {
     if (await skipAgendaEmail(clientEmail, 'appointment-review')) return false;
     const transporter = getAuthMailerTransporter();
     if (!transporter) {
-        console.info(`[agenda] Review survey for ${clientEmail}: ${data.reviewUrl}`);
+        logger.info(`[agenda] Review survey for ${clientEmail}: ${data.reviewUrl}`);
         return false;
     }
-    const subject = `¿Cómo estuvo tu atención con ${data.professionalName}?`;
-    const text = [
-        `Hola ${data.clientName},`,
-        '',
-        `Gracias por tu visita con ${data.professionalName}.`,
-        'Tu opinión nos ayuda a mejorar y toma menos de 30 segundos:',
-        data.reviewUrl,
-        '',
-        'SimpleAgenda',
-    ].join('\n');
-    const html = `
-        <div style="font-family:system-ui,-apple-system,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#111827">
-            <h2 style="font-size:18px;margin:0 0 12px">${subject}</h2>
-            <p style="font-size:14px;line-height:1.6;margin:0 0 16px">
-                Hola ${data.clientName}, gracias por atenderte con <strong>${data.professionalName}</strong>.
-                Cuéntanos cómo fue tu experiencia calificando de 1 a 5 estrellas:
-            </p>
-            <p style="margin:24px 0">
-                <a href="${data.reviewUrl}" style="display:inline-block;background:#0d9488;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:10px;font-weight:600;font-size:14px">
-                    Calificar atención
-                </a>
-            </p>
-            <p style="font-size:12px;color:#6b7280;margin:0">SimpleAgenda</p>
-        </div>
-    `;
+    const brand = getEmailBrandProfileForVertical('agenda');
+    await ensureEmailLogoCache();
+    const headline = `¿Cómo estuvo tu atención con ${data.professionalName}?`;
+    const body = `Hola ${data.clientName}, gracias por tu visita. Cuéntanos cómo fue calificando de 1 a 5 estrellas: toma menos de 30 segundos.`;
+    const footnote = `Tu opinión le llega a ${data.professionalName} a través de SimpleAgenda.`;
+    const mail = buildActionEmailPackage({
+        brand,
+        preheader: headline,
+        eyebrow: 'Tu opinión',
+        headline,
+        bodyHtml: `<p style="margin:0;">${escapeHtml(body)}</p>`,
+        buttonLabel: 'Calificar atención',
+        actionUrl: data.reviewUrl,
+        footnote,
+    });
     const delivery = await transporter.sendMail({
         from: formatAgendaFromAddress('SimpleAgenda'),
         to: clientEmail,
-        subject,
-        text,
-        html,
+        subject: headline,
+        text: buildActionEmailText({
+            appName: brand.appName,
+            headline,
+            body,
+            buttonLabel: 'Calificar atención',
+            actionUrl: data.reviewUrl,
+            footnote,
+            supportEmail: brand.supportEmail,
+        }),
+        html: mail.html,
+        attachments: mail.attachments,
     });
     return delivery.accepted.length > 0;
 }

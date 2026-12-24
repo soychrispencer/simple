@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
@@ -50,12 +51,12 @@ export function createListingReportRouter(deps: ListingReportDeps) {
             if (!listing) return c.json({ ok: false, error: 'Esta publicación ya no existe.' }, 404);
             saved = await deps.save(parsed.data, listing);
         } catch (error) {
-            console.error('[listing-report] No se pudo guardar', error);
+            logger.error('[listing-report] No se pudo guardar', error);
             return c.json({ ok: false, error: 'No pudimos enviar el reporte. Inténtalo nuevamente.' }, 503);
         }
         // El reporte guardado es lo que cuenta: si el correo falla, igual queda en SimpleAdmin.
         if (saved === 'created') {
-            void deps.notify(parsed.data, listing).catch(() => console.warn('[listing-report] No se pudo avisar por correo', { requestId: parsed.data.requestId }));
+            void deps.notify(parsed.data, listing).catch(() => logger.warn('[listing-report] No se pudo avisar por correo', { requestId: parsed.data.requestId }));
         }
         return c.json({ ok: true }, saved === 'created' ? 201 : 200);
     });

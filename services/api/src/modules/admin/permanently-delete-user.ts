@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 import { and, eq, ne, or, inArray } from 'drizzle-orm';
 import { deleteAgendaProfessionalData } from './delete-agenda-professional.js';
 export type PermanentlyDeleteUserDeps = {
@@ -642,7 +643,7 @@ export function createPermanentlyDeleteUser(deps: PermanentlyDeleteUserDeps) {
             try {
                 await refreshCaches();
             } catch (error) {
-                console.error('[admin] cache refresh after user deletion failed', { userId, error });
+                logger.error('[admin] cache refresh after user deletion failed', undefined, { userId, error });
             }
         }
 

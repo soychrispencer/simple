@@ -31,11 +31,11 @@ void refreshVehicleValuationFeeds();
     try {
         const migrationsFolder = path.resolve(__dirname, '../drizzle');
         await migrate(db, { migrationsFolder });
-        console.info('[simple-api] DB migrations checked');
+        logger.info('[simple-api] DB migrations checked');
     } catch (error) {
-        console.error('[simple-api] DB migration failed', error);
+        logger.error('[simple-api] DB migration failed', error);
         if (isProduction) {
-            console.error('[simple-api] refusing to start in production with an unapplied database migration');
+            logger.error('[simple-api] refusing to start in production with an unapplied database migration');
             process.exit(1);
         }
         logger.warn(
@@ -48,16 +48,16 @@ void refreshVehicleValuationFeeds();
             migrationsFolder: path.resolve(API_ROOT_DIR, 'drizzle'),
             log: (message) => {
                 if (message.startsWith('  ya aplicado:')) return;
-                console.info(`[simple-api] post-journal ${message}`);
+                logger.info(`[simple-api] post-journal ${message}`);
             },
         });
         if (postJournal.appliedNow > 0) {
-            console.info(`[simple-api] post-journal: ${postJournal.appliedNow} migración(es) aplicadas`);
+            logger.info(`[simple-api] post-journal: ${postJournal.appliedNow} migración(es) aplicadas`);
         }
     } catch (error) {
-        console.error('[simple-api] post-journal migrations failed', error);
+        logger.error('[simple-api] post-journal migrations failed', error);
         if (isProduction) {
-            console.error('[simple-api] refusing to start in production with an unapplied post-journal migration');
+            logger.error('[simple-api] refusing to start in production with an unapplied post-journal migration');
             process.exit(1);
         }
     }
@@ -73,14 +73,14 @@ void refreshVehicleValuationFeeds();
     try {
         await loadDataFromDB();
     } catch (error) {
-        console.error('[simple-api] failed to preload DB data', error);
+        logger.error('[simple-api] failed to preload DB data', error);
     }
 
     try {
         await warmEmailLogoCache();
-        console.info('[auth-email] logos PNG listos para correo');
+        logger.info('[auth-email] logos PNG listos para correo');
     } catch (error) {
-        console.warn('[auth-email] no se pudieron rasterizar logos de correo', error);
+        logger.warn('[auth-email] no se pudieron rasterizar logos de correo', { error: error instanceof Error ? error.message : String(error) });
     }
 
     warnMercadoPagoWebhookSecretAtStartup();
@@ -92,7 +92,7 @@ void refreshVehicleValuationFeeds();
             port,
         },
         (info) => {
-            console.info(`[simple-api] listening on http://${hostname}:${info.port}`);
+            logger.info(`[simple-api] listening on http://${hostname}:${info.port}`);
         }
     );
 })();

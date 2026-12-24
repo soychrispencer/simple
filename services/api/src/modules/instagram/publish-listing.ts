@@ -279,7 +279,7 @@ async function publishListingImages(
             url: coverUrl,
         });
     } catch (e) {
-        console.error('[instagram] failed to prepare cover image:', {
+        logger.error('[instagram] failed to prepare cover image:', undefined, {
             listingId: listing.id,
             templateId: options.template?.id ?? null,
             error: e instanceof Error ? e.message : String(e),

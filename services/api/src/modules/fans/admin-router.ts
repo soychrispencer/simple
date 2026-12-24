@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import type { DrizzleDb } from '../../db/index.js';
@@ -197,7 +198,7 @@ export function createAdminFansRouter(deps: AdminFansRouterDeps) {
             }
             return c.json({ ok: true, autoChecks: result });
         } catch (err) {
-            console.error('[kyc-auto] análisis manual falló', err);
+            logger.error('[kyc-auto] análisis manual falló', err);
             return c.json({ ok: false, error: 'No pudimos analizar las imágenes.' }, 500);
         }
     });

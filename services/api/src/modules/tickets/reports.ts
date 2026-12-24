@@ -1,3 +1,4 @@
+import { likeContains } from '../../lib/like-pattern.js';
 import { todayKey } from '@simple/utils';
 import { and, asc, desc, eq, gte, ilike, inArray, or } from 'drizzle-orm';
 import { db } from '../../db/index.js';
@@ -268,7 +269,7 @@ export async function exportOrganizerSalesCsv(
         conditions.push(gte(ticketOrders.createdAt, new Date(Date.now() - days * 86_400_000)));
     }
     if (query.q?.trim()) {
-        const pattern = `%${query.q.trim()}%`;
+        const pattern = likeContains(query.q.trim());
         conditions.push(or(
             ilike(ticketOrders.publicId, pattern),
             ilike(ticketOrders.buyerFirstName, pattern),

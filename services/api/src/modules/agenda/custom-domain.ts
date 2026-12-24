@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 import { fetchExternal } from '../../lib/fetch-external.js';
 import dns from 'node:dns/promises';
 import net from 'node:net';
@@ -191,7 +192,7 @@ export async function syncCustomDomainWithCoolify(input: {
 
         return { ok: true, synced: true };
     } catch (error) {
-        console.error('[agenda] Coolify domain sync error:', error);
+        logger.error('[agenda] Coolify domain sync error:', error);
         return {
             ok: false,
             synced: false,

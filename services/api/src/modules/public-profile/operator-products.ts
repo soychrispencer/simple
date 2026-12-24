@@ -1,3 +1,4 @@
+import { likeContains } from '../../lib/like-pattern.js';
 import type { Hono } from 'hono';
 import type { Context } from 'hono';
 import { cleanupReplacedMediaUrl } from '../media/stored-object.js';
@@ -114,15 +115,15 @@ export async function searchPublicOperatorProducts(
         eq(tables.publicProfiles.vertical, input.vertical),
     ];
     if (input.category) conditions.push(eq(tables.marketplaceOperatorProducts.category, input.category));
-    if (input.region) conditions.push(ilike(tables.publicProfiles.region, `%${input.region}%`));
+    if (input.region) conditions.push(ilike(tables.publicProfiles.region, likeContains(input.region)));
     if (input.commune) {
         conditions.push(or(
-            ilike(tables.publicProfiles.city, `%${input.commune}%`),
-            ilike(tables.publicProfiles.region, `%${input.commune}%`),
+            ilike(tables.publicProfiles.city, likeContains(input.commune)),
+            ilike(tables.publicProfiles.region, likeContains(input.commune)),
         ));
     }
     if (input.q) {
-        const pattern = `%${input.q}%`;
+        const pattern = likeContains(input.q);
         conditions.push(or(
             ilike(tables.marketplaceOperatorProducts.name, pattern),
             ilike(tables.marketplaceOperatorProducts.description, pattern),

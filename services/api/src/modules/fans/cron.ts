@@ -1,5 +1,7 @@
+import { logger } from '@simple/logger';
 import cron from 'node-cron';
-import { db, pgClient } from '../../db/index.js';
+import { db } from '../../db/index.js';
+import { runCronJob } from '../../lib/cron-lock.js';
 import { isProduction } from '../../env.js';
 import { formatAuthFromAddress, getAuthMailerTransporter } from '../../lib/auth-email.js';
 import { getEmailBrandProfileForVertical } from '../../lib/email-brand.js';
@@ -12,8 +14,6 @@ import {
     type RenewalReminderTarget,
 } from './manual-payments.js';
 
-const FANS_CRON_ADVISORY_LOCK_KEY = 839_205;
-
 function fansAppUrl(): string {
     return (process.env.FANS_APP_URL ?? 'https://simplefans.app').trim().replace(/\/+$/, '');
 }
@@ -22,7 +22,7 @@ async function sendRenewalReminderEmail(target: RenewalReminderTarget): Promise<
     const transporter = getAuthMailerTransporter();
     const renewUrl = `${fansAppUrl()}/creador/${encodeURIComponent(target.creatorHandle)}?renovar=1`;
     if (!transporter) {
-        if (!isProduction) console.info(`[fans] (dev) recordatorio de renovación → ${target.fanEmail}: ${renewUrl}`);
+        if (!isProduction) logger.info(`[fans] (dev) recordatorio de renovación → ${target.fanEmail}: ${renewUrl}`);
         return;
     }
 
@@ -66,39 +66,18 @@ export async function runFansSubscriptionLifecycle(now = new Date()) {
     const reminders = await sendFansRenewalReminders({ db, now, sendEmail: sendRenewalReminderEmail });
     const expired = await expireFansSubscriptions(db, now);
     if (reminders > 0 || expired > 0) {
-        console.info(`[fans] recordatorios enviados: ${reminders} · suscripciones vencidas: ${expired}`);
+        logger.info(`[fans] recordatorios enviados: ${reminders} · suscripciones vencidas: ${expired}`);
     }
 }
 
 export function registerFansCronJobs() {
     const enabled = process.env.FANS_CRON_ENABLED === 'true';
     if (!isProduction && !enabled) {
-        console.info('[fans] cron jobs desactivados (no es producción y FANS_CRON_ENABLED != true)');
+        logger.info('[fans] cron jobs desactivados (no es producción y FANS_CRON_ENABLED != true)');
         return;
     }
 
-    const runWithLock = async (job: () => Promise<void>) => {
-        const lockConnection = await pgClient.reserve();
-        let acquired = false;
-        try {
-            const result = await lockConnection`SELECT pg_try_advisory_lock(${FANS_CRON_ADVISORY_LOCK_KEY}) AS acquired`;
-            acquired = result[0]?.acquired === true;
-            if (!acquired) return;
-            await job();
-        } catch (error) {
-            console.error('[fans] cron lock/job error:', error);
-        } finally {
-            try {
-                if (acquired) await lockConnection`SELECT pg_advisory_unlock(${FANS_CRON_ADVISORY_LOCK_KEY})`;
-            } finally {
-                lockConnection.release();
-            }
-        }
-    };
-
     // Cada hora, al minuto 15.
-    cron.schedule('15 * * * *', () => {
-        void runWithLock(() => runFansSubscriptionLifecycle());
-    });
-    console.info('[fans] cron de renovaciones registrado (advisory lock %s)', FANS_CRON_ADVISORY_LOCK_KEY);
+    cron.schedule('15 * * * *', () => runCronJob('fans: renovaciones', () => runFansSubscriptionLifecycle()));
+    logger.info('[fans] tareas programadas registradas');
 }

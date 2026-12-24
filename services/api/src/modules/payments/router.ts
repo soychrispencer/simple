@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 import { parseLimit } from '../../lib/query-params.js';
 import { Hono } from 'hono';
 import { canManageAccountRole } from '../accounts/permissions.js';
@@ -297,7 +298,7 @@ export function createPaymentsRouter(deps: PaymentsRouterDeps) {
                         .sort((a, b) => b.createdAt - a.createdAt)
                         .slice(0, 100);
                 } catch (error) {
-                    console.warn('[subscriptions/catalog] no se pudo cargar el historial de pagos de la cuenta', {
+                    logger.warn('[subscriptions/catalog] no se pudo cargar el historial de pagos de la cuenta', {
                         accountId: accountContext.accountId,
                         vertical,
                         error: error instanceof Error ? error.message : String(error),
@@ -401,7 +402,7 @@ export function createPaymentsRouter(deps: PaymentsRouterDeps) {
                     }
                 }
             } catch (dbErr) {
-                console.error('[subscriptions/catalog] agenda DB error:', dbErr);
+                logger.error('[subscriptions/catalog] agenda DB error:', dbErr);
                 return c.json({ ok: false, error: 'Error al consultar el perfil de agenda. Verifica que las migraciones estén aplicadas.' }, 500);
             }
         } else if (vertical === 'serenatas') {
@@ -497,7 +498,7 @@ export function createPaymentsRouter(deps: PaymentsRouterDeps) {
                     };
                 }
             } catch (dbErr) {
-                console.error('[subscriptions/catalog] serenatas DB error:', dbErr);
+                logger.error('[subscriptions/catalog] serenatas DB error:', dbErr);
                 currentSubscription = deps.activeSubscriptionToResponse(
                     deps.getCurrentSubscription(user.id, vertical, subscriptionAccountId, serenataBillingProfileType),
                 );
@@ -530,7 +531,7 @@ export function createPaymentsRouter(deps: PaymentsRouterDeps) {
                     );
                 }
             } catch (dbErr) {
-                console.error('[subscriptions/catalog] marketplace DB error:', dbErr);
+                logger.error('[subscriptions/catalog] marketplace DB error:', dbErr);
                 currentSubscription = deps.activeSubscriptionToResponse(
                     deps.getCurrentSubscription(user.id, vertical, accountContext?.accountId ?? null),
                 );
@@ -566,7 +567,7 @@ export function createPaymentsRouter(deps: PaymentsRouterDeps) {
                     );
                 }
             } catch (dbErr) {
-                console.error('[subscriptions/catalog] DB error for', vertical, ':', dbErr);
+                logger.error(`[subscriptions/catalog] DB error for ${vertical}`, dbErr);
                 currentSubscription = deps.activeSubscriptionToResponse(
                     deps.getCurrentSubscription(user.id, vertical, subscriptionAccountId, serenataBillingProfileType),
                 );
@@ -643,7 +644,7 @@ export function createPaymentsRouter(deps: PaymentsRouterDeps) {
         try {
             subscription = await loadCurrentSubscriptionFromDb(user.id, vertical, accountId);
         } catch (error) {
-            console.error('[subscriptions/cancel] no se pudo cargar la suscripción:', error);
+            logger.error('[subscriptions/cancel] no se pudo cargar la suscripción:', error);
             return c.json({ ok: false, error: 'No pudimos consultar el plan de este espacio.' }, 500);
         }
         if (!subscription || !['pro', 'pro_plus', 'enterprise'].includes(subscription.planSlug)) {
@@ -662,7 +663,7 @@ export function createPaymentsRouter(deps: PaymentsRouterDeps) {
             try {
                 await cancelPreapproval(providerSubscriptionId);
             } catch (error) {
-                console.warn('[subscriptions/cancel] no se pudo cancelar el cobro en Mercado Pago:', error);
+                logger.warn('[subscriptions/cancel] no se pudo cancelar el cobro en Mercado Pago:', { error: error instanceof Error ? error.message : String(error) });
                 return c.json({
                     ok: false,
                     error: 'No pudimos cancelar el cobro en Mercado Pago. Intenta de nuevo o contacta soporte.',
@@ -683,7 +684,7 @@ export function createPaymentsRouter(deps: PaymentsRouterDeps) {
             });
             deps.cancelActiveSubscriptionForUser(user.id, vertical, subscription.accountId ?? accountId);
         } catch (error) {
-            console.error('[subscriptions/cancel] no se pudo guardar la cancelación:', error);
+            logger.error('[subscriptions/cancel] no se pudo guardar la cancelación:', error);
             return c.json({ ok: false, error: 'No pudimos actualizar el plan de este espacio.' }, 500);
         }
 
@@ -1357,7 +1358,7 @@ export function createPaymentsRouter(deps: PaymentsRouterDeps) {
                     }
                 }
             } catch (dbErr) {
-                console.error('[payments/checkout] subscription DB lookup failed:', dbErr);
+                logger.error('[payments/checkout] subscription DB lookup failed:', dbErr);
                 return c.json({
                     ok: false,
                     error: 'No pudimos verificar tu suscripción actual. Inténtalo nuevamente antes de iniciar otro cobro.',
@@ -1501,14 +1502,14 @@ export function createPaymentsRouter(deps: PaymentsRouterDeps) {
                     metadata: order.metadata as Record<string, unknown>,
                 });
             } catch (dbErr) {
-                console.error('[payments/checkout] subscription order persist failed:', dbErr);
+                logger.error('[payments/checkout] subscription order persist failed:', dbErr);
                 let providerCheckoutCancelled = isDevMercadoPagoPreapprovalId(providerReferenceId);
                 if (providerReferenceId && !providerCheckoutCancelled) {
                     try {
                         await cancelPreapproval(providerReferenceId);
                         providerCheckoutCancelled = true;
                     } catch (cancelErr) {
-                        console.error('[payments/checkout] failed to cancel unpersisted subscription:', cancelErr);
+                        logger.error('[payments/checkout] failed to cancel unpersisted subscription:', cancelErr);
                     }
                 }
 
@@ -1522,7 +1523,7 @@ export function createPaymentsRouter(deps: PaymentsRouterDeps) {
                         updatedAt: Date.now(),
                     }));
                 } catch (updateErr) {
-                    console.error('[payments/checkout] failed to mark unavailable subscription order:', updateErr);
+                    logger.error('[payments/checkout] failed to mark unavailable subscription order:', updateErr);
                 }
 
                 return c.json({
@@ -1675,7 +1676,7 @@ export function createPaymentsRouter(deps: PaymentsRouterDeps) {
                 try {
                     providerPayload = (await getPreapprovalById(preapprovalId)) as Record<string, unknown>;
                 } catch (err) {
-                    console.warn('[payments] MP webhook preapproval: no se pudo consultar:', err);
+                    logger.warn('[payments] MP webhook preapproval: no se pudo consultar:', { error: err instanceof Error ? err.message : String(err) });
                     return c.json({ ok: true });
                 }
 
@@ -1725,7 +1726,7 @@ export function createPaymentsRouter(deps: PaymentsRouterDeps) {
                         processedPre?.add(preapprovalId);
                     }
                 } else {
-                    console.warn('[payments] MP webhook preapproval: confirmación fallida:', result.error);
+                    logger.warn('[payments] MP webhook preapproval: confirmación fallida:', { error: result.error });
                 }
 
                 return c.json({ ok: true });
@@ -1744,7 +1745,7 @@ export function createPaymentsRouter(deps: PaymentsRouterDeps) {
             try {
                 providerPayload = (await getPaymentById(paymentId)) as Record<string, unknown>;
             } catch (err) {
-                console.warn('[payments] MP webhook: no se pudo consultar el pago:', err);
+                logger.warn('[payments] MP webhook: no se pudo consultar el pago:', { error: err instanceof Error ? err.message : String(err) });
                 if (signatureResult !== 'unsigned') {
                     return c.json({ ok: true });
                 }
@@ -1791,12 +1792,12 @@ export function createPaymentsRouter(deps: PaymentsRouterDeps) {
             if (result.ok) {
                 processed?.add(paymentId);
             } else {
-                console.warn('[payments] MP webhook: confirmación fallida:', result.error);
+                logger.warn('[payments] MP webhook: confirmación fallida:', { error: result.error });
             }
 
             return c.json({ ok: true });
         } catch (error) {
-            console.error('[payments] MP webhook error:', error);
+            logger.error('[payments] MP webhook error:', error);
             return c.json({ ok: true });
         }
     });

@@ -1201,7 +1201,7 @@ export async function fulfillFansCheckoutOrder(
                     if (collection) {
                         await tx
                             .update(fansCollections)
-                            .set({ salesCount: collection.salesCount + 1 })
+                            .set({ salesCount: sql`${fansCollections.salesCount} + 1` })
                             .where(eq(fansCollections.id, collection.id));
                     }
                     await tx.insert(fansNotifications).values({

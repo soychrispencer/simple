@@ -1,3 +1,5 @@
+import { likeContains } from '../../lib/like-pattern.js';
+import { logger } from '@simple/logger';
 import { and, asc, desc, eq, gte, ilike, inArray, lte, ne, or, sql } from 'drizzle-orm';
 import { db } from '../../db/index.js';
 import {
@@ -362,7 +364,7 @@ export async function createTicketEvent(
         metadata: { title: created.eventRow.title, slug: created.eventRow.slug },
     });
 
-    if (desiredStatus === 'published') void announceNewEvent(created.eventRow.id).catch((error) => console.error('[tickets] no se pudo anunciar el evento', error));
+    if (desiredStatus === 'published') void announceNewEvent(created.eventRow.id).catch((error) => logger.error('[tickets] no se pudo anunciar el evento', error));
     return mapEventToView(created.eventRow, created.insertedTypes, organizer);
 }
 
@@ -523,7 +525,7 @@ export async function updateTicketEvent(
     });
 
     if (nextStatus === 'published' && !existing.publishedAt) {
-        void announceNewEvent(eventId).catch((error) => console.error('[tickets] no se pudo anunciar el evento', error));
+        void announceNewEvent(eventId).catch((error) => logger.error('[tickets] no se pudo anunciar el evento', error));
     }
     const dateChanged = nextStartsAt.getTime() !== existing.startsAt.getTime();
     const venueChanged = updated.eventRow.venueName !== existing.venueName || updated.eventRow.venueAddress !== existing.venueAddress;
@@ -679,7 +681,7 @@ export async function listPublicTicketEvents(filters?: {
         conditions.push(gte(ticketEvents.endsAt, new Date()));
     }
     if (filters?.q?.trim()) {
-        const pattern = `%${filters.q.trim()}%`;
+        const pattern = likeContains(filters.q.trim());
         conditions.push(or(
             ilike(ticketEvents.title, pattern),
             ilike(ticketEvents.venueName, pattern),
@@ -699,7 +701,7 @@ export async function listPublicTicketEvents(filters?: {
         conditions.push(sql`EXISTS (SELECT 1 FROM ticket_types tt WHERE tt.event_id = ${ticketEvents.id} AND tt.is_active AND tt.visibility = 'public' AND tt.price_amount = 0)`);
     }
     if (filters?.commune?.trim()) {
-        conditions.push(ilike(ticketEvents.venueCommune, `%${filters.commune.trim()}%`));
+        conditions.push(ilike(ticketEvents.venueCommune, likeContains(filters.commune.trim())));
     }
 
     const events = await db.select()

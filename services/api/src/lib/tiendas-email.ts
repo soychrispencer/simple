@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 import { formatClp } from '@simple/utils';
 import { isProduction } from '../env.js';
 import { getEmailBrandProfile } from './email-brand.js';
@@ -25,7 +26,7 @@ async function dispatchTiendasEmail(input: {
     const transporter = getAuthMailerTransporter();
 
     if (!transporter) {
-        console.info(`[tiendas-email] (${isProduction ? 'sin-smtp' : 'dev'}) ${input.subject} -> ${recipient} (${actionUrl})`);
+        logger.info(`[tiendas-email] (${isProduction ? 'sin-smtp' : 'dev'}) ${input.subject} -> ${recipient} (${actionUrl})`);
         return 'skipped';
     }
 
@@ -67,7 +68,7 @@ async function dispatchTiendasEmail(input: {
         });
         return 'sent';
     } catch (error) {
-        console.error('[tiendas-email] Error enviando correo transaccional:', error);
+        logger.error('[tiendas-email] Error enviando correo transaccional:', error);
         return 'skipped';
     }
 }

@@ -1,6 +1,8 @@
+import { logger } from '@simple/logger';
 import { parseLimit } from '../../lib/query-params.js';
 import { reuseRecent } from '../../lib/reuse-recent.js';
 import { fetchExternal } from '../../lib/fetch-external.js';
+import { rateLimit } from '../../lib/rate-limit.js';
 import { Hono } from 'hono';
 import { eq, desc } from 'drizzle-orm';
 import { listPublicListingsFromSource } from './listing-search.js';
@@ -273,7 +275,8 @@ export function createPublicRouter(deps: PublicRouterDeps) {
         return c.json({ ok: true, item });
     });
 
-    app.post('/locations/geocode', async (c) => {
+    // Cada consulta puede costar dinero en Google Maps: se limita por visitante.
+    app.post('/locations/geocode', rateLimit({ name: 'public-geocode', limit: 20, windowMs: 60_000 }), async (c) => {
         const payload = await c.req.json().catch(() => null);
         const parsed = geocodeLocationRequestSchema.safeParse(payload);
         if (!parsed.success) return c.json({ ok: false, provider: 'none', error: 'Payload inválido' }, 400);
@@ -389,7 +392,7 @@ export function createPublicRouter(deps: PublicRouterDeps) {
                 notes: 'No hay datos actualizados en la base de datos'
             });
         } catch (error) {
-            console.error('Error fetching mortgage rates:', error);
+            logger.error('Error fetching mortgage rates:', error);
             // Return 200 with ok:false so frontend can use fallback gracefully
             // 500 would cause fetch to reject and break the UI
             return c.json({
@@ -468,7 +471,7 @@ export function createPublicRouter(deps: PublicRouterDeps) {
                 fallback: UF_FALLBACK,
             });
         } catch (error) {
-            console.error('Error fetching UF:', error);
+            logger.error('Error fetching UF:', error);
             // Return fallback value if API fails
             return c.json({
                 ok: true,

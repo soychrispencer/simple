@@ -178,9 +178,8 @@ describe('auth captcha config & verification', () => {
             ok: false,
             error: 'No pudimos validar el captcha. Intenta nuevamente.',
         });
-        expect(warnSpy).toHaveBeenCalledWith(
-            '[auth captcha] verification failed: missing token',
-            expect.objectContaining({ hasSiteKeyConfigured: false }),
-        );
+        const [logged] = warnSpy.mock.calls.at(-1) ?? [];
+        expect(logged).toContain('[auth captcha] verification failed: missing token');
+        expect(logged).toContain('"hasSiteKeyConfigured":false');
     });
 });

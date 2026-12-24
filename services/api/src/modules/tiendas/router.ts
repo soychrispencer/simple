@@ -1,3 +1,5 @@
+import { logger } from '@simple/logger';
+import { parseLimit, parsePosition } from '../../lib/query-params.js';
 import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
@@ -80,7 +82,7 @@ function handleTiendasError(c: Context, error: unknown) {
     if (error instanceof TiendaDomainError) {
         return c.json({ ok: false, code: error.code, error: error.message }, error.status as 400);
     }
-    console.error('[simpletiendas]', error);
+    logger.error('[simpletiendas]', error);
     return c.json({ ok: false, error: 'Ocurrió un error inesperado en SimpleTiendas.' }, 500);
 }
 
@@ -186,8 +188,8 @@ export function createPublicTiendasRouter() {
                 dealsOnly: c.req.query('deals') === 'true',
                 regionId: c.req.query('regionId'),
                 sort,
-                page: Number(c.req.query('page') || '1'),
-                pageSize: Number(c.req.query('pageSize') || '24'),
+                page: parsePosition(c.req.query('page'), 1),
+                pageSize: parseLimit(c.req.query('pageSize'), 24, 48),
             });
             return c.json({ ok: true, ...result });
         } catch (error) {

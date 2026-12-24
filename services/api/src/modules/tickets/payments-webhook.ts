@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 import { and, eq } from 'drizzle-orm';
 import { db } from '../../db/index.js';
 import {
@@ -214,7 +215,7 @@ export async function applyVerifiedPaymentConfirmation(input: {
 
     if ('mismatch' in result && result.mismatch) {
         const { accountId, eventId, ...metadata } = result.mismatch;
-        console.error('[simpletickets] Pago por un monto distinto al de la orden', metadata);
+        logger.error('[simpletickets] Pago por un monto distinto al de la orden', undefined, metadata);
         await logTicketAudit({
             accountId, eventId, entityType: 'order', entityId: input.orderId, action: 'payment_amount_mismatch',
             metadata: { ...metadata, providerPaymentId: input.providerPaymentId },

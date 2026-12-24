@@ -1,3 +1,4 @@
+import { likeContains } from '../../lib/like-pattern.js';
 import { and, asc, desc, eq, gte, ilike, inArray, lt, or } from 'drizzle-orm';
 import { db } from '../../db/index.js';
 import {
@@ -48,7 +49,7 @@ export async function listOrganizerSales(accountId: string, query: TicketSalesQu
         conditions.push(gte(ticketOrders.createdAt, new Date(Date.now() - days * 86_400_000)));
     }
     if (query.q?.trim()) {
-        const pattern = `%${query.q.trim()}%`;
+        const pattern = likeContains(query.q.trim());
         conditions.push(or(
             ilike(ticketOrders.publicId, pattern),
             ilike(ticketOrders.buyerFirstName, pattern),
@@ -263,7 +264,7 @@ export async function listEventAttendees(
         else if (options.status === 'void') conditions.push(inArray(tickets.status, ['voided', 'refunded', 'transferred']));
     }
     if (options?.q?.trim()) {
-        const pattern = `%${options.q.trim()}%`;
+        const pattern = likeContains(options.q.trim());
         conditions.push(or(
             ilike(tickets.publicCode, pattern),
             ilike(ticketAttendees.firstName, pattern),

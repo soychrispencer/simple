@@ -1,8 +1,10 @@
+import { logger } from '@simple/logger';
 import cron from 'node-cron';
 import { bookingEmailPolicies } from '../../lib/booking-email.js';
 import { eq, and, gte, lte, lt, isNull, inArray, sql, type SQL } from 'drizzle-orm';
 import { isPlatformLaunchActive } from '@simple/utils';
-import { db, pgClient } from '../../db/index.js';
+import { db } from '../../db/index.js';
+import { runCronJob } from '../../lib/cron-lock.js';
 import {
     agendaAppointments,
     agendaAccountVisits,
@@ -26,8 +28,6 @@ import { sendDueWeeklySummaries } from './month-goal.js';
 import { renewDueMemberships } from './memberships.js';
 import { sendAgendaWeeklySummaryEmail } from '../../lib/agenda-weekly-summary-email.js';
 
-const AGENDA_CRON_ADVISORY_LOCK_KEY = 839_201;
-const ACCOUNT_VISIT_CRON_ADVISORY_LOCK_KEY = 839_204;
 const UNPAID_MP_BOOKING_TTL_MINUTES = 30;
 
 export async function releaseExpiredUnpaidMercadoPagoBookings(
@@ -99,7 +99,7 @@ export async function releaseExpiredUnpaidMercadoPagoBookings(
     }
 
     if (releasedCount > 0) {
-        console.info(`[agenda] released ${releasedCount} expired unpaid MercadoPago booking(s)`);
+        logger.info(`[agenda] released ${releasedCount} expired unpaid MercadoPago booking(s)`);
     }
     return releasedCount;
 }
@@ -134,12 +134,6 @@ async function sendUpcomingAccountVisitReminders(): Promise<void> {
     const windowEnd = new Date(now.getTime() + 25 * 60 * 60 * 1000);
 
     await db.transaction(async (tx) => {
-        const lockResult = await tx.execute(
-            sql`SELECT pg_try_advisory_xact_lock(${ACCOUNT_VISIT_CRON_ADVISORY_LOCK_KEY}) AS acquired`,
-        );
-        const lockRow = (lockResult as { rows?: Array<{ acquired?: boolean }> }).rows?.[0];
-        if (lockRow?.acquired !== true) return;
-
         const visits = await tx.select({
             visit: agendaAccountVisits,
             listingTitle: listings.title,
@@ -329,7 +323,7 @@ async function sendUpcomingAppointmentReminders(kind: '24h' | '30min', entitleme
                 return { emailAccepted };
             });
         } catch (error) {
-            console.error(`[agenda] ${kind} reminder failed for`, appointment.id, ':', error);
+            logger.error(`[agenda] ${kind} reminder failed for ${appointment.id}`, error);
             if (appointment.clientEmail) {
                 await logNotification({
                     professionalId: professional.id,
@@ -456,7 +450,7 @@ async function sendUpcomingAppointmentReminders(kind: '24h' | '30min', entitleme
                     });
                 }
             } catch (waError) {
-                console.error('[agenda] WhatsApp 24h reminder failed for', appointment.id, ':', waError);
+                logger.error(`[agenda] WhatsApp 24h reminder failed for ${appointment.id}`, waError);
             }
         }
         await insertPlatformNotifications({
@@ -476,88 +470,53 @@ export function registerAgendaCronJobs() {
     const agendaEnabled = process.env.AGENDA_CRON_ENABLED === 'true';
 
     if (process.env.SIMPLE_ACCOUNT_VISIT_REMINDERS_ENABLED !== 'false') {
-        cron.schedule('*/5 * * * *', async () => {
-            try {
-                await sendUpcomingAccountVisitReminders();
-            } catch (e) {
-                console.error('[agenda] account visit reminder cron error:', e);
-            }
-        });
-        console.info('[agenda] recordatorios de visitas del equipo programados');
+        cron.schedule('*/5 * * * *', () => runCronJob('agenda: visitas del equipo', sendUpcomingAccountVisitReminders));
+        logger.info('[agenda] recordatorios de visitas del equipo programados');
     }
 
     if (!isProduction && !agendaEnabled) {
-        console.info('[agenda] cron jobs desactivados (no es producción y AGENDA_CRON_ENABLED != true)');
+        logger.info('[agenda] cron jobs desactivados (no es producción y AGENDA_CRON_ENABLED != true)');
         return;
     }
 
     if (isProduction && agendaEnabled) {
-        console.info('[agenda] AGENDA_CRON_ENABLED=true en producción — preferir una sola réplica con cron');
+        logger.info('[agenda] AGENDA_CRON_ENABLED=true en producción — preferir una sola réplica con cron');
     }
 
-    console.info('[agenda] registering reminder cron jobs (advisory lock %s)...', AGENDA_CRON_ADVISORY_LOCK_KEY);
-
-    const runWithLock = async (job: () => Promise<void>) => {
-        const lockConnection = await pgClient.reserve();
-        let acquired = false;
-        try {
-            const result = await lockConnection`SELECT pg_try_advisory_lock(${AGENDA_CRON_ADVISORY_LOCK_KEY}) AS acquired`;
-            acquired = result[0]?.acquired === true;
-            if (!acquired) return;
-            await job();
-        } catch (error) {
-            console.error('[agenda] cron lock/job error:', error);
-        } finally {
-            try {
-                if (acquired) await lockConnection`SELECT pg_advisory_unlock(${AGENDA_CRON_ADVISORY_LOCK_KEY})`;
-            } finally {
-                lockConnection.release();
-            }
-        }
-    };
+    logger.info('[agenda] tareas programadas registradas');
 
     const entitlement = reminderEntitlementCondition();
 
-    cron.schedule('*/5 * * * *', () => runWithLock(() => sendUpcomingAppointmentReminders('24h', entitlement)));
-    cron.schedule('*/5 * * * *', () => runWithLock(() => sendUpcomingAppointmentReminders('30min', entitlement)));
-    cron.schedule('*/5 * * * *', () => runWithLock(async () => {
-        await releaseExpiredUnpaidMercadoPagoBookings();
-    }));
+    cron.schedule('*/5 * * * *', () => runCronJob('agenda: recordatorio 24 h', () => sendUpcomingAppointmentReminders('24h', entitlement)));
+    cron.schedule('*/5 * * * *', () => runCronJob('agenda: recordatorio 30 min', () => sendUpcomingAppointmentReminders('30min', entitlement)));
+    cron.schedule('*/5 * * * *', () => runCronJob('agenda: reservas sin pagar', () => releaseExpiredUnpaidMercadoPagoBookings()));
     // Encuesta después de la cita (Pro): sale sola unas horas después de que termina.
-    cron.schedule('*/10 * * * *', () => runWithLock(async () => {
+    cron.schedule('*/10 * * * *', () => runCronJob('agenda: encuestas', async () => {
         const sent = await sendDueAppointmentSurveys();
-        if (sent > 0) console.info(`[agenda] encuestas enviadas: ${sent}`);
+        if (sent > 0) logger.info(`[agenda] encuestas enviadas: ${sent}`);
     }));
     // Mensajes por segmento (Pro): cumpleaños, sin volver y fin de pack, en horario local.
-    cron.schedule('7 * * * *', () => runWithLock(async () => {
+    cron.schedule('7 * * * *', () => runCronJob('agenda: mensajes automáticos', async () => {
         const sent = await sendDueAutoMessages();
-        if (sent > 0) console.info(`[agenda] mensajes automáticos enviados: ${sent}`);
+        if (sent > 0) logger.info(`[agenda] mensajes automáticos enviados: ${sent}`);
     }));
     // Membresías: renueva sesiones y deja el cobro del mes en «Por cobrar».
-    cron.schedule('23 * * * *', () => runWithLock(async () => {
+    cron.schedule('23 * * * *', () => runCronJob('agenda: membresías', async () => {
         const renewed = await renewDueMemberships();
-        if (renewed > 0) console.info(`[agenda] membresías renovadas: ${renewed}`);
+        if (renewed > 0) logger.info(`[agenda] membresías renovadas: ${renewed}`);
     }));
     // Resumen semanal al profesional: lunes en la mañana (hora local de cada uno).
-    cron.schedule('17 * * * *', () => runWithLock(async () => {
+    cron.schedule('17 * * * *', () => runCronJob('agenda: resumen semanal', async () => {
         const sent = await sendDueWeeklySummaries(sendAgendaWeeklySummaryEmail);
-        if (sent > 0) console.info(`[agenda] resúmenes semanales enviados: ${sent}`);
+        if (sent > 0) logger.info(`[agenda] resúmenes semanales enviados: ${sent}`);
     }));
 
     // Hora local estable incluso al cambiar el horario de verano.
-    cron.schedule('0 9 * * *', async () => {
-        await runWithLock(async () => {
-            try {
-                const downgraded = await downgradeExpiredAgendaProProfiles();
-                if (downgraded > 0) {
-                    console.info(`[agenda] downgraded ${downgraded} expired Pro profiles to Gratis`);
-                }
-                await runAgendaTrialEmails();
-            } catch (e) {
-                console.error('[agenda] trial/billing cron error:', e);
-            }
-        });
-    }, { timezone: 'America/Santiago' });
+    cron.schedule('0 9 * * *', () => runCronJob('agenda: planes y pruebas', async () => {
+        const downgraded = await downgradeExpiredAgendaProProfiles();
+        if (downgraded > 0) logger.info(`[agenda] perfiles Pro vencidos que pasaron a Gratis: ${downgraded}`);
+        await runAgendaTrialEmails();
+    }), { timezone: 'America/Santiago' });
 }
 
 async function runAgendaTrialEmails(): Promise<void> {

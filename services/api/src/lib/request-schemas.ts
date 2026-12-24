@@ -215,14 +215,14 @@ export const addressBookWriteSchema = z.object({
     if (data.scope === 'business' && !data.vertical) {
         ctx.addIssue({
             code: z.ZodIssueCode.custom,
-            message: 'La vertical es obligatoria para direcciones de negocio.',
+            message: 'Falta indicar la app para direcciones de negocio.',
             path: ['vertical'],
         });
     }
     if (data.scope === 'personal' && data.vertical) {
         ctx.addIssue({
             code: z.ZodIssueCode.custom,
-            message: 'Las direcciones personales no llevan vertical.',
+            message: 'Las direcciones personales no llevan una app asociada.',
             path: ['vertical'],
         });
     }

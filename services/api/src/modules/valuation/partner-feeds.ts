@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 import { fetchExternal } from '../../lib/fetch-external.js';
 import { reuseRecent } from '../../lib/reuse-recent.js';
 import { asObject, asString } from '../shared/helpers.js';
@@ -39,7 +40,7 @@ export function createPartnerFeeds<T>(feeds: PartnerFeed[], parse: (feedId: stri
                     .map((item) => parse(feed.id, item))
                     .filter((item): item is NonNullable<typeof item> => item !== null));
             } catch (error) {
-                console.warn(`[tasador] No se pudo leer ${feed.id}:`, error instanceof Error ? error.message : error);
+                logger.warn(`[tasador] No se pudo leer ${feed.id}:`, { error: error instanceof Error ? error.message : String(error) });
             }
         }));
     }

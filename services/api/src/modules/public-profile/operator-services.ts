@@ -1,3 +1,4 @@
+import { likeContains } from '../../lib/like-pattern.js';
 import type { Hono } from 'hono';
 import type { Context } from 'hono';
 import { cleanupReplacedMediaUrl } from '../media/stored-object.js';
@@ -179,15 +180,15 @@ function buildProfileSearchConditions(
         eq(tables.publicProfiles.isPublished, true),
         eq(tables.publicProfiles.vertical, input.vertical),
     ];
-    if (input.region) conditions.push(ilike(tables.publicProfiles.region, `%${input.region}%`));
+    if (input.region) conditions.push(ilike(tables.publicProfiles.region, likeContains(input.region)));
     if (input.commune) {
         conditions.push(or(
-            ilike(tables.publicProfiles.city, `%${input.commune}%`),
-            ilike(tables.publicProfiles.region, `%${input.commune}%`),
+            ilike(tables.publicProfiles.city, likeContains(input.commune)),
+            ilike(tables.publicProfiles.region, likeContains(input.commune)),
         ));
     }
     if (input.q) {
-        const pattern = `%${input.q}%`;
+        const pattern = likeContains(input.q);
         conditions.push(ilike(tables.publicProfiles.displayName, pattern));
     }
     return conditions;
@@ -211,8 +212,8 @@ export async function searchPublicOperatorCatalog(
             eq(tables.marketplaceOperatorServicePacks.isActive, true),
             ...profileConditions,
             ...(input.q ? [or(
-                ilike(tables.marketplaceOperatorServicePacks.name, `%${input.q}%`),
-                ilike(tables.marketplaceOperatorServicePacks.description, `%${input.q}%`),
+                ilike(tables.marketplaceOperatorServicePacks.name, likeContains(input.q)),
+                ilike(tables.marketplaceOperatorServicePacks.description, likeContains(input.q)),
             )] : []),
         ))
         .orderBy(asc(tables.marketplaceOperatorServicePacks.position), desc(tables.marketplaceOperatorServicePacks.updatedAt))
@@ -227,8 +228,8 @@ export async function searchPublicOperatorCatalog(
             eq(tables.marketplaceOperatorServicePromotions.isActive, true),
             ...profileConditions,
             ...(input.q ? [or(
-                ilike(tables.marketplaceOperatorServicePromotions.label, `%${input.q}%`),
-                ilike(tables.marketplaceOperatorServicePromotions.description, `%${input.q}%`),
+                ilike(tables.marketplaceOperatorServicePromotions.label, likeContains(input.q)),
+                ilike(tables.marketplaceOperatorServicePromotions.description, likeContains(input.q)),
             )] : []),
         ))
         .orderBy(asc(tables.marketplaceOperatorServicePromotions.position), desc(tables.marketplaceOperatorServicePromotions.updatedAt))
@@ -262,15 +263,15 @@ export async function searchPublicOperatorServices(
         eq(tables.publicProfiles.vertical, input.vertical),
     ];
     if (input.category) conditions.push(eq(tables.marketplaceOperatorServices.category, input.category));
-    if (input.region) conditions.push(ilike(tables.publicProfiles.region, `%${input.region}%`));
+    if (input.region) conditions.push(ilike(tables.publicProfiles.region, likeContains(input.region)));
     if (input.commune) {
         conditions.push(or(
-            ilike(tables.publicProfiles.city, `%${input.commune}%`),
-            ilike(tables.publicProfiles.region, `%${input.commune}%`),
+            ilike(tables.publicProfiles.city, likeContains(input.commune)),
+            ilike(tables.publicProfiles.region, likeContains(input.commune)),
         ));
     }
     if (input.q) {
-        const pattern = `%${input.q}%`;
+        const pattern = likeContains(input.q);
         conditions.push(or(
             ilike(tables.marketplaceOperatorServices.name, pattern),
             ilike(tables.marketplaceOperatorServices.description, pattern),
