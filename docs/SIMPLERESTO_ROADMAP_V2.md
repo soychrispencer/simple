@@ -137,6 +137,16 @@ El dueño pidió un menú más corto, menos desorden y seguir comparando con la 
 - Contacto comercial con PedidosYa, Rappi y Uber Eats (Fase 16).
 - Precios. Lo que más se nota frente a la competencia sería un precio sin módulos ni comisión por venta.
 
+### Nombre y app para el público (decidido el 2026-12-24)
+
+- **SimpleResto es el nombre definitivo** del sistema para locales.
+- **La app para pedir comida será una marca aparte**, con nombre por definir y conectada a SimpleResto. Es una etapa futura: por ahora no se construye nada de ella. Precisa el punto "Fuera de alcance" del documento maestro, que ya la dejaba como fase separada.
+- **Solo comida:** no incluirá otros tipos de negocio.
+- **Cada local decide si aparece.** Se activa desde SimpleResto y nunca viene encendido.
+- **Los pedidos llegarían a la misma cocina y caja** que el resto, como un canal más.
+- **Cuándo:** al tener suficientes locales activos en una misma comuna. Falta definir cuántos.
+- **Pendiente del dueño:** registrar `simpleresto.app` y revisar la marca en INAPI.
+
 ## 6. Sin confirmar
 
 - Las reglas exactas de propina y de boleta en las fuentes oficiales (BCN y SII): sus páginas no se pudieron leer. Verificar antes de las fases 9 y 11.
