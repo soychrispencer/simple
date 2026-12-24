@@ -41,7 +41,7 @@
         "db:seed:smoke-toyota": "tsx scripts/seed-smoke-listing-toyota.ts",
         "db:sync:migration-hashes": "tsx scripts/sync-drizzle-migration-hashes.ts",
         "smoke:marketplace": "tsx scripts/smoke-marketplace.ts",
-        "test": "vitest run --config vitest.config.ts",
+        "test": "vitest run --config vitest.config.mts",
         "db:generate": "drizzle-kit generate",
         "db:migrate": "drizzle-kit migrate",
         "db:push": "drizzle-kit push",

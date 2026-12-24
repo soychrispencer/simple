@@ -30,7 +30,3 @@ allowBuilds:
   esbuild: true
   ffmpeg-static: true
   sharp: true
-
-overrides:
-  shell-quote: '>=1.8.4'
-  vite: '>=6.4.3'
