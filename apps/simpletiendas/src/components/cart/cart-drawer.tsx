@@ -65,7 +65,7 @@ export function CartDrawer() {
                 type="button"
                 aria-label="Cerrar bolsa"
                 onClick={closeDrawer}
-                className="fixed inset-0 bg-black/50 backdrop-blur-[2px] transition-opacity"
+                className="modal-overlay fixed inset-0"
             />
 
             <aside className="relative z-10 flex h-full w-full max-w-md flex-col border-l border-(--border) bg-(--surface) shadow-2xl">
@@ -103,7 +103,7 @@ export function CartDrawer() {
                         <Link
                             href="/explorar"
                             onClick={closeDrawer}
-                            className="mt-5 inline-flex h-10 items-center gap-2 rounded-xl bg-(--button-primary-bg) px-5 text-xs font-semibold text-(--accent-contrast) hover:opacity-95"
+                            className="mt-5 inline-flex h-10 items-center gap-2 rounded-button bg-(--button-primary-bg) px-5 text-xs font-semibold text-(--accent-contrast) hover:opacity-95"
                         >
                             Explorar vitrinas <IconArrowRight size={15} />
                         </Link>
@@ -256,7 +256,7 @@ export function CartDrawer() {
                                             <button
                                                 type="button"
                                                 onClick={() => handleCheckoutStore(group.storeId)}
-                                                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-(--button-primary-bg) px-4 text-xs font-semibold text-(--accent-contrast) transition-opacity hover:opacity-95"
+                                                className="inline-flex h-9 items-center gap-1.5 rounded-button bg-(--button-primary-bg) px-4 text-xs font-semibold text-(--accent-contrast) transition-opacity hover:opacity-95"
                                             >
                                                 Pagar a esta vitrina <IconArrowRight size={14} />
                                             </button>

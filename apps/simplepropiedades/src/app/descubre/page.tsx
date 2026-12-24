@@ -261,7 +261,7 @@ export default function FeedPage() {
                     <button
                         key={filter.value}
                         onClick={() => setSection(filter.value)}
-                        className="h-8 px-3.5 rounded-lg text-sm border"
+                        className="h-8 px-3.5 rounded-button text-sm border"
                         style={{
                             borderColor: section === filter.value ? 'var(--fg)' : 'var(--border)',
                             background: section === filter.value ? 'var(--fg)' : 'var(--surface)',

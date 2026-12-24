@@ -233,7 +233,7 @@ export default function PorCobrarPage() {
                 <p role="alert" className="mb-4 text-sm text-(--color-error)">{actionError}</p>
             )}
             {emailSentNotice && (
-                <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm bg-(--surface) text-(--fg)" style={{ borderColor: 'var(--border)' }}>
+                <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm bg-(--surface) text-(--fg) border-(--border)">
                     <span className="inline-flex items-center gap-2">
                         <IconCheck size={15} className="text-(--accent-ink)" />
                         {emailSentNotice}
@@ -244,7 +244,7 @@ export default function PorCobrarPage() {
                 </div>
             )}
             {waived && (
-                <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm bg-(--surface) text-(--fg)" style={{ borderColor: 'var(--border)' }}>
+                <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm bg-(--surface) text-(--fg) border-(--border)">
                     <span>No se cobrará la cita de {waived.clientName ?? vocab.client}.</span>
                     <button type="button" onClick={() => void undoWaive()} className="inline-flex items-center gap-1 font-semibold text-(--accent-ink)">
                         <IconArrowBackUp size={14} /> Deshacer
@@ -255,7 +255,7 @@ export default function PorCobrarPage() {
             {loading ? (
                 <div className="flex items-center gap-2 py-10 text-sm agenda-pagos-muted"><IconLoader2 size={16} className="animate-spin" /> Cargando…</div>
             ) : items.length === 0 ? (
-                <div className="rounded-2xl border flex flex-col items-center justify-center py-20 text-center px-6 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                <div className="rounded-2xl border flex flex-col items-center justify-center py-20 text-center px-6 bg-(--surface) border-(--border)">
                     <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4 bg-(--accent-soft) text-(--accent-ink)">
                         <IconCircleCheck size={26} />
                     </div>
@@ -287,7 +287,7 @@ export default function PorCobrarPage() {
                                     </h2>
                                     <p className="text-xs mt-0.5 agenda-pagos-muted">{SECTION_COPY[kind].hint}</p>
                                 </div>
-                                <div className="rounded-2xl border overflow-hidden" style={{ borderColor: 'var(--border)' }}>
+                                <div className="rounded-2xl border overflow-hidden border-(--border)">
                                     {sectionItems.map((item, index) => {
                                         const key = itemKey(item);
                                         const busy = busyKey === key;
@@ -346,8 +346,7 @@ export default function PorCobrarPage() {
                                                                 disabled={sendingEmail}
                                                                 aria-label="Enviar cobro por correo"
                                                                 title={`Enviar cobro por correo a ${item.clientEmail}`}
-                                                                className="inline-flex items-center justify-center gap-1 w-9 h-9 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-medium border transition-colors hover:bg-(--bg-subtle) disabled:opacity-60 text-(--fg-secondary)"
-                                                                style={{ borderColor: 'var(--border)' }}
+                                                                className="inline-flex items-center justify-center gap-1 w-9 h-9 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-medium border transition-colors hover:bg-(--bg-subtle) disabled:opacity-60 text-(--fg-secondary) border-(--border)"
                                                             >
                                                                 {sendingEmail ? <IconLoader2 size={14} className="animate-spin" /> : <IconMail size={14} />}
                                                                 <span className="hidden sm:inline">Correo</span>
@@ -360,8 +359,7 @@ export default function PorCobrarPage() {
                                                                 rel="noopener noreferrer"
                                                                 aria-label="Recordar por WhatsApp"
                                                                 title="Recordar por WhatsApp"
-                                                                className="inline-flex items-center justify-center gap-1 w-9 h-9 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-medium border transition-colors hover:bg-(--bg-subtle) text-(--whatsapp-ink)"
-                                                                style={{ borderColor: 'var(--border)' }}
+                                                                className="inline-flex items-center justify-center gap-1 w-9 h-9 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-medium border transition-colors hover:bg-(--bg-subtle) text-(--whatsapp-ink) border-(--border)"
                                                             >
                                                                 <IconBrandWhatsapp size={15} />
                                                                 <span className="hidden sm:inline">Recordar</span>
@@ -372,8 +370,7 @@ export default function PorCobrarPage() {
                                                                 type="button"
                                                                 onClick={() => void waive(item)}
                                                                 disabled={busy}
-                                                                className="px-2.5 border transition-colors hover:bg-(--bg-subtle) disabled:opacity-60 agenda-panel-btn-outline inline-flex items-center justify-center h-9 rounded-button text-sm font-medium"
-                                                                style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
+                                                                className="px-2.5 border transition-colors hover:bg-(--bg-subtle) disabled:opacity-60 agenda-panel-btn-outline inline-flex items-center justify-center h-9 rounded-button text-sm font-medium border-(--border) text-(--fg-secondary)"
                                                             >
                                                                 No cobrar
                                                             </button>
@@ -415,23 +412,22 @@ export default function PorCobrarPage() {
                     size="md"
                     onClose={() => setPaying(null)}
                     footer={(
-                        <div className="flex gap-3">
+                        <div className="modal-actions">
+                            <button
+                                type="button"
+                                onClick={() => setPaying(null)}
+                                className="inline-flex items-center justify-center gap-2 border transition-colors hover:bg-(--bg-subtle) disabled:opacity-60 agenda-panel-btn-outline h-10 rounded-button px-4 text-sm font-medium"
+                            >
+                                Cancelar
+                            </button>
                             <button
                                 type="button"
                                 onClick={() => void confirmPay()}
                                 disabled={busyKey !== null}
-                                className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-60 bg-(--accent) text-(--accent-contrast)"
+                                className="inline-flex items-center justify-center gap-2 disabled:opacity-60 agenda-panel-btn-accent h-10 rounded-button px-4 text-sm font-medium"
                             >
                                 {busyKey !== null && <IconLoader2 size={14} className="animate-spin" />}
                                 Marcar como pagado
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setPaying(null)}
-                                className="px-4 border transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline inline-flex items-center justify-center h-10 rounded-button text-sm font-medium"
-                                style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
-                            >
-                                Cancelar
                             </button>
                         </div>
                     )}
@@ -443,7 +439,7 @@ export default function PorCobrarPage() {
                             {paying.startsAt ? ` · ${fmtDateMedium(paying.startsAt)}` : ''}
                         </p>
                         {paying.kind === 'confirm' && paying.depositAmount !== null ? (
-                            <p className="text-xs rounded-xl border px-3 py-2 text-(--fg-muted)" style={{ borderColor: 'var(--border)' }}>
+                            <p className="text-xs rounded-xl border px-3 py-2 text-(--fg-muted) border-(--border)">
                                 Es el abono para reservar. El resto ({formatClp(paying.price - paying.depositAmount)}) se cobra en la cita y aparecerá aquí después.
                             </p>
                         ) : null}

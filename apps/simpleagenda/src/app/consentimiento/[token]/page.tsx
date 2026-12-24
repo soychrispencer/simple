@@ -91,14 +91,13 @@ export default function ConsentSignPage() {
 
     return (
         <div className="min-h-dvh flex items-start justify-center p-4 md:p-8 bg-(--bg)">
-            <div className="w-full max-w-2xl rounded-2xl border p-6 md:p-8 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+            <div className="w-full max-w-2xl rounded-2xl border p-6 md:p-8 bg-(--surface) border-(--border)">
                 <div className="flex items-center gap-3 mb-5">
                     {prof?.avatarUrl ? (
                         <img
                             src={prof.avatarUrl}
                             alt={prof.displayName}
-                            className="w-12 h-12 rounded-full object-cover border"
-                            style={{ borderColor: 'var(--border)' }}
+                            className="w-12 h-12 rounded-full object-cover border border-(--border)"
                         />
                     ) : (
                         <span className="w-12 h-12 rounded-full flex items-center justify-center bg-(--accent-soft) text-(--accent-ink)">
@@ -116,14 +115,13 @@ export default function ConsentSignPage() {
 
                 <h1 className="type-page-title mb-3 text-(--fg)">{consent.title}</h1>
                 <div
-                    className="whitespace-pre-wrap rounded-xl border p-4 text-sm leading-relaxed bg-(--bg-subtle) text-(--fg-secondary)"
-                    style={{ borderColor: 'var(--border)' }}
+                    className="whitespace-pre-wrap rounded-xl border p-4 text-sm leading-relaxed bg-(--bg-subtle) text-(--fg-secondary) border-(--border)"
                 >
                     {consent.body}
                 </div>
 
                 {signed ? (
-                    <div className="mt-6 flex items-start gap-3 rounded-xl border p-4 bg-(--accent-soft)" style={{ borderColor: 'var(--accent)' }}>
+                    <div className="mt-6 flex items-start gap-3 rounded-xl border p-4 bg-(--accent-soft) border-(--accent)">
                         <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-(--accent) text-(--accent-contrast)">
                             <IconCheck size={18} />
                         </span>
@@ -158,8 +156,7 @@ export default function ConsentSignPage() {
                                     value={signerName}
                                     onChange={(event) => { setSignerName(event.target.value); setError(''); }}
                                     maxLength={160}
-                                    className="w-full px-3 py-2.5 rounded-xl border text-sm outline-none focus:border-(--accent)"
-                                    style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }}
+                                    className="form-input"
                                 />
                             </div>
                             <div>
@@ -173,8 +170,7 @@ export default function ConsentSignPage() {
                                     onChange={(event) => { setSignerRut(event.target.value); setError(''); }}
                                     placeholder="12.345.678-9"
                                     maxLength={14}
-                                    className="w-full px-3 py-2.5 rounded-xl border text-sm outline-none focus:border-(--accent)"
-                                    style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }}
+                                    className="form-input"
                                 />
                             </div>
                         </div>
@@ -182,8 +178,7 @@ export default function ConsentSignPage() {
                         {error ? (
                             <div
                                 role="alert"
-                                className="mt-4 text-sm px-3 py-2 rounded-lg border flex items-start gap-2 bg-(--color-error-bg) text-(--color-error)"
-                                style={{ borderColor: 'var(--color-error-border)' }}
+                                className="mt-4 text-sm px-3 py-2 rounded-lg border flex items-start gap-2 bg-(--color-error-bg) text-(--color-error) border-(--color-error-border)"
                             >
                                 <IconAlertCircle size={14} className="mt-0.5 shrink-0" />
                                 <span>{error}</span>
@@ -194,7 +189,7 @@ export default function ConsentSignPage() {
                             type="button"
                             onClick={() => void handleSign()}
                             disabled={submitting}
-                            className="mt-5 w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold transition-opacity disabled:opacity-60 bg-(--accent) text-(--accent-contrast)"
+                            className="mt-5 w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-button text-sm font-semibold transition-opacity disabled:opacity-60 bg-(--accent) text-(--accent-contrast)"
                         >
                             {submitting ? <IconLoader2 size={15} className="animate-spin" /> : <IconSignature size={16} />}
                             Firmar consentimiento

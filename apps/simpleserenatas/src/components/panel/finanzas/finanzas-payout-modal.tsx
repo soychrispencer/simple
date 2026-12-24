@@ -147,7 +147,7 @@ export function FinanzasPayoutModal({
             footer={(
                 <>
                     <FormFeedback status={status} />
-                    <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+                    <div className="modal-actions">
                         <PanelButton variant="secondary" onClick={onClose} disabled={status.loading}>
                             Cancelar
                         </PanelButton>

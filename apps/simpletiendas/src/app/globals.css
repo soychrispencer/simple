@@ -28,7 +28,9 @@ body.simpletiendas-root :is(h1, h2, h3) {
         --accent-soft: rgba(120, 89, 255, 0.045);
         --accent-border: rgba(120, 89, 255, 0.20);
         --accent-contrast: #ffffff;
-        --accent-surface: #7859FF;
+        --button-primary-bg: #6D4DF6;
+        --button-primary-border: #6D4DF6;
+        --accent-surface: #6D4DF6;
         --accent-surface-fg: #ffffff;
         --panel-stat-accent-value: #ffffff;
         --signal: #2DD4BF;
@@ -58,7 +60,9 @@ body.simpletiendas-root :is(h1, h2, h3) {
         --accent-soft: rgba(147, 122, 255, 0.08);
         --accent-border: rgba(147, 122, 255, 0.26);
         --accent-contrast: #ffffff;
-        --accent-surface: #7859FF;
+        --button-primary-bg: #6D4DF6;
+        --button-primary-border: #6D4DF6;
+        --accent-surface: #6D4DF6;
         --accent-surface-fg: #ffffff;
         --panel-stat-accent-value: #ffffff;
         --signal: #2DD4BF;

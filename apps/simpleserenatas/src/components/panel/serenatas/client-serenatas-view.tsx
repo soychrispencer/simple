@@ -107,7 +107,7 @@ function ClientSerenataConfirmPrompt({ item, refresh }: { item: Serenata; refres
                         rows={2}
                         value={comment}
                         onChange={(event) => setComment(event.target.value)}
-                        className="mt-2 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-fg"
+                        className="form-textarea min-h-0 mt-2"
                         placeholder="Cuéntanos cómo fue la experiencia."
                     />
                 </div>

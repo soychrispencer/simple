@@ -23,6 +23,10 @@ import {
     PanelStatusBadge,
     SkeletonCard,
     SkeletonList,
+    PanelEmptyState,
+    getPanelButtonClassName,
+    getPanelButtonStyle,
+    PanelNotice,
 } from '@simple/ui/panel';
 import { TicketsOnboardingRail } from '@/components/panel/tickets-onboarding-rail';
 import { fetchTicketsOverview, type OrganizerOverviewResponse } from '@/lib/tickets-api';
@@ -78,9 +82,7 @@ export default function TicketsPanelDashboardPage() {
 
     if (error || !data) {
         return (
-            <div className="rounded-2xl border border-(--color-error-border) bg-(--color-error-bg) p-5 text-sm text-(--color-error-text)">
-                {error ?? 'No pudimos cargar tu resumen.'}
-            </div>
+            <PanelNotice tone="error">{error ?? 'No pudimos cargar tu resumen.'}</PanelNotice>
         );
     }
 
@@ -234,16 +236,12 @@ export default function TicketsPanelDashboardPage() {
                 </div>
 
                 {upcomingEvents.length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-(--border) p-8 text-center">
-                        <IconCalendarEvent size={28} className="mx-auto mb-2 text-(--fg-muted)" />
-                        <p className="text-sm font-medium text-(--fg)">Aún no has creado eventos</p>
-                        <p className="mt-1 text-xs text-(--fg-muted)">
-                            Crea tu primer evento en borrador, configura tus entradas y publícalo cuando estés listo.
-                        </p>
-                        <Link href="/panel/eventos/nuevo" className="mt-4 inline-block">
-                            <PanelButton variant="accent" size="sm">Crear primer evento</PanelButton>
-                        </Link>
-                    </div>
+                    <PanelEmptyState
+                        illustration={<IconCalendarEvent size={28} className="text-(--fg-muted)" />}
+                        title="Aún no has creado eventos"
+                        description="Crea tu primer evento en borrador, configura tus entradas y publícalo cuando estés listo."
+                        action={<Link href="/panel/eventos/nuevo" className={getPanelButtonClassName()} style={getPanelButtonStyle('accent')}>Crear primer evento</Link>}
+                    />
                 ) : (
                     <div className="divide-y divide-(--border)">
                         {upcomingEvents.map((event) => {

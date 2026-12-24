@@ -1,9 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { IconX } from '@tabler/icons-react';
-import { PanelButton } from '@simple/ui/panel';
-import { PanelSheet } from '@/components/panel/panel-sheet';
+import { PanelScrollModal, PanelButton } from '@simple/ui/panel';
 import {
     SERENATA_REJECT_OTHER_ID,
     SERENATA_REJECT_TEMPLATES,
@@ -38,25 +36,31 @@ export function SerenataRejectModal({
     const canConfirm = resolvedReason != null && resolvedReason.length >= 3;
 
     return (
-        <PanelSheet onClose={onClose} ariaLabel="Rechazar solicitud" maxWidthClass="sm:max-w-md" constrainHeight>
-            <div className="flex min-h-0 flex-1 flex-col p-5 sm:p-6">
-                <div className="flex shrink-0 items-start justify-between gap-3">
-                    <div className="min-w-0">
-                        <h2 className="text-lg font-semibold text-fg">Rechazar solicitud</h2>
-                        <p className="mt-1 text-sm text-fg-muted">
-                            {recipientName} · el cliente verá el motivo en la notificación.
-                        </p>
-                    </div>
-                    <button
+        <PanelScrollModal
+                title="Rechazar solicitud"
+                description={`${recipientName} · el cliente verá el motivo en la notificación.`}
+                onClose={onClose}
+                size="md"
+                zIndexClass="z-[90]"
+                footer={(
+                    <div className="modal-actions">
+                    <PanelButton type="button" variant="secondary" className="w-full" disabled={loading} onClick={onClose}>
+                        Cancelar
+                    </PanelButton>
+                    <PanelButton
                         type="button"
-                        className="rounded-lg p-1.5 text-fg-muted hover:bg-bg-subtle"
-                        onClick={onClose}
-                        disabled={loading}
-                        aria-label="Cerrar"
+                        className="w-full"
+                        disabled={loading || !canConfirm}
+                        onClick={() => {
+                            if (!resolvedReason) return;
+                            onConfirm(resolvedReason);
+                        }}
                     >
-                        <IconX size={18} />
-                    </button>
-                </div>
+                        {loading ? 'Rechazando…' : 'Confirmar rechazo'}
+                    </PanelButton>
+                    </div>
+                )}
+            >
 
                 <div className="mt-5 min-h-0 flex-1 overflow-y-auto">
                     <p className="text-xs font-medium text-fg-muted">Motivo del rechazo</p>
@@ -96,7 +100,7 @@ export function SerenataRejectModal({
                             onChange={(event) => setCustomText(event.target.value)}
                             placeholder="Escribe el motivo (mín. 3 caracteres)"
                             rows={3}
-                            className="mt-4 w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-fg placeholder:text-fg-muted focus:border-accent-border focus:outline-none"
+                            className="form-textarea min-h-0 mt-4"
                         />
                     ) : templateId ? (
                         <p className="mt-4 rounded-xl border border-border bg-bg-subtle px-3 py-2.5 text-sm text-fg-secondary">
@@ -106,24 +110,6 @@ export function SerenataRejectModal({
                         <p className="mt-4 text-xs text-fg-muted">Selecciona un motivo para continuar.</p>
                     )}
                 </div>
-
-                <div className="mt-5 grid grid-cols-1 shrink-0 gap-2 border-t border-border pt-5 sm:grid-cols-2">
-                    <PanelButton type="button" variant="secondary" className="w-full" disabled={loading} onClick={onClose}>
-                        Cancelar
-                    </PanelButton>
-                    <PanelButton
-                        type="button"
-                        className="w-full"
-                        disabled={loading || !canConfirm}
-                        onClick={() => {
-                            if (!resolvedReason) return;
-                            onConfirm(resolvedReason);
-                        }}
-                    >
-                        {loading ? 'Rechazando…' : 'Confirmar rechazo'}
-                    </PanelButton>
-                </div>
-            </div>
-        </PanelSheet>
+        </PanelScrollModal>
     );
 }

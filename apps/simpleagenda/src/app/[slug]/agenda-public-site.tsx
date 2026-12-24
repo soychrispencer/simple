@@ -318,16 +318,16 @@ export function AgendaPublicSite({ profile, previewMode = false }: { profile: Ag
     return (
         <>
             {teamProfessionals.length > 0 ? (
-                <div className="border-b border-[var(--border)] bg-[var(--surface)]">
+                <div className="border-b border-(--border) bg-(--surface)">
                     <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-2 px-4 py-3">
-                        <span className="text-xs font-semibold uppercase tracking-wide text-[var(--fg-muted)] mr-1">
+                        <span className="text-xs font-semibold uppercase tracking-wide text-(--fg-muted) mr-1">
                             Profesionales:
                         </span>
                         <button
                             type="button"
                             disabled={findingNext}
                             onClick={() => void handleNextAvailable()}
-                            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] px-3 py-1.5 text-xs font-semibold transition-colors hover:border-[var(--accent)] disabled:opacity-60 text-(--fg)"
+                            className="inline-flex items-center gap-1.5 rounded-full border border-(--border) px-3 py-1.5 text-xs font-semibold transition-colors hover:border-(--accent) disabled:opacity-60 text-(--fg)"
                         >
                             {findingNext ? 'Buscando hora…' : 'Primer disponible →'}
                         </button>

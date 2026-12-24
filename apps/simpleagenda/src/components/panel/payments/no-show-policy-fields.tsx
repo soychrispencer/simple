@@ -40,7 +40,7 @@ export function NoShowPolicyFields({
     const example = agendaNoShowSettlement(value, examplePrice);
 
     return (
-        <section className="space-y-3 rounded-2xl border p-4" style={{ borderColor: 'var(--border)' }}>
+        <section className="space-y-3 rounded-2xl border p-4 border-(--border)">
             <div>
                 <h3 className="inline-flex items-center gap-1 text-sm font-semibold text-(--fg)">
                     Si no llega o cancela con menos de {cancellationHours} h de aviso
@@ -56,7 +56,7 @@ export function NoShowPolicyFields({
             </div>
 
             {!requiresAdvancePayment ? (
-                <p className="rounded-xl border px-3 py-2 text-xs bg-(--bg-subtle) text-(--fg-secondary)" style={{ borderColor: 'var(--border)' }}>
+                <p className="rounded-xl border px-3 py-2 text-xs bg-(--bg-subtle) text-(--fg-secondary) border-(--border)">
                     Hoy no pides pago anticipado, así que esta regla no se muestra al reservar.{' '}
                     <Link href="/panel/cobros/como-te-pagan" className="font-semibold underline">Activarlo en Cobros</Link>
                 </p>
@@ -95,7 +95,7 @@ export function NoShowPolicyFields({
                 ))}
             </div>
 
-            <div className="rounded-xl border px-3 py-2 text-xs leading-relaxed bg-(--bg-subtle) text-(--fg-secondary)" style={{ borderColor: 'var(--border)' }}>
+            <div className="rounded-xl border px-3 py-2 text-xs leading-relaxed bg-(--bg-subtle) text-(--fg-secondary) border-(--border)">
                 <p><span className="font-semibold">Tu {clientLabel} verá:</span> {agendaNoShowPolicySentence(value, cancellationHours)}</p>
                 <p className="mt-1 text-(--fg-muted)">
                     Ejemplo con {formatClp(examplePrice)} pagados:{' '}

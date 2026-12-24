@@ -510,8 +510,7 @@ export function PublishComposerForm({
                             <select aria-label="Perfil que publica"
                                 value={profile.id}
                                 onChange={(e) => onSelectProfileId(e.target.value)}
-                                className="h-8 rounded-(--radius-button) border px-2 text-xs font-semibold"
-                                style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
+                                className="form-select form-input--sm w-auto"
                             >
                                 {profiles.map((p: any) => (
                                     <option key={p.id} value={p.id}>
@@ -520,7 +519,7 @@ export function PublishComposerForm({
                                 ))}
                             </select>
                         ) : null}
-                        <div className="inline-flex rounded-xl p-0.5 border bg-(--bg)" style={{ borderColor: 'var(--border)' }}>
+                        <div className="inline-flex rounded-xl p-0.5 border bg-(--bg) border-(--border)">
                             {([
                                 { id: 'feed', label: 'Post' },
                                 { id: 'video', label: 'Video' },
@@ -554,7 +553,7 @@ export function PublishComposerForm({
                         <button
                             type="button"
                             onClick={() => void handleCopilotCaption()}
-                            className="h-8 rounded-(--radius-button) px-3 text-2xs font-semibold inline-flex items-center gap-1.5 transition hover:opacity-90 bg-(--fans-ai-subtle) text-(--fans-ai)"
+                            className="h-8 rounded-button px-3 text-2xs font-semibold inline-flex items-center gap-1.5 transition hover:opacity-90 bg-(--fans-ai-subtle) text-(--fans-ai)"
                         >
                             <IconSparkles size={13} /> Sugerir texto
                         </button>
@@ -575,8 +574,7 @@ export function PublishComposerForm({
                         }
                     }}
                     placeholder="¿Qué quieres compartir hoy? Arrastra o pega tus fotos y videos aquí…"
-                    className="w-full resize-y min-h-[88px] rounded-2xl border p-3.5 text-sm outline-none transition"
-                    style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
+                    className="form-textarea resize-y min-h-[88px]"
                 />
 
                 {/* Instant Thumbnail Strip */}
@@ -743,7 +741,7 @@ export function PublishComposerForm({
                                     key={opt.id}
                                     type="button"
                                     onClick={() => setVisibility(opt.id)}
-                                    className="h-8 rounded-(--radius-button) px-3 text-xs font-semibold border transition"
+                                    className="h-8 rounded-button px-3 text-xs font-semibold border transition"
                                     style={{
                                         borderColor: active ? 'var(--accent)' : 'var(--border)',
                                         background: active ? 'var(--accent-subtle)' : 'var(--bg)',
@@ -765,7 +763,7 @@ export function PublishComposerForm({
                                         key={amt}
                                         type="button"
                                         onClick={() => setPpvPrice(String(amt))}
-                                        className="h-8 rounded-(--radius-button) px-2.5 text-2xs font-semibold border transition"
+                                        className="h-8 rounded-button px-2.5 text-2xs font-semibold border transition"
                                         style={{
                                             borderColor: active ? 'var(--accent)' : 'var(--border)',
                                             background: active ? 'var(--accent-soft)' : 'var(--bg)',
@@ -782,8 +780,7 @@ export function PublishComposerForm({
                                 value={ppvPrice}
                                 onChange={(e) => setPpvPrice(e.target.value)}
                                 placeholder="Otro monto"
-                                className="w-28 h-8 rounded-(--radius-button) border px-2.5 text-xs font-semibold"
-                                style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
+                                className="form-input form-input--sm w-28"
                             />
                         </div>
                     ) : null}
@@ -858,7 +855,7 @@ export function PublishComposerForm({
 
                     {/* Optional Poll Drawer (Works on Post, Video, or Historia 24h) */}
                     {activeDrawer === 'poll' || hasValidPoll || hasPartialPoll ? (
-                        <div className="rounded-2xl border p-3 space-y-2 bg-(--bg)" style={{ borderColor: 'var(--border)' }}>
+                        <div className="rounded-2xl border p-3 space-y-2 bg-(--bg) border-(--border)">
                             <div className="flex items-center justify-between">
                                 <span className="text-xs font-bold flex items-center gap-1.5">
                                     <IconChartBar size={14} className="text-(--accent-ink)" /> Encuesta interactiva
@@ -883,8 +880,7 @@ export function PublishComposerForm({
                                 value={storyQuestion}
                                 onChange={(e) => setStoryQuestion(e.target.value)}
                                 placeholder="Pregunta (ej: ¿Qué contenido prefieres mañana?)"
-                                className="w-full h-8 rounded-(--radius-button) border px-2.5 text-xs"
-                                style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                                className="form-input form-input--sm"
                             />
                             <div className="grid grid-cols-2 gap-2">
                                 <input
@@ -892,16 +888,14 @@ export function PublishComposerForm({
                                     value={storyOpt1}
                                     onChange={(e) => setStoryOpt1(e.target.value)}
                                     placeholder="Opción 1 (ej: Detrás de cámara)"
-                                    className="min-w-0 h-8 rounded-(--radius-button) border px-2.5 text-xs"
-                                    style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                                    className="form-input form-input--sm min-w-0"
                                 />
                                 <input
                                     type="text"
                                     value={storyOpt2}
                                     onChange={(e) => setStoryOpt2(e.target.value)}
                                     placeholder="Opción 2 (ej: Acceso exclusivo)"
-                                    className="min-w-0 h-8 rounded-(--radius-button) border px-2.5 text-xs"
-                                    style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                                    className="form-input form-input--sm min-w-0"
                                 />
                             </div>
                         </div>
@@ -909,7 +903,7 @@ export function PublishComposerForm({
 
                 {/* Silent Reuse Picker */}
                 {activeDrawer === 'reuse' && vaultItems.length > 0 ? (
-                    <div className="rounded-2xl border p-3 space-y-2.5 bg-(--bg)" style={{ borderColor: 'var(--border)' }}>
+                    <div className="rounded-2xl border p-3 space-y-2.5 bg-(--bg) border-(--border)">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="flex items-center gap-1">
                                 {([
@@ -981,7 +975,7 @@ export function PublishComposerForm({
                 ) : null}
 
                 {activeDrawer === 'schedule' || scheduledFor ? (
-                    <div className="rounded-2xl border p-3 flex flex-wrap items-center justify-between gap-2 bg-(--bg)" style={{ borderColor: 'var(--border)' }}>
+                    <div className="rounded-2xl border p-3 flex flex-wrap items-center justify-between gap-2 bg-(--bg) border-(--border)">
                         <span className="text-xs font-bold flex items-center gap-1.5">
                             <IconCalendar size={14} className="text-(--accent-ink)" /> Fecha programada
                         </span>
@@ -990,8 +984,7 @@ export function PublishComposerForm({
                                 type="datetime-local"
                                 value={scheduledFor}
                                 onChange={(e) => setScheduledFor(e.target.value)}
-                                className="h-8 rounded-(--radius-button) border px-2 text-xs"
-                                style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                                className="form-input form-input--sm"
                             />
                             {scheduledFor ? (
                                 <button
@@ -1010,7 +1003,7 @@ export function PublishComposerForm({
                 ) : null}
 
                 {activeDrawer === 'collab' || collabs.length > 0 ? (
-                    <div className="rounded-2xl border p-3 space-y-2 bg-(--bg)" style={{ borderColor: 'var(--border)' }}>
+                    <div className="rounded-2xl border p-3 space-y-2 bg-(--bg) border-(--border)">
                         <div className="text-xs font-bold flex items-center gap-1.5">
                             <IconUsers size={14} className="text-(--accent-ink)" /> Colaboradores y reparto (%)
                         </div>
@@ -1020,8 +1013,7 @@ export function PublishComposerForm({
                                 value={newCollabHandle}
                                 onChange={(e) => setNewCollabHandle(e.target.value)}
                                 placeholder="@camila_twin"
-                                className="flex-1 min-w-0 h-8 rounded-(--radius-button) border px-2.5 text-xs"
-                                style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                                className="form-input form-input--sm flex-1 min-w-0"
                             />
                             <input aria-label="Porcentaje para quien colabora"
                                 type="number"
@@ -1029,13 +1021,12 @@ export function PublishComposerForm({
                                 max={80}
                                 value={newCollabShare}
                                 onChange={(e) => setNewCollabShare(Number(e.target.value))}
-                                className="w-14 shrink-0 h-8 rounded-(--radius-button) border px-2 text-xs text-center font-semibold"
-                                style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                                className="form-input form-input--sm w-14 shrink-0 text-center"
                             />
                             <button aria-label="Agregar colaboración"
                                 type="button"
                                 onClick={addCollaborator}
-                                className="h-8 shrink-0 rounded-(--radius-button) px-2.5 text-xs font-semibold bg-(--accent-subtle) text-(--accent-ink)"
+                                className="h-8 shrink-0 rounded-button px-2.5 text-xs font-semibold bg-(--accent-subtle) text-(--accent-ink)"
                             >
                                 <IconPlus size={14} />
                             </button>
@@ -1052,7 +1043,7 @@ export function PublishComposerForm({
                 ) : null}
 
                 {activeDrawer === 'goal' || goalTitle.trim() ? (
-                    <div className="rounded-2xl border p-3 space-y-2 bg-(--bg)" style={{ borderColor: 'var(--border)' }}>
+                    <div className="rounded-2xl border p-3 space-y-2 bg-(--bg) border-(--border)">
                         <div className="text-xs font-bold flex items-center gap-1.5">
                             <IconFlame size={14} className="text-error" /> Meta de aportes
                         </div>
@@ -1062,16 +1053,14 @@ export function PublishComposerForm({
                                 value={goalTitle}
                                 onChange={(e) => setGoalTitle(e.target.value)}
                                 placeholder="Ej: Nueva sesión exclusiva"
-                                className="flex-1 min-w-0 h-8 rounded-(--radius-button) border px-2.5 text-xs"
-                                style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                                className="form-input form-input--sm flex-1 min-w-0"
                             />
                             <input
                                 type="number"
                                 value={goalTarget}
                                 onChange={(e) => setGoalTarget(e.target.value)}
                                 placeholder="$"
-                                className="w-24 shrink-0 h-8 rounded-(--radius-button) border px-2.5 text-xs"
-                                style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                                className="form-input form-input--sm w-24 shrink-0"
                             />
                         </div>
                     </div>
@@ -1087,7 +1076,7 @@ export function PublishComposerForm({
                         <button
                             type="button"
                             onClick={() => setActiveDrawer((d) => (d === 'reuse' ? null : 'reuse'))}
-                            className="h-8 rounded-(--radius-button) px-2.5 text-xs font-semibold inline-flex items-center gap-1.5 transition"
+                            className="h-8 rounded-button px-2.5 text-xs font-semibold inline-flex items-center gap-1.5 transition"
                             style={{
                                 background: activeDrawer === 'reuse' ? 'var(--accent-subtle)' : 'transparent',
                                 color: activeDrawer === 'reuse' ? 'var(--accent-ink)' : 'var(--fg-muted)',
@@ -1099,7 +1088,7 @@ export function PublishComposerForm({
                     <button
                         type="button"
                         onClick={() => setActiveDrawer((d) => (d === 'poll' ? null : 'poll'))}
-                        className="h-8 rounded-(--radius-button) px-2.5 text-xs font-semibold inline-flex items-center gap-1.5 transition"
+                        className="h-8 rounded-button px-2.5 text-xs font-semibold inline-flex items-center gap-1.5 transition"
                         style={{
                             background: activeDrawer === 'poll' || hasValidPoll ? 'var(--accent-subtle)' : 'transparent',
                             color: activeDrawer === 'poll' || hasValidPoll ? 'var(--accent-ink)' : 'var(--fg-muted)',
@@ -1110,7 +1099,7 @@ export function PublishComposerForm({
                     <button
                         type="button"
                         onClick={() => setActiveDrawer((d) => (d === 'schedule' ? null : 'schedule'))}
-                        className="h-8 rounded-(--radius-button) px-2.5 text-xs font-semibold inline-flex items-center gap-1.5 transition"
+                        className="h-8 rounded-button px-2.5 text-xs font-semibold inline-flex items-center gap-1.5 transition"
                         style={{
                             background: activeDrawer === 'schedule' || scheduledFor ? 'var(--accent-subtle)' : 'transparent',
                             color: activeDrawer === 'schedule' || scheduledFor ? 'var(--accent-ink)' : 'var(--fg-muted)',
@@ -1121,7 +1110,7 @@ export function PublishComposerForm({
                     <button
                         type="button"
                         onClick={() => setActiveDrawer((d) => (d === 'collab' ? null : 'collab'))}
-                        className="h-8 rounded-(--radius-button) px-2.5 text-xs font-semibold inline-flex items-center gap-1.5 transition"
+                        className="h-8 rounded-button px-2.5 text-xs font-semibold inline-flex items-center gap-1.5 transition"
                         style={{
                             background: activeDrawer === 'collab' || collabs.length > 0 ? 'var(--accent-subtle)' : 'transparent',
                             color: activeDrawer === 'collab' || collabs.length > 0 ? 'var(--accent-ink)' : 'var(--fg-muted)',
@@ -1132,7 +1121,7 @@ export function PublishComposerForm({
                     <button
                         type="button"
                         onClick={() => setActiveDrawer((d) => (d === 'goal' ? null : 'goal'))}
-                        className="h-8 rounded-(--radius-button) px-2.5 text-xs font-semibold inline-flex items-center gap-1.5 transition"
+                        className="h-8 rounded-button px-2.5 text-xs font-semibold inline-flex items-center gap-1.5 transition"
                         style={{
                             background: activeDrawer === 'goal' || goalTitle.trim() ? 'var(--accent-subtle)' : 'transparent',
                             color: activeDrawer === 'goal' || goalTitle.trim() ? 'var(--accent-ink)' : 'var(--fg-muted)',
@@ -1149,7 +1138,7 @@ export function PublishComposerForm({
                     <button
                         type="submit"
                         disabled={publishing || uploading}
-                        className="h-9 rounded-(--radius-button) px-5 text-xs font-semibold disabled:opacity-50 transition bg-(--button-primary-bg) text-(--accent-contrast)"
+                        className="h-9 rounded-button px-5 text-xs font-semibold disabled:opacity-50 transition bg-(--button-primary-bg) text-(--accent-contrast)"
                     >
                         {uploading
                             ? 'Subiendo…'
@@ -1231,7 +1220,7 @@ export function StudioPostsManager({
 
     return (
         <div className="space-y-4">
-            <div className="rounded-(--radius-card) border p-4 space-y-3 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+            <div className="rounded-card border p-4 space-y-3 bg-(--surface) border-(--border)">
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-1 border-b border-(--border)">
                     <div>
                         <h3 className="text-sm font-bold">Publicaciones ({posts.length})</h3>
@@ -1244,8 +1233,7 @@ export function StudioPostsManager({
                             <button
                                 type="button"
                                 onClick={onGoToMetrics}
-                                className="h-9 rounded-(--radius-button) border px-3 text-xs font-semibold inline-flex items-center gap-1 bg-(--bg)"
-                                style={{ borderColor: 'var(--border)' }}
+                                className="h-9 rounded-button border px-3 text-xs font-semibold inline-flex items-center gap-1 bg-(--bg) border-(--border)"
                             >
                                 Ver métricas →
                             </button>
@@ -1254,7 +1242,7 @@ export function StudioPostsManager({
                             <button
                                 type="button"
                                 onClick={onNewPost}
-                                className="h-9 rounded-(--radius-button) px-4 text-xs font-semibold inline-flex items-center gap-1.5 transition bg-(--button-primary-bg) text-(--accent-contrast)"
+                                className="h-9 rounded-button px-4 text-xs font-semibold inline-flex items-center gap-1.5 transition bg-(--button-primary-bg) text-(--accent-contrast)"
                             >
                                 <IconPlus size={14} /> Nueva publicación
                             </button>
@@ -1293,15 +1281,13 @@ export function StudioPostsManager({
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                             placeholder="Buscar publicación…"
-                            className="h-8 w-44 rounded-(--radius-button) border px-2.5 text-2xs outline-none"
-                            style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
+                            className="form-input form-input--sm w-44"
                         />
                         <select
                             aria-label="Ordenar publicaciones"
                             value={sortBy}
                             onChange={(e) => setSortBy(e.target.value as any)}
-                            className="h-8 rounded-(--radius-button) border px-2.5 text-2xs font-semibold outline-none"
-                            style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
+                            className="form-select form-input--sm w-auto"
                         >
                             <option value="recent">Orden: Más recientes</option>
                             <option value="revenue">Orden: Más ingresos</option>
@@ -1343,12 +1329,11 @@ export function StudioPostsManager({
                             const goalPct = goalTarget > 0 ? Math.min(100, Math.round((goalRaised / goalTarget) * 100)) : 0;
 
                             return (
-                                <div key={post.id} className="rounded-2xl border p-3 space-y-2 text-xs bg-(--bg)" style={{ borderColor: 'var(--border)' }}>
+                                <div key={post.id} className="rounded-2xl border p-3 space-y-2 text-xs bg-(--bg) border-(--border)">
                                     <div className="flex items-start justify-between gap-2.5">
                                         <div className="flex items-start gap-2.5 min-w-0 flex-1">
                                             <div
-                                                className="h-14 w-14 shrink-0 rounded-xl overflow-hidden border flex items-center justify-center bg-(--surface)"
-                                                style={{ borderColor: 'var(--border)' }}
+                                                className="h-14 w-14 shrink-0 rounded-xl overflow-hidden border flex items-center justify-center bg-(--surface) border-(--border)"
                                             >
                                                 {thumb && firstMedia?.mediaType !== 'video' ? (
                                                     <img src={thumb} alt="" className="h-full w-full object-cover" />
@@ -1394,17 +1379,17 @@ export function StudioPostsManager({
 
                                                 {/* Creator Metrics Row */}
                                                 <div className="flex flex-wrap items-center gap-1.5 pt-0.5 text-2xs text-(--fg-muted)">
-                                                    <span className="inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                                                    <span className="inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 bg-(--surface) border-(--border)">
                                                         <IconEye size={12} /> {views.toLocaleString('es-CL')} vistas
                                                     </span>
-                                                    <span className="inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                                                    <span className="inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 bg-(--surface) border-(--border)">
                                                         <IconHeart size={12} className="text-live" /> {likes}
                                                     </span>
-                                                    <span className="inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                                                    <span className="inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 bg-(--surface) border-(--border)">
                                                         <IconMessageCircle size={12} /> {comments}
                                                     </span>
                                                     {post.visibility === 'ppv' ? (
-                                                        <span className="inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 font-semibold bg-(--surface) text-(--fg)" style={{ borderColor: 'var(--border)' }}>
+                                                        <span className="inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 font-semibold bg-(--surface) text-(--fg) border-(--border)">
                                                             <IconLockOpen size={12} className="text-(--accent-ink)" />
                                                             {unlocks} desbloqueos{convPct !== null ? ` (${convPct}%)` : ''}
                                                         </span>
@@ -1415,12 +1400,12 @@ export function StudioPostsManager({
                                                         </span>
                                                     ) : null}
                                                     {goalTarget > 0 ? (
-                                                        <span className="inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 font-semibold bg-(--surface) text-(--accent-ink)" style={{ borderColor: 'var(--border)' }}>
+                                                        <span className="inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 font-semibold bg-(--surface) text-(--accent-ink) border-(--border)">
                                                             <IconFlame size={12} /> Meta {goalPct}% ({formatApproximateCurrency(goalRaised, post.currency || baseCurrency, displayCurrency)})
                                                         </span>
                                                     ) : null}
                                                     {pollVotes > 0 ? (
-                                                        <span className="inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                                                        <span className="inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 bg-(--surface) border-(--border)">
                                                             <IconChartBar size={12} /> {pollVotes} votos
                                                         </span>
                                                     ) : null}
@@ -1463,8 +1448,7 @@ export function StudioPostsManager({
                                                 }
                                             }}
                                             title="Editar"
-                                            className="h-7 w-7 rounded-lg border flex items-center justify-center text-(--fg-muted)"
-                                            style={{ borderColor: 'var(--border)' }}
+                                            className="h-7 w-7 rounded-lg border flex items-center justify-center text-(--fg-muted) border-(--border)"
                                         >
                                             <IconPencil size={13} />
                                         </button>
@@ -1498,8 +1482,7 @@ export function StudioPostsManager({
                                                 <button
                                                     type="button"
                                                     onClick={() => setDeletingPostId(null)}
-                                                    className="h-7 rounded-lg border px-2 text-2xs font-semibold"
-                                                    style={{ borderColor: 'var(--border)' }}
+                                                    className="h-7 rounded-lg border px-2 text-2xs font-semibold border-(--border)"
                                                 >
                                                     Cancelar
                                                 </button>
@@ -1509,8 +1492,7 @@ export function StudioPostsManager({
                                                 type="button"
                                                 onClick={() => setDeletingPostId(post.id)}
                                                 title="Eliminar"
-                                                className="h-7 w-7 rounded-lg border flex items-center justify-center text-error"
-                                                style={{ borderColor: 'var(--border)' }}
+                                                className="h-7 w-7 rounded-lg border flex items-center justify-center text-error border-(--border)"
                                             >
                                                 <IconTrash size={13} />
                                             </button>
@@ -1524,15 +1506,13 @@ export function StudioPostsManager({
                                             rows={2}
                                             value={editCaption}
                                             onChange={(e) => setEditCaption(e.target.value)}
-                                            className="w-full rounded-xl border p-2 text-xs outline-none"
-                                            style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                                            className="form-textarea min-h-0"
                                         />
                                         <div className="flex flex-wrap items-center gap-2">
                                             <select aria-label="Quién puede verla"
                                                 value={editVisibility}
                                                 onChange={(e) => setEditVisibility(e.target.value as any)}
-                                                className="h-8 rounded-(--radius-button) border px-2 text-xs"
-                                                style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                                                className="form-select form-input--sm w-auto"
                                             >
                                                 <option value="public_sfw">Público</option>
                                                 <option value="followers_free">Seguidores gratis</option>
@@ -1548,8 +1528,7 @@ export function StudioPostsManager({
                                                         value={editPpvPrice}
                                                         onChange={(e) => setEditPpvPrice(e.target.value)}
                                                         aria-label="Precio PPV en USD"
-                                                        className="w-full h-8 rounded-xl border pl-8 pr-2 text-xs font-semibold"
-                                                        style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                                                        className="form-input form-input--sm pl-8"
                                                     />
                                                 </div>
                                             ) : null}
@@ -1573,7 +1552,7 @@ export function StudioPostsManager({
                                                         }
                                                     });
                                                 }}
-                                                className="h-8 rounded-(--radius-button) px-3 text-xs font-semibold bg-(--button-primary-bg) text-(--accent-contrast)"
+                                                className="h-8 rounded-button px-3 text-xs font-semibold bg-(--button-primary-bg) text-(--accent-contrast)"
                                             >
                                                 Guardar
                                             </button>

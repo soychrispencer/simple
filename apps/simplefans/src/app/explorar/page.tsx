@@ -84,19 +84,17 @@ function ExploreDirectoryContent() {
 
     return (
         <FansShell currency={currency} onCurrencyChange={setCurrency}>
-            <div className="mx-auto max-w-4xl px-3 sm:px-0 py-4 space-y-4">
+            <div className="mx-auto max-w-4xl py-4 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <h1 className="type-public-title flex items-center gap-2">
-                            <IconSparkles size={20} className="text-(--accent-ink)" /> Explorar creadores
-                        </h1>
+                        <h1 className="type-page-title">Explorar creadores</h1>
                         <p className="mt-1 text-sm text-(--fg-muted)">
                             Creadores reales verificados, perfiles IA y salas activas sin comisiones ocultas.
                         </p>
                     </div>
                     <Link
                         href="/studio"
-                        className="h-9 px-4 rounded-full text-xs font-bold inline-flex items-center shrink-0 transition hover:opacity-90 bg-(--fans-ink) text-(--fans-ink-contrast)"
+                        className="h-9 px-4 rounded-button text-xs font-bold inline-flex items-center shrink-0 transition hover:opacity-90 bg-(--button-primary-bg) text-(--accent-contrast)"
                     >
                         Crear perfil
                     </Link>
@@ -104,8 +102,7 @@ function ExploreDirectoryContent() {
 
                 {/* Compact 1-line Search & Expandable Filters */}
                 <section
-                    className="rounded-2xl border p-2 space-y-2 bg-(--surface)"
-                    style={{ borderColor: 'var(--border)' }}
+                    className="rounded-2xl border p-2 space-y-2 bg-(--surface) border-(--border)"
                 >
                     <div className="flex items-center gap-1.5">
                         <div className="relative flex-1 min-w-0">
@@ -115,13 +112,13 @@ function ExploreDirectoryContent() {
                                 value={searchInput}
                                 onChange={(e) => setSearchInput(e.target.value)}
                                 placeholder="Buscar creadores por nombre, @usuario o especialidad…"
-                                className="w-full h-9 rounded-xl border border-(--border) bg-(--bg) pl-8 pr-3 text-xs outline-none"
+                                className="form-input form-input--sm pl-8"
                             />
                         </div>
                         <button
                             type="button"
                             onClick={() => setFiltersOpen((v) => !v)}
-                            className="h-9 px-3 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 transition"
+                            className="h-9 px-3 rounded-button border text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 transition"
                             style={{
                                 borderColor: filtersOpen || activeFilterCount > 0 ? 'var(--accent)' : 'var(--border)',
                                 background: filtersOpen || activeFilterCount > 0 ? 'var(--accent-subtle)' : 'var(--bg)',
@@ -260,7 +257,7 @@ function ExploreDirectoryContent() {
                 {loading ? (
                     <ExploreSkeleton count={4} />
                 ) : creators.length === 0 ? (
-                    <div className="rounded-3xl border p-8 text-center space-y-2 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                    <div className="rounded-3xl border p-8 text-center space-y-2 bg-(--surface) border-(--border)">
                         <div className="text-sm font-bold">No encontramos creadores con esos filtros</div>
                         <p className="text-xs text-(--fg-muted)">
                             Prueba limpiar la búsqueda o ampliar las categorías.

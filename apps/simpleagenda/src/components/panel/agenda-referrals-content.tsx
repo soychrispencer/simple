@@ -39,7 +39,6 @@ import {
     type AgendaClient,
 } from '@/lib/agenda-api';
 import { usePanelFormatters } from '@simple/auth';
-import { useEscapeClose } from '@/lib/use-modal-a11y';
 
 const STATUS_LABELS: Record<ReferralStatus, string> = {
     pending: 'Pendiente',
@@ -100,7 +99,6 @@ export function AgendaReferralsContent() {
 
     useEffect(() => { void load(); }, []);
 
-    useEscapeClose(showCreate, () => setShowCreate(false));
 
     const activeClients = useMemo(
         () => clients.filter((c) => c.status === 'active').sort((a, b) => clientFullName(a).localeCompare(clientFullName(b))),
@@ -284,13 +282,13 @@ export function AgendaReferralsContent() {
                     size="md"
                     onClose={() => setShowCreate(false)}
                     footer={(
-                        <div className="flex gap-2">
-                            <PanelButton variant="accent" className="flex-1" disabled={creating} onClick={() => void handleCreate()}>
-                                {creating ? <IconLoader2 size={14} className="animate-spin" /> : <IconUserPlus size={14} />}
-                                Guardar
-                            </PanelButton>
+                        <div className="modal-actions">
                             <PanelButton variant="secondary" onClick={() => setShowCreate(false)}>
                                 Cancelar
+                            </PanelButton>
+                            <PanelButton variant="accent" disabled={creating} onClick={() => void handleCreate()}>
+                                {creating ? <IconLoader2 size={14} className="animate-spin" /> : <IconUserPlus size={14} />}
+                                Guardar
                             </PanelButton>
                         </div>
                     )}

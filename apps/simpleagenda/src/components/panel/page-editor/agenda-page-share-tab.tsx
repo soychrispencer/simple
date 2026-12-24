@@ -151,7 +151,6 @@ export function AgendaPageShareTab({
                 <EditorBlock
                     title="Imagen al compartir"
                     description="La que aparece al pegar tu link en WhatsApp, Instagram o Facebook. Si no eliges una, se arma sola con tu foto, tu nombre y tu especialidad."
-                    badge={<IconPhoto size={18} className="text-fg-muted" aria-hidden />}
                 >
                     <div className="overflow-hidden rounded-xl border border-(--border) bg-(--bg-subtle)">
                         {customShareImage || autoShareImage ? (
@@ -198,7 +197,6 @@ export function AgendaPageShareTab({
             <EditorBlock
                 title="Directorio de SimpleAgenda"
                 description="Quienes buscan un profesional en simpleagenda.app/profesionales pueden encontrarte y reservar contigo."
-                badge={<IconLayoutGrid size={18} className="text-fg-muted" aria-hidden />}
             >
                 <div className="flex items-center justify-between gap-3 rounded-xl border border-(--border) px-3.5 py-3">
                     <div className="min-w-0">
@@ -217,7 +215,6 @@ export function AgendaPageShareTab({
                 <EditorBlock
                     title="Tu reserva en otras webs"
                     description="Para que te reserven desde tu web, tu blog o tu Instagram sin pasar por otra página."
-                    badge={<IconCode size={18} className="text-fg-muted" aria-hidden />}
                 >
                     <CopyBox label="Calendario de reservas (pégalo en tu web)" value={iframeCode} multiline />
                     <CopyBox label="Botón «Reservar hora»" value={buttonCode} multiline />
@@ -235,7 +232,6 @@ export function AgendaPageShareTab({
                 <EditorBlock
                     title="Reseñas en Google"
                     description="Pega el link para dejarte una reseña en tu ficha de Google. Quien te califique con 5 estrellas en la encuesta verá una invitación a dejarla también en Google."
-                    badge={<IconBrandGoogle size={18} className="text-fg-muted" aria-hidden />}
                 >
                     <label className="block text-sm font-medium text-fg">
                         Link para dejar una reseña

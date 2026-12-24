@@ -29,6 +29,8 @@ import {
     PanelShell,
     openPanelMobileMenu,
     type PanelShellProps,
+    PanelScrollModal,
+    useEscapeClose,
 } from '@simple/ui/panel';
 import { ThemeToggleButton } from '@simple/ui/theme';
 import { resolveAccountAvatarUrl } from '@simple/utils';
@@ -200,14 +202,10 @@ export function FansShell({
         };
     }, [user, openAuth, router, creatorOverview, loadCreatorOverview]);
 
-    useEffect(() => {
-        if (!publishModalOpen) return;
-        const onKey = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') setPublishModalOpen(false);
-        };
-        window.addEventListener('keydown', onKey);
-        return () => window.removeEventListener('keydown', onKey);
-    }, [publishModalOpen]);
+    useEscapeClose(menuOpen || notifOpen, () => {
+        setMenuOpen(false);
+        setNotifOpen(false);
+    });
 
     useEffect(() => {
         if (!globalToast) return;
@@ -624,34 +622,10 @@ export function FansShell({
 
             {/* Global + Publicar Modal */}
             {publishModalOpen && activeCreator ? (
-                <div
-                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-xs p-3 sm:p-5 overflow-y-auto"
-                    onClick={() => setPublishModalOpen(false)}
-                >
-                    <div
-                        role="dialog"
-                        aria-modal="true"
-                        aria-label="Nueva publicación"
-                        className="w-full max-w-2xl rounded-3xl border shadow-2xl overflow-hidden my-auto bg-(--surface)"
-                        style={{ borderColor: 'var(--border)' }}
-                        onClick={(e) => e.stopPropagation()}
-                    >
-                        <div className="flex items-center justify-between px-4 sm:px-5 py-3 border-b border-(--border)">
-                            <span className="text-sm font-bold">Nueva publicación</span>
-                            <button
-                                type="button"
-                                onClick={() => setPublishModalOpen(false)}
-                                aria-label="Cerrar"
-                                className="h-8 w-8 rounded-full border inline-flex items-center justify-center hover:opacity-80 bg-(--bg)"
-                                style={{ borderColor: 'var(--border)' }}
-                            >
-                                <IconX size={16} />
-                            </button>
-                        </div>
+                <PanelScrollModal title="Nueva publicación" onClose={() => setPublishModalOpen(false)} size="2xl" height="tall" bodyClassName="!px-0 !py-0">
                         {publishModalNotice ? (
                             <div
-                                className="mx-4 sm:mx-5 mt-3 rounded-2xl border px-3.5 py-2 text-xs font-semibold flex items-center justify-between bg-(--accent-subtle) text-(--accent-ink)"
-                                style={{ borderColor: 'var(--accent)' }}
+                                className="mx-4 sm:mx-5 mt-3 rounded-2xl border px-3.5 py-2 text-xs font-semibold flex items-center justify-between bg-(--accent-subtle) text-(--accent-ink) border-(--accent)"
                             >
                                 <span>{publishModalNotice}</span>
                                 <button type="button" onClick={() => setPublishModalNotice(null)}>Cerrar</button>
@@ -676,15 +650,14 @@ export function FansShell({
                                     <Link
                                         href="/cuenta?tab=verification"
                                         onClick={() => setPublishModalOpen(false)}
-                                        className="h-10 rounded-full px-5 text-xs font-bold inline-flex items-center bg-(--button-primary-bg) text-(--accent-contrast)"
+                                        className="h-10 rounded-button px-5 text-xs font-bold inline-flex items-center bg-(--button-primary-bg) text-(--accent-contrast)"
                                     >
                                         Verificar mi identidad
                                     </Link>
                                     <Link
                                         href="/studio?tab=page"
                                         onClick={() => setPublishModalOpen(false)}
-                                        className="h-10 rounded-full border px-5 text-xs font-semibold inline-flex items-center bg-(--bg)"
-                                        style={{ borderColor: 'var(--border)' }}
+                                        className="h-10 rounded-button border px-5 text-xs font-semibold inline-flex items-center bg-(--bg) border-(--border)"
                                     >
                                         Mientras tanto, arma tu página
                                     </Link>
@@ -708,15 +681,13 @@ export function FansShell({
                             }}
                         />
                         )}
-                    </div>
-                </div>
+                </PanelScrollModal>
             ) : null}
 
             {/* Global Toast */}
             {globalToast ? (
                 <div
-                    className="fixed bottom-24 lg:bottom-6 right-4 z-50 rounded-2xl border px-4 py-2.5 text-xs font-bold shadow-xl flex items-center gap-3 bg-(--surface) text-(--accent-ink)"
-                    style={{ borderColor: 'var(--accent)' }}
+                    className="fixed bottom-24 lg:bottom-6 right-4 z-50 rounded-2xl border px-4 py-2.5 text-xs font-bold shadow-xl flex items-center gap-3 bg-(--surface) text-(--accent-ink) border-(--accent)"
                 >
                     <span>{globalToast}</span>
                     <button type="button" onClick={() => setGlobalToast(null)} aria-label="Cerrar aviso">

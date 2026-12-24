@@ -5,8 +5,8 @@ import Link from 'next/link';
 import { IconChevronDown, IconLoader2, IconLock, IconSparkles } from '@tabler/icons-react';
 import { PanelCard } from '@simple/ui/panel';
 
-export const fieldClassName = 'mt-1.5 min-h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-sm text-fg outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent-subtle)] disabled:opacity-60';
-export const actionClassName = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 text-sm font-semibold text-fg transition hover:bg-[var(--bg-subtle)] disabled:opacity-50';
+export const fieldClassName = 'form-input mt-1.5 h-auto min-h-[42px] py-2 disabled:opacity-60';
+export const actionClassName = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-button border border-(--border) bg-(--surface) px-3.5 text-sm font-semibold text-fg transition hover:bg-(--bg-subtle) disabled:opacity-50';
 
 /** Botón ✨ que propone un texto con IA para un campo. */
 export function AiButton({ onClick, busy, disabled, reason, label = 'Proponer con IA' }: {

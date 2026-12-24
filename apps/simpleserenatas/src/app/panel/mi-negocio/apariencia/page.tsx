@@ -73,7 +73,7 @@ export default function AparienciaPage() {
                     <IconLoader2 size={14} className="animate-spin" /> Cargando…
                 </div>
             ) : (
-                <div className="grid min-w-0 gap-5">
+                <div className="grid min-w-0 grid-cols-1 gap-5">
                     <PanelCard size="lg" className="space-y-4">
                         <PanelBlockHeader
                             title={BUSINESS_BRAND_IMAGES_SECTION.title}

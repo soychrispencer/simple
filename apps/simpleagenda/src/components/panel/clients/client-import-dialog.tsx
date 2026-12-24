@@ -141,32 +141,32 @@ export function ClientImportDialog({ vocab, onClose, onImported }: { vocab: Voca
             onClose={busy ? () => undefined : onClose}
             bodyClassName="agenda-panel-popover"
             footer={(
-                <div className="flex gap-3">
+                <div className="modal-actions">
+                    <button
+                        onClick={onClose}
+                        disabled={busy}
+                        className="inline-flex items-center justify-center gap-2 border transition-colors hover:bg-(--bg-subtle) disabled:opacity-60 agenda-panel-btn-outline h-10 rounded-button px-4 text-sm font-medium"
+                    >
+                        {stage.kind === 'done' ? 'Listo' : 'Cancelar'}
+                    </button>
+                    {summary && !busy ? (
+                        <button
+                            onClick={() => setStage({ kind: 'pick' })}
+                            className="inline-flex items-center justify-center gap-2 border transition-colors hover:bg-(--bg-subtle) disabled:opacity-60 agenda-panel-btn-outline h-10 rounded-button px-4 text-sm font-medium"
+                        >
+                            Otro archivo
+                        </button>
+                    ) : null}
                     {summary ? (
                         <button
                             onClick={() => void handleImport()}
                             disabled={busy || (summary.toCreate ?? 0) === 0}
-                            className="flex-1 inline-flex items-center justify-center gap-2 disabled:opacity-60 agenda-panel-btn-accent h-10 rounded-button text-sm font-medium"
+                            className="inline-flex items-center justify-center gap-2 disabled:opacity-60 agenda-panel-btn-accent h-10 rounded-button px-4 text-sm font-medium"
                         >
                             {stage.kind === 'importing' && <IconLoader2 size={14} className="animate-spin" />}
                             {stage.kind === 'importing' ? 'Importando…' : `Importar ${n(summary.toCreate)} ${vocab.clients}`}
                         </button>
                     ) : null}
-                    {summary && !busy ? (
-                        <button
-                            onClick={() => setStage({ kind: 'pick' })}
-                            className="px-4 border transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline inline-flex items-center justify-center h-10 rounded-button text-sm font-medium"
-                        >
-                            Otro archivo
-                        </button>
-                    ) : null}
-                    <button
-                        onClick={onClose}
-                        disabled={busy}
-                        className="px-4 border transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline inline-flex flex-1 items-center justify-center h-10 rounded-button text-sm font-medium disabled:opacity-60"
-                    >
-                        {stage.kind === 'done' ? 'Listo' : 'Cancelar'}
-                    </button>
                 </div>
             )}
         >

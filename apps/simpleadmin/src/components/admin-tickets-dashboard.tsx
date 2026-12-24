@@ -2,13 +2,17 @@
 
 import { formatClp } from '@simple/utils';
 import { useCallback, useEffect, useState } from 'react';
-import { PanelButton, PanelNotice, usePanelConfirm } from '@simple/ui/panel';
+import { IconRefresh } from '@tabler/icons-react';
+import { PanelButton, PanelNotice, usePanelConfirm, PanelStatCard, PanelCard, PanelPageHeader, SkeletonList } from '@simple/ui/panel';
 import {
     fetchAdminTicketsOverview,
     grantAdminTicketOrganizerLicense,
     updateAdminTicketPlan,
     type AdminTicketsOverview,
 } from '@/lib/api';
+
+const BILLING_LABELS: Record<string, string> = { free: '', per_event: 'por evento', monthly: 'al mes', yearly: 'al año' };
+const EVENT_STATUS_LABELS: Record<string, string> = { draft: 'Borrador', published: 'Publicado', paused: 'Pausado', sold_out: 'Agotado', cancelled: 'Cancelado', completed: 'Terminado', finished: 'Terminado' };
 
 export function AdminTicketsDashboard() {
     const { prompt } = usePanelConfirm();
@@ -49,8 +53,8 @@ export function AdminTicketsDashboard() {
             await updateAdminTicketPlan(planId, { isHypothesis: !currentHypothesis });
             setNotice(
                 currentHypothesis
-                    ? 'Plan marcado como confirmado (enforcement SaaS activo si aplica a Free).'
-                    : 'Plan marcado como hipótesis.',
+                    ? 'Plan confirmado.'
+                    : 'Plan en prueba.',
             );
             await load();
         } catch (err) {
@@ -94,67 +98,39 @@ export function AdminTicketsDashboard() {
     }
 
     return (
-        <div className="space-y-6">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <h1 className="type-page-title">SimpleTickets — Operación y Supervisión</h1>
-                    <p className="text-xs text-(--fg-muted)">
-                        Monitoreo de organizadores, eventos, incidentes de pago/webhooks, auditoría y planes configurables (sin acceso a tokens OAuth).
-                    </p>
-                </div>
-                <PanelButton variant="secondary" size="sm" onClick={() => void load()} disabled={loading}>
-                    Actualizar
-                </PanelButton>
-            </div>
+        <div className="container-app panel-page space-y-5 py-6">
+            <PanelPageHeader
+                title="SimpleTickets"
+                description="Organizadores, eventos, pagos por revisar y planes."
+                actions={
+                    <PanelButton variant="secondary" onClick={() => void load()} disabled={loading}>
+                        <IconRefresh size={16} /> Actualizar
+                    </PanelButton>
+                }
+            />
 
             {notice ? <PanelNotice tone="success">{notice}</PanelNotice> : null}
             {error ? <PanelNotice tone="error">{error}</PanelNotice> : null}
 
             {loading || !data ? (
-                <div className="rounded-2xl border p-8 text-center text-sm text-(--fg-muted)" style={{ borderColor: 'var(--border)' }}>
-                    Cargando consola SimpleTickets…
-                </div>
+                <SkeletonList count={5} />
             ) : (
                 <>
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                        <div className="rounded-2xl border p-4 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
-                            <p className="text-xs text-(--fg-muted)">Organizadores</p>
-                            <p className="mt-1 text-xl font-semibold">{data.metrics.organizersCount}</p>
-                            <p className="text-2xs text-(--fg-muted)">
-                                {data.metrics.mpConnectedCount} con Mercado Pago
-                            </p>
-                        </div>
-                        <div className="rounded-2xl border p-4 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
-                            <p className="text-xs text-(--fg-muted)">Eventos</p>
-                            <p className="mt-1 text-xl font-semibold">{data.metrics.eventsCount}</p>
-                            <p className="text-2xs text-(--fg-muted)">
-                                {data.metrics.publishedEventsCount} publicados/activos
-                            </p>
-                        </div>
-                        <div className="rounded-2xl border p-4 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
-                            <p className="text-xs text-(--fg-muted)">Volumen procesado</p>
-                            <p className="mt-1 text-xl font-semibold">{formatClp(data.metrics.paidGrossAmount)}</p>
-                            <p className="text-2xs text-(--fg-muted)">
-                                {data.metrics.paidOrdersCount} órdenes · Fee SimpleTickets: {formatClp(data.metrics.platformFeeAmount)}
-                            </p>
-                        </div>
-                        <div className="rounded-2xl border p-4 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
-                            <p className="text-xs text-(--fg-muted)">Incidentes / Revisión</p>
-                            <p className="mt-1 text-xl font-semibold">{data.metrics.webhookIncidentsCount}</p>
-                            <p className="text-2xs text-(--fg-muted)">
-                                {data.metrics.pendingRefundsCount} devoluciones pendientes/revisión
-                            </p>
-                        </div>
+                    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                        <PanelStatCard label="Organizadores" value={data.metrics.organizersCount} meta={<>{data.metrics.mpConnectedCount} con Mercado Pago</>} />
+                        <PanelStatCard label="Eventos" value={data.metrics.eventsCount} meta={<>{data.metrics.publishedEventsCount} publicados/activos</>} />
+                        <PanelStatCard label="Volumen procesado" value={formatClp(data.metrics.paidGrossAmount)} meta={<>{data.metrics.paidOrdersCount} órdenes · Comisión Simple: {formatClp(data.metrics.platformFeeAmount)}</>} />
+                        <PanelStatCard label="Incidentes / Revisión" value={data.metrics.webhookIncidentsCount} meta={<>{data.metrics.pendingRefundsCount} devoluciones pendientes/revisión</>} />
                     </div>
 
                     {/* Incidentes operativos */}
-                    <section className="rounded-2xl border p-4 space-y-3 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
-                        <h2 className="text-base font-semibold">Incidentes de pagos, webhooks y devoluciones ({data.incidents.length})</h2>
+                    <PanelCard className="space-y-3">
+                        <h2 className="text-sm font-semibold text-(--fg)">Pagos y devoluciones por revisar ({data.incidents.length})</h2>
                         {data.incidents.length === 0 ? (
-                            <p className="text-xs text-(--fg-muted)">Sin incidentes abiertos en SimpleTickets.</p>
+                            <p className="text-xs text-(--fg-muted)">No hay nada por revisar.</p>
                         ) : (
                             <div className="overflow-x-auto">
-                                <table className="w-full text-left text-xs">
+                                <table className="table-stack w-full text-left text-xs">
                                     <thead className="border-b border-(--border) text-(--fg-muted)">
                                         <tr>
                                             <th className="px-3 py-2">Origen</th>
@@ -164,93 +140,93 @@ export function AdminTicketsDashboard() {
                                             <th className="px-3 py-2">Fecha</th>
                                         </tr>
                                     </thead>
-                                    <tbody className="divide-y" style={{ borderColor: 'var(--border)' }}>
+                                    <tbody className="divide-y divide-(--border)">
                                         {data.incidents.map((inc) => (
                                             <tr key={`${inc.source}-${inc.id}`}>
-                                                <td className="px-3 py-2 font-medium uppercase">{inc.source}</td>
-                                                <td className="px-3 py-2 font-mono">{inc.reference}</td>
-                                                <td className="px-3 py-2">{inc.status}</td>
-                                                <td className="px-3 py-2">{inc.detail ?? '—'}</td>
-                                                <td className="px-3 py-2">{new Date(inc.createdAt).toLocaleString('es-CL')}</td>
+                                                <td data-label="Origen" className="px-3 py-2 font-medium uppercase">{inc.source}</td>
+                                                <td data-label="Referencia" className="px-3 py-2 font-mono">{inc.reference}</td>
+                                                <td data-label="Estado" className="px-3 py-2">{inc.status}</td>
+                                                <td data-label="Detalle" className="px-3 py-2">{inc.detail ?? '—'}</td>
+                                                <td data-label="Fecha" className="px-3 py-2">{new Date(inc.createdAt).toLocaleString('es-CL')}</td>
                                             </tr>
                                         ))}
                                     </tbody>
                                 </table>
                             </div>
                         )}
-                    </section>
+                    </PanelCard>
 
                     {/* Planes configurables */}
-                    <section className="rounded-2xl border p-4 space-y-3 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                    <PanelCard className="space-y-3">
                         <div>
-                            <h2 className="text-base font-semibold">Planes configurables SimpleTickets</h2>
+                            <h2 className="text-sm font-semibold text-(--fg)">Planes</h2>
                             <p className="text-xs text-(--fg-muted)">
-                                Límites parametrizados en base de datos para validación comercial (Free / Evento / Pro / Productora).
+                                Precio, límites y estado de cada plan.
                             </p>
                         </div>
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                             {data.plans.map((plan) => (
-                                <div key={plan.id} className="rounded-xl border p-3 space-y-2" style={{ borderColor: 'var(--border)' }}>
+                                <div key={plan.id} className="rounded-xl border border-(--border) p-3 space-y-2">
                                     <div className="flex items-center justify-between gap-2">
                                         <span className="font-semibold text-sm">{plan.name}</span>
-                                        <span className="text-2xs uppercase px-2 py-0.5 rounded-full border" style={{ borderColor: 'var(--border)' }}>
-                                            {plan.isHypothesis ? 'Hipótesis' : 'Confirmado'}
+                                        <span className="rounded-full border border-(--border) px-2 py-0.5 text-2xs font-medium text-(--fg-muted)">
+                                            {plan.isHypothesis ? 'En prueba' : 'Confirmado'}
                                         </span>
                                     </div>
                                     <p className="text-base font-semibold">
-                                        {formatClp(plan.priceClp)} <span className="text-xs font-normal">/ {plan.billingMode}</span>
+                                        {formatClp(plan.priceClp)} <span className="text-xs font-normal">{BILLING_LABELS[plan.billingMode] ?? plan.billingMode}</span>
                                     </p>
                                     <p className="text-2xs text-(--fg-muted)">
-                                        Eventos activos: {plan.limits?.maxActiveEvents ?? '∞'} · Equipo: {plan.limits?.maxStaffMembers ?? '∞'}
+                                        Eventos activos: {plan.limits?.maxActiveEvents ?? 'sin límite'} · Equipo: {plan.limits?.maxStaffMembers ?? 'sin límite'}
                                     </p>
                                     <div className="flex flex-wrap gap-1.5 pt-1">
                                         <PanelButton variant="secondary" size="sm" onClick={() => void editPlanPrice(plan.id, plan.priceClp)}>
-                                            Editar CLP
+                                            Editar precio
                                         </PanelButton>
                                         <PanelButton variant="secondary" size="sm" onClick={() => void togglePlanActive(plan.id, plan.isActive)}>
-                                            {plan.isActive ? 'Activo' : 'Inactivo'}
+                                            {plan.isActive ? 'Desactivar' : 'Activar'}
                                         </PanelButton>
                                         <PanelButton variant="secondary" size="sm" onClick={() => void togglePlanHypothesis(plan.id, plan.isHypothesis)}>
-                                            {plan.isHypothesis ? 'Confirmar' : 'A hipótesis'}
+                                            {plan.isHypothesis ? 'Confirmar' : 'Volver a prueba'}
                                         </PanelButton>
                                     </div>
                                 </div>
                             ))}
                         </div>
-                    </section>
+                    </PanelCard>
 
                     {/* Organizadores & Eventos */}
                     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                        <section className="rounded-2xl border p-4 space-y-3 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
-                            <h2 className="text-base font-semibold">Organizadores ({data.organizers.length})</h2>
+                        <PanelCard className="space-y-3">
+                            <h2 className="text-sm font-semibold text-(--fg)">Organizadores ({data.organizers.length})</h2>
                             <div className="overflow-x-auto">
-                                <table className="w-full text-left text-xs">
+                                <table className="table-stack w-full text-left text-xs">
                                     <thead className="border-b border-(--border) text-(--fg-muted)">
                                         <tr>
                                             <th className="px-2 py-2">Nombre</th>
-                                            <th className="px-2 py-2">MP</th>
+                                            <th className="px-2 py-2">Mercado Pago</th>
                                             <th className="px-2 py-2">Eventos</th>
                                             <th className="px-2 py-2 text-right">Ventas</th>
-                                            <th className="px-2 py-2 text-right">Piloto</th>
+                                            <th className="px-2 py-2 text-right">Prueba</th>
                                         </tr>
                                     </thead>
-                                    <tbody className="divide-y" style={{ borderColor: 'var(--border)' }}>
+                                    <tbody className="divide-y divide-(--border)">
                                         {data.organizers.map((o) => (
                                             <tr key={o.id}>
-                                                <td className="px-2 py-2">
+                                                <td data-label="Nombre" className="px-2 py-2">
                                                     <p className="font-medium">{o.displayName}</p>
                                                     <p className="text-2xs text-(--fg-muted)">/{o.slug}</p>
                                                 </td>
-                                                <td className="px-2 py-2">{o.mpConnected ? 'Conectado' : 'Pendiente'}</td>
-                                                <td className="px-2 py-2">{o.eventsCount}</td>
-                                                <td className="px-2 py-2 text-right font-semibold">{formatClp(o.paidGrossAmount)}</td>
-                                                <td className="px-2 py-2 text-right">
+                                                <td data-label="Mercado Pago" className="px-2 py-2">{o.mpConnected ? 'Conectado' : 'Pendiente'}</td>
+                                                <td data-label="Eventos" className="px-2 py-2">{o.eventsCount}</td>
+                                                <td data-label="Ventas" className="px-2 py-2 text-right font-semibold">{formatClp(o.paidGrossAmount)}</td>
+                                                <td data-label="Prueba" className="px-2 py-2 text-right">
                                                     <PanelButton
                                                         variant="secondary"
                                                         size="sm"
                                                         onClick={() => void grantPilotPro(o.accountId, o.displayName)}
                                                     >
-                                                        Dar Pro 30d
+                                                        Dar Pro 30 días
                                                     </PanelButton>
                                                 </td>
                                             </tr>
@@ -258,46 +234,46 @@ export function AdminTicketsDashboard() {
                                     </tbody>
                                 </table>
                             </div>
-                        </section>
+                        </PanelCard>
 
-                        <section className="rounded-2xl border p-4 space-y-3 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
-                            <h2 className="text-base font-semibold">Eventos recientes ({data.events.length})</h2>
+                        <PanelCard className="space-y-3">
+                            <h2 className="text-sm font-semibold text-(--fg)">Eventos recientes ({data.events.length})</h2>
                             <div className="overflow-x-auto">
-                                <table className="w-full text-left text-xs">
+                                <table className="table-stack w-full text-left text-xs">
                                     <thead className="border-b border-(--border) text-(--fg-muted)">
                                         <tr>
                                             <th className="px-2 py-2">Evento</th>
                                             <th className="px-2 py-2">Estado</th>
-                                            <th className="px-2 py-2">Tickets</th>
-                                            <th className="px-2 py-2 text-right">Bruto</th>
+                                            <th className="px-2 py-2">Entradas</th>
+                                            <th className="px-2 py-2 text-right">Vendido</th>
                                         </tr>
                                     </thead>
-                                    <tbody className="divide-y" style={{ borderColor: 'var(--border)' }}>
+                                    <tbody className="divide-y divide-(--border)">
                                         {data.events.map((ev) => (
                                             <tr key={ev.id}>
-                                                <td className="px-2 py-2">
+                                                <td data-label="Evento" className="px-2 py-2">
                                                     <p className="font-medium">{ev.title}</p>
                                                     <p className="text-2xs text-(--fg-muted)">{ev.organizerName}</p>
                                                 </td>
-                                                <td className="px-2 py-2">{ev.status}</td>
-                                                <td className="px-2 py-2">{ev.ticketsSold}</td>
-                                                <td className="px-2 py-2 text-right font-semibold">{formatClp(ev.grossRevenue)}</td>
+                                                <td data-label="Estado" className="px-2 py-2">{EVENT_STATUS_LABELS[ev.status] ?? ev.status}</td>
+                                                <td data-label="Entradas" className="px-2 py-2">{ev.ticketsSold}</td>
+                                                <td data-label="Vendido" className="px-2 py-2 text-right font-semibold">{formatClp(ev.grossRevenue)}</td>
                                             </tr>
                                         ))}
                                     </tbody>
                                 </table>
                             </div>
-                        </section>
+                        </PanelCard>
                     </div>
 
                     {/* Auditoría */}
-                    <section className="rounded-2xl border p-4 space-y-3 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
-                        <h2 className="text-base font-semibold">Auditoría reciente</h2>
+                    <PanelCard className="space-y-3">
+                        <h2 className="text-sm font-semibold text-(--fg)">Auditoría reciente</h2>
                         {data.auditLogs.length === 0 ? (
                             <p className="text-xs text-(--fg-muted)">Sin registros de auditoría aún.</p>
                         ) : (
                             <div className="overflow-x-auto">
-                                <table className="w-full text-left text-xs">
+                                <table className="table-stack w-full text-left text-xs">
                                     <thead className="border-b border-(--border) text-(--fg-muted)">
                                         <tr>
                                             <th className="px-2 py-2">Entidad</th>
@@ -306,20 +282,20 @@ export function AdminTicketsDashboard() {
                                             <th className="px-2 py-2">Fecha</th>
                                         </tr>
                                     </thead>
-                                    <tbody className="divide-y" style={{ borderColor: 'var(--border)' }}>
+                                    <tbody className="divide-y divide-(--border)">
                                         {data.auditLogs.map((log) => (
                                             <tr key={log.id}>
-                                                <td className="px-2 py-2 font-mono">{log.entityType}:{log.entityId.slice(0, 8)}</td>
-                                                <td className="px-2 py-2 font-medium">{log.action}</td>
-                                                <td className="px-2 py-2">{log.actorEmail ?? 'Sistema'}</td>
-                                                <td className="px-2 py-2">{new Date(log.createdAt).toLocaleString('es-CL')}</td>
+                                                <td data-label="Entidad" className="px-2 py-2 font-mono">{log.entityType}:{log.entityId.slice(0, 8)}</td>
+                                                <td data-label="Acción" className="px-2 py-2 font-medium">{log.action}</td>
+                                                <td data-label="Actor" className="px-2 py-2">{log.actorEmail ?? 'Sistema'}</td>
+                                                <td data-label="Fecha" className="px-2 py-2">{new Date(log.createdAt).toLocaleString('es-CL')}</td>
                                             </tr>
                                         ))}
                                     </tbody>
                                 </table>
                             </div>
                         )}
-                    </section>
+                    </PanelCard>
                 </>
             )}
         </div>

@@ -1,6 +1,7 @@
 'use client';
 
 import { IconFlame, IconShieldCheck } from '@tabler/icons-react';
+import { PanelButton, PanelScrollShell } from '@simple/ui/panel';
 
 export const AGE_GATE_STORAGE_KEY = 'simplefans_age18_ok';
 
@@ -35,11 +36,8 @@ export function AgeGate18Modal({
 }) {
     if (!open) return null;
     return (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 p-4 backdrop-blur-md">
-            <div
-                className="w-full max-w-md rounded-t-3xl sm:rounded-3xl border p-5 space-y-4 shadow-2xl bg-(--surface) text-(--fg)"
-                style={{ borderColor: 'var(--border)' }}
-            >
+        <PanelScrollShell ariaLabel="Confirma tu edad" onClose={onCancel} size="md" overlayClassName="modal-overlay--media">
+            <div className="space-y-4 pb-[env(safe-area-inset-bottom)]">
                 <div className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold bg-(--fans-adult-subtle) text-(--fans-adult)">
                     <IconFlame size={14} /> Contenido para adultos (+18)
                 </div>
@@ -55,27 +53,22 @@ export function AgeGate18Modal({
                     <IconShieldCheck size={18} className="shrink-0 text-(--accent-ink)" />
                     <span>Creadores verificados y contenido protegido en Simple.</span>
                 </div>
-                <div className="flex gap-2">
-                    <button
-                        type="button"
-                        onClick={onCancel}
-                        className="h-10 rounded-full border px-5 text-xs font-semibold transition hover:bg-(--bg-subtle)"
-                        style={{ borderColor: 'var(--border)' }}
-                    >
+                <div className="modal-actions">
+                    <PanelButton variant="secondary" onClick={onCancel}>
                         Volver
-                    </button>
+                    </PanelButton>
                     <button
                         type="button"
                         onClick={() => {
                             setConfirmedAge18();
                             onConfirm();
                         }}
-                        className="flex-1 h-10 rounded-full text-xs font-bold text-white transition hover:opacity-90 cursor-pointer bg-(--fans-adult)"
+                        className="h-10 cursor-pointer rounded-button bg-(--fans-adult) px-5 text-sm font-medium text-white transition hover:opacity-90"
                     >
                         Soy mayor de 18 años
                     </button>
                 </div>
             </div>
-        </div>
+        </PanelScrollShell>
     );
 }

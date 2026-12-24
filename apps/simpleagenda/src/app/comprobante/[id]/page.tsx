@@ -153,7 +153,7 @@ export default function ComprobantePage() {
                 }
             `}</style>
 
-            <div className="receipt-tools mx-auto mb-5 flex max-w-3xl flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+            <div className="receipt-tools mx-auto mb-5 flex max-w-3xl flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 bg-(--surface) border-(--border)">
                 <div>
                     <p className="text-sm font-semibold text-(--fg)">Comprobante para reembolso</p>
                     <p className="text-xs text-(--fg-muted)">Imprímelo o guárdalo como PDF para pedir el reembolso a tu Isapre o seguro.</p>

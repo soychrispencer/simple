@@ -239,7 +239,7 @@ export function FansGuestLanding({
                                 variant="plain"
                                 SunIcon={IconSun}
                                 MoonIcon={IconMoon}
-                                className="h-9 w-9 rounded-(--radius-button) border border-(--border) bg-(--surface) transition hover:opacity-80"
+                                className="h-9 w-9 rounded-button border border-(--border) bg-(--surface) transition hover:opacity-80"
                             />
                         </span>
 
@@ -294,14 +294,14 @@ export function FansGuestLanding({
                                 <button
                                     type="button"
                                     onClick={openCreatorSignup}
-                                    className="h-13 rounded-(--radius-button) px-7 py-3.5 text-sm sm:text-base font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap transition hover:opacity-90 active:scale-[0.98] cursor-pointer bg-(--button-primary-bg) text-(--accent-contrast)"
+                                    className="h-13 rounded-button px-7 py-3.5 text-sm sm:text-base font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap transition hover:opacity-90 active:scale-[0.98] cursor-pointer bg-(--button-primary-bg) text-(--accent-contrast)"
                                 >
                                     Empieza a ganar gratis
                                     <IconArrowRight size={18} />
                                 </button>
                                 <a
                                     href="#explorar"
-                                    className="h-13 rounded-(--radius-button) px-7 py-3.5 text-sm sm:text-base font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap border border-white/20 bg-white/5 transition hover:bg-white/10"
+                                    className="h-13 rounded-button px-7 py-3.5 text-sm sm:text-base font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap border border-white/20 bg-white/5 transition hover:bg-white/10"
                                 >
                                     Soy fan: descubrir creadores
                                 </a>
@@ -388,7 +388,7 @@ export function FansGuestLanding({
                         </div>
                         <Link
                             href="/explorar"
-                            className="inline-flex h-10 items-center gap-1.5 rounded-(--radius-button) border border-(--border) px-4 text-sm font-semibold transition hover:opacity-80 bg-(--surface)"
+                            className="inline-flex h-10 items-center gap-1.5 rounded-button border border-(--border) px-4 text-sm font-semibold transition hover:opacity-80 bg-(--surface)"
                         >
                             Ver todos <IconArrowRight size={15} />
                         </Link>
@@ -426,8 +426,7 @@ export function FansGuestLanding({
                         </div>
                     ) : (
                         <div
-                            className="rounded-3xl border p-8 sm:p-10 text-center space-y-3 bg-(--surface)"
-                            style={{ borderColor: 'var(--border)' }}
+                            className="rounded-3xl border p-8 sm:p-10 text-center space-y-3 bg-(--surface) border-(--border)"
                         >
                             <div className="text-lg font-bold">Los primeros creadores están llegando</div>
                             <p className="text-sm max-w-md mx-auto text-(--fg-muted)">
@@ -436,7 +435,7 @@ export function FansGuestLanding({
                             <button
                                 type="button"
                                 onClick={openCreatorSignup}
-                                className="h-11 rounded-(--radius-button) px-6 text-sm font-semibold inline-flex items-center gap-2 cursor-pointer bg-(--button-primary-bg) text-(--accent-contrast)"
+                                className="h-11 rounded-button px-6 text-sm font-semibold inline-flex items-center gap-2 cursor-pointer bg-(--button-primary-bg) text-(--accent-contrast)"
                             >
                                 Crear mi página <IconArrowRight size={16} />
                             </button>
@@ -465,8 +464,7 @@ export function FansGuestLanding({
                         ].map((step, idx) => (
                             <div
                                 key={step.title}
-                                className="relative rounded-3xl border p-6 space-y-3 bg-(--surface)"
-                                style={{ borderColor: 'var(--border)' }}
+                                className="relative rounded-3xl border p-6 space-y-3 bg-(--surface) border-(--border)"
                             >
                                 <div className="flex items-center justify-between">
                                     <span className="h-11 w-11 rounded-2xl inline-flex items-center justify-center bg-(--accent-subtle) text-(--accent-ink)">
@@ -491,7 +489,7 @@ export function FansGuestLanding({
                             { icon: IconPercentage, label: 'Promos y códigos' },
                             { icon: IconShieldCheck, label: 'Identidad verificada' },
                         ].map(({ icon: Icon, label }) => (
-                            <div key={label} className="flex items-center gap-2.5 rounded-2xl border px-3.5 py-3 text-sm font-semibold" style={{ borderColor: 'var(--border)' }}>
+                            <div key={label} className="flex items-center gap-2.5 rounded-2xl border px-3.5 py-3 text-sm font-semibold border-(--border)">
                                 <Icon size={18} className="shrink-0" style={{ color: 'var(--accent-ink)' }} />
                                 {label}
                             </div>
@@ -546,7 +544,7 @@ export function FansGuestLanding({
                             <button
                                 type="button"
                                 onClick={openCreatorSignup}
-                                className="relative h-12 w-full sm:w-auto sm:self-start rounded-(--radius-button) px-7 text-sm font-semibold inline-flex items-center justify-center gap-2 transition hover:opacity-90 cursor-pointer bg-(--button-primary-bg) text-(--accent-contrast)"
+                                className="relative h-12 w-full sm:w-auto sm:self-start rounded-button px-7 text-sm font-semibold inline-flex items-center justify-center gap-2 transition hover:opacity-90 cursor-pointer bg-(--button-primary-bg) text-(--accent-contrast)"
                             >
                                 Probar gratis 14 días <IconArrowRight size={16} />
                             </button>
@@ -576,8 +574,7 @@ export function FansGuestLanding({
                         {FAQS.map((item) => (
                             <details
                                 key={item.q}
-                                className="group rounded-2xl border px-5 py-4 bg-(--surface)"
-                                style={{ borderColor: 'var(--border)' }}
+                                className="group rounded-2xl border px-5 py-4 bg-(--surface) border-(--border)"
                             >
                                 <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm sm:text-base font-bold [&::-webkit-details-marker]:hidden">
                                     {item.q}
@@ -612,14 +609,14 @@ export function FansGuestLanding({
                                 <button
                                     type="button"
                                     onClick={openCreatorSignup}
-                                    className="h-13 w-full sm:w-auto rounded-(--radius-button) px-8 py-3.5 text-base font-semibold inline-flex items-center justify-center gap-2 transition hover:opacity-90 cursor-pointer bg-(--button-primary-bg) text-(--accent-contrast)"
+                                    className="h-13 w-full sm:w-auto rounded-button px-8 py-3.5 text-base font-semibold inline-flex items-center justify-center gap-2 transition hover:opacity-90 cursor-pointer bg-(--button-primary-bg) text-(--accent-contrast)"
                                 >
                                     Crear mi página gratis <IconArrowRight size={18} />
                                 </button>
                                 <button
                                     type="button"
                                     onClick={openFanSignup}
-                                    className="h-13 w-full sm:w-auto rounded-(--radius-button) px-8 py-3.5 text-base font-semibold border border-white/25 bg-white/10 transition hover:bg-white/15 cursor-pointer"
+                                    className="h-13 w-full sm:w-auto rounded-button px-8 py-3.5 text-base font-semibold border border-white/25 bg-white/10 transition hover:bg-white/15 cursor-pointer"
                                 >
                                     Entrar como fan
                                 </button>
@@ -642,14 +639,14 @@ export function FansGuestLanding({
                     <button
                         type="button"
                         onClick={openFanSignup}
-                        className="h-11 flex-1 rounded-(--radius-button) border border-(--border) text-sm font-semibold cursor-pointer"
+                        className="h-11 flex-1 rounded-button border border-(--border) text-sm font-semibold cursor-pointer"
                     >
                         Soy fan
                     </button>
                     <button
                         type="button"
                         onClick={openCreatorSignup}
-                        className="h-11 flex-[1.4] rounded-(--radius-button) text-sm font-semibold cursor-pointer bg-(--button-primary-bg) text-(--accent-contrast)"
+                        className="h-11 flex-[1.4] rounded-button text-sm font-semibold cursor-pointer bg-(--button-primary-bg) text-(--accent-contrast)"
                     >
                         Empieza a ganar gratis
                     </button>

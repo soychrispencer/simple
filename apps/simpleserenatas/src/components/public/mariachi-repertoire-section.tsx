@@ -69,7 +69,7 @@ export function MariachiRepertoireSection({ groupSlug }: { groupSlug: string }) 
                         placeholder="Buscar canción o artista…"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        className="w-full rounded-xl border border-border bg-surface py-2.5 pl-10 pr-10 text-sm text-fg outline-none placeholder:text-fg-muted focus:border-accent-border focus:ring-2 focus:ring-accent/20"
+                        className="form-input pl-10 pr-10"
                     />
                     {searchQuery ? (
                         <button

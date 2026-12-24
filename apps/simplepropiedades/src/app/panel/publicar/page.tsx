@@ -2739,7 +2739,10 @@ function PropertyValuationModal(props: {
                 </div>
             )}
             footer={estimate && !isProject ? (
-                <div className="flex flex-wrap gap-2">
+                <div className="modal-actions">
+                    <PanelButton type="button" variant="secondary" onClick={onClose}>
+                        Cerrar
+                    </PanelButton>
                     <PanelButton
                         type="button"
                         variant="primary"
@@ -2749,9 +2752,6 @@ function PropertyValuationModal(props: {
                         }}
                     >
                         Usar precio estimado
-                    </PanelButton>
-                    <PanelButton type="button" variant="secondary" onClick={onClose}>
-                        Cerrar
                     </PanelButton>
                 </div>
             ) : undefined}
@@ -3319,7 +3319,7 @@ function StepPublish(props: {
     return (
         <div className="space-y-5">
             <SimplePublishSection title="Título y descripción">
-                <p className="text-xs text-[var(--fg-muted)] -mt-1 mb-3">
+                <p className="text-xs text-(--fg-muted) -mt-1 mb-3">
                     Se generan según los datos que ingresaste. Puedes editarlos antes de publicar.
                 </p>
                 <MarketplaceListingCopyFields

@@ -74,13 +74,13 @@ export default function VenderEnSimpleTiendasPage() {
                             <Link
                                 href="/panel/publicar"
                                 onClick={() => trackSellerLead('vender_hero')}
-                                className="inline-flex h-11 items-center gap-2 rounded-xl bg-(--button-primary-bg) px-6 text-sm font-bold text-(--accent-contrast) hover:opacity-95"
+                                className="inline-flex h-11 items-center gap-2 rounded-button bg-(--button-primary-bg) px-6 text-sm font-bold text-(--accent-contrast) hover:opacity-95"
                             >
                                 <IconBuildingStore size={18} /> Crear mi tienda gratis
                             </Link>
                             <Link
                                 href="/tiendas"
-                                className="inline-flex h-11 items-center gap-2 rounded-xl border border-(--border) bg-(--surface) px-5 text-sm font-semibold text-(--fg) hover:border-(--accent)"
+                                className="inline-flex h-11 items-center gap-2 rounded-button border border-(--border) bg-(--surface) px-5 text-sm font-semibold text-(--fg) hover:border-(--accent)"
                             >
                                 Ver tiendas oficiales activas <IconArrowRight size={16} />
                             </Link>

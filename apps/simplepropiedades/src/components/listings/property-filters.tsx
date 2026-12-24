@@ -171,8 +171,7 @@ export default function PropertyFilters({ section }: PropertyFiltersProps) {
                         <button
                             type="button"
                             onClick={() => setIsExpanded(!isExpanded)}
-                            className="sm:hidden flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors bg-(--bg-subtle) text-(--fg)"
-                            style={{ borderColor: 'var(--border)' }}
+                            className="sm:hidden flex items-center gap-1.5 px-3 py-1.5 rounded-button border text-xs font-medium transition-colors bg-(--bg-subtle) text-(--fg) border-(--border)"
                             aria-label={isExpanded ? 'Contraer filtros' : 'Expandir filtros'}
                         >
                             <IconAdjustmentsHorizontal size={14} />

@@ -70,7 +70,7 @@ export function KycAutoChecksPanel({
 
     if (!checks) {
         return (
-            <div className="mt-2 rounded-lg border p-2 text-2xs flex flex-wrap items-center gap-2 text-(--fg-muted)" style={{ borderColor: 'var(--border)' }}>
+            <div className="mt-2 rounded-lg border p-2 text-2xs flex flex-wrap items-center gap-2 text-(--fg-muted) border-(--border)">
                 Ayudas automáticas: aún sin análisis. {rerunButton}
             </div>
         );
@@ -80,7 +80,7 @@ export function KycAutoChecksPanel({
     const realPct = checks.face.selfieRealScore === null ? null : Math.round(checks.face.selfieRealScore * 100);
 
     return (
-        <div className="mt-2 rounded-lg border p-2.5 text-2xs space-y-1" style={{ borderColor: 'var(--border)' }}>
+        <div className="mt-2 rounded-lg border p-2.5 text-2xs space-y-1 border-(--border)">
             <div className="flex flex-wrap items-center gap-2">
                 <span className="rounded-full px-2 py-0.5 font-bold" style={{ color: tone.color, background: tone.bg }}>
                     Ayudas automáticas · {tone.label}

@@ -185,7 +185,7 @@ export function AdminMetaAdsDashboard() {
             ))}
 
             {data ? (
-                <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
                     <PanelStatCard label="Cobrado" value={formatClp(data.totals.chargedClp)} meta={`Presupuesto ${formatClp(data.totals.budgetClp)} + tarifas ${formatClp(data.totals.feeClp)} + IVA ${formatClp(data.totals.vatClp)}`} icon={<IconSpeakerphone size={17} />} />
                     <PanelStatCard label="Gastado en anuncios" value={formatClp(data.totals.spendClp)} meta="Según la última sincronización" />
                     <PanelStatCard label="Diferencia" value={formatClp(margin)} meta="Cobrado menos gastado (incluye presupuesto aún por gastar)" />

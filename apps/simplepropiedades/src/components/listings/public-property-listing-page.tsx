@@ -122,7 +122,7 @@ function PublicPropertyListingPageContent(props: {
             <PanelPageHeader
                 size="public"
                 title={props.title}
-                description={loading ? 'Cargando publicaciones…' : loadFailed ? 'No disponible por ahora' : `${cards.length.toLocaleString('es-CL')} resultados`}
+                description={loading ? 'Cargando publicaciones…' : loadFailed ? 'No disponible por ahora' : `${cards.length.toLocaleString('es-CL')} ${cards.length === 1 ? 'resultado' : 'resultados'}`}
                 actions={(
                     <div className="flex w-full min-w-0 flex-nowrap items-center justify-end gap-2 sm:w-auto">
                         <ModernSelect
@@ -165,7 +165,7 @@ function PublicPropertyListingPageContent(props: {
                         <div className={`mb-3 flex ${filtersCollapsed ? 'justify-center' : 'justify-end'}`}>
                             <button
                                 onClick={() => setFiltersCollapsed((prev) => !prev)}
-                                className="w-8 h-8 rounded-[10px] flex items-center justify-center border transition-colors hover:bg-[var(--bg-subtle)] hover:border-[var(--border-strong)] hover:text-[var(--fg)]"
+                                className="w-8 h-8 rounded-button flex items-center justify-center border transition-colors hover:bg-(--bg-subtle) hover:border-(--border-strong) hover:text-(--fg)"
                                 style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
                                 aria-label={filtersCollapsed ? 'Expandir filtros' : 'Contraer filtros'}
                             >
@@ -177,7 +177,7 @@ function PublicPropertyListingPageContent(props: {
                             <button
                                 type="button"
                                 onClick={() => setFiltersCollapsed(false)}
-                                className="w-8 h-8 mx-auto rounded-[10px] flex items-center justify-center border transition-colors hover:bg-[var(--bg-subtle)] hover:border-[var(--border-strong)] hover:text-[var(--fg)]"
+                                className="w-8 h-8 mx-auto rounded-button flex items-center justify-center border transition-colors hover:bg-(--bg-subtle) hover:border-(--border-strong) hover:text-(--fg)"
                                 style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
                                 aria-label="Mostrar filtros"
                                 title="Filtros"

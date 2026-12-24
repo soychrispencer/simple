@@ -83,8 +83,7 @@ export default function GestionInmobiliariaPage() {
                             </div>
                         </div>
                         <div
-                            className="overflow-hidden rounded-[1.5rem] border shadow-(--shadow-lg)"
-                            style={{ borderColor: 'var(--border)' }}
+                            className="overflow-hidden rounded-[1.5rem] border shadow-lg border-(--border)"
                         >
                             <img
                                 src="/hero/servicios-gestion.svg"

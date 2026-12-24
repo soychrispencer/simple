@@ -64,7 +64,7 @@ export function SimuladorPropertyTypePicker({
                 <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full panel-publish-icon">
                     {item.icon}
                 </span>
-                <p className="text-sm font-medium leading-snug text-[var(--fg)]">{item.label}</p>
+                <p className="text-sm font-medium leading-snug text-(--fg)">{item.label}</p>
             </div>
         </PanelChoiceCard>
     );
@@ -84,7 +84,7 @@ export function SimuladorPropertyTypePicker({
                     <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full panel-publish-icon">
                         <IconPlus size={16} />
                     </span>
-                    <p className="text-sm font-medium text-[var(--fg)]">
+                    <p className="text-sm font-medium text-(--fg)">
                         {showOthers ? 'Ocultar otros tipos' : 'Otro tipo de propiedad'}
                     </p>
                 </div>

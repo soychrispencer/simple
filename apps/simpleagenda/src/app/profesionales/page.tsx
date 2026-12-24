@@ -261,7 +261,7 @@ function ProfesionalesPageInner() {
                     {boosted.length > 0 ? (
                         <OperatorDirectoryBoostedSection
                             title="Destacados"
-                            description="Profesionales con boost activo en el directorio."
+                            description="Profesionales con impulso activo en el directorio."
                         >
                             {boosted.map((professional) => (
                                 <PublicProfessionalCard

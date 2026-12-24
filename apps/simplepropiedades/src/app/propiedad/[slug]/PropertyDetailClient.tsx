@@ -80,8 +80,7 @@ export default function PropertyDetailClient({
         item.section === 'sale' || item.section === 'project' ? (
             <Link
                 href={buildSimuladorHipotecarioHrefFromListing(item, valorUF)}
-                className="mt-5 flex w-full items-center justify-center rounded-xl border px-4 py-3 text-sm font-semibold transition-colors hover:bg-[var(--bg-subtle)] text-(--fg)"
-                style={{ borderColor: 'var(--border)' }}
+                className="mt-5 flex w-full items-center justify-center rounded-button border px-4 py-3 text-sm font-semibold transition-colors hover:bg-(--bg-subtle) text-(--fg) border-(--border)"
             >
                 Simular crédito hipotecario
             </Link>

@@ -100,7 +100,7 @@ export function AdminShell({ children, user }: { children: ReactNode; user: Admi
     }));
 
     return (
-        <div className="min-h-dvh bg-[var(--bg)] text-[var(--fg)]">
+        <div className="min-h-dvh bg-(--bg) text-(--fg)">
             <MarketplaceHeader
                 brandAppId="simpleadmin"
                 publicLinks={[]}

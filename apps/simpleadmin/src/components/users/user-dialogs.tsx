@@ -65,7 +65,7 @@ export function EmailUserDialog({ user, userIds, onClose, onCompleted }: DialogP
             size="lg"
             height="tall"
             footer={(
-                <div className="flex justify-end gap-2 px-5 py-4">
+                <div className="modal-actions">
                     <PanelButton variant="secondary" onClick={onClose} disabled={sending}>Cancelar</PanelButton>
                     <PanelButton onClick={() => void send()} loading={sending} disabled={sending || subject.trim().length < 3 || message.trim().length < 5}>Enviar</PanelButton>
                 </div>
@@ -79,7 +79,7 @@ export function EmailUserDialog({ user, userIds, onClose, onCompleted }: DialogP
                     <Field label="Texto del botón"><input className="form-input" value={actionLabel} onChange={(event) => setActionLabel(event.target.value)} placeholder="Abrir panel" /></Field>
                     <Field label="Enlace"><input className="form-input" value={actionUrl} onChange={(event) => setActionUrl(event.target.value)} placeholder="https://..." /></Field>
                 </div>
-                <p className="text-xs text-[var(--fg-muted)]">Marca: {brandVertical ? verticalLabel(brandVertical) : 'SimplePlataforma'}</p>
+                <p className="text-xs text-(--fg-muted)">Marca: {brandVertical ? verticalLabel(brandVertical) : 'Simple'}</p>
                 {error ? <PanelNotice tone="error">{error}</PanelNotice> : null}
             </div>
         </PanelScrollModal>
@@ -132,7 +132,7 @@ function subscriptionFormFor(user: AdminUserSnapshot, accountId: string): Subscr
 function Field({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
     return (
         <label className={`block space-y-1.5 ${className ?? ''}`}>
-            <span className="text-xs font-medium text-[var(--fg-muted)]">{label}</span>
+            <span className="text-xs font-medium text-(--fg-muted)">{label}</span>
             {children}
         </label>
     );

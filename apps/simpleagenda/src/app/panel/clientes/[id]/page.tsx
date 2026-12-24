@@ -413,7 +413,7 @@ export default function ClienteFichaPage() {
             </button>
 
             {/* Header card */}
-            <div className="rounded-2xl border p-5 mb-6 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+            <div className="rounded-2xl border p-5 mb-6 bg-(--surface) border-(--border)">
                 <div className="flex items-start gap-4">
                     <div
                         className="w-14 h-14 rounded-full flex items-center justify-center text-lg font-bold shrink-0 bg-(--accent-subtle) text-(--accent-ink)"
@@ -433,8 +433,7 @@ export default function ClienteFichaPage() {
                                     disabled={exportingData}
                                     aria-label={`Descargar los datos del ${vocab.client}`}
                                     title={`Descargar los datos del ${vocab.client} (por si los pide)`}
-                                    className="w-9 h-9 rounded-button flex items-center justify-center border transition-colors hover:bg-(--bg-subtle) disabled:opacity-60 text-(--fg-muted)"
-                                    style={{ borderColor: 'var(--border)' }}
+                                    className="w-9 h-9 rounded-button flex items-center justify-center border transition-colors hover:bg-(--bg-subtle) disabled:opacity-60 text-(--fg-muted) border-(--border)"
                                 >
                                     {exportingData ? <IconLoader2 size={15} className="animate-spin" /> : <IconDownload size={15} />}
                                 </button>
@@ -443,8 +442,7 @@ export default function ClienteFichaPage() {
                                     onClick={handleEditClient}
                                     aria-label={`Editar ${vocab.client}`}
                                     title={`Editar ${vocab.client}`}
-                                    className="w-9 h-9 rounded-button flex items-center justify-center border transition-colors hover:bg-(--bg-subtle) text-(--fg-muted)"
-                                    style={{ borderColor: 'var(--border)' }}
+                                    className="w-9 h-9 rounded-button flex items-center justify-center border transition-colors hover:bg-(--bg-subtle) text-(--fg-muted) border-(--border)"
                                 >
                                     <IconEdit size={15} />
                                 </button>
@@ -478,7 +476,7 @@ export default function ClienteFichaPage() {
                                     <button
                                         type="button"
                                         onClick={() => void handleUnassignTag(t.id)}
-                                        className="rounded-full p-0.5 hover:bg-[var(--bg-subtle)] transition-colors"
+                                        className="rounded-full p-0.5 hover:bg-(--bg-subtle) transition-colors"
                                         aria-label={`Quitar etiqueta ${t.name}`}
                                     >
                                         <IconX size={10} />
@@ -499,8 +497,7 @@ export default function ClienteFichaPage() {
 
                         {tagPickerOpen && (
                             <div
-                                className="mt-3 rounded-xl border p-3 bg-(--bg)"
-                                style={{ borderColor: 'var(--border)' }}
+                                className="mt-3 rounded-xl border p-3 bg-(--bg) border-(--border)"
                             >
                                 {availableTags.length > 0 && (
                                     <div className="flex flex-wrap gap-1.5 mb-3">
@@ -533,8 +530,7 @@ export default function ClienteFichaPage() {
                                         onChange={(e) => setTagInput(e.target.value)}
                                         placeholder="Crear nueva etiqueta…"
                                         maxLength={60}
-                                        className="flex-1 min-w-0 px-3 py-1.5 rounded-lg text-xs border outline-none focus:ring-2"
-                                        style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }}
+                                        className="form-input flex-1 min-w-0"
                                     />
                                     <button
                                         type="submit"
@@ -556,7 +552,7 @@ export default function ClienteFichaPage() {
                 </div>
             </div>
 
-            <div className={`grid grid-cols-1 gap-4 mb-6 ${age !== null ? 'sm:grid-cols-4' : 'sm:grid-cols-3'}`}>
+            <div className={`mb-6 grid grid-cols-2 gap-3 max-sm:[&>:last-child:nth-child(odd)]:col-span-2 sm:gap-4 ${age !== null ? 'sm:grid-cols-4' : 'sm:grid-cols-3'}`}>
                 <StatCard label="Sesiones" value={String(completedAppts.length)} />
                 <StatCard label="Total cobrado" value={totalPaid > 0 ? new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', minimumFractionDigits: 0 }).format(totalPaid) : '$0'} />
                 <StatCard label="Primera cita" value={sortedAppts.length > 0 ? fmt.dateLong(sortedAppts[0].startsAt) : '—'} />
@@ -602,7 +598,7 @@ export default function ClienteFichaPage() {
                 <>
                     {/* Próxima cita */}
                     {nextAppt ? (
-                        <div className="rounded-2xl border p-5 flex items-center gap-3 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                        <div className="rounded-2xl border p-5 flex items-center gap-3 bg-(--surface) border-(--border)">
                             <div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 bg-(--accent-soft) text-(--accent-ink)">
                                 <IconCalendarEvent size={16} />
                             </div>
@@ -614,13 +610,13 @@ export default function ClienteFichaPage() {
                             </div>
                         </div>
                     ) : (
-                        <div className="rounded-2xl border p-5 text-sm bg-(--surface) text-(--fg-muted)" style={{ borderColor: 'var(--border)' }}>
+                        <div className="rounded-2xl border p-5 text-sm bg-(--surface) text-(--fg-muted) border-(--border)">
                             Sin citas próximas.
                         </div>
                     )}
 
                     {/* Bonos / packs del cliente */}
-                    <div className="mt-4 rounded-2xl border p-5 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                    <div className="mt-4 rounded-2xl border p-5 bg-(--surface) border-(--border)">
                         <div className="flex items-center justify-between mb-3 gap-2 flex-wrap">
                             <h2 className="text-sm font-semibold flex items-center gap-1.5 text-(--fg)">
                                 <IconPackage size={14} /> Packs y membresías
@@ -628,8 +624,7 @@ export default function ClienteFichaPage() {
                             <button
                                 type="button"
                                 onClick={openPackModal}
-                                className="inline-flex items-center gap-1.5 px-3 border transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline justify-center h-9 rounded-button text-sm font-medium"
-                                style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
+                                className="inline-flex items-center gap-1.5 px-3 border transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline justify-center h-9 rounded-button text-sm font-medium border-(--border) text-(--fg-secondary)"
                             >
                                 <IconPlus size={11} /> Asignar
                             </button>
@@ -653,7 +648,7 @@ export default function ClienteFichaPage() {
                                         expired || cp.status === 'expired' ? { bg: 'var(--bg-muted)', fg: 'var(--fg-muted)', label: 'Expirado' } :
                                         { bg: 'var(--accent-soft)', fg: 'var(--accent)', label: 'Activo' };
                                     return (
-                                        <div key={cp.id} className="flex items-center gap-3 p-3 rounded-xl border bg-(--bg)" style={{ borderColor: 'var(--border)' }}>
+                                        <div key={cp.id} className="flex items-center gap-3 p-3 rounded-xl border bg-(--bg) border-(--border)">
                                             <div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 bg-(--accent-soft) text-(--accent-ink)">
                                                 <IconPackage size={16} />
                                             </div>
@@ -702,15 +697,15 @@ export default function ClienteFichaPage() {
                             size="md"
                             onClose={closePackModal}
                             footer={(
-                                <div className="flex items-center justify-end gap-2">
-                                    <button type="button" onClick={closePackModal} className="px-3 py-1.5 rounded-button text-xs font-medium border text-(--fg-secondary)" style={{ borderColor: 'var(--border)' }}>Cancelar</button>
+                                <div className="modal-actions">
+                                    <button type="button" onClick={closePackModal} className="inline-flex items-center justify-center gap-2 border transition-colors hover:bg-(--bg-subtle) disabled:opacity-60 agenda-panel-btn-outline h-10 rounded-button px-4 text-sm font-medium">Cancelar</button>
                                     <button
                                         type="button"
                                         onClick={() => void handleAssignPack()}
                                         disabled={packBusy || availablePacks.length === 0}
-                                        className="px-3 py-1.5 rounded-button text-xs font-medium disabled:opacity-60 bg-(--accent) text-(--accent-contrast)"
+                                        className="inline-flex items-center justify-center gap-2 disabled:opacity-60 agenda-panel-btn-accent h-10 rounded-button px-4 text-sm font-medium"
                                     >
-                                        {packBusy ? <IconLoader2 size={11} className="animate-spin inline mr-1" /> : null}
+                                        {packBusy ? <IconLoader2 size={14} className="animate-spin" /> : null}
                                         Asignar
                                     </button>
                                 </div>
@@ -728,8 +723,7 @@ export default function ClienteFichaPage() {
                                                 <select id="agenda-clientes-pack"
                                                     value={packSelection}
                                                     onChange={(e) => setPackSelection(e.target.value)}
-                                                    className="w-full h-9 px-3 rounded-xl text-sm"
-                                                    style={{ background: 'var(--bg)', border: '1px solid var(--border)', color: 'var(--fg)' }}
+                                                    className="form-select form-input--sm"
                                                 >
                                                     {availablePacks.map((p) => (
                                                         <option key={p.id} value={p.id}>
@@ -751,7 +745,7 @@ export default function ClienteFichaPage() {
 
             {/* Tab: Notas */}
             {activeTab === 'notes' && (
-                <div className="rounded-2xl border p-5 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                <div className="rounded-2xl border p-5 bg-(--surface) border-(--border)">
                     <div className="flex items-center justify-between mb-3">
                         <h2 className="text-sm font-semibold text-(--fg)">Notas internas</h2>
                         <button
@@ -769,8 +763,7 @@ export default function ClienteFichaPage() {
                         onChange={(e) => setNotes(e.target.value)}
                         rows={10}
                         placeholder="Notas clínicas, observaciones, contexto relevante…"
-                        className="w-full text-sm resize-none outline-none bg-transparent"
-                        style={{ color: 'var(--fg)' }}
+                        className="w-full text-sm resize-none outline-none bg-transparent text-(--fg)"
                     />
                 </div>
             )}
@@ -785,7 +778,7 @@ export default function ClienteFichaPage() {
 
             {/* Tab: Archivos */}
             {activeTab === 'notes' && (
-            <div className="mt-4 rounded-2xl border p-5 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+            <div className="mt-4 rounded-2xl border p-5 bg-(--surface) border-(--border)">
                 <div className="flex items-center justify-between mb-3 gap-2 flex-wrap">
                     <h2 className="text-sm font-semibold flex items-center gap-1.5 text-(--fg)">
                         <IconPaperclip size={14} /> Documentos y archivos
@@ -795,8 +788,7 @@ export default function ClienteFichaPage() {
                             value={uploadKind}
                             onChange={(e) => setUploadKind(e.target.value as AttachmentKind)}
                             disabled={uploading}
-                            className="px-2.5 py-1.5 rounded-lg text-xs border bg-transparent outline-none"
-                            style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
+                            className="px-2.5 py-1.5 rounded-lg text-xs border bg-transparent outline-none border-(--border) text-(--fg-secondary)"
                         >
                             <option value="document">Documento</option>
                             <option value="image">Imagen</option>
@@ -806,8 +798,7 @@ export default function ClienteFichaPage() {
                         <button
                             onClick={() => fileInputRef.current?.click()}
                             disabled={uploading}
-                            className="inline-flex items-center gap-1.5 px-3 border transition-colors hover:bg-(--bg-subtle) disabled:opacity-60 agenda-panel-btn-outline justify-center h-9 rounded-button text-sm font-medium"
-                            style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
+                            className="inline-flex items-center gap-1.5 px-3 border transition-colors hover:bg-(--bg-subtle) disabled:opacity-60 agenda-panel-btn-outline justify-center h-9 rounded-button text-sm font-medium border-(--border) text-(--fg-secondary)"
                         >
                             {uploading ? <IconLoader2 size={11} className="animate-spin" /> : <IconUpload size={11} />}
                             {uploading ? 'Subiendo…' : 'Subir archivo'}
@@ -851,14 +842,13 @@ export default function ClienteFichaPage() {
                             const isImagePreview = att.kind === 'image' || (att.mimeType?.startsWith('image/'));
 
                             return (
-                                <div key={att.id} className="flex items-center gap-3 p-3 rounded-xl border bg-(--bg)" style={{ borderColor: 'var(--border)' }}>
+                                <div key={att.id} className="flex items-center gap-3 p-3 rounded-xl border bg-(--bg) border-(--border)">
                                     {isImagePreview ? (
                                         <a
                                             href={att.url}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="w-12 h-12 rounded-lg overflow-hidden shrink-0 border"
-                                            style={{ borderColor: 'var(--border)' }}
+                                            className="w-12 h-12 rounded-lg overflow-hidden shrink-0 border border-(--border)"
                                         >
                                             { }
                                             <img src={att.url} alt={att.name} className="w-full h-full object-cover" />
@@ -880,8 +870,7 @@ export default function ClienteFichaPage() {
                                         rel="noopener noreferrer"
                                         download={att.name}
                                         aria-label="Descargar"
-                                        className="w-8 h-8 rounded-lg flex items-center justify-center border transition-colors hover:bg-(--bg-subtle) shrink-0 text-(--fg-muted)"
-                                        style={{ borderColor: 'var(--border)' }}
+                                        className="w-8 h-8 rounded-lg flex items-center justify-center border transition-colors hover:bg-(--bg-subtle) shrink-0 text-(--fg-muted) border-(--border)"
                                     >
                                         <IconDownload size={13} />
                                     </a>
@@ -906,7 +895,7 @@ export default function ClienteFichaPage() {
             {activeTab === 'history' && (
             <>
             {appointments.length === 0 ? (
-                <div className="rounded-2xl border py-10 text-center" style={{ borderColor: 'var(--border)' }}>
+                <div className="rounded-2xl border py-10 text-center border-(--border)">
                     <IconCalendarEvent size={20} className="mx-auto mb-2 text-(--fg-muted)" />
                     <p className="text-sm text-(--fg-muted)">Sin sesiones registradas.</p>
                 </div>
@@ -918,8 +907,7 @@ export default function ClienteFichaPage() {
                         return (
                             <div
                                 key={appt.id}
-                                className="rounded-2xl border overflow-hidden bg-(--surface)"
-                                style={{ borderColor: 'var(--border)' }}
+                                className="rounded-2xl border overflow-hidden bg-(--surface) border-(--border)"
                             >
                                 <div className="flex items-center gap-4 p-4">
                                     <div
@@ -948,8 +936,7 @@ export default function ClienteFichaPage() {
                                             target="_blank"
                                             rel="noopener noreferrer"
                                             title="Certificado de atención"
-                                            className="inline-flex items-center gap-1.5 px-2.5 border transition-colors hover:bg-(--bg-subtle) shrink-0 agenda-panel-btn-outline justify-center h-9 rounded-button text-sm font-medium"
-                                            style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
+                                            className="inline-flex items-center gap-1.5 px-2.5 border transition-colors hover:bg-(--bg-subtle) shrink-0 agenda-panel-btn-outline justify-center h-9 rounded-button text-sm font-medium border-(--border) text-(--fg-muted)"
                                         >
                                             <IconCertificate size={12} />
                                             <span className="hidden sm:inline">Certificado</span>
@@ -958,8 +945,7 @@ export default function ClienteFichaPage() {
                                     {hasNotes && (
                                         <button
                                             onClick={() => toggleApptNotes(appt.id)}
-                                            className="inline-flex items-center gap-1.5 px-2.5 border transition-colors hover:bg-(--bg-subtle) shrink-0 agenda-panel-btn-outline justify-center h-9 rounded-button text-sm font-medium"
-                                            style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
+                                            className="inline-flex items-center gap-1.5 px-2.5 border transition-colors hover:bg-(--bg-subtle) shrink-0 agenda-panel-btn-outline justify-center h-9 rounded-button text-sm font-medium border-(--border) text-(--fg-muted)"
                                         >
                                             <IconNotes size={12} />
                                             Notas
@@ -999,7 +985,7 @@ export default function ClienteFichaPage() {
 
             {/* Historial: actividad */}
             {activeTab === 'history' && (
-                <div className="mt-4 rounded-2xl border p-5 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                <div className="mt-4 rounded-2xl border p-5 bg-(--surface) border-(--border)">
                     <h2 className="text-sm font-semibold mb-3 text-(--fg)">Actividad</h2>
                     {timelineLoading ? (
                         <div className="flex items-center gap-2 text-sm text-(--fg-muted)">
@@ -1043,7 +1029,7 @@ export default function ClienteFichaPage() {
             {activeTab === 'data' && (
                 <>
                     {[client.rut, client.dateOfBirth, client.gender, client.occupation, client.phone, client.email, client.whatsapp, client.referredBy, client.acquisitionSource, client.healthInsurance, client.advancePayment, client.city].some(Boolean) ? (
-                        <div className="rounded-2xl border p-5 grid grid-cols-1 sm:grid-cols-2 gap-4 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                        <div className="rounded-2xl border p-5 grid grid-cols-1 sm:grid-cols-2 gap-4 bg-(--surface) border-(--border)">
                             {[
                                 { label: 'Teléfono', value: client.phone },
                                 { label: 'Email', value: client.email },
@@ -1065,7 +1051,7 @@ export default function ClienteFichaPage() {
                             ))}
                         </div>
                     ) : (
-                        <div className="rounded-2xl border p-8 text-center text-sm bg-(--surface) text-(--fg-muted)" style={{ borderColor: 'var(--border)' }}>
+                        <div className="rounded-2xl border p-8 text-center text-sm bg-(--surface) text-(--fg-muted) border-(--border)">
                             Sin datos registrados todavía.
                         </div>
                     )}
@@ -1074,8 +1060,7 @@ export default function ClienteFichaPage() {
                         <button
                             type="button"
                             onClick={() => router.push(`/panel/clientes?edit=${client.id}`)}
-                            className="inline-flex items-center gap-1.5 px-3 border transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline justify-center h-9 rounded-button text-sm font-medium"
-                            style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
+                            className="inline-flex items-center gap-1.5 px-3 border transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline justify-center h-9 rounded-button text-sm font-medium border-(--border) text-(--fg-secondary)"
                         >
                             <IconEdit size={12} /> Editar datos
                         </button>
@@ -1102,7 +1087,7 @@ export default function ClienteFichaPage() {
 
 function StatCard({ label, value }: { label: string; value: string }) {
     return (
-        <div className="rounded-2xl border p-4 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+        <div className="rounded-2xl border p-4 bg-(--surface) border-(--border)">
             <p className="text-2xl font-bold text-(--fg)">{value}</p>
             <p className="text-xs mt-0.5 text-(--fg-muted)">{label}</p>
         </div>

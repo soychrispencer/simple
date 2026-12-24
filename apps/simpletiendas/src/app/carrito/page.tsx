@@ -3,6 +3,7 @@
 import { MediaImage } from '@simple/ui/content';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { PanelEmptyState, getPanelButtonClassName, getPanelButtonStyle } from '@simple/ui/panel';
 import { IconArrowRight, IconShieldCheck, IconShoppingBag, IconTrash } from '@tabler/icons-react';
 import { useAuth } from '@simple/auth';
 import { Header } from '@/components/layout/header';
@@ -39,19 +40,7 @@ export default function CarritoPage() {
                 </div>
 
                 {groupsByStore.length === 0 ? (
-                    <div className="rounded-2xl border border-dashed border-(--border) bg-(--surface) p-12 text-center">
-                        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-(--accent-subtle) text-(--accent-ink)">
-                            <IconShoppingBag size={26} />
-                        </div>
-                        <h2 className="mb-1 text-base font-semibold">Tu bolsa está vacía</h2>
-                        <p className="mb-5 text-sm text-(--fg-muted)">Explora productos nuevos y usados de tiendas verificadas en Chile.</p>
-                        <Link
-                            href="/explorar"
-                            className="inline-flex h-10 items-center gap-2 rounded-xl bg-(--button-primary-bg) px-5 text-sm font-semibold text-(--accent-contrast)"
-                        >
-                            Explorar productos <IconArrowRight size={16} />
-                        </Link>
-                    </div>
+                    <PanelEmptyState illustration={<IconShoppingBag size={28} className="text-(--fg-muted)" />} title="Tu bolsa está vacía" description="Explora productos nuevos y usados de tiendas verificadas en Chile." action={<Link href="/explorar" className={getPanelButtonClassName()} style={getPanelButtonStyle('primary')}>Explorar productos</Link>} />
                 ) : (
                     <div className="space-y-6">
                         {groupsByStore.map((group) => (
@@ -125,7 +114,7 @@ export default function CarritoPage() {
                                     <button
                                         type="button"
                                         onClick={() => handleProceedToCheckout(group.storeId)}
-                                        className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-(--button-primary-bg) px-6 text-sm font-semibold text-(--accent-contrast) hover:opacity-95"
+                                        className="inline-flex h-11 items-center justify-center gap-2 rounded-button bg-(--button-primary-bg) px-6 text-sm font-semibold text-(--accent-contrast) hover:opacity-95"
                                     >
                                         <span>Continuar compra en {group.storeName}</span>
                                         <IconArrowRight size={16} />

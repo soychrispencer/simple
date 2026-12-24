@@ -150,13 +150,12 @@ function MemberPicker({
                     aria-expanded={expanded}
                     onClick={() => setExpanded((open) => !open)}
                     disabled={disabled}
-                    className="rounded-lg border px-2 py-2 text-left bg-(--surface) text-(--fg)"
-                    style={{ borderColor: 'var(--border)' }}
+                    className="rounded-lg border px-2 py-2 text-left bg-(--surface) text-(--fg) border-(--border)"
                 >
                     <span className="block text-2xs text-(--fg-muted)">{label}</span>
                     <span className="block truncate text-xs font-medium">{value ? selectedMemberName || 'Integrante asignado' : unassignedLabel}</span>
                 </button>
-            ) : <span className={`${textClass} font-medium`} style={{ color: 'var(--fg)' }}>{label}</span>}
+            ) : <span className={`text-(--fg) ${textClass} font-medium`}>{label}</span>}
             {expanded ? (
                 <>
                     <input
@@ -169,16 +168,14 @@ function MemberPicker({
                         disabled={disabled}
                         aria-label={`Buscar ${label.toLowerCase()}`}
                         placeholder="Buscar por nombre o correo"
-                        className={`h-9 min-w-0 rounded-lg border px-2 ${textClass}`}
-                        style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }}
+                        className={`border-(--border) bg-(--surface) text-(--fg) h-9 min-w-0 rounded-lg border px-2 ${textClass}`}
                     />
                     <select
                         aria-label={label}
                         value={value}
                         disabled={disabled || loading}
                         onChange={(event) => onChange(event.target.value)}
-                        className={`h-9 min-w-0 rounded-lg border px-2 ${textClass}`}
-                        style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }}
+                        className={`border-(--border) bg-(--surface) text-(--fg) h-9 min-w-0 rounded-lg border px-2 ${textClass}`}
                     >
                         <option value="">{unassignedLabel}</option>
                         {value && !selectedMemberIsListed ? <option value={value}>{currentName || 'Integrante asignado'}</option> : null}
@@ -369,14 +366,14 @@ export default function TeamVisitsPage() {
                                             visitType,
                                             listingId: visitType === 'brokerage_meeting' ? '' : current.listingId,
                                         }));
-                                    }} className="h-11 rounded-xl border px-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }}>
+                                    }} className="form-select w-auto">
                                         <option value="property_visit">Visita a propiedad o proyecto</option>
                                         <option value="brokerage_meeting">Reunión comercial</option>
                                     </select>
                                 </label>
                                 <label className="grid gap-1.5 text-sm font-medium text-(--fg)">
                                     {form.visitType === 'property_visit' ? 'Propiedad o proyecto' : 'Propiedad relacionada'}
-                                    <select required={form.visitType === 'property_visit'} value={form.listingId} onChange={(event) => setForm((current) => ({ ...current, listingId: event.target.value }))} className="h-11 rounded-xl border px-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }}>
+                                    <select required={form.visitType === 'property_visit'} value={form.listingId} onChange={(event) => setForm((current) => ({ ...current, listingId: event.target.value }))} className="form-select w-auto">
                                         <option value="">{form.visitType === 'property_visit' ? 'Selecciona una propiedad o proyecto' : 'Sin propiedad asociada'}</option>
                                         {state.listings.map((listing) => <option key={listing.id} value={listing.id}>{listing.title}</option>)}
                                     </select>
@@ -387,14 +384,14 @@ export default function TeamVisitsPage() {
                                         const contactUserId = event.target.value;
                                         const contact = state.contacts.find((item) => item.id === contactUserId);
                                         setForm((current) => ({ ...current, contactUserId, contactName: contact?.name ?? '' }));
-                                    }} className="h-11 rounded-xl border px-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }}>
+                                    }} className="form-select w-auto">
                                         <option value="">Otro interesado</option>
                                         {state.contacts.map((contact) => <option key={contact.id} value={contact.id}>{contact.name}</option>)}
                                     </select>
                                 </label>
                                 <label className="grid gap-1.5 text-sm font-medium text-(--fg)">
                                     Nombre del interesado
-                                    <input required value={form.contactName} readOnly={Boolean(form.contactUserId)} onChange={(event) => setForm((current) => ({ ...current, contactName: event.target.value }))} maxLength={160} className="h-11 rounded-xl border px-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }} />
+                                    <input required value={form.contactName} readOnly={Boolean(form.contactUserId)} onChange={(event) => setForm((current) => ({ ...current, contactName: event.target.value }))} maxLength={160} className="form-input" />
                                 </label>
                                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                     <div className="grid gap-1.5 text-sm font-medium text-(--fg)">
@@ -417,7 +414,7 @@ export default function TeamVisitsPage() {
                                 </div>
                                 <label className="grid gap-1.5 text-sm font-medium text-(--fg)">
                                     Duración
-                                    <select value={form.durationMinutes} onChange={(event) => setForm((current) => ({ ...current, durationMinutes: Number(event.target.value) }))} className="h-11 rounded-xl border px-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }}>
+                                    <select value={form.durationMinutes} onChange={(event) => setForm((current) => ({ ...current, durationMinutes: Number(event.target.value) }))} className="form-select w-auto">
                                         <option value={30}>30 minutos</option><option value={45}>45 minutos</option><option value={60}>1 hora</option><option value={90}>1 hora y media</option><option value={120}>2 horas</option>
                                     </select>
                                 </label>
@@ -431,20 +428,20 @@ export default function TeamVisitsPage() {
                                         onChange={(assignedUserId) => setForm((current) => ({ ...current, assignedUserId }))}
                                     />
                                 ) : null}
-                                <details className="sm:col-span-2 rounded-xl border px-4 py-3" style={{ borderColor: 'var(--border)' }}>
+                                <details className="sm:col-span-2 rounded-xl border px-4 py-3 border-(--border)">
                                     <summary className="cursor-pointer text-sm font-medium text-(--fg-secondary)">Más detalles (opcionales)</summary>
                                     <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                                         <label className="grid gap-1.5 text-sm font-medium text-(--fg)">
                                             Teléfono
-                                            <input value={form.contactPhone} onChange={(event) => setForm((current) => ({ ...current, contactPhone: event.target.value }))} maxLength={30} className="h-11 rounded-xl border px-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }} />
+                                            <input value={form.contactPhone} onChange={(event) => setForm((current) => ({ ...current, contactPhone: event.target.value }))} maxLength={30} className="form-input" />
                                         </label>
                                         <label className="grid gap-1.5 text-sm font-medium text-(--fg)">
                                             Lugar
-                                            <input value={form.location} onChange={(event) => setForm((current) => ({ ...current, location: event.target.value }))} maxLength={255} placeholder={form.visitType === 'property_visit' ? 'Dirección de la propiedad' : 'Lugar de la reunión'} className="h-11 rounded-xl border px-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }} />
+                                            <input value={form.location} onChange={(event) => setForm((current) => ({ ...current, location: event.target.value }))} maxLength={255} placeholder={form.visitType === 'property_visit' ? 'Dirección de la propiedad' : 'Lugar de la reunión'} className="form-input" />
                                         </label>
                                         <label className="grid gap-1.5 text-sm font-medium sm:col-span-2 text-(--fg)">
                                             Nota para el equipo
-                                            <textarea value={form.internalNotes} onChange={(event) => setForm((current) => ({ ...current, internalNotes: event.target.value }))} maxLength={2000} rows={2} className="rounded-xl border px-3 py-2" style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }} />
+                                            <textarea value={form.internalNotes} onChange={(event) => setForm((current) => ({ ...current, internalNotes: event.target.value }))} maxLength={2000} rows={2} className="form-textarea min-h-0" />
                                         </label>
                                     </div>
                                 </details>
@@ -508,7 +505,7 @@ export default function TeamVisitsPage() {
                                                     onChange={(assignedUserId) => void changeVisit(visit.id, { assignedUserId: assignedUserId || null })}
                                                 />
                                             ) : null}
-                                            <select aria-label={`Estado de la visita de ${visit.contactName}`} value={visit.status} disabled={busyVisitId === visit.id} onChange={(event) => void changeVisit(visit.id, { status: event.target.value as AgendaAccountVisit['status'] })} className="h-9 rounded-lg border px-2 text-sm" style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }}>
+                                            <select aria-label={`Estado de la visita de ${visit.contactName}`} value={visit.status} disabled={busyVisitId === visit.id} onChange={(event) => void changeVisit(visit.id, { status: event.target.value as AgendaAccountVisit['status'] })} className="form-select form-input--sm w-auto">
                                                 {Object.entries(STATUS_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                                             </select>
                                         </div>

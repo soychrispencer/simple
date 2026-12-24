@@ -316,14 +316,12 @@ export default function VehicleFilters({ currentVehicleType = '', alwaysShowSear
                             value={query}
                             onChange={(e) => setQuery(e.target.value)}
                             placeholder="Marca, modelo o versión"
-                            className="h-10 min-w-0 flex-1 rounded-full border px-4 text-sm"
-                            style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }}
+                            className="form-input min-w-0 flex-1"
                         />
                         <button
                             type="button"
                             onClick={() => setIsExpanded(!isExpanded)}
-                            className="flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors bg-(--surface) text-(--fg)"
-                            style={{ borderColor: 'var(--border)' }}
+                            className="flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors bg-(--surface) text-(--fg) border-(--border)"
                             aria-label={isExpanded ? 'Contraer filtros' : 'Expandir filtros'}
                             aria-expanded={isExpanded}
                         >
@@ -347,8 +345,7 @@ export default function VehicleFilters({ currentVehicleType = '', alwaysShowSear
                                 <button
                                     type="button"
                                     onClick={() => setIsExpanded(!isExpanded)}
-                                    className={`${collapsible ? 'flex' : 'sm:hidden'} items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors`}
-                                    style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)', color: 'var(--fg)' }}
+                                    className={`border-(--border) bg-(--bg-subtle) text-(--fg) ${collapsible ? 'flex' : 'flex sm:hidden'} items-center gap-1.5 px-3 py-1.5 rounded-button border text-xs font-medium transition-colors`}
                                     aria-label={isExpanded ? 'Contraer filtros' : 'Expandir filtros'}
                                     aria-expanded={isExpanded}
                                 >

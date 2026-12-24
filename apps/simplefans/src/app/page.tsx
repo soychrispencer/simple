@@ -42,6 +42,7 @@ import { CheckoutBottomSheet, type CheckoutTarget } from '@/components/checkout-
 import { AgeGate18Modal, hasConfirmedAge18, setConfirmedAge18 } from '@/components/age-gate-modal';
 import { CreatorKindBadge } from '@/components/creator-badge';
 import { FansGuestLanding } from '@/components/fans-guest-landing';
+import { useEscapeClose } from '@simple/ui/panel';
 import { FansShell } from '@/components/fans-shell';
 import { CreatorAvatar, FeedSkeleton } from '@/components/fans-ui';
 import { FeedPostCard } from '@/components/feed-post-card';
@@ -110,6 +111,7 @@ function SimpleFansFeedContent() {
     const [seenStoryIds, setSeenStoryIds] = useState<string[]>([]);
     const [storyMuted, setStoryMuted] = useState(true);
     const [activeStory, setActiveStory] = useState<FansFeedPost | null>(null);
+    useEscapeClose(activeStory !== null, () => setActiveStory(null));
 
     useEffect(() => {
         try {
@@ -351,14 +353,13 @@ function SimpleFansFeedContent() {
                 className={
                     viewMode === 'cards'
                         ? 'mx-auto max-w-5xl px-3 sm:px-4 py-4 grid grid-cols-1 xl:grid-cols-[minmax(0,42rem)_280px] xl:items-start xl:justify-center gap-6'
-                        : 'mx-auto max-w-2xl px-3 sm:px-0 py-4'
+                        : 'mx-auto max-w-2xl py-4'
                 }
             >
                 <div className="min-w-0 w-full max-w-2xl mx-auto xl:mx-0 space-y-4">
                 {toast ? (
                     <div
-                        className="rounded-2xl border px-4 py-2.5 text-xs font-semibold flex items-center justify-between bg-(--accent-subtle) text-(--accent-ink)"
-                        style={{ borderColor: 'var(--accent)' }}
+                        className="rounded-2xl border px-4 py-2.5 text-xs font-semibold flex items-center justify-between bg-(--accent-subtle) text-(--accent-ink) border-(--accent)"
                     >
                         <span className="flex items-center gap-1.5"><IconCheck size={15} /> {toast}</span>
                         <button type="button" onClick={() => setToast(null)}>Cerrar</button>
@@ -423,8 +424,7 @@ function SimpleFansFeedContent() {
                                 <div className="relative h-16 w-16 rounded-full p-[2.5px] transition group-active:scale-95 bg-(--border)">
                                     <CreatorAvatar src={creatorQuick.avatarUrl} name={creatorQuick.displayName} size="lg" className="h-full! w-full!" />
                                     <span
-                                        className="absolute -bottom-0.5 -right-0.5 h-5 w-5 rounded-full border-2 flex items-center justify-center bg-(--button-primary-bg) text-(--accent-contrast)"
-                                        style={{ borderColor: 'var(--surface)' }}
+                                        className="absolute -bottom-0.5 -right-0.5 h-5 w-5 rounded-full border-2 flex items-center justify-center bg-(--button-primary-bg) text-(--accent-contrast) border-(--surface)"
                                     >
                                         <IconPlus size={12} strokeWidth={3} />
                                     </span>
@@ -476,8 +476,7 @@ function SimpleFansFeedContent() {
 
                 {/* Feed Tabs + acciones en una sola fila; búsqueda y filtros se despliegan a pedido */}
                 <section
-                    className="rounded-2xl border px-2 py-1.5 space-y-2 bg-(--surface)"
-                    style={{ borderColor: 'var(--border)' }}
+                    className="rounded-2xl border px-2 py-1.5 space-y-2 bg-(--surface) border-(--border)"
                 >
                     <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-4 pl-1.5" role="tablist">
@@ -567,7 +566,7 @@ function SimpleFansFeedContent() {
                                 value={searchInput}
                                 onChange={(e) => setSearchInput(e.target.value)}
                                 placeholder="Buscar @creador, tema o #etiqueta…"
-                                className="w-full h-9 rounded-xl border border-(--border) bg-(--bg) pl-8 pr-3 text-xs outline-none"
+                                className="form-input form-input--sm pl-8"
                             />
                         </div>
                     ) : null}
@@ -603,7 +602,7 @@ function SimpleFansFeedContent() {
                                         <button
                                             type="button"
                                             onClick={() => setActiveTag('')}
-                                            className="inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-2xs font-bold bg-(--button-primary-bg) text-(--accent-contrast)"
+                                            className="inline-flex h-7 items-center gap-1 rounded-button px-2.5 text-2xs font-bold bg-(--button-primary-bg) text-(--accent-contrast)"
                                         >
                                             #{activeTag} <IconX size={12} />
                                         </button>
@@ -684,8 +683,7 @@ function SimpleFansFeedContent() {
                                 </div>
                                 <Link
                                     href="/explorar"
-                                    className="h-7 px-2.5 rounded-full border text-2xs font-bold inline-flex items-center shrink-0 text-(--accent-ink) bg-(--bg)"
-                                    style={{ borderColor: 'var(--border)' }}
+                                    className="h-7 px-2.5 rounded-full border text-2xs font-bold inline-flex items-center shrink-0 text-(--accent-ink) bg-(--bg) border-(--border)"
                                 >
                                     Explorar →
                                 </Link>
@@ -699,8 +697,7 @@ function SimpleFansFeedContent() {
                     <button
                         type="button"
                         onClick={() => openPublishModal({ profileId: creatorQuick.id })}
-                        className="hidden md:flex w-full rounded-2xl border px-3.5 py-2.5 items-center justify-between gap-3 text-left transition hover:opacity-95 cursor-pointer bg-(--surface)"
-                        style={{ borderColor: 'var(--border)' }}
+                        className="hidden md:flex w-full rounded-2xl border px-3.5 py-2.5 items-center justify-between gap-3 text-left transition hover:opacity-95 cursor-pointer bg-(--surface) border-(--border)"
                     >
                         <div className="flex items-center gap-2.5 min-w-0">
                             <CreatorAvatar
@@ -736,7 +733,7 @@ function SimpleFansFeedContent() {
                 ) : posts.length === 0 ? (
                     !activeTag && !debouncedQuery ? (
                         <div className="space-y-4">
-                            <div className="rounded-3xl border p-6 text-center space-y-1.5 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                            <div className="rounded-3xl border p-6 text-center space-y-1.5 bg-(--surface) border-(--border)">
                                 <IconUsers size={24} className="mx-auto text-(--accent-ink)" />
                                 <div className="font-bold text-base">
                                     {tab === 'following' ? 'Tu feed personal está vacío' : 'Aún no hay publicaciones aquí'}
@@ -745,10 +742,10 @@ function SimpleFansFeedContent() {
                                     Sigue a algunos creadores y aquí verás lo que publican. ¿Creas contenido? Abre tu perfil en un minuto.
                                 </p>
                                 <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
-                                    <Link href="/explorar" className="h-9 rounded-full px-4 text-xs font-semibold inline-flex items-center bg-(--button-primary-bg) text-(--accent-contrast)">
+                                    <Link href="/explorar" className="h-9 rounded-button px-4 text-xs font-semibold inline-flex items-center bg-(--button-primary-bg) text-(--accent-contrast)">
                                         Explorar creadores
                                     </Link>
-                                    <Link href="/studio" className="h-9 rounded-full border border-(--border) px-4 text-xs font-semibold inline-flex items-center">
+                                    <Link href="/studio" className="h-9 rounded-button border border-(--border) px-4 text-xs font-semibold inline-flex items-center">
                                         Crear mi perfil de creador
                                     </Link>
                                 </div>
@@ -757,8 +754,7 @@ function SimpleFansFeedContent() {
                         </div>
                     ) : (
                     <div
-                        className="rounded-3xl border p-8 text-center space-y-3 bg-(--surface)"
-                        style={{ borderColor: 'var(--border)' }}
+                        className="rounded-3xl border p-8 text-center space-y-3 bg-(--surface) border-(--border)"
                     >
                         <div className="font-bold text-base">No hay publicaciones con este filtro aún</div>
                         <p className="text-xs max-w-sm mx-auto text-(--fg-muted)">
@@ -796,8 +792,7 @@ function SimpleFansFeedContent() {
                                     type="button"
                                     disabled={loadingMore}
                                     onClick={() => void loadMoreFeed()}
-                                    className="h-10 rounded-full border px-6 text-xs font-bold transition hover:opacity-85 disabled:opacity-50 bg-(--surface) text-(--fg)"
-                                    style={{ borderColor: 'var(--border)' }}
+                                    className="h-10 rounded-button border px-6 text-xs font-bold transition hover:opacity-85 disabled:opacity-50 bg-(--surface) text-(--fg) border-(--border)"
                                 >
                                     {loadingMore ? 'Cargando más…' : 'Cargar más publicaciones'}
                                 </button>
@@ -811,7 +806,7 @@ function SimpleFansFeedContent() {
                 {viewMode === 'cards' ? (
                     user ? (
                         <aside className="hidden xl:block sticky top-20 space-y-4">
-                            <div className="rounded-3xl border p-4 space-y-3 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                            <div className="rounded-3xl border p-4 space-y-3 bg-(--surface) border-(--border)">
                                 <div className="flex items-center justify-between gap-2">
                                     <h2 className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
                                         <span className="h-2 w-2 rounded-full bg-live animate-pulse" /> En vivo ahora
@@ -830,8 +825,7 @@ function SimpleFansFeedContent() {
                                             <Link
                                                 key={room.id}
                                                 href="/live"
-                                                className="block rounded-2xl border p-2.5 transition hover:opacity-90 bg-(--bg)"
-                                                style={{ borderColor: 'var(--border)' }}
+                                                className="block rounded-2xl border p-2.5 transition hover:opacity-90 bg-(--bg) border-(--border)"
                                             >
                                                 <div className="flex items-center gap-2">
                                                     <div className="h-9 w-9 rounded-full overflow-hidden bg-media shrink-0 ring-2 ring-live">
@@ -853,7 +847,7 @@ function SimpleFansFeedContent() {
                             </div>
 
                             {mySubs.length > 0 ? (
-                                <div className="rounded-3xl border p-4 space-y-3 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                                <div className="rounded-3xl border p-4 space-y-3 bg-(--surface) border-(--border)">
                                     <div className="flex items-center justify-between gap-2">
                                         <h2 className="text-xs font-bold uppercase tracking-wider">Tus suscripciones</h2>
                                         <Link href="/actividad?section=subs" className="text-2xs font-bold hover:underline text-(--accent-ink)">
@@ -888,7 +882,7 @@ function SimpleFansFeedContent() {
                             ) : null}
 
                             {recommendedCreators.length > 0 ? (
-                                <div className="rounded-3xl border p-4 space-y-3 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                                <div className="rounded-3xl border p-4 space-y-3 bg-(--surface) border-(--border)">
                                     <div className="flex items-center justify-between gap-2">
                                         <h2 className="text-xs font-bold uppercase tracking-wider">Creadores sugeridos</h2>
                                         <Link href="/explorar" className="text-2xs font-bold hover:underline text-(--accent-ink)">
@@ -936,7 +930,7 @@ function SimpleFansFeedContent() {
                         </aside>
                     ) : (
                         <aside className="hidden xl:block sticky top-20 space-y-4">
-                            <div className="rounded-3xl border p-4 space-y-3 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                            <div className="rounded-3xl border p-4 space-y-3 bg-(--surface) border-(--border)">
                                 <div className="text-xs font-bold uppercase tracking-wider text-(--accent-ink)">
                                     Desbloquea todo
                                 </div>
@@ -947,7 +941,7 @@ function SimpleFansFeedContent() {
                                     <button
                                         type="button"
                                         onClick={() => openAuth('register')}
-                                        className="w-full h-9 rounded-xl text-xs font-bold transition hover:opacity-90 cursor-pointer bg-(--button-primary-bg) text-(--accent-contrast)"
+                                        className="w-full h-9 rounded-button text-xs font-bold transition hover:opacity-90 cursor-pointer bg-(--button-primary-bg) text-(--accent-contrast)"
                                     >
                                         Crear cuenta gratis
                                     </button>
@@ -978,7 +972,10 @@ function SimpleFansFeedContent() {
                 );
                 return (
                     <div
-                        className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-3 sm:p-4 backdrop-blur-md"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label={`Historia de ${activeStory.creator.displayName}`}
+                        className="modal-overlay modal-overlay--media fixed inset-0 z-[80] flex items-center justify-center p-3 sm:p-4"
                         onClick={() => setActiveStory(null)}
                     >
                         <div
@@ -1170,7 +1167,7 @@ function SimpleFansFeedContent() {
                                                 title: `Propina en historia @${storyCreator.handle}`,
                                             });
                                         }}
-                                        className="h-9 px-3 rounded-full text-xs font-bold inline-flex items-center gap-1 bg-(--button-primary-bg) text-(--accent-contrast)"
+                                        className="h-9 px-3 rounded-button text-xs font-bold inline-flex items-center gap-1 bg-(--button-primary-bg) text-(--accent-contrast)"
                                     >
                                         <IconCoin size={14} /> Aporte
                                     </button>
@@ -1253,8 +1250,7 @@ function SuggestedCreatorsRail({
                 {creators.map((cr) => (
                     <div
                         key={cr.id}
-                        className="snap-start shrink-0 w-40 rounded-2xl border overflow-hidden bg-(--surface)"
-                        style={{ borderColor: 'var(--border)' }}
+                        className="snap-start shrink-0 w-40 rounded-2xl border overflow-hidden bg-(--surface) border-(--border)"
                     >
                         <Link href={`/creador/${cr.handle}`} className="block">
                             <div

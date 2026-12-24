@@ -2465,7 +2465,10 @@ function VehicleValuationModal(props: {
                 </div>
             )}
             footer={estimate && !isAuction ? (
-                <div className="flex flex-wrap gap-2">
+                <div className="modal-actions">
+                    <PanelButton type="button" variant="secondary" onClick={onClose}>
+                        Cerrar
+                    </PanelButton>
                     <PanelButton
                         type="button"
                         variant="primary"
@@ -2475,9 +2478,6 @@ function VehicleValuationModal(props: {
                         }}
                     >
                         Usar precio estimado
-                    </PanelButton>
-                    <PanelButton type="button" variant="secondary" onClick={onClose}>
-                        Cerrar
                     </PanelButton>
                 </div>
             ) : undefined}

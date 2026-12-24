@@ -42,8 +42,7 @@ export function LegalLayout({ title, intro, children }: { title: string; intro?:
                         <Link
                             key={l.href}
                             href={l.href}
-                            className="h-9 shrink-0 rounded-(--radius-button) border px-3 text-xs font-semibold inline-flex items-center bg-(--surface)"
-                            style={{ borderColor: 'var(--border)' }}
+                            className="h-9 shrink-0 rounded-button border px-3 text-xs font-semibold inline-flex items-center bg-(--surface) border-(--border)"
                         >
                             {l.label}
                         </Link>

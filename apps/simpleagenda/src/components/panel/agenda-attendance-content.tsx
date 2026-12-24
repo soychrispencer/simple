@@ -332,8 +332,7 @@ export function AgendaAttendanceContent() {
                         {!googleConnected && (
                             <Link
                                 href="/panel/configuracion/integraciones"
-                                className="inline-flex min-h-9 items-center rounded-xl border px-3 text-xs font-semibold text-fg transition-colors hover:bg-(--surface)"
-                                style={{ borderColor: 'var(--border)' }}
+                                className="inline-flex h-9 w-full items-center justify-center rounded-button border border-(--border) bg-(--surface) px-3 text-sm font-medium text-fg transition-colors hover:bg-(--bg-subtle) sm:w-auto"
                             >
                                 Conectar Google
                             </Link>

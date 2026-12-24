@@ -110,7 +110,7 @@ export default function PublicStorePage() {
                     <div className="mx-auto max-w-xl rounded-2xl border border-(--border) bg-(--surface) p-10 text-center">
                         <h1 className="type-page-title mb-2">Tienda no encontrada</h1>
                         <p className="mb-5 text-sm text-(--fg-muted)">Revisa el enlace o explora otras tiendas oficiales.</p>
-                        <Link href="/tiendas" className="inline-flex h-10 items-center rounded-xl bg-(--button-primary-bg) px-5 text-xs font-bold text-(--accent-contrast)">
+                        <Link href="/tiendas" className="inline-flex h-10 items-center rounded-button bg-(--button-primary-bg) px-5 text-xs font-bold text-(--accent-contrast)">
                             Ver Tiendas Oficiales
                         </Link>
                     </div>
@@ -189,7 +189,7 @@ export default function PublicStorePage() {
                                 <button
                                     type="button"
                                     onClick={handleShare}
-                                    className="inline-flex h-9 shrink-0 items-center gap-1.5 self-start rounded-xl border border-(--border) bg-(--bg-subtle) px-3.5 text-xs font-bold text-(--fg) hover:border-(--accent) sm:self-center"
+                                    className="inline-flex h-9 shrink-0 items-center gap-1.5 self-start rounded-button border border-(--border) bg-(--bg-subtle) px-3.5 text-xs font-bold text-(--fg) hover:border-(--accent) sm:self-center"
                                 >
                                     <IconShare size={14} />
                                     {copied ? 'Enlace copiado' : 'Compartir vitrina'}
@@ -207,7 +207,7 @@ export default function PublicStorePage() {
                                                 key={cp.code}
                                                 type="button"
                                                 onClick={() => saveCouponForStore(store.id, cp.code)}
-                                                className={`inline-flex items-center gap-1.5 rounded-xl border border-dashed px-3 py-1.5 text-xs font-bold transition-colors ${
+                                                className={`inline-flex items-center gap-1.5 rounded-button border border-dashed px-3 py-1.5 text-xs font-bold transition-colors ${
                                                     active
                                                         ? 'border-success-border bg-success-subtle text-success'
                                                         : 'border-(--accent-border) bg-(--accent-soft) text-(--accent-ink) hover:bg-(--accent-subtle)'
@@ -311,7 +311,7 @@ export default function PublicStorePage() {
                                     value={search}
                                     onChange={(e) => setSearch(e.target.value)}
                                     placeholder={`Buscar dentro de ${store.displayName}…`}
-                                    className="h-9 w-full rounded-xl border border-(--border) bg-(--bg) pr-3 pl-9 text-xs outline-none focus:border-(--accent)"
+                                    className="form-input form-input--sm pl-9"
                                 />
                             </div>
                         ) : null}

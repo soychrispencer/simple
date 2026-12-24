@@ -145,19 +145,19 @@ export default function SimpleTiendasHomePage() {
                                     <div className="mt-5 flex flex-wrap gap-2">
                                         <Link
                                             href="/explorar"
-                                            className="inline-flex h-10 items-center gap-2 rounded-2xl bg-(--button-primary-bg) px-5 text-xs font-bold text-(--accent-contrast) shadow-xs transition-opacity hover:opacity-95 sm:text-sm"
+                                            className="inline-flex h-10 items-center gap-2 rounded-button bg-(--button-primary-bg) px-5 text-xs font-bold text-(--accent-contrast) shadow-xs transition-opacity hover:opacity-95 sm:text-sm"
                                         >
                                             Explorar catálogo{totalCatalogProducts ? ` (${totalCatalogProducts})` : ''} <IconArrowRight size={15} />
                                         </Link>
                                         <Link
                                             href="/explorar?deals=true"
-                                            className="inline-flex h-10 items-center gap-1.5 rounded-2xl border border-(--border) bg-(--surface) px-4 text-xs font-bold text-(--fg) transition-colors hover:border-(--accent) hover:text-(--accent-ink) sm:text-sm"
+                                            className="inline-flex h-10 items-center gap-1.5 rounded-button border border-(--border) bg-(--surface) px-4 text-xs font-bold text-(--fg) transition-colors hover:border-(--accent) hover:text-(--accent-ink) sm:text-sm"
                                         >
                                             Oportunidades directas
                                         </Link>
                                         <Link
                                             href={`/explorar?regionId=${encodeURIComponent(deliveryLocation.regionId)}&pickup=true`}
-                                            className="inline-flex h-10 items-center gap-1.5 rounded-2xl border border-(--border) bg-(--surface) px-4 text-xs font-semibold text-(--fg-muted) transition-colors hover:border-(--accent) hover:text-(--fg)"
+                                            className="inline-flex h-10 items-center gap-1.5 rounded-button border border-(--border) bg-(--surface) px-4 text-xs font-semibold text-(--fg-muted) transition-colors hover:border-(--accent) hover:text-(--fg)"
                                         >
                                             <IconMapPin size={14} className="text-(--accent-ink)" />
                                             Retiro en mi región
@@ -207,7 +207,7 @@ export default function SimpleTiendasHomePage() {
                                                             key={st.id}
                                                             type="button"
                                                             onClick={() => setActiveStoreIdx(idx)}
-                                                            className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-all ${
+                                                            className={`inline-flex shrink-0 items-center gap-1.5 rounded-button border px-3 py-1.5 text-xs font-bold transition-all ${
                                                                 active
                                                                     ? 'border-(--accent) bg-(--surface) text-(--accent-ink) shadow-2xs'
                                                                     : 'border-transparent bg-(--surface)/50 text-(--fg-muted) hover:text-(--fg)'
@@ -329,7 +329,7 @@ export default function SimpleTiendasHomePage() {
                                     ) : loading ? (
                                             <div className="h-56 animate-pulse rounded-2xl bg-(--surface)" />
                                         ) : (
-                                            <div className="flex min-h-56 flex-col items-center justify-center rounded-2xl border border-dashed border-(--border) bg-(--surface) p-6 text-center">
+                                            <div className="flex min-h-56 flex-col items-center justify-center rounded-2xl border border-(--border) bg-(--surface) p-6 text-center">
                                                 <IconBuildingStore size={28} className="text-(--accent-ink)" />
                                                 <p className="mt-3 text-sm font-bold text-(--fg)">Tu vitrina puede ser de las primeras</p>
                                                 <p className="mt-1 max-w-xs text-xs text-(--fg-muted)">Crea tu tienda, publica tus productos y cobra directo.</p>
@@ -526,7 +526,7 @@ export default function SimpleTiendasHomePage() {
                             <div className="mt-7 text-center">
                                 <Link
                                     href="/explorar"
-                                    className="inline-flex h-11 items-center gap-2 rounded-2xl border border-(--border) bg-(--surface) px-6 text-sm font-bold text-(--fg) shadow-2xs transition-colors hover:border-(--accent) hover:text-(--accent-ink)"
+                                    className="inline-flex h-11 items-center gap-2 rounded-button border border-(--border) bg-(--surface) px-6 text-sm font-bold text-(--fg) shadow-2xs transition-colors hover:border-(--accent) hover:text-(--accent-ink)"
                                 >
                                     Abrir explorador con todos los filtros <IconArrowRight size={16} />
                                 </Link>
@@ -595,7 +595,7 @@ export default function SimpleTiendasHomePage() {
                         </div>
                         <Link
                             href="/vender"
-                            className="inline-flex h-10 shrink-0 items-center gap-2 rounded-2xl bg-(--button-primary-bg) px-5 text-xs font-bold text-(--accent-contrast) transition-opacity hover:opacity-95 sm:text-sm"
+                            className="inline-flex h-10 shrink-0 items-center gap-2 rounded-button bg-(--button-primary-bg) px-5 text-xs font-bold text-(--accent-contrast) transition-opacity hover:opacity-95 sm:text-sm"
                         >
                             Ver planes para tiendas <IconArrowRight size={16} />
                         </Link>

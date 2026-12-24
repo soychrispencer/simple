@@ -142,7 +142,7 @@ export default function TerminosPage() {
             <h2>13. Contacto</h2>
             <p>
                 Consultas legales o sobre estos términos:{' '}
-                <a href={`mailto:${email}`} className="font-medium text-[var(--accent-ink)] underline">
+                <a href={`mailto:${email}`} className="font-medium text-(--accent-ink) underline">
                     {email}
                 </a>
             </p>

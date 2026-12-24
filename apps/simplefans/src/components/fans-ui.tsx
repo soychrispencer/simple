@@ -100,7 +100,7 @@ export function HeaderSelect({
     const label = resolveSelectedLabel(children, value);
     return (
         <div
-            className={`relative h-9 items-center gap-1.5 shrink-0 rounded-[10px] border border-(--border) bg-transparent px-3 text-sm font-medium transition-colors hover:bg-(--bg-subtle) ${wrapperClassName || 'inline-flex'} ${className}`}
+            className={`relative h-9 items-center gap-1.5 shrink-0 rounded-button border border-(--border) bg-transparent px-3 text-sm font-medium transition-colors hover:bg-(--bg-subtle) ${wrapperClassName || 'inline-flex'} ${className}`}
             style={{ color: 'var(--fg)', ...props.style }}
         >
             <span className="truncate pointer-events-none select-none leading-none">{label}</span>
@@ -242,8 +242,7 @@ export function GuestAccessCard({
 }) {
     return (
         <div
-            className="rounded-3xl border p-7 sm:p-8 text-center space-y-3.5 bg-(--surface)"
-            style={{ borderColor: 'var(--border)' }}
+            className="rounded-3xl border p-7 sm:p-8 text-center space-y-3.5 bg-(--surface) border-(--border)"
         >
             <span
                 className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-2xs font-bold bg-(--accent-subtle) text-(--accent-ink)"
@@ -258,7 +257,7 @@ export function GuestAccessCard({
                 <button
                     type="button"
                     onClick={onCtaClick}
-                    className="h-10 rounded-full px-6 text-xs font-bold transition hover:opacity-90 cursor-pointer bg-(--fans-ink) text-(--fans-ink-contrast)"
+                    className="h-10 rounded-button px-6 text-xs font-bold transition hover:opacity-90 cursor-pointer bg-(--button-primary-bg) text-(--accent-contrast)"
                 >
                     {ctaLabel}
                 </button>

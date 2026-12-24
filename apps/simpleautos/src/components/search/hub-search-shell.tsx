@@ -44,7 +44,7 @@ function HubCatalogSearchForm({ mode }: { mode: 'servicios' | 'productos' }) {
     return (
         <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-3 p-3 sm:p-4 md:grid-cols-[1fr_200px_auto]">
             <div className="relative">
-                <IconSearch size={15} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--fg-muted)]" />
+                <IconSearch size={15} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-(--fg-muted)" />
                 <input
                     className="form-input h-11 pl-10"
                     value={query}
@@ -69,14 +69,14 @@ function HubSearchShellContent() {
     return (
         <section className="container-app relative z-11 -mt-12 mb-10 md:-mt-16">
             <div className="overflow-visible rounded-card border marketplace-search-hero">
-                <div className="flex flex-nowrap items-center gap-2 border-b border-[var(--border)] px-3 pb-2 pt-3 sm:px-4">
-                    <div className="inline-flex min-w-0 flex-1 overflow-x-auto rounded-xl bg-[var(--bg-subtle)] p-1 [scrollbar-width:none] autos-search-tabs">
+                <div className="flex flex-nowrap items-center gap-2 border-b border-(--border) px-3 pb-2 pt-3 sm:px-4">
+                    <div className="inline-flex min-w-0 flex-1 overflow-x-auto rounded-xl bg-(--bg-subtle) p-1 [scrollbar-width:none] autos-search-tabs">
                         {HUB_TABS.map((tab) => (
                             <button
                                 key={tab.key}
                                 type="button"
                                 onClick={() => setActiveTab(tab.key)}
-                                className={`h-8 shrink-0 rounded-md border px-3 text-sm font-medium transition sm:h-9 sm:px-4 hover:bg-[var(--bg-subtle)] hover:border-[var(--border-strong)] hover:text-[var(--fg)] autos-search-tab ${activeTab === tab.key ? 'autos-search-tab--active' : ''}`}
+                                className={`h-8 shrink-0 rounded-md border px-3 text-sm font-medium transition sm:h-9 sm:px-4 hover:bg-(--bg-subtle) hover:border-(--border-strong) hover:text-(--fg) autos-search-tab ${activeTab === tab.key ? 'autos-search-tab--active' : ''}`}
                             >
                                 {tab.label}
                             </button>

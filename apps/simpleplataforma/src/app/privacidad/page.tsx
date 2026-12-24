@@ -24,7 +24,7 @@ export default function PrivacidadPage() {
             <p>
                 El responsable del tratamiento de datos personales asociados a la plataforma Simple es el titular del
                 proyecto Simple Plataforma, con operación en Chile. Para ejercer derechos o consultas de privacidad:
-                <a href={`mailto:${email}`} className="ml-1 font-medium text-[var(--accent-ink)] underline">
+                <a href={`mailto:${email}`} className="ml-1 font-medium text-(--accent-ink) underline">
                     {email}
                 </a>
                 .
@@ -129,7 +129,7 @@ export default function PrivacidadPage() {
             </ul>
             <p>
                 Para solicitar la eliminación de una cuenta o de datos asociados, revisa el{' '}
-                <Link href="/eliminacion-de-datos" className="font-medium text-[var(--accent-ink)] underline">
+                <Link href="/eliminacion-de-datos" className="font-medium text-(--accent-ink) underline">
                     procedimiento de eliminación de datos
                 </Link>
                 .
@@ -182,7 +182,7 @@ export default function PrivacidadPage() {
             <h2>12. Contacto</h2>
             <p>
                 Consultas sobre privacidad:{' '}
-                <a href={`mailto:${email}`} className="font-medium text-[var(--accent-ink)] underline">
+                <a href={`mailto:${email}`} className="font-medium text-(--accent-ink) underline">
                     {email}
                 </a>
             </p>

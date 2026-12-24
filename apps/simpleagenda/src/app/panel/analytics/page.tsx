@@ -26,7 +26,7 @@ import { usePanelFormatters } from '@simple/auth';
 
 const MAX_BARS = 12;
 
-const percent = (n: number, digits = 0) => `${(n * 100).toFixed(digits)}%`;
+const percent = (n: number, digits = 0) => `${(n * 100).toLocaleString('es-CL', { maximumFractionDigits: digits })}%`;
 
 function StatCard({
     label,
@@ -41,14 +41,12 @@ function StatCard({
 }) {
     return (
         <div
-            className="p-4 rounded-2xl border bg-(--surface)"
-            style={{ borderColor: 'var(--border)' }}
+            className="p-4 rounded-2xl border bg-(--surface) border-(--border)"
         >
             <div className="flex items-center justify-between mb-2">
                 <span className="text-xs uppercase tracking-wide text-(--fg-muted)">{label}</span>
                 <span
-                    className="w-7 h-7 rounded-lg border flex items-center justify-center text-(--fg-muted)"
-                    style={{ borderColor: 'var(--border)' }}
+                    className="w-7 h-7 rounded-lg border flex items-center justify-center text-(--fg-muted) border-(--border)"
                 >
                     <Icon size={14} stroke={1.8} />
                 </span>
@@ -64,8 +62,7 @@ function StatCard({
 function SectionCard({ title, children, right }: { title: string; children: React.ReactNode; right?: React.ReactNode }) {
     return (
         <div
-            className="rounded-2xl border p-4 bg-(--surface)"
-            style={{ borderColor: 'var(--border)' }}
+            className="rounded-2xl border p-4 bg-(--surface) border-(--border)"
         >
             <div className="flex items-center justify-between mb-3">
                 <h2 className="text-sm font-semibold text-(--fg)">{title}</h2>
@@ -148,7 +145,7 @@ export default function AnalyticsPage() {
                 <Link href="/panel" className="inline-flex items-center gap-1.5 text-sm text-fg-muted hover:text-fg">
                     <IconArrowLeft size={15} aria-hidden /> Volver a Inicio
                 </Link>
-                <header className="flex items-center justify-between gap-3 mb-2">
+                <header className="flex items-center justify-between gap-3 pb-2">
                     <div>
                         <h1 className="type-page-title text-(--fg)">
                             Estadísticas
@@ -170,8 +167,7 @@ export default function AnalyticsPage() {
         return (
             <div className="max-w-6xl mx-auto p-4 md:p-6">
                 <div
-                    className="rounded-2xl border p-8 text-center bg-(--surface)"
-                    style={{ borderColor: 'var(--border)' }}
+                    className="rounded-2xl border p-8 text-center bg-(--surface) border-(--border)"
                 >
                     <div className="text-sm text-(--fg-muted)">
                         No se pudieron cargar las estadísticas. Intenta de nuevo.
@@ -180,8 +176,7 @@ export default function AnalyticsPage() {
                         type="button"
                         disabled={refreshing}
                         onClick={() => void load()}
-                        className="mt-3 inline-flex items-center gap-2 px-3 py-2 rounded-button border text-sm disabled:opacity-50 text-(--fg)"
-                        style={{ borderColor: 'var(--border)' }}
+                        className="mt-3 inline-flex items-center gap-2 px-3 py-2 rounded-button border text-sm disabled:opacity-50 text-(--fg) border-(--border)"
                     >
                         <IconRefresh size={14} className={refreshing ? 'animate-spin' : ''} /> Reintentar
                     </button>
@@ -197,7 +192,7 @@ export default function AnalyticsPage() {
             <Link href="/panel" className="inline-flex items-center gap-1.5 text-sm text-fg-muted hover:text-fg">
                 <IconArrowLeft size={15} aria-hidden /> Volver a Inicio
             </Link>
-            <header className="flex items-center justify-between gap-3 mb-2">
+            <header className="flex items-center justify-between gap-3 pb-2">
                 <div>
                     <h1 className="type-page-title text-(--fg)">
                         Estadísticas
@@ -210,8 +205,7 @@ export default function AnalyticsPage() {
                     type="button"
                     onClick={() => void load()}
                     disabled={refreshing}
-                    className="inline-flex items-center gap-2 px-3 border transition-colors hover:bg-(--bg-subtle) disabled:opacity-60 agenda-panel-btn-outline justify-center h-10 rounded-button text-sm font-medium"
-                    style={{ borderColor: 'var(--border)', color: 'var(--fg)' }}
+                    className="inline-flex items-center gap-2 px-3 border transition-colors hover:bg-(--bg-subtle) disabled:opacity-60 agenda-panel-btn-outline justify-center h-10 rounded-button text-sm font-medium border-(--border) text-(--fg)"
                     aria-label="Actualizar estadísticas"
                 >
                     {refreshing ? <IconLoader2 size={14} className="animate-spin" /> : <IconRefresh size={14} />}
@@ -336,8 +330,7 @@ export default function AnalyticsPage() {
                                     className="flex items-center gap-3 py-1.5 border-b last:border-b-0 border-(--border)"
                                 >
                                     <span
-                                        className="w-7 h-7 rounded-lg border flex items-center justify-center text-xs font-semibold shrink-0 text-(--fg-muted)"
-                                        style={{ borderColor: 'var(--border)' }}
+                                        className="w-7 h-7 rounded-lg border flex items-center justify-center text-xs font-semibold shrink-0 text-(--fg-muted) border-(--border)"
                                     >
                                         {idx + 1}
                                     </span>
@@ -361,22 +354,19 @@ export default function AnalyticsPage() {
                     <div className="space-y-4">
                         <div className="grid grid-cols-3 gap-3">
                             <div
-                                className="p-3 rounded-xl border bg-(--accent-soft)"
-                                style={{ borderColor: 'var(--border)' }}
+                                className="p-3 rounded-xl border bg-(--accent-soft) border-(--border)"
                             >
                                 <div className="text-xs text-(--fg-muted)">Promotores</div>
                                 <div className="text-lg font-semibold text-(--accent-ink)">{npsStats.promoters}</div>
                             </div>
                             <div
-                                className="p-3 rounded-xl border"
-                                style={{ borderColor: 'var(--border)' }}
+                                className="p-3 rounded-xl border border-(--border)"
                             >
                                 <div className="text-xs text-(--fg-muted)">Pasivos</div>
                                 <div className="text-lg font-semibold text-(--color-warning)">{npsStats.passives}</div>
                             </div>
                             <div
-                                className="p-3 rounded-xl border"
-                                style={{ borderColor: 'var(--border)' }}
+                                className="p-3 rounded-xl border border-(--border)"
                             >
                                 <div className="text-xs text-(--fg-muted)">Detractores</div>
                                 <div className="text-lg font-semibold text-(--color-error)">{npsStats.detractors}</div>
@@ -399,8 +389,7 @@ export default function AnalyticsPage() {
                                         return (
                                             <li
                                                 key={r.id}
-                                                className="flex items-start gap-3 p-3 rounded-xl border"
-                                                style={{ borderColor: 'var(--border)' }}
+                                                className="flex items-start gap-3 p-3 rounded-xl border border-(--border)"
                                             >
                                                 <span
                                                     className="px-2 h-8 rounded-lg border flex items-center justify-center gap-1 text-xs font-semibold shrink-0"

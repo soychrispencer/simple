@@ -234,11 +234,12 @@ export function FinanzasView({
                 onChange={setPeriodKey}
                 size="sm"
                 ariaLabel="Período"
+                mobileLabel="Período"
             />
 
             {tab === 'resumen' ? (
                 <>
-                    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                    <div className="grid grid-cols-2 gap-3 max-sm:[&>:last-child:nth-child(odd)]:col-span-2 lg:grid-cols-4">
                         {stats.map((item) => (
                             <PanelStatCard key={item.label} label={item.label} value={item.value} icon={item.icon} />
                         ))}
@@ -371,7 +372,7 @@ export function FinanzasView({
                                     <button
                                         key={item.id}
                                         type="button"
-                                        className="rounded-card border px-4 py-3 text-left transition-colors hover:border-[var(--accent-border)] hover:bg-[var(--bg-subtle)]"
+                                        className="rounded-card border px-4 py-3 text-left transition-colors hover:border-(--accent-border) hover:bg-(--bg-subtle)"
                                         style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
                                         onClick={() => setPayoutSerenata(item)}
                                     >
@@ -413,8 +414,7 @@ export function FinanzasView({
                                 {filteredPayouts.map((payout) => (
                                     <div
                                         key={payout.id}
-                                        className="flex flex-wrap items-center justify-between gap-2 rounded-card border px-4 py-3 bg-(--surface)"
-                                        style={{ borderColor: 'var(--border)' }}
+                                        className="flex flex-wrap items-center justify-between gap-2 rounded-card border px-4 py-3 bg-(--surface) border-(--border)"
                                     >
                                         <div className="min-w-0">
                                             <p className="font-medium text-(--fg)">

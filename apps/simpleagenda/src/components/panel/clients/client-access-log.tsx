@@ -40,7 +40,7 @@ export function ClientAccessLog({ clientId }: { clientId: string }) {
     };
 
     return (
-        <div className="mt-4 rounded-2xl border bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+        <div className="mt-4 rounded-2xl border bg-(--surface) border-(--border)">
             <button type="button" onClick={toggle} className="flex w-full items-center gap-2 px-5 py-4 text-left" aria-expanded={open}>
                 <IconShieldLock size={15} className="text-(--fg-muted)" />
                 <span className="flex-1">
@@ -60,7 +60,7 @@ export function ClientAccessLog({ clientId }: { clientId: string }) {
                     ) : events.length === 0 ? (
                         <p className="text-sm text-(--fg-muted)">Todavía no hay accesos registrados.</p>
                     ) : (
-                        <ul className="flex flex-col divide-y" style={{ borderColor: 'var(--border)' }}>
+                        <ul className="flex flex-col divide-y border-(--border)">
                             {events.map((event) => (
                                 <li key={event.id} className="flex items-baseline justify-between gap-3 py-2 text-sm border-(--border)">
                                     <span className="min-w-0 text-(--fg)">

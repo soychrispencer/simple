@@ -426,7 +426,7 @@ export default function PagadosPage() {
                         className="inline-flex items-center gap-2 px-3 sm:px-4 agenda-pagos-btn-accent justify-center h-10 rounded-button text-sm font-medium"
                     >
                         <IconPlus size={15} />
-                        <span className="hidden sm:inline">Registrar cobro</span>
+                        <span>Registrar<span className="hidden sm:inline"> cobro</span></span>
                     </button>
                 </div>
             </div>
@@ -616,8 +616,7 @@ export default function PagadosPage() {
             {/* Payments list */}
             {loading ? null : settledPayments.length === 0 ? (
                 <div
-                    className="rounded-2xl border flex flex-col items-center justify-center py-24 text-center bg-(--surface)"
-                    style={{ borderColor: 'var(--border)' }}
+                    className="rounded-2xl border flex flex-col items-center justify-center py-24 text-center bg-(--surface) border-(--border)"
                 >
                     <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4 bg-(--accent-soft) text-(--accent-ink)">
                         <IconCreditCard size={24} />
@@ -629,7 +628,7 @@ export default function PagadosPage() {
                     </p>
                 </div>
             ) : (
-                <div className="rounded-2xl border overflow-hidden" style={{ borderColor: 'var(--border)' }}>
+                <div className="rounded-2xl border overflow-hidden border-(--border)">
                     {settledPayments.map((payment, i, arr) => (
                         <div
                             key={payment.id}
@@ -689,8 +688,7 @@ export default function PagadosPage() {
                                             target="_blank"
                                             rel="noopener noreferrer"
                                             aria-label="Enviar recordatorio por WhatsApp"
-                                            className="inline-flex items-center justify-center gap-1 w-9 h-9 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-medium border transition-colors hover:bg-(--bg-subtle) text-(--whatsapp-ink)"
-                                            style={{ borderColor: 'var(--border)' }}
+                                            className="inline-flex items-center justify-center gap-1 w-9 h-9 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-medium border transition-colors hover:bg-(--bg-subtle) text-(--whatsapp-ink) border-(--border)"
                                             title="Enviar recordatorio por WhatsApp"
                                         >
                                             <IconBrandWhatsapp size={15} />
@@ -716,8 +714,7 @@ export default function PagadosPage() {
                                         rel="noopener noreferrer"
                                         aria-label="Comprobante para reembolso"
                                         title="Comprobante para reembolso (Isapre o seguro)"
-                                        className="inline-flex items-center justify-center gap-1 w-9 h-9 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-medium border transition-colors hover:bg-(--bg-subtle) text-(--fg-secondary)"
-                                        style={{ borderColor: 'var(--border)' }}
+                                        className="inline-flex items-center justify-center gap-1 w-9 h-9 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-medium border transition-colors hover:bg-(--bg-subtle) text-(--fg-secondary) border-(--border)"
                                     >
                                         <IconReceipt size={14} />
                                         <span className="hidden sm:inline">Comprobante</span>
@@ -740,8 +737,7 @@ export default function PagadosPage() {
                                     type="button"
                                     aria-label="Editar cobro"
                                     onClick={() => handleOpenEdit(payment)}
-                                    className="w-9 h-9 sm:w-8 sm:h-8 rounded-button flex items-center justify-center border transition-colors hover:bg-(--bg-subtle) text-(--fg-secondary)"
-                                    style={{ borderColor: 'var(--border)' }}
+                                    className="w-9 h-9 sm:w-8 sm:h-8 rounded-button flex items-center justify-center border transition-colors hover:bg-(--bg-subtle) text-(--fg-secondary) border-(--border)"
                                     title="Editar cobro"
                                 >
                                     <IconEdit size={14} />
@@ -779,21 +775,22 @@ export default function PagadosPage() {
                     size="md"
                     onClose={() => setShowCreate(false)}
                     footer={(
-                        <div className="flex gap-3">
+                        <div className="modal-actions">
                             <button
+                                type="button"
+                                onClick={() => setShowCreate(false)}
+                                className="inline-flex items-center justify-center gap-2 border transition-colors hover:bg-(--bg-subtle) disabled:opacity-60 agenda-panel-btn-outline h-10 rounded-button px-4 text-sm font-medium"
+                            >
+                                Cancelar
+                            </button>
+                            <button
+                                type="button"
                                 onClick={() => void handleCreate()}
                                 disabled={creating}
-                                className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-60 bg-(--accent) text-(--accent-contrast)"
+                                className="inline-flex items-center justify-center gap-2 disabled:opacity-60 agenda-panel-btn-accent h-10 rounded-button px-4 text-sm font-medium"
                             >
                                 {creating && <IconLoader2 size={14} className="animate-spin" />}
                                 {creating ? 'Guardando…' : 'Registrar'}
-                            </button>
-                            <button
-                                onClick={() => setShowCreate(false)}
-                                className="px-4 border transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline inline-flex items-center justify-center h-10 rounded-button text-sm font-medium"
-                                style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
-                            >
-                                Cancelar
                             </button>
                         </div>
                     )}
@@ -931,21 +928,22 @@ export default function PagadosPage() {
                     size="md"
                     onClose={() => setEditingPayment(null)}
                     footer={(
-                        <div className="flex gap-3">
+                        <div className="modal-actions">
                             <button
+                                type="button"
+                                onClick={() => setEditingPayment(null)}
+                                className="inline-flex items-center justify-center gap-2 border transition-colors hover:bg-(--bg-subtle) disabled:opacity-60 agenda-panel-btn-outline h-10 rounded-button px-4 text-sm font-medium"
+                            >
+                                Cancelar
+                            </button>
+                            <button
+                                type="button"
                                 onClick={() => void handleSaveEdit()}
                                 disabled={editSaving || !editAmount || Number(editAmount) <= 0}
-                                className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-60 bg-(--accent) text-(--accent-contrast)"
+                                className="inline-flex items-center justify-center gap-2 disabled:opacity-60 agenda-panel-btn-accent h-10 rounded-button px-4 text-sm font-medium"
                             >
                                 {editSaving && <IconLoader2 size={14} className="animate-spin" />}
                                 {editSaving ? 'Guardando…' : 'Guardar cambios'}
-                            </button>
-                            <button
-                                onClick={() => setEditingPayment(null)}
-                                className="px-4 border transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline inline-flex items-center justify-center h-10 rounded-button text-sm font-medium"
-                                style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
-                            >
-                                Cancelar
                             </button>
                         </div>
                     )}

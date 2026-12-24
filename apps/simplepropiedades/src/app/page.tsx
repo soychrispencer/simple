@@ -351,7 +351,7 @@ export default function HomePage() {
                     <div className="absolute inset-x-0 bottom-20 md:bottom-20 z-12">
                         <div className="container-app flex items-center justify-center">
                             <div
-                                className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 shadow-(--shadow-sm)"
+                                className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 shadow-sm"
                                 style={{ borderColor: heroImage ? 'rgba(255,255,255,0.28)' : 'var(--border)', background: heroImage ? 'rgba(0,0,0,0.34)' : 'var(--surface)' }}
                             >
                                 {slides.map((_, index) => (
@@ -439,7 +439,7 @@ export default function HomePage() {
             <PropertyHubSection />
 
             <section className="container-app py-10 sm:py-12">
-                <div className="grid grid-cols-1 items-center gap-5 rounded-2xl border p-6 sm:p-8 md:grid-cols-[minmax(0,1fr)_auto] bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                <div className="grid grid-cols-1 items-center gap-5 rounded-2xl border p-6 sm:p-8 md:grid-cols-[minmax(0,1fr)_auto] bg-(--surface) border-(--border)">
                     <div className="max-w-2xl">
                         <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-(--fg-muted)">Alianzas inmobiliarias</p>
                         <h2 className="type-public-title text-(--fg)">Un canal digital, con el nivel de apoyo que tu equipo necesita.</h2>

@@ -246,7 +246,7 @@ export function SerenatasView({ serenatas, groups, musicians, packages: packages
 
                 <div className="mt-6 grid gap-4">
                     {filteredSorted.length === 0 ? (
-                        <div className="flex min-h-[400px] flex-col items-center justify-center rounded-3xl border-2 border-dashed p-8 text-center border-border">
+                        <div>
                             <EmptyBlock
                                 title={isSolicitudesMode
                                     ? (filter === 'needs_response'
@@ -343,7 +343,7 @@ export function SerenatasView({ serenatas, groups, musicians, packages: packages
             ) : selected ? (
                 <SerenataDetail item={selected} groups={groups} ownerPlan={ownerPlan} refresh={refresh} onEdit={() => setMode('edit')} />
             ) : (
-                <PanelCard size="lg">
+                <PanelCard size="lg" className="hidden lg:block">
                     <div className="flex min-h-[420px] flex-col items-center justify-center gap-4 text-center">
                         <EmptyBlock title="Sin serenatas" description="Selecciona una solicitud de la lista para ver su detalle." />
                     </div>

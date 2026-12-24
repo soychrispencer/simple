@@ -432,20 +432,22 @@ export default function ClientesPage() {
                     onClose={() => setShowForm(false)}
                     bodyClassName="agenda-panel-popover"
                     footer={(
-                        <div className="flex gap-3">
+                        <div className="modal-actions">
                             <button
+                                type="button"
+                                onClick={() => setShowForm(false)}
+                                className="inline-flex items-center justify-center gap-2 border transition-colors hover:bg-(--bg-subtle) disabled:opacity-60 agenda-panel-btn-outline h-10 rounded-button px-4 text-sm font-medium"
+                            >
+                                Cancelar
+                            </button>
+                            <button
+                                type="button"
                                 onClick={() => void handleSave()}
                                 disabled={saving}
-                                className="flex-1 inline-flex items-center justify-center gap-2 disabled:opacity-60 agenda-panel-btn-accent h-10 rounded-button text-sm font-medium"
+                                className="inline-flex items-center justify-center gap-2 disabled:opacity-60 agenda-panel-btn-accent h-10 rounded-button px-4 text-sm font-medium"
                             >
                                 {saving && <IconLoader2 size={14} className="animate-spin" />}
                                 {saving ? 'Guardando…' : `Crear ${vocab.client}`}
-                            </button>
-                            <button
-                                onClick={() => setShowForm(false)}
-                                className="px-4 border transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline inline-flex items-center justify-center h-10 rounded-button text-sm font-medium"
-                            >
-                                Cancelar
                             </button>
                         </div>
                     )}
@@ -547,8 +549,7 @@ export default function ClientesPage() {
                                             href={buildWhatsAppClickUrl(reactivationPhone, makeReactivationMessage(client, bookingUrl))}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="inline-flex items-center gap-1.5 border px-2.5 transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline justify-center h-9 rounded-button text-sm font-medium"
-                                            style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
+                                            className="inline-flex items-center gap-1.5 border px-2.5 transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline justify-center h-9 rounded-button text-sm font-medium border-(--border) text-(--fg-secondary)"
                                         >
                                             <IconBrandWhatsapp size={14} className="text-(--whatsapp-ink)" aria-hidden />
                                             Escribir
@@ -579,12 +580,12 @@ export default function ClientesPage() {
                     onClose={() => setEditClient(null)}
                     bodyClassName="agenda-panel-popover"
                     footer={(
-                        <div className="flex gap-3">
-                            <button onClick={() => void handleEditSave()} disabled={editSaving} className="flex-1 inline-flex items-center justify-center gap-2 disabled:opacity-60 agenda-panel-btn-accent h-10 rounded-button text-sm font-medium">
+                        <div className="modal-actions">
+                            <button type="button" onClick={() => setEditClient(null)} className="inline-flex items-center justify-center gap-2 border transition-colors hover:bg-(--bg-subtle) disabled:opacity-60 agenda-panel-btn-outline h-10 rounded-button px-4 text-sm font-medium">Cancelar</button>
+                            <button type="button" onClick={() => void handleEditSave()} disabled={editSaving} className="inline-flex items-center justify-center gap-2 disabled:opacity-60 agenda-panel-btn-accent h-10 rounded-button px-4 text-sm font-medium">
                                 {editSaving ? <IconLoader2 size={14} className="animate-spin" /> : <IconCheck size={14} />}
                                 {editSaving ? 'Guardando…' : 'Guardar cambios'}
                             </button>
-                            <button onClick={() => setEditClient(null)} className="px-4 border transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline inline-flex items-center justify-center h-10 rounded-button text-sm font-medium">Cancelar</button>
                         </div>
                     )}
                 >
@@ -638,8 +639,7 @@ function ContactMenu({ client }: { client: AgendaClient }) {
             <button
                 onClick={(e) => { e.preventDefault(); setOpen((v) => !v); }}
                 aria-label="Contactar"
-                className="inline-flex items-center gap-1 w-9 h-9 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 justify-center rounded-button text-xs font-medium border transition-colors hover:bg-(--bg-subtle) text-(--fg-muted)"
-                style={{ borderColor: 'var(--border)' }}
+                className="inline-flex items-center gap-1 w-9 h-9 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 justify-center rounded-button text-xs font-medium border transition-colors hover:bg-(--bg-subtle) text-(--fg-muted) border-(--border)"
             >
                 <IconPhone size={14} className="sm:hidden" />
                 <span className="hidden sm:inline">Contactar</span>
@@ -647,8 +647,7 @@ function ContactMenu({ client }: { client: AgendaClient }) {
             </button>
             {open && (
                 <div
-                    className="absolute right-0 top-full mt-1 z-50 min-w-[160px] rounded-xl border py-1 shadow-lg bg-(--surface)"
-                    style={{ borderColor: 'var(--border)' }}
+                    className="absolute right-0 top-full mt-1 z-50 min-w-[160px] rounded-xl border py-1 shadow-lg bg-(--surface) border-(--border)"
                 >
                     {client.phone && (
                         <a
@@ -696,6 +695,7 @@ function ClientRowMenu({ client, clientLabel, onEdit, onDelete }: {
     onDelete: () => void;
 }) {
     const [open, setOpen] = useState(false);
+    const [upwards, setUpwards] = useState(false);
     const ref = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
@@ -718,7 +718,12 @@ function ClientRowMenu({ client, clientLabel, onEdit, onDelete }: {
         <div ref={ref} className="relative">
             <button
                 type="button"
-                onClick={(e) => { e.preventDefault(); setOpen((v) => !v); }}
+                onClick={(e) => {
+                    e.preventDefault();
+                    // Cerca del borde inferior abre hacia arriba: abajo lo taparía la barra de navegación.
+                    setUpwards(window.innerHeight - e.currentTarget.getBoundingClientRect().bottom < 260);
+                    setOpen((v) => !v);
+                }}
                 aria-label={`Más opciones de ${client.firstName}`}
                 aria-haspopup="menu"
                 aria-expanded={open}
@@ -730,8 +735,7 @@ function ClientRowMenu({ client, clientLabel, onEdit, onDelete }: {
             {open && (
                 <div
                     role="menu"
-                    className="absolute right-0 top-full mt-1 z-50 min-w-[180px] rounded-xl border py-1 shadow-lg bg-(--surface)"
-                    style={{ borderColor: 'var(--border)' }}
+                    className={`absolute right-0 z-50 min-w-[180px] rounded-xl border border-(--border) bg-(--surface) py-1 shadow-lg ${upwards ? 'bottom-full mb-1' : 'top-full mt-1'}`}
                 >
                     <Link role="menuitem" href={`/panel/clientes/${client.id}`} className={itemClass} style={{ color: 'var(--fg-secondary)' }}>
                         <IconId size={13} className="text-(--fg-muted)" />

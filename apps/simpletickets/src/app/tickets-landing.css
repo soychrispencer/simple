@@ -95,7 +95,7 @@
 @layer components {
     .tk-label { @apply mb-1 block text-xs font-medium text-(--fg-secondary); }
     .tk-input, .tk-area { @apply w-full rounded-[10px] border border-(--border) bg-(--bg-subtle) px-3.5 text-sm text-(--fg) outline-none transition; }
-    .tk-input { @apply h-10; }
+    .tk-input { @apply h-[42px]; }
     .tk-area { @apply resize-y py-2.5 leading-relaxed; }
     .tk-input:focus, .tk-area:focus { @apply border-(--field-focus-border) bg-(--surface) shadow-[inset_0_0_0_1px_var(--field-focus-border)]; }
     :is(.dark, [data-theme="dark"]) :is(.tk-input, .tk-area) { @apply bg-(--bg-muted); }

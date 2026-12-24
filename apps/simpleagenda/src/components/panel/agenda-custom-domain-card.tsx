@@ -261,7 +261,7 @@ export function AgendaCustomDomainCard({ profile }: { profile: AgendaProfile }) 
                                             value={domainInput}
                                             onChange={(e) => setDomainInput(e.target.value)}
                                             placeholder="reservas.tunegocio.cl"
-                                            className="form-input h-10 min-w-0 flex-1 text-sm"
+                                            className="form-input min-w-0 sm:flex-1"
                                         />
                                         <PanelButton type="submit" size="sm" disabled={saving || !domainInput.trim()}>
                                             {saving ? <IconLoader2 size={14} className="animate-spin" aria-hidden="true" /> : null}

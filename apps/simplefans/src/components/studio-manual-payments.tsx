@@ -43,8 +43,7 @@ const BANK_CURRENCIES: Array<{ code: FansCurrencyCode; label: string }> = [
 
 const ACCOUNT_TYPES =['Cuenta Corriente', 'Cuenta Vista', 'Cuenta RUT', 'Cuenta de Ahorro'];
 
-const inputClass = 'h-9 w-full rounded-xl border px-3 text-xs';
-const inputStyle = { borderColor: 'var(--border)', background: 'var(--bg)', color: 'var(--fg)' } as const;
+const inputClass = 'form-input form-input--sm';
 
 function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
     return (
@@ -121,7 +120,7 @@ export function ManualPaymentMethodsCard({
     }
 
     return (
-        <div className="lg:col-span-2 rounded-(--radius-card) border p-5 space-y-5 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+        <div className="lg:col-span-2 rounded-card border p-5 space-y-5 bg-(--surface) border-(--border)">
             <div>
                 <h3 className="text-sm font-bold">Transferencia y link de pago</h3>
                 <p className="text-xs mt-1 leading-relaxed text-(--fg-muted)">
@@ -145,20 +144,19 @@ export function ManualPaymentMethodsCard({
                 </div>
                 {acceptsTransfer ? (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        <input className={inputClass} style={inputStyle} placeholder="Banco" value={bank.bank} onChange={(e) => setBankField('bank', e.target.value)} />
-                        <select aria-label="Tipo de cuenta" className={inputClass} style={inputStyle} value={bank.accountType} onChange={(e) => setBankField('accountType', e.target.value)}>
+                        <input className={inputClass} placeholder="Banco" value={bank.bank} onChange={(e) => setBankField('bank', e.target.value)} />
+                        <select aria-label="Tipo de cuenta" className={inputClass} value={bank.accountType} onChange={(e) => setBankField('accountType', e.target.value)}>
                             <option value="">Tipo de cuenta</option>
                             {ACCOUNT_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
                         </select>
-                        <input className={inputClass} style={inputStyle} placeholder="Número de cuenta" inputMode="numeric" value={bank.accountNumber} onChange={(e) => setBankField('accountNumber', e.target.value)} />
-                        <input className={inputClass} style={inputStyle} placeholder="Titular" value={bank.holderName} onChange={(e) => setBankField('holderName', e.target.value)} />
-                        <input className={inputClass} style={inputStyle} placeholder="RUT del titular" value={bank.holderRut} onChange={(e) => setBankField('holderRut', e.target.value)} />
-                        <input className={inputClass} style={inputStyle} placeholder="Correo del titular" type="email" value={bank.holderEmail} onChange={(e) => setBankField('holderEmail', e.target.value)} />
+                        <input className={inputClass} placeholder="Número de cuenta" inputMode="numeric" value={bank.accountNumber} onChange={(e) => setBankField('accountNumber', e.target.value)} />
+                        <input className={inputClass} placeholder="Titular" value={bank.holderName} onChange={(e) => setBankField('holderName', e.target.value)} />
+                        <input className={inputClass} placeholder="RUT del titular" value={bank.holderRut} onChange={(e) => setBankField('holderRut', e.target.value)} />
+                        <input className={inputClass} placeholder="Correo del titular" type="email" value={bank.holderEmail} onChange={(e) => setBankField('holderEmail', e.target.value)} />
                         <label className="sm:col-span-2 flex flex-col gap-1">
                             <span className="text-2xs font-semibold text-(--fg-muted)">Moneda de la cuenta</span>
                             <select
                                 className={inputClass}
-                                style={inputStyle}
                                 value={bank.currency ?? 'USD'}
                                 onChange={(e) => setBankField('currency', e.target.value)}
                             >
@@ -188,7 +186,7 @@ export function ManualPaymentMethodsCard({
                 </div>
                 {acceptsLink ? (
                     <div className="space-y-1.5">
-                        <input className={inputClass} style={inputStyle} placeholder="https://… tu link de pago" type="url" value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} />
+                        <input className={inputClass} placeholder="https://… tu link de pago" type="url" value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} />
                         <p className="text-2xs text-(--fg-muted)">
                             Usa un proveedor que acepte tu tipo de contenido: tú respondes por las reglas de tu medio de pago.
                         </p>
@@ -223,7 +221,7 @@ export function ManualPaymentMethodsCard({
                 type="button"
                 disabled={saving}
                 onClick={handleSave}
-                className="h-9 rounded-(--radius-button) px-4 text-xs font-semibold transition hover:opacity-95 disabled:opacity-50 bg-(--button-primary-bg) text-(--accent-contrast)"
+                className="h-9 rounded-button px-4 text-xs font-semibold transition hover:opacity-95 disabled:opacity-50 bg-(--button-primary-bg) text-(--accent-contrast)"
             >
                 {saving ? 'Guardando…' : 'Guardar medios de cobro'}
             </button>
@@ -313,7 +311,7 @@ export function PendingManualPaymentsCard({
     const money = (o: FansManualPaymentReviewItem) => formatFansMoney(o.amount, o.currency ?? displayCurrency ?? 'CLP');
 
     return (
-        <div className="rounded-(--radius-card) border p-5 space-y-4 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+        <div className="rounded-card border p-5 space-y-4 bg-(--surface) border-(--border)">
             <div className="flex items-center justify-between gap-2">
                 <h3 className="text-sm font-bold flex items-center gap-2">
                     <IconReceipt size={18} className="text-(--accent-ink)" />
@@ -340,7 +338,7 @@ export function PendingManualPaymentsCard({
                         type="button"
                         disabled={selected.size === 0 || bulkBusy}
                         onClick={approveSelected}
-                        className="h-8 rounded-(--radius-button) px-3 text-2xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-40 bg-(--button-primary-bg) text-(--accent-contrast)"
+                        className="h-8 rounded-button px-3 text-2xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-40 bg-(--button-primary-bg) text-(--accent-contrast)"
                     >
                         <IconCheck size={14} />
                         {bulkBusy ? 'Confirmando…' : `Confirmar seleccionados (${selected.size})`}
@@ -353,7 +351,7 @@ export function PendingManualPaymentsCard({
             ) : (
                 <ul className="space-y-3">
                     {pending.map((o) => (
-                        <li key={o.id} className="rounded-2xl border p-3.5 space-y-3 bg-(--bg)" style={{ borderColor: 'var(--border)' }}>
+                        <li key={o.id} className="rounded-2xl border p-3.5 space-y-3 bg-(--bg) border-(--border)">
                             <div className="flex flex-wrap items-start justify-between gap-2">
                                 <div className="min-w-0 flex items-start gap-2.5">
                                     {pending.length > 1 ? (
@@ -402,8 +400,7 @@ export function PendingManualPaymentsCard({
                                         <img
                                             src={`/api/fans/studio/profiles/${profileId}/payments/manual-orders/${o.id}/proof`}
                                             alt={`Comprobante de ${o.payerName}`}
-                                            className="mt-2 max-h-96 w-auto rounded-xl border"
-                                            style={{ borderColor: 'var(--border)' }}
+                                            className="mt-2 max-h-96 w-auto rounded-xl border border-(--border)"
                                         />
                                     ) : null}
                                 </div>
@@ -418,7 +415,6 @@ export function PendingManualPaymentsCard({
                                 <div className="space-y-2">
                                     <input
                                         className={inputClass}
-                                        style={inputStyle}
                                         placeholder="Motivo (opcional): no veo el pago, monto incorrecto…"
                                         value={rejectReason}
                                         onChange={(e) => setRejectReason(e.target.value)}
@@ -429,15 +425,14 @@ export function PendingManualPaymentsCard({
                                             type="button"
                                             disabled={busyId === o.id}
                                             onClick={() => review(o.id, 'reject')}
-                                            className="h-9 flex-1 rounded-(--radius-button) px-3 text-xs font-semibold bg-error-solid text-white disabled:opacity-50"
+                                            className="h-9 flex-1 rounded-button px-3 text-xs font-semibold bg-error-solid text-white disabled:opacity-50"
                                         >
                                             Rechazar pago
                                         </button>
                                         <button
                                             type="button"
                                             onClick={() => { setRejectingId(null); setRejectReason(''); }}
-                                            className="h-9 rounded-(--radius-button) border px-3 text-xs font-semibold text-(--fg-muted)"
-                                            style={{ borderColor: 'var(--border)' }}
+                                            className="h-9 rounded-button border px-3 text-xs font-semibold text-(--fg-muted) border-(--border)"
                                         >
                                             Cancelar
                                         </button>
@@ -449,7 +444,7 @@ export function PendingManualPaymentsCard({
                                         type="button"
                                         disabled={busyId === o.id}
                                         onClick={() => review(o.id, 'approve')}
-                                        className="h-10 flex-1 rounded-(--radius-button) px-3 text-xs font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-50 bg-(--button-primary-bg) text-(--accent-contrast)"
+                                        className="h-10 flex-1 rounded-button px-3 text-xs font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-50 bg-(--button-primary-bg) text-(--accent-contrast)"
                                     >
                                         <IconCheck size={15} />
                                         {busyId === o.id ? 'Confirmando…' : 'Confirmar pago'}
@@ -458,8 +453,7 @@ export function PendingManualPaymentsCard({
                                         type="button"
                                         disabled={busyId === o.id}
                                         onClick={() => setRejectingId(o.id)}
-                                        className="h-10 rounded-(--radius-button) border px-3 text-xs font-semibold inline-flex items-center gap-1 disabled:opacity-50 text-(--fg)"
-                                        style={{ borderColor: 'var(--border)' }}
+                                        className="h-10 rounded-button border px-3 text-xs font-semibold inline-flex items-center gap-1 disabled:opacity-50 text-(--fg) border-(--border)"
                                     >
                                         <IconX size={15} />
                                         Rechazar

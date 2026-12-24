@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { IconArrowRight, IconShieldCheck, IconShoppingBag } from '@tabler/icons-react';
 import type { TiendaOrderView } from '@simple/types';
-import { PanelPageHeader } from '@simple/ui/panel';
+import { PanelPageHeader, PanelEmptyState, getPanelButtonClassName, getPanelButtonStyle } from '@simple/ui/panel';
 import { formatClp, orderStatusMeta } from '@/lib/format';
 import { tiendasFetch } from '@/lib/tiendas-api';
 
@@ -29,13 +29,7 @@ export default function BuyerOrdersPage() {
             {loading ? (
                 <div className="rounded-2xl border border-(--border) bg-(--surface) p-8 text-sm text-(--fg-muted)">Cargando tus compras…</div>
             ) : orders.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-(--border) bg-(--surface) p-12 text-center">
-                    <IconShoppingBag size={34} className="mx-auto mb-2 text-(--fg-muted)" />
-                    <p className="mb-4 text-sm font-semibold">Aún no has realizado compras</p>
-                    <Link href="/explorar" className="inline-flex h-10 items-center rounded-xl bg-(--button-primary-bg) px-5 text-xs font-semibold text-(--accent-contrast)">
-                        Explorar catálogo
-                    </Link>
-                </div>
+                <PanelEmptyState illustration={<IconShoppingBag size={28} className="text-(--fg-muted)" />} title="Aún no has realizado compras" description="Cuando compres en una tienda, verás aquí el estado de tu pedido." action={<Link href="/explorar" className={getPanelButtonClassName()} style={getPanelButtonStyle('primary')}>Explorar productos</Link>} />
             ) : (
                 <div className="space-y-3.5">
                     {orders.map((order) => {

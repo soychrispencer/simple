@@ -24,7 +24,15 @@ import {
 const STATUS_LABELS: Record<string, string> = {
     database: 'Base de datos',
     smtp: 'Correo SMTP',
-    googleAuth: 'Google OAuth',
+    googleAuth: 'Ingreso con Google',
+    databaseConfigured: 'Base de datos',
+    smtpConfigured: 'Envío de correos',
+    mercadoPagoConfigured: 'Mercado Pago',
+    instagramConfigured: 'Instagram',
+    tiktokConfigured: 'TikTok',
+    youtubeConfigured: 'YouTube',
+    googleOAuthConfigured: 'Ingreso con Google',
+    sessionConfigured: 'Sesiones',
     googleCalendar: 'Google Calendar',
     mercadoPago: 'Mercado Pago',
     mercadopago: 'Mercado Pago',
@@ -121,22 +129,22 @@ export function AdminSystemAuditDashboard({ user }: { user: AdminSessionUser }) 
                 <div className="space-y-6">
                     <PanelCard size="lg" className="space-y-4">
                         <div className="flex items-center gap-2">
-                            <IconServer size={17} className="text-[var(--fg-muted)]" />
-                            <h2 className="text-sm font-semibold text-[var(--fg)]">Servicios e integraciones</h2>
+                            <IconServer size={17} className="text-(--fg-muted)" />
+                            <h2 className="text-sm font-semibold text-(--fg)">Servicios e integraciones</h2>
                         </div>
                         {serviceChecks.length === 0 ? (
-                            <p className="text-sm text-[var(--fg-muted)]">Sin indicadores reportados por el servidor.</p>
+                            <p className="text-sm text-(--fg-muted)">Sin indicadores reportados por el servidor.</p>
                         ) : (
                             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
                                 {serviceChecks.map((item) => (
                                     <div
                                         key={item.key}
-                                        className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] px-3 py-2.5"
+                                        className="flex items-center justify-between gap-2 rounded-xl border border-(--border) bg-(--bg-subtle) px-3 py-2.5"
                                     >
                                         <div className="min-w-0">
-                                            <p className="truncate text-sm font-medium text-[var(--fg)]">{item.label}</p>
+                                            <p className="truncate text-sm font-medium text-(--fg)">{item.label}</p>
                                             {item.detail ? (
-                                                <p className="truncate text-xs text-[var(--fg-muted)]">{item.detail}</p>
+                                                <p className="truncate text-xs text-(--fg-muted)">{item.detail}</p>
                                             ) : null}
                                         </div>
                                         <PanelStatusBadge
@@ -152,8 +160,8 @@ export function AdminSystemAuditDashboard({ user }: { user: AdminSessionUser }) 
 
                     <div className="space-y-3">
                         <div className="flex items-center gap-2">
-                            <IconHistory size={17} className="text-[var(--fg-muted)]" />
-                            <h2 className="text-sm font-semibold text-[var(--fg)]">Últimas acciones administrativas</h2>
+                            <IconHistory size={17} className="text-(--fg-muted)" />
+                            <h2 className="text-sm font-semibold text-(--fg)">Últimas acciones administrativas</h2>
                         </div>
                         {logs.length === 0 ? (
                             <PanelEmptyState
@@ -170,13 +178,13 @@ export function AdminSystemAuditDashboard({ user }: { user: AdminSessionUser }) 
                                 {logs.map((entry) => (
                                     <PanelListRow key={entry.id} className="grid-cols-[minmax(0,1fr)_10rem_10rem] items-center gap-3">
                                         <div className="min-w-0">
-                                            <p className="truncate font-mono text-xs font-medium text-[var(--fg)]">{entry.action}</p>
+                                            <p className="truncate font-mono text-xs font-medium text-(--fg)">{entry.action}</p>
                                             {entry.entityId ? (
-                                                <p className="truncate font-mono text-2xs text-[var(--fg-muted)]">{entry.entityId}</p>
+                                                <p className="truncate font-mono text-2xs text-(--fg-muted)">{entry.entityId}</p>
                                             ) : null}
                                         </div>
-                                        <span className="truncate text-xs text-[var(--fg-secondary)]">{entry.entityType ?? '—'}</span>
-                                        <span className="text-right text-xs tabular-nums text-[var(--fg-muted)]">
+                                        <span className="truncate text-xs text-(--fg-secondary)">{entry.entityType ?? '—'}</span>
+                                        <span className="text-right text-xs tabular-nums text-(--fg-muted)">
                                             {entry.createdAt
                                                 ? new Date(entry.createdAt).toLocaleString('es-CL', {
                                                     day: '2-digit',

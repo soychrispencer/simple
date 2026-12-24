@@ -194,7 +194,7 @@ export function Header({ variant = 'site' }: { variant?: 'site' | 'panel' } = {}
                 <button
                     type="submit"
                     aria-label="Buscar"
-                    className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-xl bg-(--button-primary-bg) px-3.5 text-xs font-bold text-(--accent-contrast) transition-opacity hover:opacity-95"
+                    className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-button bg-(--button-primary-bg) px-3.5 text-xs font-bold text-(--accent-contrast) transition-opacity hover:opacity-95"
                 >
                     <span>Buscar</span>
                 </button>
@@ -564,7 +564,7 @@ export function Header({ variant = 'site' }: { variant?: 'site' | 'panel' } = {}
                             <button
                                 type="button"
                                 onClick={openDrawer}
-                                className="inline-flex items-center gap-2 rounded-2xl border border-(--accent-border) bg-(--accent-subtle) px-3.5 py-1.5 text-xs font-bold text-(--accent-ink) transition hover:bg-(--accent) hover:text-white"
+                                className="inline-flex items-center gap-2 rounded-button border border-(--accent-border) bg-(--accent-subtle) px-3.5 py-1.5 text-xs font-bold text-(--accent-ink) transition hover:bg-(--accent) hover:text-white"
                                 aria-label="Abrir Mi Bolsa Simple"
                             >
                                 <IconShoppingBag size={16} />

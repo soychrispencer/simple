@@ -35,7 +35,7 @@ export default async function AgendaPoliciesPage({ params }: { params: Promise<{
                 <p className="text-sm text-(--fg-muted)">{profile.displayName}</p>
                 <h1 className="type-public-title mt-1">Políticas y condiciones</h1>
 
-                <section className="mt-6 rounded-2xl border p-5 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                <section className="mt-6 rounded-2xl border p-5 bg-(--surface) border-(--border)">
                     <h2 className="text-base font-semibold">Cambios y cancelaciones</h2>
                     <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-(--fg-secondary)">
                         <li>
@@ -48,7 +48,7 @@ export default async function AgendaPoliciesPage({ params }: { params: Promise<{
                 </section>
 
                 {terms ? (
-                    <section className="mt-4 rounded-2xl border p-5 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                    <section className="mt-4 rounded-2xl border p-5 bg-(--surface) border-(--border)">
                         <h2 className="text-base font-semibold">Condiciones de {profile.displayName}</h2>
                         <div className="mt-2 whitespace-pre-line text-sm leading-relaxed text-(--fg-secondary)">
                             {terms}
@@ -58,7 +58,7 @@ export default async function AgendaPoliciesPage({ params }: { params: Promise<{
 
                 <Link
                     href={`/${encodeURIComponent(slug)}`}
-                    className="mt-6 inline-flex h-11 items-center rounded-xl px-5 text-sm font-semibold bg-(--button-primary-bg) text-(--button-primary-color)"
+                    className="mt-6 inline-flex h-11 items-center rounded-button px-5 text-sm font-semibold bg-(--button-primary-bg) text-(--button-primary-color)"
                 >
                     Ir a la página de reservas
                 </Link>

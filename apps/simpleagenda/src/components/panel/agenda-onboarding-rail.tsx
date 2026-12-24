@@ -49,8 +49,7 @@ export function AgendaOnboardingRail({ className = '' }: Props) {
                 />
                 {readyToBookManually && (
                     <div
-                        className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs bg-(--bg-subtle)"
-                        style={{ borderColor: 'var(--border)' }}
+                        className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs bg-(--bg-subtle) border-(--border)"
                     >
                         <span className="text-fg-secondary">
                             Ya tienes servicio y horario listos: puedes agendar citas manualmente sin esperar a publicar tu página.
@@ -104,8 +103,7 @@ export function AgendaOnboardingRail({ className = '' }: Props) {
                             Compártelo por WhatsApp o redes. Los recordatorios automáticos van por email.
                         </p>
                         <p
-                            className="truncate rounded-lg border px-3 py-2 font-mono text-xs text-(--fg) bg-(--bg-subtle)"
-                            style={{ borderColor: 'var(--border)' }}
+                            className="truncate rounded-lg border px-3 py-2 font-mono text-xs text-(--fg) bg-(--bg-subtle) border-(--border)"
                         >
                             {publicUrl}
                         </p>

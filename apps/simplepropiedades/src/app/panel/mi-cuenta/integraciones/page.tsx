@@ -20,7 +20,7 @@ export default function IntegracionesCuentaPage() {
             <div className="flex flex-col gap-4">
                 <MercadoPagoIntegrationCard
                     vertical="propiedades"
-                    lockedHint="MercadoPago requiere plan Pro o Empresa en Simple Propiedades."
+                    lockedHint="Mercado Pago requiere plan Pro o Empresa en Simple Propiedades."
                 />
                 <InstagramIntegrationCard />
                 <TikTokIntegrationCard />

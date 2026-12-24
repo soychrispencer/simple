@@ -110,7 +110,7 @@ export default function OrganizerTeamPage() {
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
                                 placeholder="puerta@productora.cl"
-                                className="form-input h-10 w-full rounded-[10px] border border-(--border) bg-(--bg-subtle) px-3 text-sm"
+                                className="form-input h-10 w-full rounded-button border border-(--border) bg-(--bg-subtle) px-3 text-sm"
                             />
                         </div>
                         <div>
@@ -153,7 +153,7 @@ export default function OrganizerTeamPage() {
                     <div className="p-8 text-center text-sm text-(--fg-muted)">Cargando equipo…</div>
                 ) : (
                     <div className="overflow-x-auto">
-                        <table className="w-full text-left text-sm">
+                        <table className="table-stack w-full text-left text-sm">
                             <thead className="border-b border-(--border) bg-(--bg-subtle) text-xs font-semibold text-(--fg-muted)">
                                 <tr>
                                     <th className="px-4 py-3">Persona</th>
@@ -165,20 +165,20 @@ export default function OrganizerTeamPage() {
                             <tbody className="divide-y divide-(--border)">
                                 {members.map((m) => (
                                     <tr key={m.id}>
-                                        <td className="px-4 py-3">
+                                        <td data-label="Persona" className="px-4 py-3">
                                             <p className="font-medium text-(--fg)">{m.name}</p>
                                             <p className="text-xs text-(--fg-muted)">{m.email}</p>
                                         </td>
-                                        <td className="px-4 py-3">
+                                        <td data-label="Rol" className="px-4 py-3">
                                             <span className="inline-flex items-center gap-1 rounded-full border border-(--accent-border) bg-(--accent-soft) px-2.5 py-0.5 text-xs font-semibold text-(--accent)">
                                                 <IconShieldCheck size={12} />
                                                 {ROLE_LABEL[m.ticketRole] ?? m.ticketRole}
                                             </span>
                                         </td>
-                                        <td className="px-4 py-3 text-xs text-(--fg-secondary)">
+                                        <td data-label="Alcance" className="px-4 py-3 text-xs text-(--fg-secondary)">
                                             {m.eventTitle ?? 'Todos los eventos'}
                                         </td>
-                                        <td className="px-4 py-3 text-right">
+                                        <td data-label="Acciones" className="px-4 py-3 text-right">
                                             {m.source === 'workspace_owner' ? (
                                                 <span className="text-xs text-(--fg-muted)">Titular del espacio</span>
                                             ) : (

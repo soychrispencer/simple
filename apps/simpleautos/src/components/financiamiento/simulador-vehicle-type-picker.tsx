@@ -68,7 +68,7 @@ export function SimuladorVehicleTypePicker({
                 <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full panel-publish-icon">
                     <item.Icon size={15} />
                 </span>
-                <p className="truncate text-sm font-medium text-[var(--fg)]">
+                <p className="truncate text-sm font-medium text-(--fg)">
                     {options?.label ?? item.label}
                 </p>
             </div>
@@ -88,7 +88,7 @@ export function SimuladorVehicleTypePicker({
                         <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full panel-publish-icon">
                             <IconPlus size={15} />
                         </span>
-                        <p className="truncate text-sm font-medium text-[var(--fg)]">Otro tipo</p>
+                        <p className="truncate text-sm font-medium text-(--fg)">Otro tipo</p>
                     </div>
                 </PanelChoiceCard>
             </div>
@@ -110,7 +110,7 @@ export function SimuladorVehicleTypePicker({
                         <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full panel-publish-icon">
                             <IconPlus size={15} />
                         </span>
-                        <p className="truncate text-sm font-medium text-[var(--fg)]">Otro tipo</p>
+                        <p className="truncate text-sm font-medium text-(--fg)">Otro tipo</p>
                     </div>
                 </PanelChoiceCard>
             </div>

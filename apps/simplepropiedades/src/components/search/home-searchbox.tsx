@@ -410,8 +410,7 @@ export default function HomeSearchBox({ listingTab, showAdvanced }: HomeSearchBo
 
                             {showSuggestions && suggestions.length > 0 ? (
                                 <div
-                                    className="absolute left-0 right-0 top-[calc(100%+0.35rem)] rounded-xl border overflow-hidden z-30 bg-(--surface) shadow-(--shadow-lg)"
-                                    style={{ borderColor: 'var(--border)' }}
+                                    className="absolute left-0 right-0 top-[calc(100%+0.35rem)] rounded-xl border overflow-hidden z-30 bg-(--surface) shadow-lg border-(--border)"
                                 >
                                     {suggestions.map((suggestion) => (
                                         <button
@@ -471,7 +470,7 @@ export default function HomeSearchBox({ listingTab, showAdvanced }: HomeSearchBo
                     {/* Sin chips visuales: mantenemos interacción simple y limpia. */}
 
                     {showAdvanced ? (
-                        <div className="rounded-xl border p-3 sm:p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 bg-(--bg-subtle)" style={{ borderColor: 'var(--border)' }}>
+                        <div className="rounded-xl border p-3 sm:p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 bg-(--bg-subtle) border-(--border)">
                             <div>
                                 <label className="block text-xs mb-1.5 text-(--fg-muted)">Dormitorios</label>
                                 <ModernSelect

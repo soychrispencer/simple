@@ -2,9 +2,9 @@
 
 import { todayKey } from '@simple/utils';
 import { useCallback, useEffect, useMemo, useState, type DragEvent, type ReactNode } from 'react';
-import { PanelBlockHeader } from '@simple/ui/panel';
+import { PanelScrollModal, PanelBlockHeader } from '@simple/ui/panel';
 import { PanelButton, PanelCard, PanelEmptyState, PanelField, PanelNotice, PanelStatusBadge, usePanelConfirm, useToast, type PanelConfirmOptions } from '@simple/ui/panel';
-import { IconArrowDown, IconArrowUp, IconEdit, IconLoader2, IconPlus, IconTrash, IconUser, IconUserPlus, IconX } from '@tabler/icons-react';
+import { IconArrowDown, IconArrowUp, IconEdit, IconLoader2, IconPlus, IconTrash, IconUser, IconUserPlus } from '@tabler/icons-react';
 import type {
     MusicianDirectoryItem,
     MusicianPublicProfile,
@@ -18,7 +18,6 @@ import type {
 import { serenatasApi } from '@/lib/serenatas-api';
 import { useProviderGroupScope } from '@/hooks/use-provider-group-scope';
 import { validateChileMobilePhone, formatChileMobileHint } from '@/lib/chile-phone';
-import { PanelSheet } from './panel-sheet';
 import { FieldInput, FormFeedback, InstrumentSelect, type FormStatus } from './shared';
 import {
     buildGroupInstrumentSlots,
@@ -939,18 +938,23 @@ function InviteProviderMemberModal({
     }
 
     return (
-        <PanelSheet onClose={onClose} ariaLabel="Invitar músico" maxWidthClass="sm:max-w-md">
-            <PanelCard size="lg">
-                <div className="flex items-start justify-between gap-4">
-                    <div>
-                        <h2 className="text-lg font-semibold text-fg">Invitar músico</h2>
-                        <p className="mt-0.5 text-sm text-fg-muted">Indica correo, WhatsApp o ambos para contactarlo.</p>
+        <PanelScrollModal
+                title="Invitar músico"
+                description="Indica correo, WhatsApp o ambos para contactarlo."
+                onClose={onClose}
+                size="md"
+                zIndexClass="z-[90]"
+                footer={(
+                    <div className="modal-actions">
+                        <PanelButton variant="secondary" disabled={status.loading} onClick={onClose}>Cancelar</PanelButton>
+                    <PanelButton disabled={status.loading} onClick={() => void submit()}>
+                        {status.loading ? <IconLoader2 size={14} className="animate-spin" /> : <IconUserPlus size={14} />}
+                        Enviar invitación
+                    </PanelButton>
                     </div>
-                    <button aria-label="Cerrar" type="button" className="rounded-xl bg-bg-subtle p-2 text-fg-muted" onClick={onClose}>
-                        <IconX size={18} />
-                    </button>
-                </div>
-                <div className="mt-5 grid gap-3">
+                )}
+            >
+                <div className="grid gap-3">
                     <PanelField label="Nombre" hint="Opcional.">
                         <FieldInput
                             value={displayName}
@@ -981,14 +985,8 @@ function InviteProviderMemberModal({
                             placeholder="Invitación para integrar mi mariachi"
                         />
                     </PanelField>
-                    <FormFeedback status={status} />
-                    <PanelButton disabled={status.loading} onClick={() => void submit()}>
-                        {status.loading ? <IconLoader2 size={14} className="animate-spin" /> : <IconUserPlus size={14} />}
-                        Enviar invitación
-                    </PanelButton>
-                </div>
-            </PanelCard>
-        </PanelSheet>
+                    <FormFeedback status={status} />                </div>
+        </PanelScrollModal>
     );
 }
 
@@ -1224,18 +1222,22 @@ function EditGroupModal({
     }
 
     return (
-        <PanelSheet onClose={onClose} ariaLabel="Editar grupo" maxWidthClass="sm:max-w-lg">
-            <PanelCard size="lg">
-                <div className="flex items-start justify-between gap-4">
-                    <div>
-                        <h2 className="text-lg font-semibold text-fg">Editar grupo</h2>
-                        <p className="mt-1 text-sm text-fg-muted">Nombre, cupos e instrumentos en el orden que se muestran.</p>
+        <PanelScrollModal
+                title="Editar grupo"
+                description="Nombre, cupos e instrumentos en el orden que se muestran."
+                onClose={onClose}
+                size="lg"
+                zIndexClass="z-[90]"
+                footer={(
+                    <div className="modal-actions">
+                        <PanelButton variant="secondary" disabled={status.loading} onClick={onClose}>Cancelar</PanelButton>
+                    <PanelButton disabled={status.loading} onClick={() => void save()}>
+                        {status.loading ? <IconLoader2 size={14} className="animate-spin" /> : 'Guardar cambios'}
+                    </PanelButton>
                     </div>
-                    <button aria-label="Cerrar" type="button" className="rounded-xl bg-bg-subtle p-2 text-fg-muted" onClick={onClose}>
-                        <IconX size={18} />
-                    </button>
-                </div>
-                <div className="mt-5 grid gap-4">
+                )}
+            >
+                <div className="grid gap-4">
                     <PanelField label="Nombre del grupo">
                         <FieldInput
                             value={name}
@@ -1249,13 +1251,8 @@ function EditGroupModal({
                     >
                         <RequiredInstrumentsEditor slots={slots} onChange={setSlots} />
                     </PanelField>
-                    <FormFeedback status={status} />
-                    <PanelButton disabled={status.loading} onClick={() => void save()}>
-                        {status.loading ? <IconLoader2 size={14} className="animate-spin" /> : 'Guardar cambios'}
-                    </PanelButton>
-                </div>
-            </PanelCard>
-        </PanelSheet>
+                    <FormFeedback status={status} />                </div>
+        </PanelScrollModal>
     );
 }
 
@@ -1301,18 +1298,23 @@ function CreateMusicianGroupModal({
     }
 
     return (
-        <PanelSheet onClose={onClose} ariaLabel="Nuevo grupo de músicos" maxWidthClass="sm:max-w-lg">
-            <PanelCard size="lg">
-                <div className="flex items-start justify-between gap-4">
-                    <div>
-                        <h2 className="text-lg font-semibold text-fg">Nuevo grupo de músicos</h2>
-                        <p className="mt-1 text-sm text-fg-muted">Para {mariachi.name}. Define los instrumentos en el orden que quieres ver los cupos.</p>
+        <PanelScrollModal
+                title="Nuevo grupo de músicos"
+                description={`Para ${mariachi.name}. Define los instrumentos en el orden que quieres ver los cupos.`}
+                onClose={onClose}
+                size="lg"
+                zIndexClass="z-[90]"
+                footer={(
+                    <div className="modal-actions">
+                        <PanelButton variant="secondary" disabled={status.loading} onClick={onClose}>Cancelar</PanelButton>
+                    <PanelButton disabled={status.loading} onClick={() => void create()}>
+                        {status.loading ? <IconLoader2 size={14} className="animate-spin" /> : <IconPlus size={15} />}
+                        Crear grupo
+                    </PanelButton>
                     </div>
-                    <button aria-label="Cerrar" type="button" className="rounded-xl bg-bg-subtle p-2 text-fg-muted" onClick={onClose}>
-                        <IconX size={18} />
-                    </button>
-                </div>
-                <div className="mt-5 grid gap-4">
+                )}
+            >
+                <div className="grid gap-4">
                     <PanelField label="Nombre del grupo">
                         <FieldInput
                             value={name}
@@ -1323,14 +1325,8 @@ function CreateMusicianGroupModal({
                     <PanelField label="Instrumentos requeridos" hint="No es obligatorio que el músico tenga ese instrumento como principal; sirve para organizar el grupo.">
                         <RequiredInstrumentsEditor slots={slots} onChange={setSlots} />
                     </PanelField>
-                    <FormFeedback status={status} />
-                    <PanelButton disabled={status.loading} onClick={() => void create()}>
-                        {status.loading ? <IconLoader2 size={14} className="animate-spin" /> : <IconPlus size={15} />}
-                        Crear grupo
-                    </PanelButton>
-                </div>
-            </PanelCard>
-        </PanelSheet>
+                    <FormFeedback status={status} />                </div>
+        </PanelScrollModal>
     );
 }
 

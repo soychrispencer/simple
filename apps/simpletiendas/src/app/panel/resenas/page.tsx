@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { IconStarFilled } from '@tabler/icons-react';
 import type { TiendaReviewView } from '@simple/types';
-import { PanelButton, PanelPageHeader } from '@simple/ui/panel';
+import { PanelButton, PanelPageHeader, PanelEmptyState } from '@simple/ui/panel';
 import { tiendasFetch } from '@/lib/tiendas-api';
 
 export default function SellerReviewsPage() {
@@ -41,9 +41,7 @@ export default function SellerReviewsPage() {
             {loading ? (
                 <div className="rounded-2xl border border-(--border) bg-(--surface) p-8 text-sm text-(--fg-muted)">Cargando…</div>
             ) : reviews.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-(--border) bg-(--surface) p-10 text-center text-sm text-(--fg-muted)">
-                    Aún no tienes reseñas registradas en pedidos entregados.
-                </div>
+                <PanelEmptyState title="Sin reseñas" description="Aún no tienes reseñas de pedidos entregados." />
             ) : (
                 <div className="space-y-3">
                     {reviews.map((rev) => (
@@ -53,7 +51,7 @@ export default function SellerReviewsPage() {
                                     {rev.buyerName} {rev.orderNumber ? `· Pedido ${rev.orderNumber}` : ''}
                                 </span>
                                 <span className="inline-flex items-center gap-1 font-bold text-warning">
-                                    <IconStarFilled size={13} /> {rev.rating}.0 / 5.0
+                                    <IconStarFilled size={13} /> {rev.rating} de 5
                                 </span>
                             </div>
                             <p className="text-sm text-(--fg)">{rev.comment || 'Compra verificada sin comentario adicional.'}</p>
@@ -63,15 +61,15 @@ export default function SellerReviewsPage() {
                                     <strong>Tu respuesta pública:</strong> {rev.sellerReply}
                                 </p>
                             ) : (
-                                <div className="mt-3 flex gap-2">
+                                <div className="mt-3 flex flex-col gap-2 sm:flex-row">
                                     <input
                                         type="text"
                                         value={drafts[rev.id] ?? ''}
                                         onChange={(e) => setDrafts((prev) => ({ ...prev, [rev.id]: e.target.value }))}
                                         placeholder="Agradece o responde públicamente a esta reseña…"
-                                        className="h-9 flex-1 rounded-xl border border-(--border) bg-(--bg) px-3"
+                                        className="form-input form-input--sm sm:flex-1"
                                     />
-                                    <PanelButton type="button" variant="primary" onClick={() => void handleReply(rev.id)} className="h-9 px-4 text-xs">
+                                    <PanelButton type="button" variant="primary" onClick={() => void handleReply(rev.id)} size="sm" className="shrink-0">
                                         Publicar respuesta
                                     </PanelButton>
                                 </div>

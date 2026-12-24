@@ -270,8 +270,7 @@ export function FeedPostCard({
     return (
         <article
             ref={cardRef}
-            className="rounded-3xl border overflow-hidden shadow-sm transition bg-(--surface)"
-            style={{ borderColor: 'var(--border)' }}
+            className="rounded-3xl border overflow-hidden shadow-sm transition bg-(--surface) border-(--border)"
         >
             {/* Header */}
             <div className="flex items-center justify-between gap-2.5 p-3.5">
@@ -409,8 +408,7 @@ export function FeedPostCard({
                         <Link
                             key={col.id}
                             href={`/creador/${col.handle}`}
-                            className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 hover:opacity-80"
-                            style={{ borderColor: 'var(--border)' }}
+                            className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 hover:opacity-80 border-(--border)"
                         >
                             @{col.handle}
                         </Link>
@@ -503,14 +501,14 @@ export function FeedPostCard({
                                     <button
                                         type="button"
                                         onClick={triggerUnlock}
-                                        className="h-7 shrink-0 rounded-full px-3 text-2xs font-bold shadow bg-(--button-primary-bg) text-(--accent-contrast)"
+                                        className="h-7 shrink-0 rounded-button px-3 text-2xs font-bold shadow bg-(--button-primary-bg) text-(--accent-contrast)"
                                     >
                                         Desbloquear {formatApproximateCurrency(post.ppvPriceAmount, post.currency, displayCurrency)}
                                     </button>
                                 ) : (
                                     <Link
                                         href={`/creador/${post.creator.handle}?ver=planes`}
-                                        className="inline-flex h-7 shrink-0 items-center rounded-full px-3 text-2xs font-bold shadow bg-(--button-primary-bg) text-(--accent-contrast)"
+                                        className="inline-flex h-7 shrink-0 items-center rounded-button px-3 text-2xs font-bold shadow bg-(--button-primary-bg) text-(--accent-contrast)"
                                     >
                                         Unirme para ver todo
                                     </Link>
@@ -606,14 +604,14 @@ export function FeedPostCard({
                                     <button
                                         type="button"
                                         onClick={triggerUnlock}
-                                        className="h-10 rounded-full px-5 font-bold text-xs sm:text-sm shadow-lg transition active:scale-95 cursor-pointer bg-(--button-primary-bg) text-(--accent-contrast)"
+                                        className="h-10 rounded-button px-5 font-bold text-xs sm:text-sm shadow-lg transition active:scale-95 cursor-pointer bg-(--button-primary-bg) text-(--accent-contrast)"
                                     >
                                         Desbloquear por {formatApproximateCurrency(post.ppvPriceAmount, post.currency, displayCurrency)}
                                     </button>
                                 ) : (
                                     <Link
                                         href={`/creador/${post.creator.handle}?ver=planes`}
-                                        className="inline-flex h-10 items-center rounded-full px-5 font-bold text-xs sm:text-sm shadow-lg transition hover:opacity-90 bg-(--button-primary-bg) text-(--accent-contrast)"
+                                        className="inline-flex h-10 items-center rounded-button px-5 font-bold text-xs sm:text-sm shadow-lg transition hover:opacity-90 bg-(--button-primary-bg) text-(--accent-contrast)"
                                     >
                                         {entryPrice ? `Suscribirme desde ${entryPrice}/mes` : 'Ver planes de suscripción'}
                                     </Link>
@@ -695,7 +693,7 @@ export function FeedPostCard({
                 </div>
 
                 {goalTarget > 0 && post.goalTitle ? (
-                    <div className="rounded-2xl border p-2.5 space-y-1.5 bg-(--bg)" style={{ borderColor: 'var(--border)' }}>
+                    <div className="rounded-2xl border p-2.5 space-y-1.5 bg-(--bg) border-(--border)">
                         <div className="flex items-center justify-between gap-2 text-2xs">
                             <span className="font-bold flex items-center gap-1 text-(--accent-ink)">
                                 <IconFlame size={13} /> {post.goalTitle}
@@ -740,7 +738,7 @@ export function FeedPostCard({
                     const opts = post.interactive?.options ?? [];
                     const totalVotes = opts.reduce((sum, o) => sum + (pollCounts[o.key] ?? 0), 0);
                     return (
-                        <div className="rounded-2xl border p-3 space-y-2 bg-(--bg)" style={{ borderColor: 'var(--border)' }}>
+                        <div className="rounded-2xl border p-3 space-y-2 bg-(--bg) border-(--border)">
                             <div className="text-xs font-bold">{post.interactive?.question}</div>
                             <div className="space-y-1.5">
                                 {opts.map((opt) => {
@@ -813,8 +811,7 @@ export function FeedPostCard({
                                 value={commentDraft}
                                 onChange={(e) => setCommentDraft(e.target.value)}
                                 placeholder={replyTo ? `Responder a ${replyTo.authorName}...` : 'Escribe un comentario…'}
-                                className="flex-1 min-w-0 h-9 rounded-xl border px-3 text-xs outline-none"
-                                style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
+                                className="form-input form-input--sm flex-1 min-w-0"
                             />
                             <button
                                 type="submit"

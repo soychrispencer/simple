@@ -127,7 +127,7 @@ export function ClientConsentsPanel({
     };
 
     return (
-        <div className="mt-4 rounded-2xl border p-5 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+        <div className="mt-4 rounded-2xl border p-5 bg-(--surface) border-(--border)">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <h2 className="flex items-center gap-1.5 text-sm font-semibold text-(--fg)">
                     <IconFileCertificate size={14} /> Consentimiento informado
@@ -136,8 +136,7 @@ export function ClientConsentsPanel({
                     <button
                         type="button"
                         onClick={() => setPicking((value) => !value)}
-                        className="inline-flex items-center gap-1.5 border px-3 transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline justify-center h-9 rounded-button text-sm font-medium"
-                        style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
+                        className="inline-flex items-center gap-1.5 border px-3 transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline justify-center h-9 rounded-button text-sm font-medium border-(--border) text-(--fg-secondary)"
                         aria-expanded={picking}
                     >
                         <IconPlus size={12} /> Pedir firma
@@ -146,7 +145,7 @@ export function ClientConsentsPanel({
             </div>
 
             {picking && (
-                <div className="mb-3 rounded-xl border p-3 bg-(--bg-subtle)" style={{ borderColor: 'var(--border)' }}>
+                <div className="mb-3 rounded-xl border p-3 bg-(--bg-subtle) border-(--border)">
                     <p className="mb-2 text-xs text-(--fg-muted)">¿De qué servicio es el consentimiento?</p>
                     <div className="flex flex-wrap gap-2">
                         {consentServices.map((service) => (
@@ -155,8 +154,7 @@ export function ClientConsentsPanel({
                                 type="button"
                                 onClick={() => void handleRequest(service.id)}
                                 disabled={busyId === 'new'}
-                                className="rounded-full border px-3 py-1.5 text-xs font-medium transition-colors hover:bg-(--surface) disabled:opacity-60 text-(--fg)"
-                                style={{ borderColor: 'var(--border)' }}
+                                className="rounded-full border px-3 py-1.5 text-xs font-medium transition-colors hover:bg-(--surface) disabled:opacity-60 text-(--fg) border-(--border)"
                             >
                                 {service.name}
                             </button>
@@ -188,7 +186,7 @@ export function ClientConsentsPanel({
                                 ? { color: 'var(--color-warning, #b45309)', background: 'var(--color-warning-bg, #fef3c7)' }
                                 : { color: 'var(--fg-muted)', background: 'var(--bg-subtle)' };
                         return (
-                            <li key={consent.id} className="rounded-xl border" style={{ borderColor: 'var(--border)' }}>
+                            <li key={consent.id} className="rounded-xl border border-(--border)">
                                 <button
                                     type="button"
                                     onClick={() => setExpandedId(expanded ? null : consent.id)}
@@ -224,8 +222,7 @@ export function ClientConsentsPanel({
                                                 <button
                                                     type="button"
                                                     onClick={() => void handleCopy(consent)}
-                                                    className="inline-flex items-center gap-1.5 rounded-button border px-3 py-1.5 text-xs font-medium text-(--fg-secondary)"
-                                                    style={{ borderColor: 'var(--border)' }}
+                                                    className="inline-flex items-center gap-1.5 rounded-button border px-3 py-1.5 text-xs font-medium text-(--fg-secondary) border-(--border)"
                                                 >
                                                     {copiedId === consent.id ? <IconCheck size={13} /> : <IconCopy size={13} />}
                                                     {copiedId === consent.id ? 'Copiado' : 'Copiar enlace'}

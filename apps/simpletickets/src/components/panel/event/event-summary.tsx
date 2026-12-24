@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { IconCopy, IconDownload } from '@tabler/icons-react';
 import type { TicketEventView, TicketFunnelResponse } from '@simple/types';
-import { PanelCard, useToast } from '@simple/ui/panel';
+import { PanelCard, useToast, PanelStatCard } from '@simple/ui/panel';
 import { qrDataUrl } from '@/lib/dynamic-qr';
 import { formatClp, formatEventDate } from '@/lib/format';
 import { fetchFunnel } from '@/lib/tickets-panel-api';
@@ -21,12 +21,10 @@ export function EventSummary({ event }: { event: TicketEventView }) {
 
     return (
         <div className="space-y-5">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <PanelCard><p className="text-xs text-(--fg-muted)">Entradas emitidas</p><p className="tickets-nums mt-1 text-2xl font-semibold text-(--fg)">{event.ticketsSold}</p><p className="tk-hint">de {capacity} disponibles</p></PanelCard>
-                <PanelCard><p className="text-xs text-(--fg-muted)">Recaudado</p><p className="tickets-nums mt-1 text-2xl font-semibold text-(--fg)">{formatClp(event.grossSales)}</p><p className="tk-hint">Sin comisión de SimpleTickets</p></PanelCard>
-                <PanelCard><p className="text-xs text-(--fg-muted)">A este ritmo</p>
-                    <p className="tickets-nums mt-1 text-2xl font-semibold text-(--fg)">{funnel?.forecast ? `${funnel.forecast.projectedTotal} entradas` : 'Sin datos aún'}</p>
-                    <p className="tk-hint">{funnel?.forecast ? (funnel.forecast.sellOutDate ? `Se agotaría cerca del ${formatEventDate(funnel.forecast.sellOutDate)}` : `${String(funnel.forecast.perDay).replace('.', ',')} al día en la última semana`) : 'Aparece con las primeras ventas.'}</p></PanelCard>
+            <div className="grid grid-cols-2 gap-3 max-sm:[&>:last-child]:col-span-2 sm:grid-cols-3">
+                <PanelStatCard label="Entradas emitidas" value={event.ticketsSold} meta={<>de {capacity} disponibles</>} />
+                <PanelStatCard label="Recaudado" value={formatClp(event.grossSales)} meta="Sin comisión de SimpleTickets" />
+                <PanelStatCard label="A este ritmo" value={funnel?.forecast ? `${funnel.forecast.projectedTotal} entradas` : 'Sin datos aún'} meta={<>{funnel?.forecast ? (funnel.forecast.sellOutDate ? `Se agotaría cerca del ${formatEventDate(funnel.forecast.sellOutDate)}` : `${String(funnel.forecast.perDay).replace('.', ',')} al día en la última semana`) : 'Aparece con las primeras ventas.'}</>} />
             </div>
             <PanelCard className="space-y-4">
                 <h2 className="text-sm font-semibold text-(--fg)">De la visita a la compra</h2>
@@ -78,7 +76,7 @@ function ShareEvent({ event }: { event: TicketEventView }) {
                     <SelectField label="Vender en tu propio sitio" value={mode} onChange={setMode} options={[{ value: 'completo', label: 'Mostrar la compra completa' }, { value: 'boton', label: 'Mostrar solo un botón' }]} />
                     <CopyLine label="Código para pegar en tu sitio" value={widget} onCopy={copy} />
                 </div>
-                {qr ? <div className="text-center"><img src={qr} alt="Código QR del evento para afiches" className="h-40 w-40 rounded-xl border border-(--border) bg-white" /><a href={qr} download={`qr-${event.slug}.png`} className="tk-btn-ghost mt-2"><IconDownload size={14} />QR para afiches</a></div> : null}
+                {qr ? <div className="flex flex-col items-center"><img src={qr} alt="Código QR del evento para afiches" className="h-40 w-40 rounded-xl border border-(--border) bg-white" /><a href={qr} download={`qr-${event.slug}.png`} className="tk-btn-ghost mt-2"><IconDownload size={14} />QR para afiches</a></div> : null}
             </div>
         </PanelCard>
     );
@@ -86,6 +84,6 @@ function ShareEvent({ event }: { event: TicketEventView }) {
 
 function CopyLine({ label, value, onCopy }: { label: string; value: string; onCopy: (value: string) => void }) {
     return (
-        <div><p className="tk-label">{label}</p><div className="flex gap-2"><input readOnly aria-label={label} value={value} onFocus={(e) => e.target.select()} className="tk-input font-mono !text-xs" /><button type="button" aria-label={`Copiar ${label.toLowerCase()}`} className="tk-step" onClick={() => onCopy(value)}><IconCopy size={15} /></button></div></div>
+        <div><p className="tk-label">{label}</p><div className="flex gap-2"><input readOnly aria-label={label} value={value} onFocus={(e) => e.target.select()} className="tk-input min-w-0 font-mono" /><button type="button" aria-label={`Copiar ${label.toLowerCase()}`} className="tk-step" onClick={() => onCopy(value)}><IconCopy size={15} /></button></div></div>
     );
 }

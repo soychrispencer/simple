@@ -556,7 +556,7 @@ function MessagesContent() {
 
         return (
         <FansShell currency={currency} onCurrencyChange={setCurrency}>
-            <div className={`mx-auto px-3 sm:px-0 py-4 space-y-3 ${activeConv?.isCreatorView ? 'max-w-6xl' : 'max-w-4xl'}`}>
+            <div className={`mx-auto py-4 space-y-3 ${activeConv?.isCreatorView ? 'max-w-6xl' : 'max-w-4xl'}`}>
                 {!authLoading && !user ? (
                     <GuestAccessCard
                         badge="Mensajes directos"
@@ -567,13 +567,13 @@ function MessagesContent() {
                 ) : (
                     <>
                         {statusNote && !activeConv ? (
-                            <div className="rounded-2xl border px-4 py-2.5 text-xs font-semibold flex items-center justify-between bg-(--accent-subtle) text-(--accent-ink)" style={{ borderColor: 'var(--accent)' }}>
+                            <div className="rounded-2xl border px-4 py-2.5 text-xs font-semibold flex items-center justify-between bg-(--accent-subtle) text-(--accent-ink) border-(--accent)">
                                 <span>{statusNote}</span>
                                 <button type="button" onClick={() => setStatusNote(null)}>Cerrar</button>
                             </div>
                         ) : null}
                         {canManageBroadcast && studioProfile ? (
-                            <div className="rounded-3xl border p-3.5 space-y-3 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                            <div className="rounded-3xl border p-3.5 space-y-3 bg-(--surface) border-(--border)">
                                 <div className="flex flex-wrap items-center justify-between gap-2">
                                     <div className="text-xs font-bold flex items-center gap-1.5">
                                         <span>Herramientas de creador</span>
@@ -613,8 +613,7 @@ function MessagesContent() {
                                             <select aria-label="Destinatarios del mensaje masivo"
                                                 value={broadcastSegment}
                                                 onChange={(e) => setBroadcastSegment(e.target.value as typeof broadcastSegment)}
-                                                className="min-w-0 h-8 rounded-xl border px-2 text-2xs"
-                                                style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                                                className="form-select form-input--sm min-w-0"
                                             >
                                                 <option value="all_followers">Toda tu audiencia</option>
                                                 <option value="active_subs">Suscriptores activos</option>
@@ -626,8 +625,7 @@ function MessagesContent() {
                                                 <select aria-label="Archivo adjunto del mensaje masivo"
                                                     value={broadcastVaultId}
                                                     onChange={(e) => setBroadcastVaultId(e.target.value)}
-                                                    className="flex-1 min-w-0 h-8 rounded-xl border px-2 text-2xs truncate"
-                                                    style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                                                    className="form-select form-input--sm flex-1 min-w-0 truncate"
                                                 >
                                                     <option value="">Sin media adjunta</option>
                                                     {vaultItems.map((vi) => (
@@ -635,8 +633,7 @@ function MessagesContent() {
                                                     ))}
                                                 </select>
                                                 <label
-                                                    className="h-8 shrink-0 rounded-xl border px-2.5 text-2xs font-bold inline-flex items-center gap-1 cursor-pointer text-(--accent-ink) bg-(--surface)"
-                                                    style={{ borderColor: 'var(--accent)' }}
+                                                    className="h-8 shrink-0 rounded-xl border px-2.5 text-2xs font-bold inline-flex items-center gap-1 cursor-pointer text-(--accent-ink) bg-(--surface) border-(--accent)"
                                                     title="Subir archivo directo"
                                                 >
                                                     <IconUpload size={12} /> {uploadingBroadcastMedia ? 'Subiendo…' : 'Subir'}
@@ -657,8 +654,7 @@ function MessagesContent() {
                                                             value={broadcastPpvPrice}
                                                             onChange={(e) => setBroadcastPpvPrice(e.target.value)}
                                                             aria-label="Precio PPV en USD"
-                                                            className="w-full h-8 rounded-xl border pl-8 pr-1.5 text-2xs font-semibold"
-                                                            style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                                                            className="form-input form-input--sm pl-8"
                                                         />
                                                     </div>
                                                 ) : null}
@@ -669,13 +665,12 @@ function MessagesContent() {
                                                 value={broadcastText}
                                                 onChange={(e) => setBroadcastText(e.target.value)}
                                                 placeholder="Escribe el mensaje que recibirán tus fans…"
-                                                className="flex-1 min-w-0 h-9 rounded-xl border px-3 text-xs"
-                                                style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                                                className="form-input form-input--sm flex-1 min-w-0"
                                             />
                                             <button
                                                 type="submit"
                                                 disabled={sendingBroadcast || !broadcastText.trim()}
-                                                className="h-9 shrink-0 rounded-xl px-4 text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-50 bg-(--button-primary-bg) text-(--accent-contrast)"
+                                                className="h-9 shrink-0 rounded-button px-4 text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-50 bg-(--button-primary-bg) text-(--accent-contrast)"
                                             >
                                                 <IconSend size={14} /> {sendingBroadcast ? 'Enviando…' : 'Enviar difusión'}
                                             </button>
@@ -713,8 +708,7 @@ function MessagesContent() {
                         ) : null}
 
                         <div
-                        className="grid grid-cols-1 md:grid-cols-12 rounded-3xl border overflow-hidden min-h-[72vh] bg-(--surface)"
-                        style={{ borderColor: 'var(--border)' }}
+                        className={`grid grid-cols-1 md:grid-cols-12 rounded-card border border-(--border) overflow-hidden md:min-h-[72vh] bg-(--surface) ${activeConv ? 'min-h-[72vh]' : ''}`}
                     >
                         {/* Conversations Sidebar */}
                         <div className="md:col-span-3 border-b md:border-b-0 md:border-r p-3 space-y-2 border-(--border)">
@@ -779,7 +773,7 @@ function MessagesContent() {
                         </div>
 
                         {/* Active Thread */}
-                        <div className={`${activeConv?.isCreatorView ? 'md:col-span-6' : 'md:col-span-9'} flex flex-col justify-between`}>
+                        <div className={`${activeConv?.isCreatorView ? 'md:col-span-6' : 'md:col-span-9'} ${activeConv ? 'flex' : 'hidden md:flex'} flex-col justify-between`}>
                             {!activeConv ? (
                                 <div className="p-8 text-center text-xs my-auto text-(--fg-muted)">
                                     Selecciona una conversación para chatear.
@@ -912,8 +906,7 @@ function MessagesContent() {
                                                     {quickReplies.map((qr) => (
                                                         <span
                                                             key={qr.id}
-                                                            className="inline-flex items-center gap-1 rounded-full border pl-2.5 pr-1.5 py-1 text-2xs font-semibold bg-(--bg)"
-                                                            style={{ borderColor: 'var(--border)' }}
+                                                            className="inline-flex items-center gap-1 rounded-full border pl-2.5 pr-1.5 py-1 text-2xs font-semibold bg-(--bg) border-(--border)"
                                                         >
                                                             <button
                                                                 type="button"
@@ -944,41 +937,38 @@ function MessagesContent() {
                                                     <button
                                                         type="button"
                                                         onClick={() => setShowReplyBuilder((v) => !v)}
-                                                        className="inline-flex items-center gap-1 rounded-full border border-dashed px-2.5 py-1 text-2xs font-semibold text-(--accent-ink)"
-                                                        style={{ borderColor: 'var(--accent)' }}
+                                                        className="inline-flex items-center gap-1 rounded-full border border-dashed px-2.5 py-1 text-2xs font-semibold text-(--accent-ink) border-(--accent)"
                                                     >
                                                         <IconPlus size={11} /> Respuesta rápida
                                                     </button>
                                                 </div>
 
                                                 {showReplyBuilder ? (
-                                                    <div className="rounded-2xl border p-2.5 space-y-2 text-xs bg-(--bg)" style={{ borderColor: 'var(--border)' }}>
+                                                    <div className="rounded-2xl border p-2.5 space-y-2 text-xs bg-(--bg) border-(--border)">
                                                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
                                                             <input
                                                                 type="text"
                                                                 value={newReplyTitle}
                                                                 onChange={(e) => setNewReplyTitle(e.target.value)}
                                                                 placeholder="Etiqueta (ej: Bienvenida)"
-                                                                className="h-8 rounded-xl border px-2 text-xs"
-                                                                style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                                                                className="form-input form-input--sm"
                                                             />
                                                             <input
                                                                 type="text"
                                                                 value={newReplyBody}
                                                                 onChange={(e) => setNewReplyBody(e.target.value)}
                                                                 placeholder="Texto (usa {nombre} para personalizar)"
-                                                                className="sm:col-span-2 h-8 rounded-xl border px-2 text-xs"
-                                                                style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                                                                className="form-input form-input--sm sm:col-span-2"
                                                             />
                                                         </div>
                                                         <div className="flex justify-end gap-1.5">
-                                                            <button type="button" onClick={() => setShowReplyBuilder(false)} className="h-7 rounded-lg px-2.5 text-2xs border" style={{ borderColor: 'var(--border)' }}>
+                                                            <button type="button" onClick={() => setShowReplyBuilder(false)} className="h-7 rounded-lg px-2.5 text-2xs border border-(--border)">
                                                                 Cancelar
                                                             </button>
                                                             <button
                                                                 type="button"
                                                                 onClick={(ev) => void handleCreateQuickReply(ev)}
-                                                                className="h-7 rounded-lg px-3 text-2xs font-bold bg-(--button-primary-bg) text-(--accent-contrast)"
+                                                                className="h-7 rounded-button px-3 text-2xs font-bold bg-(--button-primary-bg) text-(--accent-contrast)"
                                                             >
                                                                 Guardar plantilla
                                                             </button>
@@ -987,14 +977,13 @@ function MessagesContent() {
                                                 ) : null}
 
                                                 {recordedAudioUrl ? (
-                                                    <div className="rounded-2xl border p-2.5 flex flex-wrap items-center justify-between gap-2 bg-(--accent-subtle)" style={{ borderColor: 'var(--accent)' }}>
+                                                    <div className="rounded-2xl border p-2.5 flex flex-wrap items-center justify-between gap-2 bg-(--accent-subtle) border-(--accent)">
                                                         <audio src={recordedAudioUrl} controls className="h-8 max-w-[220px]" />
                                                         <div className="flex items-center gap-1.5">
                                                             <button
                                                                 type="button"
                                                                 onClick={discardRecordedAudio}
-                                                                className="h-8 rounded-xl border px-2.5 text-2xs font-semibold inline-flex items-center gap-1 text-error bg-(--surface)"
-                                                                style={{ borderColor: 'var(--border)' }}
+                                                                className="h-8 rounded-button border px-2.5 text-2xs font-semibold inline-flex items-center gap-1 text-error bg-(--surface) border-(--border)"
                                                             >
                                                                 <IconTrash size={12} /> Descartar
                                                             </button>
@@ -1002,7 +991,7 @@ function MessagesContent() {
                                                                 type="button"
                                                                 disabled={sendingAudio}
                                                                 onClick={() => void handleSendRecordedAudio()}
-                                                                className="h-8 rounded-xl px-3 text-2xs font-bold bg-(--button-primary-bg) text-(--accent-contrast)"
+                                                                className="h-8 rounded-button px-3 text-2xs font-bold bg-(--button-primary-bg) text-(--accent-contrast)"
                                                             >
                                                                 {sendingAudio ? 'Subiendo…' : 'Enviar audio'}
                                                             </button>
@@ -1014,8 +1003,7 @@ function MessagesContent() {
                                                     <select aria-label="Reutilizar un archivo"
                                                         value={selectedVaultId}
                                                         onChange={(e) => setSelectedVaultId(e.target.value)}
-                                                        className="h-8 rounded-xl border px-2 text-2xs flex-1 min-w-[140px]"
-                                                        style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
+                                                        className="form-select form-input--sm flex-1 min-w-[140px]"
                                                     >
                                                         <option value="">Reutilizar media (opcional)</option>
                                                         {vaultItems.map((vi) => {
@@ -1028,8 +1016,7 @@ function MessagesContent() {
                                                         })}
                                                     </select>
                                                     <label
-                                                        className="h-8 rounded-xl border px-2.5 text-2xs font-bold inline-flex items-center gap-1 cursor-pointer text-(--accent-ink) bg-(--bg)"
-                                                        style={{ borderColor: 'var(--accent)' }}
+                                                        className="h-8 rounded-xl border px-2.5 text-2xs font-bold inline-flex items-center gap-1 cursor-pointer text-(--accent-ink) bg-(--bg) border-(--accent)"
                                                         title="Subir foto o video directo"
                                                     >
                                                         <IconUpload size={13} /> {uploadingDmMedia ? 'Subiendo…' : 'Subir'}
@@ -1050,22 +1037,21 @@ function MessagesContent() {
                                                                 value={ppvPriceDraft}
                                                                 onChange={(e) => setPpvPriceDraft(e.target.value)}
                                                                 aria-label="Precio PPV en USD"
-                                                                className="w-full h-8 rounded-xl border pl-8 pr-1.5 text-2xs font-semibold"
-                                                                style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
+                                                                className="form-input form-input--sm pl-8"
                                                             />
                                                         </div>
                                                     ) : null}
                                                     <button
                                                         type="button"
                                                         onClick={handleCopilotSuggest}
-                                                        className="h-8 rounded-xl px-2.5 text-2xs font-semibold inline-flex items-center gap-1 bg-(--fans-ai-subtle) text-(--fans-ai)"
+                                                        className="h-8 rounded-button px-2.5 text-2xs font-semibold inline-flex items-center gap-1 bg-(--fans-ai-subtle) text-(--fans-ai)"
                                                     >
                                                         <IconSparkles size={13} /> Sugerir respuesta
                                                     </button>
                                                     <button
                                                         type="button"
                                                         onClick={() => void handleToggleVoiceRecording()}
-                                                        className={`h-8 rounded-xl px-2.5 text-2xs font-semibold inline-flex items-center gap-1 border ${isRecordingAudio ? 'bg-live text-white border-live animate-pulse' : 'border-(--border)'}`}
+                                                        className={`h-8 rounded-button px-2.5 text-2xs font-semibold inline-flex items-center gap-1 border ${isRecordingAudio ? 'bg-live text-white border-live animate-pulse' : 'border-(--border)'}`}
                                                     >
                                                         {isRecordingAudio ? (
                                                             <>
@@ -1086,8 +1072,7 @@ function MessagesContent() {
                                                     value={tipDraft}
                                                     onChange={(e) => setTipDraft(e.target.value)}
                                                     placeholder={`Aporte opcional (${activeConv.creator?.currency ?? 'CLP'})`}
-                                                    className="w-48 h-8 rounded-xl border px-2.5 text-2xs"
-                                                    style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
+                                                    className="form-input form-input--sm w-48"
                                                 />
                                                 {Number(tipDraft) > 0 && activeConv.creator ? (
                                                     <button
@@ -1109,7 +1094,7 @@ function MessagesContent() {
                                                             title: `Aporte directo para @${activeConv.creator!.handle}`,
                                                             returnPath: `/mensajes?conv=${activeConv.id}`,
                                                         })}
-                                                        className="h-8 rounded-xl px-3 text-2xs font-bold bg-(--button-primary-bg) text-(--accent-contrast)"
+                                                        className="h-8 rounded-button px-3 text-2xs font-bold bg-(--button-primary-bg) text-(--accent-contrast)"
                                                     >
                                                         Pagar aporte
                                                     </button>
@@ -1130,12 +1115,11 @@ function MessagesContent() {
                                                     }
                                                 }}
                                                 placeholder="Escribe un mensaje directo…"
-                                                className="flex-1 h-10 rounded-2xl border px-3.5 text-xs outline-none"
-                                                style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
+                                                className="form-input flex-1"
                                             />
                                             <button
                                                 type="submit"
-                                                className="h-10 w-11 rounded-2xl flex items-center justify-center bg-(--button-primary-bg) text-(--accent-contrast)"
+                                                className="h-10 w-11 rounded-button flex items-center justify-center bg-(--button-primary-bg) text-(--accent-contrast)"
                                                 aria-label="Enviar mensaje"
                                             >
                                                 <IconSend size={17} />
@@ -1152,7 +1136,7 @@ function MessagesContent() {
                                 <div className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 text-(--fg-muted)">
                                     <IconUserCheck size={14} className="text-(--accent-ink)" /> Ficha del fan
                                 </div>
-                                <div className="rounded-2xl border p-3 space-y-2 text-xs bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                                <div className="rounded-2xl border p-3 space-y-2 text-xs bg-(--surface) border-(--border)">
                                     <div className="font-bold text-sm truncate">{activeConv.fan.name}</div>
                                     <div className="flex items-center justify-between">
                                         <span className="text-(--fg-muted)">Estado</span>
@@ -1187,14 +1171,13 @@ function MessagesContent() {
                                         value={fanNoteDraft}
                                         onChange={(e) => setFanNoteDraft(e.target.value)}
                                         placeholder="Gustos, pedidos frecuentes, fecha especial, recordatorios…"
-                                        className="w-full rounded-2xl border p-2.5 text-xs outline-none"
-                                        style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                                        className="form-textarea min-h-0"
                                     />
                                     <button
                                         type="button"
                                         disabled={savingNote}
                                         onClick={() => void handleSaveFanNote()}
-                                        className="w-full h-8 rounded-xl text-2xs font-bold inline-flex items-center justify-center gap-1 bg-(--button-primary-bg) text-(--accent-contrast)"
+                                        className="w-full h-8 rounded-button text-2xs font-bold inline-flex items-center justify-center gap-1 bg-(--button-primary-bg) text-(--accent-contrast)"
                                     >
                                         <IconCheck size={13} /> {savingNote ? 'Guardando…' : 'Guardar nota'}
                                     </button>

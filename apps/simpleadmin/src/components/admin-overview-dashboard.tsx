@@ -84,26 +84,26 @@ export function AdminOverviewDashboard() {
                     <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
                         <PanelCard size="lg" className="space-y-3">
                             <div className="flex items-center justify-between">
-                                <h2 className="text-sm font-semibold text-[var(--fg)]">Próximos vencimientos (14 días)</h2>
-                                <Link href="/cuentas/agenda" className="text-xs font-medium text-[var(--fg-muted)] hover:text-[var(--fg)]">
+                                <h2 className="text-sm font-semibold text-(--fg)">Próximos vencimientos (14 días)</h2>
+                                <Link href="/cuentas/agenda" className="text-xs font-medium text-(--fg-muted) hover:text-(--fg)">
                                     Ver perfiles →
                                 </Link>
                             </div>
                             {data.expiringSoon.length === 0 ? (
-                                <p className="text-sm text-[var(--fg-muted)]">No hay planes o pruebas por vencer en los próximos 14 días.</p>
+                                <p className="text-sm text-(--fg-muted)">No hay planes o pruebas por vencer en los próximos 14 días.</p>
                             ) : (
-                                <ul className="divide-y divide-[var(--border)]">
+                                <ul className="divide-y divide-(--border)">
                                     {data.expiringSoon.map((item) => (
                                         <li key={item.id} className="flex items-center justify-between gap-3 py-2.5">
                                             <div className="min-w-0">
-                                                <p className="truncate text-sm font-medium text-[var(--fg)]">{item.name}</p>
-                                                <p className="truncate text-xs text-[var(--fg-muted)]">
+                                                <p className="truncate text-sm font-medium text-(--fg)">{item.name}</p>
+                                                <p className="truncate text-xs text-(--fg-muted)">
                                                     {item.email} · vence {item.expiresAt ? new Date(item.expiresAt).toLocaleDateString('es-CL') : 'pronto'}
                                                 </p>
                                             </div>
                                             <Link
                                                 href={`/cuentas?q=${encodeURIComponent(item.email)}&user=${encodeURIComponent(item.id)}`}
-                                                className="shrink-0 rounded-lg border border-[var(--border)] px-2.5 py-1 text-xs font-medium hover:bg-[var(--bg-subtle)]"
+                                                className="shrink-0 rounded-lg border border-(--border) px-2.5 py-1 text-xs font-medium hover:bg-(--bg-subtle)"
                                             >
                                                 Abrir ficha
                                             </Link>
@@ -115,28 +115,28 @@ export function AdminOverviewDashboard() {
 
                         <PanelCard size="lg" className="space-y-3">
                             <div className="flex items-center justify-between">
-                                <h2 className="text-sm font-semibold text-[var(--fg)]">Registros recientes</h2>
-                                <Link href="/cuentas" className="text-xs font-medium text-[var(--fg-muted)] hover:text-[var(--fg)]">
+                                <h2 className="text-sm font-semibold text-(--fg)">Registros recientes</h2>
+                                <Link href="/cuentas" className="text-xs font-medium text-(--fg-muted) hover:text-(--fg)">
                                     Ver todos →
                                 </Link>
                             </div>
-                            <ul className="divide-y divide-[var(--border)]">
+                            <ul className="divide-y divide-(--border)">
                                 {data.recentUsers.map((user) => {
                                     const badge = primaryPlanBadge(user);
                                     return (
                                         <li key={user.id} className="flex items-center justify-between gap-3 py-2.5">
                                             <div className="min-w-0">
                                                 <div className="flex items-center gap-2">
-                                                    <p className="truncate text-sm font-medium text-[var(--fg)]">{user.name}</p>
+                                                    <p className="truncate text-sm font-medium text-(--fg)">{user.name}</p>
                                                     <PanelStatusBadge label={badge.label} tone={badge.tone} size="sm" />
                                                 </div>
-                                                <p className="truncate text-xs text-[var(--fg-muted)]">
+                                                <p className="truncate text-xs text-(--fg-muted)">
                                                     {user.email} · {activitySummary(user)}
                                                 </p>
                                             </div>
                                             <Link
                                                 href={`/cuentas?q=${encodeURIComponent(user.email)}&user=${encodeURIComponent(user.id)}`}
-                                                className="shrink-0 rounded-lg border border-[var(--border)] px-2.5 py-1 text-xs font-medium hover:bg-[var(--bg-subtle)]"
+                                                className="shrink-0 rounded-lg border border-(--border) px-2.5 py-1 text-xs font-medium hover:bg-(--bg-subtle)"
                                             >
                                                 Abrir ficha
                                             </Link>

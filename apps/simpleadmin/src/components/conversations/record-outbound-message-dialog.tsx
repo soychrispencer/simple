@@ -17,7 +17,7 @@ const VERTICAL_OPTIONS = [
     { value: 'propiedades', label: 'SimplePropiedades' },
     { value: 'autos', label: 'SimpleAutos' },
     { value: 'serenatas', label: 'SimpleSerenatas' },
-    { value: 'platform', label: 'SimplePlataforma' },
+    { value: 'platform', label: 'Simple' },
     { value: 'general', label: 'Otro / general' },
 ];
 
@@ -95,7 +95,7 @@ export function RecordOutboundMessageDialog({ onClose, onSave }: {
             onClose={onClose}
             size="md"
             footer={(
-                <div className="flex justify-end gap-2 px-5 py-4">
+                <div className="modal-actions">
                     <PanelButton variant="secondary" onClick={onClose} disabled={saving}>Cancelar</PanelButton>
                     <PanelButton onClick={() => void save()} loading={saving} disabled={saving}>
                         <IconSend size={16} /> Guardar en historial
@@ -103,7 +103,7 @@ export function RecordOutboundMessageDialog({ onClose, onSave }: {
                 </div>
             )}
         >
-            <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Field label="Canal"><ModernSelect value={channel} onChange={(value) => setChannel(value as typeof channel)} options={CHANNEL_OPTIONS} ariaLabel="Canal del mensaje" /></Field>
                 <Field label="Simple / servicio"><ModernSelect value={sourceVertical} onChange={setSourceVertical} options={VERTICAL_OPTIONS} ariaLabel="Servicio asociado al mensaje" /></Field>
                 {channel === 'email' ? (
@@ -116,7 +116,7 @@ export function RecordOutboundMessageDialog({ onClose, onSave }: {
                 <Field label="Motivo"><ModernSelect value={purpose} onChange={setPurpose} options={PURPOSE_OPTIONS} ariaLabel="Motivo del mensaje" /></Field>
                 <Field label="Campaña o gestión (opcional)"><input className="form-input" value={campaignName} onChange={(event) => setCampaignName(event.target.value)} placeholder="Ej. Piloto SimpleAgenda octubre" /></Field>
                 <Field label="Texto exacto enviado" className="sm:col-span-2"><textarea className="form-input min-h-32 py-2" value={message} onChange={(event) => setMessage(event.target.value)} maxLength={6000} required placeholder="Pega aquí el texto tal como lo recibió la persona." /></Field>
-                <p className="text-xs text-[var(--fg-muted)] sm:col-span-2">Registra solo conversaciones relacionadas con Simple. Los mensajes personales quedan fuera.</p>
+                <p className="text-xs text-(--fg-muted) sm:col-span-2">Registra solo conversaciones relacionadas con Simple. Los mensajes personales quedan fuera.</p>
                 {error ? <PanelNotice tone="error" className="sm:col-span-2">{error}</PanelNotice> : null}
             </div>
         </PanelScrollModal>
@@ -124,5 +124,5 @@ export function RecordOutboundMessageDialog({ onClose, onSave }: {
 }
 
 function Field({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
-    return <label className={`block space-y-1.5 ${className ?? ''}`}><span className="text-xs font-medium text-[var(--fg-muted)]">{label}</span>{children}</label>;
+    return <label className={`block space-y-1.5 ${className ?? ''}`}><span className="text-xs font-medium text-(--fg-muted)">{label}</span>{children}</label>;
 }

@@ -21,6 +21,14 @@ function Preferences() {
         saveEmailPreference({ accountId: params.get('a') ?? '', email, signature: params.get('s') ?? '', subscribed: next })
             .then((res) => setSubscribed(res.subscribed)).catch(() => setError('Este enlace no es válido. Ábrelo de nuevo desde el correo que recibiste.'));
     };
+    if (!email || !params.get('s')) {
+        return (
+            <div className="tickets-card space-y-4 p-6 text-sm text-(--fg-secondary)">
+                <h1 className="type-page-title text-(--fg)">No pudimos abrir este enlace</h1>
+                <p>El enlace está incompleto. Ábrelo de nuevo desde el correo que recibiste.</p>
+            </div>
+        );
+    }
     return (
         <div className="tickets-card space-y-4 p-6 text-sm text-(--fg-secondary)">
             <h1 className="type-page-title text-(--fg)">Novedades por correo</h1>

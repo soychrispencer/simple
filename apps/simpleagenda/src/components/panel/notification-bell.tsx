@@ -93,14 +93,13 @@ export function NotificationBell() {
             {open ? (
                 <div
                     ref={panelRef}
-                    className="absolute right-0 top-[calc(100%+8px)] z-50 w-[320px] rounded-xl border animate-slide-down overflow-hidden bg-(--surface) shadow-(--shadow-md)"
-                    style={{ borderColor: 'var(--border)' }}
+                    className="absolute right-0 top-[calc(100%+8px)] z-50 w-[320px] rounded-xl border animate-slide-down overflow-hidden bg-(--surface) shadow-md border-(--border)"
                 >
                     <div className="flex items-center justify-between px-3.5 py-3 border-b border-(--border)">
                         <span className="text-sm font-semibold text-(--fg)">Notificaciones</span>
                     </div>
 
-                    <div className="max-h-90 overflow-y-auto divide-y" style={{ borderColor: 'var(--border)' }}>
+                    <div className="max-h-90 overflow-y-auto divide-y border-(--border)">
                         {items.length === 0 ? (
                             <div className="px-4 py-8 text-center">
                                 <IconBell size={28} className="mx-auto mb-2 opacity-30 text-(--fg-muted)" />

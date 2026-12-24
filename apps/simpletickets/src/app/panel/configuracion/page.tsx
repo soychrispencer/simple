@@ -231,7 +231,7 @@ export default function OrganizerSettingsPage() {
                                 key={b.id}
                                 type="button"
                                 onClick={() => hydrateBrandForm(b)}
-                                className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+                                className={`rounded-button border px-3 py-1.5 text-xs font-semibold transition ${
                                     b.id === selectedBrandId
                                         ? 'border-(--accent) bg-(--accent-soft) text-(--accent)'
                                         : 'border-(--border) bg-(--bg-subtle) text-(--fg-secondary)'
@@ -251,7 +251,7 @@ export default function OrganizerSettingsPage() {
                             value={newBrandName}
                             onChange={(e) => setNewBrandName(e.target.value)}
                             placeholder="Nombre de la nueva marca / productora"
-                            className="form-input h-9 flex-1 rounded-[8px] border border-(--border) bg-(--surface) px-3 text-sm"
+                            className="form-input h-9 flex-1 rounded-button border border-(--border) bg-(--surface) px-3 text-sm"
                         />
                         <PanelButton type="submit" size="sm" disabled={creatingBrand}>
                             {creatingBrand ? 'Creando…' : 'Crear marca'}
@@ -268,7 +268,7 @@ export default function OrganizerSettingsPage() {
                                 required
                                 value={displayName}
                                 onChange={(e) => setDisplayName(e.target.value)}
-                                className="form-input h-10 w-full rounded-[10px] border border-(--border) bg-(--bg-subtle) px-3 text-sm"
+                                className="form-input h-10 w-full rounded-button border border-(--border) bg-(--bg-subtle) px-3 text-sm"
                             />
                         </div>
                         <div>
@@ -278,7 +278,7 @@ export default function OrganizerSettingsPage() {
                                 required
                                 value={slug}
                                 onChange={(e) => setSlug(e.target.value)}
-                                className="form-input h-10 w-full rounded-[10px] border border-(--border) bg-(--bg-subtle) px-3 text-sm"
+                                className="form-input h-10 w-full rounded-button border border-(--border) bg-(--bg-subtle) px-3 text-sm"
                             />
                         </div>
                     </div>
@@ -289,7 +289,7 @@ export default function OrganizerSettingsPage() {
                             rows={3}
                             value={bio}
                             onChange={(e) => setBio(e.target.value)}
-                            className="form-input w-full rounded-[10px] border border-(--border) bg-(--bg-subtle) p-3 text-sm"
+                            className="form-input w-full rounded-button border border-(--border) bg-(--bg-subtle) p-3 text-sm"
                         />
                     </div>
 
@@ -300,7 +300,7 @@ export default function OrganizerSettingsPage() {
                                 type="email"
                                 value={supportEmail}
                                 onChange={(e) => setSupportEmail(e.target.value)}
-                                className="form-input h-10 w-full rounded-[10px] border border-(--border) bg-(--bg-subtle) px-3 text-sm"
+                                className="form-input h-10 w-full rounded-button border border-(--border) bg-(--bg-subtle) px-3 text-sm"
                             />
                         </div>
                         <div>
@@ -309,7 +309,7 @@ export default function OrganizerSettingsPage() {
                                 type="text"
                                 value={legalName}
                                 onChange={(e) => setLegalName(e.target.value)}
-                                className="form-input h-10 w-full rounded-[10px] border border-(--border) bg-(--bg-subtle) px-3 text-sm"
+                                className="form-input h-10 w-full rounded-button border border-(--border) bg-(--bg-subtle) px-3 text-sm"
                             />
                         </div>
                         <div>
@@ -319,7 +319,7 @@ export default function OrganizerSettingsPage() {
                                 value={taxId}
                                 onChange={(e) => setTaxId(e.target.value)}
                                 placeholder="76.123.456-7"
-                                className="form-input h-10 w-full rounded-[10px] border border-(--border) bg-(--bg-subtle) px-3 text-sm"
+                                className="form-input h-10 w-full rounded-button border border-(--border) bg-(--bg-subtle) px-3 text-sm"
                             />
                         </div>
                     </div>
@@ -349,7 +349,7 @@ export default function OrganizerSettingsPage() {
                                     value={bankTransferInstructions}
                                     onChange={(e) => setBankTransferInstructions(e.target.value)}
                                     placeholder={'Banco Estado · Cuenta Vista\nN° 123456789 · RUT 76.123.456-7\nTitular: Productora SpA · pagos@productora.cl\nIndica el código de orden (ORD-...) en el comentario.'}
-                                    className="form-input w-full rounded-[10px] border border-(--border) bg-(--surface) p-3 text-sm"
+                                    className="form-input w-full rounded-button border border-(--border) bg-(--surface) p-3 text-sm"
                                 />
                             </div>
                         ) : null}

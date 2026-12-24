@@ -194,7 +194,7 @@ export default function OrganizerDevelopersPage() {
                             value={keyName}
                             onChange={(e) => setKeyName(e.target.value)}
                             placeholder="Ej: CRM Productora / App Puerta"
-                            className="form-input h-9 flex-1 rounded-[8px] border border-(--border) bg-(--bg-subtle) px-3 text-sm"
+                            className="form-input h-9 flex-1 rounded-button border border-(--border) bg-(--bg-subtle) px-3 text-sm"
                         />
                         <PanelButton type="submit" size="sm">
                             <IconPlus size={14} />
@@ -241,7 +241,7 @@ export default function OrganizerDevelopersPage() {
                                 value={webhookUrl}
                                 onChange={(e) => setWebhookUrl(e.target.value)}
                                 placeholder="https://tu-sistema.cl/webhooks/simpletickets"
-                                className="form-input h-9 flex-1 rounded-[8px] border border-(--border) bg-(--bg-subtle) px-3 text-sm"
+                                className="form-input h-9 flex-1 rounded-button border border-(--border) bg-(--bg-subtle) px-3 text-sm"
                             />
                             <PanelButton type="submit" size="sm">
                                 <IconPlus size={14} />
@@ -303,7 +303,7 @@ export default function OrganizerDevelopersPage() {
                         Entregas recientes de webhooks ({deliveries.length})
                     </div>
                     <div className="overflow-x-auto">
-                        <table className="w-full text-left text-xs">
+                        <table className="table-stack w-full text-left text-xs">
                             <thead className="border-b border-(--border) bg-(--bg-subtle) text-(--fg-muted)">
                                 <tr>
                                     <th className="px-4 py-2.5">Evento</th>
@@ -315,10 +315,10 @@ export default function OrganizerDevelopersPage() {
                             <tbody className="divide-y divide-(--border)">
                                 {deliveries.map((d) => (
                                     <tr key={d.id}>
-                                        <td className="px-4 py-2 font-mono font-semibold">{d.eventName}</td>
-                                        <td className="px-4 py-2">{d.status}</td>
-                                        <td className="px-4 py-2">{d.responseStatus ?? d.errorMessage ?? '—'}</td>
-                                        <td className="px-4 py-2">{formatShortDate(d.deliveredAt)}</td>
+                                        <td data-label="Evento" className="px-4 py-2 font-mono font-semibold">{d.eventName}</td>
+                                        <td data-label="Estado" className="px-4 py-2">{d.status}</td>
+                                        <td data-label="HTTP" className="px-4 py-2">{d.responseStatus ?? d.errorMessage ?? '—'}</td>
+                                        <td data-label="Fecha" className="px-4 py-2">{formatShortDate(d.deliveredAt)}</td>
                                     </tr>
                                 ))}
                             </tbody>

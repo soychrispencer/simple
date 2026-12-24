@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { IconHeart, IconTrendingDown } from '@tabler/icons-react';
 import type { TiendaProductCardView } from '@simple/types';
-import { PanelPageHeader, PanelStatusBadge } from '@simple/ui/panel';
+import { PanelPageHeader, PanelStatusBadge, PanelEmptyState } from '@simple/ui/panel';
 import { ProductCard } from '@/components/public/product-card';
 import { formatClp } from '@/lib/format';
 import { tiendasFetch } from '@/lib/tiendas-api';
@@ -45,10 +45,7 @@ export default function BuyerFavoritesPage() {
             {loading ? (
                 <div className="rounded-2xl border border-(--border) bg-(--surface) p-8 text-sm text-(--fg-muted)">Cargando…</div>
             ) : items.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-(--border) bg-(--surface) p-10 text-center text-sm text-(--fg-muted)">
-                    <IconHeart size={30} className="mx-auto mb-2" />
-                    Aún no tienes productos guardados.
-                </div>
+                <PanelEmptyState illustration={<IconHeart size={28} className="text-(--fg-muted)" />} title="Aún no tienes productos guardados" description="Toca el corazón de un producto para guardarlo y ver si baja de precio." />
             ) : (
                 <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3">
                     {items.map((product) => {

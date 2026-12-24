@@ -43,7 +43,7 @@ function Choice<T extends string>({ value, options, onChange, ariaLabel }: {
     ariaLabel: string;
 }) {
     return (
-        <div role="radiogroup" aria-label={ariaLabel} className="inline-flex rounded-xl border p-1 gap-1" style={{ borderColor: 'var(--border)' }}>
+        <div role="radiogroup" aria-label={ariaLabel} className="inline-flex rounded-xl border p-1 gap-1 border-(--border)">
             {options.map((option) => {
                 const active = option.value === value;
                 return (
@@ -101,7 +101,7 @@ export function DepositSettingsFields({
             </div>
 
             {value.advancePaymentMode === 'deposit' ? (
-                <div className="space-y-3 rounded-xl border p-3 bg-(--bg-subtle)" style={{ borderColor: 'var(--border)' }}>
+                <div className="space-y-3 rounded-xl border p-3 bg-(--bg-subtle) border-(--border)">
                     <div className="flex flex-wrap items-end gap-3">
                         <div className="flex flex-col gap-1.5">
                             <span className="text-xs font-medium text-(--fg-muted)">Abono</span>

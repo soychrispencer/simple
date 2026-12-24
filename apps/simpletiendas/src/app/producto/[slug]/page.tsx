@@ -242,7 +242,7 @@ export default function ProductDetailPage() {
                     <div className="mx-auto max-w-xl rounded-3xl border border-(--border) bg-(--surface) p-10 text-center">
                         <h1 className="type-page-title mb-2">Publicación no disponible</h1>
                         <p className="mb-6 text-sm text-(--fg-muted)">Puede haber sido pausada o agotada por la tienda.</p>
-                        <Link href="/explorar" className="inline-flex h-10 items-center rounded-xl bg-(--button-primary-bg) px-5 text-sm font-semibold text-(--accent-contrast)">
+                        <Link href="/explorar" className="inline-flex h-10 items-center rounded-button bg-(--button-primary-bg) px-5 text-sm font-semibold text-(--accent-contrast)">
                             Volver al catálogo
                         </Link>
                     </div>
@@ -382,7 +382,7 @@ export default function ProductDetailPage() {
                                         value={reportDetails}
                                         onChange={(e) => setReportDetails(e.target.value)}
                                         placeholder="Detalles adicionales (opcional)…"
-                                        className="h-9 flex-1 rounded-xl border border-(--border) bg-(--bg) px-3 text-xs"
+                                        className="form-input form-input--sm flex-1"
                                     />
                                     <PanelButton type="submit" variant="primary" className="h-9 px-4 text-xs">
                                         Enviar reporte
@@ -616,7 +616,7 @@ export default function ProductDetailPage() {
                                                                         type="button"
                                                                         disabled={isDisabled}
                                                                         onClick={handlePickOption}
-                                                                        className={`inline-flex items-center gap-2 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition-all ${
+                                                                        className={`inline-flex items-center gap-2 rounded-button border px-2.5 py-1.5 text-xs font-semibold transition-all ${
                                                                             isSelected
                                                                                 ? 'border-(--accent) bg-(--accent-subtle) text-(--accent-ink) ring-1 ring-(--accent)'
                                                                                 : isDisabled
@@ -654,7 +654,7 @@ export default function ProductDetailPage() {
                                                                 type="button"
                                                                 disabled={variant.stock <= 0}
                                                                 onClick={() => handleSelectVariant(variant)}
-                                                                className={`rounded-xl border px-3 py-2 text-xs font-semibold transition-all ${
+                                                                className={`rounded-button border px-3 py-2 text-xs font-semibold transition-all ${
                                                                     active
                                                                         ? 'border-(--accent) bg-(--accent-subtle) text-(--accent-ink) ring-1 ring-(--accent)'
                                                                         : variant.stock <= 0
@@ -781,7 +781,7 @@ export default function ProductDetailPage() {
                                             type="button"
                                             disabled={effectiveStock <= 0}
                                             onClick={handleBuyNow}
-                                            className="flex h-11 w-full items-center justify-center rounded-2xl bg-(--button-primary-bg) px-4 text-sm font-bold text-(--accent-contrast) shadow-xs transition-opacity hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-45"
+                                            className="flex h-11 w-full items-center justify-center rounded-button bg-(--button-primary-bg) px-4 text-sm font-bold text-(--accent-contrast) shadow-xs transition-opacity hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-45"
                                         >
                                             Comprar directo ahora
                                         </button>
@@ -789,7 +789,7 @@ export default function ProductDetailPage() {
                                             type="button"
                                             disabled={effectiveStock <= 0}
                                             onClick={handleAddToCart}
-                                            className="flex h-11 w-full items-center justify-center gap-2 rounded-2xl border border-(--accent-border) bg-(--accent-subtle) px-4 text-sm font-bold text-(--accent-ink) transition-colors hover:bg-(--accent) hover:text-white disabled:cursor-not-allowed disabled:opacity-45"
+                                            className="flex h-11 w-full items-center justify-center gap-2 rounded-button border border-(--accent-border) bg-(--accent-subtle) px-4 text-sm font-bold text-(--accent-ink) transition-colors hover:bg-(--accent) hover:text-white disabled:cursor-not-allowed disabled:opacity-45"
                                         >
                                             {addedFeedback ? <IconCheck size={17} /> : <IconShoppingBag size={17} />}
                                             <span>{addedFeedback ? 'En tu Bolsa Simple' : 'Agregar a Mi Bolsa'}</span>
@@ -952,15 +952,15 @@ export default function ProductDetailPage() {
                                     ))}
                                 </div>
 
-                                <form onSubmit={handleAskQuestion} className="mb-5 flex gap-2">
+                                <form onSubmit={handleAskQuestion} className="mb-5 flex flex-col gap-2 sm:flex-row">
                                     <input
                                         type="text"
                                         value={questionText}
                                         onChange={(e) => setQuestionText(e.target.value)}
                                         placeholder="Escribe tu consulta para la tienda…"
-                                        className="h-10 flex-1 rounded-xl border border-(--border) bg-(--bg) px-3.5 text-sm outline-none focus:border-(--accent)"
+                                        className="form-input min-w-0 sm:flex-1"
                                     />
-                                    <PanelButton type="submit" variant="primary" disabled={asking} className="h-10 px-5 text-sm">
+                                    <PanelButton type="submit" variant="primary" disabled={asking} className="shrink-0">
                                         {asking ? 'Enviando…' : 'Preguntar'}
                                     </PanelButton>
                                 </form>

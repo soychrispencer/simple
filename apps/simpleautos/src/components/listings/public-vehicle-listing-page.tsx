@@ -230,7 +230,7 @@ function PublicVehicleListingPageContent(props: {
                         <div>
                             <h1 className="type-public-title text-(--fg)">{props.title}</h1>
                             <p className="mt-1 text-sm text-(--fg-muted)">
-                                {loading ? 'Cargando publicaciones…' : loadFailed ? 'No disponible por ahora' : `${cards.length.toLocaleString('es-CL')} resultados`}
+                                {loading ? 'Cargando publicaciones…' : loadFailed ? 'No disponible por ahora' : `${cards.length.toLocaleString('es-CL')} ${cards.length === 1 ? 'resultado' : 'resultados'}`}
                             </p>
                         </div>
                         {headerActions}
@@ -242,7 +242,7 @@ function PublicVehicleListingPageContent(props: {
                     <PanelPageHeader
                         size="public"
                         title={props.title}
-                        description={loading ? 'Cargando publicaciones…' : loadFailed ? 'No disponible por ahora' : `${cards.length.toLocaleString('es-CL')} resultados`}
+                        description={loading ? 'Cargando publicaciones…' : loadFailed ? 'No disponible por ahora' : `${cards.length.toLocaleString('es-CL')} ${cards.length === 1 ? 'resultado' : 'resultados'}`}
                         actions={headerActions}
                     />
                 </>
@@ -301,7 +301,7 @@ function PublicVehicleListingPageContent(props: {
                             <div className={`mb-3 flex ${filtersCollapsed ? 'justify-center' : 'justify-end'}`}>
                                 <button
                                     onClick={() => setFiltersCollapsed((prev) => !prev)}
-                                    className="w-8 h-8 rounded-[10px] flex items-center justify-center border transition-colors hover:bg-[var(--bg-subtle)] hover:border-[var(--border-strong)] hover:text-[var(--fg)]"
+                                    className="w-8 h-8 rounded-button flex items-center justify-center border transition-colors hover:bg-(--bg-subtle) hover:border-(--border-strong) hover:text-(--fg)"
                                     style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
                                     aria-label={filtersCollapsed ? 'Expandir filtros' : 'Contraer filtros'}
                                 >
@@ -313,7 +313,7 @@ function PublicVehicleListingPageContent(props: {
                                 <button
                                     type="button"
                                     onClick={() => setFiltersCollapsed(false)}
-                                    className="w-8 h-8 mx-auto rounded-[10px] flex items-center justify-center border transition-colors hover:bg-[var(--bg-subtle)] hover:border-[var(--border-strong)] hover:text-[var(--fg)]"
+                                    className="w-8 h-8 mx-auto rounded-button flex items-center justify-center border transition-colors hover:bg-(--bg-subtle) hover:border-(--border-strong) hover:text-(--fg)"
                                     style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
                                     aria-label="Mostrar filtros"
                                     title="Filtros"

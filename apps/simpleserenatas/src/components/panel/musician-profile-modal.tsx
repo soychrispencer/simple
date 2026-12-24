@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { IconLoader2, IconMapPin, IconX } from '@tabler/icons-react';
-import { PanelCard } from '@simple/ui/panel';
+import { IconLoader2, IconMapPin } from '@tabler/icons-react';
+import { PanelScrollModal } from '@simple/ui/panel';
 import { PanelField, PanelStatusBadge } from '@simple/ui/panel';
 import type { MusicianPublicProfile } from '@/lib/serenatas-api';
 import { serenatasApi } from '@/lib/serenatas-api';
@@ -15,7 +15,6 @@ import {
 import { MusicianInstrumentIcon } from '@/lib/musician-instrument-icon';
 import { MusicianAvatar } from '@/components/panel/musician-summary-card';
 import { MusicianAvailabilityBadge } from '@/components/panel/musician-availability-toggle';
-import { PanelSheet } from './panel-sheet';
 
 export function MusicianProfileModal({
     profile: initialProfile,
@@ -64,14 +63,12 @@ export function MusicianProfileModal({
     const instrument = profile ? primaryInstrument(profile) : '';
 
     return (
-        <PanelSheet onClose={onClose} ariaLabel="Ficha del músico" maxWidthClass="sm:max-w-lg">
-            <PanelCard size="lg">
-                <div className="flex items-start justify-between gap-4">
-                    <h2 className="text-lg font-semibold text-fg">Ficha del músico</h2>
-                    <button aria-label="Cerrar" type="button" className="rounded-xl bg-bg-subtle p-2 text-fg-muted" onClick={onClose}>
-                        <IconX size={18} />
-                    </button>
-                </div>
+        <PanelScrollModal
+                title="Ficha del músico"
+                onClose={onClose}
+                size="lg"
+                zIndexClass="z-[90]"
+            >
 
                 {loading ? (
                     <p className="mt-6 flex items-center gap-2 text-sm text-fg-muted">
@@ -152,7 +149,6 @@ export function MusicianProfileModal({
                         ) : null}
                     </div>
                 ) : null}
-            </PanelCard>
-        </PanelSheet>
+        </PanelScrollModal>
     );
 }

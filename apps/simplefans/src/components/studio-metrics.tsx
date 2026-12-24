@@ -201,13 +201,13 @@ export function StudioMetricsDashboard({
             {analytics && canViewFinanzas ? (
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 fans-fade-in">
                     <div
-                        className="col-span-2 sm:col-span-1 rounded-(--radius-card) p-5 space-y-1 shadow-sm bg-(--button-primary-bg) text-(--accent-contrast)"
+                        className="col-span-2 sm:col-span-1 rounded-card p-5 space-y-1 shadow-sm bg-(--button-primary-bg) text-(--accent-contrast)"
                     >
                         <div className="text-xs font-semibold opacity-85">Ingresos de {monthLabel}</div>
                         <div className="text-3xl font-bold tracking-tight">{fmt(analytics.monthNet ?? 0)}</div>
                         <div className="text-2xs opacity-80">100% para ti · sin comisión por venta</div>
                     </div>
-                    <div className="rounded-(--radius-card) border p-4 sm:p-5 space-y-1 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                    <div className="rounded-card border p-4 sm:p-5 space-y-1 bg-(--surface) border-(--border)">
                         <div className="text-xs font-semibold text-(--fg-muted)">Suscriptores nuevos</div>
                         <div className="text-3xl font-bold tracking-tight">{analytics.newSubscribersThisMonth ?? 0}</div>
                         <div className="text-2xs text-(--fg-muted)">este mes · {activeSubscribers} {activeSubscribers === 1 ? 'activo' : 'activos'}</div>
@@ -216,7 +216,7 @@ export function StudioMetricsDashboard({
                         type="button"
                         onClick={onGoToFinanzas}
                         disabled={!onGoToFinanzas}
-                        className="rounded-(--radius-card) border p-4 sm:p-5 space-y-1 text-left transition hover:opacity-90"
+                        className="rounded-card border p-4 sm:p-5 space-y-1 text-left transition hover:opacity-90"
                         style={pendingPayments > 0
                             ? { borderColor: 'rgba(245,158,11,0.5)', background: 'rgba(245,158,11,0.10)' }
                             : { borderColor: 'var(--border)', background: 'var(--surface)' }}
@@ -232,7 +232,7 @@ export function StudioMetricsDashboard({
                 </div>
             ) : null}
             {!checklist.allDone ? (
-                <div className="rounded-(--radius-card) border p-4 space-y-2.5 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                <div className="rounded-card border p-4 space-y-2.5 bg-(--surface) border-(--border)">
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                         <div>
                             <span className="font-bold">Activa tu Estudio ({checklist.doneCount}/4 pasos)</span>
@@ -283,7 +283,7 @@ export function StudioMetricsDashboard({
             ) : null}
             {pendingOrdersCount > 0 && canViewStore ? (
                 <div
-                    className="rounded-(--radius-card) border px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs"
+                    className="rounded-card border px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs"
                     style={{ borderColor: 'rgba(245,158,11,0.45)', background: 'rgba(245,158,11,0.09)' }}
                 >
                     <div>
@@ -297,7 +297,7 @@ export function StudioMetricsDashboard({
                     <button
                         type="button"
                         onClick={() => onGoToStore('orders')}
-                        className="h-8 rounded-(--radius-button) px-3 text-xs font-semibold inline-flex items-center gap-1 bg-(--button-primary-bg) text-(--accent-contrast)"
+                        className="h-8 rounded-button px-3 text-xs font-semibold inline-flex items-center gap-1 bg-(--button-primary-bg) text-(--accent-contrast)"
                     >
                         Ir a Pedidos <IconArrowRight size={13} />
                     </button>
@@ -306,7 +306,7 @@ export function StudioMetricsDashboard({
 
             {/* Primary Performance KPIs */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                <div className="rounded-(--radius-card) border p-4 space-y-1 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                <div className="rounded-card border p-4 space-y-1 bg-(--surface) border-(--border)">
                     <div className="text-2xs font-medium flex items-center gap-1 text-(--fg-muted)">
                         <IconUsers size={13} /> Suscriptores activos
                     </div>
@@ -316,7 +316,7 @@ export function StudioMetricsDashboard({
                     </div>
                 </div>
 
-                <div className="rounded-(--radius-card) border p-4 space-y-1 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                <div className="rounded-card border p-4 space-y-1 bg-(--surface) border-(--border)">
                     <div className="text-2xs font-medium flex items-center gap-1 text-(--fg-muted)">
                         <IconEye size={13} /> Vistas e interacción
                     </div>
@@ -326,7 +326,7 @@ export function StudioMetricsDashboard({
                     </div>
                 </div>
 
-                <div className="rounded-(--radius-card) border p-4 space-y-1 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                <div className="rounded-card border p-4 space-y-1 bg-(--surface) border-(--border)">
                     <div className="text-2xs font-medium text-(--fg-muted)">Conversión PPV</div>
                     <div className="text-xl font-bold">
                         {postMetrics.avgPpvConvPct !== null ? `${postMetrics.avgPpvConvPct}%` : `${postMetrics.totalUnlocks}`}
@@ -336,7 +336,7 @@ export function StudioMetricsDashboard({
                     </div>
                 </div>
 
-                <div className="rounded-(--radius-card) border p-4 space-y-1" style={{ borderColor: 'rgba(16,185,129,0.35)', background: 'rgba(16,185,129,0.08)' }}>
+                <div className="rounded-card border p-4 space-y-1" style={{ borderColor: 'rgba(16,185,129,0.35)', background: 'rgba(16,185,129,0.08)' }}>
                     <div className="text-2xs font-medium text-success">Rendimiento acumulado</div>
                     <div className="text-xl font-bold text-success">
                         {fmt(totalGross)}
@@ -349,7 +349,7 @@ export function StudioMetricsDashboard({
 
             {/* Direct Revenue Evolution Chart (7d / 30d) */}
             {analytics ? (
-                <div className="rounded-(--radius-card) border p-5 space-y-4 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                <div className="rounded-card border p-5 space-y-4 bg-(--surface) border-(--border)">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
                             <h3 className="text-sm font-bold flex items-center gap-1.5">
@@ -361,7 +361,7 @@ export function StudioMetricsDashboard({
                             </p>
                         </div>
                         <div className="flex flex-wrap items-center gap-2">
-                            <div className="inline-flex rounded-full border p-0.5 text-2xs bg-(--bg)" style={{ borderColor: 'var(--border)' }}>
+                            <div className="inline-flex rounded-full border p-0.5 text-2xs bg-(--bg) border-(--border)">
                                 {([
                                     { id: '7d', label: '7 días' },
                                     { id: '30d', label: '30 días' },
@@ -384,13 +384,13 @@ export function StudioMetricsDashboard({
                     </div>
 
                     <div className="flex flex-wrap gap-2 text-2xs">
-                        <span className="rounded-full px-2.5 py-1 border bg-(--bg)" style={{ borderColor: 'var(--border)' }}>
+                        <span className="rounded-full px-2.5 py-1 border bg-(--bg) border-(--border)">
                             Suscripciones: <strong>{fmt(analytics.byType.subscription)}</strong>
                         </span>
-                        <span className="rounded-full px-2.5 py-1 border bg-(--bg)" style={{ borderColor: 'var(--border)' }}>
+                        <span className="rounded-full px-2.5 py-1 border bg-(--bg) border-(--border)">
                             Desbloqueos: <strong>{fmt(analytics.byType.ppv)}</strong>
                         </span>
-                        <span className="rounded-full px-2.5 py-1 border bg-(--bg)" style={{ borderColor: 'var(--border)' }}>
+                        <span className="rounded-full px-2.5 py-1 border bg-(--bg) border-(--border)">
                             Aportes: <strong>{fmt(analytics.byType.tip)}</strong>
                         </span>
                     </div>
@@ -438,7 +438,7 @@ export function StudioMetricsDashboard({
             {/* Top Content & Campaigns Performance */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {/* Top Publications */}
-                <div className="rounded-(--radius-card) border p-4 space-y-3 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                <div className="rounded-card border p-4 space-y-3 bg-(--surface) border-(--border)">
                     <div className="flex items-center justify-between gap-2">
                         <h3 className="text-sm font-bold">Publicaciones destacadas ({posts.length})</h3>
                         {canEditContent ? (
@@ -460,7 +460,7 @@ export function StudioMetricsDashboard({
                             {postMetrics.topPosts.map((p) => {
                                 const rev = Number(p.revenueAmount ?? 0);
                                 return (
-                                    <div key={p.id} className="rounded-2xl border p-2.5 text-xs flex items-center justify-between gap-2 bg-(--bg)" style={{ borderColor: 'var(--border)' }}>
+                                    <div key={p.id} className="rounded-2xl border p-2.5 text-xs flex items-center justify-between gap-2 bg-(--bg) border-(--border)">
                                         <div className="min-w-0">
                                             <div className="font-bold truncate">{p.caption || 'Sin texto'}</div>
                                             <div className="text-2xs text-(--fg-muted)">
@@ -479,7 +479,7 @@ export function StudioMetricsDashboard({
                 </div>
 
                 {/* Store & Campaigns Performance */}
-                <div className="rounded-(--radius-card) border p-4 space-y-3 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                <div className="rounded-card border p-4 space-y-3 bg-(--surface) border-(--border)">
                     <div className="flex items-center justify-between gap-2">
                         <h3 className="text-sm font-bold">Rendimiento de Tienda y Campañas</h3>
                         {canViewStore ? (
@@ -494,7 +494,7 @@ export function StudioMetricsDashboard({
                     </div>
 
                     <div className="grid grid-cols-3 gap-2">
-                        <div className="rounded-2xl border p-2.5 text-xs bg-(--bg)" style={{ borderColor: 'var(--border)' }}>
+                        <div className="rounded-2xl border p-2.5 text-xs bg-(--bg) border-(--border)">
                             <div className="text-2xs flex items-center gap-1 text-(--fg-muted)">
                                 <IconLink size={11} /> Clics campañas
                             </div>
@@ -503,7 +503,7 @@ export function StudioMetricsDashboard({
                                 {storeMetrics.promoUses} usos{storeMetrics.promoConvPct !== null ? ` (${storeMetrics.promoConvPct}%)` : ''}
                             </div>
                         </div>
-                        <div className="rounded-2xl border p-2.5 text-xs bg-(--bg)" style={{ borderColor: 'var(--border)' }}>
+                        <div className="rounded-2xl border p-2.5 text-xs bg-(--bg) border-(--border)">
                             <div className="text-2xs flex items-center gap-1 text-(--fg-muted)">
                                 <IconGift size={11} /> Pases canjeados
                             </div>
@@ -512,7 +512,7 @@ export function StudioMetricsDashboard({
                                 {vipPasses.length} pase{vipPasses.length === 1 ? '' : 's'} creados
                             </div>
                         </div>
-                        <div className="rounded-2xl border p-2.5 text-xs bg-(--bg)" style={{ borderColor: 'var(--border)' }}>
+                        <div className="rounded-2xl border p-2.5 text-xs bg-(--bg) border-(--border)">
                             <div className="text-2xs flex items-center gap-1 text-(--fg-muted)">
                                 <IconPackage size={11} /> Packs vendidos
                             </div>

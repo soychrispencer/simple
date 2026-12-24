@@ -104,8 +104,7 @@ export function CreatorTrustMarks({
             )}
             {lane === 'adult_verified' ? (
                 <span
-                    className={`inline-flex items-center rounded-md font-bold leading-none ${size === 'sm' ? 'px-1 py-0.5 text-2xs' : 'px-1.5 py-0.5 text-2xs'}`}
-                    style={{ background: 'var(--fans-adult-subtle)', color: 'var(--fans-adult)' }}
+                    className={`bg-(--fans-adult-subtle) text-(--fans-adult) inline-flex items-center rounded-md font-bold leading-none ${size === 'sm' ? 'px-1 py-0.5 text-2xs' : 'px-1.5 py-0.5 text-2xs'}`}
                     title="Contenido para mayores de 18 años"
                 >
                     +18

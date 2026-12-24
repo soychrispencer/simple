@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { IconTrash } from '@tabler/icons-react';
 import type { TiendaCouponView } from '@simple/types';
-import { PanelButton, PanelCard, PanelNotice, PanelPageHeader } from '@simple/ui/panel';
+import { PanelButton, PanelCard, PanelNotice, PanelPageHeader, PanelField } from '@simple/ui/panel';
 import { formatClp } from '@/lib/format';
 import { tiendasFetch, type SellerCouponsResponse } from '@/lib/tiendas-api';
 
@@ -61,39 +61,47 @@ export default function SellerCouponsPage() {
             <form onSubmit={handleCreate} className="space-y-4">
                 {error ? <PanelNotice tone="error">{error}</PanelNotice> : null}
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
-                    <input
-                        type="text"
-                        required
-                        value={code}
-                        onChange={(e) => setCode(e.target.value.toUpperCase())}
-                        placeholder="BIENVENIDA10"
-                        className="h-10 rounded-xl border border-(--border) bg-(--bg) px-3 text-xs font-bold uppercase"
-                    />
-                    <select aria-label="Tipo de descuento"
-                        value={discountType}
-                        onChange={(e) => setDiscountType(e.target.value as 'percent' | 'fixed')}
-                        className="form-select h-10 rounded-xl border border-(--border) bg-(--bg) px-3 text-xs"
-                    >
-                        <option value="percent">Porcentaje (%)</option>
-                        <option value="fixed">Monto fijo (CLP)</option>
-                    </select>
-                    <input
-                        type="number"
-                        min={1}
-                        required
-                        value={discountValue}
-                        onChange={(e) => setDiscountValue(e.target.value)}
-                        placeholder="Valor"
-                        className="h-10 rounded-xl border border-(--border) bg-(--bg) px-3 text-xs"
-                    />
-                    <input
-                        type="number"
-                        min={0}
-                        value={minOrderClp}
-                        onChange={(e) => setMinOrderClp(e.target.value)}
-                        placeholder="Compra mínima CLP"
-                        className="h-10 rounded-xl border border-(--border) bg-(--bg) px-3 text-xs"
-                    />
+                    <PanelField label="Código">
+                        <input
+                            type="text"
+                            required
+                            value={code}
+                            onChange={(e) => setCode(e.target.value.toUpperCase())}
+                            placeholder="BIENVENIDA10"
+                            className="form-input uppercase"
+                        />
+                    </PanelField>
+                    <PanelField label="Tipo de descuento">
+                        <select
+                            value={discountType}
+                            onChange={(e) => setDiscountType(e.target.value as 'percent' | 'fixed')}
+                            className="form-select"
+                        >
+                            <option value="percent">Porcentaje (%)</option>
+                            <option value="fixed">Monto fijo (CLP)</option>
+                        </select>
+                    </PanelField>
+                    <PanelField label={discountType === 'percent' ? 'Porcentaje' : 'Monto (CLP)'}>
+                        <input
+                            type="number"
+                            min={1}
+                            required
+                            value={discountValue}
+                            onChange={(e) => setDiscountValue(e.target.value)}
+                            placeholder="Valor"
+                            className="form-input"
+                        />
+                    </PanelField>
+                    <PanelField label="Compra mínima (CLP)">
+                        <input
+                            type="number"
+                            min={0}
+                            value={minOrderClp}
+                            onChange={(e) => setMinOrderClp(e.target.value)}
+                            placeholder="Compra mínima CLP"
+                            className="form-input"
+                        />
+                    </PanelField>
                 </div>
                 <PanelButton type="submit" variant="primary" className="h-9 px-4 text-xs">
                     Crear cupón

@@ -157,16 +157,6 @@
 }
 
 /* Panel sheet — bottom sheet móvil / modal desktop */
-.panel-sheet-scrim {
-    background: color-mix(in srgb, var(--bg) 55%, transparent);
-    backdrop-filter: blur(4px);
-}
-
-.dark .panel-sheet-scrim,
-[data-theme="dark"] .panel-sheet-scrim {
-    background: color-mix(in srgb, var(--bg) 38%, transparent);
-}
-
 .panel-sheet-panel {
     background: var(--surface);
 }

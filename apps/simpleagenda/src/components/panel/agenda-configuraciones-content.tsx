@@ -354,7 +354,7 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
                 <>
                     {packNotice ? <PanelNotice tone={packNotice.tone}>{packNotice.text}</PanelNotice> : null}
                     {profile?.whatsappQuota ? (
-                        <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 space-y-3">
+                        <section className="rounded-2xl border border-(--border) bg-(--surface) p-4 sm:p-5 space-y-3">
                             <div className="flex flex-wrap items-start justify-between gap-3">
                                 <div>
                                     <h3 className="text-sm font-semibold text-fg">
@@ -393,9 +393,9 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
                                             {profile.whatsappQuota.used} / {profile.whatsappQuota.totalLimit} usados
                                         </span>
                                     </div>
-                                    <div className="h-2 overflow-hidden rounded-full bg-[var(--border)]">
+                                    <div className="h-2 overflow-hidden rounded-full bg-(--border)">
                                         <div
-                                            className="h-full rounded-full bg-[var(--accent)] transition-all"
+                                            className="h-full rounded-full bg-(--accent) transition-all"
                                             style={{
                                                 width: `${Math.min(100, (profile.whatsappQuota.used / profile.whatsappQuota.totalLimit) * 100)}%`,
                                             }}
@@ -434,7 +434,7 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
             ) : null}
 
             {showPayments ? (
-                <section id="cobros" className={`scroll-mt-24 space-y-4 ${showRules ? 'border-t border-[var(--border)] pt-6' : ''}`}>
+                <section id="cobros" className={`scroll-mt-24 space-y-4 ${showRules ? 'border-t border-(--border) pt-6' : ''}`}>
                     <PanelBlockHeader
                         title="Cómo te pagan"
                         description={BUSINESS_PAYMENT_METHODS_PAGE.description}
@@ -471,7 +471,7 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
                                 <MercadoPagoIntegrationCard
                                     embedded
                                     vertical="agenda"
-                                    description="Cobros online con tarjeta o débito en tu cuenta de MercadoPago. Sin comisión de Simple."
+                                    description="Cobros online con tarjeta o débito en tu cuenta de Mercado Pago. Sin comisión de Simple."
                                     subscriptionHref="/panel/configuracion/plan"
                                     lockedHint="Disponible con Pro, Negocios o una prueba activa."
                                     onConnectionChange={setMpConnected}
@@ -482,7 +482,7 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
                                                 setSaved(false);
                                                 setPaymentForm((curr) => ({ ...curr, acceptsMp: next }));
                                             }}
-                                            ariaLabel={paymentForm.acceptsMp ? 'Dejar de aceptar MercadoPago' : 'Aceptar MercadoPago'}
+                                            ariaLabel={paymentForm.acceptsMp ? 'Dejar de aceptar Mercado Pago' : 'Aceptar Mercado Pago'}
                                         />
                                     )}
                                 />

@@ -65,7 +65,8 @@ export function Toggle({ label, hint, checked, onChange, children }: { label: st
 }
 
 export function Empty({ children }: { children: React.ReactNode }) {
-    return <p className="rounded-xl border border-dashed border-(--border) p-6 text-center text-sm text-(--fg-muted)">{children}</p>;
+    return <PanelEmptyState title={null} description={children} />;
 }
 
 export const messageOf = (err: unknown, fallback = 'No pudimos completar la acción.') => (err instanceof Error ? err.message : fallback);
+import { PanelEmptyState } from '@simple/ui/panel';

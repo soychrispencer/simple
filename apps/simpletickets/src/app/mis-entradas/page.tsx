@@ -120,7 +120,7 @@ export default function MyTicketsPage() {
                                     <button
                                         type="button"
                                         onClick={() => openAuth('login')}
-                                        className="inline-flex h-10 items-center gap-2 rounded-[10px] bg-(--button-primary-bg) px-4 text-sm font-semibold text-(--accent-contrast) transition hover:opacity-90"
+                                        className="inline-flex h-10 items-center gap-2 rounded-button bg-(--button-primary-bg) px-4 text-sm font-semibold text-(--accent-contrast) transition hover:opacity-90"
                                     >
                                         Iniciar sesión
                                         <IconArrowRight size={15} />
@@ -135,7 +135,7 @@ export default function MyTicketsPage() {
                                     </p>
                                     <Link
                                         href="/#eventos"
-                                        className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-(--border) bg-(--bg-subtle) px-4 text-sm font-semibold text-(--fg)"
+                                        className="inline-flex h-10 items-center gap-2 rounded-button border border-(--border) bg-(--bg-subtle) px-4 text-sm font-semibold text-(--fg)"
                                     >
                                         Explorar cartelera
                                     </Link>
@@ -179,7 +179,7 @@ export default function MyTicketsPage() {
                                                 </div>
                                                 <Link
                                                     href={order.orderUrl}
-                                                    className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-[10px] bg-(--button-primary-bg) px-4 text-xs font-semibold text-(--accent-contrast) transition hover:opacity-90"
+                                                    className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-button bg-(--button-primary-bg) px-4 text-xs font-semibold text-(--accent-contrast) transition hover:opacity-90"
                                                 >
                                                     <IconQrcode size={15} />
                                                     Ver QR y PDF
@@ -218,7 +218,7 @@ export default function MyTicketsPage() {
                                         value={email}
                                         onChange={(e) => setEmail(e.target.value)}
                                         placeholder="tu@correo.cl"
-                                        className="form-input h-10 w-full rounded-[10px]"
+                                        className="form-input h-10 w-full rounded-button"
                                     />
                                 </div>
 
@@ -238,7 +238,7 @@ export default function MyTicketsPage() {
                                 <button
                                     type="submit"
                                     disabled={recovering}
-                                    className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-[10px] bg-(--fg) px-4 text-sm font-semibold text-(--bg) transition hover:opacity-90 disabled:opacity-50"
+                                    className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-button bg-(--fg) px-4 text-sm font-semibold text-(--bg) transition hover:opacity-90 disabled:opacity-50"
                                 >
                                     {recovering ? 'Enviando enlace…' : 'Enviar enlace a mi correo'}
                                 </button>

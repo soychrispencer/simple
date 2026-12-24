@@ -653,7 +653,7 @@ export default function PublicacionesPage() {
                                             value={listingAssignmentContext.assignments.find((item) => item.listingId === listing.id)?.assignedUserId ?? ''}
                                             disabled={statusBusyKey === `${listing.id}:assignee`}
                                             onChange={(event) => void onAssignListing(listing, event.target.value || null)}
-                                            className="h-10 w-full rounded-lg border border-(--border) bg-(--surface) px-3 text-sm text-(--fg) outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                                            className="form-select"
                                         >
                                             <option value="">Sin responsable</option>
                                             {listingAssignmentContext.members.map((member) => (

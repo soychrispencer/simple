@@ -774,7 +774,7 @@ export default function HomeSearchBox({ listingTab }: HomeSearchBoxProps) {
         <form onSubmit={handleSubmit} className="p-3 sm:p-4 space-y-3">
                     <div className="flex flex-col md:flex-row gap-2.5 items-stretch">
                         <div className="flex-1 relative" ref={inputWrapRef}>
-                            <IconSearch size={15} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--fg-muted)]" />
+                            <IconSearch size={15} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-(--fg-muted)" />
                             <input
                                 ref={inputRef}
                                 type="text"
@@ -873,9 +873,9 @@ export default function HomeSearchBox({ listingTab }: HomeSearchBoxProps) {
                                                         setFilters((current) => ({ ...current, query: historyItem }));
                                                         setShowSuggestions(false);
                                                     }}
-                                                    className="w-full border-b border-[var(--border)] px-3 py-2.5 text-left transition-colors last:border-b-0 hover:bg-[var(--bg-subtle)]"
+                                                    className="w-full border-b border-(--border) px-3 py-2.5 text-left transition-colors last:border-b-0 hover:bg-(--bg-subtle)"
                                                 >
-                                                    <p className="text-sm text-[var(--fg)]">{historyItem}</p>
+                                                    <p className="text-sm text-(--fg)">{historyItem}</p>
                                                 </button>
                                             ))}
                                         </>
@@ -896,9 +896,9 @@ export default function HomeSearchBox({ listingTab }: HomeSearchBoxProps) {
                                                         setFilters((current) => ({ ...current, query: suggestion }));
                                                         handleSubmit();
                                                     }}
-                                                    className="w-full border-b border-[var(--border)] px-3 py-2.5 text-left transition-colors last:border-b-0 hover:bg-[var(--bg-subtle)]"
+                                                    className="w-full border-b border-(--border) px-3 py-2.5 text-left transition-colors last:border-b-0 hover:bg-(--bg-subtle)"
                                                 >
-                                                    <p className="text-sm text-[var(--fg)]">{suggestion}</p>
+                                                    <p className="text-sm text-(--fg)">{suggestion}</p>
                                                 </button>
                                             ))}
                                         </>
@@ -919,9 +919,9 @@ export default function HomeSearchBox({ listingTab }: HomeSearchBoxProps) {
                                                         setFilters((current) => ({ ...current, query: trendingItem }));
                                                         handleSubmit();
                                                     }}
-                                                    className="w-full border-b border-[var(--border)] px-3 py-2.5 text-left transition-colors last:border-b-0 hover:bg-[var(--bg-subtle)]"
+                                                    className="w-full border-b border-(--border) px-3 py-2.5 text-left transition-colors last:border-b-0 hover:bg-(--bg-subtle)"
                                                 >
-                                                    <p className="text-sm text-[var(--fg)]">{trendingItem}</p>
+                                                    <p className="text-sm text-(--fg)">{trendingItem}</p>
                                                 </button>
                                             ))}
                                         </>
@@ -933,8 +933,8 @@ export default function HomeSearchBox({ listingTab }: HomeSearchBoxProps) {
                                             {/* Corrección de typo */}
                                             {typoCorrection && (
                                                 <div className="autos-search-section-head border-b px-3 py-2">
-                                                    <p className="text-xs text-[var(--fg-muted)]">
-                                                        ¿Quisiste decir <span className="font-medium text-[var(--fg)]">{typoCorrection.correction}</span>?
+                                                    <p className="text-xs text-(--fg-muted)">
+                                                        ¿Quisiste decir <span className="font-medium text-(--fg)">{typoCorrection.correction}</span>?
                                                     </p>
                                                 </div>
                                             )}
@@ -953,9 +953,9 @@ export default function HomeSearchBox({ listingTab }: HomeSearchBoxProps) {
                                                                 setFilters((current) => ({ ...current, brand: brand.id, model: '' }));
                                                                 setShowSuggestions(false);
                                                             }}
-                                                            className="w-full border-b border-[var(--border)] px-3 py-2.5 text-left transition-colors last:border-b-0 hover:bg-[var(--bg-subtle)]"
+                                                            className="w-full border-b border-(--border) px-3 py-2.5 text-left transition-colors last:border-b-0 hover:bg-(--bg-subtle)"
                                                         >
-                                                            <p className="text-sm text-[var(--fg)]">{brand.name}</p>
+                                                            <p className="text-sm text-(--fg)">{brand.name}</p>
                                                         </button>
                                                     ))}
                                                 </>
@@ -975,9 +975,9 @@ export default function HomeSearchBox({ listingTab }: HomeSearchBoxProps) {
                                                                 setFilters((current) => ({ ...current, model: model.id }));
                                                                 setShowSuggestions(false);
                                                             }}
-                                                            className="w-full border-b border-[var(--border)] px-3 py-2.5 text-left transition-colors last:border-b-0 hover:bg-[var(--bg-subtle)]"
+                                                            className="w-full border-b border-(--border) px-3 py-2.5 text-left transition-colors last:border-b-0 hover:bg-(--bg-subtle)"
                                                         >
-                                                            <p className="text-sm text-[var(--fg)]">{model.name}</p>
+                                                            <p className="text-sm text-(--fg)">{model.name}</p>
                                                         </button>
                                                     ))}
                                                 </>
@@ -997,9 +997,9 @@ export default function HomeSearchBox({ listingTab }: HomeSearchBoxProps) {
                                                                 setFilters((current) => ({ ...current, vehicleType: vt.id as VehicleType, brand: '', model: '' }));
                                                                 setShowSuggestions(false);
                                                             }}
-                                                            className="w-full border-b border-[var(--border)] px-3 py-2.5 text-left transition-colors last:border-b-0 hover:bg-[var(--bg-subtle)]"
+                                                            className="w-full border-b border-(--border) px-3 py-2.5 text-left transition-colors last:border-b-0 hover:bg-(--bg-subtle)"
                                                         >
-                                                            <p className="text-sm text-[var(--fg)]">{vt.name}</p>
+                                                            <p className="text-sm text-(--fg)">{vt.name}</p>
                                                         </button>
                                                     ))}
                                                 </>
@@ -1019,10 +1019,10 @@ export default function HomeSearchBox({ listingTab }: HomeSearchBoxProps) {
                                                             role="option"
                                                             aria-selected={index === activeSuggestion}
                                                             onClick={() => applySuggestion(suggestion)}
-                                                            className={`w-full border-b border-[var(--border)] px-3 py-2.5 text-left transition-colors last:border-b-0 hover:bg-[var(--bg-subtle)] ${index === activeSuggestion ? 'bg-[var(--bg-subtle)]' : ''}`}
+                                                            className={`w-full border-b border-(--border) px-3 py-2.5 text-left transition-colors last:border-b-0 hover:bg-(--bg-subtle) ${index === activeSuggestion ? 'bg-(--bg-subtle)' : ''}`}
                                                         >
-                                                            <p className="text-sm font-medium text-[var(--fg)]">{suggestion.label}</p>
-                                                            <p className="text-xs text-[var(--fg-muted)]">{suggestion.hint}</p>
+                                                            <p className="text-sm font-medium text-(--fg)">{suggestion.label}</p>
+                                                            <p className="text-xs text-(--fg-muted)">{suggestion.hint}</p>
                                                         </button>
                                                     ))}
                                                 </>
@@ -1085,7 +1085,7 @@ export default function HomeSearchBox({ listingTab }: HomeSearchBoxProps) {
                                     key={chip.key}
                                     type="button"
                                     onClick={() => removeChip(chip)}
-                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm border transition hover:border-[var(--border-strong)] hover:text-[var(--fg)] autos-filter-chip"
+                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm border transition hover:border-(--border-strong) hover:text-(--fg) autos-filter-chip"
                                 >
                                     {chip.label}
                                     <IconX size={12} />
@@ -1094,7 +1094,7 @@ export default function HomeSearchBox({ listingTab }: HomeSearchBoxProps) {
                             <button
                                 type="button"
                                 onClick={() => setFilters((current) => ({ ...current, brand: '', model: '', vehicleType: '', fuel: '', region: '', commune: '', priceFrom: '', priceTo: '', yearFrom: '', yearTo: '' }))}
-                                className="text-xs text-[var(--fg-muted)] underline"
+                                className="text-xs text-(--fg-muted) underline"
                             >
                                 Limpiar todos
                             </button>

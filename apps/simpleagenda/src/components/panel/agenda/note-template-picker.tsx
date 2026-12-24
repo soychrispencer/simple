@@ -155,8 +155,7 @@ export function NoteTemplatePicker({
                 disabled={disabled}
                 aria-expanded={open}
                 aria-haspopup="dialog"
-                className="inline-flex items-center gap-1 border px-2.5 transition-colors hover:bg-(--bg-subtle) disabled:opacity-60 agenda-panel-btn-outline justify-center h-9 rounded-button text-sm font-medium"
-                style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
+                className="inline-flex items-center gap-1 border px-2.5 transition-colors hover:bg-(--bg-subtle) disabled:opacity-60 agenda-panel-btn-outline justify-center h-9 rounded-button text-sm font-medium border-(--border) text-(--fg-secondary)"
             >
                 <IconTemplate size={12} aria-hidden /> Plantillas <IconChevronDown size={11} aria-hidden />
             </button>

@@ -356,7 +356,7 @@ export default function HomePage() {
                     <div className="absolute inset-x-0 bottom-20 md:bottom-20 z-12">
                         <div className="container-app flex items-center justify-center">
                             <div
-                                className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 shadow-(--shadow-sm)"
+                                className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 shadow-sm"
                                 style={{ borderColor: heroImage ? 'rgba(255,255,255,0.28)' : 'var(--border)', background: heroImage ? 'rgba(0,0,0,0.34)' : 'var(--surface)' }}
                             >
                                 {slides.map((_, index) => (

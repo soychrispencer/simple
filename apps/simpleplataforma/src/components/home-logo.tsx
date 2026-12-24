@@ -17,7 +17,7 @@ export function AppGlyph({ appId, className }: { appId: SimpleAppId; className: 
 export function HomeLogo() {
     return (
         <Link href="/" className="flex shrink-0 items-center gap-2.5" aria-label="Simple, ir al inicio">
-            <span className="home-mark flex h-9 w-9 items-center justify-center rounded-[10px]">
+            <span className="home-mark flex h-9 w-9 items-center justify-center rounded-button">
                 <AppGlyph appId="simpleplataforma" className="h-7 w-7" />
             </span>
             <span className="font-display text-xl font-bold tracking-tight text-fg">Simple</span>

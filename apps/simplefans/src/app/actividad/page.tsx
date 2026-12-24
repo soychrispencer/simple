@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import {
-    IconActivity,
     IconBookmarkFilled,
     IconExternalLink,
     IconLockOpen,
@@ -157,13 +156,11 @@ function ActividadContent() {
 
     return (
         <FansShell currency={currency} onCurrencyChange={setCurrency}>
-            <div className="mx-auto max-w-3xl px-3 sm:px-0 py-4 space-y-5">
+            <div className="mx-auto max-w-3xl py-4 space-y-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                        <h1 className="type-page-title flex items-center gap-2">
-                            <IconActivity size={22} className="text-(--accent-ink)" /> Mi actividad
-                        </h1>
-                        <p className="text-xs text-(--fg-muted)">
+                        <h1 className="type-page-title">Mi actividad</h1>
+                        <p className="mt-1 text-sm text-(--fg-muted)">
                             Tus suscripciones, guardados, compras, pedidos y comprobantes en SimpleFans.
                         </p>
                     </div>
@@ -255,7 +252,7 @@ function ActividadContent() {
                                                     {isExpired ? (
                                                         <Link
                                                             href={`/creador/${sub.creator?.handle ?? ''}`}
-                                                            className="h-8 shrink-0 rounded-full px-3 text-2xs font-bold inline-flex items-center bg-(--button-primary-bg) text-(--accent-contrast)"
+                                                            className="h-8 shrink-0 rounded-button px-3 text-2xs font-bold inline-flex items-center bg-(--button-primary-bg) text-(--accent-contrast)"
                                                         >
                                                             Renovar
                                                         </Link>
@@ -525,7 +522,7 @@ function ActividadContent() {
                                                 value={receiptSearch}
                                                 onChange={(e) => setReceiptSearch(e.target.value)}
                                                 placeholder="Buscar creador o tipo…"
-                                                className="h-8 rounded-full border border-(--border) bg-(--bg) pl-8 pr-3 text-2xs"
+                                                className="form-input form-input--sm pl-8"
                                             />
                                         </div>
                                     ) : null}
@@ -572,7 +569,7 @@ function ActividadContent() {
                                                 <button
                                                     type="button"
                                                     onClick={() => setShowAllReceiptsInAll((v) => !v)}
-                                                    className="h-8 rounded-full border border-(--border) bg-(--bg) px-4 text-2xs font-bold"
+                                                    className="h-8 rounded-button border border-(--border) bg-(--bg) px-4 text-2xs font-bold"
                                                 >
                                                     {showAllReceiptsInAll
                                                         ? 'Mostrar menos'

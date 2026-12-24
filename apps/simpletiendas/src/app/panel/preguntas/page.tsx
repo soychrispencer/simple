@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import { PanelButton, PanelPageHeader } from '@simple/ui/panel';
+import { PanelButton, PanelPageHeader, PanelEmptyState } from '@simple/ui/panel';
 import { tiendasFetch } from '@/lib/tiendas-api';
 
 type QuestionRow = {
@@ -51,9 +51,7 @@ export default function SellerQuestionsPage() {
             {loading ? (
                 <div className="rounded-2xl border border-(--border) bg-(--surface) p-8 text-sm text-(--fg-muted)">Cargando…</div>
             ) : questions.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-(--border) bg-(--surface) p-10 text-center text-sm text-(--fg-muted)">
-                    No tienes preguntas registradas por ahora.
-                </div>
+                <PanelEmptyState title="Sin preguntas" description="Cuando alguien pregunte por un producto, podrás responderle aquí." />
             ) : (
                 <div className="space-y-3">
                     {questions.map((q) => (
@@ -74,7 +72,7 @@ export default function SellerQuestionsPage() {
                                         value={drafts[q.id] ?? ''}
                                         onChange={(e) => setDrafts((prev) => ({ ...prev, [q.id]: e.target.value }))}
                                         placeholder="Escribe tu respuesta…"
-                                        className="h-9 flex-1 rounded-xl border border-(--border) bg-(--bg) px-3"
+                                        className="form-input form-input--sm flex-1"
                                     />
                                     <PanelButton type="button" variant="primary" onClick={() => void handleReply(q.id)} className="h-9 px-4 text-xs">
                                         Responder

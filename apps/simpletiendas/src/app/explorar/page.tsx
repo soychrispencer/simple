@@ -363,7 +363,7 @@ function ExplorarContent() {
                         placeholder="Mínimo"
                         value={minPrice}
                         onChange={(e) => setMinPrice(e.target.value)}
-                        className="h-8 w-full rounded-lg border border-(--border) bg-(--bg) px-2.5 text-xs outline-none focus:border-(--accent)"
+                        className="form-input form-input--sm"
                     />
                     <span className="text-xs text-(--fg-muted)">–</span>
                     <input
@@ -372,7 +372,7 @@ function ExplorarContent() {
                         placeholder="Máximo"
                         value={maxPrice}
                         onChange={(e) => setMaxPrice(e.target.value)}
-                        className="h-8 w-full rounded-lg border border-(--border) bg-(--bg) px-2.5 text-xs outline-none focus:border-(--accent)"
+                        className="form-input form-input--sm"
                     />
                 </div>
             </div>
@@ -436,7 +436,7 @@ function ExplorarContent() {
                         <button
                             type="button"
                             onClick={() => setMobileFiltersOpen((v) => !v)}
-                            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-(--border) bg-(--surface) px-3 text-xs font-bold text-(--fg) lg:hidden"
+                            className="inline-flex h-9 items-center gap-1.5 rounded-button border border-(--border) bg-(--surface) px-3 text-xs font-bold text-(--fg) lg:hidden"
                         >
                             <IconAdjustmentsHorizontal size={15} /> Filtros
                         </button>
@@ -577,7 +577,7 @@ function ExplorarContent() {
                                                     setPage((p) => Math.max(1, p - 1));
                                                     window.scrollTo({ top: 0, behavior: 'smooth' });
                                                 }}
-                                                className="inline-flex h-8 items-center gap-1 rounded-lg border border-(--border) bg-(--bg) px-2.5 text-xs font-semibold text-(--fg) disabled:opacity-40"
+                                                className="inline-flex h-8 items-center gap-1 rounded-button border border-(--border) bg-(--bg) px-2.5 text-xs font-semibold text-(--fg) disabled:opacity-40"
                                             >
                                                 <IconChevronLeft size={14} /> Anterior
                                             </button>
@@ -605,7 +605,7 @@ function ExplorarContent() {
                                                     setPage((p) => Math.min(totalPages, p + 1));
                                                     window.scrollTo({ top: 0, behavior: 'smooth' });
                                                 }}
-                                                className="inline-flex h-8 items-center gap-1 rounded-lg border border-(--border) bg-(--bg) px-2.5 text-xs font-semibold text-(--fg) disabled:opacity-40"
+                                                className="inline-flex h-8 items-center gap-1 rounded-button border border-(--border) bg-(--bg) px-2.5 text-xs font-semibold text-(--fg) disabled:opacity-40"
                                             >
                                                 Siguiente <IconChevronRight size={14} />
                                             </button>
@@ -623,7 +623,7 @@ function ExplorarContent() {
                                 <button
                                     type="button"
                                     onClick={clearAllFilters}
-                                    className="mt-4 inline-flex h-10 items-center rounded-xl bg-(--button-primary-bg) px-5 text-xs font-bold text-(--accent-contrast)"
+                                    className="mt-4 inline-flex h-10 items-center rounded-button bg-(--button-primary-bg) px-5 text-xs font-bold text-(--accent-contrast)"
                                 >
                                     Ver todo el catálogo
                                 </button>

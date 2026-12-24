@@ -355,7 +355,7 @@ export function ContactosView() {
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder="Buscar por nombre, teléfono o email"
-                    className="w-full rounded-lg border border-(--border) bg-(--surface) py-2.5 pl-9 pr-3 text-sm text-(--fg) outline-none focus:border-accent"
+                    className="form-input pl-9"
                 />
             </div>
 

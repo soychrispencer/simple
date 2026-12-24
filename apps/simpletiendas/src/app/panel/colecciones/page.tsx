@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { IconFolders, IconTrash } from '@tabler/icons-react';
 import type { TiendaCollectionView } from '@simple/types';
-import { PanelButton, PanelCard, PanelNotice, PanelPageHeader } from '@simple/ui/panel';
+import { PanelButton, PanelCard, PanelNotice, PanelPageHeader, PanelEmptyState } from '@simple/ui/panel';
 import { tiendasFetch } from '@/lib/tiendas-api';
 
 export default function SellerCollectionsPage() {
@@ -67,14 +67,14 @@ export default function SellerCollectionsPage() {
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         placeholder="Nombre de la colección (ej: Nuevos ingresos)"
-                        className="h-10 rounded-xl border border-(--border) bg-(--bg) px-3.5 text-xs font-semibold"
+                        className="form-input"
                     />
                     <input
                         type="text"
                         value={description}
                         onChange={(e) => setDescription(e.target.value)}
                         placeholder="Descripción breve opcional"
-                        className="h-10 rounded-xl border border-(--border) bg-(--bg) px-3.5 text-xs"
+                        className="form-input"
                     />
                 </div>
                 <PanelButton type="submit" variant="primary" disabled={saving} className="h-9 px-4 text-xs">
@@ -84,10 +84,7 @@ export default function SellerCollectionsPage() {
             </PanelCard>
 
             {collections.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-(--border) bg-(--surface) p-10 text-center text-xs text-(--fg-muted)">
-                    <IconFolders size={28} className="mx-auto mb-2" />
-                    Aún no has creado colecciones personalizadas para tu vitrina.
-                </div>
+                <PanelEmptyState illustration={<IconFolders size={28} className="text-(--fg-muted)" />} title="Aún no tienes colecciones" description="Agrupa tus productos para ordenar tu vitrina." />
             ) : (
                 <div className="divide-y divide-(--border) rounded-2xl border border-(--border) bg-(--surface) px-5">
                     {collections.map((col) => (

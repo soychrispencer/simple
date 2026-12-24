@@ -589,8 +589,7 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
                                     <select
                                         value={form.clientId}
                                         onChange={(e) => handleClientSelect(e.target.value)}
-                                        className="w-full h-9 px-3 rounded-xl text-sm"
-                                        style={{ background: 'var(--bg)', border: '1px solid var(--border)', color: 'var(--fg)' }}
+                                        className="form-select form-input--sm"
                                     >
                                         <option value="">Otro / invitado</option>
                                         {clients.map((c) => (
@@ -608,8 +607,7 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
                                     value={form.clientName}
                                     onChange={(e) => setForm((f) => ({ ...f, clientName: e.target.value }))}
                                     placeholder="Nombre del asistente"
-                                    className="w-full h-9 px-3 rounded-xl text-sm"
-                                    style={{ background: 'var(--bg)', border: '1px solid var(--border)', color: 'var(--fg)' }}
+                                    className="form-input form-input--sm"
                                 />
                             </PanelField>
 
@@ -620,8 +618,7 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
                                         value={form.clientEmail}
                                         onChange={(e) => setForm((f) => ({ ...f, clientEmail: e.target.value }))}
                                         placeholder="email@ejemplo.com"
-                                        className="w-full h-9 px-3 rounded-xl text-sm"
-                                        style={{ background: 'var(--bg)', border: '1px solid var(--border)', color: 'var(--fg)' }}
+                                        className="form-input form-input--sm"
                                     />
                                 </PanelField>
                                 <PanelField label="Teléfono">
@@ -630,8 +627,7 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
                                         value={form.clientPhone}
                                         onChange={(e) => setForm((f) => ({ ...f, clientPhone: e.target.value }))}
                                         placeholder="+56 9..."
-                                        className="w-full h-9 px-3 rounded-xl text-sm"
-                                        style={{ background: 'var(--bg)', border: '1px solid var(--border)', color: 'var(--fg)' }}
+                                        className="form-input form-input--sm"
                                     />
                                 </PanelField>
                             </div>
@@ -644,8 +640,7 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
                                     value={form.pricePaid}
                                     onChange={(e) => setForm((f) => ({ ...f, pricePaid: e.target.value }))}
                                     placeholder={service.price ?? '0'}
-                                    className="w-full h-9 px-3 rounded-xl text-sm"
-                                    style={{ background: 'var(--bg)', border: '1px solid var(--border)', color: 'var(--fg)' }}
+                                    className="form-input form-input--sm"
                                 />
                             </PanelField>
 
@@ -654,8 +649,7 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
                                     value={form.notes}
                                     onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
                                     rows={2}
-                                    className="w-full px-3 py-2 rounded-xl text-sm resize-none"
-                                    style={{ background: 'var(--bg)', border: '1px solid var(--border)', color: 'var(--fg)' }}
+                                    className="form-textarea min-h-0 resize-none"
                                 />
                             </PanelField>
                     </div>

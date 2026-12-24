@@ -279,8 +279,7 @@ export function SessionDocumentModal({
                         type="button"
                         onClick={() => void handleCopyText()}
                         disabled={!body.trim()}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-button border px-3 text-xs font-medium transition-colors hover:bg-(--bg-subtle) disabled:opacity-50 text-(--fg-secondary)"
-                        style={{ borderColor: 'var(--border)' }}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-button border px-3 text-xs font-medium transition-colors hover:bg-(--bg-subtle) disabled:opacity-50 text-(--fg-secondary) border-(--border)"
                     >
                         {copied ? <IconCheck size={14} /> : <IconCopy size={14} />}
                         {copied ? 'Copiado' : 'Copiar texto'}
@@ -289,8 +288,7 @@ export function SessionDocumentModal({
                         <button
                             type="button"
                             onClick={onClose}
-                            className="inline-flex h-9 items-center rounded-button border px-3 text-xs font-medium transition-colors hover:bg-(--bg-subtle) text-(--fg-secondary)"
-                            style={{ borderColor: 'var(--border)' }}
+                            className="inline-flex h-9 items-center rounded-button border px-3 text-xs font-medium transition-colors hover:bg-(--bg-subtle) text-(--fg-secondary) border-(--border)"
                         >
                             Cerrar
                         </button>
@@ -397,8 +395,7 @@ export function SessionDocumentModal({
                 {printError && (
                     <p
                         role="alert"
-                        className="rounded-lg border px-3 py-2 text-xs bg-(--color-error-bg) text-(--color-error)"
-                        style={{ borderColor: 'var(--color-error-border)' }}
+                        className="rounded-lg border px-3 py-2 text-xs bg-(--color-error-bg) text-(--color-error) border-(--color-error-border)"
                     >
                         {printError}
                     </p>

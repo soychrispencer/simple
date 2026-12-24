@@ -121,7 +121,7 @@ export function OrderChatBox({
                     value={draft}
                     onChange={(e) => setDraft(e.target.value)}
                     placeholder={`Escribe un mensaje a ${counterpartName}…`}
-                    className="h-9 flex-1 rounded-xl border border-(--border) bg-(--bg) px-3 text-xs outline-none focus:border-(--accent)"
+                    className="form-input form-input--sm flex-1"
                 />
                 <PanelButton type="submit" variant="primary" disabled={sending || !draft.trim()} className="h-9 px-3.5 text-xs">
                     <IconSend size={14} className="mr-1" />

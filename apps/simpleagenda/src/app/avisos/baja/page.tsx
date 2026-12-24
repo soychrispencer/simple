@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { IconAlertCircle, IconCircleCheck, IconLoader2, IconMailOff } from '@tabler/icons-react';
 import { API_BASE } from '@simple/config';
+import { ErrorHomeLink } from '@simple/ui/feedback';
 
 type State =
     | { kind: 'loading' }
@@ -36,7 +37,7 @@ function UnsubscribeContent() {
                 setState({ kind: 'ready', professionalName: data.professionalName ?? 'tu profesional', unsubscribed: Boolean(data.unsubscribed) });
             })
             .catch(() => {
-                if (active) setState({ kind: 'invalid', message: 'No pudimos abrir el enlace. Inténtalo de nuevo.' });
+                if (active) setState({ kind: 'invalid', message: 'Puede ser un problema de conexión.' });
             });
         return () => { active = false; };
     }, [token]);
@@ -74,8 +75,10 @@ function UnsubscribeContent() {
     if (state.kind === 'invalid') {
         return (
             <div className="text-center">
-                <IconAlertCircle size={32} className="mx-auto mb-3 text-(--fg-muted)" />
-                <p className="text-sm text-(--fg)">{state.message}</p>
+                <IconAlertCircle size={36} className="mx-auto mb-3 text-(--fg-muted)" aria-hidden />
+                <h1 className="type-page-title text-(--fg)">No pudimos abrir este enlace</h1>
+                <p className="mb-5 mt-2 text-sm text-(--fg-muted)">{state.message} Ábrelo de nuevo desde el mensaje que recibiste.</p>
+                <ErrorHomeLink />
             </div>
         );
     }
@@ -113,7 +116,7 @@ function UnsubscribeContent() {
 export default function AutoMessagesUnsubscribePage() {
     return (
         <div className="flex min-h-[70vh] items-center justify-center px-6 py-12">
-            <div className="w-full max-w-md rounded-2xl border p-8 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+            <div className="w-full max-w-md rounded-2xl border p-8 bg-(--surface) border-(--border)">
                 <Suspense fallback={null}>
                     <UnsubscribeContent />
                 </Suspense>

@@ -4,7 +4,7 @@ import { dateKey, todayKey } from '@simple/utils';
 import { useCallback, useEffect, useState } from 'react';
 import { IconCheck, IconDownload, IconFileInvoice, IconMapPin, IconMessage, IconPrinter, IconTruck, IconX } from '@tabler/icons-react';
 import type { TiendaOrderView } from '@simple/types';
-import { PanelButton, PanelNotice, PanelPageHeader } from '@simple/ui/panel';
+import { PanelButton, PanelNotice, PanelPageHeader, PanelEmptyState } from '@simple/ui/panel';
 import { OrderChatBox } from '@/components/orders/order-chat-box';
 import { openPrintableOrderDispatchLabel } from '@/lib/dispatch-label-print';
 import { formatClp, orderStatusMeta, paymentMethodLabel } from '@/lib/format';
@@ -142,9 +142,7 @@ export default function SellerOrdersPage() {
             {loading ? (
                 <div className="rounded-2xl border border-(--border) bg-(--surface) p-8 text-sm text-(--fg-muted)">Cargando pedidos…</div>
             ) : orders.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-(--border) bg-(--surface) p-10 text-center text-sm text-(--fg-muted)">
-                    No hay pedidos en esta bandeja.
-                </div>
+                <PanelEmptyState title="Sin pedidos" description="No hay pedidos en esta bandeja." />
             ) : (
                 <div className="space-y-4">
                     {orders.map((order) => {
@@ -169,7 +167,7 @@ export default function SellerOrdersPage() {
                                             onClick={() =>
                                                 setOpenSiiOrderId((prev) => (prev === order.id ? null : order.id))
                                             }
-                                            className="inline-flex h-8 items-center gap-1 rounded-lg border border-(--border) bg-(--bg) px-2.5 text-xs font-semibold text-(--fg) hover:border-(--accent) hover:text-(--accent-ink)"
+                                            className="inline-flex h-8 items-center gap-1 rounded-button border border-(--border) bg-(--bg) px-2.5 text-xs font-semibold text-(--fg) hover:border-(--accent) hover:text-(--accent-ink)"
                                         >
                                             <IconFileInvoice size={14} />{' '}
                                             {order.billingDocument?.folio
@@ -181,7 +179,7 @@ export default function SellerOrdersPage() {
                                         <button
                                             type="button"
                                             onClick={() => openPrintableOrderDispatchLabel(order)}
-                                            className="inline-flex h-8 items-center gap-1 rounded-lg border border-(--border) bg-(--bg) px-2.5 text-xs font-semibold text-(--fg) hover:border-(--accent) hover:text-(--accent-ink)"
+                                            className="inline-flex h-8 items-center gap-1 rounded-button border border-(--border) bg-(--bg) px-2.5 text-xs font-semibold text-(--fg) hover:border-(--accent) hover:text-(--accent-ink)"
                                         >
                                             <IconPrinter size={14} /> Etiqueta PDF
                                         </button>
@@ -190,7 +188,7 @@ export default function SellerOrdersPage() {
                                             onClick={() =>
                                                 setOpenChatOrderId((prev) => (prev === order.id ? null : order.id))
                                             }
-                                            className="inline-flex h-8 items-center gap-1 rounded-lg border border-(--border) bg-(--bg) px-2.5 text-xs font-semibold text-(--fg) hover:border-(--accent) hover:text-(--accent-ink)"
+                                            className="inline-flex h-8 items-center gap-1 rounded-button border border-(--border) bg-(--bg) px-2.5 text-xs font-semibold text-(--fg) hover:border-(--accent) hover:text-(--accent-ink)"
                                         >
                                             <IconMessage size={14} /> Mensajes
                                         </button>
@@ -301,7 +299,7 @@ export default function SellerOrdersPage() {
                                                         }))
                                                     }
                                                     placeholder="Código de seguimiento"
-                                                    className="h-9 rounded-lg border border-(--border) bg-(--bg) px-3 text-xs"
+                                                    className="form-input form-input--sm"
                                                 />
                                                 <PanelButton
                                                     type="button"
@@ -344,7 +342,7 @@ export default function SellerOrdersPage() {
                                         <button
                                             type="button"
                                             onClick={() => void runOrderAction(order.id, 'cancel')}
-                                            className="ml-auto inline-flex h-9 items-center gap-1 rounded-lg border border-(--border) px-3 text-xs font-medium text-error hover:bg-error-subtle"
+                                            className="ml-auto inline-flex h-9 items-center gap-1 rounded-button border border-(--border) px-3 text-xs font-medium text-error hover:bg-error-subtle"
                                         >
                                             <IconX size={14} /> Cancelar (repone stock)
                                         </button>
@@ -374,7 +372,7 @@ export default function SellerOrdersPage() {
                                                     }))
                                                 }
                                                 placeholder="N° Folio SII (ej: 4821)"
-                                                className="h-9 w-40 rounded-lg border border-(--border) bg-(--surface) px-3"
+                                                className="form-input form-input--sm w-40"
                                             />
                                             <input
                                                 type="url"
@@ -393,7 +391,7 @@ export default function SellerOrdersPage() {
                                                     }))
                                                 }
                                                 placeholder="Enlace PDF de boleta/factura (https://...)"
-                                                className="h-9 min-w-52 flex-1 rounded-lg border border-(--border) bg-(--surface) px-3"
+                                                className="form-input form-input--sm min-w-52 flex-1"
                                             />
                                             <PanelButton
                                                 type="button"

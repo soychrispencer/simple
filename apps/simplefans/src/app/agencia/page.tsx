@@ -301,11 +301,10 @@ function AgencyContent() {
 
     return (
         <FansShell currency={currency} onCurrencyChange={setCurrency}>
-            <div className="mx-auto max-w-4xl px-3 sm:px-0 py-4 space-y-5">
+            <div className="mx-auto max-w-4xl py-4 space-y-5">
                 {notice ? (
                     <div
-                        className="rounded-2xl border px-4 py-2.5 text-xs font-semibold flex items-center justify-between gap-3 bg-(--accent-subtle) text-(--accent-ink)"
-                        style={{ borderColor: 'var(--accent)' }}
+                        className="rounded-2xl border px-4 py-2.5 text-xs font-semibold flex items-center justify-between gap-3 bg-(--accent-subtle) text-(--accent-ink) border-(--accent)"
                     >
                         <span>{notice}</span>
                         <button type="button" onClick={() => setNotice(null)} aria-label="Cerrar aviso">
@@ -315,7 +314,7 @@ function AgencyContent() {
                 ) : null}
 
                 {!authLoading && !user ? (
-                    <div className="rounded-(--radius-card) border p-8 text-center space-y-4 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                    <div className="rounded-card border p-8 text-center space-y-4 bg-(--surface) border-(--border)">
                         <h1 className="type-page-title">Gestiona a tus creadores desde un solo lugar</h1>
                         <p className="text-xs max-w-md mx-auto leading-relaxed text-(--fg-muted)">
                             Inicia sesión para ver los números de cada creador, armar tu equipo y medir quién vende más.
@@ -323,7 +322,7 @@ function AgencyContent() {
                         <button
                             type="button"
                             onClick={() => openAuth('login')}
-                            className="h-10 rounded-(--radius-button) px-6 text-xs font-semibold bg-(--button-primary-bg) text-(--accent-contrast)"
+                            className="h-10 rounded-button px-6 text-xs font-semibold bg-(--button-primary-bg) text-(--accent-contrast)"
                         >
                             Iniciar sesión
                         </button>
@@ -358,8 +357,7 @@ function AgencyContent() {
                             </div>
                             <Link
                                 href="/cuenta?tab=plan"
-                                className="h-9 rounded-(--radius-button) border px-3.5 text-xs font-semibold inline-flex items-center bg-(--surface)"
-                                style={{ borderColor: 'var(--border)' }}
+                                className="h-9 rounded-button border px-3.5 text-xs font-semibold inline-flex items-center bg-(--surface) border-(--border)"
                             >
                                 Plan y cupos ({data.slots.used}/{data.slots.max})
                             </Link>
@@ -379,7 +377,7 @@ function AgencyContent() {
                         ) : null}
 
                         {!data.isAgency ? (
-                            <div className="rounded-(--radius-card) border p-5 space-y-3 bg-(--accent-subtle)" style={{ borderColor: 'var(--accent)' }}>
+                            <div className="rounded-card border p-5 space-y-3 bg-(--accent-subtle) border-(--accent)">
                                 <div className="flex items-center gap-2 text-sm font-bold">
                                     <IconBuildingStore size={18} className="text-(--accent-ink)" /> ¿Manejas a varios creadores?
                                 </div>
@@ -389,14 +387,14 @@ function AgencyContent() {
                                 </p>
                                 <Link
                                     href="/cuenta?tab=plan"
-                                    className="h-9 rounded-(--radius-button) px-4 text-xs font-semibold inline-flex items-center bg-(--button-primary-bg) text-(--accent-contrast)"
+                                    className="h-9 rounded-button px-4 text-xs font-semibold inline-flex items-center bg-(--button-primary-bg) text-(--accent-contrast)"
                                 >
                                     Ver plan Estudio →
                                 </Link>
                             </div>
                         ) : null}
 
-                        <div role="tablist" aria-label="Secciones de la agencia" className="no-scrollbar flex items-center gap-1 overflow-x-auto rounded-2xl border p-1 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                        <div role="tablist" aria-label="Secciones de la agencia" className="no-scrollbar flex items-center gap-1 overflow-x-auto rounded-2xl border p-1 bg-(--surface) border-(--border)">
                             {sections.map((s) => {
                                 const Icon = s.icon;
                                 const active = section === s.id;
@@ -407,7 +405,7 @@ function AgencyContent() {
                                         role="tab"
                                         aria-selected={active}
                                         onClick={() => goTo(s.id)}
-                                        className="h-9 shrink-0 sm:flex-1 rounded-(--radius-button) text-2xs sm:text-xs font-semibold px-3 whitespace-nowrap inline-flex items-center justify-center gap-1.5"
+                                        className="h-9 shrink-0 sm:flex-1 rounded-button text-2xs sm:text-xs font-semibold px-3 whitespace-nowrap inline-flex items-center justify-center gap-1.5"
                                         style={{
                                             background: active ? 'var(--accent-subtle)' : 'transparent',
                                             color: active ? 'var(--accent-ink)' : 'var(--fg-muted)',
@@ -423,16 +421,16 @@ function AgencyContent() {
                             {section === 'panel' ? (
                                 <>
                                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                                        <div className="col-span-2 sm:col-span-1 rounded-2xl border p-3.5 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                                        <div className="col-span-2 sm:col-span-1 rounded-2xl border p-3.5 bg-(--surface) border-(--border)">
                                             <div className="text-2xs font-semibold text-(--fg-muted)">Ingresos de {monthLabel}</div>
                                             <div className="text-xl font-bold">{formatFansMoney(totals.monthNet, currency)}</div>
                                         </div>
-                                        <div className="rounded-2xl border p-3.5 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                                        <div className="rounded-2xl border p-3.5 bg-(--surface) border-(--border)">
                                             <div className="text-2xs font-semibold text-(--fg-muted)">Suscriptores</div>
                                             <div className="text-xl font-bold">{totals.subs}</div>
                                             {totals.newSubs > 0 ? <div className="text-2xs text-success font-semibold">+{totals.newSubs} este mes</div> : null}
                                         </div>
-                                        <div className="rounded-2xl border p-3.5 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                                        <div className="rounded-2xl border p-3.5 bg-(--surface) border-(--border)">
                                             <div className="text-2xs font-semibold text-(--fg-muted)">Mensajes sin leer</div>
                                             <div className="text-xl font-bold">{totals.unread}</div>
                                         </div>
@@ -443,13 +441,13 @@ function AgencyContent() {
                                     </div>
 
                                     {creators.length === 0 ? (
-                                        <div className="rounded-(--radius-card) border p-6 text-center space-y-3 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                                        <div className="rounded-card border p-6 text-center space-y-3 bg-(--surface) border-(--border)">
                                             <div className="text-sm font-bold">Todavía no gestionas creadores</div>
                                             <p className="text-xs text-(--fg-muted)">Crea un perfil o comparte tu link para que un creador te dé acceso.</p>
                                             <button
                                                 type="button"
                                                 onClick={() => goTo('creadores')}
-                                                className="h-9 rounded-(--radius-button) px-4 text-xs font-semibold bg-(--button-primary-bg) text-(--accent-contrast)"
+                                                className="h-9 rounded-button px-4 text-xs font-semibold bg-(--button-primary-bg) text-(--accent-contrast)"
                                             >
                                                 Sumar creadores
                                             </button>
@@ -457,7 +455,7 @@ function AgencyContent() {
                                     ) : (
                                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                             {creators.map((cr) => (
-                                                <div key={cr.id} className="rounded-(--radius-card) border p-4 space-y-3 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                                                <div key={cr.id} className="rounded-card border p-4 space-y-3 bg-(--surface) border-(--border)">
                                                     <div className="flex items-center justify-between gap-2">
                                                         <div className="flex items-center gap-2.5 min-w-0">
                                                             <CreatorAvatar src={cr.avatarUrl} name={cr.displayName} size="md" />
@@ -469,7 +467,7 @@ function AgencyContent() {
                                                             </div>
                                                         </div>
                                                         {cr.billingStatus !== 'active' ? (
-                                                            <span className="rounded-full px-2 py-0.5 text-2xs font-bold shrink-0" style={{ background: 'rgba(245,158,11,0.15)', color: 'rgb(217,119,6)' }}>
+                                                            <span className="shrink-0 rounded-full bg-warning-subtle px-2 py-0.5 text-2xs font-bold text-warning">
                                                                 {cr.billingStatus === 'trialing' ? 'En prueba' : cr.billingStatus === 'grace' ? 'Por renovar' : cr.billingStatus === 'pending_verification' ? 'Sin verificar' : 'Pausado'}
                                                             </span>
                                                         ) : null}
@@ -504,14 +502,13 @@ function AgencyContent() {
                                                     <div className="flex gap-2">
                                                         <Link
                                                             href={`/studio?profileId=${cr.id}`}
-                                                            className="flex-1 h-9 rounded-full text-xs font-bold inline-flex items-center justify-center bg-(--button-primary-bg) text-(--accent-contrast)"
+                                                            className="flex-1 h-9 rounded-button text-xs font-bold inline-flex items-center justify-center bg-(--button-primary-bg) text-(--accent-contrast)"
                                                         >
                                                             Abrir Estudio
                                                         </Link>
                                                         <Link
                                                             href={`/mensajes?creatorId=${cr.id}`}
-                                                            className="h-9 w-9 rounded-full border inline-flex items-center justify-center bg-(--bg)"
-                                                            style={{ borderColor: 'var(--border)' }}
+                                                            className="h-9 w-9 rounded-full border inline-flex items-center justify-center bg-(--bg) border-(--border)"
                                                             aria-label={`Mensajes de ${cr.displayName}`}
                                                             title="Mensajes"
                                                         >
@@ -519,8 +516,7 @@ function AgencyContent() {
                                                         </Link>
                                                         <Link
                                                             href={`/creador/${cr.handle}`}
-                                                            className="h-9 w-9 rounded-full border inline-flex items-center justify-center bg-(--bg)"
-                                                            style={{ borderColor: 'var(--border)' }}
+                                                            className="h-9 w-9 rounded-full border inline-flex items-center justify-center bg-(--bg) border-(--border)"
                                                             aria-label={`Ver perfil de ${cr.displayName}`}
                                                             title="Ver perfil"
                                                         >
@@ -536,7 +532,7 @@ function AgencyContent() {
 
                             {section === 'equipo' ? (
                                 <>
-                                    <form onSubmit={handleInvite} className="rounded-(--radius-card) border p-4 sm:p-5 space-y-3.5 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                                    <form onSubmit={handleInvite} className="rounded-card border p-4 sm:p-5 space-y-3.5 bg-(--surface) border-(--border)">
                                         <div>
                                             <h2 className="text-sm font-bold">Sumar a alguien al equipo</h2>
                                             <p className="text-xs text-(--fg-muted)">
@@ -550,10 +546,9 @@ function AgencyContent() {
                                                 value={inviteEmail}
                                                 onChange={(e) => setInviteEmail(e.target.value)}
                                                 placeholder="correo@persona.com"
-                                                className="h-10 rounded-(--radius-button) border px-3 text-xs"
-                                                style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
+                                                className="form-input"
                                             />
-                                            <label className="h-10 rounded-(--radius-button) border px-3 text-xs inline-flex items-center gap-2 bg-(--bg)" style={{ borderColor: 'var(--border)' }}>
+                                            <label className="h-10 rounded-button border px-3 text-xs inline-flex items-center gap-2 bg-(--bg) border-(--border)">
                                                 <span className="text-(--fg-muted)">Comisión</span>
                                                 <input
                                                     type="number"
@@ -610,7 +605,7 @@ function AgencyContent() {
                                                                 aria-pressed={checked}
                                                                 onClick={() => setInviteProfiles((prev) => (prev.includes(cr.id) ? prev.filter((id) => id !== cr.id) : [...prev, cr.id]))}
                                                                 title={eligible ? undefined : 'Este creador no tiene plan Estudio'}
-                                                                className="h-8 rounded-(--radius-button) border px-3 text-2xs font-semibold disabled:opacity-40"
+                                                                className="h-8 rounded-button border px-3 text-2xs font-semibold disabled:opacity-40"
                                                                 style={{
                                                                     borderColor: checked ? 'var(--accent)' : 'var(--border)',
                                                                     background: checked ? 'var(--accent)' : 'var(--bg)',
@@ -625,7 +620,7 @@ function AgencyContent() {
                                                         <button
                                                             type="button"
                                                             onClick={() => setInviteProfiles(inviteProfiles.length === teamEligible.length ? [] : teamEligible.map((c) => c.id))}
-                                                            className="h-8 rounded-(--radius-button) px-3 text-2xs font-semibold underline text-(--accent-ink)"
+                                                            className="h-8 rounded-button px-3 text-2xs font-semibold underline text-(--accent-ink)"
                                                         >
                                                             {inviteProfiles.length === teamEligible.length ? 'Quitar todos' : 'Todos'}
                                                         </button>
@@ -636,13 +631,13 @@ function AgencyContent() {
                                         <button
                                             type="submit"
                                             disabled={inviting || !inviteEmail.trim()}
-                                            className="h-10 rounded-(--radius-button) px-5 text-xs font-semibold disabled:opacity-50 bg-(--button-primary-bg) text-(--accent-contrast)"
+                                            className="h-10 rounded-button px-5 text-xs font-semibold disabled:opacity-50 bg-(--button-primary-bg) text-(--accent-contrast)"
                                         >
                                             {inviting ? 'Sumando…' : 'Sumar al equipo'}
                                         </button>
                                     </form>
 
-                                    <div className="rounded-(--radius-card) border p-4 sm:p-5 space-y-3 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                                    <div className="rounded-card border p-4 sm:p-5 space-y-3 bg-(--surface) border-(--border)">
                                         <h2 className="text-sm font-bold">Tu equipo ({data.team.length})</h2>
                                         {data.team.length === 0 ? (
                                             <p className="text-xs text-(--fg-muted)">Aún no sumas a nadie. Cuando lo hagas, aparecerán aquí con los creadores que manejan.</p>
@@ -675,15 +670,14 @@ function AgencyContent() {
                                                                 type="button"
                                                                 disabled={removingKey === m.userId}
                                                                 onClick={() => void removeFromAll(m)}
-                                                                className="h-8 rounded-(--radius-button) border px-3 text-2xs font-semibold text-error shrink-0 disabled:opacity-50 bg-(--bg)"
-                                                                style={{ borderColor: 'var(--border)' }}
+                                                                className="h-8 rounded-button border px-3 text-2xs font-semibold text-error shrink-0 disabled:opacity-50 bg-(--bg) border-(--border)"
                                                             >
                                                                 Quitar del equipo
                                                             </button>
                                                         </div>
                                                         <div className="flex flex-wrap gap-1.5">
                                                             {m.assignments.map((a) => (
-                                                                <span key={a.membershipId} className="inline-flex items-center gap-1 rounded-full border pl-2.5 pr-1 py-0.5 text-2xs bg-(--bg)" style={{ borderColor: 'var(--border)' }}>
+                                                                <span key={a.membershipId} className="inline-flex items-center gap-1 rounded-full border pl-2.5 pr-1 py-0.5 text-2xs bg-(--bg) border-(--border)">
                                                                     <strong>@{a.handle}</strong> · {ROLE_ES[a.role] ?? a.role}{a.splitPct > 0 ? ` · ${a.splitPct}%` : ''}
                                                                     <button
                                                                         type="button"
@@ -706,7 +700,7 @@ function AgencyContent() {
                             ) : null}
 
                             {section === 'rendimiento' ? (
-                                <div className="rounded-(--radius-card) border p-4 sm:p-5 space-y-3 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                                <div className="rounded-card border p-4 sm:p-5 space-y-3 bg-(--surface) border-(--border)">
                                     <div className="flex flex-wrap items-center justify-between gap-2">
                                         <div>
                                             <h2 className="text-sm font-bold">Quién vende más</h2>
@@ -716,8 +710,7 @@ function AgencyContent() {
                                             type="button"
                                             disabled={(data.performance ?? []).length === 0}
                                             onClick={downloadCsv}
-                                            className="h-9 rounded-(--radius-button) border px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50 bg-(--bg)"
-                                            style={{ borderColor: 'var(--border)' }}
+                                            className="h-9 rounded-button border px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50 bg-(--bg) border-(--border)"
                                         >
                                             <IconDownload size={14} /> Descargar (CSV)
                                         </button>
@@ -766,7 +759,7 @@ function AgencyContent() {
 
                             {section === 'creadores' ? (
                                 <>
-                                    <div className="rounded-(--radius-card) border p-4 sm:p-5 space-y-3 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                                    <div className="rounded-card border p-4 sm:p-5 space-y-3 bg-(--surface) border-(--border)">
                                         <div className="flex items-center gap-2 text-sm font-bold">
                                             <IconLink size={16} className="text-(--accent-ink)" /> Invita a un creador que ya está en SimpleFans
                                         </div>
@@ -780,8 +773,7 @@ function AgencyContent() {
                                                 readOnly
                                                 value={inviteLink}
                                                 onFocus={(e) => e.currentTarget.select()}
-                                                className="flex-1 min-w-0 h-10 rounded-(--radius-button) border px-3 text-xs"
-                                                style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
+                                                className="form-input flex-1 min-w-0"
                                                 aria-label="Link de invitación"
                                             />
                                             <button
@@ -790,14 +782,14 @@ function AgencyContent() {
                                                     void navigator.clipboard?.writeText(inviteLink);
                                                     setNotice('Link copiado.');
                                                 }}
-                                                className="h-10 rounded-(--radius-button) px-4 text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 bg-(--button-primary-bg) text-(--accent-contrast)"
+                                                className="h-10 rounded-button px-4 text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 bg-(--button-primary-bg) text-(--accent-contrast)"
                                             >
                                                 <IconCopy size={14} /> Copiar
                                             </button>
                                         </div>
                                     </div>
 
-                                    <div className="rounded-(--radius-card) border p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                                    <div className="rounded-card border p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 bg-(--surface) border-(--border)">
                                         <div className="space-y-0.5">
                                             <div className="text-sm font-bold">Crear un perfil nuevo</div>
                                             <p className="text-xs text-(--fg-muted)">
@@ -807,15 +799,14 @@ function AgencyContent() {
                                         {data.slots.used < data.slots.max ? (
                                             <Link
                                                 href="/studio?nuevo=1"
-                                                className="h-9 rounded-(--radius-button) px-4 text-xs font-semibold inline-flex items-center gap-1 bg-(--button-primary-bg) text-(--accent-contrast)"
+                                                className="h-9 rounded-button px-4 text-xs font-semibold inline-flex items-center gap-1 bg-(--button-primary-bg) text-(--accent-contrast)"
                                             >
                                                 <IconPlus size={14} /> Crear perfil
                                             </Link>
                                         ) : (
                                             <Link
                                                 href="/cuenta?tab=plan"
-                                                className="h-9 rounded-(--radius-button) border px-4 text-xs font-semibold inline-flex items-center bg-(--bg)"
-                                                style={{ borderColor: 'var(--border)' }}
+                                                className="h-9 rounded-button border px-4 text-xs font-semibold inline-flex items-center bg-(--bg) border-(--border)"
                                             >
                                                 Sumar cupos →
                                             </Link>
@@ -904,7 +895,7 @@ function AgencyIdentityForm({
     }
 
     return (
-        <form onSubmit={saveName} className="rounded-(--radius-card) border p-4 sm:p-5 space-y-3 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+        <form onSubmit={saveName} className="rounded-card border p-4 sm:p-5 space-y-3 bg-(--surface) border-(--border)">
             <div>
                 <h2 className="text-sm font-bold">Tu agencia</h2>
                 <p className="text-xs text-(--fg-muted)">Así te ven los creadores cuando les mandas tu link y en su perfil mientras los gestionas.</p>
@@ -916,13 +907,12 @@ function AgencyIdentityForm({
                         type="button"
                         disabled={saving}
                         onClick={() => fileRef.current?.click()}
-                        className="h-9 rounded-(--radius-button) border px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50 bg-(--bg)"
-                        style={{ borderColor: 'var(--border)' }}
+                        className="h-9 rounded-button border px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50 bg-(--bg) border-(--border)"
                     >
                         <IconPhotoUp size={14} /> {agency.logoUrl ? 'Cambiar logo' : 'Subir logo'}
                     </button>
                     {agency.logoUrl ? (
-                        <button type="button" disabled={saving} onClick={() => void removeLogo()} className="h-9 rounded-(--radius-button) px-3 text-xs font-semibold text-error disabled:opacity-50">
+                        <button type="button" disabled={saving} onClick={() => void removeLogo()} className="h-9 rounded-button px-3 text-xs font-semibold text-error disabled:opacity-50">
                             Quitar
                         </button>
                     ) : null}
@@ -947,19 +937,18 @@ function AgencyIdentityForm({
                     maxLength={80}
                     required
                     minLength={2}
-                    className="w-full h-10 rounded-(--radius-button) border px-3 text-xs"
-                    style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
+                    className="form-input"
                 />
             </label>
             <div className="flex gap-2">
                 <button
                     type="submit"
                     disabled={saving || name.trim().length < 2}
-                    className="h-9 rounded-(--radius-button) px-4 text-xs font-semibold disabled:opacity-50 bg-(--button-primary-bg) text-(--accent-contrast)"
+                    className="h-9 rounded-button px-4 text-xs font-semibold disabled:opacity-50 bg-(--button-primary-bg) text-(--accent-contrast)"
                 >
                     Guardar
                 </button>
-                <button type="button" onClick={onCancel} className="h-9 rounded-(--radius-button) border px-4 text-xs font-semibold bg-(--bg)" style={{ borderColor: 'var(--border)' }}>
+                <button type="button" onClick={onCancel} className="h-9 rounded-button border px-4 text-xs font-semibold bg-(--bg) border-(--border)">
                     Cancelar
                 </button>
             </div>
@@ -1020,8 +1009,7 @@ function TeamMemberCard({
                     type="button"
                     disabled={removing || locked}
                     onClick={onRemove}
-                    className="h-8 rounded-(--radius-button) border px-3 text-2xs font-semibold text-error shrink-0 disabled:opacity-50 bg-(--bg)"
-                    style={{ borderColor: 'var(--border)' }}
+                    className="h-8 rounded-button border px-3 text-2xs font-semibold text-error shrink-0 disabled:opacity-50 bg-(--bg) border-(--border)"
                 >
                     Quitar del equipo
                 </button>
@@ -1031,15 +1019,14 @@ function TeamMemberCard({
                     value={role}
                     disabled={locked}
                     onChange={(e) => setRole(e.target.value)}
-                    className="h-8 rounded-(--radius-button) border px-2.5 text-2xs font-semibold"
-                    style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
+                    className="form-select form-input--sm w-auto"
                     aria-label={`Qué hace ${member.name}`}
                 >
                     {ROLE_OPTIONS.map((r) => (
                         <option key={r.id} value={r.id} disabled={r.id === 'manager' && !canEditManagers}>{r.label}</option>
                     ))}
                 </select>
-                <label className="h-8 rounded-(--radius-button) border px-2.5 text-2xs inline-flex items-center gap-1 bg-(--bg)" style={{ borderColor: 'var(--border)' }}>
+                <label className="h-8 rounded-button border px-2.5 text-2xs inline-flex items-center gap-1 bg-(--bg) border-(--border)">
                     <span className="text-(--fg-muted)">Comisión</span>
                     <input
                         type="number"
@@ -1086,7 +1073,7 @@ function TeamMemberCard({
                         type="button"
                         disabled={saving}
                         onClick={() => void save()}
-                        className="h-8 rounded-(--radius-button) px-3.5 text-2xs font-semibold disabled:opacity-50 bg-(--button-primary-bg) text-(--accent-contrast)"
+                        className="h-8 rounded-button px-3.5 text-2xs font-semibold disabled:opacity-50 bg-(--button-primary-bg) text-(--accent-contrast)"
                     >
                         {saving ? 'Guardando…' : 'Guardar cambios'}
                     </button>
@@ -1097,7 +1084,7 @@ function TeamMemberCard({
                             setSplit(String(member.splitPct ?? 0));
                             setProfiles(initialProfiles);
                         }}
-                        className="h-8 rounded-(--radius-button) px-3 text-2xs font-semibold text-(--fg-muted)"
+                        className="h-8 rounded-button px-3 text-2xs font-semibold text-(--fg-muted)"
                     >
                         Deshacer
                     </button>

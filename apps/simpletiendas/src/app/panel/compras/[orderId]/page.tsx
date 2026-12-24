@@ -186,7 +186,7 @@ export default function BuyerOrderDetailPage() {
                     </div>
                     <Link
                         href={`/checkout/${nextPendingStore.storeId}`}
-                        className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-(--button-primary-bg) px-4 text-xs font-bold text-(--accent-contrast) shadow-sm hover:opacity-95"
+                        className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-button bg-(--button-primary-bg) px-4 text-xs font-bold text-(--accent-contrast) shadow-sm hover:opacity-95"
                     >
                         Continuar pago en 1 clic <IconArrowRight size={15} />
                     </Link>
@@ -249,7 +249,7 @@ export default function BuyerOrderDetailPage() {
                     <div className="mt-5 rounded-xl border border-(--accent-border) bg-(--accent-soft) p-4">
                         <a
                             href={order.mpCheckoutUrl}
-                            className="inline-flex h-10 items-center gap-2 rounded-xl bg-(--button-primary-bg) px-5 text-xs font-semibold text-(--accent-contrast)"
+                            className="inline-flex h-10 items-center gap-2 rounded-button bg-(--button-primary-bg) px-5 text-xs font-semibold text-(--accent-contrast)"
                         >
                             <IconCreditCard size={16} /> Completar pago en Mercado Pago
                         </a>
@@ -280,7 +280,7 @@ export default function BuyerOrderDetailPage() {
                                     value={transferRef}
                                     onChange={(e) => setTransferRef(e.target.value)}
                                     placeholder="N° comprobante o transferencia"
-                                    className="h-9 flex-1 rounded-lg border border-(--border) bg-(--surface) px-3 text-xs"
+                                    className="form-input form-input--sm flex-1"
                                 />
                                 <label className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-lg border border-(--border) bg-(--surface) px-3 text-xs font-semibold">
                                     <IconPhotoPlus size={15} /> {receiptUrl ? 'Foto cargada' : 'Subir captura'}
@@ -309,7 +309,7 @@ export default function BuyerOrderDetailPage() {
                                 href={order.trackingUrl}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="inline-flex items-center gap-1 rounded-lg bg-(--button-primary-bg) px-3 py-1.5 font-bold text-(--accent-contrast) hover:opacity-95"
+                                className="inline-flex items-center gap-1 rounded-button bg-(--button-primary-bg) px-3 py-1.5 font-bold text-(--accent-contrast) hover:opacity-95"
                             >
                                 Seguir envío en {order.courierName || 'courier'} <IconExternalLink size={13} />
                             </a>
@@ -367,7 +367,7 @@ export default function BuyerOrderDetailPage() {
                                 key={star}
                                 type="button"
                                 onClick={() => setRating(star)}
-                                className={`rounded-lg border px-3 py-1.5 text-xs font-bold ${
+                                className={`rounded-button border px-3 py-1.5 text-xs font-bold ${
                                     rating >= star ? 'border-warning-border bg-warning-subtle text-warning' : 'border-(--border)'
                                 }`}
                             >
@@ -380,7 +380,7 @@ export default function BuyerOrderDetailPage() {
                         value={comment}
                         onChange={(e) => setComment(e.target.value)}
                         placeholder="¿Cómo llegó el producto y la atención de la tienda?"
-                        className="w-full rounded-xl border border-(--border) bg-(--bg) p-3 text-xs"
+                        className="form-textarea min-h-0"
                     />
                     <PanelButton type="submit" variant="primary" disabled={sendingReview} className="h-9 px-4 text-xs">
                         Publicar reseña verificada
@@ -444,7 +444,7 @@ export default function BuyerOrderDetailPage() {
                                     value={reportDetails}
                                     onChange={(e) => setReportDetails(e.target.value)}
                                     placeholder="Cuéntanos qué ocurrió…"
-                                    className="w-full rounded-lg border border-(--border) bg-(--surface) p-2 text-xs"
+                                    className="form-textarea min-h-0"
                                 />
                                 <PanelButton type="submit" variant="primary" className="h-8 px-3 text-xs">
                                     Enviar reporte

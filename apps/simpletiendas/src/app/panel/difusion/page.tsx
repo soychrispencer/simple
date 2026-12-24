@@ -123,7 +123,7 @@ export default function SellerDifusionPage() {
                         rows={7}
                         readOnly
                         value={socialCaption}
-                        className="w-full rounded-xl border border-(--border) bg-(--bg-subtle)/60 p-3.5 text-xs leading-5 text-(--fg)"
+                        className="form-textarea min-h-0"
                     />
 
                     <div className="flex flex-wrap gap-2">
@@ -136,7 +136,7 @@ export default function SellerDifusionPage() {
                             href={`https://wa.me/?text=${encodeURIComponent(socialCaption)}`}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-success-border bg-success-subtle px-3.5 text-xs font-semibold text-success hover:bg-success-subtle"
+                            className="inline-flex h-9 items-center gap-1.5 rounded-button border border-success-border bg-success-subtle px-3.5 text-xs font-semibold text-success hover:bg-success-subtle"
                         >
                             <IconBrandWhatsapp size={16} /> Enviar por WhatsApp
                         </a>

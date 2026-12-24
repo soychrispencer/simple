@@ -99,7 +99,7 @@ export function StudioAgencyAccess({
     if (!activeProfile?.isLegalOwner) return null;
 
     return (
-        <div ref={cardRef} className="scroll-mt-20 rounded-(--radius-card) border p-4 sm:p-5 space-y-4 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+        <div ref={cardRef} className="scroll-mt-20 rounded-card border p-4 sm:p-5 space-y-4 bg-(--surface) border-(--border)">
             <div className="flex items-start gap-3">
                 <span className="h-9 w-9 rounded-full flex items-center justify-center shrink-0 bg-(--accent-subtle) text-(--accent-ink)">
                     <IconBuildingStore size={18} />
@@ -114,13 +114,13 @@ export function StudioAgencyAccess({
             </div>
 
             {inviteAgency?.isSelf ? (
-                <div className="rounded-2xl border p-3 text-2xs leading-relaxed bg-(--bg-subtle) text-(--fg-muted)" style={{ borderColor: 'var(--border)' }}>
+                <div className="rounded-2xl border p-3 text-2xs leading-relaxed bg-(--bg-subtle) text-(--fg-muted) border-(--border)">
                     Este es tu propio link de agencia. Compártelo con los creadores que quieras gestionar.
                 </div>
             ) : null}
 
             {inviteAgency && !inviteAgency.isSelf && !isManaged ? (
-                <div className="rounded-2xl border p-3.5 space-y-2.5 bg-(--accent-subtle)" style={{ borderColor: 'var(--accent)' }}>
+                <div className="rounded-2xl border p-3.5 space-y-2.5 bg-(--accent-subtle) border-(--accent)">
                     <div className="flex items-center gap-2.5">
                         <AgencyMark name={inviteAgency.name} logoUrl={inviteAgency.logoUrl} />
                         <div className="text-xs font-bold">
@@ -135,15 +135,14 @@ export function StudioAgencyAccess({
                             type="button"
                             disabled={saving}
                             onClick={() => void save({ operatorUserId: inviteAgency.id })}
-                            className="h-9 rounded-(--radius-button) px-4 text-xs font-semibold disabled:opacity-50 bg-(--button-primary-bg) text-(--accent-contrast)"
+                            className="h-9 rounded-button px-4 text-xs font-semibold disabled:opacity-50 bg-(--button-primary-bg) text-(--accent-contrast)"
                         >
                             Dar acceso
                         </button>
                         <button
                             type="button"
                             onClick={onInviteHandled}
-                            className="h-9 rounded-(--radius-button) border px-4 text-xs font-semibold bg-(--bg)"
-                            style={{ borderColor: 'var(--border)' }}
+                            className="h-9 rounded-button border px-4 text-xs font-semibold bg-(--bg) border-(--border)"
                         >
                             Ahora no
                         </button>
@@ -167,8 +166,7 @@ export function StudioAgencyAccess({
                         type="button"
                         disabled={saving}
                         onClick={() => void save({ operatorEmail: '' })}
-                        className="h-8 rounded-(--radius-button) border px-3.5 text-2xs font-semibold text-error disabled:opacity-50 bg-(--bg)"
-                        style={{ borderColor: 'var(--border)' }}
+                        className="h-8 rounded-button border px-3.5 text-2xs font-semibold text-error disabled:opacity-50 bg-(--bg) border-(--border)"
                     >
                         Quitar acceso
                     </button>
@@ -190,13 +188,12 @@ export function StudioAgencyAccess({
                             value={emailDraft}
                             onChange={(e) => setEmailDraft(e.target.value)}
                             placeholder="agencia@correo.com"
-                            className="flex-1 min-w-0 h-9 rounded-(--radius-button) border px-3 text-xs"
-                            style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
+                            className="form-input form-input--sm flex-1 min-w-0"
                         />
                         <button
                             type="submit"
                             disabled={saving || !emailDraft.trim()}
-                            className="h-9 rounded-(--radius-button) px-3.5 text-xs font-semibold disabled:opacity-50 bg-(--button-primary-bg) text-(--accent-contrast)"
+                            className="h-9 rounded-button px-3.5 text-xs font-semibold disabled:opacity-50 bg-(--button-primary-bg) text-(--accent-contrast)"
                         >
                             Dar acceso
                         </button>

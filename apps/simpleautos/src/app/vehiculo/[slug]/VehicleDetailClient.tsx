@@ -93,12 +93,11 @@ export default function VehicleDetailClient({ item }: VehicleDetailClientProps) 
         <div className="mt-5 space-y-2">
             <Link
                 href={buildSimuladorCreditoHrefFromListing(item)}
-                className="flex w-full items-center justify-center rounded-xl border px-4 py-3 text-sm font-semibold transition-colors hover:bg-[var(--bg-subtle)] text-(--fg)"
-                style={{ borderColor: 'var(--border)' }}
+                className="flex w-full items-center justify-center rounded-button border px-4 py-3 text-sm font-semibold transition-colors hover:bg-(--bg-subtle) text-(--fg) border-(--border)"
             >
                 Simular crédito automotriz
             </Link>
-            <p className="text-center text-xs text-[var(--fg-muted)]">
+            <p className="text-center text-xs text-(--fg-muted)">
                 Referencial · pie habitual desde ~20% · sujeto a evaluación comercial
             </p>
         </div>

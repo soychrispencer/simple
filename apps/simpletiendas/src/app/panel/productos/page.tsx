@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { IconDownload, IconEdit, IconExternalLink, IconFileImport, IconPlus, IconRocket, IconSparkles, IconUpload } from '@tabler/icons-react';
 import type { TiendaProductCardView, TiendaProductStatus } from '@simple/types';
-import { PanelButton, PanelButtonLink, PanelNotice, PanelPageHeader } from '@simple/ui/panel';
+import { PanelButton, PanelButtonLink, PanelNotice, PanelPageHeader, PanelEmptyState, getPanelButtonClassName, getPanelButtonStyle } from '@simple/ui/panel';
 import { formatClp } from '@/lib/format';
 import { tiendasFetch } from '@/lib/tiendas-api';
 
@@ -190,7 +190,7 @@ export default function SellerProductsPage() {
                             </PanelButton>
                         ) : null}
                         <PanelButton type="button" variant="secondary" size="sm" onClick={() => setCsvModalOpen((v) => !v)}>
-                            <IconFileImport size={15} /> Migrar ML / Shopify / CSV
+                            <IconFileImport size={15} /> Importar catálogo
                         </PanelButton>
                         <PanelButtonLink href="/panel/publicar" variant="primary" size="sm">
                             <IconPlus size={15} /> Nuevo producto
@@ -203,7 +203,7 @@ export default function SellerProductsPage() {
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-(--accent-border) bg-(--accent-soft) px-4 py-3 text-xs">
                     <span className="inline-flex items-center gap-1.5 font-semibold text-(--fg)">
                         <IconRocket size={16} className="text-(--accent-ink)" />
-                        Impulsos destacados (Plan {boostQuota.planName}):{' '}
+                        Impulsos (plan {boostQuota.planName}):{' '}
                         <strong>
                             {boostQuota.remaining} de {boostQuota.monthlyAllowance} disponibles este mes
                         </strong>
@@ -280,7 +280,7 @@ export default function SellerProductsPage() {
                             setPreviewData(null);
                         }}
                         placeholder="Pega aquí las filas de tu exportación CSV de Shopify, Mercado Libre o plantilla Simple…"
-                        className="w-full rounded-xl border border-(--border) bg-(--bg) p-3 font-mono text-xs"
+                        className="form-textarea min-h-0 font-mono"
                     />
 
                     {previewData ? (
@@ -306,7 +306,7 @@ export default function SellerProductsPage() {
 
                             {previewData.previewItems.length > 0 ? (
                                 <div className="max-h-56 overflow-y-auto rounded-lg border border-(--border) bg-(--surface)">
-                                    <table className="w-full text-left text-2xs">
+                                    <table className="table-stack w-full text-left text-2xs">
                                         <thead className="border-b border-(--border) bg-(--bg-subtle) text-(--fg-muted)">
                                             <tr>
                                                 <th className="px-3 py-2">Producto</th>
@@ -318,7 +318,7 @@ export default function SellerProductsPage() {
                                         <tbody className="divide-y divide-(--border)">
                                             {previewData.previewItems.map((p, idx) => (
                                                 <tr key={`${p.title}-${idx}`}>
-                                                    <td className="px-3 py-2 font-semibold text-(--fg)">
+                                                    <td data-label="Producto" className="px-3 py-2 font-semibold text-(--fg)">
                                                         {p.title}
                                                         {p.variants.length > 0 ? (
                                                             <span className="ml-1.5 rounded bg-(--accent-subtle) px-1.5 py-0.5 text-2xs text-(--accent-ink)">
@@ -326,9 +326,9 @@ export default function SellerProductsPage() {
                                                             </span>
                                                         ) : null}
                                                     </td>
-                                                    <td className="px-3 py-2 text-(--fg-muted)">{formatClp(p.originalPriceClp)}</td>
-                                                    <td className="px-3 py-2 font-bold text-(--fg)">{formatClp(p.adjustedPriceClp)}</td>
-                                                    <td className="px-3 py-2 font-bold text-success">
+                                                    <td data-label="Precio origen" className="px-3 py-2 text-(--fg-muted)">{formatClp(p.originalPriceClp)}</td>
+                                                    <td data-label="Nuevo precio directo" className="px-3 py-2 font-bold text-(--fg)">{formatClp(p.adjustedPriceClp)}</td>
+                                                    <td data-label="Ganancia extra vs 16%" className="px-3 py-2 font-bold text-success">
                                                         +{formatClp(Math.max(0, p.extraNetMarginClp))} / ud.
                                                     </td>
                                                 </tr>
@@ -375,15 +375,10 @@ export default function SellerProductsPage() {
             {loading ? (
                 <div className="rounded-2xl border border-(--border) bg-(--surface) p-8 text-sm text-(--fg-muted)">Cargando inventario…</div>
             ) : items.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-(--border) bg-(--surface) p-12 text-center">
-                    <p className="mb-3 text-sm font-semibold">Aún no tienes productos en tu catálogo</p>
-                    <Link href="/panel/publicar" className="inline-flex h-10 items-center rounded-xl bg-(--button-primary-bg) px-5 text-xs font-semibold text-(--accent-contrast)">
-                        Publicar mi primer producto
-                    </Link>
-                </div>
+                <PanelEmptyState title="Aún no tienes productos en tu catálogo" description="Publica el primero con fotos, precio y stock." action={<Link href="/panel/publicar" className={getPanelButtonClassName()} style={getPanelButtonStyle('primary')}>Publicar mi primer producto</Link>} />
             ) : (
                 <div className="overflow-x-auto rounded-2xl border border-(--border) bg-(--surface)">
-                    <table className="w-full text-left text-xs">
+                    <table className="table-stack w-full text-left text-xs">
                         <thead className="border-b border-(--border) bg-(--bg-subtle) text-2xs uppercase text-(--fg-muted)">
                             <tr>
                                 <th className="px-4 py-3">Producto</th>
@@ -397,7 +392,7 @@ export default function SellerProductsPage() {
                         <tbody className="divide-y divide-(--border)">
                             {items.map((item) => (
                                 <tr key={item.id}>
-                                    <td className="px-4 py-3">
+                                    <td data-label="Producto" className="px-4 py-3">
                                         <div className="flex items-center gap-3">
                                             <div className="h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-(--bg-subtle)">
                                                 {item.primaryImageUrl ? (
@@ -418,7 +413,7 @@ export default function SellerProductsPage() {
                                             </div>
                                         </div>
                                     </td>
-                                    <td className="px-4 py-3">
+                                    <td data-label="Precio (CLP)" className="px-4 py-3">
                                         <input aria-label={`Precio de ${item.title}`}
                                             type="number"
                                             defaultValue={item.priceClp}
@@ -428,11 +423,11 @@ export default function SellerProductsPage() {
                                                     void handleQuickPatch(item.id, { priceClp: next });
                                                 }
                                             }}
-                                            className="h-8 w-28 rounded-lg border border-(--border) bg-(--bg) px-2.5 text-xs font-semibold"
+                                            className="form-input form-input--sm w-28"
                                         />
                                         <span className="ml-2 text-2xs text-(--fg-muted)">({formatClp(item.priceClp)})</span>
                                     </td>
-                                    <td className="px-4 py-3">
+                                    <td data-label="Stock" className="px-4 py-3">
                                         <input aria-label={`Stock de ${item.title}`}
                                             type="number"
                                             min={0}
@@ -443,11 +438,11 @@ export default function SellerProductsPage() {
                                                     void handleQuickPatch(item.id, { stock: next });
                                                 }
                                             }}
-                                            className="h-8 w-20 rounded-lg border border-(--border) bg-(--bg) px-2.5 text-xs font-semibold"
+                                            className="form-input form-input--sm w-20"
                                         />
                                     </td>
-                                    <td className="px-4 py-3 font-semibold">{item.salesCount}</td>
-                                    <td className="px-4 py-3">
+                                    <td data-label="Ventas" className="px-4 py-3 font-semibold">{item.salesCount}</td>
+                                    <td data-label="Estado" className="px-4 py-3">
                                         <button
                                             type="button"
                                             onClick={() =>
@@ -464,7 +459,7 @@ export default function SellerProductsPage() {
                                             {item.status === 'active' ? 'Activo (Pausar)' : 'Pausado (Activar)'}
                                         </button>
                                     </td>
-                                    <td className="px-4 py-3 text-right">
+                                    <td data-label="Acción" className="px-4 py-3 text-right">
                                         <div className="inline-flex items-center gap-1.5">
                                             {item.isBoosted ? (
                                                 <span className="rounded-lg bg-(--accent-subtle) px-2 py-1 text-2xs font-bold text-(--accent-ink)">

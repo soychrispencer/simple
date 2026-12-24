@@ -238,7 +238,7 @@ export function WorkZonesPicker({ value, onChange, disabled = false }: WorkZones
                                 <button
                                     type="button"
                                     onClick={() => setOpen(false)}
-                                    className="rounded-xl bg-bg-subtle p-2 text-fg-muted hover:text-fg"
+                                    className="-mr-2 -mt-1.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-button text-(--fg-muted) transition hover:bg-(--bg-subtle) hover:text-(--fg)"
                                     aria-label="Cerrar"
                                 >
                                     <IconX size={18} />
@@ -366,7 +366,7 @@ export function WorkZonesPicker({ value, onChange, disabled = false }: WorkZones
                                                 <button
                                                     type="button"
                                                     onClick={toggleActiveRegion}
-                                                    className={`w-full shrink-0 rounded-xl border px-3 py-2 text-xs font-semibold transition sm:w-auto sm:py-1.5 ${
+                                                    className={`w-full shrink-0 rounded-button border px-3 py-2 text-xs font-semibold transition sm:w-auto sm:py-1.5 ${
                                                         activeRegionAllSelected
                                                             ? 'border-(--accent-border) bg-(--accent-soft) text-(--accent-ink)'
                                                             : 'border-border bg-bg-subtle text-fg hover:border-(--accent-border)'

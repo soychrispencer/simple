@@ -69,15 +69,15 @@ export function AgendaSitePreviewFrame({ url }: { url: string }) {
         { value: 'mobile', label: 'Móvil', icon: IconDeviceMobile },
     ] as const;
     return (
-        <main className="flex h-dvh min-h-0 flex-col bg-[var(--bg-subtle)]">
-            <header className="flex min-h-16 flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface)] px-4 py-2 sm:px-6">
+        <main className="flex h-dvh min-h-0 flex-col bg-(--bg-subtle)">
+            <header className="flex min-h-16 flex-wrap items-center justify-between gap-2 border-b border-(--border) bg-(--surface) px-4 py-2 sm:px-6">
                 <Link href="/panel/mi-pagina" className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-fg">
                     <IconArrowLeft size={17} aria-hidden="true" /> Volver al editor
                 </Link>
                 <h1 className="text-sm font-semibold text-fg">Vista previa privada</h1>
                 <div className="flex gap-1" aria-label="Dispositivo">
                     {buttons.map(({ value, label, icon: Icon }) => (
-                        <button key={value} type="button" aria-pressed={device === value} onClick={() => setDevice(value)} className="inline-flex min-h-10 items-center gap-1.5 rounded-button px-3 text-xs font-semibold text-fg aria-pressed:bg-[var(--accent-subtle)]">
+                        <button key={value} type="button" aria-pressed={device === value} onClick={() => setDevice(value)} className="inline-flex min-h-10 items-center gap-1.5 rounded-button px-3 text-xs font-semibold text-fg aria-pressed:bg-(--accent-subtle)">
                             <Icon size={16} aria-hidden="true" /> {label}
                         </button>
                     ))}
@@ -289,7 +289,7 @@ export function AgendaSitePreview({ layout, colorMode, accent, revision, draft, 
             setData({ profile, services, locations, availability, packs, promotions, reviews });
         }).catch((cause: unknown) => {
             if (!active) return;
-            setError(cause instanceof Error ? cause.message : 'No pudimos cargar la vista previa.');
+            setError(cause instanceof Error && !/autenticad/i.test(cause.message) ? cause.message : 'Inicia sesión y abre la vista previa desde el editor de tu página.');
             setData(null);
         }).finally(() => {
             if (active) setLoading(false);

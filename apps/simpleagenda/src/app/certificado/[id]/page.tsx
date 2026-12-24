@@ -110,7 +110,7 @@ export default function CertificatePage() {
                     <h1 className="text-xl font-semibold mb-2 text-(--fg)">No se pudo abrir el certificado</h1>
                     <p className="text-sm text-(--fg-muted)">{error}</p>
                     {/Inicia sesión/.test(error) && (
-                        <a href="/panel" className="mt-5 inline-block rounded-xl px-4 py-2 text-sm font-semibold bg-(--accent) text-(--accent-contrast)">
+                        <a href="/panel" className="mt-5 inline-block rounded-button px-4 py-2 text-sm font-semibold bg-(--accent) text-(--accent-contrast)">
                             Iniciar sesión
                         </a>
                     )}
@@ -143,7 +143,7 @@ export default function CertificatePage() {
                 }
             `}</style>
 
-            <div className="certificate-tools mx-auto mb-5 max-w-3xl rounded-2xl border p-4 md:p-5 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+            <div className="certificate-tools mx-auto mb-5 max-w-3xl rounded-2xl border p-4 md:p-5 bg-(--surface) border-(--border)">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                         <p className="text-sm font-semibold text-(--fg)">Certificado de atención</p>
@@ -198,8 +198,7 @@ export default function CertificatePage() {
             </div>
 
             <article
-                className="certificate-sheet mx-auto max-w-3xl rounded-2xl border bg-white p-10 text-[15px] leading-relaxed text-neutral-900 shadow-sm md:p-14"
-                style={{ borderColor: 'var(--border)' }}
+                className="certificate-sheet mx-auto max-w-3xl rounded-2xl border bg-white p-10 text-[15px] leading-relaxed text-neutral-900 shadow-sm md:p-14 border-(--border)"
             >
                 <header className="flex items-start justify-between gap-6 border-b border-neutral-200 pb-6">
                     <div>

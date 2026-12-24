@@ -98,7 +98,7 @@ export default function NpsPublicPage() {
                         Tu respuesta nos ayuda a mejorar la experiencia.
                     </p>
                     {googleReviewUrl ? (
-                        <div className="mt-6 rounded-2xl border p-4 text-left bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                        <div className="mt-6 rounded-2xl border p-4 text-left bg-(--surface) border-(--border)">
                             <p className="text-sm font-semibold text-(--fg)">¿Nos ayudas con una reseña en Google?</p>
                             <p className="mt-1 text-xs text-(--fg-muted)">
                                 Toma un minuto y ayuda a otras personas a encontrar{context.professional?.displayName ? ` a ${context.professional.displayName}` : ''}.
@@ -107,7 +107,7 @@ export default function NpsPublicPage() {
                                 href={googleReviewUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="mt-3 inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold bg-(--accent) text-(--accent-contrast)"
+                                className="mt-3 inline-flex items-center gap-2 rounded-button px-4 py-2 text-sm font-semibold bg-(--accent) text-(--accent-contrast)"
                             >
                                 <IconBrandGoogle size={16} aria-hidden="true" /> Dejar reseña en Google
                             </a>
@@ -116,7 +116,7 @@ export default function NpsPublicPage() {
                     {context.professional ? (
                         <a
                             href={`/${context.professional.slug}`}
-                            className="mt-6 inline-block px-4 py-2 rounded-xl text-sm font-medium bg-(--accent) text-(--accent-contrast)"
+                            className="mt-6 inline-block px-4 py-2 rounded-button text-sm font-medium bg-(--accent) text-(--accent-contrast)"
                         >
                             Volver al perfil
                         </a>
@@ -132,8 +132,7 @@ export default function NpsPublicPage() {
     return (
         <div className="min-h-dvh flex items-center justify-center p-4 md:p-6 bg-(--bg)">
             <div
-                className="w-full max-w-lg rounded-2xl border p-6 md:p-8 bg-(--surface)"
-                style={{ borderColor: 'var(--border)' }}
+                className="w-full max-w-lg rounded-2xl border p-6 md:p-8 bg-(--surface) border-(--border)"
             >
                 <div className="flex items-center gap-3 mb-4">
                     {prof?.avatarUrl ? (
@@ -141,8 +140,7 @@ export default function NpsPublicPage() {
                         <img
                             src={prof.avatarUrl}
                             alt={prof.displayName}
-                            className="w-12 h-12 rounded-full object-cover border"
-                            style={{ borderColor: 'var(--border)' }}
+                            className="w-12 h-12 rounded-full object-cover border border-(--border)"
                         />
                     ) : (
                         <span
@@ -220,8 +218,7 @@ export default function NpsPublicPage() {
                     onChange={(e) => setComment(e.target.value.slice(0, 2000))}
                     placeholder="Cuéntanos qué te gustó o qué podríamos mejorar…"
                     rows={4}
-                    className="w-full px-3 py-2 rounded-xl border text-sm outline-none focus:border-(--accent)"
-                    style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }}
+                    className="form-textarea min-h-0"
                 />
 
                 <label className="flex items-start gap-2.5 mt-4 mb-2 cursor-pointer select-none text-xs text-(--fg-secondary)">
@@ -238,8 +235,7 @@ export default function NpsPublicPage() {
 
                 {error ? (
                     <div
-                        className="mt-3 text-sm px-3 py-2 rounded-lg border flex items-start gap-2 bg-(--color-error-bg) text-(--color-error)"
-                        style={{ borderColor: 'var(--color-error-border)' }}
+                        className="mt-3 text-sm px-3 py-2 rounded-lg border flex items-start gap-2 bg-(--color-error-bg) text-(--color-error) border-(--color-error-border)"
                     >
                         <IconAlertCircle size={14} className="mt-0.5 shrink-0" />
                         <span>{error}</span>

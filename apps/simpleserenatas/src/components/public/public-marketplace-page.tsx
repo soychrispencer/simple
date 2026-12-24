@@ -268,7 +268,7 @@ export function PublicMarketplacePage() {
                             {boosted.length > 0 ? (
                                 <OperatorDirectoryBoostedSection
                                     title="Destacados"
-                                    description="Mariachis con boost activo en el catálogo."
+                                    description="Mariachis con impulso activo en el catálogo."
                                 >
                                     {boosted.map((group) => (
                                         <PublicProviderGroupCard

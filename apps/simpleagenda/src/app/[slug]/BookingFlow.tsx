@@ -968,7 +968,6 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                 onClose={close}
                 size={step === 'date' && selectedService?.kind !== 'group_event' ? '3xl' : 'md'}
                 zIndexClass="z-[80]"
-                overlayClassName="bg-black/40 backdrop-blur-[2px]"
                 panelClassName={hasCustomAccent ? 'booking-modal booking-modal--custom-accent' : 'booking-modal'}
                 titleId="booking-step-title"
                 footer={step === 'info' ? (
@@ -1688,10 +1687,10 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                     </div>
                                 ) : null}
                                 <div className="flex flex-col gap-3 mb-5">
-                                    {/* MercadoPago automatic checkout */}
+                                    {/* Mercado Pago automatic checkout */}
                                     {profile.paymentMethods.mpConnected && effectiveSessionPrice > 0 && (
                                         <div className="rounded-xl border p-4 booking-subtle">
-                                            <p className="text-xs font-semibold mb-1 booking-fg">MercadoPago</p>
+                                            <p className="text-xs font-semibold mb-1 booking-fg">Mercado Pago</p>
                                             <p className="text-xs mb-3 booking-muted">
                                                 Paga de forma segura con tarjeta, débito o efectivo. Tienes 30 minutos para completar el pago antes de que la hora se libere.
                                             </p>

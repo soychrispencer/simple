@@ -160,8 +160,8 @@ export default function LandingPage() {
     }, [isLoggedIn, user]);
 
     return (
-        <div className="flex min-h-dvh flex-col bg-[var(--bg)] text-fg">
-            <header className="sticky top-0 z-40 border-b border-border bg-[var(--bg)]">
+        <div className="flex min-h-dvh flex-col bg-(--bg) text-fg">
+            <header className="sticky top-0 z-40 border-b border-border bg-(--bg)">
                 <div className="home-wrap flex h-16 items-center justify-between gap-4">
                     <HomeLogo />
                     <nav className="hidden items-center gap-7 text-sm text-fg-muted md:flex">
@@ -206,7 +206,7 @@ export default function LandingPage() {
                         ))}
                     </div>
 
-                    <div className="home-stage mt-7 grid grid-cols-1 items-center gap-8 overflow-hidden rounded-[28px] p-6 md:p-12 lg:grid-cols-[1fr_1.1fr]">
+                    <div className="home-stage mt-7 grid grid-cols-1 items-center gap-8 overflow-hidden rounded-3xl p-6 md:p-12 lg:grid-cols-[1fr_1.1fr]">
                         <div key={active.key} className="home-enter">
                             <p className="text-sm font-bold opacity-80">{active.name}</p>
                             <h2 className="home-title mt-3">{active.headline}</h2>
@@ -219,10 +219,10 @@ export default function LandingPage() {
                                 <IconArrowRight size={16} />
                             </a>
                         </div>
-                        <ul key={`${active.key}-preview`} aria-label={`Ejemplo de ${active.name}`} className="home-preview home-enter grid gap-3 rounded-[18px] p-4 md:p-5">
+                        <ul key={`${active.key}-preview`} aria-label={`Ejemplo de ${active.name}`} className="home-preview home-enter grid gap-3 rounded-2xl p-4 md:p-5">
                             {active.preview.map((row) => (
                                 <li key={row.title} className="flex items-center gap-3.5 rounded-xl border border-border p-3">
-                                    <span className="home-preview-icon hidden h-12 w-12 shrink-0 items-center justify-center rounded-[10px] sm:flex">
+                                    <span className="home-preview-icon hidden h-12 w-12 shrink-0 items-center justify-center rounded-button sm:flex">
                                         <AppGlyph appId={active.id} className="h-8 w-8" />
                                     </span>
                                     <span className="min-w-0 flex-1">
@@ -260,7 +260,7 @@ export default function LandingPage() {
                 </section>
 
                 <section id="cuenta" className="home-wrap scroll-mt-20 pt-20 md:pt-28">
-                    <div className="home-account grid grid-cols-1 items-center gap-10 rounded-[28px] p-7 md:p-14 lg:grid-cols-[1.1fr_1fr]">
+                    <div className="home-account grid grid-cols-1 items-center gap-10 rounded-3xl p-7 md:p-14 lg:grid-cols-[1.1fr_1fr]">
                         <div>
                             <h2 className="home-title">Una cuenta para todo Simple.</h2>
                             <p className="mt-4 max-w-md opacity-75">
@@ -269,7 +269,7 @@ export default function LandingPage() {
                             <button
                                 type="button"
                                 onClick={() => openAuth('register')}
-                                className="mt-7 inline-flex h-11 items-center gap-2 rounded-full bg-[var(--bg)] px-5 text-sm font-semibold text-fg transition-opacity hover:opacity-90"
+                                className="mt-7 inline-flex h-11 items-center gap-2 rounded-full bg-(--bg) px-5 text-sm font-semibold text-fg transition-opacity hover:opacity-90"
                             >
                                 Crear cuenta gratis
                                 <IconArrowRight size={16} />

@@ -179,12 +179,12 @@ export function PublicEventsExplorer({ initialEvents }: { initialEvents: TicketE
                                         value={q}
                                         onChange={(e) => setQ(e.target.value)}
                                         placeholder="Buscar concierto, banda, recinto o comuna…"
-                                        className="form-input form-input-has-leading-icon h-12 rounded-[12px]"
+                                        className="form-input form-input-has-leading-icon h-12 rounded-lg"
                                     />
                                 </div>
                                 <Link
                                     href="/panel/eventos/nuevo"
-                                    className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-[12px] bg-(--button-primary-bg) px-5 text-sm font-semibold text-(--accent-contrast) transition hover:opacity-92"
+                                    className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-button bg-(--button-primary-bg) px-5 text-sm font-semibold text-(--accent-contrast) transition hover:opacity-92"
                                 >
                                     Publicar un evento
                                     <IconArrowRight size={16} />
@@ -358,7 +358,7 @@ export function PublicEventsExplorer({ initialEvents }: { initialEvents: TicketE
                         </p>
                         <Link
                             href="/panel/eventos/nuevo"
-                            className="mt-5 inline-flex h-10 items-center gap-2 rounded-[10px] bg-(--button-primary-bg) px-4 text-sm font-semibold text-(--accent-contrast)"
+                            className="mt-5 inline-flex h-10 items-center gap-2 rounded-button bg-(--button-primary-bg) px-4 text-sm font-semibold text-(--accent-contrast)"
                         >
                             Crear evento
                         </Link>
@@ -478,7 +478,7 @@ export function PublicEventsExplorer({ initialEvents }: { initialEvents: TicketE
                                 </ul>
                                 <Link
                                     href="/panel/planes"
-                                    className={`mt-6 inline-flex h-10 items-center justify-center rounded-[10px] text-xs font-semibold transition ${
+                                    className={`mt-6 inline-flex h-10 items-center justify-center rounded-button text-xs font-semibold transition ${
                                         plan.featured
                                             ? 'bg-(--button-primary-bg) text-(--accent-contrast) hover:opacity-90'
                                             : 'border border-(--border) bg-(--bg-subtle) text-(--fg) hover:border-(--border-strong)'
@@ -503,7 +503,7 @@ export function PublicEventsExplorer({ initialEvents }: { initialEvents: TicketE
                         </p>
                         <Link
                             href="/panel/eventos/nuevo"
-                            className="mt-6 inline-flex h-11 items-center gap-2 rounded-[10px] bg-(--button-primary-bg) px-5 text-sm font-semibold text-(--accent-contrast) transition hover:opacity-90"
+                            className="mt-6 inline-flex h-11 items-center gap-2 rounded-button bg-(--button-primary-bg) px-5 text-sm font-semibold text-(--accent-contrast) transition hover:opacity-90"
                         >
                             Crear mi primer evento
                             <IconArrowRight size={16} />

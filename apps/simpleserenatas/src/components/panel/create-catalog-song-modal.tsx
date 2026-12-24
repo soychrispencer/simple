@@ -1,11 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { PanelButton } from '@simple/ui/panel';
+import { PanelScrollModal, PanelButton } from '@simple/ui/panel';
 import { PanelField } from '@simple/ui/panel';
 import { serenatasApi, type CatalogSong } from '@/lib/serenatas-api';
 import { SUGGESTED_REPERTOIRE_TAGS } from '@/lib/repertoire-tags';
-import { PanelSheet } from './panel-sheet';
 import { FieldInput, FormFeedback, type FormStatus } from './shared';
 
 export function CreateCatalogSongModal({
@@ -52,26 +51,25 @@ export function CreateCatalogSongModal({
     }
 
     return (
-        <PanelSheet ariaLabel="Nueva canción en el banco" onClose={onClose} maxWidthClass="sm:max-w-md">
-            <div className="p-4 sm:p-5">
-                <div className="flex items-start justify-between gap-3 border-b border-border pb-4">
-                    <div>
-                        <h2 className="text-lg font-semibold text-fg">Nueva canción en el banco</h2>
-                        <p className="mt-1 text-sm text-fg-muted">
-                            Solo si no existe en el catálogo. Quedará normalizada para que otros mariachis la reutilicen.
-                        </p>
+        <PanelScrollModal
+                title="Nueva canción en el banco"
+                description="Solo si no existe en el catálogo. Quedará normalizada para que otros mariachis la reutilicen."
+                onClose={onClose}
+                size="md"
+                zIndexClass="z-[90]"
+                footer={(
+                    <div className="modal-actions">
+                    <PanelButton variant="secondary" disabled={status.loading} onClick={onClose}>
+                        Cancelar
+                    </PanelButton>
+                    <PanelButton disabled={status.loading || !title.trim()} onClick={() => void submit()}>
+                        Crear y seleccionar
+                    </PanelButton>
                     </div>
-                    <button
-                        type="button"
-                        className="shrink-0 rounded-lg p-2 text-fg-muted hover:bg-bg-subtle"
-                        aria-label="Cerrar"
-                        onClick={onClose}
-                    >
-                        ×
-                    </button>
-                </div>
+                )}
+            >
 
-                <div className="mt-4 grid gap-3">
+                <div className="grid gap-3">
                     <PanelField label="Título" required>
                         <FieldInput value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Las Mañanitas" />
                     </PanelField>
@@ -100,15 +98,6 @@ export function CreateCatalogSongModal({
                 </div>
 
                 <FormFeedback status={status} />
-                <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:justify-end">
-                    <PanelButton variant="secondary" disabled={status.loading} onClick={onClose}>
-                        Cancelar
-                    </PanelButton>
-                    <PanelButton disabled={status.loading || !title.trim()} onClick={() => void submit()}>
-                        Crear y seleccionar
-                    </PanelButton>
-                </div>
-            </div>
-        </PanelSheet>
+        </PanelScrollModal>
     );
 }

@@ -14,7 +14,7 @@ export function NotPublishedPage({ displayName }: { displayName: string }) {
                 </p>
                 <a
                     href="/"
-                    className="inline-block rounded-[var(--radius-button)] bg-(--ink-soft) px-5 py-2.5 text-sm font-medium transition-colors hover:bg-(--mute-light)"
+                    className="inline-block rounded-button bg-(--ink-soft) px-5 py-2.5 text-sm font-medium transition-colors hover:bg-(--mute-light)"
                 >
                     Volver al inicio
                 </a>

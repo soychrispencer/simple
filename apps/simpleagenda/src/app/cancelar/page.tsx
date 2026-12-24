@@ -11,6 +11,7 @@ import {
     type PublicRescheduleAvailability,
     type TimeSlot,
 } from '@/lib/agenda-api';
+import { ErrorHomeLink } from '@simple/ui/feedback';
 import { IconCheck, IconLoader2, IconAlertCircle, IconCalendarEvent, IconCopy, IconCreditCard, IconDownload } from '@tabler/icons-react';
 
 function toCalendarStamp(date: Date): string {
@@ -175,11 +176,12 @@ function CancelPage() {
 
     if (!appointmentId) {
         return (
-            <div className="min-h-dvh flex items-center justify-center p-6">
-                <div className="text-center max-w-sm">
-                    <IconAlertCircle size={48} className="mx-auto mb-4 text-(--color-error)" aria-hidden="true" />
-                    <h1 className="type-page-title mb-2">Enlace inválido</h1>
-                    <p className="text-sm text-[var(--fg-muted)]">El enlace de cancelación no es válido. Por favor contacta al profesional.</p>
+            <div className="flex min-h-dvh items-center justify-center p-4 sm:p-6">
+                <div className="w-full max-w-md rounded-2xl border border-(--border) bg-(--surface) p-8 text-center">
+                    <IconAlertCircle size={36} className="mx-auto mb-3 text-(--fg-muted)" aria-hidden="true" />
+                    <h1 className="type-page-title">No pudimos abrir tu cita</h1>
+                    <p className="mb-5 mt-2 text-sm text-(--fg-muted)">El enlace está incompleto. Ábrelo de nuevo desde el correo o WhatsApp que recibiste, o escríbele al profesional.</p>
+                    <ErrorHomeLink />
                 </div>
             </div>
         );
@@ -213,7 +215,7 @@ function CancelPage() {
                                     if (event.target.value) void loadAvailability(event.target.value);
                                     else { setDate(''); setSlot(null); }
                                 }} disabled={busy}
-                                className="mb-4 w-full rounded-xl border border-(--border) bg-(--bg) p-3 text-sm" />
+                                className="form-input mb-4" />
                             {busy && <p className="mb-4 text-sm text-(--fg-muted)" role="status">Consultando la agenda…</p>}
                             {!busy && date && !availability?.slots?.length && !errorMsg && (
                                 <p className="mb-4 text-sm text-(--fg-muted)">No hay horarios disponibles para esta fecha.</p>
@@ -253,11 +255,11 @@ function CancelPage() {
                         <IconCheck size={32} aria-hidden="true" />
                     </div>
                     <h1 className="type-page-title mb-2">Cita cancelada</h1>
-                    <p className="text-sm text-[var(--fg-muted)]">Tu cita ha sido cancelada correctamente. Si tenías un correo de confirmación, ya no aplica.</p>
+                    <p className="text-sm text-(--fg-muted)">Tu cita ha sido cancelada correctamente. Si tenías un correo de confirmación, ya no aplica.</p>
                     {slug && (
                         <a
                             href={`/${encodeURIComponent(slug)}`}
-                            className="mt-6 inline-block px-4 py-2 rounded-xl text-sm font-medium bg-(--accent) text-(--accent-contrast)"
+                            className="mt-6 inline-block px-4 py-2 rounded-button text-sm font-medium bg-(--accent) text-(--accent-contrast)"
                         >
                             Reservar nueva cita
                         </a>
@@ -269,7 +271,7 @@ function CancelPage() {
 
     return (
         <div className="min-h-dvh flex items-center justify-center p-4 sm:p-6 bg-(--bg)">
-            <div className="w-full max-w-md rounded-2xl border p-6 sm:p-8 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+            <div className="w-full max-w-md rounded-2xl border p-6 sm:p-8 bg-(--surface) border-(--border)">
                 <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-5 mx-auto bg-(--bg-subtle)">
                     <IconCalendarEvent size={28} className="text-(--fg)" aria-hidden="true" />
                 </div>
@@ -364,7 +366,7 @@ function CancelPage() {
 
                     return (
                         <div className="mb-5 flex flex-col gap-3">
-                            <div className="rounded-xl border p-3.5 text-center text-sm bg-(--bg)" style={{ borderColor: 'var(--border)' }}>
+                            <div className="rounded-xl border p-3.5 text-center text-sm bg-(--bg) border-(--border)">
                                 {appointmentPreview.professionalName ? (
                                     <p className="mb-1 text-xs font-medium text-(--fg-muted)">
                                         {appointmentPreview.professionalName}
@@ -386,7 +388,7 @@ function CancelPage() {
                                             type="button"
                                             disabled={confirming}
                                             onClick={() => void handleConfirmAttendance()}
-                                            className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-opacity hover:opacity-90 disabled:opacity-60 bg-(--accent) text-(--accent-contrast)"
+                                            className="inline-flex w-full items-center justify-center gap-1.5 rounded-button px-3 py-2 text-xs font-semibold transition-opacity hover:opacity-90 disabled:opacity-60 bg-(--accent) text-(--accent-contrast)"
                                         >
                                             {confirming ? <IconLoader2 size={13} className="animate-spin" /> : <IconCheck size={13} aria-hidden="true" />}
                                             {confirming ? 'Confirmando…' : 'Confirmar asistencia'}
@@ -401,8 +403,7 @@ function CancelPage() {
                                         href={gcalHref}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors hover:bg-(--bg-subtle) text-(--fg)"
-                                        style={{ borderColor: 'var(--border)' }}
+                                        className="inline-flex items-center gap-1.5 rounded-button border px-2.5 py-1.5 text-xs font-medium transition-colors hover:bg-(--bg-subtle) text-(--fg) border-(--border)"
                                     >
                                         <IconCalendarEvent size={13} aria-hidden="true" />
                                         Google Calendar
@@ -417,8 +418,7 @@ function CancelPage() {
                                             durationMinutes: appointmentPreview.durationMinutes,
                                             location: calLocation,
                                         })}
-                                        className="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors hover:bg-(--bg-subtle) text-(--fg)"
-                                        style={{ borderColor: 'var(--border)' }}
+                                        className="inline-flex items-center gap-1.5 rounded-button border px-2.5 py-1.5 text-xs font-medium transition-colors hover:bg-(--bg-subtle) text-(--fg) border-(--border)"
                                     >
                                         <IconDownload size={13} aria-hidden="true" />
                                         Descargar .ics
@@ -428,8 +428,7 @@ function CancelPage() {
                                             href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(appointmentPreview.location.trim())}`}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors hover:bg-(--bg-subtle) text-(--fg)"
-                                            style={{ borderColor: 'var(--border)' }}
+                                            className="inline-flex items-center gap-1.5 rounded-button border px-2.5 py-1.5 text-xs font-medium transition-colors hover:bg-(--bg-subtle) text-(--fg) border-(--border)"
                                         >
                                             Cómo llegar
                                         </a>
@@ -438,7 +437,7 @@ function CancelPage() {
                             </div>
 
                             {appointmentPreview.paymentStatus === 'pending' && bt && (
-                                <div className="rounded-xl border p-3.5 text-xs bg-(--bg)" style={{ borderColor: 'var(--border)' }}>
+                                <div className="rounded-xl border p-3.5 text-xs bg-(--bg) border-(--border)">
                                     <div className="mb-2 flex items-center justify-between gap-2">
                                         <span className="font-semibold text-(--fg)">
                                             Pago pendiente por transferencia
@@ -458,8 +457,7 @@ function CancelPage() {
                                     <button
                                         type="button"
                                         onClick={() => void copyTransfer()}
-                                        className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors hover:bg-(--bg-subtle) text-(--fg)"
-                                        style={{ borderColor: 'var(--border)' }}
+                                        className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-button border px-3 py-2 text-xs font-semibold transition-colors hover:bg-(--bg-subtle) text-(--fg) border-(--border)"
                                     >
                                         {copiedTransfer ? <IconCheck size={14} /> : <IconCopy size={14} />}
                                         {copiedTransfer ? '¡Datos copiados!' : 'Copiar datos de transferencia'}
@@ -474,7 +472,7 @@ function CancelPage() {
                                             type="button"
                                             disabled={notifyingTransfer}
                                             onClick={() => void handleNotifyTransfer()}
-                                            className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-opacity hover:opacity-90 disabled:opacity-60 bg-(--accent) text-(--accent-contrast)"
+                                            className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-button px-3 py-2 text-xs font-semibold transition-opacity hover:opacity-90 disabled:opacity-60 bg-(--accent) text-(--accent-contrast)"
                                         >
                                             {notifyingTransfer ? <IconLoader2 size={13} className="animate-spin" /> : <IconCheck size={13} aria-hidden="true" />}
                                             {notifyingTransfer ? 'Avisando…' : 'Ya transferí — avisar al profesional'}
@@ -491,7 +489,7 @@ function CancelPage() {
                                     href={payUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-opacity hover:opacity-90 bg-(--accent) text-(--accent-contrast)"
+                                    className="inline-flex w-full items-center justify-center gap-2 rounded-button px-4 py-2.5 text-sm font-semibold transition-opacity hover:opacity-90 bg-(--accent) text-(--accent-contrast)"
                                 >
                                     <IconCreditCard size={16} aria-hidden="true" />
                                     {amountLabel ? `Pagar ahora (${amountLabel})` : 'Pagar ahora'}
@@ -514,8 +512,7 @@ function CancelPage() {
                     <textarea
                         id="cancel-reason"
                         rows={3}
-                        className="w-full rounded-xl border px-3 py-2 text-sm resize-none"
-                        style={{ borderColor: 'var(--border)', background: 'var(--bg)', color: 'var(--fg)' }}
+                        className="form-textarea min-h-0 resize-none"
                         placeholder="Ej: Cambio de horario, enfermedad, etc."
                         value={reason}
                         onChange={(e) => setReason(e.target.value)}
@@ -541,8 +538,7 @@ function CancelPage() {
                     <button
                         onClick={() => void handleCancel()}
                         disabled={state === 'loading'}
-                        className="w-full py-3 rounded-xl font-medium text-sm flex items-center justify-center gap-2 transition-opacity hover:opacity-90 disabled:opacity-60 border bg-transparent text-(--color-error)"
-                        style={{ borderColor: 'var(--color-error-border)' }}
+                        className="w-full py-3 rounded-xl font-medium text-sm flex items-center justify-center gap-2 transition-opacity hover:opacity-90 disabled:opacity-60 border bg-transparent text-(--color-error) border-(--color-error-border)"
                     >
                         {state === 'loading' && <IconLoader2 size={16} className="animate-spin" />}
                         {state === 'loading' ? 'Cancelando…' : 'Cancelar definitivamente'}
@@ -566,7 +562,7 @@ export default function CancelPageWrapper() {
     return (
         <Suspense fallback={
             <div className="min-h-dvh flex items-center justify-center">
-                <IconLoader2 size={32} className="animate-spin text-[var(--fg-faint)]" />
+                <IconLoader2 size={32} className="animate-spin text-(--fg-faint)" />
             </div>
         }>
             <CancelPage />

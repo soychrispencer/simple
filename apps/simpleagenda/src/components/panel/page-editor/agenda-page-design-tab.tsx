@@ -144,7 +144,7 @@ export function AgendaPageDesignTab({ profile, appearance, onChange, disabled }:
                                                         ) : null}
                                                     </div>
                                                     {isRecommended ? (
-                                                        <span className="mt-1 inline-block rounded-full bg-(--accent-subtle) px-2 py-0.5 text-[10px] font-semibold text-accent-ink">
+                                                        <span className="mt-1 inline-block rounded-full bg-(--accent-subtle) px-2 py-0.5 text-2xs font-semibold text-accent-ink">
                                                             Recomendado
                                                         </span>
                                                     ) : null}

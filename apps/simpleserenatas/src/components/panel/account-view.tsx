@@ -351,7 +351,7 @@ export function ProfileView({
                     <MercadoPagoIntegrationCard
                         vertical="serenatas"
                         subscriptionHref="/panel/mi-cuenta?account_tab=subscription"
-                        lockedHint="MercadoPago requiere plan Pro o periodo de prueba activo en Simple Serenatas."
+                        lockedHint="Mercado Pago requiere plan Pro o periodo de prueba activo en Simple Serenatas."
                     />
                 ) : null}
                 <SerenatasGoogleCalendarIntegrationCard />

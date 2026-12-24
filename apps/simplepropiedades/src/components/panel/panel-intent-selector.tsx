@@ -129,8 +129,7 @@ export function PanelIntentSelector({
                         key={option.key}
                         href={option.href}
                         onClick={dismiss}
-                        className="flex flex-col gap-3 rounded-2xl border p-4 transition-colors hover:bg-bg-muted"
-                        style={{ borderColor: 'var(--border)' }}
+                        className="flex flex-col gap-3 rounded-2xl border p-4 transition-colors hover:bg-bg-muted border-(--border)"
                     >
                         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-(--bg-muted) text-(--fg)">
                             {option.icon}

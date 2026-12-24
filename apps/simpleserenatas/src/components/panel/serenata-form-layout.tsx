@@ -11,7 +11,7 @@ export function SerenataFormCloseButton({ onClose }: { onClose: () => void }) {
     return (
         <button
             type="button"
-            className="shrink-0 rounded-xl border border-border bg-bg-subtle p-2 text-fg-muted transition-colors hover:border-accent-border hover:text-fg"
+            className="-mr-2 -mt-1.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-button text-(--fg-muted) transition hover:bg-(--bg-subtle) hover:text-(--fg)"
             onClick={onClose}
             aria-label="Cerrar"
         >
@@ -86,7 +86,7 @@ export function SerenataFormModalShell({
                 <div className="flex items-start justify-between gap-4">
                     <div className="min-w-0 flex-1 space-y-2">
                         <div>
-                            <p className="text-lg font-semibold text-fg">{title}</p>
+                            <p className="text-base font-semibold text-fg">{title}</p>
                             {subtitle ? <p className="mt-1 text-sm text-fg-muted">{subtitle}</p> : null}
                         </div>
                         {stepIndicator}
@@ -227,7 +227,7 @@ export function SerenataFormDualStepFooter({
 }) {
     const submitButton = (
         <PanelButton
-            className="w-full lg:w-auto"
+            variant="accent"
             disabled={loading || submitDisabled}
             onClick={onSubmit}
         >
@@ -238,7 +238,7 @@ export function SerenataFormDualStepFooter({
 
     return (
         <>
-            <div className="flex flex-col gap-3 lg:hidden">
+            <div className="modal-actions lg:hidden">
                 {step === 2 && onBackStep ? (
                     <PanelButton variant="secondary" disabled={loading} onClick={onBackStep}>
                         Atrás
@@ -250,7 +250,7 @@ export function SerenataFormDualStepFooter({
                 ) : null}
                 {step === 1 ? (
                     <PanelButton
-                        className="w-full"
+                        variant="accent"
                         disabled={loading || continueDisabled}
                         onClick={onContinue}
                     >
@@ -260,7 +260,7 @@ export function SerenataFormDualStepFooter({
                     submitButton
                 )}
             </div>
-            <div className="hidden flex-col gap-3 lg:flex lg:flex-row lg:justify-end">
+            <div className="modal-actions max-lg:hidden">
                 {onCancel ? (
                     <PanelButton variant="secondary" disabled={loading} onClick={onCancel}>
                         {cancelLabel}

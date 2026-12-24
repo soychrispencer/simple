@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { IconDownload, IconRefresh } from '@tabler/icons-react';
 import type { TicketEventView, TicketReportsResponse } from '@simple/types';
-import { PanelButton, PanelCard, PanelPageHeader, PanelSectionTabs, PanelSelect, useToast } from '@simple/ui/panel';
+import { PanelButton, PanelCard, PanelPageHeader, PanelSectionTabs, PanelSelect, useToast, PanelStatCard } from '@simple/ui/panel';
 import { salesTabs } from '@/components/panel/panel-section-tabs';
 import { fetchOrganizerEvents, fetchTicketReports, getSalesExportCsvUrl } from '@/lib/tickets-api';
 import { formatClp } from '@/lib/format';
@@ -90,31 +90,11 @@ export default function OrganizerReportsPage() {
                 <PanelCard className="p-8 text-center text-sm text-(--fg-muted)">Cargando métricas…</PanelCard>
             ) : (
                 <>
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                        <PanelCard className="p-4">
-                            <p className="text-xs text-(--fg-muted)">Recaudación bruta</p>
-                            <p className="mt-1 text-xl font-semibold text-(--fg)">{formatClp(report.summary.grossRevenue)}</p>
-                            <p className="text-2xs text-(--fg-muted)">{report.summary.paidOrders} órdenes pagadas</p>
-                        </PanelCard>
-                        <PanelCard className="p-4">
-                            <p className="text-xs text-(--fg-muted)">Neto organizador</p>
-                            <p className="mt-1 text-xl font-semibold text-(--fg)">{formatClp(report.summary.netRevenue)}</p>
-                            <p className="text-2xs text-(--accent)">Comisión SimpleTickets: $0</p>
-                        </PanelCard>
-                        <PanelCard className="p-4">
-                            <p className="text-xs text-(--fg-muted)">Asistencia en puerta</p>
-                            <p className="mt-1 text-xl font-semibold text-(--fg)">{report.summary.attendanceRate}%</p>
-                            <p className="text-2xs text-(--fg-muted)">
-                                {report.summary.admittedTickets} de {report.summary.totalTicketsSold} entradas
-                            </p>
-                        </PanelCard>
-                        <PanelCard className="p-4">
-                            <p className="text-xs text-(--fg-muted)">Descuentos y devoluciones</p>
-                            <p className="mt-1 text-xl font-semibold text-(--fg)">{formatClp(report.summary.discountTotal)}</p>
-                            <p className="text-2xs text-(--fg-muted)">
-                                Reembolsado: {formatClp(report.summary.refundedAmount)}
-                            </p>
-                        </PanelCard>
+                    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                        <PanelStatCard label="Recaudación bruta" value={formatClp(report.summary.grossRevenue)} meta={<>{report.summary.paidOrders} órdenes pagadas</>} />
+                        <PanelStatCard label="Neto organizador" value={formatClp(report.summary.netRevenue)} meta="Comisión SimpleTickets: $0" />
+                        <PanelStatCard label="Asistencia en puerta" value={<>{report.summary.attendanceRate}%</>} meta={<>{report.summary.admittedTickets} de {report.summary.totalTicketsSold} entradas</>} />
+                        <PanelStatCard label="Descuentos y devoluciones" value={formatClp(report.summary.discountTotal)} meta={<>Reembolsado: {formatClp(report.summary.refundedAmount)}</>} />
                     </div>
 
                     <PanelCard className="p-5 space-y-4">
@@ -127,7 +107,7 @@ export default function OrganizerReportsPage() {
                                     const widthPct = Math.max(4, Math.round((day.grossRevenue / maxDayRevenue) * 100));
                                     return (
                                         <div key={day.date} className="grid grid-cols-1 items-center gap-3 text-xs sm:grid-cols-[110px_1fr_140px]">
-                                            <span className="font-mono text-(--fg-secondary)">{day.date}</span>
+                                            <span className="tabular-nums text-(--fg-secondary)">{day.date.split('-').reverse().join('-')}</span>
                                             <div className="h-2.5 overflow-hidden rounded-full bg-(--bg-subtle)">
                                                 <div
                                                     className="h-full rounded-full bg-(--accent)"

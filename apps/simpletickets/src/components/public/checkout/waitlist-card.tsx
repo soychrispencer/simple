@@ -38,7 +38,7 @@ export function WaitlistCard({ eventSlug, types }: { eventSlug: string; types: T
                     <option value="">Cualquier entrada</option>
                     {types.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
                 </select>
-                <select aria-label="Cantidad" className="form-input tickets-nums h-10 shrink-0 rounded-[10px] text-sm" value={form.quantity} onChange={(e) => setForm({ ...form, quantity: Number(e.target.value) })}>
+                <select aria-label="Cantidad" className="form-input tickets-nums h-10 shrink-0 rounded-button text-sm" value={form.quantity} onChange={(e) => setForm({ ...form, quantity: Number(e.target.value) })}>
                     {[1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n}</option>)}
                 </select>
             </div>

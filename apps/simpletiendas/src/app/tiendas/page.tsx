@@ -57,7 +57,7 @@ export default function OfficialStoresDirectoryPage() {
                                 value={q}
                                 onChange={(e) => setQ(e.target.value)}
                                 placeholder="Buscar marca o tienda…"
-                                className="h-10 w-full rounded-xl border border-(--border) bg-(--bg) pr-3 pl-9 text-xs outline-none focus:border-(--accent)"
+                                className="form-input pl-9"
                             />
                         </div>
                     </div>

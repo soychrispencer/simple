@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { PanelButton } from '@simple/ui/panel';
+import { PanelScrollModal, PanelButton } from '@simple/ui/panel';
 import { PanelField, usePanelConfirm } from '@simple/ui/panel';
 import { type Serenata, serenatasApi } from '@/lib/serenatas-api';
 import {
@@ -12,7 +12,6 @@ import {
     clientCancelSheetDescription,
     isClientUnpaidDraft,
 } from '@/lib/client-serenata-cancel';
-import { PanelSheet } from './panel-sheet';
 import { FieldTextarea, FormFeedback, type FormStatus } from './shared';
 
 export function ClientSerenataCancelPrompt({
@@ -118,25 +117,14 @@ export function ClientSerenataCancelPrompt({
             </div>
 
             {sheetOpen ? (
-                <PanelSheet ariaLabel="Cancelar solicitud pagada" onClose={() => setSheetOpen(false)} maxWidthClass="sm:max-w-lg">
-                    <div className="p-5 sm:p-6">
-                        <h3 className="text-lg font-semibold text-fg">Cancelar solicitud pagada</h3>
-                        <p className="mt-2 text-sm leading-relaxed text-fg-muted">
-                            {clientCancelSheetDescription(item)}
-                        </p>
-                        <PanelField label="Motivo de cancelación" className="mt-5">
-                            <FieldTextarea
-                                rows={4}
-                                value={cancelReason}
-                                onChange={(e) => {
-                                    setCancelReason(e.target.value);
-                                    if (status.error) setStatus({ loading: false, error: null, ok: null });
-                                }}
-                                placeholder="Ej: cambié de fecha, elegí otro mariachi, error al contratar…"
-                            />
-                        </PanelField>
-                        <FormFeedback status={status} />
-                        <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                <PanelScrollModal
+                title="Cancelar solicitud pagada"
+                description={clientCancelSheetDescription(item)}
+                onClose={() => setSheetOpen(false)}
+                size="lg"
+                zIndexClass="z-[90]"
+                footer={(
+                    <div className="modal-actions">
                             <PanelButton
                                 variant="secondary"
                                 disabled={status.loading}
@@ -151,9 +139,22 @@ export function ClientSerenataCancelPrompt({
                             >
                                 {status.loading ? 'Cancelando…' : 'Confirmar cancelación'}
                             </PanelButton>
-                        </div>
                     </div>
-                </PanelSheet>
+                )}
+            >
+                        <PanelField label="Motivo de cancelación" className="mt-5">
+                            <FieldTextarea
+                                rows={4}
+                                value={cancelReason}
+                                onChange={(e) => {
+                                    setCancelReason(e.target.value);
+                                    if (status.error) setStatus({ loading: false, error: null, ok: null });
+                                }}
+                                placeholder="Ej: cambié de fecha, elegí otro mariachi, error al contratar…"
+                            />
+                        </PanelField>
+                        <FormFeedback status={status} />
+        </PanelScrollModal>
             ) : null}
         </>
     );

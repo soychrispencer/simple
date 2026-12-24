@@ -130,8 +130,7 @@ export function BoletaHonorariosModal({ paymentId, clientLabel, onClose, onSaved
                     type="button"
                     onClick={() => void save(false)}
                     disabled={saving}
-                    className="inline-flex items-center justify-center gap-2 border px-4 transition-colors hover:bg-(--bg-subtle) disabled:opacity-60 agenda-panel-btn-outline h-10 rounded-button text-sm font-medium"
-                    style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
+                    className="inline-flex items-center justify-center gap-2 border px-4 transition-colors hover:bg-(--bg-subtle) disabled:opacity-60 agenda-panel-btn-outline h-10 rounded-button text-sm font-medium border-(--border) text-(--fg-secondary)"
                 >
                     {saving ? <IconLoader2 size={14} className="animate-spin" /> : null}
                     Marcar como no emitida
@@ -207,7 +206,7 @@ export function BoletaHonorariosModal({ paymentId, clientLabel, onClose, onSaved
                         <CopyRow label="Monto bruto (honorarios)" value={String(amounts.gross)} hint={formatClp(amounts.gross)} />
                     </div>
 
-                    <div className="rounded-xl border p-3 bg-(--bg-subtle)" style={{ borderColor: 'var(--border)' }}>
+                    <div className="rounded-xl border p-3 bg-(--bg-subtle) border-(--border)">
                         <div className="grid grid-cols-3 gap-2 text-center">
                             <div>
                                 <p className="text-2xs uppercase tracking-wide text-(--fg-muted)">Bruto</p>

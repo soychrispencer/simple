@@ -61,7 +61,7 @@ export function SeatMapPicker({ checkout }: { checkout: Pick<Checkout, 'event' |
             </div>
             <div className="flex items-center gap-2">
                 <label className="text-xs text-(--fg-secondary)" htmlFor="together">Butacas juntas</label>
-                <select id="together" className="form-input tickets-nums h-10 rounded-[10px] text-xs" value={together} onChange={(e) => setTogether(Number(e.target.value))}>
+                <select id="together" className="form-input tickets-nums h-10 rounded-button text-xs" value={together} onChange={(e) => setTogether(Number(e.target.value))}>
                     {Array.from({ length: Math.min(10, event.maxTicketsPerOrder ?? 10) }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}
                 </select>
                 <button type="button" className="tk-btn-ghost flex-1" onClick={pickBest}><IconSparkles size={14} className="shrink-0" />Las mejores</button>

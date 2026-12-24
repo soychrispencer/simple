@@ -28,6 +28,7 @@ import {
     type FansLiveRoom,
 } from '@/lib/fans-api';
 import { CheckoutBottomSheet, type CheckoutTarget } from '@/components/checkout-sheet';
+import { PanelButton, PanelScrollModal } from '@simple/ui/panel';
 import { FansShell } from '@/components/fans-shell';
 import { CreatorAvatar } from '@/components/fans-ui';
 
@@ -679,13 +680,11 @@ function LiveCoStreamContent() {
 
     return (
         <FansShell currency={currency} onCurrencyChange={setCurrency}>
-            <div className="mx-auto max-w-4xl px-3 sm:px-0 py-4 space-y-4">
+            <div className="mx-auto max-w-4xl py-4 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                        <h1 className="type-public-title flex items-center gap-2">
-                            <IconLivePhoto size={22} className="text-live" /> Transmisiones en vivo
-                        </h1>
-                        <p className="text-xs text-(--fg-muted)">
+                        <h1 className="type-page-title">Transmisiones en vivo</h1>
+                        <p className="mt-1 text-sm text-(--fg-muted)">
                             Transmite en directo con tus fans, define metas y comparte pantalla o co-stream.
                         </p>
                     </div>
@@ -696,7 +695,7 @@ function LiveCoStreamContent() {
                                 setHostFormError(null);
                                 setShowHostForm(true);
                             }}
-                            className="h-9 rounded-full px-4 text-xs font-bold cursor-pointer transition hover:opacity-90 bg-(--button-primary-bg) text-(--accent-contrast)"
+                            className="h-9 rounded-button px-4 text-xs font-bold cursor-pointer transition hover:opacity-90 bg-(--button-primary-bg) text-(--accent-contrast)"
                         >
                             + Iniciar transmisión
                         </button>
@@ -704,7 +703,7 @@ function LiveCoStreamContent() {
                 </div>
 
                 {notice ? (
-                    <div className="rounded-2xl border px-4 py-2 text-xs font-semibold bg-(--accent-subtle) text-(--accent-ink)" style={{ borderColor: 'var(--accent)' }}>
+                    <div className="rounded-2xl border px-4 py-2 text-xs font-semibold bg-(--accent-subtle) text-(--accent-ink) border-(--accent)">
                         {notice}
                     </div>
                 ) : null}
@@ -847,7 +846,7 @@ function LiveCoStreamContent() {
                                                     type="button"
                                                     disabled={startingMedia}
                                                     onClick={() => void startBroadcast('camera')}
-                                                    className="h-9 rounded-full px-4 text-xs font-bold inline-flex items-center gap-1.5 transition hover:opacity-90 disabled:opacity-50 cursor-pointer bg-(--button-primary-bg) text-(--accent-contrast)"
+                                                    className="h-9 rounded-button px-4 text-xs font-bold inline-flex items-center gap-1.5 transition hover:opacity-90 disabled:opacity-50 cursor-pointer bg-(--button-primary-bg) text-(--accent-contrast)"
                                                 >
                                                     <IconVideo size={15} /> {startingMedia ? 'Conectando…' : 'Encender cámara y audio'}
                                                 </button>
@@ -929,7 +928,7 @@ function LiveCoStreamContent() {
                                     <button
                                         type="button"
                                         onClick={handleLiveTip}
-                                        className="flex-1 h-9 rounded-full text-xs font-bold inline-flex items-center justify-center gap-1 transition hover:opacity-90 cursor-pointer bg-(--button-primary-bg) text-(--accent-contrast)"
+                                        className="flex-1 h-9 rounded-button text-xs font-bold inline-flex items-center justify-center gap-1 transition hover:opacity-90 cursor-pointer bg-(--button-primary-bg) text-(--accent-contrast)"
                                     >
                                         <IconCoin size={15} /> Aportar a la meta
                                     </button>
@@ -953,7 +952,7 @@ function LiveCoStreamContent() {
                                     value={chatDraft}
                                     onChange={(e) => setChatDraft(e.target.value)}
                                     placeholder="Comentar en vivo…"
-                                    className="min-w-0 flex-1 h-9 rounded-full border border-(--border) bg-(--bg) px-3.5 text-xs outline-none"
+                                    className="form-input form-input--sm min-w-0 flex-1"
                                 />
                                 <button aria-label="Enviar mensaje" type="submit" className="h-9 w-9 rounded-full flex items-center justify-center shrink-0 cursor-pointer bg-(--button-primary-bg) text-(--accent-contrast)">
                                     <IconSend size={15} />
@@ -973,7 +972,7 @@ function LiveCoStreamContent() {
                         <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
                             <Link
                                 href="/explorar"
-                                className="h-9 rounded-full px-5 text-xs font-bold inline-flex items-center bg-(--fans-ink) text-(--fans-ink-contrast)"
+                                className="h-9 rounded-button px-5 text-xs font-bold inline-flex items-center bg-(--button-primary-bg) text-(--accent-contrast)"
                             >
                                 Explorar creadores
                             </Link>
@@ -981,7 +980,7 @@ function LiveCoStreamContent() {
                                 <button
                                     type="button"
                                     onClick={() => setShowHostForm(true)}
-                                    className="h-9 rounded-full px-5 text-xs font-bold cursor-pointer bg-(--button-primary-bg) text-(--accent-contrast)"
+                                    className="h-9 rounded-button px-5 text-xs font-bold cursor-pointer bg-(--button-primary-bg) text-(--accent-contrast)"
                                 >
                                     + Iniciar transmisión
                                 </button>
@@ -992,39 +991,21 @@ function LiveCoStreamContent() {
             </div>
 
             {showHostForm ? (
-                <div
-                    className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 p-0 sm:p-4 backdrop-blur-md"
-                    onClick={() => setShowHostForm(false)}
-                    role="dialog"
-                    aria-modal="true"
-                    aria-labelledby="start-live-modal-title"
-                >
-                    <form
-                        onSubmit={handleStartLive}
-                        onClick={(e) => e.stopPropagation()}
-                        className="w-full max-w-lg rounded-t-3xl sm:rounded-3xl border border-(--border) bg-(--surface) p-4 sm:p-5 shadow-2xl space-y-3 max-h-[92vh] overflow-y-auto text-(--fg)"
-                    >
-                        <div className="flex items-start justify-between gap-3">
-                            <div className="space-y-0.5">
-                                <div className="inline-flex items-center gap-1.5 rounded-full bg-live/12 text-live px-2.5 py-0.5 text-2xs font-bold">
-                                    <IconLivePhoto size={13} /> Nueva sala en vivo
-                                </div>
-                                <h2 id="start-live-modal-title" className="text-base font-bold tracking-tight">
-                                    Iniciar transmisión en vivo
-                                </h2>
-                                <p className="text-2xs text-(--fg-muted)">
-                                    Tu cámara permanecerá apagada al crear la sala para que puedas probar antes de salir al aire.
-                                </p>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={() => setShowHostForm(false)}
-                                className="h-8 w-8 rounded-full border border-(--border) inline-flex items-center justify-center shrink-0 hover:bg-(--bg-subtle) cursor-pointer"
-                                aria-label="Cerrar"
-                            >
-                                <IconX size={16} />
-                            </button>
+                <PanelScrollModal
+                    title="Iniciar transmisión en vivo"
+                    description="Tu cámara permanecerá apagada al crear la sala para que puedas probar antes de salir al aire."
+                    onClose={() => setShowHostForm(false)}
+                    height="tall"
+                    footer={(
+                        <div className="modal-actions">
+                            <PanelButton variant="secondary" onClick={() => setShowHostForm(false)}>Cancelar</PanelButton>
+                            <PanelButton type="submit" form="fans-live-form" disabled={startingRoom || !liveTitle.trim()}>
+                                {startingRoom ? 'Creando sala…' : 'Crear sala y entrar'}
+                            </PanelButton>
                         </div>
+                    )}
+                >
+                    <form id="fans-live-form" onSubmit={handleStartLive} className="space-y-3">
 
                         {studioProfiles.length > 1 ? (
                             <label className="block space-y-1">
@@ -1032,7 +1013,7 @@ function LiveCoStreamContent() {
                                 <select
                                     value={hostProfileId}
                                     onChange={(e) => setHostProfileId(e.target.value)}
-                                    className="w-full h-10 rounded-xl border border-(--border) bg-(--bg) px-3 text-xs font-medium outline-none"
+                                    className="form-select"
                                 >
                                     {studioProfiles.map((p) => (
                                         <option key={p.id} value={p.id}>
@@ -1063,7 +1044,7 @@ function LiveCoStreamContent() {
                                 value={liveTitle}
                                 onChange={(e) => setLiveTitle(e.target.value)}
                                 placeholder="Ej: Q&A en vivo, entrenamiento y detrás de escena"
-                                className="w-full h-10 rounded-xl border border-(--border) bg-(--bg) px-3 text-xs outline-none focus:border-(--accent)"
+                                className="form-input"
                             />
                         </label>
 
@@ -1093,7 +1074,7 @@ function LiveCoStreamContent() {
                                             value={liveGoalTitle}
                                             onChange={(e) => setLiveGoalTitle(e.target.value)}
                                             placeholder="Ej: Set especial al llegar"
-                                            className="w-full h-9 rounded-xl border border-(--border) bg-(--surface) px-3 text-xs outline-none"
+                                            className="form-input form-input--sm"
                                         />
                                     </label>
                                     <label className="block space-y-1">
@@ -1110,7 +1091,7 @@ function LiveCoStreamContent() {
                                                 step={1}
                                                 value={liveGoalAmount}
                                                 onChange={(e) => setLiveGoalAmount(e.target.value)}
-                                                className="w-full h-9 rounded-xl border border-(--border) bg-(--surface) pl-10 pr-3 text-xs font-semibold outline-none"
+                                                className="form-input form-input--sm pl-10"
                                             />
                                         </div>
                                     </label>
@@ -1151,7 +1132,7 @@ function LiveCoStreamContent() {
                                                         value={coHostHandle}
                                                         onChange={(e) => setCoHostHandle(e.target.value)}
                                                         placeholder="camila_twin"
-                                                        className="w-full h-9 rounded-xl border border-(--border) bg-(--surface) pl-7 pr-3 text-xs outline-none"
+                                                        className="form-input form-input--sm pl-8"
                                                     />
                                                 </div>
                                             </label>
@@ -1166,7 +1147,7 @@ function LiveCoStreamContent() {
                                                         max={70}
                                                         value={coHostPct}
                                                         onChange={(e) => setCoHostPct(e.target.value)}
-                                                        className="w-full h-9 rounded-xl border border-(--border) bg-(--surface) pl-3 pr-7 text-xs font-semibold outline-none"
+                                                        className="form-input form-input--sm pr-7"
                                                     />
                                                     <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-(--fg-muted)">
                                                         %
@@ -1188,24 +1169,8 @@ function LiveCoStreamContent() {
                             </div>
                         ) : null}
 
-                        <div className="flex items-center justify-end gap-2 pt-1">
-                            <button
-                                type="button"
-                                onClick={() => setShowHostForm(false)}
-                                className="h-10 rounded-full border border-(--border) px-5 text-xs font-semibold transition hover:bg-(--bg-subtle) cursor-pointer"
-                            >
-                                Cancelar
-                            </button>
-                            <button
-                                type="submit"
-                                disabled={startingRoom || !liveTitle.trim()}
-                                className="h-10 rounded-full px-6 text-xs font-bold transition hover:opacity-90 disabled:opacity-50 cursor-pointer bg-(--button-primary-bg) text-(--accent-contrast)"
-                            >
-                                {startingRoom ? 'Creando sala…' : 'Crear sala y entrar'}
-                            </button>
-                        </div>
                     </form>
-                </div>
+                </PanelScrollModal>
             ) : null}
 
             <CheckoutBottomSheet

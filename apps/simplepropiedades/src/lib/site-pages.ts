@@ -66,7 +66,7 @@ const pages: Record<SitePageKey, SiteInfoPageData> = {
     contacto: {
         eyebrow: 'Soporte y contacto',
         title: 'La mejor conversación es la que llega con contexto y objetivo claro.',
-        intro: 'En una plataforma inmobiliaria, no todas las solicitudes son iguales. Soporte de cuenta, publicación, campañas, boost, planes o inventario requieren rutas distintas. El objetivo es ayudarte mejor, no solo responder más rápido.',
+        intro: 'En una plataforma inmobiliaria, no todas las solicitudes son iguales. Soporte de cuenta, publicación, campañas, impulso, planes o inventario requieren rutas distintas. El objetivo es ayudarte mejor, no solo responder más rápido.',
         summary: [
             'El panel es el mejor punto de partida para cuentas activas.',
             'Las solicitudes comerciales necesitan contexto operativo.',
@@ -105,7 +105,7 @@ const pages: Record<SitePageKey, SiteInfoPageData> = {
     blog: {
         eyebrow: 'Editorial',
         title: 'Estamos armando un espacio editorial que sirva para operar mejor.',
-        intro: 'El blog de SimplePropiedades está pensado para publicar contenido útil sobre publicación inmobiliaria, calidad de ficha, visibilidad, pricing, arriendo, proyectos y herramientas para cuentas profesionales.',
+        intro: 'El blog de SimplePropiedades está pensado para publicar contenido útil sobre publicación inmobiliaria, calidad de ficha, visibilidad, precios, arriendo, proyectos y herramientas para cuentas profesionales.',
         summary: [
             'Guías prácticas y análisis con criterio comercial.',
             'Contenido para venta, arriendo y proyectos.',
@@ -170,7 +170,7 @@ const pages: Record<SitePageKey, SiteInfoPageData> = {
             {
                 title: 'Servicios pagos',
                 paragraphs: [
-                    'Publicidad, boosts, suscripciones u otros servicios asociados a la operación inmobiliaria se rigen por lo informado al momento de la contratación y por la configuración vigente del producto.',
+                    'Publicidad, impulsos, suscripciones u otros servicios asociados a la operación inmobiliaria se rigen por lo informado al momento de la contratación y por la configuración vigente del producto.',
                     'La contratación de visibilidad no reemplaza la necesidad de una ficha sólida, con contenido suficiente y datos correctos.',
                 ],
             },
@@ -210,7 +210,7 @@ const pages: Record<SitePageKey, SiteInfoPageData> = {
                 ],
                 bullets: [
                     'Gestión de cuenta y seguridad.',
-                    'Operación de publicaciones, boosts y suscripciones.',
+                    'Operación de publicaciones, impulsos y suscripciones.',
                     'Soporte, trazabilidad comercial e integraciones.',
                 ],
             },
@@ -235,7 +235,7 @@ const pages: Record<SitePageKey, SiteInfoPageData> = {
         intro: 'Esta sección resume preguntas habituales de particulares, corredores y cuentas empresa al publicar, impulsar o administrar propiedades dentro de SimplePropiedades.',
         summary: [
             'Venta, arriendo, proyectos y visibilidad.',
-            'Planes, boosts y herramientas comerciales.',
+            'Planes, impulsos y herramientas comerciales.',
             'Operación desde panel e integraciones.',
         ],
         primaryCta: { label: 'Publicar propiedad', href: '/panel/publicar' },

@@ -472,26 +472,26 @@ export default function SimuladorCreditoAuto({
             meta={
                 tieneDatos ? (
                     <div className="flex items-center gap-1.5">
-                        <IconCalculator size={14} className="text-[var(--accent-ink)]" />
+                        <IconCalculator size={14} className="text-(--accent-ink)" />
                         <span>{formatCLP(Math.round(mercado.cuotaTotalMensual))}/mes</span>
                     </div>
                 ) : undefined
             }
         >
             {listingTitle ? (
-                <p className="mb-4 text-sm text-[var(--fg-muted)]">
-                    Referencia: <span className="font-medium text-[var(--fg)]">{listingTitle}</span>
+                <p className="mb-4 text-sm text-(--fg-muted)">
+                    Referencia: <span className="font-medium text-(--fg)">{listingTitle}</span>
                 </p>
             ) : null}
 
             <div className="grid grid-cols-1 gap-8 lg:grid-cols-5">
                 <TarjetaFormulario>
                     <div className="flex items-center justify-between gap-2 pb-1">
-                        <p className="text-sm font-medium text-[var(--fg-muted)]">Tus datos</p>
+                        <p className="text-sm font-medium text-(--fg-muted)">Tus datos</p>
                         <button
                             type="button"
                             onClick={handleReiniciar}
-                            className="inline-flex items-center gap-1 text-sm font-medium text-[var(--fg-muted)] transition-colors hover:text-[var(--fg)]"
+                            className="inline-flex items-center gap-1 text-sm font-medium text-(--fg-muted) transition-colors hover:text-(--fg)"
                         >
                             <IconRefresh size={15} />
                             Reiniciar
@@ -499,7 +499,7 @@ export default function SimuladorCreditoAuto({
                     </div>
 
                     <div className="min-w-0 space-y-1.5">
-                        <label className="block text-sm font-medium leading-5 text-[var(--fg)]">
+                        <label className="block text-sm font-medium leading-5 text-(--fg)">
                             Tipo de vehículo
                         </label>
                         <SimuladorVehicleTypePicker
@@ -518,7 +518,7 @@ export default function SimuladorCreditoAuto({
 
                     <div className="grid grid-cols-1 gap-5">
                         <div className="min-w-0 space-y-1.5">
-                            <label className="block text-sm font-medium leading-5 text-[var(--fg)]">
+                            <label className="block text-sm font-medium leading-5 text-(--fg)">
                                 Marca
                             </label>
                             <ModernSelect
@@ -548,7 +548,7 @@ export default function SimuladorCreditoAuto({
                             ) : null}
                         </div>
                         <div className="min-w-0 space-y-1.5">
-                            <label className="block text-sm font-medium leading-5 text-[var(--fg)]">
+                            <label className="block text-sm font-medium leading-5 text-(--fg)">
                                 Modelo
                             </label>
                             <ModernSelect
@@ -583,7 +583,7 @@ export default function SimuladorCreditoAuto({
 
                     <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:items-end">
                         <div className="min-w-0 space-y-1.5">
-                            <label className="block text-sm font-medium leading-5 text-[var(--fg)]">
+                            <label className="block text-sm font-medium leading-5 text-(--fg)">
                                 Condición
                             </label>
                             <ModernSelect
@@ -604,7 +604,7 @@ export default function SimuladorCreditoAuto({
                         </div>
                         {tipoVehiculo === 'usado' ? (
                             <div className="min-w-0 space-y-1.5">
-                                <label className="block text-sm font-medium leading-5 text-[var(--fg)]">
+                                <label className="block text-sm font-medium leading-5 text-(--fg)">
                                     Año
                                 </label>
                                 <ModernSelect
@@ -644,15 +644,15 @@ export default function SimuladorCreditoAuto({
                                 valor={Math.min(pieMonto, precioVehiculo)}
                                 onChange={(v) => patch({ pieMonto: v })}
                                 pie={
-                                    <span className="text-[var(--fg-muted)]">
+                                    <span className="text-(--fg-muted)">
                                         {formatCLP(pieMonto)}
                                     </span>
                                 }
                             />
-                            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--fg-muted)]">
+                            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-(--fg-muted)">
                                 <span>
                                     Habitual para este perfil:{' '}
-                                    <span className="font-medium text-[var(--fg)]">
+                                    <span className="font-medium text-(--fg)">
                                         ~{formatPct(resultado.pieMinimoSugeridoPct, 0)}
                                     </span>
                                 </span>
@@ -660,7 +660,7 @@ export default function SimuladorCreditoAuto({
                                     <button
                                         type="button"
                                         onClick={aplicarPieSugerido}
-                                        className="font-medium text-[var(--accent-ink)] underline-offset-2 hover:underline"
+                                        className="font-medium text-(--accent-ink) underline-offset-2 hover:underline"
                                     >
                                         Usar pie sugerido
                                     </button>
@@ -697,7 +697,7 @@ export default function SimuladorCreditoAuto({
                             />
                         </div>
                         {tipoTrabajador === 'independiente' ? (
-                            <p className="text-xs leading-relaxed text-[var(--fg-muted)]">
+                            <p className="text-xs leading-relaxed text-(--fg-muted)">
                                 Independiente: se usa ~60% de tu renta (habitual en bancos).
                             </p>
                         ) : null}
@@ -706,7 +706,7 @@ export default function SimuladorCreditoAuto({
                     <div className="space-y-2">
                         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:items-end">
                             <div className="min-w-0 space-y-1.5">
-                                <label className="block text-sm font-medium leading-5 text-[var(--fg)]">
+                                <label className="block text-sm font-medium leading-5 text-(--fg)">
                                     Trabajo
                                 </label>
                                 <ModernSelect
@@ -726,7 +726,7 @@ export default function SimuladorCreditoAuto({
                                 />
                             </div>
                             <div className="min-w-0 space-y-1.5">
-                                <label className="block text-sm font-medium leading-5 text-[var(--fg)]">
+                                <label className="block text-sm font-medium leading-5 text-(--fg)">
                                     DICOM / protestos
                                 </label>
                                 <ModernSelect
@@ -743,7 +743,7 @@ export default function SimuladorCreditoAuto({
                                 />
                             </div>
                         </div>
-                        <p className="text-xs leading-relaxed text-[var(--fg-muted)]">
+                        <p className="text-xs leading-relaxed text-(--fg-muted)">
                             Antecedentes comerciales: no es un rechazo automático; se evalúa caso a
                             caso.
                         </p>
@@ -761,9 +761,9 @@ export default function SimuladorCreditoAuto({
                     {tieneDatos ? (
                         <>
                             {(brandLabel || modelLabel) && (
-                                <p className="text-sm text-[var(--fg-muted)]">
+                                <p className="text-sm text-(--fg-muted)">
                                     Simulando:{' '}
-                                    <span className="font-medium text-[var(--fg)]">
+                                    <span className="font-medium text-(--fg)">
                                         {[labelForVehicleType(vehicleType), brandLabel, modelLabel]
                                             .filter(Boolean)
                                             .join(' · ')}
@@ -828,7 +828,7 @@ export default function SimuladorCreditoAuto({
                                 />
                             </div>
 
-                            <p className="text-xs leading-relaxed text-[var(--fg-muted)]">
+                            <p className="text-xs leading-relaxed text-(--fg-muted)">
                                 {resultado.resumenPerfil}
                             </p>
 
@@ -850,11 +850,11 @@ export default function SimuladorCreditoAuto({
                         </>
                     ) : (
                         <div className="marketplace-flow-section flex min-h-[220px] flex-col items-center justify-center gap-2 p-8 text-center">
-                            <IconCalculator size={22} className="text-[var(--accent-ink)]" />
-                            <p className="text-sm font-medium text-[var(--fg)]">
+                            <IconCalculator size={22} className="text-(--accent-ink)" />
+                            <p className="text-sm font-medium text-(--fg)">
                                 Ingresa el precio del vehículo
                             </p>
-                            <p className="max-w-sm text-xs text-[var(--fg-muted)]">
+                            <p className="max-w-sm text-xs text-(--fg-muted)">
                                 Elige tipo, marca y modelo para una simulación más realista.
                             </p>
                         </div>

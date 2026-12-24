@@ -419,7 +419,7 @@ function CheckoutInner() {
                                     value={recipientName}
                                     onChange={(e) => setRecipientName(e.target.value)}
                                     placeholder="Nombre de quien recibe"
-                                    className="h-10 rounded-xl border border-(--border) bg-(--bg) px-3.5 text-sm"
+                                    className="form-input"
                                 />
                                 <input
                                     type="tel"
@@ -427,7 +427,7 @@ function CheckoutInner() {
                                     value={recipientPhone}
                                     onChange={(e) => setRecipientPhone(e.target.value)}
                                     placeholder="Teléfono (+569...)"
-                                    className="h-10 rounded-xl border border-(--border) bg-(--bg) px-3.5 text-sm"
+                                    className="form-input"
                                 />
                             </div>
                             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -456,14 +456,14 @@ function CheckoutInner() {
                                 value={addressLine1}
                                 onChange={(e) => setAddressLine1(e.target.value)}
                                 placeholder="Calle y número"
-                                className="h-10 w-full rounded-xl border border-(--border) bg-(--bg) px-3.5 text-sm"
+                                className="form-input"
                             />
                             <input
                                 type="text"
                                 value={addressLine2}
                                 onChange={(e) => setAddressLine2(e.target.value)}
                                 placeholder="Depto / Casa / Referencia (opcional)"
-                                className="h-10 w-full rounded-xl border border-(--border) bg-(--bg) px-3.5 text-sm"
+                                className="form-input"
                             />
                             <label className="flex items-center gap-2 pt-1 text-xs font-medium text-(--fg-muted)">
                                 <input
@@ -553,7 +553,7 @@ function CheckoutInner() {
                             <button
                                 type="button"
                                 onClick={() => setBillingType('boleta')}
-                                className={`rounded-xl border px-3.5 py-1.5 text-xs font-semibold ${
+                                className={`rounded-button border px-3.5 py-1.5 text-xs font-semibold ${
                                     billingType === 'boleta'
                                         ? 'border-(--accent) bg-(--accent-subtle) text-(--accent-ink)'
                                         : 'border-(--border) text-(--fg-muted)'
@@ -564,7 +564,7 @@ function CheckoutInner() {
                             <button
                                 type="button"
                                 onClick={() => setBillingType('factura')}
-                                className={`rounded-xl border px-3.5 py-1.5 text-xs font-semibold ${
+                                className={`rounded-button border px-3.5 py-1.5 text-xs font-semibold ${
                                     billingType === 'factura'
                                         ? 'border-(--accent) bg-(--accent-subtle) text-(--accent-ink)'
                                         : 'border-(--border) text-(--fg-muted)'
@@ -582,7 +582,7 @@ function CheckoutInner() {
                                     value={facturaTaxId}
                                     onChange={(e) => setFacturaTaxId(e.target.value)}
                                     placeholder="RUT Empresa (76.123.456-7)"
-                                    className="h-9 rounded-xl border border-(--border) bg-(--bg) px-3 text-xs"
+                                    className="form-input form-input--sm"
                                 />
                                 <input
                                     type="text"
@@ -590,14 +590,14 @@ function CheckoutInner() {
                                     value={facturaLegalName}
                                     onChange={(e) => setFacturaLegalName(e.target.value)}
                                     placeholder="Razón Social"
-                                    className="h-9 rounded-xl border border-(--border) bg-(--bg) px-3 text-xs"
+                                    className="form-input form-input--sm"
                                 />
                                 <input
                                     type="text"
                                     value={facturaGiro}
                                     onChange={(e) => setFacturaGiro(e.target.value)}
                                     placeholder="Giro comercial"
-                                    className="h-9 rounded-xl border border-(--border) bg-(--bg) px-3 text-xs"
+                                    className="form-input form-input--sm"
                                 />
                             </div>
                         ) : null}
@@ -608,7 +608,7 @@ function CheckoutInner() {
                         value={buyerNotes}
                         onChange={(e) => setBuyerNotes(e.target.value)}
                         placeholder="Nota opcional para la tienda (ej. horario preferido)…"
-                        className="mt-4 w-full rounded-xl border border-(--border) bg-(--bg) p-3 text-xs"
+                        className="form-textarea min-h-0 mt-4"
                     />
                 </section>
             </div>
@@ -637,13 +637,13 @@ function CheckoutInner() {
                                 value={couponInput}
                                 onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
                                 placeholder="Código de descuento"
-                                className="h-9 w-full rounded-xl border border-(--border) bg-(--bg) pr-3 pl-9 text-xs uppercase"
+                                className="form-input form-input--sm uppercase pl-9"
                             />
                         </div>
                         <button
                             type="button"
                             onClick={handleApplyCoupon}
-                            className="h-9 rounded-xl border border-(--border) px-3 text-xs font-semibold hover:border-(--accent)"
+                            className="h-9 rounded-button border border-(--border) px-3 text-xs font-semibold hover:border-(--accent)"
                         >
                             Aplicar
                         </button>

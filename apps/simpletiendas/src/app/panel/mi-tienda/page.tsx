@@ -12,7 +12,7 @@ import {
     LOCATION_REGIONS,
     type MercadoPagoIntegrationStatus,
 } from '@simple/utils';
-import { PanelButton, PanelNotice, SkeletonCard } from '@simple/ui/panel';
+import { PanelButton, PanelNotice, SkeletonCard, PanelField } from '@simple/ui/panel';
 import { TiendasSettingsShell } from '@/components/panel/tiendas-settings-shell';
 import { tiendasFetch, uploadTiendaImage } from '@/lib/tiendas-api';
 
@@ -190,7 +190,7 @@ export default function ConfigurarMiTiendaPage() {
                             type="text"
                             value={displayName}
                             onChange={(e) => setDisplayName(e.target.value)}
-                            className="h-10 w-full rounded-xl border border-(--border) bg-(--bg) px-3.5 text-sm"
+                            className="form-input"
                         />
                     </div>
                     <div>
@@ -199,7 +199,7 @@ export default function ConfigurarMiTiendaPage() {
                             type="text"
                             value={slug}
                             onChange={(e) => setSlug(e.target.value)}
-                            className="h-10 w-full rounded-xl border border-(--border) bg-(--bg) px-3.5 text-sm"
+                            className="form-input"
                         />
                     </div>
                     <div>
@@ -234,7 +234,7 @@ export default function ConfigurarMiTiendaPage() {
                             value={bio}
                             onChange={(e) => setBio(e.target.value)}
                             placeholder="Qué vendes, horarios y compromiso con tus clientes…"
-                            className="w-full rounded-xl border border-(--border) bg-(--bg) p-3 text-sm"
+                            className="form-textarea min-h-0"
                         />
                     </div>
                 </div>
@@ -253,7 +253,7 @@ export default function ConfigurarMiTiendaPage() {
                         <IconCreditCard size={22} className="mt-0.5 shrink-0 text-(--accent-ink)" />
                         <div className="text-xs">
                             <p className="font-bold text-(--fg)">
-                                Mercado Pago OAuth · {mpStatus?.connected ? 'Conectado' : 'Sin conectar'}
+                                Mercado Pago · {mpStatus?.connected ? 'Conectado' : 'Sin conectar'}
                             </p>
                             <p className="text-(--fg-muted)">
                                 Permite a tus clientes pagar con tarjetas de débito, crédito y cuotas directo a tu cuenta Mercado Pago.
@@ -267,7 +267,7 @@ export default function ConfigurarMiTiendaPage() {
                     ) : (
                         <a
                             href={buildMercadoPagoConnectUrl('tiendas', typeof window !== 'undefined' ? window.location.href : '/panel/mi-tienda')}
-                            className="inline-flex h-9 shrink-0 items-center justify-center rounded-xl bg-(--button-primary-bg) px-4 text-xs font-semibold text-(--accent-contrast)"
+                            className="inline-flex h-9 shrink-0 items-center justify-center rounded-button bg-(--button-primary-bg) px-4 text-xs font-semibold text-(--accent-contrast)"
                         >
                             Conectar Mercado Pago
                         </a>
@@ -309,41 +309,51 @@ export default function ConfigurarMiTiendaPage() {
 
                     {isVerified && acceptsBankTransfer ? (
                         <div className="grid grid-cols-1 gap-3 pt-2 sm:grid-cols-2">
-                            <input
-                                type="text"
-                                value={bankDetails.bankName}
-                                onChange={(e) => setBankDetails({ ...bankDetails, bankName: e.target.value })}
-                                placeholder="Banco (ej. Banco de Chile)"
-                                className="h-9 rounded-lg border border-(--border) bg-(--bg) px-3 text-xs"
-                            />
-                            <input
-                                type="text"
-                                value={bankDetails.accountType}
-                                onChange={(e) => setBankDetails({ ...bankDetails, accountType: e.target.value })}
-                                placeholder="Tipo de cuenta (Corriente / Vista)"
-                                className="h-9 rounded-lg border border-(--border) bg-(--bg) px-3 text-xs"
-                            />
-                            <input
-                                type="text"
-                                value={bankDetails.accountNumber}
-                                onChange={(e) => setBankDetails({ ...bankDetails, accountNumber: e.target.value })}
-                                placeholder="Número de cuenta"
-                                className="h-9 rounded-lg border border-(--border) bg-(--bg) px-3 text-xs"
-                            />
-                            <input
-                                type="text"
-                                value={bankDetails.holderTaxId}
-                                onChange={(e) => setBankDetails({ ...bankDetails, holderTaxId: e.target.value })}
-                                placeholder="RUT titular"
-                                className="h-9 rounded-lg border border-(--border) bg-(--bg) px-3 text-xs"
-                            />
-                            <input
-                                type="text"
-                                value={bankDetails.holderName}
-                                onChange={(e) => setBankDetails({ ...bankDetails, holderName: e.target.value })}
-                                placeholder="Nombre titular"
-                                className="h-9 rounded-lg border border-(--border) bg-(--bg) px-3 text-xs sm:col-span-2"
-                            />
+                            <PanelField label="Banco">
+                                <input
+                                    type="text"
+                                    value={bankDetails.bankName}
+                                    onChange={(e) => setBankDetails({ ...bankDetails, bankName: e.target.value })}
+                                    placeholder="Ej: Banco de Chile"
+                                    className="form-input"
+                                />
+                            </PanelField>
+                            <PanelField label="Tipo de cuenta">
+                                <input
+                                    type="text"
+                                    value={bankDetails.accountType}
+                                    onChange={(e) => setBankDetails({ ...bankDetails, accountType: e.target.value })}
+                                    placeholder="Corriente o vista"
+                                    className="form-input"
+                                />
+                            </PanelField>
+                            <PanelField label="Número de cuenta">
+                                <input
+                                    type="text"
+                                    value={bankDetails.accountNumber}
+                                    onChange={(e) => setBankDetails({ ...bankDetails, accountNumber: e.target.value })}
+                                    placeholder="Ej: 00-123-45678-09"
+                                    className="form-input"
+                                />
+                            </PanelField>
+                            <PanelField label="RUT del titular">
+                                <input
+                                    type="text"
+                                    value={bankDetails.holderTaxId}
+                                    onChange={(e) => setBankDetails({ ...bankDetails, holderTaxId: e.target.value })}
+                                    placeholder="Ej: 76.123.456-7"
+                                    className="form-input"
+                                />
+                            </PanelField>
+                            <PanelField label="Nombre del titular" className="sm:col-span-2">
+                                <input
+                                    type="text"
+                                    value={bankDetails.holderName}
+                                    onChange={(e) => setBankDetails({ ...bankDetails, holderName: e.target.value })}
+                                    placeholder="Ej: Mi Tienda SpA"
+                                    className="form-input"
+                                />
+                            </PanelField>
                         </div>
                     ) : null}
 
@@ -389,7 +399,7 @@ export default function ConfigurarMiTiendaPage() {
                             min={0}
                             value={shipping.localRateClp}
                             onChange={(e) => setShipping({ ...shipping, localRateClp: Number(e.target.value) })}
-                            className="h-9 w-full rounded-lg border border-(--border) bg-(--bg) px-3 text-xs"
+                            className="form-input form-input--sm"
                         />
                     </div>
                     <div>
@@ -399,7 +409,7 @@ export default function ConfigurarMiTiendaPage() {
                             min={0}
                             value={shipping.nationalRateClp}
                             onChange={(e) => setShipping({ ...shipping, nationalRateClp: Number(e.target.value) })}
-                            className="h-9 w-full rounded-lg border border-(--border) bg-(--bg) px-3 text-xs"
+                            className="form-input form-input--sm"
                         />
                     </div>
                     <div>
@@ -414,7 +424,7 @@ export default function ConfigurarMiTiendaPage() {
                                     freeShippingOverClp: e.target.value === '' ? null : Number(e.target.value),
                                 })
                             }
-                            className="h-9 w-full rounded-lg border border-(--border) bg-(--bg) px-3 text-xs"
+                            className="form-input form-input--sm"
                         />
                     </div>
                     <div>
@@ -424,7 +434,7 @@ export default function ConfigurarMiTiendaPage() {
                             value={shipping.estimatedDaysLabel ?? ''}
                             onChange={(e) => setShipping({ ...shipping, estimatedDaysLabel: e.target.value })}
                             placeholder="2 a 4 días hábiles"
-                            className="h-9 w-full rounded-lg border border-(--border) bg-(--bg) px-3 text-xs"
+                            className="form-input form-input--sm"
                         />
                     </div>
                 </div>
@@ -450,14 +460,14 @@ export default function ConfigurarMiTiendaPage() {
                         value={taxId}
                         onChange={(e) => setTaxId(e.target.value)}
                         placeholder="RUT (ej. 76.543.210-K)"
-                        className="h-10 rounded-xl border border-(--border) bg-(--bg) px-3.5 text-sm"
+                        className="form-input"
                     />
                     <input
                         type="text"
                         value={legalName}
                         onChange={(e) => setLegalName(e.target.value)}
                         placeholder="Razón social o nombre completo"
-                        className="h-10 rounded-xl border border-(--border) bg-(--bg) px-3.5 text-sm"
+                        className="form-input"
                     />
                 </div>
                 {!isVerified && verificationStatus !== 'pending' ? (

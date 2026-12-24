@@ -319,12 +319,12 @@ function PublicarProductoForm() {
                         value={imageUrlInput}
                         onChange={(e) => setImageUrlInput(e.target.value)}
                         placeholder="O pega una URL de imagen (https://...)"
-                        className="h-9 flex-1 rounded-xl border border-(--border) bg-(--bg) px-3 text-xs"
+                        className="form-input form-input--sm flex-1"
                     />
                     <button
                         type="button"
                         onClick={handleAddImageUrl}
-                        className="h-9 rounded-xl border border-(--border) px-3 text-xs font-semibold hover:border-(--accent)"
+                        className="h-9 rounded-button border border-(--border) px-3 text-xs font-semibold hover:border-(--accent)"
                     >
                         Agregar URL
                     </button>
@@ -352,7 +352,7 @@ function PublicarProductoForm() {
                         value={title}
                         onChange={(e) => setTitle(e.target.value)}
                         placeholder="Ej: Cafetera Italiana Acero Inoxidable 6 Tazas"
-                        className="h-10 w-full rounded-xl border border-(--border) bg-(--bg) px-3.5 text-sm"
+                        className="form-input"
                     />
                 </div>
 
@@ -391,7 +391,7 @@ function PublicarProductoForm() {
                         value={priceClp}
                         onChange={(e) => setPriceClp(e.target.value)}
                         placeholder="24990"
-                        className="h-10 w-full rounded-xl border border-(--border) bg-(--bg) px-3.5 text-sm"
+                        className="form-input"
                     />
                     <p className="mt-1 text-2xs text-(--accent-ink)">Recibes el 100% (0% comisión Simple).</p>
                 </div>
@@ -404,7 +404,7 @@ function PublicarProductoForm() {
                         required
                         value={stock}
                         onChange={(e) => setStock(e.target.value)}
-                        className="h-10 w-full rounded-xl border border-(--border) bg-(--bg) px-3.5 text-sm"
+                        className="form-input"
                     />
                 </div>
             </div>
@@ -431,7 +431,7 @@ function PublicarProductoForm() {
                                     value={compareAtPriceClp}
                                     onChange={(e) => setCompareAtPriceClp(e.target.value)}
                                     placeholder="Ej: 32990"
-                                    className="h-10 w-full rounded-xl border border-(--border) bg-(--surface) px-3.5 text-sm"
+                                    className="form-input"
                                 />
                             </div>
                             <div>
@@ -441,7 +441,7 @@ function PublicarProductoForm() {
                                     value={sku}
                                     onChange={(e) => setSku(e.target.value)}
                                     placeholder="CAF-006"
-                                    className="h-10 w-full rounded-xl border border-(--border) bg-(--surface) px-3.5 text-sm"
+                                    className="form-input"
                                 />
                             </div>
                             <div>
@@ -482,7 +482,7 @@ function PublicarProductoForm() {
                                 value={description}
                                 onChange={(e) => setDescription(e.target.value)}
                                 placeholder="Materiales, medidas, qué incluye la caja, garantía…"
-                                className="w-full rounded-xl border border-(--border) bg-(--surface) p-3 text-sm"
+                                className="form-textarea min-h-0"
                             />
                         </div>
 
@@ -507,7 +507,7 @@ function PublicarProductoForm() {
                                             setAttributes((prev) => prev.map((it, i) => (i === idx ? { ...it, key: e.target.value } : it)))
                                         }
                                         placeholder="Atributo (ej: Garantía)"
-                                        className="col-span-5 h-9 rounded-lg border border-(--border) bg-(--surface) px-2.5 text-xs"
+                                        className="form-input form-input--sm col-span-5"
                                     />
                                     <input
                                         type="text"
@@ -516,7 +516,7 @@ function PublicarProductoForm() {
                                             setAttributes((prev) => prev.map((it, i) => (i === idx ? { ...it, value: e.target.value } : it)))
                                         }
                                         placeholder="Valor (ej: 12 meses oficial)"
-                                        className="col-span-6 h-9 rounded-lg border border-(--border) bg-(--surface) px-2.5 text-xs"
+                                        className="form-input form-input--sm col-span-6"
                                     />
                                     <button aria-label="Quitar característica"
                                         type="button"
@@ -560,7 +560,7 @@ function PublicarProductoForm() {
                                                 )
                                             }
                                             placeholder="Color (ej: Negro)"
-                                            className="col-span-3 h-9 rounded-lg border border-(--border) bg-(--bg) px-2.5 text-xs"
+                                            className="form-input form-input--sm col-span-3"
                                         />
                                         <input
                                             type="text"
@@ -571,7 +571,7 @@ function PublicarProductoForm() {
                                                 )
                                             }
                                             placeholder="Talla / Formato (ej: M)"
-                                            className="col-span-3 h-9 rounded-lg border border-(--border) bg-(--bg) px-2.5 text-xs"
+                                            className="form-input form-input--sm col-span-3"
                                         />
                                         <input
                                             type="number"
@@ -583,7 +583,7 @@ function PublicarProductoForm() {
                                                 )
                                             }
                                             placeholder="Stock"
-                                            className="col-span-2 h-9 rounded-lg border border-(--border) bg-(--bg) px-2 text-xs"
+                                            className="form-input form-input--sm col-span-2"
                                         />
                                         <input
                                             type="number"
@@ -595,7 +595,7 @@ function PublicarProductoForm() {
                                                 )
                                             }
                                             placeholder="Precio opc."
-                                            className="col-span-3 h-9 rounded-lg border border-(--border) bg-(--bg) px-2 text-xs"
+                                            className="form-input form-input--sm col-span-3"
                                         />
                                         <button aria-label="Quitar variante"
                                             type="button"
@@ -615,7 +615,7 @@ function PublicarProductoForm() {
                                                 )
                                             }
                                             placeholder="Etiqueta opcional (se autogenera si usas Color/Talla)"
-                                            className="col-span-6 h-8 rounded-lg border border-(--border) bg-(--bg) px-2.5 text-2xs"
+                                            className="form-input form-input--sm col-span-6"
                                         />
                                         <select aria-label="Foto de la variante"
                                             value={v.imageUrl}
