@@ -48,7 +48,7 @@ export default function PublicListingDetailPriceCard({
             <div className="public-listing-detail-price-card__meta">
                 <p>
                     <IconClock size={16} />
-                    Publicado {publishedAgo}
+                    Publicado {/^\d/.test(publishedAgo) ? `hace ${publishedAgo}` : publishedAgo}
                 </p>
                 <p>
                     <IconEye size={16} />

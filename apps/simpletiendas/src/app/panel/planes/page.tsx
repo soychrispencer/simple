@@ -115,7 +115,7 @@ export default function PlanesPage() {
         <div className="space-y-6">
             {notice ? <PanelNotice tone={noticeTone}>{notice}</PanelNotice> : null}
 
-            <div className="grid gap-4 md:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                 {plans.map((plan) => {
                     const isCurrent = currentPlan?.id === plan.id;
                     return (
@@ -129,13 +129,13 @@ export default function PlanesPage() {
                                 {isCurrent ? <PanelStatusBadge tone="accent" label="Plan actual" /> : null}
                             </div>
                             <p className="mb-4 text-xs text-(--fg-muted)">{plan.description}</p>
-                            <p className="mb-4 text-2xl font-extrabold">
+                            <p className="mb-4 text-2xl font-bold">
                                 {formatClp(plan.priceMonthlyClp)} <span className="text-xs font-normal text-(--fg-muted)">/ mes</span>
                             </p>
                             <ul className="mb-5 flex-1 space-y-2 text-xs">
                                 {plan.features.map((feat) => (
                                     <li key={feat} className="flex items-start gap-2">
-                                        <IconCheck size={14} className="mt-0.5 shrink-0 text-(--accent)" />
+                                        <IconCheck size={14} className="mt-0.5 shrink-0 text-(--accent-ink)" />
                                         <span>{feat}</span>
                                     </li>
                                 ))}

@@ -3,17 +3,21 @@
 import { useCallback, useEffect, useState } from 'react';
 import { IconCheck, IconDownload, IconMail, IconRefresh, IconSearch, IconX } from '@tabler/icons-react';
 import type { TicketSaleOrderDetail, TicketSalesResponse, TicketSalesStatusFilter } from '@simple/types';
-import { PanelButton, PanelCard, PanelPageHeader, PanelSectionTabs, PanelSelect, usePanelConfirm, useToast } from '@simple/ui/panel';
+import { PanelButton, PanelCard, PanelPageHeader, PanelScrollModal, PanelSectionTabs, PanelSelect, usePanelConfirm, useToast, PanelStatCard } from '@simple/ui/panel';
 import { salesTabs } from '@/components/panel/panel-section-tabs';
 import {
     confirmOrganizerBankTransfer,
     fetchOrganizerSaleDetail,
     fetchOrganizerSales,
     getSalesExportCsvUrl,
-    refundOrganizerOrder,
     resendOrganizerOrder,
 } from '@/lib/tickets-api';
-import { formatClp, formatShortDate, orderStatusLabel } from '@/lib/format';
+import { RefundForm } from '@/components/panel/refund-form';
+import { formatClp, formatShortDate, orderStatusLabel, plural } from '@/lib/format';
+
+const CHANNEL: Record<string, string> = { box_office: 'Taquilla', courtesy: 'Cortesía' };
+const DELIVERY: Record<string, string> = { refund: 'Devolución', resend: 'Reenvío' };
+const PAID = ['paid', 'partially_refunded'];
 
 export default function OrganizerSalesPage() {
     const { toast } = useToast();
@@ -86,30 +90,11 @@ export default function OrganizerSalesPage() {
         }
     }
 
-    async function handleRefund(order: TicketSaleOrderDetail) {
-        const ok = await confirm({
-            title: `Reembolsar orden ${order.publicId}`,
-            message: `Se devolverán ${formatClp(order.total)} desde tu cuenta Mercado Pago y se anularán todas las entradas emitidas. Esta acción no se puede deshacer.`,
-            confirmLabel: 'Confirmar reembolso',
-            tone: 'danger',
-        });
-        if (!ok) return;
-
-        try {
-            const updated = await refundOrganizerOrder(order.publicId, 'Devolución solicitada por el organizador');
-            setSelectedOrder(updated);
-            toast('Reembolso procesado', 'success');
-            await load();
-        } catch (err) {
-            toast(err instanceof Error ? err.message : 'No pudimos procesar el reembolso', 'error');
-        }
-    }
-
     return (
         <div className="space-y-6">
             <PanelPageHeader
                 title="Órdenes y ventas"
-                description="Transparencia financiera total: recaudación bruta, comisión pasarela, devoluciones y neto recibido."
+                description="Todo lo vendido, en línea y en taquilla, con lo que recibiste después de comisiones y devoluciones."
                 actions={
                     <div className="flex flex-wrap gap-2">
                         <a href={getSalesExportCsvUrl({ q, status })} download>
@@ -129,31 +114,13 @@ export default function OrganizerSalesPage() {
             <PanelSectionTabs items={salesTabs} activeKey="ordenes" />
 
             {data ? (
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    <PanelCard className="p-4">
-                        <p className="text-xs text-(--fg-muted)">Ventas brutas</p>
-                        <p className="mt-1 text-xl font-semibold text-(--fg)">{formatClp(data.summary.paidGross)}</p>
-                        <p className="text-[11px] text-(--fg-muted)">{data.summary.paidOrders} órdenes · {data.summary.paidTickets} entradas</p>
-                    </PanelCard>
-                    <PanelCard className="p-4">
-                        <p className="text-xs text-(--fg-muted)">Comisión SimpleTickets</p>
-                        <p className="mt-1 text-xl font-semibold text-(--accent)">$0</p>
-                        <p className="text-[11px] text-(--fg-muted)">0% por venta</p>
-                    </PanelCard>
-                    <PanelCard className="p-4">
-                        <p className="text-xs text-(--fg-muted)">Comisión pasarela (MP)</p>
-                        <p className="mt-1 text-xl font-semibold text-(--fg)">{formatClp(data.summary.providerFees)}</p>
-                        <p className="text-[11px] text-(--fg-muted)">
-                            {data.summary.unknownProviderFeeOrders > 0
-                                ? `${data.summary.unknownProviderFeeOrders} orden(es) aún sin fee informado`
-                                : 'Informada por Mercado Pago'}
-                        </p>
-                    </PanelCard>
-                    <PanelCard className="p-4">
-                        <p className="text-xs text-(--fg-muted)">Neto organizador</p>
-                        <p className="mt-1 text-xl font-semibold text-(--fg)">{formatClp(data.summary.netCollected)}</p>
-                        <p className="text-[11px] text-(--fg-muted)">Reembolsado: {formatClp(data.summary.refundedTotal)}</p>
-                    </PanelCard>
+                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                    <PanelStatCard label="Ventas brutas" value={formatClp(data.summary.paidGross)} meta={<>{data.summary.paidOrders} órdenes · {data.summary.paidTickets} entradas</>} />
+                    <PanelStatCard label="Comisión SimpleTickets" value="$0" meta="0% por venta" />
+                    <PanelStatCard label="Comisión pasarela (MP)" value={formatClp(data.summary.providerFees)} meta={data.summary.unknownProviderFeeOrders > 0
+                                ? `${plural(data.summary.unknownProviderFeeOrders, 'orden', 'órdenes')} sin costo de Mercado Pago informado`
+                                : 'Informada por Mercado Pago'} />
+                    <PanelStatCard label="Neto organizador" value={formatClp(data.summary.netCollected)} meta={<>Reembolsado: {formatClp(data.summary.refundedTotal)}</>} />
                 </div>
             ) : null}
 
@@ -165,8 +132,8 @@ export default function OrganizerSalesPage() {
                         type="search"
                         value={q}
                         onChange={(e) => setQ(e.target.value)}
-                        placeholder="Buscar por orden (ORD-...), comprador o correo..."
-                        className="form-input h-10 w-full rounded-[10px] border border-(--border) bg-(--surface) pl-9 pr-3 text-sm"
+                        placeholder="Buscar por orden (ORD-...), comprador o correo…"
+                        className="form-input h-10 w-full rounded-button border border-(--border) bg-(--surface) pl-9 pr-3 text-sm"
                     />
                 </div>
                 <div className="w-full sm:w-56">
@@ -191,7 +158,7 @@ export default function OrganizerSalesPage() {
                     <div className="p-8 text-center text-sm text-(--fg-muted)">No hay órdenes para este filtro.</div>
                 ) : (
                     <div className="overflow-x-auto">
-                        <table className="w-full text-left text-sm">
+                        <table className="table-stack w-full text-left text-sm">
                             <thead className="border-b border-(--border) bg-(--bg-subtle) text-xs font-semibold text-(--fg-muted)">
                                 <tr>
                                     <th className="px-4 py-3">Orden</th>
@@ -206,34 +173,35 @@ export default function OrganizerSalesPage() {
                             <tbody className="divide-y divide-(--border)">
                                 {data.orders.map((order) => (
                                     <tr key={order.publicId} className="hover:bg-(--bg-subtle)/50">
-                                        <td className="px-4 py-3 font-mono text-xs font-semibold text-(--fg)">
+                                        <td data-label="Orden" className="px-4 py-3 font-mono text-xs font-semibold text-(--fg)">
                                             {order.publicId}
-                                            <div className="font-sans font-normal text-[11px] text-(--fg-muted)">
+                                            <div className="font-sans font-normal text-2xs text-(--fg-muted)">
                                                 {formatShortDate(order.createdAt)}
                                             </div>
                                         </td>
-                                        <td className="px-4 py-3 text-xs text-(--fg)">{order.event.title}</td>
-                                        <td className="px-4 py-3">
+                                        <td data-label="Evento" className="px-4 py-3 text-xs text-(--fg)">{order.event.title}</td>
+                                        <td data-label="Comprador" className="px-4 py-3">
                                             <div className="text-xs font-medium text-(--fg)">{order.buyerName}</div>
-                                            <div className="text-[11px] text-(--fg-muted)">{order.buyerEmail}</div>
+                                            <div className="text-2xs text-(--fg-muted)">{order.buyerEmail}</div>
                                         </td>
-                                        <td className="px-4 py-3 text-xs text-(--fg)">{order.ticketCount}</td>
-                                        <td className="px-4 py-3 text-xs font-semibold text-(--fg)">
+                                        <td data-label="Entradas" className="px-4 py-3 text-xs text-(--fg)">{order.ticketCount}</td>
+                                        <td data-label="Total" className="px-4 py-3 text-xs font-semibold text-(--fg)">
                                             {order.total === 0 ? 'Gratis' : formatClp(order.total)}
                                         </td>
-                                        <td className="px-4 py-3">
+                                        <td data-label="Estado" className="px-4 py-3">
                                             <div className="flex flex-wrap items-center gap-1.5">
-                                                <span className="rounded-full border border-(--border) px-2 py-0.5 text-[11px] font-medium text-(--fg-secondary)">
+                                                <span className="rounded-full border border-(--border) px-2 py-0.5 text-2xs font-medium text-(--fg-secondary)">
                                                     {orderStatusLabel(order.status)}
                                                 </span>
                                                 {order.paymentMethod === 'bank_transfer' ? (
-                                                    <span className="rounded-full bg-(--accent-soft) px-2 py-0.5 text-[10px] font-semibold text-(--accent-ink)">
+                                                    <span className="rounded-full bg-(--accent-soft) px-2 py-0.5 text-2xs font-semibold text-(--accent-ink)">
                                                         Transferencia
                                                     </span>
                                                 ) : null}
+                                                {order.channel && CHANNEL[order.channel] ? <span className="tk-chip">{CHANNEL[order.channel]}</span> : null}
                                             </div>
                                         </td>
-                                        <td className="px-4 py-3 text-right">
+                                        <td data-label="Acciones" className="px-4 py-3 text-right">
                                             <div className="flex items-center justify-end gap-1.5">
                                                 {order.paymentMethod === 'bank_transfer' && (order.status === 'awaiting_payment' || order.status === 'pending') ? (
                                                     <PanelButton
@@ -260,25 +228,25 @@ export default function OrganizerSalesPage() {
 
             {/* Order detail modal */}
             {(selectedOrder || detailLoading) ? (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]">
-                    <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-(--border) bg-(--surface) p-6">
+                <PanelScrollModal
+                    title={selectedOrder?.event.title ?? 'Detalle de la venta'}
+                    subtitle={selectedOrder?.publicId}
+                    onClose={() => { if (!detailLoading) setSelectedOrder(null); }}
+                    size="xl"
+                    height="tall"
+                    footer={selectedOrder && PAID.includes(selectedOrder.status) ? (
+                        <div className="modal-actions">
+                            <PanelButton variant="secondary" onClick={() => void handleResend(selectedOrder.publicId)}>
+                                <IconMail size={14} />
+                                Reenviar entradas
+                            </PanelButton>
+                        </div>
+                    ) : undefined}
+                >
                         {detailLoading && !selectedOrder ? (
                             <p className="text-sm text-(--fg-muted)">Cargando detalle…</p>
                         ) : selectedOrder ? (
                             <div className="space-y-4">
-                                <div className="flex items-start justify-between gap-3 border-b border-(--border) pb-3">
-                                    <div>
-                                        <p className="font-mono text-xs text-(--fg-muted)">{selectedOrder.publicId}</p>
-                                        <h3 className="text-lg font-semibold text-(--fg)">{selectedOrder.event.title}</h3>
-                                    </div>
-                                    <button
-                                        type="button"
-                                        onClick={() => setSelectedOrder(null)}
-                                        className="rounded-lg p-1.5 text-(--fg-muted) hover:bg-(--bg-subtle)"
-                                    >
-                                        <IconX size={18} />
-                                    </button>
-                                </div>
 
                                 <div className="grid gap-2 rounded-xl bg-(--bg-subtle) p-3.5 text-xs">
                                     <div className="flex justify-between">
@@ -290,9 +258,15 @@ export default function OrganizerSalesPage() {
                                         <span className="font-semibold text-(--fg)">{orderStatusLabel(selectedOrder.status)}</span>
                                     </div>
                                     <div className="flex justify-between">
-                                        <span className="text-(--fg-muted)">Total pagado</span>
+                                        <span className="text-(--fg-muted)">{selectedOrder.status === 'payment_review' ? 'Total de la orden' : 'Total pagado'}</span>
                                         <span className="font-semibold text-(--fg)">{formatClp(selectedOrder.total)}</span>
                                     </div>
+                                    {selectedOrder.status === 'payment_review' && selectedOrder.receivedAmount != null ? (
+                                        <div className="flex justify-between">
+                                            <span className="text-(--fg-muted)">Monto recibido</span>
+                                            <span className="font-semibold text-(--fg)">{formatClp(selectedOrder.receivedAmount)}</span>
+                                        </div>
+                                    ) : null}
                                     <div className="flex justify-between">
                                         <span className="text-(--fg-muted)">Comisión SimpleTickets</span>
                                         <span className="font-semibold text-(--accent)">{formatClp(selectedOrder.platformFee)}</span>
@@ -323,37 +297,40 @@ export default function OrganizerSalesPage() {
                                     </div>
                                 </div>
 
+                                {selectedOrder.addons?.length ? (
+                                    <div>
+                                        <p className="mb-2 text-xs font-semibold text-(--fg-muted)">Adicionales</p>
+                                        <ul className="space-y-1.5 text-xs">{selectedOrder.addons.map((a) => <li key={a.id} className="flex justify-between rounded-lg border border-(--border) px-3 py-2"><span>{a.quantity}x {a.name} · {a.redeemed} entregados</span><span className="font-semibold">{formatClp(a.subtotal)}</span></li>)}</ul>
+                                    </div>
+                                ) : null}
+                                {selectedOrder.answers?.length ? (
+                                    <dl className="tk-panel space-y-1.5 text-xs">{selectedOrder.answers.map((a) => <div key={a.label} className="flex justify-between gap-3"><dt className="text-(--fg-muted)">{a.label}</dt><dd className="text-right text-(--fg)">{a.value}</dd></div>)}</dl>
+                                ) : null}
+                                {selectedOrder.refunds.length ? (
+                                    <div>
+                                        <p className="mb-2 text-xs font-semibold text-(--fg-muted)">Devoluciones</p>
+                                        <ul className="space-y-1 text-xs">{selectedOrder.refunds.map((r) => <li key={r.id} className="flex justify-between gap-3 rounded-lg bg-(--bg-subtle) px-3 py-1.5"><span>{formatShortDate(r.requestedAt)} · {r.reason}</span><span className="font-semibold">{formatClp(r.amount)}{r.status === 'approved' ? '' : r.status === 'failed' ? ' · Falló' : ' · En proceso'}</span></li>)}</ul>
+                                    </div>
+                                ) : null}
+
                                 {selectedOrder.deliveries.length > 0 ? (
                                     <div>
                                         <p className="mb-2 text-xs font-semibold text-(--fg-muted)">Historial de correos</p>
-                                        <div className="space-y-1 text-[11px] text-(--fg-secondary)">
+                                        <div className="space-y-1 text-2xs text-(--fg-secondary)">
                                             {selectedOrder.deliveries.map((del) => (
                                                 <div key={del.id} className="flex justify-between rounded-lg bg-(--bg-subtle) px-3 py-1.5">
-                                                    <span>{del.reason} → {del.recipient}</span>
-                                                    <span className="font-semibold uppercase">{del.status}</span>
+                                                    <span>{DELIVERY[del.reason] ?? 'Entradas'} para {del.recipient}</span>
+                                                    <span className="font-semibold">{del.status === 'sent' ? 'Enviado' : del.status === 'skipped' ? 'No se envió' : 'Falló'}</span>
                                                 </div>
                                             ))}
                                         </div>
                                     </div>
                                 ) : null}
 
-                                <div className="flex flex-wrap justify-end gap-2 border-t border-(--border) pt-4">
-                                    {selectedOrder.status === 'paid' ? (
-                                        <PanelButton variant="secondary" size="sm" onClick={() => void handleResend(selectedOrder.publicId)}>
-                                            <IconMail size={14} />
-                                            Reenviar entradas
-                                        </PanelButton>
-                                    ) : null}
-                                    {selectedOrder.refundEligibility.allowed ? (
-                                        <PanelButton variant="danger" size="sm" onClick={() => void handleRefund(selectedOrder)}>
-                                            Reembolsar total
-                                        </PanelButton>
-                                    ) : null}
-                                </div>
+                                {selectedOrder.refundEligibility.allowed ? <RefundForm key={`${selectedOrder.publicId}-${selectedOrder.refunds.length}`} order={selectedOrder} onDone={(order) => { setSelectedOrder(order); void load(); }} /> : null}
                             </div>
                         ) : null}
-                    </div>
-                </div>
+                </PanelScrollModal>
             ) : null}
         </div>
     );

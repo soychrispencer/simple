@@ -21,7 +21,7 @@ async function apiRequest<T>(path: string, init?: RequestInit): Promise<ApiRespo
         const data = await response.json().catch(() => null);
         return data || { ok: false, error: 'Respuesta inválida del servidor.' };
     } catch {
-        return { ok: false, error: 'No pudimos conectar con el backend.' };
+        return { ok: false, error: 'No pudimos conectar. Revisa tu internet e inténtalo de nuevo.' };
     }
 }
 

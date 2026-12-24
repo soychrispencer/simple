@@ -58,7 +58,7 @@ export function SerenatasPublicLinkPanel({ refresh }: { refresh: () => Promise<v
 
     if (error) {
         return (
-            <p className="text-xs text-(--color-error-text)" style={{ color: 'var(--color-error-text)' }}>
+            <p className="text-xs text-(--color-error-text)">
                 Error cargando link público: {error}
             </p>
         );

@@ -1,20 +1,20 @@
 'use client';
 
-import { useState } from 'react';
 import Link from 'next/link';
 import {
     IconBed,
     IconBuilding,
     IconRuler,
     IconBath,
-    IconChevronDown,
 } from '@tabler/icons-react';
-import { PublicBreadcrumbs } from '@/components/layout/public-breadcrumbs';
-import PublicListingContactCard from '@/components/listings/public-listing-contact-card';
+import { PublicBreadcrumbs } from '@simple/ui/layout';
+import { useAuth } from '@simple/auth';
+import { PublicListingContactCard } from '@simple/ui/listings';
 import { buildSimuladorHipotecarioHrefFromListing } from '@/lib/hipotecario/listing-href';
 import { VALOR_UF_REFERENCIAL } from '@/lib/hipotecario/tasas-referenciales';
 import { type PublicListing } from '@/lib/public-listings';
-import { buildPropertyJsonLd, JsonLd } from '@/lib/schema';
+import { JsonLd } from '@simple/ui/content';
+import { buildPropertyJsonLd } from '@/lib/schema';
 import {
     PublicListingDetailGallery,
     PublicListingDetailHeader,
@@ -23,9 +23,8 @@ import {
     PublicListingDetailSpecGrid,
     PublicListingDetailSpecItem,
 } from '@simple/ui/listings';
-import { PanelBlockHeader } from '@simple/ui/panel';
-import { PanelCard } from '@simple/ui/panel';
 import { SellerProductsCrossSell } from '@/components/listings/seller-products-cross-sell';
+import { CollapsibleSection } from '@simple/ui/listings';
 
 function sectionBadgeTone(section: PublicListing['section']) {
     if (section === 'project') return 'info' as const;
@@ -72,50 +71,16 @@ interface PropertyDetailClientProps {
     valorUF?: number;
 }
 
-function CollapsibleSection({
-    title,
-    children,
-    defaultExpanded = false,
-}: {
-    title: string;
-    children: React.ReactNode;
-    defaultExpanded?: boolean;
-}) {
-    const [isExpanded, setIsExpanded] = useState(defaultExpanded);
-
-    return (
-        <PanelCard size="lg">
-            <button
-                type="button"
-                onClick={() => setIsExpanded(!isExpanded)}
-                className="flex w-full items-center justify-between text-left"
-                aria-expanded={isExpanded}
-            >
-                <PanelBlockHeader title={title} className="mb-0" />
-                <IconChevronDown
-                    size={20}
-                    className="transition-transform duration-200"
-                    style={{
-                        transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)',
-                        color: 'var(--fg-secondary)',
-                    }}
-                />
-            </button>
-            {isExpanded && <div className="mt-4">{children}</div>}
-        </PanelCard>
-    );
-}
-
 export default function PropertyDetailClient({
     item,
     valorUF = VALOR_UF_REFERENCIAL,
 }: PropertyDetailClientProps) {
+    const { user } = useAuth();
     const financingLink =
         item.section === 'sale' || item.section === 'project' ? (
             <Link
                 href={buildSimuladorHipotecarioHrefFromListing(item, valorUF)}
-                className="mt-5 flex w-full items-center justify-center rounded-xl border px-4 py-3 text-sm font-semibold transition-colors hover:bg-[var(--bg-subtle)]"
-                style={{ borderColor: 'var(--border)', color: 'var(--fg)' }}
+                className="mt-5 flex w-full items-center justify-center rounded-button border px-4 py-3 text-sm font-semibold transition-colors hover:bg-(--bg-subtle) text-(--fg) border-(--border)"
             >
                 Simular crédito hipotecario
             </Link>
@@ -127,10 +92,11 @@ export default function PropertyDetailClient({
                 sellerName={item.seller?.name ?? 'Cuenta SimplePropiedades'}
                 sellerBadge={item.seller ? 'En SimplePropiedades' : undefined}
                 profileHref={item.seller?.profileHref}
-                profileLinkLabel="Ver perfil público"
                 avatarUrl={item.seller?.avatarUrl}
             />
             <PublicListingContactCard
+                vertical="propiedades"
+                user={user}
                 listingId={item.id}
                 listingTitle={item.title}
                 sourcePage={item.href}
@@ -217,8 +183,7 @@ export default function PropertyDetailClient({
                                 {item.summary.map((entry) => (
                                     <span
                                         key={entry}
-                                        className="rounded-full px-3 py-1 text-xs"
-                                        style={{ background: 'var(--bg-muted)', color: 'var(--fg-secondary)' }}
+                                        className="rounded-full px-3 py-1 text-xs bg-(--bg-muted) text-(--fg-secondary)"
                                     >
                                         {expandCompactPropertyTag(entry)}
                                     </span>
@@ -228,7 +193,7 @@ export default function PropertyDetailClient({
                     ) : null}
 
                     <CollapsibleSection title="Descripción" defaultExpanded={false}>
-                        <p className="text-sm leading-relaxed whitespace-pre-wrap md:text-base" style={{ color: 'var(--fg-secondary)' }}>
+                        <p className="text-sm leading-relaxed whitespace-pre-wrap md:text-base text-(--fg-secondary)">
                             {item.description || 'Esta publicación no incluye descripción adicional.'}
                         </p>
                     </CollapsibleSection>
@@ -252,7 +217,7 @@ export default function PropertyDetailClient({
                         publishedAgo={item.publishedAgo}
                         views={item.views}
                         children={item.section === 'project' ? (
-                            <p className="mt-4 rounded-xl border p-3 text-sm leading-relaxed prop-section-border" style={{ color: 'var(--fg-secondary)' }}>
+                            <p className="mt-4 rounded-xl border p-3 text-sm leading-relaxed prop-section-border text-(--fg-secondary)">
                                 {item.availabilityStatus === 'confirmed'
                                     ? `Disponibilidad confirmada${formatAvailabilityDate(item.availabilityVerifiedAt) ? ` el ${formatAvailabilityDate(item.availabilityVerifiedAt)}` : ''}. Consulta las unidades vigentes antes de avanzar.`
                                     : 'Disponibilidad por confirmar con la inmobiliaria. Escríbenos y verificaremos las unidades vigentes.'}

@@ -62,8 +62,7 @@ export function KycAutoChecksPanel({
             type="button"
             disabled={running}
             onClick={() => void rerun()}
-            className="font-semibold underline disabled:opacity-50"
-            style={{ color: 'var(--accent)' }}
+            className="font-semibold underline disabled:opacity-50 text-(--accent-ink)"
         >
             {running ? 'Analizando…' : checks ? 'Analizar de nuevo' : 'Analizar ahora'}
         </button>
@@ -71,7 +70,7 @@ export function KycAutoChecksPanel({
 
     if (!checks) {
         return (
-            <div className="mt-2 rounded-lg border p-2 text-[11px] flex flex-wrap items-center gap-2" style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}>
+            <div className="mt-2 rounded-lg border p-2 text-2xs flex flex-wrap items-center gap-2 text-(--fg-muted) border-(--border)">
                 Ayudas automáticas: aún sin análisis. {rerunButton}
             </div>
         );
@@ -81,7 +80,7 @@ export function KycAutoChecksPanel({
     const realPct = checks.face.selfieRealScore === null ? null : Math.round(checks.face.selfieRealScore * 100);
 
     return (
-        <div className="mt-2 rounded-lg border p-2.5 text-[11px] space-y-1" style={{ borderColor: 'var(--border)' }}>
+        <div className="mt-2 rounded-lg border p-2.5 text-2xs space-y-1 border-(--border)">
             <div className="flex flex-wrap items-center gap-2">
                 <span className="rounded-full px-2 py-0.5 font-bold" style={{ color: tone.color, background: tone.bg }}>
                     Ayudas automáticas · {tone.label}
@@ -99,7 +98,7 @@ export function KycAutoChecksPanel({
             {checks.duplicates.reusedInOtherProfiles > 0 ? (
                 <div>⚠️ Estas fotos ya se usaron en otra verificación de otro perfil.</div>
             ) : null}
-            <div style={{ color: 'var(--fg-muted)' }}>
+            <div className="text-(--fg-muted)">
                 Son señales de apoyo, no una decisión. No detectan documentos falsificados: la revisión final es tuya.
             </div>
         </div>

@@ -36,32 +36,12 @@ export function operatingLocationFromAgendaProfile(row: {
     });
 }
 
-export function operatingLocationFromSerenataGroup(row: {
-    countryCode?: string | null;
-    regionId?: string | null;
-    region?: string | null;
-    localityId?: string | null;
-    comunaBase?: string | null;
-}): StructuredLocation {
-    return normalizeStructuredLocation({
-        countryCode: row.countryCode ?? 'CL',
-        regionId: row.regionId,
-        regionName: row.region,
-        localityId: row.localityId,
-        localityName: row.comunaBase,
-    });
-}
-
 export function inferTimezoneForResidence(row: Parameters<typeof residenceFromUserRow>[0]): string {
     return inferTimezoneFromStructuredLocation(residenceFromUserRow(row));
 }
 
 export function inferTimezoneForAgendaProfile(row: Parameters<typeof operatingLocationFromAgendaProfile>[0]): string {
     return inferTimezoneFromStructuredLocation(operatingLocationFromAgendaProfile(row));
-}
-
-export function inferTimezoneForSerenataGroup(row: Parameters<typeof operatingLocationFromSerenataGroup>[0]): string {
-    return inferTimezoneFromStructuredLocation(operatingLocationFromSerenataGroup(row));
 }
 
 export function agendaOperatingPatchFromBody(body: Record<string, unknown>) {
@@ -78,15 +58,5 @@ export function agendaOperatingPatchFromBody(body: Record<string, unknown>) {
     if ('serviceLocalities' in body) patch.serviceLocalities = body.serviceLocalities;
     if ('servesOnline' in body) patch.servesOnline = body.servesOnline;
     if ('servesPresential' in body) patch.servesPresential = body.servesPresential;
-    return patch;
-}
-
-export function residencePatchFromBody(body: Record<string, unknown>) {
-    const patch: Record<string, unknown> = {};
-    if ('residenceCountryCode' in body) patch.residenceCountryCode = body.residenceCountryCode;
-    if ('residenceRegionId' in body) patch.residenceRegionId = body.residenceRegionId;
-    if ('residenceRegionName' in body) patch.residenceRegionName = body.residenceRegionName;
-    if ('residenceLocalityId' in body) patch.residenceLocalityId = body.residenceLocalityId;
-    if ('residenceLocalityName' in body) patch.residenceLocalityName = body.residenceLocalityName;
     return patch;
 }

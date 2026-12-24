@@ -37,8 +37,6 @@ const DATA_LOADERS: Record<string, () => Promise<CountryLocationData>> = {
     US: () => import('./data/locations/us.json').then((m) => m.default as CountryLocationData),
 };
 
-export const INTERNATIONAL_CATALOG_COUNTRIES = Object.keys(DATA_LOADERS);
-
 export function hasInternationalCatalog(countryCode: string): boolean {
     return Boolean(DATA_LOADERS[normalizeCatalogCountryCode(countryCode)]);
 }

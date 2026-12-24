@@ -17,7 +17,7 @@ function StarRow({ value, size = 14 }: { value: number; size?: number }) {
                     <Icon
                         key={starValue}
                         size={size}
-                        className={filled ? 'text-amber-500' : 'text-amber-500/35'}
+                        className={filled ? 'text-warning' : 'text-warning'}
                     />
                 );
             })}

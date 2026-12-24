@@ -1,4 +1,4 @@
-import { generateGeminiText } from '../../lib/gemini.js';
+import { geminiApiKey, generateGeminiText } from '../../lib/gemini.js';
 
 /** Datos reales de lo que se promociona: la IA solo puede usar esto. */
 export type MetaAdCopyInput = {
@@ -48,7 +48,7 @@ export function isSafeMetaAdCopy(copy: MetaAdCopy): boolean {
 
 export async function generateMetaAdCopy(input: MetaAdCopyInput): Promise<MetaAdCopy & { source: 'ai' | 'fallback' }> {
     const fallback = fallbackMetaAdCopy(input);
-    const apiKey = process.env.GOOGLE_AI_API_KEY;
+    const apiKey = geminiApiKey();
     if (!apiKey) return { ...fallback, source: 'fallback' };
 
     const prompt = `Eres redactor de anuncios para Instagram y Facebook en Chile.

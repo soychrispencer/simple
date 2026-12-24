@@ -316,8 +316,8 @@ function CheckoutInner() {
     if (!group) {
         return (
             <div className="mx-auto max-w-2xl py-16 text-center">
-                <h1 className="mb-2 text-xl font-bold">No tienes productos pendientes para esta tienda</h1>
-                <Link href="/explorar" className="text-sm font-semibold text-(--accent) hover:underline">
+                <h1 className="type-page-title mb-2">No tienes productos pendientes para esta tienda</h1>
+                <Link href="/explorar" className="text-sm font-semibold text-(--accent-ink) hover:underline">
                     Volver a explorar
                 </Link>
             </div>
@@ -328,11 +328,11 @@ function CheckoutInner() {
         storeDetail && !storeDetail.mpConnected && !storeDetail.acceptsBankTransfer && !storeDetail.acceptsCashOnPickup;
 
     return (
-        <form onSubmit={handleConfirmOrder} className="grid gap-8 lg:grid-cols-12">
+        <form onSubmit={handleConfirmOrder} className="grid grid-cols-1 gap-8 lg:grid-cols-12">
             <div className="space-y-6 lg:col-span-7">
                 {groupsByStore.length > 1 ? (
                     <div className="rounded-2xl border border-(--accent-border) bg-(--surface) px-5 py-3.5 text-xs text-(--fg)">
-                        <p className="font-bold text-(--accent)">
+                        <p className="font-bold text-(--accent-ink)">
                             Compra multi-tienda en Mi Bolsa ({groupsByStore.length} vitrinas independientes)
                         </p>
                         <p className="mt-0.5 text-(--fg-muted)">
@@ -344,7 +344,7 @@ function CheckoutInner() {
                 {/* Identidad verificada del comprador */}
                 <div className="flex items-center justify-between rounded-2xl border border-(--accent-border) bg-(--accent-soft) px-5 py-3.5 text-xs">
                     <span className="inline-flex items-center gap-2 font-medium text-(--fg)">
-                        <IconShieldCheck size={17} className="text-(--accent)" />
+                        <IconShieldCheck size={17} className="text-(--accent-ink)" />
                         Comprando con cuenta verificada: <strong>{user?.email}</strong>
                     </span>
                     <span className="inline-flex items-center gap-1 text-(--fg-muted)">
@@ -355,7 +355,7 @@ function CheckoutInner() {
                 {/* 1. Método de entrega */}
                 <section className="rounded-2xl border border-(--border) bg-(--surface) p-6">
                     <h2 className="mb-4 text-base font-bold">1. ¿Cómo quieres recibir tu pedido?</h2>
-                    <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         {storeDetail?.shippingConfig.shippingEnabled !== false ? (
                             <button
                                 type="button"
@@ -366,7 +366,7 @@ function CheckoutInner() {
                                         : 'border-(--border)'
                                 }`}
                             >
-                                <IconTruck size={18} className="mt-0.5 shrink-0 text-(--accent)" />
+                                <IconTruck size={18} className="mt-0.5 shrink-0 text-(--accent-ink)" />
                                 <div>
                                     <p className="font-semibold text-(--fg)">Despacho a domicilio</p>
                                     <p className="text-(--fg-muted)">{storeDetail?.shippingConfig.estimatedDaysLabel || '2 a 4 días hábiles'}</p>
@@ -384,7 +384,7 @@ function CheckoutInner() {
                                         : 'border-(--border)'
                                 }`}
                             >
-                                <IconMapPin size={18} className="mt-0.5 shrink-0 text-(--accent)" />
+                                <IconMapPin size={18} className="mt-0.5 shrink-0 text-(--accent-ink)" />
                                 <div>
                                     <p className="font-semibold text-(--fg)">Retiro gratis en tienda</p>
                                     <p className="text-(--fg-muted)">
@@ -412,14 +412,14 @@ function CheckoutInner() {
                                 </div>
                             ) : null}
 
-                            <div className="grid gap-3 sm:grid-cols-2">
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                 <input
                                     type="text"
                                     required
                                     value={recipientName}
                                     onChange={(e) => setRecipientName(e.target.value)}
                                     placeholder="Nombre de quien recibe"
-                                    className="h-10 rounded-xl border border-(--border) bg-(--bg) px-3.5 text-sm"
+                                    className="form-input"
                                 />
                                 <input
                                     type="tel"
@@ -427,11 +427,11 @@ function CheckoutInner() {
                                     value={recipientPhone}
                                     onChange={(e) => setRecipientPhone(e.target.value)}
                                     placeholder="Teléfono (+569...)"
-                                    className="h-10 rounded-xl border border-(--border) bg-(--bg) px-3.5 text-sm"
+                                    className="form-input"
                                 />
                             </div>
-                            <div className="grid gap-3 sm:grid-cols-2">
-                                <select
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                <select aria-label="Región"
                                     value={regionId}
                                     onChange={(e) => setRegionId(e.target.value)}
                                     className="form-select h-10 rounded-xl border border-(--border) bg-(--bg) px-3 text-sm"
@@ -440,7 +440,7 @@ function CheckoutInner() {
                                         <option key={reg.id} value={reg.id}>{reg.name}</option>
                                     ))}
                                 </select>
-                                <select
+                                <select aria-label="Comuna"
                                     value={communeId}
                                     onChange={(e) => setCommuneId(e.target.value)}
                                     className="form-select h-10 rounded-xl border border-(--border) bg-(--bg) px-3 text-sm"
@@ -456,14 +456,14 @@ function CheckoutInner() {
                                 value={addressLine1}
                                 onChange={(e) => setAddressLine1(e.target.value)}
                                 placeholder="Calle y número"
-                                className="h-10 w-full rounded-xl border border-(--border) bg-(--bg) px-3.5 text-sm"
+                                className="form-input"
                             />
                             <input
                                 type="text"
                                 value={addressLine2}
                                 onChange={(e) => setAddressLine2(e.target.value)}
                                 placeholder="Depto / Casa / Referencia (opcional)"
-                                className="h-10 w-full rounded-xl border border-(--border) bg-(--bg) px-3.5 text-sm"
+                                className="form-input"
                             />
                             <label className="flex items-center gap-2 pt-1 text-xs font-medium text-(--fg-muted)">
                                 <input
@@ -503,7 +503,7 @@ function CheckoutInner() {
                                         onChange={() => setPaymentMethod('mercadopago')}
                                         className="mt-1 accent-(--accent)"
                                     />
-                                    <IconCreditCard size={18} className="mt-0.5 shrink-0 text-(--accent)" />
+                                    <IconCreditCard size={18} className="mt-0.5 shrink-0 text-(--accent-ink)" />
                                     <div>
                                         <p className="font-semibold text-(--fg)">Mercado Pago (Tarjetas débito, crédito, cuotas)</p>
                                         <p className="text-(--fg-muted)">Confirmación automática e inmediata directo en la cuenta de la tienda.</p>
@@ -520,7 +520,7 @@ function CheckoutInner() {
                                         onChange={() => setPaymentMethod('bank_transfer')}
                                         className="mt-1 accent-(--accent)"
                                     />
-                                    <IconBuildingBank size={18} className="mt-0.5 shrink-0 text-(--accent)" />
+                                    <IconBuildingBank size={18} className="mt-0.5 shrink-0 text-(--accent-ink)" />
                                     <div>
                                         <p className="font-semibold text-(--fg)">Transferencia bancaria electrónica</p>
                                         <p className="text-(--fg-muted)">Verás los datos bancarios de la tienda y podrás adjuntar el comprobante.</p>
@@ -553,7 +553,7 @@ function CheckoutInner() {
                             <button
                                 type="button"
                                 onClick={() => setBillingType('boleta')}
-                                className={`rounded-xl border px-3.5 py-1.5 text-xs font-semibold ${
+                                className={`rounded-button border px-3.5 py-1.5 text-xs font-semibold ${
                                     billingType === 'boleta'
                                         ? 'border-(--accent) bg-(--accent-subtle) text-(--accent-ink)'
                                         : 'border-(--border) text-(--fg-muted)'
@@ -564,7 +564,7 @@ function CheckoutInner() {
                             <button
                                 type="button"
                                 onClick={() => setBillingType('factura')}
-                                className={`rounded-xl border px-3.5 py-1.5 text-xs font-semibold ${
+                                className={`rounded-button border px-3.5 py-1.5 text-xs font-semibold ${
                                     billingType === 'factura'
                                         ? 'border-(--accent) bg-(--accent-subtle) text-(--accent-ink)'
                                         : 'border-(--border) text-(--fg-muted)'
@@ -575,14 +575,14 @@ function CheckoutInner() {
                         </div>
 
                         {billingType === 'factura' ? (
-                            <div className="mt-3 grid gap-2.5 sm:grid-cols-3">
+                            <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                                 <input
                                     type="text"
                                     required
                                     value={facturaTaxId}
                                     onChange={(e) => setFacturaTaxId(e.target.value)}
                                     placeholder="RUT Empresa (76.123.456-7)"
-                                    className="h-9 rounded-xl border border-(--border) bg-(--bg) px-3 text-xs"
+                                    className="form-input form-input--sm"
                                 />
                                 <input
                                     type="text"
@@ -590,14 +590,14 @@ function CheckoutInner() {
                                     value={facturaLegalName}
                                     onChange={(e) => setFacturaLegalName(e.target.value)}
                                     placeholder="Razón Social"
-                                    className="h-9 rounded-xl border border-(--border) bg-(--bg) px-3 text-xs"
+                                    className="form-input form-input--sm"
                                 />
                                 <input
                                     type="text"
                                     value={facturaGiro}
                                     onChange={(e) => setFacturaGiro(e.target.value)}
                                     placeholder="Giro comercial"
-                                    className="h-9 rounded-xl border border-(--border) bg-(--bg) px-3 text-xs"
+                                    className="form-input form-input--sm"
                                 />
                             </div>
                         ) : null}
@@ -608,7 +608,7 @@ function CheckoutInner() {
                         value={buyerNotes}
                         onChange={(e) => setBuyerNotes(e.target.value)}
                         placeholder="Nota opcional para la tienda (ej. horario preferido)…"
-                        className="mt-4 w-full rounded-xl border border-(--border) bg-(--bg) p-3 text-xs"
+                        className="form-textarea min-h-0 mt-4"
                     />
                 </section>
             </div>
@@ -637,13 +637,13 @@ function CheckoutInner() {
                                 value={couponInput}
                                 onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
                                 placeholder="Código de descuento"
-                                className="h-9 w-full rounded-xl border border-(--border) bg-(--bg) pr-3 pl-9 text-xs uppercase"
+                                className="form-input form-input--sm uppercase pl-9"
                             />
                         </div>
                         <button
                             type="button"
                             onClick={handleApplyCoupon}
-                            className="h-9 rounded-xl border border-(--border) px-3 text-xs font-semibold hover:border-(--accent)"
+                            className="h-9 rounded-button border border-(--border) px-3 text-xs font-semibold hover:border-(--accent)"
                         >
                             Aplicar
                         </button>
@@ -658,7 +658,7 @@ function CheckoutInner() {
                             <span>{formatClp(quote?.subtotalClp ?? group.subtotalClp)}</span>
                         </div>
                         {quote && quote.discountClp > 0 ? (
-                            <div className="flex justify-between text-emerald-600">
+                            <div className="flex justify-between text-success">
                                 <span>Descuento ({quote.couponCode})</span>
                                 <span>-{formatClp(quote.discountClp)}</span>
                             </div>
@@ -667,11 +667,11 @@ function CheckoutInner() {
                             <span className="text-(--fg-muted)">Entrega</span>
                             <span>{quote ? (quote.shippingCostClp === 0 ? 'Gratis' : formatClp(quote.shippingCostClp)) : 'Calculando…'}</span>
                         </div>
-                        <div className="flex justify-between text-(--accent)">
+                        <div className="flex justify-between text-(--accent-ink)">
                             <span>Comisión SimpleTiendas</span>
                             <span className="font-semibold">$0 (0%)</span>
                         </div>
-                        <div className="flex justify-between border-t border-(--border) pt-3 text-base font-extrabold">
+                        <div className="flex justify-between border-t border-(--border) pt-3 text-base font-bold">
                             <span>Total a pagar</span>
                             <span>{formatClp(quote?.totalClp ?? group.subtotalClp)}</span>
                         </div>

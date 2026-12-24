@@ -15,7 +15,7 @@ export const LEGAL_LINKS = [
 
 export function LegalMail() {
     return (
-        <a href={`mailto:${LEGAL_CONTACT_EMAIL}`} className="font-semibold underline" style={{ color: 'var(--accent)' }}>
+        <a href={`mailto:${LEGAL_CONTACT_EMAIL}`} className="font-semibold underline text-(--accent-ink)">
             {LEGAL_CONTACT_EMAIL}
         </a>
     );
@@ -24,8 +24,8 @@ export function LegalMail() {
 /** Marco común de las páginas legales: logo, índice entre documentos y fecha de vigencia. */
 export function LegalLayout({ title, intro, children }: { title: string; intro?: ReactNode; children: ReactNode }) {
     return (
-        <div className="min-h-screen" style={{ background: 'var(--bg)', color: 'var(--fg)' }}>
-            <header className="marketplace-header relative z-40" style={{ borderBottom: '1px solid var(--border)', background: 'var(--bg)' }}>
+        <div className="min-h-dvh bg-(--bg) text-(--fg)">
+            <header className="marketplace-header">
                 <div className="container-app flex min-h-[4.25rem] items-center justify-between gap-3 py-2 md:min-h-[4.5rem]">
                     <Link href="/" aria-label="Ir al inicio de SimpleFans">
                         <BrandLogo appId="simplefans" />
@@ -42,8 +42,7 @@ export function LegalLayout({ title, intro, children }: { title: string; intro?:
                         <Link
                             key={l.href}
                             href={l.href}
-                            className="h-9 shrink-0 rounded-(--radius-button) border px-3 text-xs font-semibold inline-flex items-center"
-                            style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                            className="h-9 shrink-0 rounded-button border px-3 text-xs font-semibold inline-flex items-center bg-(--surface) border-(--border)"
                         >
                             {l.label}
                         </Link>
@@ -51,8 +50,8 @@ export function LegalLayout({ title, intro, children }: { title: string; intro?:
                 </nav>
 
                 <div className="space-y-1.5">
-                    <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">{title}</h1>
-                    <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Vigente desde el {LEGAL_LAST_UPDATED}</p>
+                    <h1 className="type-public-title">{title}</h1>
+                    <p className="text-xs text-(--fg-muted)">Vigente desde el {LEGAL_LAST_UPDATED}</p>
                     {intro ? <div className="text-sm leading-relaxed pt-1">{intro}</div> : null}
                 </div>
 
@@ -67,7 +66,7 @@ export function LegalLayout({ title, intro, children }: { title: string; intro?:
 export function LegalSection({ id, title, children }: { id?: string; title: string; children: ReactNode }) {
     return (
         <section id={id} className="space-y-2 scroll-mt-6">
-            <h2 className="text-base font-extrabold pt-2">{title}</h2>
+            <h2 className="text-base font-bold pt-2">{title}</h2>
             {children}
         </section>
     );

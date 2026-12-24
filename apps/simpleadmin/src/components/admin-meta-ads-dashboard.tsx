@@ -1,5 +1,6 @@
 'use client';
 
+import { formatClp } from '@simple/utils';
 import { useCallback, useEffect, useState } from 'react';
 import { IconAlertTriangle, IconRefresh, IconSpeakerphone } from '@tabler/icons-react';
 import { API_BASE } from '@simple/config';
@@ -73,7 +74,6 @@ const STATUS: Record<string, string> = {
     cancelled: 'Cancelada',
 };
 
-const clp = (value: number) => new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 }).format(value);
 const day = (value: string | null) => (value ? new Date(value).toLocaleDateString('es-CL', { day: 'numeric', month: 'short' }) : '—');
 
 /** Campañas de Meta que Simple publica por los profesionales: cobros, gasto real, margen y alertas. */
@@ -185,11 +185,11 @@ export function AdminMetaAdsDashboard() {
             ))}
 
             {data ? (
-                <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                    <PanelStatCard label="Cobrado" value={clp(data.totals.chargedClp)} meta={`Presupuesto ${clp(data.totals.budgetClp)} + tarifas ${clp(data.totals.feeClp)} + IVA ${clp(data.totals.vatClp)}`} icon={<IconSpeakerphone size={17} />} />
-                    <PanelStatCard label="Gastado en anuncios" value={clp(data.totals.spendClp)} meta="Según la última sincronización" />
-                    <PanelStatCard label="Diferencia" value={clp(margin)} meta="Cobrado menos gastado (incluye presupuesto aún por gastar)" />
-                    <PanelStatCard label="Saldo a favor pendiente" value={clp(data.totals.creditOutstandingClp)} meta="Lo que los profesionales pueden usar en próximas campañas" />
+                <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+                    <PanelStatCard label="Cobrado" value={formatClp(data.totals.chargedClp)} meta={`Presupuesto ${formatClp(data.totals.budgetClp)} + tarifas ${formatClp(data.totals.feeClp)} + IVA ${formatClp(data.totals.vatClp)}`} icon={<IconSpeakerphone size={17} />} />
+                    <PanelStatCard label="Gastado en anuncios" value={formatClp(data.totals.spendClp)} meta="Según la última sincronización" />
+                    <PanelStatCard label="Diferencia" value={formatClp(margin)} meta="Cobrado menos gastado (incluye presupuesto aún por gastar)" />
+                    <PanelStatCard label="Saldo a favor pendiente" value={formatClp(data.totals.creditOutstandingClp)} meta="Lo que los profesionales pueden usar en próximas campañas" />
                 </div>
             ) : null}
 
@@ -203,9 +203,9 @@ export function AdminMetaAdsDashboard() {
                                     <p className="truncate text-sm font-semibold text-fg">{row.email}</p>
                                     <p className="text-xs text-fg-secondary">{row.refundRequestedAt ? `Pidió reembolso el ${day(row.refundRequestedAt)}` : 'Puede usarlo en su próxima campaña'}</p>
                                 </div>
-                                <span className="text-right text-sm font-semibold tabular-nums">{clp(row.balanceClp)}</span>
+                                <span className="text-right text-sm font-semibold tabular-nums">{formatClp(row.balanceClp)}</span>
                                 <PanelButton size="sm" variant={confirming === row.userId ? 'primary' : 'secondary'} onClick={() => void registerRefund(row)}>
-                                    {confirming === row.userId ? `Confirmar: ya devolví ${clp(row.balanceClp)}` : 'Registrar devolución'}
+                                    {confirming === row.userId ? `Confirmar: ya devolví ${formatClp(row.balanceClp)}` : 'Registrar devolución'}
                                 </PanelButton>
                             </PanelListRow>
                         ))}
@@ -241,15 +241,15 @@ export function AdminMetaAdsDashboard() {
                             <div className="min-w-0">
                                 <p className="truncate text-sm font-semibold text-fg">{row.targetLabel}</p>
                                 <p className="truncate text-xs text-fg-secondary">
-                                    {row.ownerEmail ?? row.ownerName ?? 'Sin dueño'} · {clp(row.dailyBudgetClp)}/día · {row.durationDays} días · tarifa {row.feePercent ?? '—'} % · {(row.channels ?? ['meta']).map((channel) => (channel === 'google' ? 'Google' : 'Meta')).join(' + ')} · {day(row.startAt)}–{day(row.endAt)}
+                                    {row.ownerEmail ?? row.ownerName ?? 'Sin dueño'} · {formatClp(row.dailyBudgetClp)}/día · {row.durationDays} días · tarifa {row.feePercent ?? '—'} % · {(row.channels ?? ['meta']).map((channel) => (channel === 'google' ? 'Google' : 'Meta')).join(' + ')} · {day(row.startAt)}–{day(row.endAt)}
                                 </p>
                                 {row.lastError && (row.status === 'failed' || row.status === 'rejected' || row.status === 'paid') ? (
                                     <p className="truncate text-xs text-(--color-error-text,#b42318)">{row.lastError}</p>
                                 ) : null}
                             </div>
                             <span className="text-xs">{STATUS[row.status] ?? row.status}{row.settledAt ? ' · cerrada' : ''}</span>
-                            <span className="text-right text-sm tabular-nums">{row.paymentStatus === 'paid' ? clp(row.chargeClp - row.creditAppliedClp) : '—'}</span>
-                            <span className="text-right text-sm tabular-nums text-fg-secondary">{clp(row.spendClp)}</span>
+                            <span className="text-right text-sm tabular-nums">{row.paymentStatus === 'paid' ? formatClp(row.chargeClp - row.creditAppliedClp) : '—'}</span>
+                            <span className="text-right text-sm tabular-nums text-fg-secondary">{formatClp(row.spendClp)}</span>
                             <span className="text-right text-sm tabular-nums">{row.clicks.toLocaleString('es-CL')}</span>
                             <span className="text-right text-sm font-semibold tabular-nums">{row.bookings}</span>
                         </PanelListRow>

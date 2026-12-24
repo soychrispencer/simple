@@ -30,6 +30,7 @@ export { PanelSettingsShell, type PanelSettingsGroup, type PanelSettingsShellPro
 export { PanelAccountSwitcher } from './account-switcher';
 export { PanelPageFrame, type PanelPageFrameProps } from './panel-page-frame.js';
 export { PanelSectionPage, type PanelSectionPageProps } from './panel-section-page.js';
+export { useEscapeClose } from './use-escape-close';
 export { PanelConfirmDialog, type PanelConfirmDialogProps } from './panel-confirm-dialog';
 export {
     PanelScrollModal,
@@ -80,12 +81,9 @@ export { PanelBusinessAddressesContent } from './business-addresses-content';
 export { PanelAccountResidenceSection, type PanelAccountResidenceSectionProps } from './account-residence-section';
 export {
     AccountSubscriptionBillingModal,
-    PanelAccountSubscriptionBillingSection,
-    PanelAccountBusinessLegalSection,
     type AccountSubscriptionBillingModalProps,
-    type PanelAccountSubscriptionBillingSectionProps,
-    type PanelAccountBusinessLegalSectionProps,
-} from './account-business-legal-section';
+} from './account-subscription-billing-modal';
+export { MarketplaceAccountAppearancePage } from './account-appearance-page';
 export { PanelMarketplacePlanBanner, type PanelMarketplacePlanBannerProps } from './panel-marketplace-plan-banner';
 export { MarketplacePublishMessageNotice, type MarketplacePublishMessageNoticeProps } from './marketplace-listing-plan-limit-notice';
 export {
@@ -118,6 +116,8 @@ export {
     marketplaceMiNegocioNavBadge,
 } from './marketplace-mi-negocio-access';
 export { useMarketplacePanelBilling } from './use-marketplace-panel-billing';
+export { MarketplacePanelShell } from './marketplace-panel-shell';
+export { getMarketplacePanelNavItems, isMarketplacePanelNavActive, type MarketplacePanelNavItem } from './marketplace-panel-nav';
 export {
     MarketplaceOperatorAnalyticsView,
     type MarketplaceOperatorAnalyticsViewProps,
@@ -569,6 +569,7 @@ export {
     OperatorSiteAppearanceEditor,
     type OperatorSiteAppearanceValue,
 } from './operator-site-appearance-editor.js';
+export { optionsFromSelectChildren } from '../shared/select-options';
 export { PanelSelect, type PanelSelectProps } from './panel-select';
 export { PANEL_INPUT_CLASS, PANEL_SELECT_CLASS } from './panel-form-classes';
 export { AgendaProfessionField, type AgendaProfessionFieldProps } from './agenda-profession-field';
@@ -707,3 +708,4 @@ export {
 
 export { AccountTeamManager, type AccountTeamManagerProps } from './account-team-manager.js';
 export { PanelQrShareCard, type PanelQrShareCardProps } from './panel-qr-share-card.js';
+export { ClpInput, type ClpInputProps } from './clp-input.js';

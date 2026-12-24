@@ -1,4 +1,4 @@
-import { parseDateTimeInTimezone } from '@simple/utils';
+import { addDaysToKey, parseDateTimeInTimezone } from '@simple/utils';
 
 /**
  * Sesiones grupales: el profesional fija una o varias fechas (hora local) y cada cupo reservado
@@ -24,16 +24,10 @@ export function normalizeSessionDates(input: unknown): string[] | null {
     for (const raw of input) {
         const value = typeof raw === 'string' ? raw.trim() : '';
         const match = value.match(LOCAL_DATE_TIME);
-        if (!match || addDays(match[1]!, 0) !== match[1]) return null;
+        if (!match || addDaysToKey(match[1]!, 0) !== match[1]) return null;
         dates.add(value);
     }
     return [...dates].sort().slice(0, MAX_SESSION_DATES);
-}
-
-function addDays(date: string, days: number): string {
-    const [year, month, day] = date.split('-').map(Number);
-    const moved = new Date(Date.UTC(year!, month! - 1, day! + days));
-    return Number.isNaN(moved.getTime()) ? '' : moved.toISOString().slice(0, 10);
 }
 
 /** Inicios de sesión dentro de [from, to). Repetir semanalmente mantiene la hora local. */
@@ -59,7 +53,7 @@ export function sessionStarts(service: GroupSchedule, timezone: string, from: Da
         const [date, time] = local.split('T') as [string, string];
         const firstWeek = Math.max(0, Math.floor((from.getTime() - base.getTime()) / WEEK_MS) - 1);
         for (let week = firstWeek; week < firstWeek + 520; week += 1) {
-            const occurrence = parseDateTimeInTimezone(`${addDays(date, week * 7)}T${time}`, timezone);
+            const occurrence = parseDateTimeInTimezone(`${addDaysToKey(date, week * 7)}T${time}`, timezone);
             if (occurrence >= to) break;
             add(occurrence);
         }

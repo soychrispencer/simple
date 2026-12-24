@@ -54,6 +54,6 @@ export async function updateAccountNotificationPrefs(
         }
         return { ok: true, user: data.user };
     } catch {
-        return { ok: false, error: 'No pudimos conectar con el backend.' };
+        return { ok: false, error: 'No pudimos conectar. Revisa tu internet e inténtalo de nuevo.' };
     }
 }

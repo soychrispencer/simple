@@ -157,27 +157,25 @@ export default function PropertyFilters({ section }: PropertyFiltersProps) {
 
     return (
         <div className="w-full">
-            <div className="space-y-4">
+            <div className="flex flex-col gap-4">
                 <div className="flex items-center justify-between">
-                    <h3 className="font-semibold" style={{ color: 'var(--fg)' }}>Filtros</h3>
+                    <h3 className="font-semibold text-(--fg)">Filtros</h3>
                     <div className="flex items-center gap-2">
                         <button
                             type="button"
                             onClick={clearFilters}
-                            className="text-xs underline hidden sm:inline-block"
-                            style={{ color: 'var(--fg-muted)' }}
+                            className="text-xs underline hidden sm:inline-block text-(--fg-muted)"
                         >
                             Limpiar filtros
                         </button>
                         <button
                             type="button"
                             onClick={() => setIsExpanded(!isExpanded)}
-                            className="sm:hidden flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors"
-                            style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)', color: 'var(--fg)' }}
+                            className="sm:hidden flex items-center gap-1.5 px-3 py-1.5 rounded-button border text-xs font-medium transition-colors bg-(--bg-subtle) text-(--fg) border-(--border)"
                             aria-label={isExpanded ? 'Contraer filtros' : 'Expandir filtros'}
                         >
                             <IconAdjustmentsHorizontal size={14} />
-                            {isExpanded ? 'Ocultar' : 'Filtros'}
+                            {isExpanded ? 'Ocultar' : 'Mostrar'}
                             <IconChevronDown size={14} style={{ transform: isExpanded ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
                         </button>
                     </div>
@@ -185,20 +183,19 @@ export default function PropertyFilters({ section }: PropertyFiltersProps) {
 
                 <div className={`space-y-4 ${isExpanded ? 'block' : 'hidden sm:block'}`}>
                     <div className="space-y-1.5">
-                        <label className="block text-xs font-medium" style={{ color: 'var(--fg-secondary)' }}>Buscar</label>
-                        <input
+                        <label htmlFor="listings-property-filters-buscar" className="block text-xs font-medium text-(--fg-secondary)">Buscar</label>
+                        <input id="listings-property-filters-buscar"
                             type="text"
                             value={query}
                             onChange={(e) => setQuery(e.target.value)}
                             placeholder={isProject ? 'Proyecto o comuna' : 'Comuna, barrio o palabra clave'}
-                            className="w-full h-9 px-3 rounded-lg border text-sm"
-                            style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)', color: 'var(--fg)' }}
+                            className="form-input h-9"
                         />
                     </div>
 
                     {!isProject ? (
                         <div className="space-y-1.5">
-                            <label className="block text-xs font-medium" style={{ color: 'var(--fg-secondary)' }}>Tipo de propiedad</label>
+                            <label className="block text-xs font-medium text-(--fg-secondary)">Tipo de propiedad</label>
                             <ModernSelect
                                 value={propertyType}
                                 onChange={setPropertyType}
@@ -211,7 +208,7 @@ export default function PropertyFilters({ section }: PropertyFiltersProps) {
                     ) : null}
 
                     <div className="space-y-1.5">
-                        <label className="block text-xs font-medium" style={{ color: 'var(--fg-secondary)' }}>Región</label>
+                        <label className="block text-xs font-medium text-(--fg-secondary)">Región</label>
                         <ModernSelect
                             value={region}
                             onChange={(value) => {
@@ -226,7 +223,7 @@ export default function PropertyFilters({ section }: PropertyFiltersProps) {
                     </div>
 
                     <div className="space-y-1.5">
-                        <label className="block text-xs font-medium" style={{ color: 'var(--fg-secondary)' }}>Comuna</label>
+                        <label className="block text-xs font-medium text-(--fg-secondary)">Comuna</label>
                         <ModernSelect
                             value={commune}
                             onChange={setCommune}
@@ -240,29 +237,27 @@ export default function PropertyFilters({ section }: PropertyFiltersProps) {
 
                     <div className="grid grid-cols-2 gap-2">
                         <div className="space-y-1.5">
-                            <label className="block text-xs font-medium" style={{ color: 'var(--fg-secondary)' }}>Precio desde</label>
-                            <input
+                            <label htmlFor="listings-property-filters-precio-desde" className="block text-xs font-medium text-(--fg-secondary)">Precio desde</label>
+                            <input id="listings-property-filters-precio-desde"
                                 type="number"
                                 min="0"
                                 step="1"
                                 value={priceFrom}
                                 onChange={(e) => setPriceFrom(e.target.value)}
                                 placeholder="$0"
-                                className="w-full h-9 px-3 rounded-lg border text-sm"
-                                style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)', color: 'var(--fg)' }}
+                                className="form-input h-9"
                             />
                         </div>
                         <div className="space-y-1.5">
-                            <label className="block text-xs font-medium" style={{ color: 'var(--fg-secondary)' }}>Precio hasta</label>
-                            <input
+                            <label htmlFor="listings-property-filters-precio-hasta" className="block text-xs font-medium text-(--fg-secondary)">Precio hasta</label>
+                            <input id="listings-property-filters-precio-hasta"
                                 type="number"
                                 min="0"
                                 step="1"
                                 value={priceTo}
                                 onChange={(e) => setPriceTo(e.target.value)}
                                 placeholder="Sin límite"
-                                className="w-full h-9 px-3 rounded-lg border text-sm"
-                                style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)', color: 'var(--fg)' }}
+                                className="form-input h-9"
                             />
                         </div>
                     </div>
@@ -270,7 +265,7 @@ export default function PropertyFilters({ section }: PropertyFiltersProps) {
                     {!isProject ? (
                         <>
                             <div className="space-y-1.5">
-                                <label className="block text-xs font-medium" style={{ color: 'var(--fg-secondary)' }}>Dormitorios</label>
+                                <label className="block text-xs font-medium text-(--fg-secondary)">Dormitorios</label>
                                 <ModernSelect
                                     value={bedrooms}
                                     onChange={setBedrooms}
@@ -282,7 +277,7 @@ export default function PropertyFilters({ section }: PropertyFiltersProps) {
                             </div>
 
                             <div className="space-y-1.5">
-                                <label className="block text-xs font-medium" style={{ color: 'var(--fg-secondary)' }}>Baños</label>
+                                <label className="block text-xs font-medium text-(--fg-secondary)">Baños</label>
                                 <ModernSelect
                                     value={bathrooms}
                                     onChange={setBathrooms}
@@ -294,7 +289,7 @@ export default function PropertyFilters({ section }: PropertyFiltersProps) {
                             </div>
 
                             <div className="space-y-1.5">
-                                <label className="block text-xs font-medium" style={{ color: 'var(--fg-secondary)' }}>Estacionamientos</label>
+                                <label className="block text-xs font-medium text-(--fg-secondary)">Estacionamientos</label>
                                 <ModernSelect
                                     value={parking}
                                     onChange={setParking}
@@ -306,7 +301,7 @@ export default function PropertyFilters({ section }: PropertyFiltersProps) {
                             </div>
 
                             <div className="space-y-1.5">
-                                <label className="block text-xs font-medium" style={{ color: 'var(--fg-secondary)' }}>Superficie mínima</label>
+                                <label className="block text-xs font-medium text-(--fg-secondary)">Superficie mínima</label>
                                 <ModernSelect
                                     value={minArea}
                                     onChange={setMinArea}
@@ -320,7 +315,7 @@ export default function PropertyFilters({ section }: PropertyFiltersProps) {
                     ) : (
                         <>
                             <div className="space-y-1.5">
-                                <label className="block text-xs font-medium" style={{ color: 'var(--fg-secondary)' }}>Etapa de venta</label>
+                                <label className="block text-xs font-medium text-(--fg-secondary)">Etapa de venta</label>
                                 <ModernSelect
                                     value={salesStage}
                                     onChange={setSalesStage}
@@ -332,7 +327,7 @@ export default function PropertyFilters({ section }: PropertyFiltersProps) {
                             </div>
 
                             <div className="space-y-1.5">
-                                <label className="block text-xs font-medium" style={{ color: 'var(--fg-secondary)' }}>Estado de entrega</label>
+                                <label className="block text-xs font-medium text-(--fg-secondary)">Estado de entrega</label>
                                 <ModernSelect
                                     value={deliveryStatus}
                                     onChange={setDeliveryStatus}
@@ -344,7 +339,7 @@ export default function PropertyFilters({ section }: PropertyFiltersProps) {
                             </div>
 
                             <div className="space-y-1.5">
-                                <label className="block text-xs font-medium" style={{ color: 'var(--fg-secondary)' }}>Superficie mínima</label>
+                                <label className="block text-xs font-medium text-(--fg-secondary)">Superficie mínima</label>
                                 <ModernSelect
                                     value={minArea}
                                     onChange={setMinArea}

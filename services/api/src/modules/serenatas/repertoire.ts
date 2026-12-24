@@ -1,3 +1,4 @@
+import { parseLimit } from '../../lib/query-params.js';
 import type { Context } from 'hono';
 import { Hono } from 'hono';
 import { z } from 'zod';
@@ -429,7 +430,7 @@ export function registerRepertoireRoutes(app: Hono, deps: RepertoireDeps) {
         const user = await deps.authUser(c);
         if (!user) return deps.jsonError(c, 'No autenticado', 401);
         const q = c.req.query('q') ?? '';
-        const limit = Math.min(40, Math.max(1, Number(c.req.query('limit') ?? 20) || 20));
+        const limit = parseLimit(c.req.query('limit'), 20, 40);
         const items = await searchSongCatalog(q, limit);
         return c.json({ ok: true, items });
     });

@@ -7,7 +7,6 @@ import {
     IconPlus,
     IconLoader2,
     IconCheck,
-    IconX,
     IconCash,
     IconBuildingBank,
     IconEdit,
@@ -35,10 +34,10 @@ import {
     type AgendaClient,
     type AgendaAppointment,
 } from '@/lib/agenda-api';
-import { MERCADO_PAGO_FEE_LABELS, mercadoPagoFeeEstimate } from '@simple/utils';
-import { fmtCLP, fmtCLPExact, fmtDateMedium as fmtDate } from '@/lib/format';
+import { MERCADO_PAGO_FEE_LABELS, mercadoPagoFeeEstimate, dateKey } from '@simple/utils';
+import { formatClp, fmtDateMedium as fmtDate } from '@/lib/format';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
-import { PanelSectionTabs, usePanelUndo } from '@simple/ui/panel';
+import { ClpInput, PanelSectionTabs, usePanelUndo } from '@simple/ui/panel';
 import { ProfessionalRutNotice } from '@/components/panel/payments/professional-rut-notice';
 import { paymentsTabs } from '@/components/panel/panel-section-tabs';
 import {
@@ -46,15 +45,7 @@ import {
     buildWhatsAppClickUrl,
     resolveClientWhatsAppPhone,
 } from '@/lib/whatsapp-click';
-
-const METHOD_LABELS: Record<string, string> = {
-    transfer: 'Transferencia',
-    cash: 'Efectivo',
-    card: 'Tarjeta',
-    mercadopago: 'Mercado Pago',
-    link: 'Link de pago',
-    other: 'Otro',
-};
+import { METHOD_LABELS } from '@/lib/payment-methods';
 
 const STATUS_LABELS: Record<string, string> = {
     pending: 'Pendiente',
@@ -349,8 +340,8 @@ export default function PagadosPage() {
             setShowCreate(false);
             setForm({ clientId: '', appointmentId: '', amount: '', method: 'transfer', notes: '', status: 'pending' });
             await load();
-        } catch {
-            setCreateError('Error de conexión. Intenta nuevamente.');
+        } catch (err) {
+            setCreateError(err instanceof Error ? err.message : 'No se pudo registrar el cobro.');
         } finally {
             setCreating(false);
         }
@@ -372,7 +363,7 @@ export default function PagadosPage() {
             phone,
             buildPaymentReminderWaMessage({
                 clientFirstName: client.firstName,
-                amountLabel: fmtCLP(payment.amount),
+                amountLabel: formatClp(payment.amount),
             }),
         );
     };
@@ -382,7 +373,7 @@ export default function PagadosPage() {
             const d = typeof isoOrDate === 'string' ? new Date(isoOrDate) : isoOrDate;
             return Number.isNaN(d.getTime())
                 ? String(isoOrDate).slice(0, 10)
-                : new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santiago', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+                : dateKey(d);
         };
         const header = ['Fecha', vocab.Client, 'Monto', 'Moneda', 'Método', 'Estado', 'Notas', 'Boleta'];
         const rows = payments.map((p) => [
@@ -412,7 +403,7 @@ export default function PagadosPage() {
         <div className="container-app panel-page py-4 lg:py-8">
             <div className="flex items-start justify-between gap-3 mb-5 lg:mb-6 flex-wrap">
                 <div className="min-w-0">
-                    <h1 className="text-2xl font-bold agenda-pagos-title">Cobros</h1>
+                    <h1 className="type-page-title agenda-pagos-title">Cobros</h1>
                     <p className="text-sm mt-0.5 agenda-pagos-muted">
                         Lo que te deben, lo que te pagaron y cómo te pagan.
                     </p>
@@ -435,7 +426,7 @@ export default function PagadosPage() {
                         className="inline-flex items-center gap-2 px-3 sm:px-4 agenda-pagos-btn-accent justify-center h-10 rounded-button text-sm font-medium"
                     >
                         <IconPlus size={15} />
-                        <span className="hidden sm:inline">Registrar cobro</span>
+                        <span>Registrar<span className="hidden sm:inline"> cobro</span></span>
                     </button>
                 </div>
             </div>
@@ -444,7 +435,7 @@ export default function PagadosPage() {
             </div>
 
             {loadError && (
-                <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-800 dark:text-red-100">
+                <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-error-border bg-error-subtle px-4 py-3 text-sm text-error">
                     <span>No se pudieron cargar los datos financieros: {loadError}</span>
                     <button type="button" className="font-semibold underline" onClick={() => void load()}>Reintentar</button>
                 </div>
@@ -474,9 +465,9 @@ export default function PagadosPage() {
 
             {!loading && !isPro && (
                 <div className="mb-6 flex items-start gap-3 rounded-2xl border p-4 text-sm agenda-pagos-surface">
-                    <IconLock size={16} className="mt-0.5 shrink-0" style={{ color: 'var(--accent-ink)' }} />
+                    <IconLock size={16} className="mt-0.5 shrink-0 text-(--accent-ink)" />
                     <p className="agenda-pagos-muted">
-                        Con Pro ves cuánto cobraste por mes, por método de pago y puedes exportar a Excel. <Link href="/panel/configuracion/plan" className="font-semibold" style={{ color: 'var(--accent-ink)' }}>Ver planes</Link>
+                        Con Pro ves cuánto cobraste por mes, por método de pago y puedes exportar a Excel. <Link href="/panel/configuracion/plan" className="font-semibold text-(--accent-ink)">Ver planes</Link>
                     </p>
                 </div>
             )}
@@ -486,15 +477,15 @@ export default function PagadosPage() {
                 {loading ? null : (
                     <>
                         <div className="p-4 rounded-2xl border agenda-pagos-surface">
-                            <p className="text-xl sm:text-2xl font-bold tracking-tight agenda-pagos-stat-accent">{fmtCLP(totalInPeriod)}</p>
+                            <p className="text-xl sm:text-2xl font-bold tracking-tight agenda-pagos-stat-accent">{formatClp(totalInPeriod)}</p>
                             <p className="text-xs mt-0.5 agenda-pagos-muted">Cobrado · {PERIOD_LABELS[period].toLowerCase()}</p>
                         </div>
                         <div className="p-4 rounded-2xl border agenda-pagos-surface">
-                            <p className="text-xl sm:text-2xl font-bold tracking-tight agenda-pagos-stat-warning">{fmtCLP(totalPendingAmount)}</p>
+                            <p className="text-xl sm:text-2xl font-bold tracking-tight agenda-pagos-stat-warning">{formatClp(totalPendingAmount)}</p>
                             <p className="text-xs mt-0.5 agenda-pagos-muted">
                                 Pendientes
                                 {overdueIds.size > 0 && (
-                                    <span className="ml-1.5 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-medium agenda-pagos-overdue">
+                                    <span className="ml-1.5 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-2xs font-medium agenda-pagos-overdue">
                                         <IconAlertTriangle size={9} /> {overdueIds.size} atrasados
                                     </span>
                                 )}
@@ -505,7 +496,7 @@ export default function PagadosPage() {
                             <p className="text-xs mt-0.5 agenda-pagos-muted">Cobros realizados</p>
                         </div>
                         <div className="p-4 rounded-2xl border agenda-pagos-surface">
-                            <p className="text-xl sm:text-2xl font-bold tracking-tight agenda-pagos-stat-fg">{fmtCLP(avgInPeriod)}</p>
+                            <p className="text-xl sm:text-2xl font-bold tracking-tight agenda-pagos-stat-fg">{formatClp(avgInPeriod)}</p>
                             <p className="text-xs mt-0.5 agenda-pagos-muted">Promedio por cobro</p>
                         </div>
                     </>
@@ -518,12 +509,12 @@ export default function PagadosPage() {
                     <dl className="mt-2 grid grid-cols-2 gap-3">
                         <div>
                             <dt className="text-xs agenda-pagos-muted">Hoy</dt>
-                            <dd className="text-base font-semibold agenda-pagos-stat-accent">{fmtCLPExact(cashBox.todayTotal)}</dd>
+                            <dd className="text-base font-semibold agenda-pagos-stat-accent">{formatClp(cashBox.todayTotal)}</dd>
                             <dd className="text-xs agenda-pagos-muted">{cashBox.todayCount} {cashBox.todayCount === 1 ? 'cobro' : 'cobros'}</dd>
                         </div>
                         <div>
                             <dt className="text-xs agenda-pagos-muted">{PERIOD_LABELS[period]}</dt>
-                            <dd className="text-base font-semibold agenda-pagos-stat-fg">{fmtCLPExact(cashBox.periodTotal)}</dd>
+                            <dd className="text-base font-semibold agenda-pagos-stat-fg">{formatClp(cashBox.periodTotal)}</dd>
                             <dd className="text-xs agenda-pagos-muted">{cashBox.periodCount} {cashBox.periodCount === 1 ? 'cobro' : 'cobros'}</dd>
                         </div>
                     </dl>
@@ -539,15 +530,15 @@ export default function PagadosPage() {
                     <dl className="mt-2 grid grid-cols-3 gap-3">
                         <div>
                             <dt className="text-xs agenda-pagos-muted">Bruto</dt>
-                            <dd className="text-base font-semibold agenda-pagos-stat-fg">{fmtCLPExact(mercadoPagoInPeriod.gross)}</dd>
+                            <dd className="text-base font-semibold agenda-pagos-stat-fg">{formatClp(mercadoPagoInPeriod.gross)}</dd>
                         </div>
                         <div>
                             <dt className="text-xs agenda-pagos-muted">Comisión aprox.</dt>
-                            <dd className="text-base font-semibold agenda-pagos-stat-warning">−{fmtCLPExact(mercadoPagoInPeriod.fee)}</dd>
+                            <dd className="text-base font-semibold agenda-pagos-stat-warning">−{formatClp(mercadoPagoInPeriod.fee)}</dd>
                         </div>
                         <div>
                             <dt className="text-xs agenda-pagos-muted">Neto</dt>
-                            <dd className="text-base font-semibold agenda-pagos-stat-accent">{fmtCLPExact(mercadoPagoInPeriod.net)}</dd>
+                            <dd className="text-base font-semibold agenda-pagos-stat-accent">{formatClp(mercadoPagoInPeriod.net)}</dd>
                         </div>
                     </dl>
                     <p className="mt-2 text-xs agenda-pagos-muted">
@@ -558,7 +549,7 @@ export default function PagadosPage() {
 
             {/* Mini chart + method breakdown */}
             {!loading && isPro && payments.some((p) => p.status === 'paid') && (
-                <div className="grid lg:grid-cols-3 gap-3 mb-8">
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 mb-8">
                     {/* 6-month bars */}
                     <div className="lg:col-span-2 p-4 rounded-2xl border agenda-pagos-surface">
                         <div className="flex items-center gap-2 mb-3">
@@ -572,7 +563,7 @@ export default function PagadosPage() {
                                 const heightPct = (b.total / monthlySeries.max) * 100;
                                 const isCurrent = i === monthlySeries.buckets.length - 1;
                                 return (
-                                    <div key={i} className="flex-1 flex flex-col items-center gap-1.5 min-w-0" title={fmtCLP(b.total)}>
+                                    <div key={i} className="flex-1 flex flex-col items-center gap-1.5 min-w-0" title={formatClp(b.total)}>
                                         <div className="flex-1 w-full flex items-end">
                                             <div
                                                 className="w-full rounded-md transition-all"
@@ -584,7 +575,7 @@ export default function PagadosPage() {
                                                 }}
                                             />
                                         </div>
-                                        <span className="text-[10px] capitalize truncate w-full text-center" style={{ color: 'var(--fg-muted)' }}>
+                                        <span className="text-2xs capitalize truncate w-full text-center text-(--fg-muted)">
                                             {b.label}
                                         </span>
                                     </div>
@@ -595,23 +586,23 @@ export default function PagadosPage() {
 
                     {/* Method breakdown */}
                     <div className="p-4 rounded-2xl border agenda-pagos-surface">
-                        <p className="text-xs font-semibold uppercase tracking-wider mb-3" style={{ color: 'var(--fg-muted)' }}>
+                        <p className="text-xs font-semibold uppercase tracking-wider mb-3 text-(--fg-muted)">
                             Por método
                         </p>
                         {methodBreakdown.length === 0 ? (
-                            <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Sin cobros en este período.</p>
+                            <p className="text-xs text-(--fg-muted)">Sin cobros en este período.</p>
                         ) : (
                             <div className="flex flex-col gap-2.5">
                                 {methodBreakdown.map((m) => (
                                     <div key={m.key}>
                                         <div className="flex items-center justify-between mb-1">
-                                            <span className="text-xs" style={{ color: 'var(--fg)' }}>{m.label}</span>
-                                            <span className="text-xs font-semibold" style={{ color: 'var(--fg-muted)' }}>{m.pct}%</span>
+                                            <span className="text-xs text-(--fg)">{m.label}</span>
+                                            <span className="text-xs font-semibold text-(--fg-muted)">{m.pct}%</span>
                                         </div>
-                                        <div className="h-1.5 rounded-full overflow-hidden" style={{ background: 'var(--border)' }}>
+                                        <div className="h-1.5 rounded-full overflow-hidden bg-(--border)">
                                             <div
-                                                className="h-full rounded-full transition-all"
-                                                style={{ width: `${m.pct}%`, background: 'var(--signal)' }}
+                                                className="h-full rounded-full transition-all bg-(--signal)"
+                                                style={{ width: `${m.pct}%` }}
                                             />
                                         </div>
                                     </div>
@@ -625,28 +616,24 @@ export default function PagadosPage() {
             {/* Payments list */}
             {loading ? null : settledPayments.length === 0 ? (
                 <div
-                    className="rounded-2xl border flex flex-col items-center justify-center py-24 text-center"
-                    style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                    className="rounded-2xl border flex flex-col items-center justify-center py-24 text-center bg-(--surface) border-(--border)"
                 >
-                    <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4" style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}>
+                    <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4 bg-(--accent-soft) text-(--accent-ink)">
                         <IconCreditCard size={24} />
                     </div>
-                    <h2 className="text-lg font-semibold mb-2" style={{ color: 'var(--fg)' }}>Aún no hay pagos registrados</h2>
-                    <p className="text-sm max-w-sm" style={{ color: 'var(--fg-muted)' }}>
+                    <h2 className="text-lg font-semibold mb-2 text-(--fg)">Aún no hay pagos registrados</h2>
+                    <p className="text-sm max-w-sm text-(--fg-muted)">
                         Cuando marques una cita como pagada (o te paguen por Mercado Pago), aparecerá aquí.
                         {pending.length > 0 ? ' Revisa lo que tienes en Por cobrar.' : ''}
                     </p>
                 </div>
             ) : (
-                <div className="rounded-2xl border overflow-hidden" style={{ borderColor: 'var(--border)' }}>
+                <div className="rounded-2xl border overflow-hidden border-(--border)">
                     {settledPayments.map((payment, i, arr) => (
                         <div
                             key={payment.id}
-                            className="flex items-center gap-4 p-4"
-                            style={{
-                                borderBottom: i < arr.length - 1 ? '1px solid var(--border)' : 'none',
-                                background: 'var(--surface)',
-                            }}
+                            className="flex items-center gap-4 p-4 bg-(--surface)"
+                            style={{ borderBottom: i < arr.length - 1 ? '1px solid var(--border)' : 'none' }}
                         >
                             <div
                                 className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
@@ -657,8 +644,8 @@ export default function PagadosPage() {
 
                             <div className="flex-1 min-w-0">
                                 <div className="flex items-center gap-2 flex-wrap">
-                                    <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>
-                                        {fmtCLP(payment.amount)}
+                                    <p className="text-sm font-semibold text-(--fg)">
+                                        {formatClp(payment.amount)}
                                     </p>
                                     <span
                                         className="px-2 py-0.5 rounded-full text-xs font-medium"
@@ -667,18 +654,18 @@ export default function PagadosPage() {
                                         {STATUS_LABELS[payment.status] ?? payment.status}
                                     </span>
                                     {overdueIds.has(payment.id) && (
-                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold" style={{ background: 'var(--color-error-subtle)', color: 'var(--color-error)' }}>
+                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-2xs font-semibold bg-(--color-error-subtle) text-(--color-error)">
                                             <IconAlertTriangle size={10} />
                                             Atrasado
                                         </span>
                                     )}
                                     {payment.method && (
-                                        <span className="text-xs" style={{ color: 'var(--fg-muted)' }}>
+                                        <span className="text-xs text-(--fg-muted)">
                                             {METHOD_LABELS[payment.method] ?? payment.method}
                                         </span>
                                     )}
                                     {payment.status === 'paid' && payment.boletaIssuedAt ? (
-                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold" style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}>
+                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-2xs font-semibold bg-(--accent-soft) text-(--accent-ink)">
                                             <IconCheck size={10} />
                                             Boleta{payment.boletaNumber ? ` N° ${payment.boletaNumber}` : ' emitida'}
                                         </span>
@@ -701,8 +688,7 @@ export default function PagadosPage() {
                                             target="_blank"
                                             rel="noopener noreferrer"
                                             aria-label="Enviar recordatorio por WhatsApp"
-                                            className="inline-flex items-center justify-center gap-1 w-9 h-9 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-medium border transition-colors hover:bg-(--bg-subtle)"
-                                            style={{ borderColor: 'var(--border)', color: 'var(--brand-whatsapp)' }}
+                                            className="inline-flex items-center justify-center gap-1 w-9 h-9 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-medium border transition-colors hover:bg-(--bg-subtle) text-(--whatsapp-ink) border-(--border)"
                                             title="Enviar recordatorio por WhatsApp"
                                         >
                                             <IconBrandWhatsapp size={15} />
@@ -715,8 +701,7 @@ export default function PagadosPage() {
                                         onClick={() => void handleMarkPaid(payment)}
                                         disabled={markingPaid === payment.id}
                                         aria-label="Marcar como pagado"
-                                        className="inline-flex items-center justify-center gap-1.5 w-9 h-9 sm:w-auto sm:h-auto sm:px-3 sm:py-1.5 rounded-button text-xs font-semibold transition-opacity hover:opacity-90 disabled:opacity-60"
-                                        style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                                        className="inline-flex items-center justify-center gap-1.5 w-9 h-9 sm:w-auto sm:h-auto sm:px-3 sm:py-1.5 rounded-button text-xs font-semibold transition-opacity hover:opacity-90 disabled:opacity-60 bg-(--accent) text-(--accent-contrast)"
                                     >
                                         {markingPaid === payment.id ? <IconLoader2 size={14} className="animate-spin" /> : <IconCheck size={14} />}
                                         <span className="hidden sm:inline">Pagado</span>
@@ -729,8 +714,7 @@ export default function PagadosPage() {
                                         rel="noopener noreferrer"
                                         aria-label="Comprobante para reembolso"
                                         title="Comprobante para reembolso (Isapre o seguro)"
-                                        className="inline-flex items-center justify-center gap-1 w-9 h-9 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-medium border transition-colors hover:bg-(--bg-subtle)"
-                                        style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
+                                        className="inline-flex items-center justify-center gap-1 w-9 h-9 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-medium border transition-colors hover:bg-(--bg-subtle) text-(--fg-secondary) border-(--border)"
                                     >
                                         <IconReceipt size={14} />
                                         <span className="hidden sm:inline">Comprobante</span>
@@ -753,8 +737,7 @@ export default function PagadosPage() {
                                     type="button"
                                     aria-label="Editar cobro"
                                     onClick={() => handleOpenEdit(payment)}
-                                    className="w-9 h-9 sm:w-8 sm:h-8 rounded-button flex items-center justify-center border transition-colors hover:bg-(--bg-subtle)"
-                                    style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
+                                    className="w-9 h-9 sm:w-8 sm:h-8 rounded-button flex items-center justify-center border transition-colors hover:bg-(--bg-subtle) text-(--fg-secondary) border-(--border)"
                                     title="Editar cobro"
                                 >
                                     <IconEdit size={14} />
@@ -763,8 +746,8 @@ export default function PagadosPage() {
                                     type="button"
                                     aria-label="Eliminar cobro"
                                     onClick={() => handleDelete(payment)}
-                                    className="flex w-8 h-8 rounded-button items-center justify-center border transition-colors hover:bg-red-500/10 hover:border-red-500/40"
-                                    style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
+                                    className="flex w-8 h-8 rounded-button items-center justify-center border transition-colors hover:bg-error-subtle hover:border-error-border text-(--fg-muted)"
+                                    style={{ borderColor: 'var(--border)' }}
                                     title="Eliminar cobro"
                                 >
                                     <IconTrash size={13} />
@@ -792,22 +775,22 @@ export default function PagadosPage() {
                     size="md"
                     onClose={() => setShowCreate(false)}
                     footer={(
-                        <div className="flex gap-3">
+                        <div className="modal-actions">
                             <button
-                                onClick={() => void handleCreate()}
-                                disabled={creating}
-                                className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-60"
-                                style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
-                            >
-                                {creating && <IconLoader2 size={14} className="animate-spin" />}
-                                {creating ? 'Guardando...' : 'Registrar'}
-                            </button>
-                            <button
+                                type="button"
                                 onClick={() => setShowCreate(false)}
-                                className="px-4 border transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline inline-flex items-center justify-center h-10 rounded-button text-sm font-medium"
-                                style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
+                                className="inline-flex items-center justify-center gap-2 border transition-colors hover:bg-(--bg-subtle) disabled:opacity-60 agenda-panel-btn-outline h-10 rounded-button px-4 text-sm font-medium"
                             >
                                 Cancelar
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => void handleCreate()}
+                                disabled={creating}
+                                className="inline-flex items-center justify-center gap-2 disabled:opacity-60 agenda-panel-btn-accent h-10 rounded-button px-4 text-sm font-medium"
+                            >
+                                {creating && <IconLoader2 size={14} className="animate-spin" />}
+                                {creating ? 'Guardando…' : 'Registrar'}
                             </button>
                         </div>
                     )}
@@ -816,8 +799,8 @@ export default function PagadosPage() {
                             {/* Client */}
                             {clients.length > 0 && (
                                 <div className="flex flex-col gap-1.5">
-                                    <label className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>{vocab.Client}</label>
-                                    <select
+                                    <label className="text-xs font-medium text-(--fg-muted)">{vocab.Client}</label>
+                                    <select aria-label={vocab.Client}
                                         value={form.clientId}
                                         onChange={(e) => setForm((p) => ({ ...p, clientId: e.target.value, appointmentId: '' }))}
                                         className="field-input"
@@ -833,8 +816,8 @@ export default function PagadosPage() {
                             {/* Appointment (filtered by client) */}
                             {appointments.filter((a) => !form.clientId || a.clientId === form.clientId).length > 0 && (
                                 <div className="flex flex-col gap-1.5">
-                                    <label className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>Cita (opcional)</label>
-                                    <select
+                                    <label htmlFor="cobros-pagados-cita-opcional" className="text-xs font-medium text-(--fg-muted)">Cita (opcional)</label>
+                                    <select id="cobros-pagados-cita-opcional"
                                         value={form.appointmentId}
                                         onChange={(e) => {
                                             const appt = appointments.find((a) => a.id === e.target.value);
@@ -864,20 +847,18 @@ export default function PagadosPage() {
 
                             {/* Amount */}
                             <div className="flex flex-col gap-1.5">
-                                <label className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>Monto (CLP) *</label>
-                                <input
-                                    type="number"
-                                    min={0}
-                                    placeholder="Ej: 50000"
+                                <label htmlFor="cobros-pagados-monto-clp" className="text-xs font-medium text-(--fg-muted)">Monto (CLP) *</label>
+                                <ClpInput id="cobros-pagados-monto-clp"
+                                    placeholder="Ej: 50.000"
                                     value={form.amount}
-                                    onChange={(e) => setForm((p) => ({ ...p, amount: e.target.value }))}
+                                    onValueChange={(amount) => setForm((p) => ({ ...p, amount }))}
                                     className="field-input"
                                 />
                             </div>
 
                             {/* Method */}
                             <div className="flex flex-col gap-1.5">
-                                <label className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>Método de pago</label>
+                                <label className="text-xs font-medium text-(--fg-muted)">Método de pago</label>
                                 <div className="grid grid-cols-2 gap-2">
                                     {(['transfer', 'cash', 'card', 'mercadopago'] as const).map((m) => (
                                         <button
@@ -899,7 +880,7 @@ export default function PagadosPage() {
 
                             {/* Status */}
                             <div className="flex flex-col gap-1.5">
-                                <label className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>Estado</label>
+                                <label className="text-xs font-medium text-(--fg-muted)">Estado</label>
                                 <div className="flex gap-2">
                                     {(['pending', 'paid'] as const).map((s) => (
                                         <button
@@ -920,8 +901,8 @@ export default function PagadosPage() {
 
                             {/* Notes */}
                             <div className="flex flex-col gap-1.5">
-                                <label className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>Nota interna (opcional)</label>
-                                <input
+                                <label htmlFor="cobros-pagados-nota-interna-opcional" className="text-xs font-medium text-(--fg-muted)">Nota interna (opcional)</label>
+                                <input id="cobros-pagados-nota-interna-opcional"
                                     type="text"
                                     placeholder="Ej.: sesión 3, abono"
                                     value={form.notes}
@@ -931,7 +912,7 @@ export default function PagadosPage() {
                             </div>
 
                             {createError && (
-                                <p className="text-sm" style={{ color: 'var(--color-error)' }}>{createError}</p>
+                                <p className="text-sm text-(--color-error)">{createError}</p>
                             )}
                     </div>
                 </AgendaScrollModal>
@@ -945,39 +926,37 @@ export default function PagadosPage() {
                     size="md"
                     onClose={() => setEditingPayment(null)}
                     footer={(
-                        <div className="flex gap-3">
+                        <div className="modal-actions">
                             <button
-                                onClick={() => void handleSaveEdit()}
-                                disabled={editSaving || !editAmount || Number(editAmount) <= 0}
-                                className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-60"
-                                style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
-                            >
-                                {editSaving && <IconLoader2 size={14} className="animate-spin" />}
-                                {editSaving ? 'Guardando...' : 'Guardar cambios'}
-                            </button>
-                            <button
+                                type="button"
                                 onClick={() => setEditingPayment(null)}
-                                className="px-4 border transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline inline-flex items-center justify-center h-10 rounded-button text-sm font-medium"
-                                style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
+                                className="inline-flex items-center justify-center gap-2 border transition-colors hover:bg-(--bg-subtle) disabled:opacity-60 agenda-panel-btn-outline h-10 rounded-button px-4 text-sm font-medium"
                             >
                                 Cancelar
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => void handleSaveEdit()}
+                                disabled={editSaving || !editAmount || Number(editAmount) <= 0}
+                                className="inline-flex items-center justify-center gap-2 disabled:opacity-60 agenda-panel-btn-accent h-10 rounded-button px-4 text-sm font-medium"
+                            >
+                                {editSaving && <IconLoader2 size={14} className="animate-spin" />}
+                                {editSaving ? 'Guardando…' : 'Guardar cambios'}
                             </button>
                         </div>
                     )}
                 >
                     <div className="flex flex-col gap-4">
                             <div className="flex flex-col gap-1.5">
-                                <label className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>Monto (CLP) *</label>
-                                <input
-                                    type="number"
-                                    min={0}
+                                <label htmlFor="cobros-pagados-monto-clp-2" className="text-xs font-medium text-(--fg-muted)">Monto (CLP) *</label>
+                                <ClpInput id="cobros-pagados-monto-clp-2"
                                     value={editAmount}
-                                    onChange={(e) => setEditAmount(e.target.value)}
+                                    onValueChange={setEditAmount}
                                     className="field-input"
                                 />
                             </div>
                             <div className="flex flex-col gap-1.5">
-                                <label className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>Método</label>
+                                <label className="text-xs font-medium text-(--fg-muted)">Método</label>
                                 <div className="grid grid-cols-2 gap-2">
                                     {(['transfer', 'cash', 'card', 'mercadopago'] as const).map((m) => (
                                         <button
@@ -997,8 +976,8 @@ export default function PagadosPage() {
                                 </div>
                             </div>
                             <div className="flex flex-col gap-1.5">
-                                <label className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>Nota interna (opcional)</label>
-                                <input
+                                <label htmlFor="cobros-pagados-nota-interna-opcional-2" className="text-xs font-medium text-(--fg-muted)">Nota interna (opcional)</label>
+                                <input id="cobros-pagados-nota-interna-opcional-2"
                                     type="text"
                                     value={editNotes}
                                     onChange={(e) => setEditNotes(e.target.value)}

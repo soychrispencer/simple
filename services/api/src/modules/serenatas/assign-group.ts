@@ -8,7 +8,6 @@ import {
     serenataMusicians,
     serenataProviderGroupMembers,
     serenatas,
-    users,
 } from '../../db/schema.js';
 import { validateGroupForSerenata } from './availability.js';
 import { emitSerenataTimelineAsync } from './timeline.js';

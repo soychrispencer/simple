@@ -6,7 +6,6 @@ import { IconChevronDown, IconAdjustmentsHorizontal } from '@tabler/icons-react'
 import { ModernSelect } from '@simple/ui/forms';
 import { LOCATION_REGIONS, getCommunesForRegion } from '@simple/utils';
 import { loadPublishWizardCatalog, type CatalogBrand, type CatalogModel } from '@/lib/publish-wizard-catalog';
-import { PanelButton } from '@simple/ui/panel';
 
 export type VehicleType = 'car' | 'motorcycle' | 'truck' | 'bus' | 'machinery' | 'nautical' | 'aerial';
 
@@ -307,7 +306,7 @@ export default function VehicleFilters({ currentVehicleType = '', alwaysShowSear
 
     return (
         <div className="w-full">
-            <div className="space-y-4">
+            <div className="flex flex-col gap-4">
                 {alwaysShowSearch && collapsible ? (
                     <div className="flex items-center gap-2">
                         <label className="sr-only" htmlFor="vehicle-feed-search">Buscar vehículos</label>
@@ -317,14 +316,12 @@ export default function VehicleFilters({ currentVehicleType = '', alwaysShowSear
                             value={query}
                             onChange={(e) => setQuery(e.target.value)}
                             placeholder="Marca, modelo o versión"
-                            className="h-10 min-w-0 flex-1 rounded-full border px-4 text-sm"
-                            style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }}
+                            className="form-input min-w-0 flex-1"
                         />
                         <button
                             type="button"
                             onClick={() => setIsExpanded(!isExpanded)}
-                            className="flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors"
-                            style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }}
+                            className="flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors bg-(--surface) text-(--fg) border-(--border)"
                             aria-label={isExpanded ? 'Contraer filtros' : 'Expandir filtros'}
                             aria-expanded={isExpanded}
                         >
@@ -336,26 +333,24 @@ export default function VehicleFilters({ currentVehicleType = '', alwaysShowSear
                 ) : (
                     <>
                         <div className="flex items-center justify-between">
-                            <h3 className="font-semibold" style={{ color: 'var(--fg)' }}>Filtros</h3>
+                            <h3 className="font-semibold text-(--fg)">Filtros</h3>
                             <div className="flex items-center gap-2">
                                 <button
                                     type="button"
                                     onClick={clearFilters}
-                                    className="text-xs underline hidden sm:inline-block"
-                                    style={{ color: 'var(--fg-muted)' }}
+                                    className="text-xs underline hidden sm:inline-block text-(--fg-muted)"
                                 >
                                     Limpiar filtros
                                 </button>
                                 <button
                                     type="button"
                                     onClick={() => setIsExpanded(!isExpanded)}
-                                    className={`${collapsible ? 'flex' : 'sm:hidden'} items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors`}
-                                    style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)', color: 'var(--fg)' }}
+                                    className={`border-(--border) bg-(--bg-subtle) text-(--fg) ${collapsible ? 'flex' : 'flex sm:hidden'} items-center gap-1.5 px-3 py-1.5 rounded-button border text-xs font-medium transition-colors`}
                                     aria-label={isExpanded ? 'Contraer filtros' : 'Expandir filtros'}
                                     aria-expanded={isExpanded}
                                 >
                                     <IconAdjustmentsHorizontal size={14} />
-                                    {isExpanded ? 'Ocultar' : 'Filtros'}
+                                    {isExpanded ? 'Ocultar' : 'Mostrar'}
                                     <IconChevronDown size={14} style={{ transform: isExpanded ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
                                 </button>
                             </div>
@@ -366,14 +361,13 @@ export default function VehicleFilters({ currentVehicleType = '', alwaysShowSear
                 {/* Contenido de filtros - visible en desktop, expandible en móvil */}
                 {alwaysShowSearch && !collapsible ? (
                     <div className="space-y-1.5">
-                        <label className="block text-xs font-medium" style={{ color: 'var(--fg-secondary)' }}>Buscar</label>
-                        <input
+                        <label htmlFor="listings-vehicle-filters-buscar" className="block text-xs font-medium text-(--fg-secondary)">Buscar</label>
+                        <input id="listings-vehicle-filters-buscar"
                             type="text"
                             value={query}
                             onChange={(e) => setQuery(e.target.value)}
                             placeholder="Marca, modelo o versión"
-                            className="w-full h-9 px-3 rounded-lg border text-sm"
-                            style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)', color: 'var(--fg)' }}
+                            className="form-input h-9"
                         />
                     </div>
                 ) : null}
@@ -384,8 +378,7 @@ export default function VehicleFilters({ currentVehicleType = '', alwaysShowSear
                             <button
                                 type="button"
                                 onClick={clearFilters}
-                                className="text-xs underline"
-                                style={{ color: 'var(--fg-muted)' }}
+                                className="text-xs underline text-(--fg-muted)"
                             >
                                 Limpiar filtros
                             </button>
@@ -393,21 +386,20 @@ export default function VehicleFilters({ currentVehicleType = '', alwaysShowSear
                     ) : null}
                     {!alwaysShowSearch ? (
                         <div className="space-y-1.5">
-                            <label className="block text-xs font-medium" style={{ color: 'var(--fg-secondary)' }}>Buscar</label>
-                            <input
+                            <label htmlFor="listings-vehicle-filters-buscar-2" className="block text-xs font-medium text-(--fg-secondary)">Buscar</label>
+                            <input id="listings-vehicle-filters-buscar-2"
                                 type="text"
                                 value={query}
                                 onChange={(e) => setQuery(e.target.value)}
                                 placeholder="Marca, modelo o versión"
-                                className="w-full h-9 px-3 rounded-lg border text-sm"
-                                style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)', color: 'var(--fg)' }}
+                                className="form-input h-9"
                             />
                         </div>
                     ) : null}
 
                 {/* Tipo de vehículo */}
                 <div className="space-y-1.5">
-                    <label className="block text-xs font-medium" style={{ color: 'var(--fg-secondary)' }}>Tipo de vehículo</label>
+                    <label className="block text-xs font-medium text-(--fg-secondary)">Tipo de vehículo</label>
                     <ModernSelect
                         value={vehicleType}
                         onChange={(value) => {
@@ -424,7 +416,7 @@ export default function VehicleFilters({ currentVehicleType = '', alwaysShowSear
 
                 {/* Marca */}
                 <div className="space-y-1.5">
-                    <label className="block text-xs font-medium" style={{ color: 'var(--fg-secondary)' }}>Marca</label>
+                    <label className="block text-xs font-medium text-(--fg-secondary)">Marca</label>
                     <ModernSelect
                         value={brand}
                         onChange={setBrand}
@@ -437,7 +429,7 @@ export default function VehicleFilters({ currentVehicleType = '', alwaysShowSear
 
                 {/* Modelo */}
                 <div className="space-y-1.5">
-                    <label className="block text-xs font-medium" style={{ color: 'var(--fg-secondary)' }}>Modelo</label>
+                    <label className="block text-xs font-medium text-(--fg-secondary)">Modelo</label>
                     <ModernSelect
                         value={model}
                         onChange={setModel}
@@ -451,7 +443,7 @@ export default function VehicleFilters({ currentVehicleType = '', alwaysShowSear
 
                 {/* Región */}
                 <div className="space-y-1.5">
-                    <label className="block text-xs font-medium" style={{ color: 'var(--fg-secondary)' }}>Región</label>
+                    <label className="block text-xs font-medium text-(--fg-secondary)">Región</label>
                     <ModernSelect
                         value={region}
                         onChange={(value) => {
@@ -467,7 +459,7 @@ export default function VehicleFilters({ currentVehicleType = '', alwaysShowSear
 
                 {/* Comuna */}
                 <div className="space-y-1.5">
-                    <label className="block text-xs font-medium" style={{ color: 'var(--fg-secondary)' }}>Comuna</label>
+                    <label className="block text-xs font-medium text-(--fg-secondary)">Comuna</label>
                     <ModernSelect
                         value={commune}
                         onChange={setCommune}
@@ -482,29 +474,27 @@ export default function VehicleFilters({ currentVehicleType = '', alwaysShowSear
                 {/* Precio */}
                 <div className="grid grid-cols-2 gap-2">
                     <div className="space-y-1.5">
-                        <label className="block text-xs font-medium" style={{ color: 'var(--fg-secondary)' }}>Precio desde</label>
-                        <input
+                        <label htmlFor="listings-vehicle-filters-precio-desde" className="block text-xs font-medium text-(--fg-secondary)">Precio desde</label>
+                        <input id="listings-vehicle-filters-precio-desde"
                             type="number"
                             min="0"
                             step="1"
                             value={priceFrom}
                             onChange={(e) => setPriceFrom(e.target.value)}
                             placeholder="$0"
-                            className="w-full h-9 px-3 rounded-lg border text-sm"
-                            style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)', color: 'var(--fg)' }}
+                            className="form-input h-9"
                         />
                     </div>
                     <div className="space-y-1.5">
-                        <label className="block text-xs font-medium" style={{ color: 'var(--fg-secondary)' }}>Precio hasta</label>
-                        <input
+                        <label htmlFor="listings-vehicle-filters-precio-hasta" className="block text-xs font-medium text-(--fg-secondary)">Precio hasta</label>
+                        <input id="listings-vehicle-filters-precio-hasta"
                             type="number"
                             min="0"
                             step="1"
                             value={priceTo}
                             onChange={(e) => setPriceTo(e.target.value)}
                             placeholder="Sin límite"
-                            className="w-full h-9 px-3 rounded-lg border text-sm"
-                            style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)', color: 'var(--fg)' }}
+                            className="form-input h-9"
                         />
                     </div>
                 </div>
@@ -512,8 +502,8 @@ export default function VehicleFilters({ currentVehicleType = '', alwaysShowSear
                 {/* Año */}
                 <div className="grid grid-cols-2 gap-2">
                     <div className="space-y-1.5">
-                        <label className="block text-xs font-medium" style={{ color: 'var(--fg-secondary)' }}>Año desde</label>
-                        <input
+                        <label htmlFor="listings-vehicle-filters-ano-desde" className="block text-xs font-medium text-(--fg-secondary)">Año desde</label>
+                        <input id="listings-vehicle-filters-ano-desde"
                             type="number"
                             min="1900"
                             max="2100"
@@ -521,13 +511,12 @@ export default function VehicleFilters({ currentVehicleType = '', alwaysShowSear
                             value={yearFrom}
                             onChange={(e) => setYearFrom(e.target.value)}
                             placeholder="Ej: 2010"
-                            className="w-full h-9 px-3 rounded-lg border text-sm"
-                            style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)', color: 'var(--fg)' }}
+                            className="form-input h-9"
                         />
                     </div>
                     <div className="space-y-1.5">
-                        <label className="block text-xs font-medium" style={{ color: 'var(--fg-secondary)' }}>Año hasta</label>
-                        <input
+                        <label htmlFor="listings-vehicle-filters-ano-hasta" className="block text-xs font-medium text-(--fg-secondary)">Año hasta</label>
+                        <input id="listings-vehicle-filters-ano-hasta"
                             type="number"
                             min="1900"
                             max="2100"
@@ -535,15 +524,14 @@ export default function VehicleFilters({ currentVehicleType = '', alwaysShowSear
                             value={yearTo}
                             onChange={(e) => setYearTo(e.target.value)}
                             placeholder="Ej: 2024"
-                            className="w-full h-9 px-3 rounded-lg border text-sm"
-                            style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)', color: 'var(--fg)' }}
+                            className="form-input h-9"
                         />
                     </div>
                 </div>
 
                 {/* Combustible */}
                 <div className="space-y-1.5">
-                    <label className="block text-xs font-medium" style={{ color: 'var(--fg-secondary)' }}>Combustible</label>
+                    <label className="block text-xs font-medium text-(--fg-secondary)">Combustible</label>
                     <ModernSelect
                         value={fuel}
                         onChange={setFuel}
@@ -557,7 +545,7 @@ export default function VehicleFilters({ currentVehicleType = '', alwaysShowSear
                 {/* Filtros específicos para motos */}
                 {vehicleType === 'motorcycle' && (
                     <div className="space-y-1.5">
-                        <label className="block text-xs font-medium" style={{ color: 'var(--fg-secondary)' }}>Tipo de moto</label>
+                        <label className="block text-xs font-medium text-(--fg-secondary)">Tipo de moto</label>
                         <ModernSelect
                             value={motorcycleType}
                             onChange={setMotorcycleType}
@@ -573,7 +561,7 @@ export default function VehicleFilters({ currentVehicleType = '', alwaysShowSear
                 {vehicleType === 'truck' && (
                     <div className="space-y-3">
                         <div className="space-y-1.5">
-                            <label className="block text-xs font-medium" style={{ color: 'var(--fg-secondary)' }}>Tipo de camión</label>
+                            <label className="block text-xs font-medium text-(--fg-secondary)">Tipo de camión</label>
                             <ModernSelect
                                 value={truckType}
                                 onChange={setTruckType}
@@ -584,7 +572,7 @@ export default function VehicleFilters({ currentVehicleType = '', alwaysShowSear
                             />
                         </div>
                         <div className="space-y-1.5">
-                            <label className="block text-xs font-medium" style={{ color: 'var(--fg-secondary)' }}>Tipo de carrocería</label>
+                            <label className="block text-xs font-medium text-(--fg-secondary)">Tipo de carrocería</label>
                             <ModernSelect
                                 value={truckBodyType}
                                 onChange={setTruckBodyType}
@@ -600,7 +588,7 @@ export default function VehicleFilters({ currentVehicleType = '', alwaysShowSear
                 {/* Filtros específicos para buses */}
                 {vehicleType === 'bus' && (
                     <div className="space-y-1.5">
-                        <label className="block text-xs font-medium" style={{ color: 'var(--fg-secondary)' }}>Tipo de bus</label>
+                        <label className="block text-xs font-medium text-(--fg-secondary)">Tipo de bus</label>
                         <ModernSelect
                             value={busType}
                             onChange={setBusType}
@@ -615,7 +603,7 @@ export default function VehicleFilters({ currentVehicleType = '', alwaysShowSear
                 {/* Filtros específicos para maquinaria */}
                 {vehicleType === 'machinery' && (
                     <div className="space-y-1.5">
-                        <label className="block text-xs font-medium" style={{ color: 'var(--fg-secondary)' }}>Tipo de maquinaria</label>
+                        <label className="block text-xs font-medium text-(--fg-secondary)">Tipo de maquinaria</label>
                         <ModernSelect
                             value={machineryType}
                             onChange={setMachineryType}
@@ -630,7 +618,7 @@ export default function VehicleFilters({ currentVehicleType = '', alwaysShowSear
                 {/* Filtros específicos para náutica */}
                 {vehicleType === 'nautical' && (
                     <div className="space-y-1.5">
-                        <label className="block text-xs font-medium" style={{ color: 'var(--fg-secondary)' }}>Tipo de embarcación</label>
+                        <label className="block text-xs font-medium text-(--fg-secondary)">Tipo de embarcación</label>
                         <ModernSelect
                             value={nauticalType}
                             onChange={setNauticalType}
@@ -645,7 +633,7 @@ export default function VehicleFilters({ currentVehicleType = '', alwaysShowSear
                 {/* Filtros específicos para aéreos */}
                 {vehicleType === 'aerial' && (
                     <div className="space-y-1.5">
-                        <label className="block text-xs font-medium" style={{ color: 'var(--fg-secondary)' }}>Tipo de aeronave</label>
+                        <label className="block text-xs font-medium text-(--fg-secondary)">Tipo de aeronave</label>
                         <ModernSelect
                             value={aerialType}
                             onChange={setAerialType}

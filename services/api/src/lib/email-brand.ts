@@ -122,9 +122,9 @@ export function getEmailBrandProfile(origin: string): EmailBrandProfile {
         }
         if (host.includes('simpletiendas') || port === '3009') {
             return enrichBrand('simpletiendas', base, {
-                accent: '#7C3AED',
-                accentSoft: '#f5f3ff',
-                surface: '#3b0764',
+                accent: '#7859FF',
+                accentSoft: '#f4f1ff',
+                surface: '#2a1a6e',
                 onSurface: 'rgba(255,255,255,0.92)',
                 tagline: 'Compra y vende con seguridad. 0% comisión Simple.',
                 supportLabel: 'equipo SimpleTiendas',
@@ -178,7 +178,11 @@ export function getEmailBrandProfileForVertical(vertical: EmailBrandVertical | n
     if (vertical === 'autos') return getEmailBrandProfile('https://simpleautos.app');
     if (vertical === 'propiedades') return getEmailBrandProfile('https://simplepropiedades.app');
     if (vertical === 'serenatas') return getEmailBrandProfile('https://simpleserenatas.app');
-    if (vertical === 'tickets') return getEmailBrandProfile('https://simpletickets.app');
+    // SimpleTickets todavía no tiene dominio: sus enlaces van a la portada de Simple.
+    if (vertical === 'tickets') {
+        const portal = getEmailBrandProfile('https://simpleplataforma.app');
+        return { ...getEmailBrandProfile('http://localhost:3006'), siteUrl: portal.siteUrl, logoUrl: portal.logoUrl };
+    }
     if (vertical === 'fans') return getEmailBrandProfile('https://simplefans.app');
     if (vertical === 'tiendas') return getEmailBrandProfile('https://simpletiendas.app');
     return getEmailBrandProfile('https://simpleplataforma.app');

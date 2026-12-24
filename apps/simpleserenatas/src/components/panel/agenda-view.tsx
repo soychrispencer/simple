@@ -1,5 +1,6 @@
 'use client';
 
+import { eventDateYmd } from '@/lib/serenata-dates';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { PanelButton } from '@simple/ui/panel';
 import { PanelCard, PanelFilterChip } from '@simple/ui/panel';
@@ -10,7 +11,7 @@ import { useMyMariachi } from '@/hooks/use-my-mariachi';
 import { useSerenata } from '@/context/serenata-context';
 import { type Profiles, type Serenata, type SerenataGroup, type SerenataPackage } from '@/lib/serenatas-api';
 import type { AppMode } from '@/lib/app-mode';
-import { EmptyBlock, FieldDate, FieldInput, money, SerenataAgendaCard, toInputDate } from './shared';
+import { EmptyBlock, FieldDate, FieldInput, money, SerenataAgendaCard } from './shared';
 import { SerenataClosureActions, SerenataPastDateNotice } from './serenata-closure-actions';
 import { SerenataSetlistPanel } from './serenata-setlist-panel';
 import { SerenataCreateModal, SerenataForm } from './serenatas-view';
@@ -67,7 +68,7 @@ export function AgendaView({
     }, [action, clearAction, ownerFeatures]);
 
     async function handleSerenataSaved(item: Serenata) {
-        const eventYmd = toInputDate(item.eventDate);
+        const eventYmd = eventDateYmd(item.eventDate);
         if (eventYmd) setDate(eventYmd);
         await refresh();
         await refreshAgenda?.();
@@ -93,11 +94,11 @@ export function AgendaView({
                 || (item.comuna ?? '').toLowerCase().includes(normalizedQuery);
             return matchesFilter && matchesQuery;
         });
-    }, [filter, items, pending, query]);
+    }, [businessTimezone, filter, items, pending, query]);
 
     return (
         <div className="grid gap-5">
-        <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="grid grid-cols-1 min-w-0 gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
             <div className="min-w-0">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                     {ownerFeatures ? (
@@ -106,7 +107,7 @@ export function AgendaView({
                             Agregar serenata
                         </PanelButton>
                     ) : null}
-                    <div className="grid w-full min-w-0 max-w-full gap-3 sm:ml-auto sm:max-w-xl sm:grid-cols-[180px_minmax(0,1fr)]">
+                    <div className="grid grid-cols-1 w-full min-w-0 max-w-full gap-3 sm:ml-auto sm:max-w-xl sm:grid-cols-[180px_minmax(0,1fr)]">
                         <FieldDate
                             value={date}
                             onChange={setDate}
@@ -115,7 +116,7 @@ export function AgendaView({
                         />
                         <div className="relative">
                             <IconSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-muted" size={18} />
-                            <FieldInput className="pl-10" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar serenata..." />
+                            <FieldInput className="pl-10" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar serenata…" />
                         </div>
                     </div>
                 </div>
@@ -175,7 +176,7 @@ export function AgendaView({
                                 <button
                                     type="button"
                                     onClick={() => setCreateOpen(true)}
-                                    className="mt-2 flex w-full items-center justify-center gap-2 rounded-card border-2 border-dashed border-border py-5 text-sm font-medium text-fg-muted transition-colors hover:border-accent-border hover:bg-accent-soft hover:text-accent"
+                                    className="mt-2 flex w-full items-center justify-center gap-2 rounded-card border-2 border-dashed border-border py-5 text-sm font-medium text-fg-muted transition-colors hover:border-accent-border hover:bg-accent-soft hover:text-(--accent-ink)"
                                 >
                                     <IconPlus size={16} />
                                     Agregar serenata
@@ -193,7 +194,7 @@ export function AgendaView({
                     <AgendaSummaryRow icon={<IconCheck size={20} />} label="Confirmadas" value={String(scheduled.length)} />
                     <AgendaSummaryRow icon={<IconClock size={20} />} label="Pendientes" value={String(pending.length)} />
                     {ownerFeatures ? (
-                        <div className="rounded-2xl bg-accent-soft p-4 text-accent">
+                        <div className="rounded-2xl bg-accent-soft p-4 text-(--accent-ink)">
                             <div className="flex items-center gap-2 text-sm font-semibold">
                                 <IconCurrencyDollar size={18} />
                                 Ganancias esperadas
@@ -300,7 +301,7 @@ function AgendaSummaryRow({ icon, label, value, accent = false }: { icon: ReactN
         <div className="flex items-center gap-4">
             <div
                 className={`flex size-12 items-center justify-center rounded-xl ${
-                    accent ? 'bg-accent-soft text-accent' : 'text-fg'
+                    accent ? 'bg-accent-soft text-(--accent-ink)' : 'text-fg'
                 }`}
             >
                 {icon}

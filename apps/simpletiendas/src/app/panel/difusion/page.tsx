@@ -96,16 +96,16 @@ export default function SellerDifusionPage() {
                 description="Comparte tus productos en Instagram, TikTok o WhatsApp e imprime el cartel QR oficial de tu vitrina para ferias, empaques o mostrador."
             />
 
-            <div className="grid gap-6 lg:grid-cols-12">
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
                 <PanelCard size="md" className="space-y-4 lg:col-span-7">
                     <div className="flex items-center gap-2">
-                        <IconBrandInstagram size={20} className="text-(--accent)" />
+                        <IconBrandInstagram size={20} className="text-(--accent-ink)" />
                         <h2 className="text-base font-bold">Generador de publicación en 1 clic</h2>
                     </div>
 
                     <div>
-                        <label className="mb-1 block text-xs font-semibold">¿Qué quieres promocionar?</label>
-                        <select
+                        <label htmlFor="tiendas-difusion-que-quieres-promocionar" className="mb-1 block text-xs font-semibold">¿Qué quieres promocionar?</label>
+                        <select id="tiendas-difusion-que-quieres-promocionar"
                             value={selectedProductId}
                             onChange={(e) => setSelectedProductId(e.target.value)}
                             className="form-select h-10 w-full rounded-xl border border-(--border) bg-(--bg) px-3 text-xs font-medium"
@@ -119,11 +119,11 @@ export default function SellerDifusionPage() {
                         </select>
                     </div>
 
-                    <textarea
+                    <textarea aria-label="Texto para redes sociales"
                         rows={7}
                         readOnly
                         value={socialCaption}
-                        className="w-full rounded-xl border border-(--border) bg-(--bg-subtle)/60 p-3.5 text-xs leading-5 text-(--fg)"
+                        className="form-textarea min-h-0"
                     />
 
                     <div className="flex flex-wrap gap-2">
@@ -136,7 +136,7 @@ export default function SellerDifusionPage() {
                             href={`https://wa.me/?text=${encodeURIComponent(socialCaption)}`}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-emerald-500/40 bg-emerald-500/10 px-3.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-300"
+                            className="inline-flex h-9 items-center gap-1.5 rounded-button border border-success-border bg-success-subtle px-3.5 text-xs font-semibold text-success hover:bg-success-subtle"
                         >
                             <IconBrandWhatsapp size={16} /> Enviar por WhatsApp
                         </a>
@@ -151,8 +151,8 @@ export default function SellerDifusionPage() {
                         printPillLabel="SIMPLETIENDAS · VITRINA DIRECTA"
                         printSubtitle="Escanea para ver nuestro catálogo actualizado y comprar directo sin comisiones."
                         whatsappMessage={socialCaption || undefined}
-                        qrHexColor="3B0764"
-                        accentHex="#7C3AED"
+                        qrHexColor="2A1A6E"
+                        accentHex="#7859FF"
                     />
                 </div>
             </div>

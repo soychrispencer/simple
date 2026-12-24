@@ -40,7 +40,6 @@ export default function OwnerListingCard(props: OwnerListingCardProps) {
         engagement,
         sellerName = 'Tu negocio',
         sellerAvatarUrl,
-        primaryAction,
         secondaryActions,
         mode,
         onClick,
@@ -97,10 +96,6 @@ export default function OwnerListingCard(props: OwnerListingCardProps) {
         if (onBoost) onBoost(id);
     };
 
-    const handleShare = (e: React.MouseEvent) => {
-        e.stopPropagation();
-        if (onShare) onShare(id);
-    };
 
     // Vertical boost button — estilo reel (mismo CTA que el público)
     const boostReelButton = (
@@ -190,9 +185,9 @@ export default function OwnerListingCard(props: OwnerListingCardProps) {
                             type="button"
                             role="menuitem"
                             onClick={handleCopy}
-                            className="listing-owner-menu-item flex w-full items-center gap-2 px-3 py-2 text-left text-xs transition hover:bg-[var(--bg-muted)]"
+                            className="listing-owner-menu-item flex w-full items-center gap-2 px-3 py-2 text-left text-xs transition hover:bg-(--bg-muted)"
                         >
-                            {copied ? <IconCheck size={14} className="text-green-500" /> : <IconCopy size={14} />}
+                            {copied ? <IconCheck size={14} className="text-success" /> : <IconCopy size={14} />}
                             <span>{copied ? 'Copiado' : 'Copiar link'}</span>
                         </button>
                     )}
@@ -201,9 +196,9 @@ export default function OwnerListingCard(props: OwnerListingCardProps) {
                             type="button"
                             role="menuitem"
                             onClick={handleWhatsapp}
-                            className="listing-owner-menu-item flex w-full items-center gap-2 px-3 py-2 text-left text-xs transition hover:bg-[var(--bg-muted)]"
+                            className="listing-owner-menu-item flex w-full items-center gap-2 px-3 py-2 text-left text-xs transition hover:bg-(--bg-muted)"
                         >
-                            <IconBrandWhatsapp size={14} className="text-green-500" />
+                            <IconBrandWhatsapp size={14} className="text-success" />
                             <span>WhatsApp</span>
                         </button>
                     )}
@@ -212,7 +207,7 @@ export default function OwnerListingCard(props: OwnerListingCardProps) {
                             type="button"
                             role="menuitem"
                             onClick={handleInstagram}
-                            className="listing-owner-menu-item flex w-full items-center gap-2 px-3 py-2 text-left text-xs transition hover:bg-[var(--bg-muted)]"
+                            className="listing-owner-menu-item flex w-full items-center gap-2 px-3 py-2 text-left text-xs transition hover:bg-(--bg-muted)"
                         >
                             <IconBrandInstagram size={14} className="text-pink-500" />
                             <span>Instagram</span>

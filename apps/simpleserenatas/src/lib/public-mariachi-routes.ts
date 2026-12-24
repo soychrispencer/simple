@@ -37,9 +37,3 @@ export function previewSlugFromName(name: string): string {
 export function publicMariachiPath(slug: string): string {
     return `/${encodeURIComponent(slug)}`;
 }
-
-export function publicMariachiProfileUrl(slug: string, origin?: string): string {
-    const base = (origin ?? (typeof window !== 'undefined' ? window.location.origin : '')).replace(/\/$/, '');
-    if (!base) return publicMariachiPath(slug);
-    return `${base}${publicMariachiPath(slug)}`;
-}

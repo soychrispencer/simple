@@ -2,22 +2,15 @@ import { API_BASE } from '@simple/config';
 import type {
     PropertyValuationEstimate,
     PropertyValuationRequest,
-    PropertyValuationSourceStatus,
     VehicleValuationEstimate,
     VehicleValuationRequest,
-    VehicleValuationSourceStatus,
 } from '@simple/types';
 
 type ValuationResponse<TEstimate> = {
     ok: boolean;
-    estimate?: TEstimate;
-    error?: string;
-};
-
-type ValuationSourcesResponse<TSource> = {
-    ok: boolean;
-    sources: TSource[];
-    totalRecords?: number;
+    /** `null` cuando no hay suficientes avisos reales para comparar; `message` lo explica. */
+    estimate?: TEstimate | null;
+    message?: string;
     error?: string;
 };
 
@@ -34,7 +27,7 @@ async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
         const data = await response.json().catch(() => null);
         return data || { ok: false, error: 'Respuesta invalida del servidor.' };
     } catch {
-        return { ok: false, error: 'No pudimos conectar con el backend.' } as T;
+        return { ok: false, error: 'No pudimos conectar. Revisa tu internet e inténtalo de nuevo.' } as T;
     }
 }
 
@@ -45,18 +38,6 @@ export async function estimatePropertyValue(request: PropertyValuationRequest): 
     });
 }
 
-export async function fetchPropertyValuationSources(): Promise<ValuationSourcesResponse<PropertyValuationSourceStatus>> {
-    return apiRequest<ValuationSourcesResponse<PropertyValuationSourceStatus>>('/api/public/valuations/properties/sources', {
-        method: 'GET',
-    });
-}
-
-export async function refreshPropertyValuationSources(): Promise<ValuationSourcesResponse<PropertyValuationSourceStatus>> {
-    return apiRequest<ValuationSourcesResponse<PropertyValuationSourceStatus>>('/api/public/valuations/properties/sources/refresh', {
-        method: 'POST',
-    });
-}
-
 export async function estimateVehicleValue(request: VehicleValuationRequest): Promise<ValuationResponse<VehicleValuationEstimate>> {
     return apiRequest<ValuationResponse<VehicleValuationEstimate>>('/api/public/valuations/vehicles/estimate', {
         method: 'POST',
@@ -64,14 +45,7 @@ export async function estimateVehicleValue(request: VehicleValuationRequest): Pr
     });
 }
 
-export async function fetchVehicleValuationSources(): Promise<ValuationSourcesResponse<VehicleValuationSourceStatus>> {
-    return apiRequest<ValuationSourcesResponse<VehicleValuationSourceStatus>>('/api/public/valuations/vehicles/sources', {
-        method: 'GET',
-    });
-}
-
-export async function refreshVehicleValuationSources(): Promise<ValuationSourcesResponse<VehicleValuationSourceStatus>> {
-    return apiRequest<ValuationSourcesResponse<VehicleValuationSourceStatus>>('/api/public/valuations/vehicles/sources/refresh', {
-        method: 'POST',
-    });
+/** Las estimaciones anteriores a la v4 usaban referencias que no eran reales: no se vuelven a mostrar. */
+export function keepRealEstimate(estimate: PropertyValuationEstimate | null | undefined): PropertyValuationEstimate | null {
+    return estimate?.engineVersion === 'v4' ? estimate : null;
 }

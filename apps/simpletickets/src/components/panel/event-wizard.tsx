@@ -1,538 +1,298 @@
 'use client';
 
+import { MediaImage } from '@simple/ui/content';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { IconArrowLeft, IconExternalLink, IconPhoto, IconPlus, IconSparkles, IconUpload, IconX } from '@tabler/icons-react';
 import {
-    IconArrowLeft,
-    IconExternalLink,
-    IconPlus,
-    IconTrash,
-    IconUpload,
-} from '@tabler/icons-react';
-import {
-    TICKET_EVENT_CATEGORY_OPTIONS,
-    TICKET_MIN_AGE_PRESETS,
-    type TicketEventView,
-    type TicketOrganizerView,
-    type TicketTicketTypeInput,
+    DEFAULT_TICKET_EVENT_SETTINGS, TICKET_EVENT_CATEGORY_OPTIONS, TICKET_MIN_AGE_PRESETS,
+    type CreateTicketEventInput, type TicketEventView, type TicketOrganizerView, type TicketTicketTypeInput,
 } from '@simple/types';
 import { PanelButton, PanelCard, useToast } from '@simple/ui/panel';
-import { createOrganizerEvent, fetchOrganizerBrands, updateOrganizerEvent, uploadTicketImage } from '@/lib/tickets-api';
+import { createOrganizerEvent, fetchOrganizerBrands, fetchOrganizerEvents, updateOrganizerEvent, uploadTicketImage } from '@/lib/tickets-api';
+import { draftEvent } from '@/lib/tickets-panel-api';
+import { cleanSettings, EventContentEditor, EventQuestionsEditor, EventSettingsEditor } from './event-settings-editor';
+import { AreaField, Field, fromLocalInput, messageOf, newId, SelectField, toLocalInput } from './fields';
+import { TicketTypeEditor } from './ticket-type-editor';
 
-function toLocalDatetimeInput(iso: string | undefined, fallbackOffsetHours = 24): string {
-    const d = iso ? new Date(iso) : new Date(Date.now() + fallbackOffsetHours * 3600_000);
-    if (Number.isNaN(d.getTime())) return '';
-    const pad = (n: number) => String(n).padStart(2, '0');
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const STEPS = ['Lo básico', 'Fecha y lugar', 'Entradas', 'Página', 'Datos que pides', 'Opciones'] as const;
+/** Parte de una hora habitual para un evento: las 21:00 de aquí a dos semanas. */
+const inHours = (hours: number) => {
+    const d = new Date();
+    d.setHours(21 + hours, 0, 0, 0);
+    return toLocalInput(d.toISOString());
+};
+
+function initialForm(e?: TicketEventView) {
+    return {
+        organizerId: e?.organizer?.id ?? '',
+        title: e?.title ?? '',
+        description: e?.description ?? '',
+        category: e?.categories?.[0] ?? 'music',
+        coverImageUrl: e?.coverImageUrl ?? '',
+        gallery: e?.galleryImageUrls ?? [],
+        modality: e?.modality ?? 'in_person' as const,
+        onlineAccessUrl: e?.onlineAccessUrl ?? '',
+        visibility: e?.visibility ?? 'public' as const,
+        inviteCode: '',
+        startsAt: e ? toLocalInput(e.startsAt) : inHours(24 * 14),
+        endsAt: e ? toLocalInput(e.endsAt) : inHours(24 * 14 + 4),
+        salesStartAt: toLocalInput(e?.salesStartAt),
+        salesEndAt: toLocalInput(e?.salesEndAt),
+        venueName: e?.venueName ?? '',
+        venueAddress: e?.venueAddress ?? '',
+        venueCommune: e?.venueCommune ?? '',
+        capacity: e?.capacity != null ? String(e.capacity) : '',
+        maxPerOrder: e?.maxTicketsPerOrder ?? 10,
+        minAge: e?.minAge ?? null,
+        attendeeInfo: e?.attendeeInfo ?? '',
+        refundPolicyText: e?.refundPolicyText ?? '',
+    };
 }
 
-export function EventWizard({ initialEvent }: { initialEvent?: TicketEventView }) {
+const newType = (name = ''): TicketTicketTypeInput => ({ name, description: '', kind: 'paid', price: 10_000, quantity: 100, minPerOrder: 1, maxPerOrder: 6 });
+const typesOf = (e: TicketEventView): TicketTicketTypeInput[] => e.ticketTypes.map((t) => ({
+    id: t.id, name: t.name, description: t.description, kind: t.kind, price: t.basePrice ?? t.price, quantity: t.quantity,
+    minPerOrder: t.minPerOrder, maxPerOrder: t.maxPerOrder, salesStartAt: t.salesStartAt ?? null, salesEndAt: t.salesEndAt ?? null,
+    visibility: t.visibility, sortOrder: t.sortOrder, isActive: t.isActive, pricePhases: t.pricePhases ?? [], admitsPerUnit: t.admitsPerUnit ?? 1,
+    flexiblePrice: t.flexiblePrice ?? false, requiresApproval: t.requiresApproval ?? false, passEventIds: t.passEvents?.map((p) => p.id) ?? [],
+}));
+
+async function readImage(file: File): Promise<{ mimeType: string; data: string }> {
+    // Se reduce antes de enviar: un afiche de celular pesa demasiado y no aporta más detalle.
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    return { mimeType: 'image/jpeg', data: canvas.toDataURL('image/jpeg', 0.85).split(',')[1]! };
+}
+
+export function EventWizard({ initialEvent, onSaved }: { initialEvent?: TicketEventView; onSaved?: (event: TicketEventView) => void }) {
     const router = useRouter();
     const { toast } = useToast();
-    const isEdit = Boolean(initialEvent);
-
-    const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
+    const [step, setStep] = useState(0);
     const [saving, setSaving] = useState(false);
-    const [uploadingCover, setUploadingCover] = useState(false);
-
-    const [title, setTitle] = useState(initialEvent?.title ?? '');
+    const [uploading, setUploading] = useState(false);
     const [brands, setBrands] = useState<TicketOrganizerView[]>([]);
-    const [organizerId, setOrganizerId] = useState(initialEvent?.organizer?.id ?? '');
-    const [description, setDescription] = useState(initialEvent?.description ?? '');
+    const [events, setEvents] = useState<TicketEventView[]>([]);
+    const [form, setForm] = useState(() => initialForm(initialEvent));
+    const [types, setTypes] = useState<TicketTicketTypeInput[]>(() => (initialEvent ? typesOf(initialEvent) : [newType('General')]));
+    const [settings, setSettings] = useState(initialEvent?.settings ?? DEFAULT_TICKET_EVENT_SETTINGS);
+    const [aiPrompt, setAiPrompt] = useState('');
+    const [aiBusy, setAiBusy] = useState(false);
+    const flyer = useRef<File | null>(null);
+    const [flyerName, setFlyerName] = useState('');
+    const set = (patch: Partial<typeof form>) => setForm((prev) => ({ ...prev, ...patch }));
+    const live = Boolean(initialEvent && !['draft', 'scheduled'].includes(initialEvent.status));
 
     useEffect(() => {
-        void fetchOrganizerBrands()
-            .then((list) => {
-                setBrands(list);
-                if (!organizerId && list[0]?.id) {
-                    setOrganizerId(list[0].id);
-                }
-            })
-            .catch(() => {});
-    }, [organizerId]);
-    const [category, setCategory] = useState(initialEvent?.categories?.[0] ?? 'music');
-    const [coverImageUrl, setCoverImageUrl] = useState(initialEvent?.coverImageUrl ?? '');
-    const [modality, setModality] = useState<'in_person' | 'online' | 'hybrid'>(initialEvent?.modality ?? 'in_person');
+        void fetchOrganizerBrands().then((list) => {
+            setBrands(list);
+            setForm((prev) => (prev.organizerId ? prev : { ...prev, organizerId: list[0]?.id ?? '' }));
+        }).catch(() => {});
+        void fetchOrganizerEvents().then((list) => setEvents(list.filter((e) => e.id !== initialEvent?.id && !['cancelled', 'completed'].includes(e.status)))).catch(() => {});
+    }, [initialEvent?.id]);
 
-    const [startsAt, setStartsAt] = useState(() => toLocalDatetimeInput(initialEvent?.startsAt, 48));
-    const [endsAt, setEndsAt] = useState(() => toLocalDatetimeInput(initialEvent?.endsAt, 52));
-    const [venueName, setVenueName] = useState(initialEvent?.venueName ?? '');
-    const [venueAddress, setVenueAddress] = useState(initialEvent?.venueAddress ?? '');
-    const [venueCommune, setVenueCommune] = useState(initialEvent?.venueCommune ?? '');
-
-    const [ticketTypes, setTicketTypes] = useState<TicketTicketTypeInput[]>(() =>
-        initialEvent?.ticketTypes?.length
-            ? initialEvent.ticketTypes.map((t) => ({
-                id: t.id,
-                name: t.name,
-                description: t.description,
-                kind: t.kind,
-                price: t.price,
-                quantity: t.quantity,
-                minPerOrder: t.minPerOrder,
-                maxPerOrder: t.maxPerOrder,
-            }))
-            : [
-                { name: 'Preventa', description: 'Cupo limitado', kind: 'paid', price: 8000, quantity: 100, minPerOrder: 1, maxPerOrder: 6 },
-                { name: 'General', description: 'Admisión general', kind: 'paid', price: 12000, quantity: 200, minPerOrder: 1, maxPerOrder: 6 },
-            ],
-    );
-
-    const [capacity, setCapacity] = useState<string>(initialEvent?.capacity != null ? String(initialEvent.capacity) : '');
-    const [maxPerOrder, setMaxPerOrder] = useState<number>(initialEvent?.maxTicketsPerOrder ?? 10);
-    const [minAge, setMinAge] = useState<number | null>(initialEvent?.minAge ?? null);
-    const [attendeeInfo, setAttendeeInfo] = useState(initialEvent?.attendeeInfo ?? '');
-    const [refundPolicyText, setRefundPolicyText] = useState(
-        initialEvent?.refundPolicyText ?? 'Cambios y devoluciones sujetos a las condiciones del organizador y la Ley de Protección al Consumidor.',
-    );
-
-    async function handleCoverUpload(file: File | null) {
-        if (!file) return;
-        setUploadingCover(true);
+    async function upload(files: FileList | null, target: 'cover' | 'gallery') {
+        if (!files?.length) return;
+        setUploading(true);
         try {
-            const url = await uploadTicketImage(file, 'cover');
-            setCoverImageUrl(url);
-            toast('Portada subida correctamente', 'success');
+            const urls: string[] = [];
+            for (const file of Array.from(files).slice(0, target === 'cover' ? 1 : 6 - form.gallery.length)) urls.push(await uploadTicketImage(file, 'cover'));
+            setForm((prev) => (target === 'cover' ? { ...prev, coverImageUrl: urls[0]! } : { ...prev, gallery: [...prev.gallery, ...urls] }));
         } catch (err) {
-            toast(err instanceof Error ? err.message : 'Error subiendo portada', 'error');
+            toast(messageOf(err, 'No pudimos subir la imagen.'), 'error');
         } finally {
-            setUploadingCover(false);
+            setUploading(false);
         }
     }
 
-    function addTicketType() {
-        setTicketTypes((prev) => [
-            ...prev,
-            { name: '', description: '', kind: 'paid', price: 10000, quantity: 100, minPerOrder: 1, maxPerOrder: 6 },
-        ]);
+    async function draftWithAi() {
+        setAiBusy(true);
+        try {
+            const draft = await draftEvent({ prompt: aiPrompt.trim() || undefined, image: flyer.current ? await readImage(flyer.current) : undefined });
+            setForm((prev) => ({
+                ...prev, title: draft.title || prev.title, description: draft.description || prev.description, attendeeInfo: draft.attendeeInfo || prev.attendeeInfo, category: draft.category,
+                startsAt: draft.startsAt ? toLocalInput(draft.startsAt) : prev.startsAt, endsAt: draft.endsAt ? toLocalInput(draft.endsAt) : prev.endsAt,
+                venueName: draft.venueName ?? prev.venueName, venueAddress: draft.venueAddress ?? prev.venueAddress,
+            }));
+            if (draft.ticketTypes.length) setTypes(draft.ticketTypes.map((t) => ({ ...newType(t.name), description: t.description, price: t.price, quantity: t.quantity, kind: t.price ? 'paid' : 'free' })));
+            if (draft.faqs.length) setSettings((prev) => ({ ...prev, faqs: draft.faqs.map((f) => ({ id: newId(), ...f })) }));
+            toast('Borrador listo. Revisa fechas, precios y cupos antes de publicar.', 'success');
+        } catch (err) {
+            toast(messageOf(err), 'error');
+        } finally {
+            setAiBusy(false);
+        }
     }
 
-    function updateType(index: number, patch: Partial<TicketTicketTypeInput>) {
-        setTicketTypes((prev) => prev.map((item, idx) => (idx === index ? { ...item, ...patch } : item)));
-    }
+    async function save(status?: 'draft' | 'published') {
+        const fail = (message: string, at: number) => { toast(message, 'error'); setStep(at); };
+        const startsAt = fromLocalInput(form.startsAt);
+        const endsAt = fromLocalInput(form.endsAt);
+        if (form.title.trim().length < 3) return fail('Escribe el nombre del evento.', 0);
+        if (!startsAt || !endsAt || endsAt <= startsAt) return fail('Revisa las fechas: el término debe ser después del inicio.', 1);
+        if (form.modality !== 'online' && (!form.venueName.trim() || !form.venueAddress.trim())) return fail('Completa el lugar y la dirección.', 1);
+        if (form.modality !== 'in_person' && !form.onlineAccessUrl.trim() && status === 'published') return fail('Agrega el enlace para entrar en línea.', 1);
+        const cleanTypes = types.filter((t) => t.name.trim());
+        if (!cleanTypes.length) return fail('Agrega al menos una entrada con nombre.', 2);
+        if (form.visibility === 'invite_only' && !form.inviteCode.trim() && !initialEvent?.hasInviteCode) return fail('Define el código de invitación.', 3);
 
-    function removeType(index: number) {
-        setTicketTypes((prev) => prev.filter((_, idx) => idx !== index));
-    }
-
-    async function handleSave(targetStatus: 'draft' | 'published') {
-        if (!title.trim()) {
-            toast('Ingresa el nombre del evento.', 'error');
-            setStep(1);
-            return;
-        }
-        if (!venueName.trim() || !venueAddress.trim() || !startsAt || !endsAt) {
-            toast('Completa lugar, fecha de inicio y fecha de término.', 'error');
-            setStep(2);
-            return;
-        }
-        const cleanTypes = ticketTypes.filter((t) => t.name.trim().length > 0);
-        if (cleanTypes.length === 0) {
-            toast('Agrega al menos un tipo de entrada con nombre.', 'error');
-            setStep(3);
-            return;
-        }
-
+        const payload: CreateTicketEventInput = {
+            organizerId: form.organizerId || null, title: form.title.trim(), description: form.description.trim() || null,
+            attendeeInfo: form.attendeeInfo.trim() || null, refundPolicyText: form.refundPolicyText.trim() || null,
+            coverImageUrl: form.coverImageUrl || null, galleryImageUrls: form.gallery, modality: form.modality, visibility: form.visibility,
+            onlineAccessMode: form.modality === 'in_person' ? null : 'after_purchase', onlineAccessUrl: form.modality === 'in_person' ? null : form.onlineAccessUrl.trim() || null,
+            startsAt, endsAt, timezone: 'America/Santiago', salesStartAt: fromLocalInput(form.salesStartAt), salesEndAt: fromLocalInput(form.salesEndAt),
+            venueName: form.venueName.trim() || 'En línea', venueAddress: form.venueAddress.trim() || 'En línea', venueCommune: form.venueCommune.trim() || null,
+            capacity: form.capacity ? Number(form.capacity) : null, maxTicketsPerOrder: form.maxPerOrder, minAge: form.minAge, categories: [form.category, ...(initialEvent?.categories ?? []).slice(1).filter((c) => c !== form.category)],
+            ticketTypes: cleanTypes.map((t, i) => ({ ...t, sortOrder: i })), settings: cleanSettings(settings),
+            ...(form.visibility === 'invite_only' && form.inviteCode.trim() ? { inviteCode: form.inviteCode.trim() } : {}),
+            ...(status ? { status } : {}),
+        };
         setSaving(true);
         try {
-            const payload = {
-                organizerId: organizerId || null,
-                title: title.trim(),
-                description: description.trim() || null,
-                attendeeInfo: attendeeInfo.trim() || null,
-                refundPolicyText: refundPolicyText.trim() || null,
-                coverImageUrl: coverImageUrl.trim() || null,
-                modality,
-                startsAt: new Date(startsAt).toISOString(),
-                endsAt: new Date(endsAt).toISOString(),
-                timezone: 'America/Santiago',
-                venueName: venueName.trim(),
-                venueAddress: venueAddress.trim(),
-                venueCommune: venueCommune.trim() || null,
-                capacity: capacity.trim() ? Number(capacity) : null,
-                maxTicketsPerOrder: maxPerOrder,
-                minAge,
-                categories: [category],
-                status: targetStatus,
-                ticketTypes: cleanTypes,
-            };
-
-            const saved = isEdit && initialEvent
-                ? await updateOrganizerEvent(initialEvent.id, payload)
-                : await createOrganizerEvent(payload);
-
-            toast(targetStatus === 'published' ? 'Evento publicado' : 'Borrador guardado', 'success');
-            if (!isEdit) {
-                router.push(`/panel/eventos/${encodeURIComponent(saved.id)}`);
-            } else {
-                router.refresh();
+            const saved = initialEvent ? await updateOrganizerEvent(initialEvent.id, payload) : await createOrganizerEvent(payload);
+            toast(status === 'published' ? 'Evento publicado' : status === 'draft' ? 'Borrador guardado' : 'Cambios guardados', 'success');
+            if (!initialEvent) router.push(`/panel/eventos/${encodeURIComponent(saved.id)}`);
+            else {
+                setTypes(typesOf(saved));
+                onSaved?.(saved);
             }
         } catch (err) {
-            toast(err instanceof Error ? err.message : 'No pudimos guardar el evento', 'error');
+            toast(messageOf(err, 'No pudimos guardar el evento.'), 'error');
         } finally {
             setSaving(false);
         }
     }
 
+    const actions = (
+        <div className="flex flex-wrap gap-2">
+            {initialEvent && live ? (
+                <>
+                    <Link href={`/evento/${encodeURIComponent(initialEvent.slug)}`} target="_blank" className="tk-btn-ghost"><IconExternalLink size={14} />Ver página</Link>
+                    <PanelButton variant="accent" size="sm" disabled={saving} onClick={() => void save()}>{saving ? 'Guardando…' : 'Guardar cambios'}</PanelButton>
+                </>
+            ) : (
+                <>
+                    <PanelButton variant="secondary" size="sm" disabled={saving} onClick={() => void save('draft')}>Guardar borrador</PanelButton>
+                    <PanelButton variant="accent" size="sm" disabled={saving} onClick={() => void save('published')}>{saving ? 'Guardando…' : 'Publicar'}</PanelButton>
+                </>
+            )}
+        </div>
+    );
+
     return (
-        <div className="space-y-6">
+        <div className="space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <Link href="/panel/eventos" className="inline-flex items-center gap-1.5 text-xs font-medium text-(--fg-muted) hover:text-(--fg)">
-                    <IconArrowLeft size={15} />
-                    Volver a eventos
-                </Link>
-                <div className="flex flex-wrap items-center gap-2">
-                    {initialEvent?.status === 'published' ? (
-                        <Link href={`/evento/${encodeURIComponent(initialEvent.slug)}`} target="_blank">
-                            <PanelButton variant="secondary" size="sm">
-                                <IconExternalLink size={14} />
-                                Ver página pública
-                            </PanelButton>
-                        </Link>
-                    ) : null}
-                    <PanelButton variant="secondary" size="sm" disabled={saving} onClick={() => handleSave('draft')}>
-                        Guardar borrador
-                    </PanelButton>
-                    <PanelButton variant="accent" size="sm" disabled={saving} onClick={() => handleSave('published')}>
-                        {saving ? 'Guardando…' : 'Publicar evento'}
-                    </PanelButton>
-                </div>
+                <Link href="/panel/eventos" className="inline-flex items-center gap-1.5 text-xs font-medium text-(--fg-muted) hover:text-(--fg)"><IconArrowLeft size={15} />Eventos</Link>
+                {actions}
             </div>
 
-            {/* Stepper */}
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {[
-                    { id: 1 as const, label: '1. Información general' },
-                    { id: 2 as const, label: '2. Lugar y horario' },
-                    { id: 3 as const, label: '3. Tipos de entradas' },
-                    { id: 4 as const, label: '4. Reglas y políticas' },
-                ].map((item) => (
-                    <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => setStep(item.id)}
-                        className={`rounded-xl border px-3 py-2.5 text-left text-xs font-semibold transition ${
-                            step === item.id
-                                ? 'border-(--accent) bg-(--accent-soft) text-(--accent)'
-                                : 'border-(--border) bg-(--surface) text-(--fg-secondary) hover:border-(--border-strong)'
-                        }`}
-                    >
-                        {item.label}
-                    </button>
-                ))}
+            {!initialEvent ? (
+                <PanelCard className="space-y-3">
+                    <div><h2 className="flex items-center gap-2 text-sm font-semibold text-(--fg)"><IconSparkles size={17} />Empieza desde una idea o un afiche</h2><p className="tk-hint">Escribe lo que tienes o sube el afiche y completamos el formulario. Tú revisas todo antes de publicar.</p></div>
+                    <AreaField label="Cuéntanos del evento" rows={2} value={aiPrompt} onChange={setAiPrompt} placeholder="Tocata de tres bandas el sábado 14 a las 21:00 en Bar Aurora, 5 mil la preventa y 8 mil general" />
+                    <div className="flex flex-wrap items-center gap-2">
+                        <label className="tk-btn-ghost cursor-pointer"><IconPhoto size={14} />{flyerName || 'Subir afiche'}<input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => { flyer.current = e.target.files?.[0] ?? null; setFlyerName(flyer.current?.name ?? ''); }} /></label>
+                        <PanelButton variant="secondary" size="sm" disabled={aiBusy || (!aiPrompt.trim() && !flyerName)} onClick={() => void draftWithAi()}>{aiBusy ? 'Preparando…' : 'Completar formulario'}</PanelButton>
+                    </div>
+                </PanelCard>
+            ) : null}
+
+            <div role="tablist" aria-label="Partes del evento" className="tickets-chip-scroll flex gap-2 overflow-x-auto">
+                {STEPS.map((label, i) => <button key={label} type="button" role="tab" aria-selected={step === i} aria-pressed={step === i} onClick={() => setStep(i)} className="tk-btn-ghost shrink-0">{label}</button>)}
             </div>
 
-            <PanelCard className="p-5 sm:p-6">
+            <PanelCard size="lg">
+                {step === 0 ? (
+                    <div className="space-y-4">
+                        {brands.length > 1 ? <SelectField label="Organiza" value={form.organizerId} onChange={(organizerId) => set({ organizerId })} options={brands.map((b) => ({ value: b.id ?? '', label: b.displayName }))} /> : null}
+                        <Field label="Nombre del evento" value={form.title} maxLength={180} onChange={(title) => set({ title })} />
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                            <SelectField label="Categoría" value={form.category} onChange={(category) => set({ category })} options={TICKET_EVENT_CATEGORY_OPTIONS} />
+                            <SelectField label="Modalidad" value={form.modality} onChange={(v) => set({ modality: v as typeof form.modality })} options={[{ value: 'in_person', label: 'Presencial' }, { value: 'online', label: 'En línea' }, { value: 'hybrid', label: 'Presencial y en línea' }]} />
+                            <SelectField label="Edad mínima" value={form.minAge == null ? '' : String(form.minAge)} onChange={(v) => set({ minAge: v ? Number(v) : null })} options={TICKET_MIN_AGE_PRESETS.map((p) => ({ value: p.value == null ? '' : String(p.value), label: p.label }))} />
+                        </div>
+                        <AreaField label="Descripción" rows={5} value={form.description} onChange={(description) => set({ description })} />
+                        <div>
+                            <p className="tk-label">Portada</p>
+                            <div className="flex flex-wrap items-center gap-3">
+                                {form.coverImageUrl ? <MediaImage src={form.coverImageUrl} alt="Portada actual" className="h-20 w-36 rounded-xl border border-(--border) object-cover" /> : null}
+                                <label className="tk-btn-ghost cursor-pointer"><IconUpload size={14} />{uploading ? 'Subiendo…' : form.coverImageUrl ? 'Cambiar' : 'Subir imagen'}<input type="file" accept="image/*" className="sr-only" onChange={(e) => void upload(e.target.files, 'cover')} /></label>
+                                <p className="tk-hint">Horizontal, idealmente 1600 × 900.</p>
+                            </div>
+                        </div>
+                    </div>
+                ) : null}
+
                 {step === 1 ? (
                     <div className="space-y-4">
-                        {brands.length > 1 ? (
-                            <div>
-                                <label className="mb-1 block text-xs font-semibold text-(--fg-secondary)">Marca organizadora</label>
-                                <select
-                                    value={organizerId}
-                                    onChange={(e) => setOrganizerId(e.target.value)}
-                                    className="form-input h-10 w-full rounded-[10px] border border-(--border) bg-(--bg-subtle) px-3 text-sm"
-                                >
-                                    {brands.map((b) => (
-                                        <option key={b.id} value={b.id}>{b.displayName}</option>
-                                    ))}
-                                </select>
-                            </div>
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            <Field label="Empieza" type="datetime-local" value={form.startsAt} onChange={(startsAt) => set({ startsAt })} />
+                            <Field label="Termina" type="datetime-local" value={form.endsAt} onChange={(endsAt) => set({ endsAt })} />
+                            <Field label="Venta desde (opcional)" type="datetime-local" value={form.salesStartAt} onChange={(salesStartAt) => set({ salesStartAt })} />
+                            <Field label="Venta hasta (opcional)" type="datetime-local" value={form.salesEndAt} onChange={(salesEndAt) => set({ salesEndAt })} />
+                        </div>
+                        {live ? <p className="tk-hint">Si cambias la fecha o el lugar, avisamos por correo a quienes ya compraron y podrán pedir devolución.</p> : null}
+                        {form.modality !== 'online' ? (
+                            <>
+                                <Field label="Lugar" value={form.venueName} onChange={(venueName) => set({ venueName })} />
+                                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                    <Field label="Dirección" value={form.venueAddress} onChange={(venueAddress) => set({ venueAddress })} />
+                                    <Field label="Comuna" value={form.venueCommune} onChange={(venueCommune) => set({ venueCommune })} />
+                                </div>
+                            </>
                         ) : null}
-                        <div>
-                            <label className="mb-1 block text-xs font-semibold text-(--fg-secondary)">Nombre del evento *</label>
-                            <input
-                                type="text"
-                                value={title}
-                                onChange={(e) => setTitle(e.target.value)}
-                                placeholder="Ej: Lanzamiento Disco en Vivo — Sala Metrónomo"
-                                className="form-input h-10 w-full rounded-[10px] border border-(--border) bg-(--bg-subtle) px-3 text-sm"
-                            />
-                        </div>
-                        <div className="grid gap-4 sm:grid-cols-2">
-                            <div>
-                                <label className="mb-1 block text-xs font-semibold text-(--fg-secondary)">Categoría</label>
-                                <select
-                                    value={category}
-                                    onChange={(e) => setCategory(e.target.value)}
-                                    className="form-input h-10 w-full rounded-[10px] border border-(--border) bg-(--bg-subtle) px-3 text-sm"
-                                >
-                                    {TICKET_EVENT_CATEGORY_OPTIONS.map((opt) => (
-                                        <option key={opt.value} value={opt.value}>{opt.label}</option>
-                                    ))}
-                                </select>
-                            </div>
-                            <div>
-                                <label className="mb-1 block text-xs font-semibold text-(--fg-secondary)">Modalidad</label>
-                                <select
-                                    value={modality}
-                                    onChange={(e) => setModality(e.target.value as 'in_person' | 'online' | 'hybrid')}
-                                    className="form-input h-10 w-full rounded-[10px] border border-(--border) bg-(--bg-subtle) px-3 text-sm"
-                                >
-                                    <option value="in_person">Presencial</option>
-                                    <option value="online">Online</option>
-                                    <option value="hybrid">Híbrido</option>
-                                </select>
-                            </div>
-                        </div>
-                        <div>
-                            <label className="mb-1 block text-xs font-semibold text-(--fg-secondary)">Descripción</label>
-                            <textarea
-                                rows={4}
-                                value={description}
-                                onChange={(e) => setDescription(e.target.value)}
-                                placeholder="Describe la experiencia, artistas invitados, apertura de puertas..."
-                                className="form-input w-full rounded-[10px] border border-(--border) bg-(--bg-subtle) p-3 text-sm"
-                            />
-                        </div>
-                        <div>
-                            <label className="mb-1.5 block text-xs font-semibold text-(--fg-secondary)">Imagen de portada</label>
-                            <div className="flex flex-wrap items-center gap-4">
-                                <label className="inline-flex cursor-pointer items-center gap-2 rounded-[10px] border border-(--border) bg-(--bg-subtle) px-3.5 py-2 text-xs font-semibold text-(--fg) hover:border-(--border-strong)">
-                                    <IconUpload size={15} />
-                                    {uploadingCover ? 'Subiendo…' : 'Subir afiche'}
-                                    <input
-                                        type="file"
-                                        accept="image/*"
-                                        className="hidden"
-                                        onChange={(e) => void handleCoverUpload(e.target.files?.[0] ?? null)}
-                                    />
-                                </label>
-                                {coverImageUrl ? (
-                                    <img src={coverImageUrl} alt="Portada" className="h-16 w-28 rounded-lg border border-(--border) object-cover" />
-                                ) : null}
-                            </div>
-                        </div>
+                        {form.modality !== 'in_person' ? <Field label="Enlace para entrar en línea" type="url" value={form.onlineAccessUrl} placeholder="https://" onChange={(onlineAccessUrl) => set({ onlineAccessUrl })} hint="Solo lo ven quienes compraron, dentro de su entrada." /> : null}
                     </div>
                 ) : null}
 
                 {step === 2 ? (
                     <div className="space-y-4">
-                        <div className="grid gap-4 sm:grid-cols-2">
-                            <div>
-                                <label className="mb-1 block text-xs font-semibold text-(--fg-secondary)">Inicio (hora Chile) *</label>
-                                <input
-                                    type="datetime-local"
-                                    value={startsAt}
-                                    onChange={(e) => setStartsAt(e.target.value)}
-                                    className="form-input h-10 w-full rounded-[10px] border border-(--border) bg-(--bg-subtle) px-3 text-sm"
-                                />
-                            </div>
-                            <div>
-                                <label className="mb-1 block text-xs font-semibold text-(--fg-secondary)">Término *</label>
-                                <input
-                                    type="datetime-local"
-                                    value={endsAt}
-                                    onChange={(e) => setEndsAt(e.target.value)}
-                                    className="form-input h-10 w-full rounded-[10px] border border-(--border) bg-(--bg-subtle) px-3 text-sm"
-                                />
-                            </div>
-                        </div>
-                        <div>
-                            <label className="mb-1 block text-xs font-semibold text-(--fg-secondary)">Recinto / Local *</label>
-                            <input
-                                type="text"
-                                value={venueName}
-                                onChange={(e) => setVenueName(e.target.value)}
-                                placeholder="Ej: Teatro Nescafé de las Artes"
-                                className="form-input h-10 w-full rounded-[10px] border border-(--border) bg-(--bg-subtle) px-3 text-sm"
-                            />
-                        </div>
-                        <div className="grid gap-4 sm:grid-cols-2">
-                            <div>
-                                <label className="mb-1 block text-xs font-semibold text-(--fg-secondary)">Dirección *</label>
-                                <input
-                                    type="text"
-                                    value={venueAddress}
-                                    onChange={(e) => setVenueAddress(e.target.value)}
-                                    placeholder="Av. Manuel Montt 032"
-                                    className="form-input h-10 w-full rounded-[10px] border border-(--border) bg-(--bg-subtle) px-3 text-sm"
-                                />
-                            </div>
-                            <div>
-                                <label className="mb-1 block text-xs font-semibold text-(--fg-secondary)">Comuna / Ciudad</label>
-                                <input
-                                    type="text"
-                                    value={venueCommune}
-                                    onChange={(e) => setVenueCommune(e.target.value)}
-                                    placeholder="Providencia, Santiago"
-                                    className="form-input h-10 w-full rounded-[10px] border border-(--border) bg-(--bg-subtle) px-3 text-sm"
-                                />
-                            </div>
+                        {types.map((type, i) => (
+                            <TicketTypeEditor key={type.id ?? i} type={type} otherEvents={events} sold={initialEvent?.ticketTypes.find((t) => t.id === type.id)?.sold ?? 0}
+                                onChange={(patch) => setTypes((prev) => prev.map((t, x) => (x === i ? { ...t, ...patch } : t)))}
+                                onRemove={types.length > 1 ? () => setTypes((prev) => prev.filter((_, x) => x !== i)) : null} />
+                        ))}
+                        <button type="button" className="tk-btn-ghost" disabled={types.length >= 30} onClick={() => setTypes((prev) => [...prev, newType()])}><IconPlus size={14} />Agregar entrada</button>
+                        <div className="grid grid-cols-1 gap-4 border-t border-(--border) pt-4 sm:grid-cols-2">
+                            <Field label="Capacidad total (opcional)" type="number" min={1} value={form.capacity} onChange={(capacity) => set({ capacity })} hint="Tope para la suma de todas las entradas." />
+                            <Field label="Máximo de entradas por compra" type="number" min={1} max={50} value={form.maxPerOrder} onChange={(v) => set({ maxPerOrder: Math.max(1, Number(v) || 1) })} />
                         </div>
                     </div>
                 ) : null}
 
                 {step === 3 ? (
-                    <div className="space-y-4">
-                        <div className="flex items-center justify-between">
-                            <div>
-                                <h3 className="text-sm font-semibold text-(--fg)">Tipos de entrada</h3>
-                                <p className="text-xs text-(--fg-muted)">Define precio CLP (0 para gratis), cupos y límite por comprador.</p>
+                    <div className="space-y-6">
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            <SelectField label="Quién puede verlo" value={form.visibility} onChange={(v) => set({ visibility: v as typeof form.visibility })} options={[{ value: 'public', label: 'Público, aparece en la cartelera' }, { value: 'private', label: 'Solo con el enlace' }, { value: 'invite_only', label: 'Con código de invitación' }]} />
+                            {form.visibility === 'invite_only' ? <Field label="Código de invitación" value={form.inviteCode} onChange={(inviteCode) => set({ inviteCode })} placeholder={initialEvent?.hasInviteCode ? 'Ya definido. Escribe para cambiarlo' : ''} /> : null}
+                        </div>
+                        <EventContentEditor settings={settings} onChange={(patch) => setSettings((prev) => ({ ...prev, ...patch }))} />
+                        <div>
+                            <p className="tk-label">Galería (hasta 6 fotos)</p>
+                            <div className="flex flex-wrap gap-3">
+                                {form.gallery.map((url) => (
+                                    <div key={url} className="relative"><MediaImage src={url} alt="" className="h-20 w-20 rounded-xl border border-(--border) object-cover" />
+                                        <button type="button" aria-label="Quitar foto" onClick={() => set({ gallery: form.gallery.filter((g) => g !== url) })} className="absolute -right-2 -top-2 rounded-full border border-(--border) bg-(--surface) p-1"><IconX size={12} /></button></div>
+                                ))}
+                                {form.gallery.length < 6 ? <label className="flex h-20 w-20 cursor-pointer items-center justify-center rounded-xl border border-dashed border-(--border) text-(--fg-muted)"><IconPlus size={18} /><span className="sr-only">Agregar fotos</span><input type="file" multiple accept="image/*" className="sr-only" onChange={(e) => void upload(e.target.files, 'gallery')} /></label> : null}
                             </div>
-                            <PanelButton type="button" variant="secondary" size="sm" onClick={addTicketType}>
-                                <IconPlus size={14} />
-                                Agregar tipo
-                            </PanelButton>
                         </div>
-
-                        <div className="space-y-3">
-                            {ticketTypes.map((tt, idx) => (
-                                <div key={tt.id ?? idx} className="rounded-xl border border-(--border) bg-(--bg-subtle) p-4 space-y-3">
-                                    <div className="grid gap-3 sm:grid-cols-4">
-                                        <div className="sm:col-span-2">
-                                            <label className="mb-1 block text-[11px] font-semibold text-(--fg-secondary)">Nombre *</label>
-                                            <input
-                                                type="text"
-                                                value={tt.name}
-                                                onChange={(e) => updateType(idx, { name: e.target.value })}
-                                                placeholder="Preventa 1 / General / VIP"
-                                                className="form-input h-9 w-full rounded-lg border border-(--border) bg-(--surface) px-2.5 text-sm"
-                                            />
-                                        </div>
-                                        <div>
-                                            <label className="mb-1 block text-[11px] font-semibold text-(--fg-secondary)">Precio CLP</label>
-                                            <input
-                                                type="number"
-                                                min={0}
-                                                value={tt.price}
-                                                onChange={(e) => updateType(idx, { price: Math.max(0, Number(e.target.value || 0)) })}
-                                                className="form-input h-9 w-full rounded-lg border border-(--border) bg-(--surface) px-2.5 text-sm"
-                                            />
-                                        </div>
-                                        <div>
-                                            <label className="mb-1 block text-[11px] font-semibold text-(--fg-secondary)">Cupos *</label>
-                                            <input
-                                                type="number"
-                                                min={1}
-                                                value={tt.quantity}
-                                                onChange={(e) => updateType(idx, { quantity: Math.max(1, Number(e.target.value || 1)) })}
-                                                className="form-input h-9 w-full rounded-lg border border-(--border) bg-(--surface) px-2.5 text-sm"
-                                            />
-                                        </div>
-                                    </div>
-                                    <div className="flex flex-wrap items-center justify-between gap-3">
-                                        <input
-                                            type="text"
-                                            value={tt.description ?? ''}
-                                            onChange={(e) => updateType(idx, { description: e.target.value })}
-                                            placeholder="Descripción opcional (ej. Incluye cover o acceso preferente)"
-                                            className="form-input h-9 flex-1 rounded-lg border border-(--border) bg-(--surface) px-2.5 text-xs"
-                                        />
-                                        <div className="flex items-center gap-2">
-                                            <label className="text-[11px] text-(--fg-muted)">Máx/orden</label>
-                                            <input
-                                                type="number"
-                                                min={1}
-                                                max={50}
-                                                value={tt.maxPerOrder ?? 6}
-                                                onChange={(e) => updateType(idx, { maxPerOrder: Math.max(1, Number(e.target.value || 1)) })}
-                                                className="form-input h-9 w-16 rounded-lg border border-(--border) bg-(--surface) px-2 text-xs"
-                                            />
-                                            {ticketTypes.length > 1 ? (
-                                                <button
-                                                    type="button"
-                                                    onClick={() => removeType(idx)}
-                                                    className="flex h-9 w-9 items-center justify-center rounded-lg border border-(--border) text-(--color-error) hover:bg-(--color-error-bg)"
-                                                >
-                                                    <IconTrash size={15} />
-                                                </button>
-                                            ) : null}
-                                        </div>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
+                        <AreaField label="Antes de venir" rows={3} value={form.attendeeInfo} onChange={(attendeeInfo) => set({ attendeeInfo })} placeholder="Apertura de puertas, estacionamiento, accesibilidad" />
+                        <AreaField label="Cambios y devoluciones" rows={2} value={form.refundPolicyText} onChange={(refundPolicyText) => set({ refundPolicyText })} />
                     </div>
                 ) : null}
+                {step === 4 ? <EventQuestionsEditor settings={settings} onChange={(patch) => setSettings((prev) => ({ ...prev, ...patch }))} /> : null}
+                {step === 5 ? <EventSettingsEditor settings={settings} onChange={(patch) => setSettings((prev) => ({ ...prev, ...patch }))} /> : null}
 
-                {step === 4 ? (
-                    <div className="space-y-4">
-                        <div className="grid gap-4 sm:grid-cols-3">
-                            <div>
-                                <label className="mb-1 block text-xs font-semibold text-(--fg-secondary)">Capacidad total recinto (opcional)</label>
-                                <input
-                                    type="number"
-                                    min={1}
-                                    value={capacity}
-                                    onChange={(e) => setCapacity(e.target.value)}
-                                    placeholder="Sin límite global"
-                                    className="form-input h-10 w-full rounded-[10px] border border-(--border) bg-(--bg-subtle) px-3 text-sm"
-                                />
-                            </div>
-                            <div>
-                                <label className="mb-1 block text-xs font-semibold text-(--fg-secondary)">Máximo entradas por compra</label>
-                                <input
-                                    type="number"
-                                    min={1}
-                                    max={50}
-                                    value={maxPerOrder}
-                                    onChange={(e) => setMaxPerOrder(Math.max(1, Number(e.target.value || 1)))}
-                                    className="form-input h-10 w-full rounded-[10px] border border-(--border) bg-(--bg-subtle) px-3 text-sm"
-                                />
-                            </div>
-                            <div>
-                                <label className="mb-1 block text-xs font-semibold text-(--fg-secondary)">Edad mínima</label>
-                                <select
-                                    value={minAge == null ? '' : String(minAge)}
-                                    onChange={(e) => setMinAge(e.target.value ? Number(e.target.value) : null)}
-                                    className="form-input h-10 w-full rounded-[10px] border border-(--border) bg-(--bg-subtle) px-3 text-sm"
-                                >
-                                    {TICKET_MIN_AGE_PRESETS.map((p) => (
-                                        <option key={p.label} value={p.value == null ? '' : String(p.value)}>
-                                            {p.label}
-                                        </option>
-                                    ))}
-                                </select>
-                            </div>
-                        </div>
-                        <div>
-                            <label className="mb-1 block text-xs font-semibold text-(--fg-secondary)">Información importante para asistentes</label>
-                            <textarea
-                                rows={2}
-                                value={attendeeInfo}
-                                onChange={(e) => setAttendeeInfo(e.target.value)}
-                                placeholder="Apertura de puertas, estacionamiento, accesibilidad..."
-                                className="form-input w-full rounded-[10px] border border-(--border) bg-(--bg-subtle) p-3 text-sm"
-                            />
-                        </div>
-                        <div>
-                            <label className="mb-1 block text-xs font-semibold text-(--fg-secondary)">Política de cambios y devoluciones</label>
-                            <textarea
-                                rows={2}
-                                value={refundPolicyText}
-                                onChange={(e) => setRefundPolicyText(e.target.value)}
-                                className="form-input w-full rounded-[10px] border border-(--border) bg-(--bg-subtle) p-3 text-sm"
-                            />
-                        </div>
-                    </div>
-                ) : null}
-
-                <div className="mt-6 flex items-center justify-between border-t border-(--border) pt-4">
-                    <PanelButton
-                        type="button"
-                        variant="secondary"
-                        size="sm"
-                        disabled={step === 1}
-                        onClick={() => setStep((s) => (s > 1 ? ((s - 1) as 1 | 2 | 3 | 4) : s))}
-                    >
-                        Anterior
-                    </PanelButton>
-                    {step < 4 ? (
-                        <PanelButton
-                            type="button"
-                            variant="primary"
-                            size="sm"
-                            onClick={() => setStep((s) => (s < 4 ? ((s + 1) as 1 | 2 | 3 | 4) : s))}
-                        >
-                            Siguiente
-                        </PanelButton>
-                    ) : (
-                        <PanelButton type="button" variant="accent" size="sm" disabled={saving} onClick={() => handleSave('published')}>
-                            {saving ? 'Publicando…' : 'Publicar evento'}
-                        </PanelButton>
-                    )}
+                <div className="mt-6 flex items-center justify-between gap-3 border-t border-(--border) pt-4">
+                    <PanelButton variant="secondary" size="sm" disabled={step === 0} onClick={() => setStep(step - 1)}>Anterior</PanelButton>
+                    {step < STEPS.length - 1 ? <PanelButton variant="primary" size="sm" onClick={() => setStep(step + 1)}>Siguiente</PanelButton> : actions}
                 </div>
             </PanelCard>
         </div>

@@ -1,4 +1,3 @@
-import { API_BASE } from '@simple/config';
 import { publicFetch } from '@simple/utils';
 
 export type PublicListingSection = 'sale' | 'rent' | 'auction';
@@ -206,7 +205,8 @@ export function selectRecentPublicListings(listings: PublicListing[], limit = 30
         .slice(0, limit);
 }
 
-export async function fetchPublicListings(section?: PublicListingSection, filters?: PublicListingsFilters): Promise<PublicListing[]> {
+/** Devuelve `null` si no se pudo cargar, para no confundir una falla con una búsqueda sin resultados. */
+export async function fetchPublicListings(section?: PublicListingSection, filters?: PublicListingsFilters): Promise<PublicListing[] | null> {
     const params = new URLSearchParams();
     params.set('vertical', 'autos');
     if (section) params.set('section', section);
@@ -230,7 +230,7 @@ export async function fetchPublicListings(section?: PublicListingSection, filter
     if (filters?.aerial_type) params.set('aerial_type', filters.aerial_type);
 
     const data = await publicFetch<ListingsResponse>(`/api/public/listings?${params.toString()}`);
-    return Array.isArray(data?.items) ? data.items : [];
+    return Array.isArray(data?.items) ? data.items : null;
 }
 
 export async function fetchPublicListing(slug: string): Promise<PublicListing | null> {

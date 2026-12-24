@@ -1,6 +1,6 @@
-import { normalizeCountryCode, normalizeStructuredLocation } from '@simple/utils';
+import { fetchExternal } from '../../lib/fetch-external.js';
+import { normalizeCountryCode } from '@simple/utils';
 import {
-    publicResidenceFromUser,
     syncUserTimezoneFromResidence,
 } from '../../lib/sync-user-timezone.js';
 import { Hono } from 'hono';
@@ -126,7 +126,7 @@ export function createAuthRouter(deps: AuthRouterDeps) {
     function resolveSignupSource(origin: string | null): SignupSource {
         if (!origin) return { app: 'unknown', primaryVertical: null };
         let hostname: string;
-        let port = '';
+        let port: string;
         try {
             const parsed = new URL(origin);
             hostname = parsed.hostname.toLowerCase();
@@ -260,7 +260,7 @@ export function createAuthRouter(deps: AuthRouterDeps) {
                 )
             `);
         } catch (error) {
-            console.error('[auth audit] error creating registration log', error);
+            logger.error('[auth audit] error creating registration log', error);
         }
     }
 
@@ -281,7 +281,7 @@ export function createAuthRouter(deps: AuthRouterDeps) {
                     await deps.issueEmailVerification(userId, email, origin, returnTo);
                     return;
                 } catch (error) {
-                    console.error(`[auth] email verification delivery failed (attempt ${attempt}/2)`, { userId, error });
+                    logger.error(`[auth] email verification delivery failed (attempt ${attempt}/2)`, undefined, { userId, error });
                     if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 5_000));
                 }
             }
@@ -297,7 +297,7 @@ export function createAuthRouter(deps: AuthRouterDeps) {
         const secret = deps.asString(process.env.RECAPTCHA_SECRET_KEY).trim();
         if (!secret) return true;
         if (typeof token !== 'string' || !token.trim()) {
-            console.warn('[auth captcha] verification failed: missing token', {
+            logger.warn('[auth captcha] verification failed: missing token', {
                 hasSiteKeyConfigured: Boolean(resolveRecaptchaSiteKey()),
             });
             return false;
@@ -322,7 +322,7 @@ export function createAuthRouter(deps: AuthRouterDeps) {
                 'error-codes'?: string[];
             } | null;
             if (!data?.success) {
-                console.warn('[auth captcha] verification failed: google rejected token', {
+                logger.warn('[auth captcha] verification failed: google rejected token', {
                     status: response.status,
                     errorCodes: data?.['error-codes'] ?? [],
                     hostname: data?.hostname ?? null,
@@ -332,7 +332,7 @@ export function createAuthRouter(deps: AuthRouterDeps) {
             const parsedMinScore = Number(process.env.RECAPTCHA_MIN_SCORE ?? '0.5');
             const minScore = Number.isFinite(parsedMinScore) ? parsedMinScore : 0.5;
             if (typeof data.score === 'number' && data.score < minScore) {
-                console.warn('[auth captcha] verification failed: low score', {
+                logger.warn('[auth captcha] verification failed: low score', {
                     score: data.score,
                     minScore,
                     action: data.action ?? null,
@@ -342,7 +342,7 @@ export function createAuthRouter(deps: AuthRouterDeps) {
             }
             return true;
         } catch (error) {
-            console.error('[auth captcha] verification error', error);
+            logger.error('[auth captcha] verification error', error);
             return false;
         }
     }
@@ -434,18 +434,18 @@ export function createAuthRouter(deps: AuthRouterDeps) {
         // Use GOOGLE_REDIRECT_URI env var if set, otherwise fallback to building from origin
         const configuredRedirectUri = process.env.GOOGLE_REDIRECT_URI;
         const redirectUri = configuredRedirectUri || deps.buildGoogleRedirectUri(origin);
-        const tokenResponse = await fetch('https://oauth2.googleapis.com/token', {
+        const tokenResponse = await fetchExternal('https://oauth2.googleapis.com/token', {
             method: 'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
             body: new URLSearchParams({ client_id: googleClientId, client_secret: googleClientSecret, code, grant_type: 'authorization_code', redirect_uri: redirectUri }),
         });
         const tokens = await tokenResponse.json();
         if (!tokenResponse.ok) {
-            console.error('Google token error:', tokens);
+            logger.error('[auth] Google rechazó el código de acceso', undefined, { error: tokens?.error, detail: tokens?.error_description });
             return { ok: false, error: 'Error obteniendo tokens de Google', status: 400 };
         }
 
-        const userResponse = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
+        const userResponse = await fetchExternal('https://www.googleapis.com/oauth2/v2/userinfo', {
             headers: { 'Authorization': `Bearer ${tokens.access_token}` },
         });
         const googleUser = await userResponse.json();
@@ -859,7 +859,7 @@ export function createAuthRouter(deps: AuthRouterDeps) {
             const updatedUser = await deps.getUserById(user.id);
             return c.json({ ok: true, user: await sanitizeUserWithPlatformAccess(updatedUser, c) });
         } catch (error) {
-            console.error('Error updating profile:', error);
+            logger.error('Error updating profile:', error);
             return c.json({ ok: false, error: 'Error al actualizar el perfil' }, 500);
         }
     });
@@ -930,7 +930,7 @@ export function createAuthRouter(deps: AuthRouterDeps) {
             deps.setSession(c, sessionUser.id);
             return c.json({ ok: true, revokedBefore: validAfter.toISOString() });
         } catch (error) {
-            console.error('[auth] revoke-others failed', { userId: sessionUser.id, error });
+            logger.error('[auth] revoke-others failed', undefined, { userId: sessionUser.id, error });
             return c.json({ ok: false, error: 'No pudimos cerrar las otras sesiones.' }, 500);
         }
     });
@@ -985,7 +985,7 @@ export function createAuthRouter(deps: AuthRouterDeps) {
         try {
             await deps.permanentlyDeleteUser(user.id);
         } catch (error) {
-            console.error('[auth] permanentlyDeleteUser failed', { userId: user.id, error });
+            logger.error('[auth] permanentlyDeleteUser failed', undefined, { userId: user.id, error });
             const detail = error instanceof Error ? error.message : String(error);
             const isFkViolation = /foreign key|violates foreign key|23503/i.test(detail);
             return c.json(
@@ -1049,7 +1049,7 @@ export function createAuthRouter(deps: AuthRouterDeps) {
             try {
                 await deps.sendPasswordChangedEmail(user.email, origin, user.id);
             } catch (error) {
-                console.error('Password changed email error:', error);
+                logger.error('Password changed email error:', error);
             }
         }
 
@@ -1102,7 +1102,7 @@ export function createAuthRouter(deps: AuthRouterDeps) {
                 user.id,
             );
         } catch (error) {
-            console.error('Password reset email error:', error);
+            logger.error('Password reset email error:', error);
             return c.json({ ok: false, error: 'No pudimos enviar el correo de recuperación. Inténtalo nuevamente.' }, 502);
         }
         return c.json({ ok: true });
@@ -1147,7 +1147,7 @@ export function createAuthRouter(deps: AuthRouterDeps) {
             try {
                 await deps.sendPasswordChangedEmail(user.email, origin, user.id);
             } catch (error) {
-                console.error('Password changed email error:', error);
+                logger.error('Password changed email error:', error);
             }
         }
 
@@ -1194,7 +1194,7 @@ export function createAuthRouter(deps: AuthRouterDeps) {
         try {
             await deps.issueEmailVerification(user.id, normalizedEmail, origin, parsed.data.returnTo);
         } catch (error) {
-            console.error('Email verification request error:', error);
+            logger.error('Email verification request error:', error);
             return c.json({ ok: false, error: 'No pudimos enviar el correo de confirmación. Inténtalo nuevamente.' }, 502);
         }
         return c.json({ ok: true });
@@ -1238,7 +1238,7 @@ export function createAuthRouter(deps: AuthRouterDeps) {
             try {
                 await deps.sendWelcomeEmail(nextUser.email, nextUser.name, origin, nextUser.id);
             } catch (error) {
-                console.error('Welcome email delivery error:', error);
+                logger.error('Welcome email delivery error:', error);
             }
         }
 
@@ -1384,7 +1384,7 @@ export function createAuthRouter(deps: AuthRouterDeps) {
             deps.setSession(c, result.user.id);
             return { ok: true, result: { ...result, stateData } };
         } catch (error) {
-            console.error('Error en google callback:', error);
+            logger.error('Error en google callback:', error);
             return { ok: false, error: 'Error procesando autenticación', status: 500, stateData };
         }
     }

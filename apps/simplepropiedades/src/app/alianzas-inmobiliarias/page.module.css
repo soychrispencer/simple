@@ -32,7 +32,7 @@
 .consent a { color: #4338ca; text-decoration: underline; text-underline-offset: 2px; }
 .submitButton { width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 52px; margin-top: 22px; padding: 12px 15px; border: 1px solid #4f46e5; border-radius: 8px; color: #fff; background: #4f46e5; font-size: 15px; font-weight: 600; cursor: pointer; transition: background .15s; }
 .submitButton:hover { background: #4338ca; }
-.submitButton:focus-visible, .whiteButton:focus-visible, .outlineButton:focus-visible, .emailLink:focus-visible, .mobileHeroLink:focus-visible { outline: 3px solid #a5a0ff; outline-offset: 4px; }
+.submitButton:focus-visible, .whiteButton:focus-visible, .outlineButton:focus-visible, .emailLink:focus-visible { outline: 3px solid #a5a0ff; outline-offset: 4px; }
 .submitButton:disabled { cursor: wait; opacity: .7; }
 .formError { margin: 15px 0 0; padding: 10px 12px; border-radius: 7px; font-size: 12px; line-height: 1.5; background: #fff1f0; color: #a32323; }
 .honeypot, .srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
@@ -139,7 +139,7 @@
     .heroGrid { display: flex; flex-direction: column; gap: 24px; align-items: stretch; min-height: 0; padding-block: 32px; }
     .heroImage { object-position: 62% center; filter: brightness(.56); }
     .heroCopy { align-self: stretch; padding: 0; }
-    .heroCopy .eyebrow { font-size: 10px; letter-spacing: .14em; margin-bottom: 16px; }
+    .heroCopy .eyebrow { font-size: 11px; letter-spacing: .14em; margin-bottom: 16px; }
     .heroCopy h1 { max-width: 560px; font-size: clamp(38px, 7vw, 52px); line-height: 1.03; }
     .heroDescription { max-width: 560px; margin-top: 16px; font-size: 15px; line-height: 1.6; }
     .heroTrust { display: none; }
@@ -150,7 +150,7 @@
     .formDescription { margin-bottom: 22px; }
     .benefits, .modalities { padding-block: 48px; }
     .benefits h2 { font-size: 34px; max-width: 380px; }
-    .eyebrow { font-size: 10px; letter-spacing: .14em; }
+    .eyebrow { font-size: 11px; letter-spacing: .14em; }
     .benefitGrid { grid-template-columns: 1fr; gap: 27px; margin-top: 30px; }
     .benefit { flex-direction: row; gap: 17px; }
     .iconCircle { width: 48px; height: 48px; }

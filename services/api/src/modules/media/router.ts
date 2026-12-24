@@ -67,7 +67,6 @@ export function createMediaRouter(deps: MediaRouterDeps) {
         canManageListing,
         canAccessProxyMedia,
         getStorageProvider,
-        getMediaProxyS3Client,
         getS3ClientForUrl,
         isStorageUrl,
         env,
@@ -151,7 +150,7 @@ export function createMediaRouter(deps: MediaRouterDeps) {
             return c.json({ ok: false, error: 'No autenticado' }, 401);
         }
 
-        logDebug(`[UPLOAD START] User: ${user.email} (${user.id})`);
+        logDebug(`[UPLOAD START] User: ${user.id}`);
 
         try {
             const formData = await c.req.formData();
@@ -192,19 +191,19 @@ export function createMediaRouter(deps: MediaRouterDeps) {
             
             if (fileType === 'video' && fileSizeMB > MAX_VIDEO_SOURCE_SIZE_MB) {
                 return c.json({ 
-                    ok: false, 
+                    ok: false,
                     error: `Video demasiado grande (${fileSizeMB.toFixed(1)}MB). Máximo de origen: ${MAX_VIDEO_SOURCE_SIZE_MB}MB. Se comprimirá automáticamente al subir.` 
                 }, 400);
             }
             if (fileType === 'image' && fileSizeMB > MAX_RAW_IMAGE_SIZE_MB) {
                 return c.json({ 
-                    ok: false, 
+                    ok: false,
                     error: `Imagen demasiado grande (${fileSizeMB.toFixed(1)}MB). Máximo permitido: ${MAX_RAW_IMAGE_SIZE_MB}MB antes de optimizar.` 
                 }, 400);
             }
             if (fileType === 'document' && fileSizeMB > MAX_DOCUMENT_SIZE_MB) {
                 return c.json({ 
-                    ok: false, 
+                    ok: false,
                     error: `Documento demasiado grande (${fileSizeMB.toFixed(1)}MB). Máximo permitido: ${MAX_DOCUMENT_SIZE_MB}MB.` 
                 }, 400);
             }
@@ -275,14 +274,14 @@ export function createMediaRouter(deps: MediaRouterDeps) {
             return c.json({ ok: true, result: returnedResult }, 200);
         } catch (error: unknown) {
             const errMsg = error instanceof Error ? error.message : String(error);
-            const stack = error instanceof Error ? error.stack : '';
-            logDebug(`[UPLOAD ERROR] ${errMsg}\nStack: ${stack}`);
-            console.error('[API] Upload error:', error);
+            logger.error('[API] Upload error:', error);
 
             const isConfigError =
                 /faltan variables|Missing required|Unknown storage provider/i.test(errMsg);
             const status = isConfigError ? 503 : 500;
-            const clientMessage = isConfigError
+            const clientMessage = isConfigError && process.env.NODE_ENV === 'production'
+                ? 'No pudimos subir el archivo. Intenta nuevamente en unos minutos.'
+                : isConfigError
                 ? `${errMsg} En desarrollo local puedes definir STORAGE_PROVIDER=local en services/api/.env.local.`
                 : errMsg || 'No pudimos subir el archivo.';
 
@@ -321,7 +320,7 @@ export function createStorageRouter(deps: StorageRouterDeps) {
 
             return c.json({ ok: true, healthy: isHealthy }, 200);
         } catch (error) {
-            console.error('[API] Storage health check error:', error);
+            logger.error('[API] Storage health check error:', error);
             return c.json(
                 { ok: false, error: error instanceof Error ? error.message : 'Storage health check failed' },
                 500

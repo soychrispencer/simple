@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 import { canManageAccountRole, isAccountMemberRole } from '../accounts/permissions.js';
@@ -22,7 +23,6 @@ import type { MessageServiceDeps } from './service.js';
 import { createOrAppendListingConversation } from './listing-conversation.js';
 import { authorizeContextConversation } from './context-conversation-auth.js';
 import { appendOrCreateContextMessage } from './platform-context-threads.js';
-import { getMessageThreadByContext } from './service.js';
 import { notifyMessageThreadActivity } from './thread-notifications.js';
 import { resolveMessageThreadListingDisplay } from './message-thread-context.js';
 import {
@@ -551,30 +551,6 @@ export function createMessagesRouter(deps: MessagesRouterDeps) {
             entry: messageEntryToResponse(result.entry, user.id),
             createdThread: result.createdThread,
         }, result.createdThread ? 201 : 200);
-    });
-
-    app.get('/unread-count', async (c) => {
-        const user = await authUser(c);
-        if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
-
-        const vertical = parseVertical(c.req.query('vertical'));
-        const accountId = await getCurrentAccountId(user.id);
-        const threads = await listMessageThreadsForUser(user.id, vertical, 'inbox', accountId);
-        const visibleThreads = await Promise.all(threads.map(async (thread: any) => {
-            const seller = await canViewThreadAsSeller(user.id, thread, accountId);
-            return {
-                thread,
-                seller,
-                visible: await canViewThreadInCurrentAccount(user.id, thread, seller, accountId),
-            };
-        }));
-        const unreadCount = visibleThreads.reduce((total: number, item: any) => {
-            if (!item.visible) return total;
-            const viewerRole = item.seller ? 'seller' : 'buyer';
-            const count = viewerRole === 'seller' ? item.thread.ownerUnreadCount : item.thread.buyerUnreadCount;
-            return total + Math.max(0, count);
-        }, 0);
-        return c.json({ ok: true, unreadCount });
     });
 
     app.get('/contacts', async (c) => {
@@ -1232,7 +1208,7 @@ export function createMessagesRouter(deps: MessagesRouterDeps) {
                     accountId: senderRole === 'seller' ? null : thread.accountId,
                 });
             } catch (error) {
-                console.error('[messages] No se pudo notificar el mensaje:', error);
+                logger.error('[messages] No se pudo notificar el mensaje:', error);
             }
         })();
         const entries = await listMessageEntries(updatedThread.id);

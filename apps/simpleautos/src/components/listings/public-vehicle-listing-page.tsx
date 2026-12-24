@@ -3,16 +3,16 @@
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { IconArrowsSort, IconGridDots, IconList, IconPlayerPlay, IconChevronDown, IconChevronLeft, IconChevronRight, IconAdjustmentsHorizontal } from '@tabler/icons-react';
-import InlineResultAd from '@/components/ads/inline-result-ad';
-import { PublicBreadcrumbs } from '@/components/layout/public-breadcrumbs';
+import { InlineResultAd } from '@simple/ui/public-advertising';
+import { getInlineAdPlaceholder } from '@/lib/ad-placeholders';
+import { PublicBreadcrumbs } from '@simple/ui/layout';
 import { ModernSelect } from '@simple/ui/forms';
 import VehicleListingCard, { type VehicleListingCardData } from '@/components/listings/vehicle-listing-card';
 import VehicleFilters, { type VehicleType } from '@/components/listings/vehicle-filters';
 import { fetchPublicListings, type PublicListing, type PublicListingSection, type PublicListingsFilters } from '@/lib/public-listings';
-import { resolveListingSellerAvatarUrl } from '@simple/utils';
+import { parseNumberFromString, resolveListingSellerAvatarUrl } from '@simple/utils';
 import { orderVehicleCardTags } from '@simple/ui/listings';
-import { PanelCard } from '@simple/ui/panel';
-import { PanelNotice, PanelPageHeader, PanelSegmentedToggle } from '@simple/ui/panel';
+import { PanelButton, PanelCard, PanelNotice, PanelPageHeader, PanelSegmentedToggle } from '@simple/ui/panel';
 
 type ViewMode = 'feed' | 'grid' | 'list';
 type FeedSection = PublicListingSection | 'all';
@@ -28,11 +28,6 @@ function parseFeedSection(value: string | null): FeedSection | null {
     if (value === 'sale' || value === 'rent' || value === 'auction') return value;
     if (value === 'all') return 'all';
     return null;
-}
-
-function extractPriceNumber(value: string): number {
-    const normalized = value.replace(/[^\d]/g, '');
-    return Number(normalized || '0');
 }
 
 function toCardData(item: PublicListing): VehicleListingCardData {
@@ -100,6 +95,8 @@ function PublicVehicleListingPageContent(props: {
     }, [filtersCollapsed]);
     const [sortOrder, setSortOrder] = useState('recent');
     const [items, setItems] = useState<PublicListing[]>([]);
+    const [loadFailed, setLoadFailed] = useState(false);
+    const [attempt, setAttempt] = useState(0);
     const activeSection = props.integratedFeed
         ? feedSection === 'all' ? undefined : feedSection
         : props.section;
@@ -119,6 +116,7 @@ function PublicVehicleListingPageContent(props: {
     };
 
     useEffect(() => {
+        let current = true;
         setLoading(true);
         void (async () => {
             const filters: PublicListingsFilters = {
@@ -142,15 +140,21 @@ function PublicVehicleListingPageContent(props: {
                 aerial_type: searchParams.get('aerial_type') || undefined,
             };
             const nextItems = await fetchPublicListings(activeSection, filters);
-            setItems(nextItems);
+            // Si los filtros cambiaron mientras tanto, esta respuesta ya no corresponde.
+            if (!current) return;
+            setItems(nextItems ?? []);
+            setLoadFailed(nextItems === null);
             setLoading(false);
         })();
-    }, [activeSection, searchParams]);
+        return () => {
+            current = false;
+        };
+    }, [activeSection, searchParams, attempt]);
 
     const sortedItems = useMemo(() => {
         const next = [...items];
-        if (sortOrder === 'price_asc') return next.sort((a, b) => extractPriceNumber(a.price) - extractPriceNumber(b.price));
-        if (sortOrder === 'price_desc') return next.sort((a, b) => extractPriceNumber(b.price) - extractPriceNumber(a.price));
+        if (sortOrder === 'price_asc') return next.sort((a, b) => (parseNumberFromString(a.price) ?? 0) - (parseNumberFromString(b.price) ?? 0));
+        if (sortOrder === 'price_desc') return next.sort((a, b) => (parseNumberFromString(b.price) ?? 0) - (parseNumberFromString(a.price) ?? 0));
         if (sortOrder === 'views') return next.sort((a, b) => b.views - a.views);
         return next.sort((a, b) => b.updatedAt - a.updatedAt);
     }, [items, sortOrder]);
@@ -162,6 +166,7 @@ function PublicVehicleListingPageContent(props: {
     ], [cards]);
 
     const currentVehicleType = (searchParams.get('vehicle_type') || '') as VehicleType | '';
+    const adSection = activeSection === 'auction' ? 'subastas' : activeSection === 'rent' ? 'arriendos' : 'ventas';
     const isFeedLayout = props.integratedFeed && viewMode === 'feed';
     const headerActions = (
         <div className="flex w-full min-w-0 items-center justify-between gap-2 sm:w-auto">
@@ -180,8 +185,8 @@ function PublicVehicleListingPageContent(props: {
                             <option value="price_asc">Menor precio</option>
                             <option value="price_desc">Mayor precio</option>
                         </select>
-                        <IconArrowsSort className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" size={14} style={{ color: 'var(--fg-muted)' }} />
-                        <IconChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" size={14} style={{ color: 'var(--fg-muted)' }} />
+                        <IconArrowsSort className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-(--fg-muted)" size={14} />
+                        <IconChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-(--fg-muted)" size={14} />
                     </label>
                 ) : (
                     <ModernSelect
@@ -223,9 +228,9 @@ function PublicVehicleListingPageContent(props: {
                     <PublicBreadcrumbs items={[{ label: 'Inicio', href: '/' }, { label: props.breadcrumbLabel }]} />
                     <div className="mt-3 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
                         <div>
-                            <h1 className="text-3xl font-bold tracking-tight md:text-[3rem] md:leading-[1.05]" style={{ color: 'var(--fg)' }}>{props.title}</h1>
-                            <p className="mt-1 text-sm" style={{ color: 'var(--fg-muted)' }}>
-                                {loading ? 'Cargando publicaciones...' : `${cards.length.toLocaleString('es-CL')} resultados reales`}
+                            <h1 className="type-public-title text-(--fg)">{props.title}</h1>
+                            <p className="mt-1 text-sm text-(--fg-muted)">
+                                {loading ? 'Cargando publicaciones…' : loadFailed ? 'No disponible por ahora' : `${cards.length.toLocaleString('es-CL')} ${cards.length === 1 ? 'resultado' : 'resultados'}`}
                             </p>
                         </div>
                         {headerActions}
@@ -235,8 +240,9 @@ function PublicVehicleListingPageContent(props: {
                 <>
                     <PublicBreadcrumbs items={[{ label: 'Inicio', href: '/' }, { label: props.breadcrumbLabel }]} />
                     <PanelPageHeader
+                        size="public"
                         title={props.title}
-                        description={loading ? 'Cargando publicaciones...' : `${cards.length.toLocaleString('es-CL')} resultados reales`}
+                        description={loading ? 'Cargando publicaciones…' : loadFailed ? 'No disponible por ahora' : `${cards.length.toLocaleString('es-CL')} ${cards.length === 1 ? 'resultado' : 'resultados'}`}
                         actions={headerActions}
                     />
                 </>
@@ -258,10 +264,9 @@ function PublicVehicleListingPageContent(props: {
                                         type="button"
                                         aria-pressed={selected}
                                         onClick={() => selectFeedSection(option.value)}
-                                        className="shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition-colors"
-                                        style={selected
-                                            ? { borderColor: 'var(--accent)', background: 'var(--accent)', color: 'var(--accent-contrast)' }
-                                            : { borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg-secondary)' }}
+                                        className={`shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition-colors ${selected
+                                            ? 'border-(--button-primary-border) bg-(--button-primary-bg) text-(--accent-contrast)'
+                                            : 'border-(--border) bg-(--surface) text-(--fg-secondary)'}`}
                                     >
                                         {option.label}
                                     </button>
@@ -279,7 +284,9 @@ function PublicVehicleListingPageContent(props: {
 
             {viewMode !== 'feed' ? (
                 <InlineResultAd
-                    section={activeSection === 'auction' ? 'subastas' : activeSection === 'rent' ? 'arriendos' : 'ventas'}
+                    vertical="autos"
+                    section={adSection}
+                    placeholder={getInlineAdPlaceholder(adSection)}
                     className="mb-5"
                 />
             ) : null}
@@ -289,12 +296,12 @@ function PublicVehicleListingPageContent(props: {
                 {viewMode !== 'feed' ? (
                     <aside className={`hidden lg:block shrink-0 transition-[width] duration-200 ${filtersCollapsed ? 'w-14' : 'w-72'}`}>
                         <div
-                            className="sticky top-4 rounded-card border p-3 flex flex-col border-(--border) bg-[color-mix(in_srgb,var(--surface)_92%,transparent)] shadow-md"
+                            className="sticky top-24 rounded-card border p-3 flex flex-col border-(--border) bg-[color-mix(in_srgb,var(--surface)_92%,transparent)] shadow-md"
                         >
                             <div className={`mb-3 flex ${filtersCollapsed ? 'justify-center' : 'justify-end'}`}>
                                 <button
                                     onClick={() => setFiltersCollapsed((prev) => !prev)}
-                                    className="w-8 h-8 rounded-[10px] flex items-center justify-center border transition-colors hover:bg-[var(--bg-subtle)] hover:border-[var(--border-strong)] hover:text-[var(--fg)]"
+                                    className="w-8 h-8 rounded-button flex items-center justify-center border transition-colors hover:bg-(--bg-subtle) hover:border-(--border-strong) hover:text-(--fg)"
                                     style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
                                     aria-label={filtersCollapsed ? 'Expandir filtros' : 'Contraer filtros'}
                                 >
@@ -306,7 +313,7 @@ function PublicVehicleListingPageContent(props: {
                                 <button
                                     type="button"
                                     onClick={() => setFiltersCollapsed(false)}
-                                    className="w-8 h-8 mx-auto rounded-[10px] flex items-center justify-center border transition-colors hover:bg-[var(--bg-subtle)] hover:border-[var(--border-strong)] hover:text-[var(--fg)]"
+                                    className="w-8 h-8 mx-auto rounded-button flex items-center justify-center border transition-colors hover:bg-(--bg-subtle) hover:border-(--border-strong) hover:text-(--fg)"
                                     style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
                                     aria-label="Mostrar filtros"
                                     title="Filtros"
@@ -335,9 +342,20 @@ function PublicVehicleListingPageContent(props: {
                     {loading ? null : cards.length === 0 ? (
                         <div className={isFeedLayout ? 'mx-auto w-full max-w-[430px] md:max-w-[800px]' : undefined}>
                             <PanelCard size="lg">
-                                <PanelNotice tone="neutral">
-                                    Aún no hay publicaciones en esta sección. Crea una desde el panel para verla aquí.
-                                </PanelNotice>
+                                {loadFailed ? (
+                                    <PanelNotice tone="error">
+                                        <span className="flex flex-wrap items-center justify-between gap-3">
+                                            No pudimos cargar las publicaciones.
+                                            <PanelButton variant="secondary" size="sm" onClick={() => setAttempt((value) => value + 1)}>
+                                                Reintentar
+                                            </PanelButton>
+                                        </span>
+                                    </PanelNotice>
+                                ) : (
+                                    <PanelNotice tone="neutral">
+                                        No encontramos publicaciones con esos filtros. Prueba ampliar la búsqueda o limpiar los filtros.
+                                    </PanelNotice>
+                                )}
                             </PanelCard>
                         </div>
                     ) : (

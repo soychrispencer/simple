@@ -66,8 +66,7 @@ export function TicketsOnboardingRail({ className = '' }: { className?: string }
                     <div className="min-w-0 flex-1 space-y-1.5">
                         <div className="flex items-center gap-2">
                             <span
-                                className="inline-flex h-6 w-6 items-center justify-center rounded-full"
-                                style={{ background: 'var(--accent-subtle)', color: 'var(--accent-ink)' }}
+                                className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-(--accent-subtle) text-(--accent-ink)"
                             >
                                 <IconCheck size={14} />
                             </span>
@@ -79,8 +78,7 @@ export function TicketsOnboardingRail({ className = '' }: { className?: string }
                             Comparte tu perfil público con todos tus eventos activos y 0% comisión SimpleTickets.
                         </p>
                         <p
-                            className="truncate rounded-lg border px-3 py-1.5 font-mono text-xs text-(--fg)"
-                            style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)' }}
+                            className="truncate rounded-lg border px-3 py-1.5 font-mono text-xs text-(--fg) border-(--border) bg-(--bg-subtle)"
                         >
                             {fullUrl}
                         </p>

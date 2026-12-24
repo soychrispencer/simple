@@ -1,4 +1,3 @@
-import { eq } from 'drizzle-orm';
 import { db } from '../../db/index.js';
 import { boostOrders } from '../../db/schema.js';
 import { boostOrdersByUser } from '../cache/domain-maps.js';
@@ -70,17 +69,4 @@ export async function insertBoostOrderRow(
         updatedAt: new Date(order.updatedAt || now.getTime()),
     });
     if (updateCache) upsertBoostOrderInCache(order);
-}
-
-export async function updateBoostOrderRow(order: BoostOrder): Promise<void> {
-    await db
-        .update(boostOrders)
-        .set({
-            status: order.status,
-            startsAt: new Date(order.startAt),
-            endsAt: new Date(order.endAt),
-            updatedAt: new Date(order.updatedAt),
-        })
-        .where(eq(boostOrders.id, order.id));
-    upsertBoostOrderInCache(order);
 }

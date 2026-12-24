@@ -1,3 +1,4 @@
+import { likeContains } from '../../lib/like-pattern.js';
 import { sql, type SQL } from 'drizzle-orm';
 import { listings } from '../../db/schema.js';
 import type { PublicListingSearchQuery } from '../public/listing-search.js';
@@ -6,75 +7,40 @@ function lowerJsonText(pathSql: SQL): SQL {
     return sql`lower(trim(coalesce(${pathSql}, '')))`;
 }
 
-/**
- * Precio numérico para filtros SQL (misma prioridad que memoria / Instagram).
- * Paths: `listings.price_label`, `raw_data.commercial.price`, `raw_data.price`.
- */
-function listingPriceNumericSql(): SQL {
-    return sql`NULLIF(
-        regexp_replace(
-            coalesce(
-                ${listings.priceLabel},
-                ${listings.rawData}->'commercial'->>'price',
-                ${listings.rawData}->>'price',
-                ''
-            ),
-            '[^0-9]',
-            '',
-            'g'
-        ),
-        ''
-    )::numeric`;
+/** Parte entera de un número escrito a la chilena («UF 4.200,5» → 4200), igual que `parseNumberFromString`. */
+function chileanNumberSql(value: SQL): SQL {
+    return sql`substring(regexp_replace(${value}, '[.]([0-9]{3})(?![0-9])', '\\1', 'g') from '[0-9]+')::numeric`;
 }
 
-/**
- * Año numérico para filtros SQL.
- * Paths: `raw_data.basic.year`, `raw_data.year`.
- */
+/** Precio: `price_label`, `raw_data.commercial.price`, `raw_data.price`. */
+function listingPriceNumericSql(): SQL {
+    return chileanNumberSql(sql`coalesce(${listings.priceLabel}, ${listings.rawData}->'commercial'->>'price', ${listings.rawData}->>'price')`);
+}
+
+/** Año: `raw_data.basic.year`, `raw_data.year`. */
 function listingYearNumericSql(): SQL {
-    return sql`NULLIF(
-        regexp_replace(
-            coalesce(
-                ${listings.rawData}->'basic'->>'year',
-                ${listings.rawData}->>'year',
-                ''
-            ),
-            '[^0-9]',
-            '',
-            'g'
-        ),
-        ''
-    )::numeric`;
+    return chileanNumberSql(sql`coalesce(${listings.rawData}->'basic'->>'year', ${listings.rawData}->>'year')`);
 }
 
 function listingAreaNumericSql(): SQL {
     return sql`GREATEST(
-        COALESCE(NULLIF(regexp_replace(coalesce(${listings.rawData}->'basic'->>'totalArea', ''), '[^0-9]', '', 'g'), '')::numeric, 0),
-        COALESCE(NULLIF(regexp_replace(coalesce(${listings.rawData}->'basic'->>'usableArea', ''), '[^0-9]', '', 'g'), '')::numeric, 0),
-        COALESCE(NULLIF(regexp_replace(coalesce(${listings.rawData}->'basic'->>'surface', ''), '[^0-9]', '', 'g'), '')::numeric, 0),
-        COALESCE(NULLIF(regexp_replace(coalesce(${listings.rawData}->'project'->>'usableAreaFrom', ''), '[^0-9]', '', 'g'), '')::numeric, 0)
+        COALESCE(${chileanNumberSql(sql`${listings.rawData}->'basic'->>'totalArea'`)}, 0),
+        COALESCE(${chileanNumberSql(sql`${listings.rawData}->'basic'->>'usableArea'`)}, 0),
+        COALESCE(${chileanNumberSql(sql`${listings.rawData}->'basic'->>'surface'`)}, 0),
+        COALESCE(${chileanNumberSql(sql`${listings.rawData}->'project'->>'usableAreaFrom'`)}, 0)
     )`;
 }
 
 function listingRoomsNumericSql(): SQL {
-    return sql`NULLIF(
-        regexp_replace(coalesce(${listings.rawData}->'basic'->>'rooms', ''), '[^0-9]', '', 'g'),
-        ''
-    )::numeric`;
+    return chileanNumberSql(sql`${listings.rawData}->'basic'->>'rooms'`);
 }
 
 function listingBathroomsNumericSql(): SQL {
-    return sql`NULLIF(
-        regexp_replace(coalesce(${listings.rawData}->'basic'->>'bathrooms', ''), '[^0-9]', '', 'g'),
-        ''
-    )::numeric`;
+    return chileanNumberSql(sql`${listings.rawData}->'basic'->>'bathrooms'`);
 }
 
 function listingParkingNumericSql(): SQL {
-    return sql`NULLIF(
-        regexp_replace(coalesce(${listings.rawData}->'basic'->>'parkingSpaces', ''), '[^0-9]', '', 'g'),
-        ''
-    )::numeric`;
+    return chileanNumberSql(sql`${listings.rawData}->'basic'->>'parkingSpaces'`);
 }
 
 /** Condiciones PostgreSQL para filtros de marketplace (vehículos y propiedades). */
@@ -172,8 +138,8 @@ export function buildPublicListingSearchSqlConditions(query: PublicListingSearch
             conditions.push(sql`(
                 ${lowerJsonText(sql`${listings.rawData}->'setup'->>'propertyType'`)} = ${propertyType}
                 OR ${lowerJsonText(sql`${listings.rawData}->'basic'->>'propertyType'`)} = ${propertyType}
-                OR ${lowerJsonText(sql`${listings.rawData}->'setup'->>'propertyType'`)} LIKE ${`%${propertyType}%`}
-                OR ${lowerJsonText(sql`${listings.rawData}->'basic'->>'propertyType'`)} LIKE ${`%${propertyType}%`}
+                OR ${lowerJsonText(sql`${listings.rawData}->'setup'->>'propertyType'`)} LIKE ${likeContains(propertyType)}
+                OR ${lowerJsonText(sql`${listings.rawData}->'basic'->>'propertyType'`)} LIKE ${likeContains(propertyType)}
             )`);
         }
     }
@@ -207,17 +173,17 @@ export function buildPublicListingSearchSqlConditions(query: PublicListingSearch
     }
 
     if (query.salesStage) {
-        const stage = `%${query.salesStage.toLowerCase()}%`;
+        const stage = likeContains(query.salesStage.toLowerCase());
         conditions.push(sql`${lowerJsonText(sql`${listings.rawData}->'project'->>'salesStage'`)} LIKE ${stage}`);
     }
 
     if (query.deliveryStatus) {
-        const delivery = `%${query.deliveryStatus.toLowerCase()}%`;
+        const delivery = likeContains(query.deliveryStatus.toLowerCase());
         conditions.push(sql`${lowerJsonText(sql`${listings.rawData}->'project'->>'deliveryStatus'`)} LIKE ${delivery}`);
     }
 
     if (query.q) {
-        const term = `%${query.q.toLowerCase()}%`;
+        const term = likeContains(query.q.toLowerCase());
         conditions.push(sql`(
             lower(${listings.title}) LIKE ${term}
             OR lower(coalesce(${listings.description}, '')) LIKE ${term}

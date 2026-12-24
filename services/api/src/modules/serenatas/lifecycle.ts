@@ -1,5 +1,5 @@
 import { and, eq, inArray, isNotNull, isNull, lt } from 'drizzle-orm';
-import { normalizeCancellationHours, validateCancellationLead } from '@simple/utils';
+import { normalizeCancellationHours, validateCancellationLead, dateKey, todayKey } from '@simple/utils';
 import { db } from '../../db/index.js';
 import { serenataOwners, serenataClients, serenataProviderGroups, serenatas } from '../../db/schema.js';
 import { insertInAppNotifications } from '../../lib/platform-in-app-notifications.js';
@@ -72,34 +72,16 @@ export function validateClientCancelReason(
     return null;
 }
 
-export function todayYmdInTimezone(timezone = SERENATA_TIMEZONE): string {
-    return new Intl.DateTimeFormat('en-CA', {
-        timeZone: timezone,
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-    }).format(new Date());
-}
-
-export function todayYmdInChile(): string {
-    return todayYmdInTimezone(SERENATA_TIMEZONE);
-}
-
 export function eventDateYmd(eventDate: Date | string, timezone = SERENATA_TIMEZONE): string | null {
     if (typeof eventDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(eventDate)) return eventDate;
     const date = eventDate instanceof Date ? eventDate : new Date(eventDate);
     if (Number.isNaN(date.getTime())) return null;
-    return new Intl.DateTimeFormat('en-CA', {
-        timeZone: timezone,
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-    }).format(date);
+    return dateKey(date, timezone);
 }
 
 export function isEventBeforeToday(
     eventDate: Date | string,
-    todayYmd = todayYmdInChile(),
+    todayYmd = todayKey(SERENATA_TIMEZONE),
     timezone = SERENATA_TIMEZONE,
 ): boolean {
     const ymd = typeof eventDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(eventDate)
@@ -111,7 +93,7 @@ export function isEventBeforeToday(
 
 export function isEventOnOrAfterToday(
     eventDate: Date | string,
-    todayYmd = todayYmdInChile(),
+    todayYmd = todayKey(SERENATA_TIMEZONE),
     timezone = SERENATA_TIMEZONE,
 ): boolean {
     const ymd = typeof eventDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(eventDate)
@@ -128,7 +110,7 @@ export function needsClosure(
     if (!CLOSURE_PENDING_STATUSES.includes(item.status as (typeof CLOSURE_PENDING_STATUSES)[number])) {
         return false;
     }
-    return isEventBeforeToday(item.eventDate, todayYmdInTimezone(timezone), timezone);
+    return isEventBeforeToday(item.eventDate, todayKey(timezone), timezone);
 }
 
 export function validateCompleteTransition(current: { status: string }): string | null {
@@ -163,7 +145,7 @@ export function validateCancelTransition(
     if (!CANCELLABLE_STATUSES.includes(current.status as (typeof CANCELLABLE_STATUSES)[number])) {
         return 'Esta serenata no puede cancelarse en su estado actual.';
     }
-    if (isEventBeforeToday(current.eventDate, todayYmdInTimezone(timezone), timezone)) {
+    if (isEventBeforeToday(current.eventDate, todayKey(timezone), timezone)) {
         return 'La fecha del evento ya pasó. No puedes cancelar desde aquí; marca la serenata como completada o contacta soporte si hubo un no-show.';
     }
     return null;

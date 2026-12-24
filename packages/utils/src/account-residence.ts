@@ -89,6 +89,6 @@ export async function updateAccountResidence(
             timezoneLabel: timezoneShortLabel(timezone),
         };
     } catch {
-        return { ok: false, error: 'No pudimos conectar con el backend.' };
+        return { ok: false, error: 'No pudimos conectar. Revisa tu internet e inténtalo de nuevo.' };
     }
 }

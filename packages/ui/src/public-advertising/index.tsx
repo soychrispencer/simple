@@ -5,7 +5,6 @@ import { useEffect, useMemo, useState } from 'react';
 import {
     createAdvertisingClient,
     getActiveCampaignsByFormat,
-    getActiveHeroCampaignsForPlacement,
     getCampaignDestinationHref,
     type AdCampaign,
     type AdPlacementSection,
@@ -49,116 +48,6 @@ function mapCampaign(campaign: AdCampaign): BannerView {
         mobileImageUrl: campaign.mobileImageDataUrl ?? undefined,
         overlayEnabled: campaign.overlayEnabled,
     };
-}
-
-export function PublicAdBannerStrip({
-    vertical,
-    placementSection = 'home',
-    variant = 'banner',
-    className = '',
-    sponsoredLabel = 'Patrocinado',
-    showPlaceholderWhenEmpty = false,
-    placeholderLabel = 'Espacio publicitario',
-    placeholderImageUrl = '/hero/discover.jpg',
-}: PublicAdBannerStripProps) {
-    const client = useMemo(() => createAdvertisingClient(vertical), [vertical]);
-    const [campaign, setCampaign] = useState<BannerView | null>(null);
-    const [isMobileViewport, setIsMobileViewport] = useState(false);
-
-    useEffect(() => {
-        const media = window.matchMedia('(max-width: 767px)');
-        const apply = () => setIsMobileViewport(media.matches);
-        apply();
-        media.addEventListener('change', apply);
-        return () => media.removeEventListener('change', apply);
-    }, []);
-
-    useEffect(() => {
-        const sync = () => {
-            void (async () => {
-                const campaigns = await client.fetchPublicAdCampaigns();
-                const selected = getActiveHeroCampaignsForPlacement(campaigns, placementSection)[0] ?? null;
-                setCampaign(selected ? mapCampaign(selected) : null);
-            })();
-        };
-
-        sync();
-        window.addEventListener(client.AD_UPDATE_EVENT, sync as EventListener);
-        return () => window.removeEventListener(client.AD_UPDATE_EVENT, sync as EventListener);
-    }, [client, placementSection]);
-
-    if (!campaign) {
-        if (!showPlaceholderWhenEmpty) return null;
-
-        const isStrip = variant === 'strip';
-        return (
-            <section className={`container-app ${className}`.trim()} aria-label="Espacio publicitario">
-                <article
-                    className={`relative overflow-hidden rounded-card border border-border ${isStrip ? 'min-h-[88px]' : 'min-h-[140px] sm:min-h-[180px]'}`}
-                    style={{
-                        background: `linear-gradient(to right, rgba(0,0,0,0.58), rgba(0,0,0,0.24)), url(${placeholderImageUrl}) center / cover no-repeat`,
-                    }}
-                >
-                    <div className={`relative z-2 flex h-full ${isStrip ? 'items-center p-4' : 'flex-col justify-end p-5 sm:p-6'}`}>
-                        <span className="inline-flex w-fit rounded-full border border-white/20 bg-black/25 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/80">
-                            {placeholderLabel}
-                        </span>
-                    </div>
-                </article>
-            </section>
-        );
-    }
-
-    const image = isMobileViewport
-        ? campaign.mobileImageUrl ?? campaign.imageUrl
-        : campaign.imageUrl ?? campaign.mobileImageUrl;
-    const hasLink = campaign.href !== '#';
-    const isStrip = variant === 'strip';
-
-    return (
-        <section className={`container-app ${className}`.trim()} aria-label="Anuncio patrocinado">
-            <article
-                className={`relative overflow-hidden rounded-card border border-border ${isStrip ? 'min-h-[88px]' : 'min-h-[140px] sm:min-h-[180px]'}`}
-                style={{
-                    background: image
-                        ? `linear-gradient(to right, rgba(0,0,0,0.62), rgba(0,0,0,0.28)), url(${image}) center / cover no-repeat`
-                        : 'var(--bg-subtle)',
-                }}
-            >
-                {hasLink ? (
-                    <Link
-                        href={campaign.href}
-                        target={campaign.external ? '_blank' : undefined}
-                        rel={campaign.external ? 'noopener noreferrer' : undefined}
-                        className="absolute inset-0 z-1"
-                        aria-label="Ir al anuncio patrocinado"
-                    />
-                ) : null}
-                <div className={`relative z-2 flex h-full ${isStrip ? 'items-center justify-between gap-4 p-4' : 'flex-col justify-end gap-2 p-5 sm:p-6'}`}>
-                    <div className="min-w-0">
-                        <span className="inline-flex rounded-full border border-white/20 bg-black/30 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/85">
-                            {sponsoredLabel}
-                        </span>
-                        {campaign.overlayEnabled && campaign.title ? (
-                            <p className={`mt-2 font-semibold text-white ${isStrip ? 'text-sm line-clamp-1' : 'text-lg sm:text-xl line-clamp-2'}`}>
-                                {campaign.title}
-                            </p>
-                        ) : null}
-                        {campaign.overlayEnabled && campaign.subtitle ? (
-                            <p className={`text-white/82 ${isStrip ? 'text-xs line-clamp-1' : 'text-sm line-clamp-2'}`}>
-                                {campaign.subtitle}
-                            </p>
-                        ) : null}
-                    </div>
-                    {campaign.overlayEnabled && campaign.cta ? (
-                        <span className={`shrink-0 rounded-button border border-white/35 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white ${isStrip ? '' : 'self-start'}`}>
-                            {campaign.cta}
-                        </span>
-                    ) : null}
-                </div>
-            </article>
-        </section>
-    );
 }
 
 export type PublicAdInlineCardProps = {
@@ -216,7 +105,7 @@ export function PublicAdInlineCard({
                 }}
             >
                 <div className="flex h-full items-start p-4 md:p-5">
-                    <span className="inline-flex rounded-full border border-white/20 bg-black/25 px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.18em] text-white/80">
+                    <span className="inline-flex rounded-full border border-white/20 bg-black/25 px-2.5 py-1 text-2xs font-medium uppercase tracking-[0.18em] text-white/80">
                         {placeholderLabel}
                     </span>
                 </div>
@@ -337,14 +226,11 @@ export function PublicAdCardRow({
                         return (
                             <article
                                 key={`ad-placeholder-${slotIndex}`}
-                                className="relative min-h-40 overflow-hidden rounded-xl"
-                                style={{
-                                    border: '1px solid var(--border)',
-                                    background: `linear-gradient(to right, rgba(0,0,0,0.58), rgba(0,0,0,0.24)), url(${imageUrl}) center / cover no-repeat`,
-                                }}
+                                className="relative min-h-40 overflow-hidden rounded-xl border border-(--border)"
+                                style={{ background: `linear-gradient(to right, rgba(0,0,0,0.58), rgba(0,0,0,0.24)), url(${imageUrl}) center / cover no-repeat` }}
                             >
                                 <div className="relative z-2 flex h-full items-start p-4">
-                                    <span className="inline-flex w-fit rounded-full border border-white/20 bg-black/25 px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.18em] text-white/80">
+                                    <span className="inline-flex w-fit rounded-full border border-white/20 bg-black/25 px-2.5 py-1 text-2xs font-medium uppercase tracking-[0.18em] text-white/80">
                                         {placeholderLabel}
                                     </span>
                                 </div>
@@ -360,13 +246,10 @@ export function PublicAdCardRow({
                     return (
                         <article
                             key={ad.id}
-                            className="relative min-h-40 overflow-hidden rounded-xl"
-                            style={{
-                                border: '1px solid var(--border)',
-                                background: image
+                            className="relative min-h-40 overflow-hidden rounded-xl border border-(--border)"
+                            style={{ background: image
                                     ? `linear-gradient(to right, rgba(0,0,0,0.45), rgba(0,0,0,0.2)), url(${image}) center / cover no-repeat`
-                                    : 'var(--bg-muted)',
-                            }}
+                                    : 'var(--bg-muted)' }}
                         >
                             {hasLink ? (
                                 <Link
@@ -385,7 +268,7 @@ export function PublicAdCardRow({
                                     <p className="mt-1 text-xs text-white/80 line-clamp-2">{ad.subtitle}</p>
                                 ) : null}
                                 {ad.overlayEnabled && ad.cta ? (
-                                    <span className="mt-2 inline-flex w-fit rounded-md border border-white/40 px-2.5 py-1 text-[11px] text-white/90">
+                                    <span className="mt-2 inline-flex w-fit rounded-md border border-white/40 px-2.5 py-1 text-2xs text-white/90">
                                         {ad.cta}
                                     </span>
                                 ) : null}
@@ -397,3 +280,5 @@ export function PublicAdCardRow({
         </section>
     );
 }
+
+export { InlineResultAd } from './inline-result-ad';

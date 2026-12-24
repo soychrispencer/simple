@@ -42,7 +42,7 @@ export default function OfficialStoresDirectoryPage() {
                             <span className="inline-flex items-center gap-1 rounded-full bg-(--accent-subtle) px-3 py-1 text-xs font-bold text-(--accent-ink)">
                                 <IconShieldCheck size={14} /> Tiendas Oficiales y Verificadas
                             </span>
-                            <h1 className="mt-2 text-2xl font-extrabold text-(--fg) sm:text-3xl">
+                            <h1 className="type-public-title mt-2 text-(--fg)">
                                 Compra directo a las mejores tiendas en Chile
                             </h1>
                             <p className="mt-1 text-xs text-(--fg-muted) sm:text-sm">
@@ -57,19 +57,19 @@ export default function OfficialStoresDirectoryPage() {
                                 value={q}
                                 onChange={(e) => setQ(e.target.value)}
                                 placeholder="Buscar marca o tienda…"
-                                className="h-10 w-full rounded-xl border border-(--border) bg-(--bg) pr-3 pl-9 text-xs outline-none focus:border-(--accent)"
+                                className="form-input pl-9"
                             />
                         </div>
                     </div>
 
                     {loading ? (
-                        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                             {[1, 2, 3, 4].map((n) => (
                                 <div key={n} className="h-72 animate-pulse rounded-2xl bg-(--surface)" />
                             ))}
                         </div>
                     ) : filtered.length ? (
-                        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                             {filtered.map((store, idx) => (
                                 <OfficialStoreCard key={store.id} store={store} index={idx} />
                             ))}
@@ -83,7 +83,7 @@ export default function OfficialStoresDirectoryPage() {
 
                     <div className="mt-10 rounded-2xl border border-(--accent-border) bg-(--surface) p-5 text-center text-xs text-(--fg-muted)">
                         ¿Quieres sumar tu marca al directorio oficial?{' '}
-                        <Link href="/vender" className="font-bold text-(--accent) hover:underline">
+                        <Link href="/vender" className="font-bold text-(--accent-ink) hover:underline">
                             Abre tu Tienda Oficial con 0% comisión →
                         </Link>
                     </div>

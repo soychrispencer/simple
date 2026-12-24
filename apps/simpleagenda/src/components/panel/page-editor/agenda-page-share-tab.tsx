@@ -39,9 +39,9 @@ function CopyBox({ label, value, multiline }: { label: string; value: string; mu
                 </button>
             </div>
             {multiline ? (
-                <textarea readOnly value={value} rows={4} className={`${fieldClassName} mt-0 font-mono text-xs`} onFocus={(event) => event.currentTarget.select()} />
+                <textarea readOnly aria-label={label} value={value} rows={4} className={`${fieldClassName} mt-0 font-mono text-xs`} onFocus={(event) => event.currentTarget.select()} />
             ) : (
-                <input readOnly value={value} className={`${fieldClassName} mt-0 font-mono text-xs`} onFocus={(event) => event.currentTarget.select()} />
+                <input readOnly aria-label={label} value={value} className={`${fieldClassName} mt-0 font-mono text-xs`} onFocus={(event) => event.currentTarget.select()} />
             )}
         </div>
     );
@@ -132,7 +132,7 @@ export function AgendaPageShareTab({
                     badge={<AiButton onClick={() => ai.run('seo')} busy={ai.busy === 'seo'} reason={ai.blockedReason} disabled={Boolean(ai.blockedReason) || Boolean(ai.busy) || disabled} />}
                 >
                     <div className="space-y-1 rounded-xl border border-(--border) bg-(--bg-subtle) p-3.5">
-                        <p className="flex items-center gap-1.5 text-[11px] text-emerald-700 dark:text-emerald-400">
+                        <p className="flex items-center gap-1.5 text-2xs text-success">
                             <IconSearch size={12} aria-hidden /> {pageUrl.replace(/^https?:\/\//, '')}
                         </p>
                         <p className="text-sm font-semibold text-blue-700 dark:text-blue-400">{seoTitle}</p>
@@ -151,7 +151,6 @@ export function AgendaPageShareTab({
                 <EditorBlock
                     title="Imagen al compartir"
                     description="La que aparece al pegar tu link en WhatsApp, Instagram o Facebook. Si no eliges una, se arma sola con tu foto, tu nombre y tu especialidad."
-                    badge={<IconPhoto size={18} className="text-fg-muted" aria-hidden />}
                 >
                     <div className="overflow-hidden rounded-xl border border-(--border) bg-(--bg-subtle)">
                         {customShareImage || autoShareImage ? (
@@ -198,7 +197,6 @@ export function AgendaPageShareTab({
             <EditorBlock
                 title="Directorio de SimpleAgenda"
                 description="Quienes buscan un profesional en simpleagenda.app/profesionales pueden encontrarte y reservar contigo."
-                badge={<IconLayoutGrid size={18} className="text-fg-muted" aria-hidden />}
             >
                 <div className="flex items-center justify-between gap-3 rounded-xl border border-(--border) px-3.5 py-3">
                     <div className="min-w-0">
@@ -217,7 +215,6 @@ export function AgendaPageShareTab({
                 <EditorBlock
                     title="Tu reserva en otras webs"
                     description="Para que te reserven desde tu web, tu blog o tu Instagram sin pasar por otra página."
-                    badge={<IconCode size={18} className="text-fg-muted" aria-hidden />}
                 >
                     <CopyBox label="Calendario de reservas (pégalo en tu web)" value={iframeCode} multiline />
                     <CopyBox label="Botón «Reservar hora»" value={buttonCode} multiline />
@@ -235,7 +232,6 @@ export function AgendaPageShareTab({
                 <EditorBlock
                     title="Reseñas en Google"
                     description="Pega el link para dejarte una reseña en tu ficha de Google. Quien te califique con 5 estrellas en la encuesta verá una invitación a dejarla también en Google."
-                    badge={<IconBrandGoogle size={18} className="text-fg-muted" aria-hidden />}
                 >
                     <label className="block text-sm font-medium text-fg">
                         Link para dejar una reseña

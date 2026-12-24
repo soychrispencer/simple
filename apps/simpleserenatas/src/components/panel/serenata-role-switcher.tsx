@@ -130,8 +130,8 @@ export function SerenataRoleSwitcher() {
                     </div>
                 </PanelNotice>
             ) : null}
-            <label className="inline-flex max-w-full items-center gap-2 rounded-xl border px-2.5 py-1.5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
-                <span className="shrink-0 text-xs" style={{ color: 'var(--fg-muted)' }}>
+            <label className="flex w-full items-center gap-2 sm:w-auto">
+                <span className="shrink-0 text-xs text-(--fg-muted)">
                     {roles.length > 0 ? 'Trabajando como' : 'Empieza con'}
                 </span>
                 <select
@@ -139,8 +139,7 @@ export function SerenataRoleSwitcher() {
                     value={roles.includes(activeRole) ? activeRole : ''}
                     disabled={creatingRole != null}
                     onChange={(event) => void handleRoleChange(event.target.value)}
-                    className="h-8 max-w-56 cursor-pointer rounded-lg border-0 bg-transparent px-1 text-sm font-medium outline-none disabled:opacity-60"
-                    style={{ color: 'var(--fg)' }}
+                    className="form-select form-input--sm min-w-0 flex-1 font-medium sm:w-56 sm:flex-none"
                 >
                     <option value="" disabled>{roles.length > 0 ? 'Seleccionar perfil' : 'Elige un perfil'}</option>
                     {roles.length > 0 ? (

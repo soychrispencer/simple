@@ -1,3 +1,4 @@
+import { parseLimit } from '../../lib/query-params.js';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 import { canManageAccountRole } from '../accounts/permissions.js';
@@ -195,8 +196,7 @@ export function createPlatformRouter(deps: PlatformRouterDeps) {
 
         const unreadOnly = c.req.query('unread') === '1' || c.req.query('unread') === 'true';
         const vertical = c.req.query('vertical')?.trim() || undefined;
-        const limitRaw = Number(c.req.query('limit') ?? 50);
-        const limit = Number.isFinite(limitRaw) ? limitRaw : 50;
+        const limit = parseLimit(c.req.query('limit'), 50, 200);
 
         const [items, unreadCount] = await Promise.all([
             listPlatformNotificationsForUser(user.id, { unreadOnly, limit, vertical }),
@@ -405,7 +405,7 @@ export function createPlatformRouter(deps: PlatformRouterDeps) {
         if (!await isPlatformAdmin(user.id)) return c.json({ ok: false, error: 'No autorizado' }, 403);
         const vertical = z.enum(PANEL_USAGE_VERTICALS).safeParse(c.req.query('vertical') ?? 'agenda');
         if (!vertical.success) return c.json({ ok: false, error: 'Vertical inválida' }, 400);
-        const days = Math.min(Math.max(Number(c.req.query('days') ?? 30) || 30, 1), 180);
+        const days = parseLimit(c.req.query('days'), 30, 180);
         return c.json({ ok: true, ...(await summarizePanelUsage(vertical.data, days)) });
     });
     return app;

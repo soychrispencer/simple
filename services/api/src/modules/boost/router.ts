@@ -1,3 +1,4 @@
+import { parseLimit } from '../../lib/query-params.js';
 import { Hono } from 'hono';
 import { and, eq } from 'drizzle-orm';
 import type { BoostTargetType } from './types.js';
@@ -36,7 +37,6 @@ export type BoostRouterDeps = {
     listFeaturedBoosted: (vertical: any, section: any, limit: number) => Promise<any[]>;
     boostOrdersByUser: Map<string, any[]>;
     MAX_BOOST_SLOTS_PER_SECTION: number;
-    getMarketplaceBoostPricing?: (vertical: string) => unknown;
     schemas: {
         createBoostOrderSchema: any;
         updateBoostOrderSchema: any;
@@ -65,15 +65,6 @@ export function createBoostRouter(deps: BoostRouterDeps) {
             ? deps.getAccountMembershipsForUser(userId).find((item: any) => item.accountId === accountId) ?? null
             : null;
     }
-
-    app.get('/pricing', (c) => {
-        const vertical = deps.parseVertical(c.req.query('vertical'));
-        if (vertical === 'agenda') return c.json({ ok: false, error: 'Los boosts de SimpleAgenda estarán disponibles más adelante.' }, 404);
-        if (!deps.getMarketplaceBoostPricing) {
-            return c.json({ ok: false, error: 'Pricing no disponible' }, 501);
-        }
-        return c.json({ ok: true, vertical, pricing: deps.getMarketplaceBoostPricing(vertical) });
-    });
 
     app.get('/catalog', async (c) => {
         const user = await deps.authUser(c);
@@ -211,7 +202,7 @@ export function createBoostRouter(deps: BoostRouterDeps) {
             : target.section;
 
         if (!deps.isBoostSectionAllowed(vertical, section)) {
-            return c.json({ ok: false, error: 'Sección inválida para esta vertical' }, 400);
+            return c.json({ ok: false, error: 'Sección inválida para esta app' }, 400);
         }
 
         const plans = deps.getBoostPlans(vertical, section);
@@ -280,7 +271,7 @@ export function createBoostRouter(deps: BoostRouterDeps) {
                         includeLegacyPersonal && targetAccountId === accountId ? user.id : undefined,
                     );
                     if (!hasFreeBoostRemaining(quota)) {
-                        return { error: 'Ya usaste todos los boosts gratuitos de este mes.', status: 403 as const };
+                        return { error: 'Ya usaste todos los impulsos gratuitos de este mes.', status: 403 as const };
                     }
 
                     const created = deps.createBoostOrderRecord({
@@ -294,7 +285,7 @@ export function createBoostRouter(deps: BoostRouterDeps) {
                         startAt: parsed.data.startAt,
                     });
                     if (!created.ok || !created.order) {
-                        return { error: created.error ?? 'No pudimos crear el boost.', status: 409 as const };
+                        return { error: created.error ?? 'No pudimos crear el impulso.', status: 409 as const };
                     }
                     await deps.insertBoostOrderRow(created.order, targetAccountId, tx);
                     return { order: created.order };
@@ -321,7 +312,7 @@ export function createBoostRouter(deps: BoostRouterDeps) {
         return c.json(
             {
                 ok: false,
-                error: 'Para activar un boost de pago usa el checkout de Mercado Pago.',
+                error: 'Para activar un impulso de pago usa el checkout de Mercado Pago.',
                 code: 'payment_required',
             },
             402,
@@ -350,14 +341,14 @@ export function createBoostRouter(deps: BoostRouterDeps) {
                 order.accountId === accountId || (includeLegacyPersonal && !order.accountId),
             );
         const targetIndex = current.findIndex((order) => order.id === orderId);
-        if (targetIndex < 0) return c.json({ ok: false, error: 'Boost no encontrado' }, 404);
+        if (targetIndex < 0) return c.json({ ok: false, error: 'Impulso no encontrado' }, 404);
 
         const target = deps.normalizeBoostOrder(current[targetIndex]);
         if (target.vertical === 'agenda') return c.json({ ok: false, error: 'Los boosts de SimpleAgenda estarán disponibles más adelante.' }, 404);
         const nextStatus = parsed.data.status;
 
         if (target.status === 'ended') {
-            return c.json({ ok: false, error: 'El boost ya está finalizado' }, 409);
+            return c.json({ ok: false, error: 'El impulso ya está finalizado' }, 409);
         }
 
         const makeUpdated = (source: any) => {
@@ -377,13 +368,13 @@ export function createBoostRouter(deps: BoostRouterDeps) {
                     .for('update');
                 if (!row
                     || (row.accountId !== accountId && !(includeLegacyPersonal && row.accountId == null && row.userId === user.id))) {
-                    return { error: 'Boost no encontrado', status: 404 as const };
+                    return { error: 'Impulso no encontrado', status: 404 as const };
                 }
                 if (!canManageAccountRole(currentRole) && row.userId !== user.id) {
-                    return { error: 'No tienes permisos para modificar este boost.', status: 403 as const };
+                    return { error: 'No tienes permisos para modificar este impulso.', status: 403 as const };
                 }
                 if (row.status === 'ended') {
-                    return { error: 'El boost ya está finalizado', status: 409 as const };
+                    return { error: 'El impulso ya está finalizado', status: 409 as const };
                 }
 
                 const source = deps.normalizeBoostOrder({
@@ -401,7 +392,7 @@ export function createBoostRouter(deps: BoostRouterDeps) {
                     endsAt: new Date(updated.endAt),
                     updatedAt: new Date(updated.updatedAt),
                 }).where(eq(boostOrders.id, row.id)).returning({ id: boostOrders.id });
-                if (!saved) return { error: 'Boost no encontrado', status: 404 as const };
+                if (!saved) return { error: 'Impulso no encontrado', status: 404 as const };
                 return { order: updated };
             },
         );
@@ -416,8 +407,7 @@ export function createBoostRouter(deps: BoostRouterDeps) {
     app.get('/featured', async (c) => {
         const vertical = deps.parseVertical(c.req.query('vertical'));
         const section = deps.parseBoostSection(c.req.query('section'), vertical);
-        const limitRaw = Number(c.req.query('limit') ?? '8');
-        const limit = Number.isFinite(limitRaw) ? Math.min(30, Math.max(1, limitRaw)) : 8;
+        const limit = parseLimit(c.req.query('limit'), 8, 30);
 
         const items = await deps.listFeaturedBoosted(vertical, section, limit);
         return c.json({

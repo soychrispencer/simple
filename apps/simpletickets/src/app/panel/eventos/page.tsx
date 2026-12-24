@@ -1,5 +1,6 @@
 'use client';
 
+import { MediaImage } from '@simple/ui/content';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import {
@@ -13,7 +14,7 @@ import {
 import type { TicketEventView } from '@simple/types';
 import { PanelButton, PanelCard, PanelPageHeader, useToast } from '@simple/ui/panel';
 import { duplicateOrganizerEvent, fetchOrganizerEvents, updateOrganizerEvent } from '@/lib/tickets-api';
-import { eventStatusLabel, formatClp, formatShortDate } from '@/lib/format';
+import { eventStatusLabel, formatClp, formatShortDate, plural } from '@/lib/format';
 
 export default function OrganizerEventsPage() {
     const { toast } = useToast();
@@ -99,13 +100,13 @@ export default function OrganizerEventsPage() {
                                 <div className="flex items-start gap-4">
                                     <div className="h-16 w-24 shrink-0 overflow-hidden rounded-xl border border-(--border) bg-(--bg-subtle)">
                                         {event.coverImageUrl ? (
-                                            <img src={event.coverImageUrl} alt="" className="h-full w-full object-cover" />
+                                            <MediaImage src={event.coverImageUrl} alt="" className="h-full w-full object-cover" />
                                         ) : null}
                                     </div>
                                     <div>
                                         <div className="flex flex-wrap items-center gap-2">
                                             <h2 className="text-base font-semibold text-(--fg)">{event.title}</h2>
-                                            <span className="rounded-full border border-(--border) px-2.5 py-0.5 text-[11px] font-semibold text-(--fg-secondary)">
+                                            <span className="rounded-full border border-(--border) px-2.5 py-0.5 text-2xs font-semibold text-(--fg-secondary)">
                                                 {eventStatusLabel(event.status)}
                                             </span>
                                         </div>
@@ -113,7 +114,7 @@ export default function OrganizerEventsPage() {
                                             {formatShortDate(event.startsAt, event.timezone)} · {event.venueName}
                                         </p>
                                         <p className="mt-1 text-xs font-medium text-(--fg-secondary)">
-                                            {event.ticketsSold} entradas vendidas · Recaudado: {formatClp(event.grossSales)} · {event.ticketTypes.length} tipo(s)
+                                            {event.ticketsSold} entradas vendidas · Recaudado: {formatClp(event.grossSales)} · {plural(event.ticketTypes.length, 'tipo')}
                                         </p>
                                     </div>
                                 </div>

@@ -1,6 +1,12 @@
+import { buildSimplePageMetadata } from '@simple/config';
 import { Suspense } from 'react';
 import { MarketplacePublicProductsPage } from '@simple/ui/panel';
 import { BoostedCatalogSlider } from '@/components/featured/boosted-catalog-slider';
+
+export const metadata = buildSimplePageMetadata('simplepropiedades', {
+    title: 'Productos para el hogar',
+    description: 'Artículos y suministros para tu casa, de negocios chilenos.',
+});
 
 export default function ProductosPage() {
     return (

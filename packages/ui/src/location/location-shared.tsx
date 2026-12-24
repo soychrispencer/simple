@@ -1,12 +1,14 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { IconChevronDown } from '@tabler/icons-react';
 import {
     FLOATING_POPOVER_Z_INDEX,
     useFloatingPortalDismiss,
     useFloatingPortalPosition,
 } from '../floating-portal.js';
+import { sleep } from '../shared/sleep.js';
 import type { AddressBookEntry, AddressBookKind, ListingLocation, ListingLocationKind, ListingLocationVisibilityMode } from '@simple/types';
 import { patchListingLocation } from '@simple/types';
 
@@ -411,12 +413,6 @@ type PlaceAutocompleteElementLike = HTMLElement & {
     includedRegionCodes?: string[];
 };
 
-function sleep(ms: number): Promise<void> {
-    return new Promise((resolve) => {
-        window.setTimeout(resolve, ms);
-    });
-}
-
 function getGoogleMaps(): any | null {
     return (window as typeof window & { google?: { maps?: any } }).google?.maps ?? null;
 }
@@ -455,38 +451,6 @@ async function waitForPlacesReady(maxMs = 12000): Promise<boolean> {
         await sleep(120);
     }
     return false;
-}
-
-export function placeFromNewPlacesApi(place: any): GooglePlaceResult {
-    const components = Array.isArray(place?.addressComponents)
-        ? place.addressComponents.map((component: any) => ({
-            long_name: component?.longText || component?.long_name || '',
-            short_name: component?.shortText || component?.short_name || '',
-            types: Array.isArray(component?.types) ? component.types : [],
-        }))
-        : place?.address_components;
-
-    const location = place?.location;
-    const lat = typeof location?.lat === 'function'
-        ? location.lat()
-        : (typeof location?.lat === 'number' ? location.lat : undefined);
-    const lng = typeof location?.lng === 'function'
-        ? location.lng()
-        : (typeof location?.lng === 'number' ? location.lng : undefined);
-
-    return {
-        address_components: components,
-        formatted_address: place?.formattedAddress || place?.formatted_address,
-        name: place?.displayName || place?.name,
-        geometry: typeof lat === 'number' && typeof lng === 'number'
-            ? {
-                location: {
-                    lat: () => lat,
-                    lng: () => lng,
-                },
-            }
-            : undefined,
-    };
 }
 
 /**
@@ -569,24 +533,6 @@ export async function attachGooglePlacesAddressField(options: {
     }
 }
 
-/** @deprecated Usa attachGooglePlacesAddressField. */
-export async function createGooglePlacesAutocomplete(
-    input: HTMLInputElement,
-    apiKey: string,
-    options: {
-        componentRestrictions?: { country: string };
-        fields?: string[];
-        types?: string[];
-    },
-): Promise<GooglePlacesAutocompleteInstance | null> {
-    const loaded = await loadGooglePlacesScript(apiKey);
-    if (!loaded) return null;
-    const Autocomplete = await resolvePlacesAutocompleteClass();
-    if (!Autocomplete) return null;
-    ensureGooglePlacesDropdownStyles();
-    return new Autocomplete(input, options);
-}
-
 export function loadGooglePlacesScript(apiKey: string): Promise<boolean> {
     if (!apiKey || typeof window === 'undefined') return Promise.resolve(false);
 
@@ -658,15 +604,6 @@ export function loadGooglePlacesScript(apiKey: string): Promise<boolean> {
     return googlePlacesScriptPromise;
 }
 
-export function GoogleMapIcon() {
-    return (
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M12 21s7-5.7 7-12a7 7 0 1 0-14 0c0 6.3 7 12 7 12Z" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-            <path d="M12 11.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" stroke="currentColor" strokeWidth="1.8" />
-        </svg>
-    );
-}
-
 export function ShareIcon() {
     return (
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -708,12 +645,12 @@ export function joinClasses(...values: Array<string | false | null | undefined>)
 export function Field(props: { label: string; required?: boolean; error?: string | null; hint?: string; children: React.ReactNode }) {
     return (
         <div>
-            <label className="block text-sm font-medium mb-1.5" style={{ color: 'var(--fg-secondary)' }}>
+            <label className="block text-sm font-medium mb-1.5 text-(--fg-secondary)">
                 {props.label}
                 {props.required ? <span className="text-(--color-error)"> *</span> : null}
             </label>
             {props.children}
-            {props.hint ? <p className="text-xs mt-1" style={{ color: 'var(--fg-muted)' }}>{props.hint}</p> : null}
+            {props.hint ? <p className="text-xs mt-1 text-(--fg-muted)">{props.hint}</p> : null}
             {props.error ? <p className="text-xs mt-1" style={{ color: '#b42318' }}>{props.error}</p> : null}
         </div>
     );
@@ -750,26 +687,15 @@ export function StyledSelect(props: {
         <div
             ref={popoverRef}
             role="listbox"
-            className="max-h-64 overflow-auto rounded-xl border p-1.5"
-            style={{
-                position: 'fixed',
-                top: popoverPosition?.top ?? 0,
-                left: popoverPosition?.left ?? 0,
-                width: popoverPosition?.width ?? undefined,
-                visibility: popoverPosition ? 'visible' : 'hidden',
-                zIndex: FLOATING_POPOVER_Z_INDEX,
-                borderColor: 'var(--border)',
-                background: 'var(--surface)',
-                boxShadow: '0 18px 44px rgba(0,0,0,0.16)',
-            }}
+            className="max-h-64 overflow-auto rounded-xl border p-1.5 bg-(--surface)"
+            style={{ position: 'fixed', top: popoverPosition?.top ?? 0, left: popoverPosition?.left ?? 0, width: popoverPosition?.width ?? undefined, visibility: popoverPosition ? 'visible' : 'hidden', zIndex: FLOATING_POPOVER_Z_INDEX, borderColor: 'var(--border)', boxShadow: '0 18px 44px rgba(0,0,0,0.16)' }}
         >
             {options.map((option) => {
                 if (option.kind === 'header') {
                     return (
                         <div
                             key={`${option.value}-${option.label}`}
-                            className="px-2.5 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wide"
-                            style={{ color: 'var(--fg-muted)' }}
+                            className="px-2.5 pt-2 pb-1 text-2xs font-semibold uppercase tracking-wide text-(--fg-muted)"
                         >
                             {option.label}
                         </div>
@@ -793,7 +719,7 @@ export function StyledSelect(props: {
                         }}
                     >
                         <span className="truncate">{option.label}</span>
-                        {isSelected ? <span style={{ color: 'var(--fg-secondary)' }}>✓</span> : null}
+                        {isSelected ? <span className="text-(--fg-secondary)">✓</span> : null}
                     </button>
                 );
             })}
@@ -818,13 +744,9 @@ export function StyledSelect(props: {
             >
                 <span className="truncate pr-1">{selectedOption?.label ?? placeholder}</span>
                 <span
-                    className="pointer-events-none absolute right-3 top-1/2 transition-transform"
-                    style={{
-                        color: 'var(--fg-muted)',
-                        transform: `translateY(-50%) rotate(${open ? '180deg' : '0deg'})`,
-                    }}
+                    className={`pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-(--fg-muted) transition-transform ${open ? 'rotate-180' : ''}`}
                 >
-                    ˅
+                    <IconChevronDown size={14} />
                 </span>
             </button>
 
@@ -832,7 +754,6 @@ export function StyledSelect(props: {
         </div>
     );
 }
-
 
 export function addressSummary(address: AddressBookEntry) {
     return [address.label, address.addressLine1, address.communeName, address.regionName].filter(Boolean).join(' · ');
@@ -971,4 +892,3 @@ export function buildGoogleMapsUrls(
         providerLabel: 'Google Maps',
     };
 }
-

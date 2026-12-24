@@ -67,7 +67,7 @@ export function EstadisticasView() {
 
     if (loading) {
         return (
-            <div className="flex items-center gap-2 text-sm" style={{ color: 'var(--fg-muted)' }}>
+            <div className="flex items-center gap-2 text-sm text-(--fg-muted)">
                 <IconLoader2 size={14} className="animate-spin" /> Cargando estadísticas...
             </div>
         );
@@ -105,15 +105,14 @@ export function EstadisticasView() {
             {!hasData ? (
                 <PanelCard size="lg" className="flex flex-col items-center gap-3 text-center py-10">
                     <div
-                        className="w-12 h-12 rounded-2xl flex items-center justify-center"
-                        style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}
+                        className="w-12 h-12 rounded-2xl flex items-center justify-center bg-(--accent-soft) text-(--accent-ink)"
                     >
                         <IconMusic size={22} />
                     </div>
-                    <p className="text-base font-semibold" style={{ color: 'var(--fg)' }}>
+                    <p className="text-base font-semibold text-(--fg)">
                         Sin serenatas aún
                     </p>
-                    <p className="text-sm max-w-md" style={{ color: 'var(--fg-muted)' }}>
+                    <p className="text-sm max-w-md text-(--fg-muted)">
                         Cuando completes tus primeras serenatas, verás tus estadísticas de ingresos, calificaciones y más aquí.
                     </p>
                 </PanelCard>
@@ -121,7 +120,7 @@ export function EstadisticasView() {
                 <>
                     {stats.monthlyData.length > 0 ? (
                         <PanelCard size="md">
-                            <h3 className="text-sm font-semibold mb-3" style={{ color: 'var(--fg)' }}>Ingresos mensuales</h3>
+                            <h3 className="text-sm font-semibold mb-3 text-(--fg)">Ingresos mensuales</h3>
                             <FinanceBarChart
                                 data={stats.monthlyData}
                                 formatValue={(v) => money(v)}
@@ -130,7 +129,7 @@ export function EstadisticasView() {
                     ) : null}
 
                     <PanelCard size="md">
-                        <h3 className="text-sm font-semibold mb-3" style={{ color: 'var(--fg)' }}>Por origen</h3>
+                        <h3 className="text-sm font-semibold mb-3 text-(--fg)">Por origen</h3>
                         <FinanceBarChart
                             data={[
                                 { label: 'Propias', value: stats.bySource.own },

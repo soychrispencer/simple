@@ -48,7 +48,7 @@ export function buildTicketsCommandItems(navItems: TicketsPanelNavItem[]): Panel
         },
         {
             id: 'abrir-scanner',
-            label: 'Abrir Scanner de puerta',
+            label: 'Escanear en la puerta',
             href: '/panel/accesos',
             group: 'Acciones',
             keywords: 'qr validar puerta camara',

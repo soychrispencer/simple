@@ -304,7 +304,7 @@ export function AgendaPageContentTab(props: AgendaPageContentTabProps) {
                                             type="button"
                                             aria-label={`Quitar punto ${index + 1}`}
                                             disabled={disabled}
-                                            className="inline-flex items-center gap-1 text-xs font-medium text-red-600 hover:underline dark:text-red-400"
+                                            className="inline-flex items-center gap-1 text-xs font-medium text-error hover:underline"
                                             onClick={() => onContentChange('highlights', content.highlights.filter((_, i) => i !== index))}
                                         >
                                             <IconTrash size={13} aria-hidden /> Quitar
@@ -363,7 +363,7 @@ export function AgendaPageContentTab(props: AgendaPageContentTabProps) {
                                             <li key={row.id} className="flex items-start justify-between gap-3 px-3.5 py-3">
                                                 <div className="min-w-0">
                                                     <div className="flex items-center gap-2 text-xs text-fg-muted">
-                                                        <span className="inline-flex items-center gap-0.5 text-amber-500" aria-label={`${reviewStars(row)} de 5 estrellas`}>
+                                                        <span className="inline-flex items-center gap-0.5 text-rating" aria-label={`${reviewStars(row)} de 5 estrellas`}>
                                                             {Array.from({ length: reviewStars(row) }, (_, i) => <IconStarFilled key={i} size={12} aria-hidden />)}
                                                         </span>
                                                         <span>{row.clientName || 'Sin nombre'}</span>
@@ -423,7 +423,7 @@ export function AgendaPageContentTab(props: AgendaPageContentTabProps) {
                                             type="button"
                                             aria-label={`Quitar pregunta ${index + 1}`}
                                             disabled={disabled}
-                                            className="inline-flex items-center gap-1 text-xs font-medium text-red-600 hover:underline dark:text-red-400"
+                                            className="inline-flex items-center gap-1 text-xs font-medium text-error hover:underline"
                                             onClick={() => onContentChange('faqs', faqs.filter((_, i) => i !== index))}
                                         >
                                             <IconTrash size={13} aria-hidden /> Quitar
@@ -646,7 +646,7 @@ export function AgendaPageContentTab(props: AgendaPageContentTabProps) {
                             </div>
                         </div>
                         {uploadError ? <PanelNotice tone="error">{uploadError}</PanelNotice> : null}
-                        <div className="grid gap-4 sm:grid-cols-2">
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                             <TextField label="Nombre" required value={draft.displayName} onChange={(value) => onDraftChange({ displayName: value })} maxLength={120} placeholder="Ej. Daniela Morales" disabled={disabled} />
                             <TextField label="Especialidad o título corto" value={draft.headline ?? ''} onChange={(value) => onDraftChange({ headline: value })} maxLength={120} placeholder="Ej. Psicóloga clínica · Adultos" disabled={disabled} />
                         </div>
@@ -734,7 +734,7 @@ export function AgendaPageContentTab(props: AgendaPageContentTabProps) {
                         </p>
                         <p className="mt-0.5 text-xs text-fg-muted">Bloques que dan más confianza a tus {vocab.clients}, con textos de ejemplo o escritos con IA.</p>
                     </div>
-                    <ul className="grid gap-2 sm:grid-cols-2">
+                    <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                         {(['highlights', 'gallery', 'reviews', 'faq'] as const).map((section) => (
                             <li key={section} className="flex items-start gap-2.5 rounded-xl bg-(--surface) p-3">
                                 <span className="mt-0.5 text-fg-secondary" aria-hidden>{SECTION_ICONS[section]}</span>

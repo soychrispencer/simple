@@ -1,5 +1,6 @@
+import { isPublicHttpsUrl } from '../../lib/public-url.js';
 import { createHmac } from 'node:crypto';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, inArray } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { db } from '../../db/index.js';
 import {
@@ -8,6 +9,8 @@ import {
     ticketEvents,
     ticketOrderItems,
     ticketOrders,
+    ticketPassAdmissions,
+    ticketResaleListings,
     ticketTokens,
     ticketTransfers,
     ticketTypes,
@@ -23,8 +26,9 @@ import {
     hashOpaqueToken,
     logTicketAudit,
     TicketDomainError,
-    verifyOrderAccessToken,
 } from './utils.js';
+import { requireOrderAccess, requireTicketAccess } from './order-access.js';
+import { isPaidOrderStatus, resolveEventSettings } from './pricing.js';
 import type {
     TicketApiKeyView,
     TicketWebhookDeliveryView,
@@ -47,7 +51,8 @@ function splitFullName(fullName: string): { firstName: string; lastName: string 
  * para que el QR original deje de funcionar de inmediato.
  */
 export async function transferPublicTicket(input: {
-    publicId: string;
+    /** Ausente cuando transfiere quien recibió la entrada individual. */
+    publicId?: string;
     ticketCode: string;
     accessToken?: string | null;
     authenticatedUserId?: string | null;
@@ -63,17 +68,10 @@ export async function transferPublicTicket(input: {
         throw new TicketDomainError('Indica un correo válido para el destinatario.', 'INVALID_RECIPIENT_EMAIL', 400);
     }
 
-    const order = await db.query.ticketOrders.findFirst({
-        where: eq(ticketOrders.publicId, input.publicId.trim()),
-    });
-    if (!order) throw new TicketDomainError('Orden no encontrada.', 'ORDER_NOT_FOUND', 404);
-
-    const allowed = Boolean(
-        (input.accessToken && verifyOrderAccessToken(order.id, order.accessTokenHash, input.accessToken))
-        || (input.authenticatedUserId && order.buyerUserId === input.authenticatedUserId),
-    );
-    if (!allowed) throw new TicketDomainError('No autorizado para transferir entradas de esta orden.', 'ORDER_FORBIDDEN', 403);
-    if (order.status !== 'paid') {
+    const order = input.publicId
+        ? await requireOrderAccess({ publicId: input.publicId, accessToken: input.accessToken, authenticatedUserId: input.authenticatedUserId })
+        : (await requireTicketAccess(input.ticketCode, input.accessToken)).order;
+    if (!isPaidOrderStatus(order.status)) {
         throw new TicketDomainError('Solo se pueden transferir entradas de órdenes pagadas.', 'ORDER_NOT_PAID', 409);
     }
 
@@ -83,6 +81,12 @@ export async function transferPublicTicket(input: {
     if (!event) throw new TicketDomainError('Evento no encontrado.', 'EVENT_NOT_FOUND', 404);
     if (event.status === 'cancelled') {
         throw new TicketDomainError('No es posible transferir entradas de un evento cancelado.', 'EVENT_CANCELLED', 409);
+    }
+    if (!resolveEventSettings(event.settings).allowTransfers) {
+        throw new TicketDomainError('El organizador no permite transferir entradas de este evento.', 'TRANSFERS_DISABLED', 409);
+    }
+    if (event.startsAt <= new Date()) {
+        throw new TicketDomainError('El evento ya comenzó.', 'EVENT_CLOSED', 409);
     }
 
     const { firstName, lastName } = splitFullName(cleanName);
@@ -104,6 +108,17 @@ export async function transferPublicTicket(input: {
                 409,
             );
         }
+
+        const [lastTransfer] = await tx.select().from(ticketTransfers)
+            .where(eq(ticketTransfers.ticketId, ticket.id)).orderBy(desc(ticketTransfers.transferredAt)).limit(1);
+        if (input.publicId && lastTransfer && lastTransfer.toEmail.toLowerCase() !== order.buyerEmail.toLowerCase()) {
+            throw new TicketDomainError(`Esta entrada ya es de ${lastTransfer.toName}.`, 'TICKET_TRANSFERRED', 409);
+        }
+        const [listing] = await tx.select({ id: ticketResaleListings.id }).from(ticketResaleListings)
+            .where(and(eq(ticketResaleListings.ticketId, ticket.id), inArray(ticketResaleListings.status, ['active', 'reserved'])));
+        const [passUsed] = await tx.select({ id: ticketPassAdmissions.ticketId }).from(ticketPassAdmissions).where(eq(ticketPassAdmissions.ticketId, ticket.id)).limit(1);
+        if (passUsed) throw new TicketDomainError('Este abono ya se usó en uno de sus eventos.', 'PASS_ALREADY_USED', 409);
+        if (listing) throw new TicketDomainError('Retira la entrada de la reventa antes de transferirla.', 'TICKET_LISTED', 409);
 
         const [prevAttendee] = await tx.select()
             .from(ticketAttendees)
@@ -343,10 +358,7 @@ export async function createTicketWebhookEndpoint(
     if (parsedUrl.protocol !== 'https:' && parsedUrl.protocol !== 'http:') {
         throw new TicketDomainError('El endpoint webhook debe usar HTTP/HTTPS.', 'INVALID_WEBHOOK_PROTOCOL', 400);
     }
-    if (
-        process.env.NODE_ENV === 'production'
-        && (parsedUrl.protocol !== 'https:' || /^(localhost|127\.|10\.|192\.168\.|169\.254\.)/i.test(parsedUrl.hostname))
-    ) {
+    if (process.env.NODE_ENV === 'production' && !await isPublicHttpsUrl(parsedUrl.toString())) {
         throw new TicketDomainError('En producción el webhook debe apuntar a un dominio HTTPS público.', 'UNSAFE_WEBHOOK_URL', 400);
     }
 
@@ -445,7 +457,12 @@ export async function dispatchTicketWebhookEvent(input: {
         let ok = false;
         let errorMessage: string | null = null;
         try {
+            if (process.env.NODE_ENV === 'production' && !await isPublicHttpsUrl(ep.url)) {
+                throw new Error('La dirección no es pública o no responde.');
+            }
             const res = await fetch(ep.url, {
+                // Una redirección podría apuntar a la red interna.
+                redirect: 'manual',
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -488,7 +505,7 @@ export async function dispatchTicketWebhookEvent(input: {
  * API pública REST v1 para productoras (autenticada por Bearer API Key `stk_live_...`).
  */
 export function createTicketsPublicApiV1Router() {
-    const app = new Hono();
+    const app = new Hono<{ Variables: { apiAccountId: string } }>();
 
     app.use('*', async (c, next) => {
         const auth = c.req.header('authorization') ?? '';
@@ -505,12 +522,12 @@ export function createTicketsPublicApiV1Router() {
             return c.json({ ok: false, error: 'API Key inválida o revocada.' }, 401);
         }
         void db.update(ticketApiKeys).set({ lastUsedAt: new Date() }).where(eq(ticketApiKeys.id, keyRow.id));
-        c.set('apiAccountId' as any, keyRow.accountId);
+        c.set('apiAccountId', keyRow.accountId);
         await next();
     });
 
     app.get('/events', async (c) => {
-        const accountId = c.get('apiAccountId' as any) as string;
+        const accountId = c.get('apiAccountId');
         const events = await db.select()
             .from(ticketEvents)
             .where(eq(ticketEvents.accountId, accountId))
@@ -548,7 +565,7 @@ export function createTicketsPublicApiV1Router() {
     });
 
     app.get('/events/:eventId/orders', async (c) => {
-        const accountId = c.get('apiAccountId' as any) as string;
+        const accountId = c.get('apiAccountId');
         const eventId = c.req.param('eventId');
         const orders = await db.select()
             .from(ticketOrders)
@@ -573,7 +590,7 @@ export function createTicketsPublicApiV1Router() {
     });
 
     app.get('/events/:eventId/attendees', async (c) => {
-        const accountId = c.get('apiAccountId' as any) as string;
+        const accountId = c.get('apiAccountId');
         const eventId = c.req.param('eventId');
         const rows = await db.select({
             code: tickets.publicCode,

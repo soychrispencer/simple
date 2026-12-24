@@ -1,15 +1,21 @@
+import { buildSimplePageMetadata } from '@simple/config';
 import { Header } from '@/components/layout/header';
 import { Footer } from '@/components/layout/footer';
+
+export const metadata = buildSimplePageMetadata('simpletiendas', {
+    title: 'Política de privacidad',
+    description: 'Qué datos usa SimpleTiendas y cómo los protege.',
+});
 
 export default function PrivacidadPage() {
     return (
         <>
             <Header />
             <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-12">
-                <p className="mb-2 text-xs font-semibold tracking-wider text-(--accent) uppercase">
+                <p className="mb-2 text-xs font-semibold tracking-wider text-(--accent-ink) uppercase">
                     SimpleTiendas · Ley N° 21.719
                 </p>
-                <h1 className="mb-2 text-3xl font-bold tracking-tight">Política de Privacidad y Datos Personales</h1>
+                <h1 className="type-public-title mb-2">Política de Privacidad y Datos Personales</h1>
                 <p className="mb-8 text-xs text-(--fg-muted)">Última actualización: diciembre de 2026</p>
 
                 <div className="space-y-6 text-sm leading-6 text-(--fg-muted)">
@@ -45,7 +51,7 @@ export default function PrivacidadPage() {
                         <h2 className="mb-1.5 text-base font-bold text-(--fg)">5. Tus derechos (Acceso, Rectificación, Supresión y Oposición)</h2>
                         <p>
                             Puedes actualizar tus datos directamente en <strong>Mi cuenta</strong> dentro del panel, o solicitar la exportación o eliminación de tu cuenta y datos personales escribiendo a{' '}
-                            <a href="mailto:hola@simpleplataforma.app" className="font-semibold text-(--accent) hover:underline">
+                            <a href="mailto:hola@simpleplataforma.app" className="font-semibold text-(--accent-ink) hover:underline">
                                 hola@simpleplataforma.app
                             </a>
                             .

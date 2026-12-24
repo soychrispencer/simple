@@ -160,7 +160,7 @@ export function ModernSelect({
                             ) : null}
                 <span className="whitespace-nowrap tabular-nums">{option.label}</span>
                         </span>
-                        {isSelected ? <IconCheck size={14} style={{ color: 'var(--fg-secondary)' }} /> : null}
+                        {isSelected ? <IconCheck size={14} className="text-(--fg-secondary)" /> : null}
                     </button>
                 );
             })}
@@ -195,7 +195,7 @@ export function ModernSelect({
                 }}
             >
                 {leadingIcon ? (
-                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--fg-muted)' }}>
+                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-(--fg-muted)">
                         {leadingIcon}
                     </span>
                 ) : null}
@@ -209,8 +209,7 @@ export function ModernSelect({
                     <span className="truncate">{triggerLabel}</span>
                 </span>
                 <span
-                    className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 transition-transform"
-                    style={{ color: 'var(--fg-muted)', transform: `translateY(-50%) rotate(${open ? '180deg' : '0deg'})` }}
+                    className={`pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-(--fg-muted) transition-transform ${open ? 'rotate-180' : ''}`}
                 >
                     <IconChevronDown size={14} />
                 </span>

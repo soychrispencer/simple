@@ -5,6 +5,7 @@
 @source "../../../../packages/ui/src";
 @source "../../../../packages/auth/src";
 @import "../../../../packages/ui/src/theme-base.css";
+@import "../../../../packages/ui/src/theme-sober.css";
 
 :root {
     --accent: #111111;
@@ -21,15 +22,4 @@
     --accent-soft: rgba(244, 244, 245, 0.10);
     --accent-border: rgba(244, 244, 245, 0.34);
     --accent-contrast: #111111;
-}
-
-.admin-modal-backdrop--dense {
-    background: rgba(0, 0, 0, 0.5);
-    backdrop-filter: blur(4px);
-}
-
-.admin-modal-surface {
-    border-color: var(--border);
-    background: var(--surface);
-    box-shadow: var(--shadow-xl);
 }

@@ -1,24 +1,11 @@
+import { likeContains } from '../../lib/like-pattern.js';
 import type { Hono } from 'hono';
 import type { Context } from 'hono';
 import { cleanupReplacedMediaUrl } from '../media/stored-object.js';
+import { asString, asNumber } from './request-values.js';
 import { runAccountManagerWrite } from '../accounts/write-access.js';
 
 type Vertical = 'autos' | 'propiedades';
-
-function asString(value: unknown): string | null {
-    if (typeof value !== 'string') return null;
-    const trimmed = value.trim();
-    return trimmed.length > 0 ? trimmed : null;
-}
-
-function asNumber(value: unknown): number | null {
-    if (typeof value === 'number' && Number.isFinite(value)) return value;
-    if (typeof value === 'string' && value.trim()) {
-        const parsed = Number(value);
-        return Number.isFinite(parsed) ? parsed : null;
-    }
-    return null;
-}
 
 function mapServiceRow(row: Record<string, unknown>) {
     return {
@@ -58,7 +45,7 @@ function mapPackRow(row: Record<string, unknown>) {
     };
 }
 
-function mapProvider(profile: Record<string, unknown>) {
+export function mapProvider(profile: Record<string, unknown>) {
     return {
         profileId: String(profile.id),
         name: String(profile.displayName),
@@ -80,7 +67,7 @@ function validatePromotionDiscountValue(
     return null;
 }
 
-function validatePromoPriceAgainstBase(price: number | null, promoPrice: number | null): string | null {
+export function validatePromoPriceAgainstBase(price: number | null, promoPrice: number | null): string | null {
     if (promoPrice == null) return null;
     if (price == null || price <= 0) return 'Indica un precio normal antes de agregar promo.';
     if (promoPrice >= price) return 'El precio promo debe ser menor al precio normal.';
@@ -187,21 +174,21 @@ function buildProfileSearchConditions(
     deps: Pick<OperatorServicesDeps, 'dbHelpers' | 'tables'>,
     input: { vertical: Vertical; q?: string; region?: string; commune?: string },
 ) {
-    const { eq, and, ilike, or } = deps.dbHelpers;
+    const { eq, ilike, or } = deps.dbHelpers;
     const { tables } = deps;
     const conditions = [
         eq(tables.publicProfiles.isPublished, true),
         eq(tables.publicProfiles.vertical, input.vertical),
     ];
-    if (input.region) conditions.push(ilike(tables.publicProfiles.region, `%${input.region}%`));
+    if (input.region) conditions.push(ilike(tables.publicProfiles.region, likeContains(input.region)));
     if (input.commune) {
         conditions.push(or(
-            ilike(tables.publicProfiles.city, `%${input.commune}%`),
-            ilike(tables.publicProfiles.region, `%${input.commune}%`),
+            ilike(tables.publicProfiles.city, likeContains(input.commune)),
+            ilike(tables.publicProfiles.region, likeContains(input.commune)),
         ));
     }
     if (input.q) {
-        const pattern = `%${input.q}%`;
+        const pattern = likeContains(input.q);
         conditions.push(ilike(tables.publicProfiles.displayName, pattern));
     }
     return conditions;
@@ -225,8 +212,8 @@ export async function searchPublicOperatorCatalog(
             eq(tables.marketplaceOperatorServicePacks.isActive, true),
             ...profileConditions,
             ...(input.q ? [or(
-                ilike(tables.marketplaceOperatorServicePacks.name, `%${input.q}%`),
-                ilike(tables.marketplaceOperatorServicePacks.description, `%${input.q}%`),
+                ilike(tables.marketplaceOperatorServicePacks.name, likeContains(input.q)),
+                ilike(tables.marketplaceOperatorServicePacks.description, likeContains(input.q)),
             )] : []),
         ))
         .orderBy(asc(tables.marketplaceOperatorServicePacks.position), desc(tables.marketplaceOperatorServicePacks.updatedAt))
@@ -241,8 +228,8 @@ export async function searchPublicOperatorCatalog(
             eq(tables.marketplaceOperatorServicePromotions.isActive, true),
             ...profileConditions,
             ...(input.q ? [or(
-                ilike(tables.marketplaceOperatorServicePromotions.label, `%${input.q}%`),
-                ilike(tables.marketplaceOperatorServicePromotions.description, `%${input.q}%`),
+                ilike(tables.marketplaceOperatorServicePromotions.label, likeContains(input.q)),
+                ilike(tables.marketplaceOperatorServicePromotions.description, likeContains(input.q)),
             )] : []),
         ))
         .orderBy(asc(tables.marketplaceOperatorServicePromotions.position), desc(tables.marketplaceOperatorServicePromotions.updatedAt))
@@ -267,7 +254,7 @@ export async function searchPublicOperatorServices(
     deps: Pick<OperatorServicesDeps, 'db' | 'dbHelpers' | 'tables'>,
     input: { vertical: Vertical; q?: string; category?: string; region?: string; commune?: string; limit?: number },
 ) {
-    const { db, dbHelpers: { eq, and, asc, desc, ilike, or, sql }, tables } = deps;
+    const { db, dbHelpers: { eq, and, asc, desc, ilike, or }, tables } = deps;
     const limit = Math.min(Math.max(input.limit ?? 48, 1), 100);
     const conditions = [
         eq(tables.marketplaceOperatorServices.vertical, input.vertical),
@@ -276,15 +263,15 @@ export async function searchPublicOperatorServices(
         eq(tables.publicProfiles.vertical, input.vertical),
     ];
     if (input.category) conditions.push(eq(tables.marketplaceOperatorServices.category, input.category));
-    if (input.region) conditions.push(ilike(tables.publicProfiles.region, `%${input.region}%`));
+    if (input.region) conditions.push(ilike(tables.publicProfiles.region, likeContains(input.region)));
     if (input.commune) {
         conditions.push(or(
-            ilike(tables.publicProfiles.city, `%${input.commune}%`),
-            ilike(tables.publicProfiles.region, `%${input.commune}%`),
+            ilike(tables.publicProfiles.city, likeContains(input.commune)),
+            ilike(tables.publicProfiles.region, likeContains(input.commune)),
         ));
     }
     if (input.q) {
-        const pattern = `%${input.q}%`;
+        const pattern = likeContains(input.q);
         conditions.push(or(
             ilike(tables.marketplaceOperatorServices.name, pattern),
             ilike(tables.marketplaceOperatorServices.description, pattern),

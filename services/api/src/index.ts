@@ -1,29 +1,22 @@
-import { appendFileSync } from 'node:fs';
-import fs from 'node:fs/promises';
-import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
-import path from 'node:path';
+import type { SocialConnectRouterDeps } from './modules/integrations/social-connect-router.js';
+import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { env, isProduction } from './env.js';
-import { allowedOrigins, defaultCorsOrigin, isLocalOrigin } from './lib/cors.js';
-import { warmEmailLogoCache } from './lib/email-brand-logo.js';
+import { allowedOrigins, defaultCorsOrigin } from './lib/cors.js';
 import {
     buildGoogleRedirectUri,
     resolveBrowserOrigin as resolveBrowserOriginFromLib,
     sanitizeBrowserReturnUrl as sanitizeBrowserReturnUrlFromLib,
 } from './lib/browser-origin.js';
-import { formatAgo, formatRelativeTimestamp, publicSectionLabel } from './lib/format-relative.js';
+import { formatAgo, publicSectionLabel } from './lib/format-relative.js';
 import { activeSubscriptionToResponse, paymentOrderToResponse } from './modules/payments/presentation.js';
 import { canManageAccountRole } from './modules/accounts/permissions.js';
 import { runAccountManagerWrite } from './modules/accounts/write-access.js';
-import { createDebugLogger, asString, asNumber, asObject } from './modules/shared/index.js';
-import type { ValuationFeedRecord, VehicleValuationFeedRecord, ValuationHistoricalPoint, ValuationSourceBreakdown, ValuationConfidenceBreakdown, ValuationFeedLicense, ValuationFeedTransport, ValuationFeedHealth, ValuationFeedSourceStatus, ValuationFeedConnectorLoadResult, ValuationFeedConnector, VehicleValuationFeedConnector, ValuationComparable, VehicleValuationComparable } from './modules/shared/index.js';
-import { serve } from '@hono/node-server';
+import { asString, asNumber, asObject } from './modules/shared/index.js';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 import { HTTPException } from 'hono/http-exception';
-import { GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
 import {
     getMediaProxyS3Client,
-    getR2S3Client,
     getS3ClientForUrl,
 } from './modules/media/s3-clients.js';
 import {
@@ -44,7 +37,6 @@ import {
 } from './modules/agenda/plan-limits.js';
 import { createEnsureAgendaProfile } from './modules/agenda/ensure-profile.js';
 import { cors } from 'hono/cors';
-import { z } from 'zod';
 import { logger } from '@simple/logger';
 import { isMarketplaceLaunchActive, resolveMarketplaceSubscriptionEntitlements } from '@simple/utils';
 import {
@@ -56,12 +48,10 @@ import {
     getPaymentById,
     getPreapprovalById,
     isMercadoPagoConfigured,
-    warnMercadoPagoWebhookSecretAtStartup,
 } from './modules/mercadopago/service.js';
 import {
     appendCheckoutParams,
     ensureMercadoPagoSubscriptionReturnUrl,
-    isLocalHostname,
     parseMercadoPagoPaymentStatus as parseMpPaymentStatus,
     parseMercadoPagoPreapprovalStatus as parseMpPreapprovalStatus,
     resolveMercadoPagoReturnUrl,
@@ -71,23 +61,8 @@ import {
     exchangeInstagramCode,
     exchangeToLongLivedToken,
     getInstagramBusinessAccounts,
-    getInstagramProfile,
-    getInstagramPublicApiOrigin,
     isInstagramConfigured,
-    publishInstagramCarousel,
-    publishInstagramImage,
-    refreshInstagramAccessToken,
-    getInstagramInsights,
-    createABTestCampaign,
-    analyzeABTestResults,
-    scheduleInstagramPost,
-    getSchedulingInsights,
-    optimizeInstagramContent,
 } from './modules/instagram/service.js';
-import { InstagramSchedulerService } from './modules/instagram/scheduler.js';
-import { buildInstagramTemplateOverlaySvg } from './modules/instagram/svg-render.js';
-import { defaultInstagramCaptionTemplate } from './modules/instagram/listing-presentation.js';
-import { loadPaymentOrdersCache } from './modules/payments/load-payment-orders-cache.js';
 import { createPlatformRouter } from './modules/platform/index.js';
 import { createStartupDataLoader } from './modules/cache/startup-load.js';
 import { buildEnvStatusSnapshot } from './lib/env-status.js';
@@ -106,24 +81,17 @@ import {
     extractAllListingMediaUrls,
     extractListingMediaUrls,
     extractListingVideoUrl,
-    extractR2ObjectKey,
     extractStorageObjectKey,
-    isCloudflareR2Url,
-    isOwnedStorageUrl,
     isStorageUrl,
-    normalizeMediaValueForResponse,
-    toDeliveredMediaUrl,
     toPublicMediaUrl,
 } from './modules/listings/media-delivery.js';
 import { buildSocialFeedClips as buildSocialFeedClipsFromRecords } from './modules/social/feed.js';
 import {
     buildLocationPublicLabel,
-    geocodeListingLocation,
     geocodeLocationRemotely,
     geocodeLocationRequestSchema,
     humanizePublicLocationFallback,
     normalizeListingLocation,
-    makeGeoPoint,
 } from './modules/listings/location.js';
 import {
     fetchActivePublicListingRowsForMarketplace,
@@ -134,8 +102,8 @@ import {
 import {
     createMapListingRowToRecord,
     listingDefaultHref,
-    parseNumberFromString,
 } from './modules/listings/row-mapper.js';
+import { parseNumberFromString } from './modules/shared/helpers.js';
 import { getPortalCoverage } from './modules/listings/portal-coverage.js';
 import {
     getPortalSyncView,
@@ -145,20 +113,14 @@ import {
 } from './modules/listings/panel-present.js';
 import { buildListingDistribution } from './modules/listings/listing-distribution.js';
 import {
-    embedStoredListingMetadata,
-    extractStoredListingIntegrations,
     isPortalAvailableForVertical,
     stripStoredListingMetadata,
-    type ListingPortalSyncRecord,
-    type PortalKey,
 } from './modules/listings/portals.js';
 import { listPaymentOrdersForAccountFromDb, listPaymentOrdersForUserFromDb } from './modules/payments/queries.js';
 import { fansCreatorProfiles } from './db/schema/fans.js';
 
 import { db, pgClient } from './db/index.js';
-import { applyPostJournalMigrations } from './db/apply-post-journal-migrations.js';
-import { migrate } from 'drizzle-orm/postgres-js/migrator';
-import { eq, and, or, desc, asc, gt, lt, gte, lte, isNull, sql, inArray, ilike, type SQL } from 'drizzle-orm';
+import { eq, and, or, desc, asc, gt, lt, gte, lte, isNull, sql, inArray, ilike } from 'drizzle-orm';
 import {
     users,
     userPlatformAccess,
@@ -192,7 +154,6 @@ import {
     adCampaigns,
     addressBook,
     agendaProfessionalProfiles,
-
     agendaServices,
     agendaAvailabilityRules,
     agendaLocations,
@@ -203,7 +164,6 @@ import {
     agendaSessionNotes,
     agendaPayments,
     pushSubscriptions,
-    subscriptionPlans,
     subscriptions,
     paymentOrders,
     agendaAuditEvents,
@@ -292,15 +252,11 @@ import {
 import { createListingsRouter, createListingDraftRouter } from './modules/listings/index.js';
 import { createListingAccessControl } from './modules/listings/access.js';
 import { createBoostRouter } from './modules/boost/index.js';
-import { insertBoostOrderRow, upsertBoostOrderInCache, mapBoostOrderRow } from './modules/boost/persist.js';
-import { getAllBoostOrdersNormalized, getBoostListingById, getBoostOrdersForUser, getBoostOrdersForAccount, isBoostSectionAllowed, getBoostListingsByOwner, parseBoostSection, getSectionsForVertical, getBoostPlans, createBoostOrderRecord, normalizeBoostOrder, countReservedSlots, sectionLabel, inferBoostTargetType } from './modules/boost/service.js';
+import { insertBoostOrderRow, upsertBoostOrderInCache } from './modules/boost/persist.js';
+import { getAllBoostOrdersNormalized, getBoostListingById, getBoostOrdersForUser, getBoostOrdersForAccount, isBoostSectionAllowed, parseBoostSection, getSectionsForVertical, getBoostPlans, createBoostOrderRecord, normalizeBoostOrder, countReservedSlots, sectionLabel, inferBoostTargetType } from './modules/boost/service.js';
 import { getBoostTargetById, listBoostTargetsForOwner, listBoostTargetsForAccount } from './modules/boost/target-resolvers.js';
-import { MARKETPLACE_BOOST_PRICING } from '@simple/utils';
 import { resolveFreeBoostQuota } from './modules/boost/quota.js';
-import { createValuationRouter } from './modules/valuation/index.js';
 import {
-    configurePropertyValuationFeeds,
-    getValuationFeedState,
     refreshValuationFeeds,
 } from './modules/valuation/property-feeds.js';
 import {
@@ -314,22 +270,12 @@ import {
     vehicleValuationRequestSchema,
 } from './modules/vehicle-valuation/estimate.js';
 import {
-    configureVehicleValuationFeeds,
-    createVehicleValuationRouter,
-    getVehicleValuationFeedState,
-    normalizeVehicleSlug,
-    normalizeVehicleType,
     refreshVehicleValuationFeeds,
 } from './modules/vehicle-valuation/index.js';
 import {
     PUBLIC_PROFILE_DAYS,
-    PUBLIC_PROFILE_SOCIAL_KEYS,
-    createDefaultPublicProfileBusinessHours,
-    createDefaultPublicProfileSocialLinks,
-    isValidAbsoluteUrl,
     isValidPublicProfileSlug,
     normalizeExternalUrlInput,
-    normalizePublicProfileBusinessHours,
     normalizePublicProfileSlug,
     normalizePublicProfileSocialLinks,
     publicProfileUserVerticalKey,
@@ -338,7 +284,7 @@ import {
 } from './modules/public-profile/normalize.js';
 import { createPublicProfilePresentation } from './modules/public-profile/presentation.js';
 import { fetchPublishedOperatorCatalog, getPublicOperatorServiceById, searchPublicOperatorCatalog } from './modules/public-profile/operator-services.js';
-import { fetchPublishedOperatorProducts, getPublicOperatorProductById, mountOperatorProductsRoutes, searchPublicOperatorProducts } from './modules/public-profile/operator-products.js';
+import { fetchPublishedOperatorProducts, getPublicOperatorProductById, searchPublicOperatorProducts } from './modules/public-profile/operator-products.js';
 import { buildMarketplaceOperatorAnalytics } from './modules/public-profile/operator-analytics.js';
 import { isMarketplaceVertical } from './modules/public-profile/marketplace-plan-limits.js';
 import {
@@ -349,9 +295,7 @@ import { createPaymentsRouter } from './modules/payments/index.js';
 import { findPaymentOrderByIdFromDb, loadPaymentOrderFromDb } from './modules/payments/queries.js';
 import bcrypt from 'bcryptjs';
 import webpush from 'web-push';
-import { googleAuth } from '@hono/oauth-providers/google';
 import { google } from 'googleapis';
-import cron from 'node-cron';
 import { getStorageProvider } from './storage-providers/index.js';
 import { clearRateLimit, consumeRateLimit } from './lib/auth-rate-limit.js';
 import { rateLimit } from './lib/rate-limit.js';
@@ -368,6 +312,7 @@ import {
     sendWelcomeEmail,
 } from './lib/auth-email.js';
 import { SESSION_COOKIE_NAME } from './lib/session-cookie.js';
+import { crossSiteGuard } from './lib/cross-site-guard.js';
 import {
     loginSchema,
     registerSchema,
@@ -411,14 +356,12 @@ import { logAudit, logNotification } from './lib/audit.js';
 import { publicResidenceFromUser } from './lib/sync-user-timezone.js';
 import { createAgendaRouter, createPublicAgendaRouter } from './modules/agenda/router.js';
 import { createAgendaTeamRouter } from './modules/agenda/team-router.js';
-import { registerAgendaCronJobs } from './modules/agenda/cron.js';
 import { applyMetaAdPayment, attachMetaAdPaymentOrder, getMetaAdPaymentTarget, payMetaAdWithCredit, prepareMetaAdCheckout } from './modules/meta-ads/service.js';
-import { registerSerenatasCronJobs } from './modules/serenatas/cron.js';
 import { createAccountRouter } from './modules/public-profile/index.js';
 import { createAdvertisingRouter } from './modules/advertising/index.js';
-import { getAdvertisingPrice, getAdPaymentStatusFromOrderStatus, normalizeAdCampaigns, getSubscriptionPlans, isValidHttpDestinationUrl, isAdPlacementSectionAllowed } from './modules/advertising/service.js';
+import { getAdvertisingPrice, getAdPaymentStatusFromOrderStatus, normalizeAdCampaigns, getSubscriptionPlans } from './modules/advertising/service.js';
 import { countAccountListingsForVertical, countUserListingsForVertical } from './modules/listings/listing-plan-limit.js';
-import { AD_FORMAT_LABELS, MAX_CAMPAIGNS_TOTAL, MAX_ACTIVE_HERO_CAMPAIGNS } from './modules/advertising/types.js';
+import { AD_FORMAT_LABELS, MAX_CAMPAIGNS_TOTAL } from './modules/advertising/types.js';
 import { createMessagesRouter, createPanelNotificationsRouter } from './modules/messages/index.js';
 import { getMessageThreadByContext } from './modules/messages/service.js';
 import {
@@ -458,47 +401,24 @@ import { createPublicRouter } from './modules/public/index.js';
 import { createAdminNewsRouter, createPublicNewsRouter } from './modules/news/router.js';
 import { createPartnershipInquiryRouter } from './modules/public/partnership-inquiries.js';
 import { createPartnershipInquiryDelivery } from './modules/public/partnership-inquiry-delivery.js';
+import { createListingReportRouter } from './modules/public/listing-reports.js';
+import { createListingReportDelivery } from './modules/public/listing-report-delivery.js';
 import { attachSerenataPaymentOrder, createSerenatasRouter, getSerenataPaymentTarget, markSerenataPaymentFailed, publishPaidSerenataToOwners } from './modules/serenatas/index.js';
 import type {
-    AccountRecord,
-    AccountRole,
-    AccountType,
-    AccountUserRecord,
-    ActiveSubscription,
     AddressBookEntry,
-    AddressBookKind,
-    AdCampaignRecord,
-    AdFormat,
     AppUser,
-    BoostListingRecord,
-    BoostOrder,
-    BoostOrderStatus,
-    BoostPlanId,
     BoostSection,
-    CheckoutKind,
     FeedClip,
     FollowRecord,
-    GeoPoint,
     InstagramAccountRecord,
     SocialPublicationRecord,
-    InstagramPublicationRecord,
     TikTokAccountRecord,
     YouTubeAccountRecord,
-    ListingDraftRow,
-    ListingLocation,
     ListingRecord,
     ListingRow,
     ListingStatus,
-    MessageEntryRecord,
-    MessageFolder,
-    MessageSenderRole,
-    MessageThreadRecord,
-    PaidSubscriptionPlanRecord,
-    PaymentOrderMetadata,
-    PaymentOrderRecord,
     PaymentVerticalType,
     PublicProfileAccountKind,
-    PublicProfileRecord,
     PublicUser,
     SavedListingRecord,
     SubscriptionPlanId,
@@ -544,7 +464,6 @@ const {
     removeAccountUserCache,
     getPrimaryAccountIdForUserSync,
     getPrimaryAccountIdForUser,
-    buildPersonalAccountName,
     ensurePrimaryAccountForUser,
 } = createAccountCache({
     accountsById,
@@ -553,11 +472,8 @@ const {
     usersById,
 });
 
-const API_ROOT_DIR = path.resolve(__dirname, '..');
-const DEBUG_LOG_FILE = path.resolve(process.cwd(), 'api_debug.log');
-const logDebug = createDebugLogger(DEBUG_LOG_FILE);
-
-logDebug('--- API RESTARTED ---');
+/** Detalle de depuración: solo aparece en desarrollo. */
+const logDebug = (message: string) => logger.debug(message);
 
 const SESSION_COOKIE = SESSION_COOKIE_NAME;
 const OAUTH_STATE_COOKIE = 'simple_oauth_state';
@@ -695,18 +611,8 @@ async function getFollowsByUser(userId: string): Promise<FollowRecord[]> {
     }));
 }
 
-async function getBoostOrdersByUser(userId: string): Promise<BoostOrder[]> {
-    const result = await db.select().from(boostOrders).where(eq(boostOrders.userId, userId));
-    return result.map((row) => mapBoostOrderRow(row) as BoostOrder);
-}
 
 // Property/vehicle valuation feeds — modules/valuation/property-feeds.ts, modules/vehicle-valuation/
-configurePropertyValuationFeeds({
-    countInternalPropiedadesListings: () => Array.from(listingsById.values()).filter((item) => item.vertical === 'propiedades').length,
-});
-configureVehicleValuationFeeds({
-    countInternalAutosListings: () => Array.from(listingsById.values()).filter((item) => item.vertical === 'autos').length,
-});
 configurePropertyValuationEstimate({
     getInternalListings: () => Array.from(listingsById.values()),
 });
@@ -724,7 +630,6 @@ import { boostListingsSeed } from './modules/boost/service.js';
 
 const {
     getPaidSubscriptionPlan,
-    getActiveSubscriptionsForUser,
     getCurrentSubscription,
     getEffectivePlanId,
     getDefaultPublicProfileAccountKind,
@@ -735,7 +640,6 @@ const {
     upsertActiveSubscription,
     cancelActiveSubscriptionForUser,
     makeSubscriptionId,
-    formatPlanLimit,
 } = createSubscriptionAccess({
     activeSubscriptionsByUser,
     activeSubscriptionsByAccount,
@@ -821,8 +725,6 @@ function marketplaceUserCanUsePublicProfile(user: AppUser, vertical: VerticalTyp
     return getEffectivePlanId(user, vertical, accountId) !== 'free';
 }
 
-const processedMercadoPagoWebhookPaymentIds = new Set<string>();
-const processedMercadoPagoWebhookPreapprovalIds = new Set<string>();
 
 function getDefaultPublicProfileAddress(userId: string, vertical: VerticalType, accountIdOverride?: string | null): AddressBookEntry | null {
     const accountId = accountIdOverride === undefined
@@ -853,9 +755,6 @@ function upsertListingCache(record: ListingRecord): ListingRecord {
     return record;
 }
 
-function makeAddressBookId(): string {
-    return `addr-${Date.now()}-${Math.floor(Math.random() * 100_000)}`;
-}
 
 function parseListingStatus(raw: string | undefined): ListingStatus {
     if (raw === 'draft' || raw === 'paused' || raw === 'sold' || raw === 'archived') return raw;
@@ -1172,11 +1071,6 @@ function parseInstagramStateFromCookie(value: string) {
     return parseInstagramStatePayload(value, { asString, parseVertical });
 }
 
-function getUrlPathSegment(url: string, fromEnd = 1): string {
-    const pathname = new URL(url).pathname;
-    const segments = pathname.split('/').filter(Boolean);
-    return segments.at(-fromEnd) ?? '';
-}
 
 const {
     extractListingSummary,
@@ -1221,10 +1115,8 @@ const {
     messageEntryToResponse,
     buildMessageThreadNotification,
     getMessageThreadById,
-    getMessageThreadByListingAndBuyer,
     listMessageThreadsForUser,
     listMessageEntries,
-    createMessageThread,
     createMessageEntry,
     touchMessageThreadAfterIncomingMessage,
     markMessageThreadRead,
@@ -1256,7 +1148,6 @@ const {
     buildInstagramListingData,
     getInstagramBasePublicOrigin,
     buildListingPublicUrlForInstagram,
-    prepareInstagramImageUrl,
     publishListingToInstagram,
     maybeAutoPublishListing,
 } = createInstagramPublishWiring(
@@ -1374,6 +1265,7 @@ async function generateListingReelForUser(input: {
     const result = await generateListingReelVideo({
         title: input.listing.title,
         price: input.listing.price,
+        vertical: input.listing.vertical,
         imageUrls: extractListingMediaUrls(input.listing),
         upload: async (file, fileName) => {
             const storage = getStorageProvider();
@@ -1566,7 +1458,6 @@ const permanentlyDeleteUser = createPermanentlyDeleteUser({
 
 const {
     listAdCampaignRecords,
-    getAdCampaignRecordById,
     getAdCampaignRecordForUser,
 } = createAdCampaignStore(db, adCampaigns);
 
@@ -1598,8 +1489,6 @@ const {
     requireVerifiedSession,
     setSession,
     clearSession,
-    setOAuthState,
-    consumeOAuthState,
     setInstagramState,
     consumeInstagramState,
 } = createAuthSessionRuntime({
@@ -1676,28 +1565,23 @@ app.use(
     })
 );
 
-// Global request error logger for debugging 500s
-app.use('*', async (c, next) => {
-    try {
-        await next();
-    } catch (err) {
-        console.error(`[API ERROR] ${c.req.method} ${c.req.path} -`, err);
-        throw err; // Re-throw to be caught by app.onError
-    }
-});
+app.use('*', crossSiteGuard({ isProduction }));
 
 app.onError((error, c) => {
     if (error instanceof HTTPException) {
         return error.getResponse();
     }
+    // Cuerpo vacío o mal escrito: es un problema de la solicitud, no del servidor.
+    if (error instanceof SyntaxError && /JSON/i.test(error.message)) {
+        logger.warn(`[simple-api] ${c.req.method} ${c.req.path}: JSON inválido`, { error: error.message });
+        return c.json({ ok: false, error: 'No pudimos leer los datos enviados. Recarga la página e inténtalo de nuevo.' }, 400);
+    }
     const errMsg = error instanceof Error ? error.message : String(error);
-    const stack = error instanceof Error ? error.stack : '';
-    logDebug(`[GLOBAL ERROR] ${c.req.method} ${c.req.path} - ${errMsg}\nStack: ${stack}`);
-    console.error('[simple-api] unhandled request error', error);
+    logger.error(`[simple-api] ${c.req.method} ${c.req.path}`, error);
     return c.json(
         {
             ok: false,
-            error: 'Internal server error',
+            error: 'Algo falló de nuestro lado. Inténtalo de nuevo en unos minutos.',
             details: !isProduction ? errMsg : undefined,
         },
         500
@@ -1706,7 +1590,7 @@ app.onError((error, c) => {
 
 app.route('/', createSystemRouter({
     serviceName: 'simple-v2-api',
-    apiRootDir: API_ROOT_DIR,
+    checkDatabase: () => pgClient`select 1`,
     env: {
         NODE_ENV: env.NODE_ENV,
         STORAGE_PROVIDER: process.env.STORAGE_PROVIDER,
@@ -2163,7 +2047,6 @@ app.route('/api/boost', createBoostRouter({
     listFeaturedBoosted,
     boostOrdersByUser,
     MAX_BOOST_SLOTS_PER_SECTION,
-    getMarketplaceBoostPricing: (vertical) => MARKETPLACE_BOOST_PRICING[vertical as keyof typeof MARKETPLACE_BOOST_PRICING] ?? null,
     schemas: {
         createBoostOrderSchema,
         updateBoostOrderSchema,
@@ -2191,10 +2074,6 @@ app.route('/api/boost', createBoostRouter({
     ).map((item) => item.listingId),
 }));
 
-app.route('/api/valuation', createValuationRouter());
-
-app.route('/api/vehicle-valuation', createVehicleValuationRouter());
-
 app.use('/api/address-book', requireVerifiedSession);
 app.use('/api/address-book/*', requireVerifiedSession);
 app.use('/api/boost/catalog', requireVerifiedSession);
@@ -2214,7 +2093,6 @@ const addressBookDeps = {
     schemas: { addressBookWriteSchema },
 };
 app.route('/api/address-book', createAddressBookRouter(addressBookDeps));
-app.route('/api/account/address-book', createAddressBookRouter(addressBookDeps));
 
 app.route('/api', createPaymentsRouter({
     authUser,
@@ -2318,8 +2196,6 @@ app.route('/api', createPaymentsRouter({
         )
     ),
     cancelActiveSubscriptionForUser,
-    processedMercadoPagoWebhookPaymentIds,
-    processedMercadoPagoWebhookPreapprovalIds,
 }));
 app.use('/api/advertising/campaigns', requireVerifiedSession);
 app.use('/api/advertising/campaigns/*', requireVerifiedSession);
@@ -2564,7 +2440,7 @@ const ensureMarketplaceDraftProfileForUser = async (user: AppUser, vertical: Ver
             upsertPublicProfileCache(mapPublicProfileRow(result.value));
         }
     } catch (error) {
-        console.error('[marketplace] draft profile bootstrap failed:', error);
+        logger.error('[marketplace] draft profile bootstrap failed:', error);
     }
 };
 
@@ -2910,14 +2786,6 @@ app.route('/api/integrations/instagram', createInstagramRouter({
     instagramEnhancedPublishSchema,
     buildInstagramListingData,
     generateSmartTemplates,
-    // Analytics
-    getInstagramInsights,
-    createABTestCampaign,
-    analyzeABTestResults,
-    scheduleInstagramPost,
-    getSchedulingInsights,
-    optimizeInstagramContent,
-    InstagramSchedulerService,
 }));
 
 app.route('/api/integrations/social', createSocialHubRouter({
@@ -2949,7 +2817,7 @@ app.route('/api/integrations/social', createSocialHubRouter({
     isYouTubeConfigured,
 }));
 
-app.route('/api/integrations/tiktok', createTikTokRouter({
+const socialConnectDeps: SocialConnectRouterDeps = {
     authUser,
     parseVertical,
     asString,
@@ -2961,47 +2829,32 @@ app.route('/api/integrations/tiktok', createTikTokRouter({
     getAccountMembershipFromDb,
     canManageIntegration: canManageAccountIntegration,
     getInstagramRequiredPlanIds,
-    getTikTokAccount,
-    tiktokAccountToResponse: (account) => tiktokAccountToResponse(account as TikTokAccountRecord | null),
     sanitizeBrowserReturnUrl,
     randomBytes,
     defaultOrigin,
     safeEqualStrings,
     getUserById,
     canAuthenticateUser: (user) => canAuthenticateUser(user as AppUser),
-    upsertTikTokAccountRecord: (input) => upsertTikTokAccountRecord(input as Parameters<typeof upsertTikTokAccountRecord>[0]),
-    disconnectTikTokAccount,
-    tiktokStateCookie: TIKTOK_STATE_COOKIE,
     authCookieSameSite,
     authCookieSecure,
+};
+
+app.route('/api/integrations/tiktok', createTikTokRouter(socialConnectDeps, {
+    stateCookie: TIKTOK_STATE_COOKIE,
+    getAccount: getTikTokAccount,
+    accountToResponse: (account) => tiktokAccountToResponse(account as TikTokAccountRecord | null),
+    saveAccount: (input) => upsertTikTokAccountRecord(input as Parameters<typeof upsertTikTokAccountRecord>[0]),
+    disconnect: disconnectTikTokAccount,
 }));
 
-app.route('/api/integrations/youtube', createYouTubeRouter({
-    authUser,
-    parseVertical,
-    asString,
-    resolveBrowserOrigin,
-    userCanUseInstagram: (user, vertical, accountId) =>
-        userCanUseInstagram(user as AppUser, vertical as VerticalType, accountId),
-    getEffectivePlanId: (user, vertical, accountId) => getEffectivePlanId(user as AppUser, vertical as VerticalType, accountId),
-    getPrimaryAccountIdForUser,
-    getAccountMembershipFromDb,
-    canManageIntegration: canManageAccountIntegration,
-    getInstagramRequiredPlanIds,
-    getYouTubeAccount,
-    youtubeAccountToResponse: (account) => youtubeAccountToResponse(account as YouTubeAccountRecord | null),
-    sanitizeBrowserReturnUrl,
-    randomBytes,
-    defaultOrigin,
-    safeEqualStrings,
-    getUserById,
-    canAuthenticateUser: (user) => canAuthenticateUser(user as AppUser),
-    upsertYouTubeAccountRecord: (input) => upsertYouTubeAccountRecord(input as Parameters<typeof upsertYouTubeAccountRecord>[0]),
-    disconnectYouTubeAccount,
-    youtubeStateCookie: YOUTUBE_STATE_COOKIE,
-    authCookieSameSite,
-    authCookieSecure,
+app.route('/api/integrations/youtube', createYouTubeRouter(socialConnectDeps, {
+    stateCookie: YOUTUBE_STATE_COOKIE,
+    getAccount: getYouTubeAccount,
+    accountToResponse: (account) => youtubeAccountToResponse(account as YouTubeAccountRecord | null),
+    saveAccount: (input) => upsertYouTubeAccountRecord(input as Parameters<typeof upsertYouTubeAccountRecord>[0]),
+    disconnect: disconnectYouTubeAccount,
 }));
+
 
 async function userCanConnectMercadoPagoOperator(
     user: AppUser,
@@ -3262,14 +3115,10 @@ app.route('/api/public', createPublicRouter({
     geocodeLocationRemotely,
     propertyValuationRequestSchema,
     vehicleValuationRequestSchema,
-    getValuationFeedState,
     refreshValuationFeeds,
     estimatePropertyValuation,
-    getVehicleValuationFeedState,
     refreshVehicleValuationFeeds,
     estimateVehicleValuation,
-    db,
-    tables: { mortgageRates },
 }));
 
 app.route('/api/public/news', createPublicNewsRouter());
@@ -3278,6 +3127,8 @@ app.route('/api/public/partnership-inquiries', createPartnershipInquiryRouter({
     ...createPartnershipInquiryDelivery({ db, timelineEvents, eq }),
     allowLocalOrigins: process.env.NODE_ENV !== 'production',
 }));
+
+app.route('/api/public/listing-reports', createListingReportRouter(createListingReportDelivery()));
 
 app.use('/api/platform/*', requireVerifiedSession);
 app.route('/api/platform', createPlatformRouter({

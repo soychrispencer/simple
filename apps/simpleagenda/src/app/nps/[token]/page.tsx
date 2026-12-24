@@ -15,11 +15,6 @@ const STAR_LABELS: Record<number, string> = {
     5: 'Excelente atención',
 };
 
-function scoreColor(score: number) {
-    if (score >= 9) return 'var(--accent)';
-    if (score >= 7) return 'var(--color-warning-solid)';
-    return 'var(--color-error-solid)';
-}
 
 export default function NpsPublicPage() {
     const params = useParams<{ token: string }>();
@@ -66,19 +61,19 @@ export default function NpsPublicPage() {
 
     if (loading) {
         return (
-            <div className="min-h-screen flex items-center justify-center p-6" style={{ background: 'var(--bg)' }}>
-                <IconLoader2 size={28} className="animate-spin" style={{ color: 'var(--fg-muted)' }} />
+            <div className="min-h-dvh flex items-center justify-center p-6 bg-(--bg)">
+                <IconLoader2 size={28} className="animate-spin text-(--fg-muted)" />
             </div>
         );
     }
 
     if (!context) {
         return (
-            <div className="min-h-screen flex items-center justify-center p-6" style={{ background: 'var(--bg)' }}>
+            <div className="min-h-dvh flex items-center justify-center p-6 bg-(--bg)">
                 <div className="text-center max-w-sm">
-                    <IconAlertCircle size={44} className="mx-auto mb-4" style={{ color: 'var(--color-error)' }} />
-                    <h1 className="text-xl font-semibold mb-2" style={{ color: 'var(--fg)' }}>Enlace inválido</h1>
-                    <p className="text-sm" style={{ color: 'var(--fg-muted)' }}>
+                    <IconAlertCircle size={44} className="mx-auto mb-4 text-(--color-error)" />
+                    <h1 className="type-page-title mb-2 text-(--fg)">Enlace inválido</h1>
+                    <p className="text-sm text-(--fg-muted)">
                         El enlace de la encuesta no es válido o ha expirado.
                     </p>
                 </div>
@@ -91,29 +86,28 @@ export default function NpsPublicPage() {
         const submittedStars = stars ?? (typeof context.response?.score === 'number' ? Math.round(context.response.score / 2) : null);
         const googleReviewUrl = submittedStars === 5 ? context.professional?.googleReviewUrl ?? null : null;
         return (
-            <div className="min-h-screen flex items-center justify-center p-6" style={{ background: 'var(--bg)' }}>
+            <div className="min-h-dvh flex items-center justify-center p-6 bg-(--bg)">
                 <div className="text-center max-w-sm">
                     <div
                         className="mx-auto mb-4 flex size-16 items-center justify-center rounded-card bg-(--accent-soft) text-(--accent-ink)"
                     >
                         <IconCheck size={32} aria-hidden="true" />
                     </div>
-                    <h1 className="text-xl font-semibold mb-2" style={{ color: 'var(--fg)' }}>¡Gracias por tu opinión!</h1>
-                    <p className="text-sm" style={{ color: 'var(--fg-muted)' }}>
+                    <h1 className="type-page-title mb-2 text-(--fg)">¡Gracias por tu opinión!</h1>
+                    <p className="text-sm text-(--fg-muted)">
                         Tu respuesta nos ayuda a mejorar la experiencia.
                     </p>
                     {googleReviewUrl ? (
-                        <div className="mt-6 rounded-2xl border p-4 text-left" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
-                            <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>¿Nos ayudas con una reseña en Google?</p>
-                            <p className="mt-1 text-xs" style={{ color: 'var(--fg-muted)' }}>
+                        <div className="mt-6 rounded-2xl border p-4 text-left bg-(--surface) border-(--border)">
+                            <p className="text-sm font-semibold text-(--fg)">¿Nos ayudas con una reseña en Google?</p>
+                            <p className="mt-1 text-xs text-(--fg-muted)">
                                 Toma un minuto y ayuda a otras personas a encontrar{context.professional?.displayName ? ` a ${context.professional.displayName}` : ''}.
                             </p>
                             <a
                                 href={googleReviewUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="mt-3 inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold"
-                                style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                                className="mt-3 inline-flex items-center gap-2 rounded-button px-4 py-2 text-sm font-semibold bg-(--accent) text-(--accent-contrast)"
                             >
                                 <IconBrandGoogle size={16} aria-hidden="true" /> Dejar reseña en Google
                             </a>
@@ -122,8 +116,7 @@ export default function NpsPublicPage() {
                     {context.professional ? (
                         <a
                             href={`/${context.professional.slug}`}
-                            className="mt-6 inline-block px-4 py-2 rounded-xl text-sm font-medium"
-                            style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                            className="mt-6 inline-block px-4 py-2 rounded-button text-sm font-medium bg-(--accent) text-(--accent-contrast)"
                         >
                             Volver al perfil
                         </a>
@@ -137,10 +130,9 @@ export default function NpsPublicPage() {
     const appt = context.appointment;
 
     return (
-        <div className="min-h-screen flex items-center justify-center p-4 md:p-6" style={{ background: 'var(--bg)' }}>
+        <div className="min-h-dvh flex items-center justify-center p-4 md:p-6 bg-(--bg)">
             <div
-                className="w-full max-w-lg rounded-2xl border p-6 md:p-8"
-                style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                className="w-full max-w-lg rounded-2xl border p-6 md:p-8 bg-(--surface) border-(--border)"
             >
                 <div className="flex items-center gap-3 mb-4">
                     {prof?.avatarUrl ? (
@@ -148,34 +140,32 @@ export default function NpsPublicPage() {
                         <img
                             src={prof.avatarUrl}
                             alt={prof.displayName}
-                            className="w-12 h-12 rounded-full object-cover border"
-                            style={{ borderColor: 'var(--border)' }}
+                            className="w-12 h-12 rounded-full object-cover border border-(--border)"
                         />
                     ) : (
                         <span
-                            className="w-12 h-12 rounded-full flex items-center justify-center"
-                            style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}
+                            className="w-12 h-12 rounded-full flex items-center justify-center bg-(--accent-soft) text-(--accent-ink)"
                         >
                             <IconHeart size={22} />
                         </span>
                     )}
                     <div className="min-w-0">
-                        <div className="text-xs uppercase tracking-wide" style={{ color: 'var(--fg-muted)' }}>Encuesta</div>
-                        <div className="text-base font-semibold truncate" style={{ color: 'var(--fg)' }}>
+                        <div className="text-xs uppercase tracking-wide text-(--fg-muted)">Encuesta</div>
+                        <div className="text-base font-semibold truncate text-(--fg)">
                             {prof?.displayName ?? 'Profesional'}
                         </div>
                     </div>
                 </div>
 
-                <h1 className="text-lg md:text-xl font-semibold mb-2" style={{ color: 'var(--fg)' }}>
+                <h1 className="type-page-title mb-2 text-(--fg)">
                     ¿Cómo calificarías tu atención{prof?.displayName ? ` con ${prof.displayName}` : ''}?
                 </h1>
-                <p className="text-sm mb-6" style={{ color: 'var(--fg-muted)' }}>
+                <p className="text-sm mb-6 text-(--fg-muted)">
                     Elige de 1 a 5 estrellas según tu experiencia.
                     {appt?.startsAt ? (
                         <>
                             {' '}
-                            <span style={{ color: 'var(--fg-secondary)' }}>
+                            <span className="text-(--fg-secondary)">
                                 Cita del {fmtDateMedium(appt.startsAt)}.
                             </span>
                         </>
@@ -216,23 +206,22 @@ export default function NpsPublicPage() {
                         );
                     })}
                 </div>
-                <p className="text-xs text-center min-h-[1rem] mb-5" style={{ color: 'var(--fg-muted)' }}>
+                <p className="text-xs text-center min-h-[1rem] mb-5 text-(--fg-muted)">
                     {(hoveredStar ?? stars) ? `${hoveredStar ?? stars}/5 · ${STAR_LABELS[hoveredStar ?? stars ?? 5]}` : 'Toca una estrella para calificar'}
                 </p>
 
-                <label className="block text-xs uppercase tracking-wide mb-2" style={{ color: 'var(--fg-muted)' }}>
-                    Comentario <span className="normal-case" style={{ color: 'var(--fg-muted)' }}>(opcional)</span>
+                <label className="block text-xs uppercase tracking-wide mb-2 text-(--fg-muted)">
+                    Comentario <span className="normal-case text-(--fg-muted)">(opcional)</span>
                 </label>
                 <textarea
                     value={comment}
                     onChange={(e) => setComment(e.target.value.slice(0, 2000))}
                     placeholder="Cuéntanos qué te gustó o qué podríamos mejorar…"
                     rows={4}
-                    className="w-full px-3 py-2 rounded-xl border text-sm outline-none focus:border-(--accent)"
-                    style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }}
+                    className="form-textarea min-h-0"
                 />
 
-                <label className="flex items-start gap-2.5 mt-4 mb-2 cursor-pointer select-none text-xs" style={{ color: 'var(--fg-secondary)' }}>
+                <label className="flex items-start gap-2.5 mt-4 mb-2 cursor-pointer select-none text-xs text-(--fg-secondary)">
                     <input
                         type="checkbox"
                         checked={publicConsent}
@@ -246,8 +235,7 @@ export default function NpsPublicPage() {
 
                 {error ? (
                     <div
-                        className="mt-3 text-sm px-3 py-2 rounded-lg border flex items-start gap-2"
-                        style={{ borderColor: 'var(--color-error-border)', background: 'var(--color-error-bg)', color: 'var(--color-error)' }}
+                        className="mt-3 text-sm px-3 py-2 rounded-lg border flex items-start gap-2 bg-(--color-error-bg) text-(--color-error) border-(--color-error-border)"
                     >
                         <IconAlertCircle size={14} className="mt-0.5 shrink-0" />
                         <span>{error}</span>
@@ -259,8 +247,7 @@ export default function NpsPublicPage() {
                         type="button"
                         onClick={handleSubmit}
                         disabled={submitting || stars === null}
-                        className="flex-1 inline-flex items-center justify-center gap-2 px-4 h-10 rounded-button text-sm font-medium transition-opacity disabled:opacity-60"
-                        style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                        className="flex-1 inline-flex items-center justify-center gap-2 px-4 h-10 rounded-button text-sm font-medium transition-opacity disabled:opacity-60 bg-(--accent) text-(--accent-contrast)"
                     >
                         {submitting ? (
                             <IconLoader2 size={15} className="animate-spin" />

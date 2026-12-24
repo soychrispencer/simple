@@ -1,27 +1,18 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import type { Map as LeafletMap, Marker, Polyline, TileLayer } from 'leaflet';
+import type { Map as LeafletMap, Marker, Polyline } from 'leaflet';
+import { MAP_TILES } from '@simple/utils';
 import type { Serenata } from '@/lib/serenatas-api';
 
 type SerenataMapProps = {
     items: Serenata[];
 };
 
-const CARTO_LIGHT_TILES = 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png';
-const CARTO_DARK_TILES = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
-const CARTO_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>';
-
 function parseLatLng(value: string | null): number | null {
     if (!value) return null;
     const parsed = Number(value);
     return Number.isFinite(parsed) ? parsed : null;
-}
-
-function isDocumentDarkMode() {
-    if (typeof document === 'undefined') return false;
-    return document.documentElement.classList.contains('dark')
-        || document.documentElement.getAttribute('data-theme') === 'dark';
 }
 
 function markerHtml(index: number) {
@@ -62,22 +53,7 @@ export default function SerenataMap({ items }: SerenataMapProps) {
     const mapRef = useRef<LeafletMap | null>(null);
     const markersRef = useRef<Marker[]>([]);
     const polylineRef = useRef<Polyline | null>(null);
-    const tileLayerRef = useRef<TileLayer | null>(null);
     const [mapReady, setMapReady] = useState(false);
-    const [isDarkMode, setIsDarkMode] = useState(false);
-
-    useEffect(() => {
-        const syncTheme = () => setIsDarkMode(isDocumentDarkMode());
-        syncTheme();
-
-        const observer = new MutationObserver(syncTheme);
-        observer.observe(document.documentElement, {
-            attributes: true,
-            attributeFilter: ['class', 'data-theme'],
-        });
-
-        return () => observer.disconnect();
-    }, []);
 
     useEffect(() => {
         let cancelled = false;
@@ -93,11 +69,7 @@ export default function SerenataMap({ items }: SerenataMapProps) {
                 scrollWheelZoom: true,
             }).setView([-33.4489, -70.6693], 12);
             L.control.zoom({ position: 'bottomright' }).addTo(mapRef.current);
-            tileLayerRef.current = L.tileLayer(isDocumentDarkMode() ? CARTO_DARK_TILES : CARTO_LIGHT_TILES, {
-                attribution: CARTO_ATTRIBUTION,
-                subdomains: 'abcd',
-                maxZoom: 20,
-            }).addTo(mapRef.current);
+            L.tileLayer(MAP_TILES.url, { attribution: MAP_TILES.attribution, maxZoom: MAP_TILES.maxZoom }).addTo(mapRef.current);
             setMapReady(true);
             window.setTimeout(() => mapRef.current?.invalidateSize(), 0);
         }
@@ -112,14 +84,9 @@ export default function SerenataMap({ items }: SerenataMapProps) {
             polylineRef.current = null;
             mapRef.current?.remove();
             mapRef.current = null;
-            tileLayerRef.current = null;
             setMapReady(false);
         };
     }, []);
-
-    useEffect(() => {
-        tileLayerRef.current?.setUrl(isDarkMode ? CARTO_DARK_TILES : CARTO_LIGHT_TILES);
-    }, [isDarkMode]);
 
     useEffect(() => {
         let cancelled = false;

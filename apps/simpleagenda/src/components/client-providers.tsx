@@ -20,10 +20,10 @@ export function ClientProviders({ children, agendaLaunchMode }: { children: Reac
         <AgendaLaunchModeContext.Provider value={agendaLaunchMode}>
             <AuthProvider appId="simpleagenda">
                 {showSiteChrome ? (
-                    <div className={`flex min-h-screen flex-col${isLanding ? ' agenda-landing' : ''}`}>
+                    <div className={`flex min-h-dvh flex-col${isLanding ? ' agenda-landing' : ''}`}>
                         <a
                             href="#contenido-principal"
-                            className="sr-only focus:not-sr-only focus:block focus:border-b focus:border-[var(--border)] focus:bg-[var(--surface)] focus:px-6 focus:py-3 focus:text-sm focus:font-semibold focus:text-[var(--fg)]"
+                            className="sr-only focus:not-sr-only focus:block focus:border-b focus:border-(--border) focus:bg-(--surface) focus:px-6 focus:py-3 focus:text-sm focus:font-semibold focus:text-(--fg)"
                         >
                             Saltar al contenido
                         </a>

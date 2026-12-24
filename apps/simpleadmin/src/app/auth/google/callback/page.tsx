@@ -39,11 +39,11 @@ export default function GoogleCallbackPage() {
     return (
         <AdminAuthFrame>
             {status === 'loading' ? <CallbackState title="Conectando con Google" description="Estamos verificando tu cuenta." /> : null}
-            {status === 'success' ? <CallbackState title="Conexión exitosa" description="Redirigiendo..." icon={<IconCheck size={22} />} /> : null}
+            {status === 'success' ? <CallbackState title="Conexión exitosa" description="Redirigiendo…" icon={<IconCheck size={22} />} /> : null}
             {status === 'error' ? (
                 <div className="text-center">
                     <StateIcon><IconX size={22} /></StateIcon>
-                    <h1 className="text-xl font-semibold text-[var(--fg)]">Error de conexión</h1>
+                    <h1 className="type-page-title text-(--fg)">Error de conexión</h1>
                     <PanelNotice tone="error" className="my-4 text-left">No se pudo conectar con Google. Inténtalo de nuevo.</PanelNotice>
                     <PanelButton className="w-full" onClick={() => router.push(returnTo)}>Volver al inicio</PanelButton>
                 </div>
@@ -55,13 +55,13 @@ export default function GoogleCallbackPage() {
 function CallbackState({ title, description, icon }: { title: string; description: string; icon?: React.ReactNode }) {
     return (
         <div className="text-center">
-            {icon ? <StateIcon>{icon}</StateIcon> : <div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-b-2 border-[var(--fg)]" />}
-            <h1 className="text-xl font-semibold text-[var(--fg)]">{title}</h1>
-            <p className="mt-2 text-sm text-[var(--fg-muted)]">{description}</p>
+            {icon ? <StateIcon>{icon}</StateIcon> : <div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-b-2 border-(--fg)" />}
+            <h1 className="type-page-title text-(--fg)">{title}</h1>
+            <p className="mt-2 text-sm text-(--fg-muted)">{description}</p>
         </div>
     );
 }
 
 function StateIcon({ children }: { children: React.ReactNode }) {
-    return <div className="mx-auto mb-4 flex h-11 w-11 items-center justify-center rounded-full bg-[var(--bg-subtle)] text-[var(--fg)]">{children}</div>;
+    return <div className="mx-auto mb-4 flex h-11 w-11 items-center justify-center rounded-full bg-(--bg-subtle) text-(--fg)">{children}</div>;
 }

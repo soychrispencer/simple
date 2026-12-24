@@ -185,10 +185,6 @@ export type FansPaymentOption = {
     walletAddress?: string;
 };
 
-export function isManualPaymentProviderId(id: FansPaymentProviderId): id is FansManualPaymentProviderId {
-    return id === 'bank_transfer' || id === 'payment_link';
-}
-
 export type FansBankTransferData = {
     bank: string;
     accountType: string;

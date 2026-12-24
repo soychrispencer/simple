@@ -1,10 +1,11 @@
+import { logger } from '@simple/logger';
 import { and, asc, eq, gt, gte, lt, inArray } from 'drizzle-orm';
 import { bookingEmailPolicies } from '../../lib/booking-email.js';
 import { pgTable, primaryKey, uuid } from 'drizzle-orm/pg-core';
 import { Hono } from 'hono';
 import type { Context, MiddlewareHandler } from 'hono';
 import { z } from 'zod';
-import { resolveBookingModality, AGENDA_PRICING, addChileVat, calculateAgendaTeamsMonthlyNetClp } from '@simple/utils';
+import { resolveBookingModality, AGENDA_PRICING, addChileVat, calculateAgendaTeamsMonthlyNetClp, monthStart } from '@simple/utils';
 import { findAccountBusinessSubscription, syncAgendaBusinessCharge } from './business-upgrade.js';
 import type { db as database } from '../../db/index.js';
 import {
@@ -194,7 +195,7 @@ export function createAgendaTeamRouter({
         }
 
         const now = new Date();
-        const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+        const currentMonthStart = monthStart(now);
         const rows = await db.select({
             id: agendaAppointments.id,
             professionalId: agendaAppointments.professionalId,
@@ -206,7 +207,7 @@ export function createAgendaTeamRouter({
         }).from(agendaAppointments)
             .where(and(
                 inArray(agendaAppointments.professionalId, agendaIds),
-                gte(agendaAppointments.startsAt, monthStart),
+                gte(agendaAppointments.startsAt, currentMonthStart),
             ))
             .orderBy(asc(agendaAppointments.startsAt))
             .limit(400);
@@ -347,7 +348,7 @@ export function createAgendaTeamRouter({
         if (!result.value.ok) return c.json({ ok: false, error: result.value.error }, 400);
         // El cobro mensual de Negocios sube con cada profesional sobre los incluidos.
         const billing = await syncAgendaBusinessCharge(workspace.id).catch((error) => {
-            console.error('[agenda/team] ALERTA: se activó una agenda pero no se pudo ajustar el cobro de Negocios en Mercado Pago.', {
+            logger.error('[agenda/team] ALERTA: se activó una agenda pero no se pudo ajustar el cobro de Negocios en Mercado Pago.', undefined, {
                 accountId: workspace.id,
                 error: error instanceof Error ? error.message : String(error),
             });
@@ -532,16 +533,16 @@ export function createAgendaTeamRouter({
         if (!result.value || !result.value.appointment) return c.json({ ok: false, error: result.value?.error ?? 'No pudimos guardar la cita.' }, 409);
         const { appointment, profile, rescheduled } = result.value;
         const calendarEvent = await syncToGoogleCalendar(profile, appointment, rescheduled ? 'update' : 'create')
-            .catch((error) => { console.error('[agenda] reception calendar:', error); return null; });
+            .catch((error) => { logger.error('[agenda] reception calendar:', error); return null; });
         if (calendarEvent?.eventId) {
             await db.update(agendaAppointments).set({ googleEventId: calendarEvent.eventId })
                 .where(and(eq(agendaAppointments.id, appointment.id), eq(agendaAppointments.startsAt, appointment.startsAt),
                     eq(agendaAppointments.status, appointment.status)))
-                .catch((error) => console.error('[agenda] reception calendar reference:', error));
+                .catch((error) => logger.error('[agenda] reception calendar reference:', error));
         }
         void logAudit({ professionalId: profile.id, userId: user.id, entityType: 'appointment', entityId: appointment.id,
             action: rescheduled ? 'reschedule' : 'create', metadata: { source: 'reception' }, ctx: c })
-            .catch((error) => console.error('[agenda] reception audit:', error));
+            .catch((error) => logger.error('[agenda] reception audit:', error));
         if (appointment.clientEmail) {
             const appUrl = (process.env.AGENDA_APP_URL || 'https://simpleagenda.app').replace(/\/$/, '');
             void sendBookingConfirmationEmail(appointment.clientEmail, {
@@ -549,7 +550,7 @@ export function createAgendaTeamRouter({
                 timezone: profile.timezone, slug: profile.slug, rescheduled, appUrl,
                 policies: bookingEmailPolicies(profile, appUrl, appointment),
                 cancelUrl: `${appUrl}/mi-cita?appt=${appointment.id}&slug=${encodeURIComponent(profile.slug)}`,
-            }).catch((error) => console.error('[agenda] reception scheduling email:', error));
+            }).catch((error) => logger.error('[agenda] reception scheduling email:', error));
         }
         return c.json({ ok: true });
     });
@@ -591,8 +592,8 @@ export function createAgendaTeamRouter({
         if (!result.ok || !result.value) return c.json({ ok: false, error: 'La cita ya cambió o falta acreditar el pago.' }, 409);
         const { profile, appointment } = result.value;
         void logAudit({ professionalId: profile.id, userId: user.id, entityType: 'appointment', entityId: appointment.id, action: 'confirm', metadata: { source: 'reception' }, ctx: c })
-            .catch((error) => console.error('[agenda] reception audit:', error));
-        void syncToGoogleCalendar(profile, appointment, 'update').catch((error) => console.error('[agenda] reception calendar:', error));
+            .catch((error) => logger.error('[agenda] reception audit:', error));
+        void syncToGoogleCalendar(profile, appointment, 'update').catch((error) => logger.error('[agenda] reception calendar:', error));
         if (appointment.clientEmail) {
             const appUrl = (process.env.AGENDA_APP_URL || 'http://localhost:3004').replace(/\/$/, '');
             void sendBookingConfirmationEmail(appointment.clientEmail, {
@@ -603,7 +604,7 @@ export function createAgendaTeamRouter({
                 status: appointment.status, paymentStatus: appointment.paymentStatus,
                 meetingUrl: appointment.meetingUrl, location: appointment.location,
                 appUrl, cancelUrl: `${appUrl}/mi-cita?appt=${appointment.id}&slug=${encodeURIComponent(profile.slug)}`,
-            }).catch((error) => console.error('[agenda] reception confirmation email:', error));
+            }).catch((error) => logger.error('[agenda] reception confirmation email:', error));
         }
         return c.json({ ok: true });
     });

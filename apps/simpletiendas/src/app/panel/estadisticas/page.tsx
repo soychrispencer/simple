@@ -82,7 +82,7 @@ export default function SellerAnalyticsPage() {
             </div>
 
             {/* Desglose por Medio de Pago */}
-            <div className="grid gap-5 lg:grid-cols-12">
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
                 <PanelCard size="md" className="lg:col-span-5">
                     <h2 className="mb-3 text-sm font-bold">Ventas por canal de cobro directo</h2>
                     {paymentBreakdown.length === 0 ? (
@@ -95,9 +95,9 @@ export default function SellerAnalyticsPage() {
                                         <p className="font-bold text-(--fg)">
                                             {paymentMethodLabel(row.paymentMethod as TiendaPaymentMethod)}
                                         </p>
-                                        <p className="text-[11px] text-(--fg-muted)">{row.ordersCount} pedido(s)</p>
+                                        <p className="text-2xs text-(--fg-muted)">{row.ordersCount} pedido(s)</p>
                                     </div>
-                                    <span className="text-sm font-extrabold text-(--fg)">{formatClp(row.revenueClp)}</span>
+                                    <span className="text-sm font-bold text-(--fg)">{formatClp(row.revenueClp)}</span>
                                 </div>
                             ))}
                         </div>
@@ -112,7 +112,7 @@ export default function SellerAnalyticsPage() {
                     ) : (
                         <div className="overflow-x-auto">
                             <table className="w-full text-left text-xs">
-                                <thead className="border-b border-(--border) text-[11px] text-(--fg-muted) uppercase">
+                                <thead className="border-b border-(--border) text-2xs text-(--fg-muted) uppercase">
                                     <tr>
                                         <th className="pb-2">Producto</th>
                                         <th className="pb-2 text-right">Visitas</th>
@@ -126,7 +126,7 @@ export default function SellerAnalyticsPage() {
                                             <td className="py-2.5 pr-3">
                                                 <Link
                                                     href={`/producto/${prod.slug}`}
-                                                    className="inline-flex items-center gap-1 font-semibold text-(--fg) hover:text-(--accent)"
+                                                    className="inline-flex items-center gap-1 font-semibold text-(--fg) hover:text-(--accent-ink)"
                                                 >
                                                     <span className="line-clamp-1">{prod.title}</span>
                                                     <IconExternalLink size={12} className="shrink-0" />

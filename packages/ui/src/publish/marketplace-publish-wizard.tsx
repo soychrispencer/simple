@@ -54,7 +54,7 @@ export function MarketplacePublishWizard({
     }));
 
     return (
-        <div className="min-h-screen bg-(--bg)">
+        <div className="min-h-dvh bg-(--bg)">
             <header
                 className="sticky top-0 z-50 border-b border-(--border) backdrop-blur-md"
                 style={{ background: 'color-mix(in oklab, var(--surface) 92%, transparent)' }}

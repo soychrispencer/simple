@@ -2,6 +2,7 @@ import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { db } from '../../db/index.js';
 import { ticketCoupons, ticketEvents, ticketOrderItems, ticketOrders, ticketPromoters, ticketTypes } from '../../db/schema/tickets.js';
 import { assertTicketPlanAllows } from './billing.js';
+import { PAID_ORDER_STATUSES, resolveTicketTypePrice } from './pricing.js';
 import { logTicketAudit, TicketDomainError } from './utils.js';
 import type {
     CreateTicketCouponInput,
@@ -359,7 +360,7 @@ export async function previewPublicEventCoupon(input: {
         }
         pricedItems.push({
             ticketTypeId: t.id,
-            subtotal: t.priceAmount * item.quantity,
+            subtotal: resolveTicketTypePrice(t).price * item.quantity,
         });
     }
 
@@ -456,7 +457,7 @@ export async function listOrganizerPromoters(accountId: string, eventId?: string
         .from(ticketOrders)
         .where(and(
             eq(ticketOrders.accountId, accountId),
-            eq(ticketOrders.status, 'paid'),
+            inArray(ticketOrders.status, PAID_ORDER_STATUSES),
             inArray(ticketOrders.promoterId, promoterIds),
         ));
 

@@ -1,13 +1,14 @@
 'use client';
 
-import { Children, isValidElement, useMemo, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react';
+import { eventDateYmd } from '@/lib/serenata-dates';
+import { useMemo, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react';
 import {
     ModernDateInput,
     ModernSelect,
     ModernTimeSelect,
     type ModernSelectOption,
 } from '@simple/ui';
-import { PanelEmptyState, PanelNotice, PanelStatusBadge } from '@simple/ui/panel';
+import { optionsFromSelectChildren, PanelEmptyState, PanelNotice, PanelStatusBadge } from '@simple/ui/panel';
 import { createEmptyListingLocation, patchListingLocation, type ListingLocation } from '@simple/types';
 import { getCommunesForRegion, LOCATION_REGIONS } from '@simple/utils';
 import type { Serenata } from '@/lib/serenatas-api';
@@ -20,8 +21,6 @@ export type FormStatus = {
     error: string | null;
     ok: string | null;
 };
-
-export const today = new Date().toISOString().slice(0, 10);
 
 export const SERENATA_INSTRUMENTS = [
     'Voz principal',
@@ -51,46 +50,6 @@ export function FieldInput(props: InputHTMLAttributes<HTMLInputElement>) {
     return <input {...props} className={`form-input ${props.className ?? ''}`} />;
 }
 
-/** Texto visible de <option>…</option> sin comas de Array#toString (ej. "Pendientes (1)"). */
-function optionLabelFromChildren(children: ReactNode): string {
-    if (children == null || typeof children === 'boolean') return '';
-    if (typeof children === 'string' || typeof children === 'number') return String(children);
-    if (Array.isArray(children)) return children.map(optionLabelFromChildren).join('');
-    if (isValidElement(children)) {
-        const props = children.props as { children?: ReactNode };
-        return optionLabelFromChildren(props.children);
-    }
-    return '';
-}
-
-function optionsFromSelectChildren(children: ReactNode): ModernSelectOption[] {
-    const options: ModernSelectOption[] = [];
-    Children.forEach(children, (child) => {
-        if (!isValidElement(child)) return;
-        if (child.type === 'option') {
-            const optionProps = child.props as { value?: string; children?: ReactNode; disabled?: boolean };
-            options.push({
-                value: String(optionProps.value ?? ''),
-                label: optionLabelFromChildren(optionProps.children),
-                disabled: optionProps.disabled,
-            });
-            return;
-        }
-        if (child.type === 'optgroup') {
-            const groupProps = child.props as { label?: string; children?: ReactNode };
-            if (groupProps.label) {
-                options.push({
-                    value: `__heading__${groupProps.label}`,
-                    label: groupProps.label,
-                    disabled: true,
-                });
-            }
-            options.push(...optionsFromSelectChildren(groupProps.children));
-        }
-    });
-    return options;
-}
-
 const DEFAULT_TIME_OPTIONS: ModernSelectOption[] = Array.from({ length: 24 }, (_, hour) => [
     `${String(hour).padStart(2, '0')}:00`,
     `${String(hour).padStart(2, '0')}:15`,
@@ -117,7 +76,7 @@ export function FieldDate({ value, onChange, min, max, disabled, className, 'ari
             max={max}
             disabled={disabled}
             className={className}
-            aria-label={ariaLabel}
+            ariaLabel={ariaLabel}
         />
     );
 }
@@ -216,17 +175,9 @@ export function InstrumentSelect({ value, onChange, placeholder = 'Seleccionar i
 }
 
 export function formatDate(value: string) {
-    const inputDate = toInputDate(value);
+    const inputDate = eventDateYmd(value);
     const date = inputDate ? new Date(`${inputDate}T12:00:00`) : new Date(value);
     return new Intl.DateTimeFormat('es-CL', { weekday: 'short', day: '2-digit', month: 'short' }).format(date);
-}
-
-export function toInputDate(value?: string | null) {
-    if (!value) return null;
-    if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return null;
-    return date.toISOString().slice(0, 10);
 }
 
 export function formatShortSerenataDate(item: Serenata) {
@@ -395,7 +346,7 @@ export function SerenataAgendaCard({
                 <div className="shrink-0 text-right">
                     {showPrice ? (
                         <>
-                            <p className="text-base font-semibold text-accent">{money(item.price)}</p>
+                            <p className="text-base font-semibold text-(--accent-ink)">{money(item.price)}</p>
                             <p className="mt-0.5 text-xs text-fg-muted">{item.duration} min</p>
                         </>
                     ) : (
@@ -419,7 +370,7 @@ export function SerenataAgendaCard({
                 <p className="text-xs text-fg-muted">Pago: {collectionLabel}</p>
             ) : null}
 
-            {item.groupId ? <p className="text-xs font-medium text-accent">Grupo asignado</p> : null}
+            {item.groupId ? <p className="text-xs font-medium text-(--accent-ink)">Grupo asignado</p> : null}
 
             {actions ? (
                 <div className="flex flex-wrap items-center gap-2">

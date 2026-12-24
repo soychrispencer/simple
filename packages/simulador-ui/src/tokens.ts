@@ -4,13 +4,7 @@
 
 export type NivelRiesgoCarga = 'comoda' | 'ajustada' | 'alta';
 
-export function formatCLP(valor: number): string {
-    return valor.toLocaleString('es-CL', {
-        style: 'currency',
-        currency: 'CLP',
-        maximumFractionDigits: 0,
-    });
-}
+export { formatClp as formatCLP } from '@simple/utils';
 
 export function formatPct(valor: number, decimales = 1): string {
     return `${(valor * 100).toFixed(decimales)}%`;

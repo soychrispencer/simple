@@ -122,7 +122,7 @@ export function BusinessPublicContactCard({
                     className="mb-0"
                 />
             )}
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <PanelField label="Teléfono">
                     <input
                         type="tel"
@@ -178,10 +178,9 @@ export function BusinessPublicContactCard({
                 ) : null}
                 {showWebsite ? (
                     <PanelField label="Sitio web">
-                        <div className="flex items-center overflow-hidden rounded-xl border" style={{ borderColor: 'var(--border)' }}>
+                        <div className="flex items-center overflow-hidden rounded-xl border border-(--border)">
                             <span
-                                className="flex shrink-0 items-center gap-1.5 px-3 py-2.5 text-xs"
-                                style={{ background: 'var(--bg-muted)', color: 'var(--fg-muted)', borderRight: '1px solid var(--border)' }}
+                                className="flex shrink-0 items-center gap-1.5 px-3 py-2.5 text-xs bg-(--bg-muted) text-(--fg-muted) border-r border-(--border)"
                             >
                                 <IconWorld size={13} /> https://
                             </span>
@@ -190,8 +189,7 @@ export function BusinessPublicContactCard({
                                 value={form.websiteUrl.replace(/^https?:\/\//, '')}
                                 onChange={(event) => onFormChange('websiteUrl', event.target.value ? `https://${event.target.value}` : '')}
                                 placeholder="tuweb.cl"
-                                className="flex-1 bg-transparent px-3 py-2.5 text-sm outline-none"
-                                style={{ color: 'var(--fg)' }}
+                                className="flex-1 bg-transparent px-3 py-2.5 text-sm outline-none text-(--fg)"
                                 disabled={disabled}
                             />
                         </div>
@@ -200,24 +198,22 @@ export function BusinessPublicContactCard({
             </div>
 
             {socialEnabled ? (
-                <div className="mt-4 pt-4" style={{ borderTop: '1px solid var(--border)' }}>
-                    <p className="mb-3 text-xs font-semibold" style={{ color: 'var(--fg-secondary)' }}>Redes sociales</p>
-                    <div className="grid gap-2 sm:grid-cols-2">
+                <div className="mt-4 pt-4 border-t border-(--border)">
+                    <p className="mb-3 text-xs font-semibold text-(--fg-secondary)">Redes sociales</p>
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                         {socialLinks.map((link, idx) => {
                             const info = BUSINESS_SOCIAL_PLATFORM_META[link.platform];
                             const Icon = BUSINESS_SOCIAL_PLATFORM_ICONS[link.platform];
                             return (
                                 <div key={idx} className="flex items-center gap-2">
                                     <div
-                                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
-                                        style={{ background: 'var(--bg-muted)', color: 'var(--fg-muted)' }}
+                                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-(--bg-muted) text-(--fg-muted)"
                                     >
                                         <Icon size={15} />
                                     </div>
-                                    <div className="flex flex-1 items-center overflow-hidden rounded-xl border" style={{ borderColor: 'var(--border)' }}>
+                                    <div className="form-input flex min-w-0 flex-1 items-center overflow-hidden px-0 focus-within:border-(--field-focus-border)">
                                         <span
-                                            className="shrink-0 whitespace-nowrap px-2.5 py-2 text-[11px]"
-                                            style={{ background: 'var(--bg-muted)', color: 'var(--fg-muted)', borderRight: '1px solid var(--border)' }}
+                                            className="shrink-0 whitespace-nowrap pl-3 text-xs text-(--fg-muted)"
                                         >
                                             {info.shortBase}
                                         </span>
@@ -230,20 +226,18 @@ export function BusinessPublicContactCard({
                                                 )),
                                             )}
                                             placeholder={info.placeholder}
-                                            className="flex-1 bg-transparent px-3 py-2 text-sm outline-none"
-                                            style={{ color: 'var(--fg)' }}
+                                            className="h-full min-w-0 flex-1 bg-transparent pl-0.5 pr-3 text-sm text-(--fg) outline-none"
                                             disabled={disabled}
                                         />
                                     </div>
                                     <button
                                         type="button"
                                         onClick={() => onSocialLinksChange(socialLinks.filter((_, index) => index !== idx))}
-                                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-button transition-colors hover:bg-red-500/10 hover:text-red-400"
-                                        style={{ color: 'var(--fg-muted)' }}
+                                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-button text-(--fg-muted) transition-colors hover:bg-error-subtle hover:text-error"
                                         aria-label="Eliminar"
                                         disabled={disabled}
                                     >
-                                        <IconX size={13} />
+                                        <IconX size={15} />
                                     </button>
                                 </div>
                             );
@@ -264,7 +258,7 @@ export function BusinessPublicContactCard({
                                         style={{ color: 'var(--fg-secondary)' }}
                                         disabled={disabled}
                                     >
-                                        Agregar red social <IconChevronDown size={14} style={{ color: 'var(--fg-muted)' }} />
+                                        Agregar red social <IconChevronDown size={14} className="text-(--fg-muted)" />
                                     </button>
                                     {showPlatformPicker ? (
                                         <div

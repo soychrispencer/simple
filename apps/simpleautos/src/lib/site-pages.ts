@@ -2,6 +2,16 @@ import type { SiteInfoPageData } from '@/components/content/site-info-page';
 
 type SitePageKey = 'nosotros' | 'contacto' | 'blog' | 'terminos' | 'privacidad' | 'faq';
 
+/** Nombre corto de cada página, para la pestaña y los buscadores. */
+export const SITE_PAGE_NAMES: Record<SitePageKey, string> = {
+    nosotros: 'Nosotros',
+    contacto: 'Contacto',
+    blog: 'Blog',
+    terminos: 'Términos y condiciones',
+    privacidad: 'Política de privacidad',
+    faq: 'Preguntas frecuentes',
+};
+
 const footerNav = [
     { label: 'Nosotros', href: '/nosotros' },
     { label: 'Contacto', href: '/contacto' },
@@ -15,11 +25,11 @@ const pages: Record<SitePageKey, SiteInfoPageData> = {
     nosotros: {
         eyebrow: 'SimpleAutos',
         title: 'Marketplace automotriz pensado para publicar, escalar y cerrar mejor.',
-        intro: 'SimpleAutos busca reducir fricción en la compra, venta, arriendo y subasta de vehículos. La idea no es llenar de ruido el proceso, sino ordenar la información, dar mejores herramientas a quienes publican y ofrecer una experiencia más clara para quien busca.',
+        intro: 'SimpleAutos busca simplificar la compra, venta, arriendo y subasta de vehículos. La idea no es llenar de ruido el proceso, sino ordenar la información, dar mejores herramientas a quienes publican y ofrecer una experiencia más clara para quien busca.',
         summary: [
             'Operación enfocada en publicar mejor y responder más rápido.',
             'Herramientas para particulares, profesionales y flotas.',
-            'Boost, publicidad e integraciones como parte del flujo comercial.',
+            'Impulso, publicidad e integraciones como parte del flujo comercial.',
         ],
         primaryCta: { label: 'Publicar vehículo', href: '/panel/publicar' },
         secondaryCta: { label: 'Ver servicios', href: '/servicios' },
@@ -28,7 +38,7 @@ const pages: Record<SitePageKey, SiteInfoPageData> = {
             {
                 title: 'Qué somos',
                 paragraphs: [
-                    'Somos una vertical especializada dentro del ecosistema Simple para vehículos livianos, SUVs, pickups, motos, náutica y otros segmentos que requieren catálogos, medios y atributos más ordenados.',
+                    'Somos la app de Simple para vehículos livianos, SUVs, pickups, motos, náutica y otros segmentos que requieren catálogos, medios y atributos más ordenados.',
                     'El objetivo es que una publicación no dependa solo de estar “arriba”, sino de tener estructura, calidad visual, datos claros y herramientas comerciales que ayuden a convertir.',
                 ],
             },
@@ -41,7 +51,7 @@ const pages: Record<SitePageKey, SiteInfoPageData> = {
                 bullets: [
                     'Publicaciones mejor estructuradas y listas para distribuir.',
                     'Panel operativo con foco comercial y no solo administrativo.',
-                    'Herramientas pagas claras: publicidad, boost y suscripciones.',
+                    'Herramientas pagas claras: publicidad, impulso y suscripciones.',
                 ],
             },
             {
@@ -59,7 +69,7 @@ const pages: Record<SitePageKey, SiteInfoPageData> = {
         intro: 'Para que la respuesta sea útil, preferimos que cada necesidad llegue por el punto adecuado del producto. Así reducimos tiempos muertos y evitamos que una consulta comercial termine mezclada con soporte operativo.',
         summary: [
             'El panel es el canal más rápido para cuentas activas.',
-            'Publicidad, boosts y publicación tienen rutas operativas distintas.',
+            'Publicidad, impulsos y publicación tienen rutas operativas distintas.',
             'Las solicitudes bien contextualizadas se resuelven mejor.',
         ],
         primaryCta: { label: 'Ir al panel', href: '/panel' },
@@ -76,7 +86,7 @@ const pages: Record<SitePageKey, SiteInfoPageData> = {
             {
                 title: 'Cómo ayudarte más rápido',
                 paragraphs: [
-                    'Mientras más concreta sea la solicitud, más rápida suele ser la resolución. Una buena consulta incluye qué intentabas hacer, en qué vertical estabas, y qué resultado esperabas.',
+                    'Mientras más concreta sea la solicitud, más rápida suele ser la resolución. Una buena consulta incluye qué intentabas hacer, en qué app estabas, y qué resultado esperabas.',
                 ],
                 bullets: [
                     'Indica si eres particular, profesional o empresa.',
@@ -95,7 +105,7 @@ const pages: Record<SitePageKey, SiteInfoPageData> = {
     blog: {
         eyebrow: 'Editorial',
         title: 'Estamos construyendo una biblioteca útil, no un blog de relleno.',
-        intro: 'Este espacio está pensado para publicar contenido realmente útil para quienes venden, compran o gestionan inventario automotriz: guías, análisis de mercado, visibilidad, pricing, captación y operación comercial.',
+        intro: 'Este espacio está pensado para publicar contenido realmente útil para quienes venden, compran o gestionan inventario automotriz: guías, análisis de mercado, visibilidad, precios, captación y operación comercial.',
         summary: [
             'Guías prácticas para vender y publicar mejor.',
             'Análisis de producto, distribución y performance.',
@@ -160,7 +170,7 @@ const pages: Record<SitePageKey, SiteInfoPageData> = {
             {
                 title: 'Servicios pagos',
                 paragraphs: [
-                    'Boosts, publicidad, suscripciones y otros servicios comerciales se rigen por lo ofrecido al momento de la contratación. Su alcance depende del plan, la vertical y la configuración vigente.',
+                    'Impulsos, publicidad, suscripciones y otros servicios comerciales se rigen por lo ofrecido al momento de la contratación. Su alcance depende del plan, la app y la configuración vigente.',
                     'Un servicio pagado no reemplaza la necesidad de una publicación clara, actualizada y con material visual suficiente.',
                 ],
             },
@@ -200,7 +210,7 @@ const pages: Record<SitePageKey, SiteInfoPageData> = {
                 ],
                 bullets: [
                     'Gestión de cuenta y autenticación.',
-                    'Operación de publicaciones, boosts y publicidad.',
+                    'Operación de publicaciones, impulsos y publicidad.',
                     'Integraciones, analítica operativa y soporte.',
                 ],
             },
@@ -225,7 +235,7 @@ const pages: Record<SitePageKey, SiteInfoPageData> = {
         intro: 'Esta sección resume preguntas que aparecen con frecuencia al publicar, contratar visibilidad o trabajar con cuentas de mayor volumen dentro de SimpleAutos.',
         summary: [
             'Publicación y revisión de avisos.',
-            'Planes, boosts y publicidad.',
+            'Planes, impulsos y publicidad.',
             'Integraciones y operación desde panel.',
         ],
         primaryCta: { label: 'Publicar vehículo', href: '/panel/publicar' },
@@ -241,7 +251,7 @@ const pages: Record<SitePageKey, SiteInfoPageData> = {
             {
                 title: '¿Qué mejora una publicación?',
                 paragraphs: [
-                    'Un aviso mejora cuando tiene estructura clara, fotos suficientes, atributos completos y una propuesta comercial coherente. El boost ayuda a visibilidad, pero no compensa una ficha pobre.',
+                    'Un aviso mejora cuando tiene estructura clara, fotos suficientes, atributos completos y una propuesta comercial coherente. El impulso ayuda a visibilidad, pero no compensa una ficha pobre.',
                 ],
             },
             {

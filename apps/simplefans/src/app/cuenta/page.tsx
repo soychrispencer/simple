@@ -393,11 +393,11 @@ function CuentaContent() {
 
     return (
         <FansShell currency={currency} onCurrencyChange={setCurrency}>
-            <div className="mx-auto max-w-4xl py-5 px-3 sm:px-0 space-y-4">
+            <div className="mx-auto max-w-4xl py-5 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <h1 className="text-xl font-bold">Mi cuenta</h1>
-                        <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
+                        <h1 className="type-page-title">Mi cuenta</h1>
+                        <p className="text-xs text-(--fg-muted)">
                             {activeProfile
                                 ? 'Perfil, preferencias, seguridad, notificaciones, verificación y plan.'
                                 : 'Perfil, preferencias, seguridad y notificaciones en SimpleFans.'}
@@ -406,8 +406,7 @@ function CuentaContent() {
                     {activeProfile ? (
                         <Link
                             href="/studio"
-                            className="h-9 rounded-(--radius-button) border px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 hover:opacity-85"
-                            style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                            className="h-9 rounded-button border px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 hover:opacity-85 bg-(--surface) border-(--border)"
                         >
                             Ir a Estudio <IconArrowRight size={14} />
                         </Link>
@@ -415,39 +414,37 @@ function CuentaContent() {
                 </div>
 
                 {notice ? (
-                    <div className="rounded-2xl border px-4 py-2.5 text-xs font-medium flex items-center justify-between gap-2" style={{ borderColor: 'var(--accent)', background: 'var(--accent-subtle)', color: 'var(--accent)' }}>
+                    <div className="rounded-2xl border px-4 py-2.5 text-xs font-medium flex items-center justify-between gap-2 bg-(--accent-subtle) text-(--accent-ink) border-(--accent)">
                         <span>{notice}</span>
                         <button type="button" onClick={() => setNotice(null)}>Cerrar</button>
                     </div>
                 ) : null}
 
                 {!authLoading && !user ? (
-                    <div className="rounded-(--radius-card) border p-8 text-center space-y-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                    <div className="rounded-card border p-8 text-center space-y-3 bg-(--surface) border-(--border)">
                         <h2 className="text-base font-bold">Inicia sesión para ver tu cuenta</h2>
-                        <p className="text-xs max-w-md mx-auto" style={{ color: 'var(--fg-muted)' }}>
+                        <p className="text-xs max-w-md mx-auto text-(--fg-muted)">
                             Administra tus datos, avatar, seguridad con Google, notificaciones y preferencias desde un solo lugar.
                         </p>
                         <button
                             type="button"
                             onClick={() => openAuth('login')}
-                            className="h-10 rounded-(--radius-button) px-6 text-xs font-semibold"
-                            style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                            className="h-10 rounded-button px-6 text-xs font-semibold bg-(--button-primary-bg) text-(--accent-contrast)"
                         >
                             Entrar / Crear cuenta
                         </button>
                     </div>
                 ) : loading ? (
-                    <div className="h-64 rounded-(--radius-card) border animate-pulse" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }} />
+                    <div className="h-64 rounded-card border animate-pulse bg-(--surface) border-(--border)"  />
                 ) : (
                     <>
                         {activeProfile && isAgencyPlan && (overview?.profiles?.length ?? 0) > 1 ? (
-                            <div className="rounded-2xl border p-3 flex flex-wrap items-center justify-between gap-2 text-xs" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
-                                <span className="font-semibold" style={{ color: 'var(--fg-muted)' }}>Perfil consultado:</span>
-                                <select
+                            <div className="rounded-2xl border p-3 flex flex-wrap items-center justify-between gap-2 text-xs bg-(--surface) border-(--border)">
+                                <span className="font-semibold text-(--fg-muted)">Perfil consultado:</span>
+                                <select aria-label="Perfil consultado"
                                     value={selectedProfileId}
                                     onChange={(e) => void loadOverview(e.target.value)}
-                                    className="h-8 rounded-(--radius-button) border px-2.5 text-xs font-semibold"
-                                    style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
+                                    className="form-select form-input--sm w-auto"
                                 >
                                     {overview.profiles.map((p: any) => (
                                         <option key={p.id} value={p.id}>
@@ -459,7 +456,7 @@ function CuentaContent() {
                         ) : null}
 
                         {/* Account Section Tabs (1-word labels) */}
-                        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar rounded-2xl border p-1" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar rounded-2xl border p-1 bg-(--surface) border-(--border)">
                             {accountTabs.filter((t) => t.visible).map((t) => {
                                 const Icon = t.icon;
                                 return (
@@ -467,10 +464,10 @@ function CuentaContent() {
                                         key={t.id}
                                         type="button"
                                         onClick={() => switchTab(t.id)}
-                                        className="h-9 shrink-0 sm:flex-1 rounded-(--radius-button) text-xs font-semibold px-3 flex items-center justify-center gap-1.5 whitespace-nowrap"
+                                        className="h-9 shrink-0 sm:flex-1 rounded-button text-xs font-semibold px-3 flex items-center justify-center gap-1.5 whitespace-nowrap"
                                         style={{
                                             background: tab === t.id ? 'var(--accent-subtle)' : 'transparent',
-                                            color: tab === t.id ? 'var(--accent)' : 'var(--fg-muted)',
+                                            color: tab === t.id ? 'var(--accent-ink)' : 'var(--fg-muted)',
                                         }}
                                     >
                                         <Icon size={14} />
@@ -491,10 +488,10 @@ function CuentaContent() {
                                 />
 
                                 {activeProfile ? (
-                                    <div className="rounded-(--radius-card) border p-4 flex flex-wrap items-center justify-between gap-3 text-xs" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                                    <div className="rounded-card border p-4 flex flex-wrap items-center justify-between gap-3 text-xs bg-(--surface) border-(--border)">
                                         <div className="space-y-0.5 min-w-0">
                                             <div className="font-bold">Avatar personal vs perfil público @{activeProfile.handle}</div>
-                                            <div style={{ color: 'var(--fg-muted)' }}>
+                                            <div className="text-(--fg-muted)">
                                                 La foto de arriba es tu cuenta personal; la foto pública de tu página se edita en Estudio → Mi página.
                                             </div>
                                         </div>
@@ -504,16 +501,14 @@ function CuentaContent() {
                                                     type="button"
                                                     disabled={syncingCreatorAvatar}
                                                     onClick={() => void handleSyncCreatorAvatar()}
-                                                    className="h-8 rounded-(--radius-button) border px-3 text-[11px] font-semibold disabled:opacity-50"
-                                                    style={{ borderColor: 'var(--accent)', color: 'var(--accent)', background: 'var(--accent-subtle)' }}
+                                                    className="h-8 rounded-button border px-3 text-2xs font-semibold disabled:opacity-50 text-(--accent-ink) bg-(--accent-subtle) border-(--accent)"
                                                 >
                                                     {syncingCreatorAvatar ? 'Sincronizando…' : `Usar en @${activeProfile.handle}`}
                                                 </button>
                                             ) : null}
                                             <Link
                                                 href="/studio?tab=page"
-                                                className="h-8 rounded-(--radius-button) border px-3 text-[11px] font-semibold inline-flex items-center"
-                                                style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
+                                                className="h-8 rounded-button border px-3 text-2xs font-semibold inline-flex items-center bg-(--bg) border-(--border)"
                                             >
                                                 Editar Mi página →
                                             </Link>
@@ -522,39 +517,37 @@ function CuentaContent() {
                                 ) : null}
 
                                 {/* Preferencias: Divisa, Contenido +18, Privacidad y Tema */}
-                                <div className="rounded-(--radius-card) border p-5 space-y-4" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                                <div className="rounded-card border p-5 space-y-4 bg-(--surface) border-(--border)">
                                     <div>
                                         <h2 className="text-sm font-bold">Preferencias</h2>
-                                        <p className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
+                                        <p className="text-2xs text-(--fg-muted)">
                                             Personaliza tu divisa de referencia, contenido +18 y privacidad.
                                         </p>
                                     </div>
 
                                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                                        <div className="rounded-2xl border p-3.5 space-y-1.5" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
-                                            <label className="text-xs font-bold block">Divisa</label>
-                                            <select
+                                        <div className="rounded-2xl border p-3.5 space-y-1.5 bg-(--bg) border-(--border)">
+                                            <label htmlFor="fans-cuenta-divisa" className="text-xs font-bold block">Divisa</label>
+                                            <select id="fans-cuenta-divisa"
                                                 value={currency}
                                                 onChange={(e) => setCurrency(e.target.value as FansCurrencyCode)}
-                                                className="w-full h-9 rounded-(--radius-button) border px-2.5 text-xs font-semibold"
-                                                style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                                                className="form-select form-input--sm"
                                             >
                                                 {Object.values(FANS_CURRENCY_RATES).map((c) => (
                                                     <option key={c.code} value={c.code}>{c.label}</option>
                                                 ))}
                                             </select>
-                                            <p className="text-[10px]" style={{ color: 'var(--fg-muted)' }}>
+                                            <p className="text-2xs text-(--fg-muted)">
                                                 Precios base en USD con conversión visual aproximada.
                                             </p>
                                         </div>
 
                                         <label
-                                            className="rounded-2xl border p-3.5 flex items-start justify-between gap-3 cursor-pointer"
-                                            style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
+                                            className="rounded-2xl border p-3.5 flex items-start justify-between gap-3 cursor-pointer bg-(--bg) border-(--border)"
                                         >
                                             <div className="space-y-1">
                                                 <div className="text-xs font-bold">Contenido +18</div>
-                                                <p className="text-[10px] leading-snug" style={{ color: 'var(--fg-muted)' }}>
+                                                <p className="text-2xs leading-snug text-(--fg-muted)">
                                                     Mostrar perfiles y publicaciones +18 en Inicio y Explorar.
                                                 </p>
                                             </div>
@@ -568,12 +561,11 @@ function CuentaContent() {
                                         </label>
 
                                         <label
-                                            className="rounded-2xl border p-3.5 flex items-start justify-between gap-3 cursor-pointer"
-                                            style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
+                                            className="rounded-2xl border p-3.5 flex items-start justify-between gap-3 cursor-pointer bg-(--bg) border-(--border)"
                                         >
                                             <div className="space-y-1">
                                                 <div className="text-xs font-bold">Rankings públicos</div>
-                                                <p className="text-[10px] leading-snug" style={{ color: 'var(--fg-muted)' }}>
+                                                <p className="text-2xs leading-snug text-(--fg-muted)">
                                                     Mostrar tu nombre en listas públicas de Top fans y aportes.
                                                 </p>
                                             </div>
@@ -595,59 +587,55 @@ function CuentaContent() {
 
                                 {!activeProfile ? (
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                        <div className="rounded-(--radius-card) border p-5 space-y-2.5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                                        <div className="rounded-card border p-5 space-y-2.5 bg-(--surface) border-(--border)">
                                             <h2 className="text-sm font-bold">Accesos</h2>
                                             <div className="space-y-2">
                                                 <Link
                                                     href="/actividad"
-                                                    className="flex items-center justify-between rounded-2xl border px-3.5 py-2.5 text-xs font-semibold hover:opacity-85"
-                                                    style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
+                                                    className="flex items-center justify-between rounded-2xl border px-3.5 py-2.5 text-xs font-semibold hover:opacity-85 bg-(--bg) border-(--border)"
                                                 >
                                                     <span className="flex items-center gap-2">
-                                                        <IconActivity size={15} style={{ color: 'var(--accent)' }} />
+                                                        <IconActivity size={15} className="text-(--accent-ink)" />
                                                         <span>Suscripciones, compras y comprobantes</span>
                                                     </span>
-                                                    <IconArrowRight size={14} style={{ color: 'var(--fg-muted)' }} />
+                                                    <IconArrowRight size={14} className="text-(--fg-muted)" />
                                                 </Link>
                                                 <Link
                                                     href="/mensajes"
-                                                    className="flex items-center justify-between rounded-2xl border px-3.5 py-2.5 text-xs font-semibold hover:opacity-85"
-                                                    style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
+                                                    className="flex items-center justify-between rounded-2xl border px-3.5 py-2.5 text-xs font-semibold hover:opacity-85 bg-(--bg) border-(--border)"
                                                 >
                                                     <span className="flex items-center gap-2">
-                                                        <IconMessageCircle size={15} style={{ color: 'var(--accent)' }} />
+                                                        <IconMessageCircle size={15} className="text-(--accent-ink)" />
                                                         <span>Mensajes privados</span>
                                                     </span>
-                                                    <IconArrowRight size={14} style={{ color: 'var(--fg-muted)' }} />
+                                                    <IconArrowRight size={14} className="text-(--fg-muted)" />
                                                 </Link>
                                                 <Link
                                                     href="/explorar"
-                                                    className="flex items-center justify-between rounded-2xl border px-3.5 py-2.5 text-xs font-semibold hover:opacity-85"
-                                                    style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
+                                                    className="flex items-center justify-between rounded-2xl border px-3.5 py-2.5 text-xs font-semibold hover:opacity-85 bg-(--bg) border-(--border)"
                                                 >
                                                     <span className="flex items-center gap-2">
-                                                        <IconCompass size={15} style={{ color: 'var(--accent)' }} />
+                                                        <IconCompass size={15} className="text-(--accent-ink)" />
                                                         <span>Explorar creadores</span>
                                                     </span>
-                                                    <IconArrowRight size={14} style={{ color: 'var(--fg-muted)' }} />
+                                                    <IconArrowRight size={14} className="text-(--fg-muted)" />
                                                 </Link>
                                             </div>
                                         </div>
 
-                                        <div className="rounded-(--radius-card) border p-5 flex flex-col justify-between gap-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                                        <div className="rounded-card border p-5 flex flex-col justify-between gap-3 bg-(--surface) border-(--border)">
                                             <div className="space-y-1.5">
                                                 <h2 className="text-sm font-bold flex items-center gap-1.5">
-                                                    <IconSparkles size={15} style={{ color: 'var(--accent)' }} /> ¿Quieres publicar contenido?
+                                                    <IconSparkles size={15} className="text-(--accent-ink)" /> ¿Quieres publicar contenido?
                                                 </h2>
-                                                <p className="text-xs leading-relaxed" style={{ color: 'var(--fg-muted)' }}>
+                                                <p className="text-xs leading-relaxed text-(--fg-muted)">
                                                     Cuando quieras monetizar tu comunidad con 0% comisión y cobro directo, crea tu página de creador.
                                                 </p>
                                             </div>
                                             <div>
                                                 <Link
                                                     href="/studio"
-                                                    className="text-xs font-bold inline-flex items-center gap-1 hover:underline"
-                                                    style={{ color: 'var(--accent)' }}
+                                                    className="text-xs font-bold inline-flex items-center gap-1 hover:underline text-(--accent-ink)"
                                                 >
                                                     Conviértete en creador →
                                                 </Link>
@@ -667,12 +655,12 @@ function CuentaContent() {
                                 />
 
                                 {/* Sesiones */}
-                                <div className="rounded-(--radius-card) border p-5 flex flex-wrap items-center justify-between gap-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                                <div className="rounded-card border p-5 flex flex-wrap items-center justify-between gap-3 bg-(--surface) border-(--border)">
                                     <div className="space-y-1">
                                         <h2 className="text-sm font-bold flex items-center gap-1.5">
-                                            <IconDevices size={16} style={{ color: 'var(--accent)' }} /> Sesiones
+                                            <IconDevices size={16} className="text-(--accent-ink)" /> Sesiones
                                         </h2>
-                                        <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
+                                        <p className="text-xs text-(--fg-muted)">
                                             Tu sesión actual seguirá abierta aquí y se cerrará en cualquier otro dispositivo o navegador.
                                         </p>
                                     </div>
@@ -680,43 +668,41 @@ function CuentaContent() {
                                         type="button"
                                         disabled={revokingSessions}
                                         onClick={() => void handleRevokeOtherSessions()}
-                                        className="h-9 rounded-(--radius-button) border px-4 text-xs font-semibold disabled:opacity-50"
-                                        style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
+                                        className="h-9 rounded-button border px-4 text-xs font-semibold disabled:opacity-50 bg-(--bg) border-(--border)"
                                     >
                                         {revokingSessions ? 'Cerrando…' : 'Cerrar otras sesiones'}
                                     </button>
                                 </div>
 
                                 {/* Bloqueados */}
-                                <div className="rounded-(--radius-card) border p-5 space-y-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                                <div className="rounded-card border p-5 space-y-3 bg-(--surface) border-(--border)">
                                     <div>
                                         <h2 className="text-sm font-bold flex items-center gap-1.5">
-                                            <IconBan size={16} style={{ color: 'var(--accent)' }} /> Bloqueados ({blockedProfiles.length})
+                                            <IconBan size={16} className="text-(--accent-ink)" /> Bloqueados ({blockedProfiles.length})
                                         </h2>
-                                        <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
+                                        <p className="text-xs text-(--fg-muted)">
                                             Los perfiles bloqueados no aparecen en tu feed ni en Explorar.
                                         </p>
                                     </div>
                                     {blockedProfiles.length === 0 ? (
-                                        <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>No tienes perfiles bloqueados.</p>
+                                        <p className="text-xs text-(--fg-muted)">No tienes perfiles bloqueados.</p>
                                     ) : (
                                         <div className="space-y-2">
                                             {blockedProfiles.map((bp) => (
-                                                <div key={bp.id} className="rounded-2xl border p-3 flex items-center justify-between gap-3 text-xs" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
+                                                <div key={bp.id} className="rounded-2xl border p-3 flex items-center justify-between gap-3 text-xs bg-(--bg) border-(--border)">
                                                     <div className="flex items-center gap-2.5 min-w-0">
-                                                        <div className="h-8 w-8 rounded-full overflow-hidden bg-slate-900 shrink-0 flex items-center justify-center text-white text-[10px] font-bold">
+                                                        <div className="h-8 w-8 rounded-full overflow-hidden bg-media shrink-0 flex items-center justify-center text-white text-2xs font-bold">
                                                             {bp.avatarUrl ? <img src={bp.avatarUrl} alt={bp.displayName} className="h-full w-full object-cover" /> : bp.displayName.slice(0, 2).toUpperCase()}
                                                         </div>
                                                         <div className="min-w-0">
                                                             <div className="font-bold truncate">{bp.displayName}</div>
-                                                            <div className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>@{bp.handle}</div>
+                                                            <div className="text-2xs text-(--fg-muted)">@{bp.handle}</div>
                                                         </div>
                                                     </div>
                                                     <button
                                                         type="button"
                                                         onClick={() => void handleUnblockProfile(bp.profileId)}
-                                                        className="h-8 rounded-(--radius-button) border px-3 text-[11px] font-semibold shrink-0"
-                                                        style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                                                        className="h-8 rounded-button border px-3 text-2xs font-semibold shrink-0 bg-(--surface) border-(--border)"
                                                     >
                                                         Desbloquear
                                                     </button>
@@ -730,10 +716,10 @@ function CuentaContent() {
 
                         {tab === 'notifications' ? (
                             <div className="space-y-4">
-                                <div className="rounded-(--radius-card) border p-5 space-y-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                                <div className="rounded-card border p-5 space-y-3 bg-(--surface) border-(--border)">
                                     <div>
                                         <h2 className="text-sm font-bold">Alertas</h2>
-                                        <p className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
+                                        <p className="text-2xs text-(--fg-muted)">
                                             Elige qué avisos de SimpleFans quieres recibir en tu actividad.
                                         </p>
                                     </div>
@@ -746,12 +732,11 @@ function CuentaContent() {
                                         ] as const).map((item) => (
                                             <label
                                                 key={item.key}
-                                                className="rounded-2xl border p-3.5 flex items-start justify-between gap-3 cursor-pointer"
-                                                style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
+                                                className="rounded-2xl border p-3.5 flex items-start justify-between gap-3 cursor-pointer bg-(--bg) border-(--border)"
                                             >
                                                 <div className="space-y-0.5">
                                                     <div className="text-xs font-bold">{item.label}</div>
-                                                    <p className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>{item.desc}</p>
+                                                    <p className="text-2xs text-(--fg-muted)">{item.desc}</p>
                                                 </div>
                                                 <input
                                                     type="checkbox"
@@ -778,29 +763,29 @@ function CuentaContent() {
 
                             return (
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <div className="rounded-(--radius-card) border p-5 space-y-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                                <div className="rounded-card border p-5 space-y-3 bg-(--surface) border-(--border)">
                                     <h3 className="text-sm font-bold flex items-center gap-1.5">
-                                        <IconShieldCheck size={16} style={{ color: 'var(--accent)' }} /> Estado
+                                        <IconShieldCheck size={16} className="text-(--accent-ink)" /> Estado
                                     </h3>
-                                    <div className="text-xs space-y-1.5" style={{ color: 'var(--fg-muted)' }}>
-                                        <div>Usuario: <strong style={{ color: 'var(--fg)' }}>{user?.name} ({user?.email})</strong></div>
-                                        <div>Perfil activo: <strong style={{ color: 'var(--fg)' }}>@{activeProfile.handle}</strong></div>
+                                    <div className="text-xs space-y-1.5 text-(--fg-muted)">
+                                        <div>Usuario: <strong className="text-(--fg)">{user?.name} ({user?.email})</strong></div>
+                                        <div>Perfil activo: <strong className="text-(--fg)">@{activeProfile.handle}</strong></div>
                                         <div>
                                             Identidad:{' '}
                                             <span
-                                                className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                                className={`inline-flex items-center rounded-full px-2 py-0.5 text-2xs font-bold ${
                                                     isProfileVerified
-                                                        ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                                                        : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                                                        ? 'bg-success-subtle text-success'
+                                                        : 'bg-warning-subtle text-warning'
                                                 }`}
                                             >
                                                 {statusEs(activeProfile.verificationStatus)}
                                             </span>
                                         </div>
-                                        <div>Audiencia: <strong style={{ color: 'var(--fg)' }}>{activeProfile.contentLane === 'adult_verified' ? 'Solo adultos (+18)' : 'Todo público'}</strong></div>
+                                        <div>Audiencia: <strong className="text-(--fg)">{activeProfile.contentLane === 'adult_verified' ? 'Solo adultos (+18)' : 'Todo público'}</strong></div>
                                         <div>
                                             Plan actual:{' '}
-                                            <button type="button" onClick={() => switchTab('plan')} className="font-bold underline" style={{ color: 'var(--accent)' }}>
+                                            <button type="button" onClick={() => switchTab('plan')} className="font-bold underline text-(--accent-ink)">
                                                 {PLAN_LABEL_ES[activeProfile.saasPlan] ?? activeProfile.saasPlan}
                                             </button>{' '}
                                             ({billingStatusEs(activeProfile.billingState?.effectiveStatus ?? activeProfile.saasStatus)}
@@ -810,31 +795,30 @@ function CuentaContent() {
                                         </div>
                                     </div>
 
-                                    <div className="rounded-2xl border p-3 text-[11px] leading-relaxed" style={{ borderColor: 'var(--border)', background: 'var(--bg)', color: 'var(--fg-muted)' }}>
+                                    <div className="rounded-2xl border p-3 text-2xs leading-relaxed bg-(--bg) text-(--fg-muted) border-(--border)">
                                         Nuestro equipo revisa tu edad e identidad antes de habilitar publicaciones, ventas o contenido +18.
                                     </div>
 
                                     {activeProfile.contentLane !== 'adult_verified' && confirmAdultOpen ? (
-                                        <div className="rounded-2xl border border-rose-500/35 bg-rose-500/10 p-3 space-y-2.5 text-xs">
-                                            <div className="font-bold text-rose-700 dark:text-rose-300">
+                                        <div className="rounded-2xl border border-error-border bg-error-subtle p-3 space-y-2.5 text-xs">
+                                            <div className="font-bold text-error">
                                                 Confirmar contenido +18
                                             </div>
-                                            <p className="text-[11px] leading-relaxed text-rose-700/90 dark:text-rose-200">
+                                            <p className="text-2xs leading-relaxed text-error">
                                                 Al activar el modo +18, tus suscripciones y ventas se cobrarán únicamente con <strong>Dólar Digital (USDC)</strong> (Mercado Pago no procesa contenido adulto).
                                             </p>
                                             <div className="flex flex-wrap gap-2">
                                                 <button
                                                     type="button"
                                                     onClick={() => void handleEnableAdultLane()}
-                                                    className="h-8 rounded-(--radius-button) px-3.5 text-[11px] font-semibold bg-rose-600 text-white"
+                                                    className="h-8 rounded-button px-3.5 text-2xs font-semibold bg-error-solid text-white"
                                                 >
                                                     Activar +18 (USDC)
                                                 </button>
                                                 <button
                                                     type="button"
                                                     onClick={() => setConfirmAdultOpen(false)}
-                                                    className="h-8 rounded-(--radius-button) border px-3 text-[11px] font-semibold"
-                                                    style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                                                    className="h-8 rounded-button border px-3 text-2xs font-semibold bg-(--surface) border-(--border)"
                                                 >
                                                     Cancelar
                                                 </button>
@@ -847,8 +831,7 @@ function CuentaContent() {
                                             <button
                                                 type="button"
                                                 onClick={() => setConfirmAdultOpen(true)}
-                                                className="h-9 rounded-(--radius-button) px-4 text-xs font-semibold border"
-                                                style={{ borderColor: 'var(--fans-adult)', color: 'var(--fans-adult)' }}
+                                                className="h-9 rounded-button px-4 text-xs font-semibold border text-(--fans-adult) border-(--fans-adult)"
                                             >
                                                 Habilitar contenido +18
                                             </button>
@@ -856,8 +839,7 @@ function CuentaContent() {
                                         {canViewFinancials ? (
                                             <Link
                                                 href="/studio?tab=payouts"
-                                                className="h-9 rounded-(--radius-button) border px-3.5 text-xs font-semibold inline-flex items-center gap-1.5"
-                                                style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
+                                                className="h-9 rounded-button border px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 bg-(--bg) border-(--border)"
                                             >
                                                 Ir a Finanzas en Estudio →
                                             </Link>
@@ -865,10 +847,10 @@ function CuentaContent() {
                                     </div>
                                 </div>
 
-                                <div className="rounded-(--radius-card) border p-5 space-y-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                                <div className="rounded-card border p-5 space-y-3 bg-(--surface) border-(--border)">
                                     <div className="flex items-center justify-between gap-2">
                                         <h3 className="text-sm font-bold">Identidad</h3>
-                                        <span className="rounded-full px-2.5 py-0.5 text-[10px] font-bold" style={{ background: 'var(--accent-subtle)', color: 'var(--accent)' }}>
+                                        <span className="rounded-full px-2.5 py-0.5 text-2xs font-bold bg-(--accent-subtle) text-(--accent-ink)">
                                             {kycKindLabel(
                                                 activeProfile.creatorKind === 'ai_virtual'
                                                     ? 'ai_operator_kyc'
@@ -880,25 +862,25 @@ function CuentaContent() {
                                     </div>
 
                                     {isProfileVerified ? (
-                                        <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-700 dark:text-emerald-300 flex items-start gap-2">
+                                        <div className="rounded-2xl border border-success-border bg-success-subtle p-3 text-xs text-success flex items-start gap-2">
                                             <IconCheck size={16} className="shrink-0 mt-0.5" />
                                             <div>
                                                 <strong>Identidad verificada.</strong> Ya puedes publicar, cobrar en USD y solicitar contenido +18 si corresponde.
                                             </div>
                                         </div>
                                     ) : isRejected ? (
-                                        <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-700 dark:text-rose-300 space-y-1">
+                                        <div className="rounded-2xl border border-error-border bg-error-subtle p-3 text-xs text-error space-y-1">
                                             <div className="font-bold">Solicitud anterior rechazada</div>
                                             <div>{latestVerif.rejectionReason || 'Revisa tus datos o adjunta un respaldo más legible y vuelve a enviarla.'}</div>
                                         </div>
                                     ) : isPendingReview ? (
-                                        <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-300 space-y-1">
+                                        <div className="rounded-2xl border border-warning-border bg-warning-subtle p-3 text-xs text-warning space-y-1">
                                             <div className="font-bold">Revisión en curso</div>
                                             <div>Nuestro equipo interno revisará tus datos para aprobar tu perfil. Si necesitas corregir algo, actualiza abajo.</div>
                                         </div>
                                     ) : (
-                                        <div className="rounded-2xl border p-3 text-[11px] space-y-1" style={{ borderColor: 'var(--border)', background: 'var(--bg)', color: 'var(--fg-muted)' }}>
-                                            <div className="font-bold" style={{ color: 'var(--fg)' }}>Cómo funciona</div>
+                                        <div className="rounded-2xl border p-3 text-2xs space-y-1 bg-(--bg) text-(--fg-muted) border-(--border)">
+                                            <div className="font-bold text-(--fg)">Cómo funciona</div>
                                             <div>1. Completa tus datos legales (+18).</div>
                                             <div>2. Adjunta una foto de tu documento y una selfie sosteniéndolo. Se guardan en resguardo privado.</div>
                                             <div>3. Nuestro equipo aprueba tu solicitud para iniciar los 14 días de prueba.</div>
@@ -910,35 +892,35 @@ function CuentaContent() {
                                             {verifList.map((v: any) => {
                                                 const vStatus = isProfileVerified && v.status === 'pending' ? 'verified_demo' : v.status;
                                                 return (
-                                                    <div key={v.id} className="rounded-2xl border p-3 text-xs space-y-1.5" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
+                                                    <div key={v.id} className="rounded-2xl border p-3 text-xs space-y-1.5 bg-(--bg) border-(--border)">
                                                         <div className="flex items-center justify-between gap-2">
                                                             <span className="font-bold truncate">{v.fullLegalName}</span>
                                                             <span
-                                                                className={`rounded-full px-2 py-0.5 text-[10px] font-bold shrink-0 ${
+                                                                className={`rounded-full px-2 py-0.5 text-2xs font-bold shrink-0 ${
                                                                     vStatus === 'approved' || vStatus === 'verified_demo'
-                                                                        ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                                                                        ? 'bg-success-subtle text-success'
                                                                         : vStatus === 'rejected'
-                                                                            ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
-                                                                            : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                                                                            ? 'bg-error-subtle text-error'
+                                                                            : 'bg-warning-subtle text-warning'
                                                                 }`}
                                                             >
                                                                 {vStatus === 'verified_demo' ? 'Perfil verificado' : statusEs(v.status)}
                                                             </span>
                                                         </div>
-                                                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px]" style={{ color: 'var(--fg-muted)' }}>
+                                                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-2xs text-(--fg-muted)">
                                                             <span>{kycKindLabel(v.kind)}</span>
                                                             <span>· País {v.documentCountry || 'CL'}</span>
                                                             {v.documentLast4 ? <span>· ID ****{v.documentLast4}</span> : null}
                                                             {v.createdAt ? <span>· {formatKycDate(v.createdAt)}</span> : null}
                                                         </div>
                                                         {v.hasDocumentFront || v.hasSelfie ? (
-                                                            <div className="flex flex-wrap gap-1.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                                                            <div className="flex flex-wrap gap-1.5 text-2xs font-bold text-success">
                                                                 {v.hasDocumentFront ? <span>✓ Documento adjunto</span> : null}
                                                                 {v.hasSelfie ? <span>✓ Selfie adjunta</span> : null}
                                                             </div>
                                                         ) : null}
                                                         {v.rejectionReason ? (
-                                                            <div className="text-[11px] text-rose-600 dark:text-rose-400">
+                                                            <div className="text-2xs text-error">
                                                                 Motivo: {v.rejectionReason}
                                                             </div>
                                                         ) : null}
@@ -949,40 +931,37 @@ function CuentaContent() {
                                     ) : null}
 
                                     {!isProfileVerified ? (
-                                        <form onSubmit={handleSubmitVerification} className="pt-2 border-t space-y-2.5" style={{ borderColor: 'var(--border)' }}>
-                                            <div className="text-[11px] font-bold" style={{ color: 'var(--fg-muted)' }}>
+                                        <form onSubmit={handleSubmitVerification} className="pt-2 border-t space-y-2.5 border-(--border)">
+                                            <div className="text-2xs font-bold text-(--fg-muted)">
                                                 {isPendingReview ? 'Actualizar solicitud en revisión' : 'Enviar solicitud de verificación'}
                                             </div>
-                                            <label className="grid gap-1 text-[11px] font-semibold" style={{ color: 'var(--fg-muted)' }}>
+                                            <label className="grid gap-1 text-2xs font-semibold text-(--fg-muted)">
                                                 Nombre completo, como aparece en tu documento
                                             <input
                                                 required
                                                 value={verifLegalName}
                                                 onChange={(e) => setVerifLegalName(e.target.value)}
                                                 placeholder="Nombre y apellidos"
-                                                className="w-full h-9 rounded-(--radius-button) border px-3 text-xs font-normal"
-                                                style={{ borderColor: 'var(--border)', background: 'var(--bg)', color: 'var(--fg)' }}
+                                                className="form-input form-input--sm"
                                             />
                                             </label>
                                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                                                <label className="grid gap-1 text-[11px] font-semibold" style={{ color: 'var(--fg-muted)' }}>
+                                                <label className="grid gap-1 text-2xs font-semibold text-(--fg-muted)">
                                                     Fecha de nacimiento
                                                 <input
                                                     required
                                                     type="date"
                                                     value={verifBirthDate}
                                                     onChange={(e) => setVerifBirthDate(e.target.value)}
-                                                    className="h-9 rounded-(--radius-button) border px-2 text-xs font-normal"
-                                                    style={{ borderColor: 'var(--border)', background: 'var(--bg)', color: 'var(--fg)' }}
+                                                    className="form-input form-input--sm"
                                                 />
                                                 </label>
-                                                <label className="grid gap-1 text-[11px] font-semibold" style={{ color: 'var(--fg-muted)' }}>
+                                                <label className="grid gap-1 text-2xs font-semibold text-(--fg-muted)">
                                                     País del documento
                                                 <select
                                                     value={verifCountry}
                                                     onChange={(e) => setVerifCountry(e.target.value)}
-                                                    className="h-9 rounded-(--radius-button) border px-2 text-xs"
-                                                    style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
+                                                    className="form-select form-input--sm w-auto"
                                                 >
                                                     <option value="AR">Argentina</option>
                                                     <option value="BR">Brasil</option>
@@ -995,15 +974,14 @@ function CuentaContent() {
                                                     <option value="UY">Uruguay</option>
                                                 </select>
                                                 </label>
-                                                <label className="grid gap-1 text-[11px] font-semibold" style={{ color: 'var(--fg-muted)' }}>
+                                                <label className="grid gap-1 text-2xs font-semibold text-(--fg-muted)">
                                                     Últimos 4 del documento
                                                 <input
                                                     maxLength={4}
                                                     value={verifLast4}
                                                     onChange={(e) => setVerifLast4(e.target.value.replace(/[^a-zA-Z0-9]/g, '').slice(0, 4))}
                                                     placeholder="Ej: 4K21"
-                                                    className="h-9 rounded-(--radius-button) border px-2.5 text-xs font-normal"
-                                                    style={{ borderColor: 'var(--border)', background: 'var(--bg)', color: 'var(--fg)' }}
+                                                    className="form-input form-input--sm"
                                                 />
                                                 </label>
                                             </div>
@@ -1015,18 +993,17 @@ function CuentaContent() {
                                                     value={verifTwinEmail}
                                                     onChange={(e) => setVerifTwinEmail(e.target.value)}
                                                     placeholder="Correo de quien autoriza su imagen"
-                                                    className="w-full h-9 rounded-(--radius-button) border px-3 text-xs"
-                                                    style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
+                                                    className="form-input form-input--sm"
                                                 />
                                             ) : null}
 
                                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                                 <label
-                                                    className="h-9 rounded-(--radius-button) border px-3 text-[11px] font-semibold flex items-center justify-between gap-2 cursor-pointer"
+                                                    className="h-9 rounded-button border px-3 text-2xs font-semibold flex items-center justify-between gap-2 cursor-pointer"
                                                     style={{
                                                         borderColor: verifDocVaultId ? 'var(--accent)' : 'var(--border)',
                                                         background: verifDocVaultId ? 'var(--accent-subtle)' : 'var(--bg)',
-                                                        color: verifDocVaultId ? 'var(--accent)' : 'var(--fg)',
+                                                        color: verifDocVaultId ? 'var(--accent-ink)' : 'var(--fg)',
                                                     }}
                                                 >
                                                     <span className="truncate">
@@ -1048,11 +1025,11 @@ function CuentaContent() {
                                                 </label>
 
                                                 <label
-                                                    className="h-9 rounded-(--radius-button) border px-3 text-[11px] font-semibold flex items-center justify-between gap-2 cursor-pointer"
+                                                    className="h-9 rounded-button border px-3 text-2xs font-semibold flex items-center justify-between gap-2 cursor-pointer"
                                                     style={{
                                                         borderColor: verifSelfieVaultId ? 'var(--accent)' : 'var(--border)',
                                                         background: verifSelfieVaultId ? 'var(--accent-subtle)' : 'var(--bg)',
-                                                        color: verifSelfieVaultId ? 'var(--accent)' : 'var(--fg)',
+                                                        color: verifSelfieVaultId ? 'var(--accent-ink)' : 'var(--fg)',
                                                     }}
                                                 >
                                                     <span className="truncate">
@@ -1078,11 +1055,10 @@ function CuentaContent() {
                                                 value={verifNotes}
                                                 onChange={(e) => setVerifNotes(e.target.value)}
                                                 placeholder="Nota opcional para el equipo revisor…"
-                                                className="w-full h-9 rounded-(--radius-button) border px-3 text-xs"
-                                                style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
+                                                className="form-input form-input--sm"
                                             />
 
-                                            <label className="flex items-start gap-2 text-[11px] cursor-pointer" style={{ color: 'var(--fg-muted)' }}>
+                                            <label className="flex items-start gap-2 text-2xs cursor-pointer text-(--fg-muted)">
                                                 <input
                                                     type="checkbox"
                                                     checked={verifAdultConfirmed}
@@ -1093,7 +1069,7 @@ function CuentaContent() {
                                             </label>
 
                                             {activeProfile.creatorKind !== 'human_verified' ? (
-                                                <label className="flex items-start gap-2 text-[11px] cursor-pointer" style={{ color: 'var(--fg-muted)' }}>
+                                                <label className="flex items-start gap-2 text-2xs cursor-pointer text-(--fg-muted)">
                                                     <input
                                                         type="checkbox"
                                                         checked={verifContractAccepted}
@@ -1107,11 +1083,10 @@ function CuentaContent() {
                                             <button
                                                 type="submit"
                                                 disabled={verifSubmitting || uploadingKycField !== null}
-                                                className="w-full h-9 rounded-xl text-xs font-bold disabled:opacity-50"
-                                                style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                                                className="w-full h-9 rounded-button text-xs font-bold disabled:opacity-50 bg-(--button-primary-bg) text-(--accent-contrast)"
                                             >
                                                 {verifSubmitting
-                                                    ? 'Enviando...'
+                                                    ? 'Enviando…'
                                                     : isPendingReview
                                                         ? 'Actualizar solicitud en revisión'
                                                         : 'Enviar verificación'}
@@ -1144,7 +1119,7 @@ function CuentaContent() {
                                     onOpenCheckout={(target) => setCheckoutTarget(target)}
                                 />
                             ) : (
-                                <div className="rounded-(--radius-card) border p-6 text-xs" style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg-muted)' }}>
+                                <div className="rounded-card border p-6 text-xs bg-(--surface) text-(--fg-muted) border-(--border)">
                                     Acceso restringido: solo Titular, Manager o Finanzas pueden gestionar el plan SimpleFans.
                                 </div>
                             )

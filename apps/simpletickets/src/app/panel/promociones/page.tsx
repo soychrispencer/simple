@@ -250,14 +250,14 @@ export default function OrganizerPromotionsPage() {
                                 <IconUsers size={16} className="text-(--accent)" />
                                 <span>Nuevo promotor / enlace de venta</span>
                             </div>
-                            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                                 <div>
-                                    <label className="mb-1 block text-xs font-medium text-(--fg-secondary)">Evento *</label>
-                                    <select
+                                    <label htmlFor="tickets-promociones-evento" className="mb-1 block text-xs font-medium text-(--fg-secondary)">Evento *</label>
+                                    <select id="tickets-promociones-evento"
                                         required
                                         value={promoterEventId}
                                         onChange={(e) => setPromoterEventId(e.target.value)}
-                                        className="form-input h-10 w-full rounded-[10px] border border-(--border) bg-(--surface) px-3 text-sm"
+                                        className="form-input h-10 w-full rounded-button border border-(--border) bg-(--surface) px-3 text-sm"
                                     >
                                         {events.map((ev) => (
                                             <option key={ev.id} value={ev.id}>{ev.title}</option>
@@ -265,45 +265,45 @@ export default function OrganizerPromotionsPage() {
                                     </select>
                                 </div>
                                 <div>
-                                    <label className="mb-1 block text-xs font-medium text-(--fg-secondary)">Nombre del promotor *</label>
-                                    <input
+                                    <label htmlFor="tickets-promociones-nombre-del-promotor" className="mb-1 block text-xs font-medium text-(--fg-secondary)">Nombre del promotor *</label>
+                                    <input id="tickets-promociones-nombre-del-promotor"
                                         type="text"
                                         required
                                         value={promoterName}
                                         onChange={(e) => setPromoterName(e.target.value)}
                                         placeholder="Diego RRPP"
-                                        className="form-input h-10 w-full rounded-[10px] border border-(--border) bg-(--bg-subtle) px-3 text-sm"
+                                        className="form-input h-10 w-full rounded-button border border-(--border) bg-(--bg-subtle) px-3 text-sm"
                                     />
                                 </div>
                                 <div>
-                                    <label className="mb-1 block text-xs font-medium text-(--fg-secondary)">Código enlace (?ref=) *</label>
-                                    <input
+                                    <label htmlFor="tickets-promociones-codigo-enlace-ref" className="mb-1 block text-xs font-medium text-(--fg-secondary)">Código enlace (?ref=) *</label>
+                                    <input id="tickets-promociones-codigo-enlace-ref"
                                         type="text"
                                         required
                                         value={promoterCode}
                                         onChange={(e) => setPromoterCode(e.target.value.toUpperCase())}
                                         placeholder="DIEGO2026"
-                                        className="form-input h-10 w-full rounded-[10px] border border-(--border) bg-(--bg-subtle) px-3 text-sm uppercase"
+                                        className="form-input h-10 w-full rounded-button border border-(--border) bg-(--bg-subtle) px-3 text-sm uppercase"
                                     />
                                 </div>
                                 <div>
-                                    <label className="mb-1 block text-xs font-medium text-(--fg-secondary)">Email (opcional)</label>
-                                    <input
+                                    <label htmlFor="tickets-promociones-email-opcional" className="mb-1 block text-xs font-medium text-(--fg-secondary)">Email (opcional)</label>
+                                    <input id="tickets-promociones-email-opcional"
                                         type="email"
                                         value={promoterEmail}
                                         onChange={(e) => setPromoterEmail(e.target.value)}
                                         placeholder="diego@correo.cl"
-                                        className="form-input h-10 w-full rounded-[10px] border border-(--border) bg-(--bg-subtle) px-3 text-sm"
+                                        className="form-input h-10 w-full rounded-button border border-(--border) bg-(--bg-subtle) px-3 text-sm"
                                     />
                                 </div>
                             </div>
-                            <div className="grid gap-3 sm:grid-cols-2">
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                 <div>
-                                    <label className="mb-1 block text-xs font-medium text-(--fg-secondary)">Comisión acordada (informativa)</label>
-                                    <select
+                                    <label htmlFor="tickets-promociones-comision-acordada-informativa" className="mb-1 block text-xs font-medium text-(--fg-secondary)">Comisión acordada (informativa)</label>
+                                    <select id="tickets-promociones-comision-acordada-informativa"
                                         value={commissionType}
                                         onChange={(e) => setCommissionType(e.target.value as TicketPromoterCommissionType | 'none')}
-                                        className="form-input h-10 w-full rounded-[10px] border border-(--border) bg-(--surface) px-3 text-sm"
+                                        className="form-input h-10 w-full rounded-button border border-(--border) bg-(--surface) px-3 text-sm"
                                     >
                                         <option value="percent">% sobre ventas generadas</option>
                                         <option value="fixed">Monto fijo CLP por entrada vendida</option>
@@ -315,12 +315,12 @@ export default function OrganizerPromotionsPage() {
                                         <label className="mb-1 block text-xs font-medium text-(--fg-secondary)">
                                             {commissionType === 'percent' ? 'Porcentaje (%)' : 'Monto por entrada (CLP)'}
                                         </label>
-                                        <input
+                                        <input aria-label={commissionType === 'percent' ? 'Porcentaje de comisión' : 'Comisión por entrada en pesos'}
                                             type="number"
                                             min={0}
                                             value={commissionValue}
                                             onChange={(e) => setCommissionValue(e.target.value)}
-                                            className="form-input h-10 w-full rounded-[10px] border border-(--border) bg-(--bg-subtle) px-3 text-sm"
+                                            className="form-input h-10 w-full rounded-button border border-(--border) bg-(--bg-subtle) px-3 text-sm"
                                         />
                                     </div>
                                 ) : null}
@@ -343,7 +343,7 @@ export default function OrganizerPromotionsPage() {
                             </div>
                         ) : (
                             <div className="overflow-x-auto">
-                                <table className="w-full text-left text-sm">
+                                <table className="table-stack w-full text-left text-sm">
                                     <thead className="border-b border-(--border) bg-(--bg-subtle) text-xs font-semibold text-(--fg-muted)">
                                         <tr>
                                             <th className="px-4 py-3">Promotor</th>
@@ -357,19 +357,19 @@ export default function OrganizerPromotionsPage() {
                                     <tbody className="divide-y divide-(--border)">
                                         {promoters.map((p) => (
                                             <tr key={p.id}>
-                                                <td className="px-4 py-3">
+                                                <td data-label="Promotor" className="px-4 py-3">
                                                     <p className="font-medium text-(--fg)">{p.name}</p>
                                                     <p className="font-mono text-xs text-(--accent)">?ref={p.code}</p>
                                                 </td>
-                                                <td className="px-4 py-3 text-xs text-(--fg-secondary)">{p.eventTitle}</td>
-                                                <td className="px-4 py-3 text-xs">
+                                                <td data-label="Evento" className="px-4 py-3 text-xs text-(--fg-secondary)">{p.eventTitle}</td>
+                                                <td data-label="Conversión" className="px-4 py-3 text-xs">
                                                     <strong>{p.ticketsSold}</strong> entradas · {formatClp(p.revenueGenerated)}
-                                                    <span className="block text-[11px] text-(--fg-muted)">{p.ordersCount} órdenes pagadas</span>
+                                                    <span className="block text-2xs text-(--fg-muted)">{p.ordersCount} órdenes pagadas</span>
                                                 </td>
-                                                <td className="px-4 py-3 text-xs font-semibold text-(--fg)">
+                                                <td data-label="Comisión est." className="px-4 py-3 text-xs font-semibold text-(--fg)">
                                                     {formatClp(p.estimatedCommission)}
                                                 </td>
-                                                <td className="px-4 py-3">
+                                                <td data-label="Estado" className="px-4 py-3">
                                                     <button
                                                         type="button"
                                                         onClick={() => void handleTogglePromoter(p)}
@@ -382,13 +382,13 @@ export default function OrganizerPromotionsPage() {
                                                         {p.isActive ? 'Activo' : 'Pausado'}
                                                     </button>
                                                 </td>
-                                                <td className="px-4 py-3 text-right">
+                                                <td data-label="Acciones" className="px-4 py-3 text-right">
                                                     <div className="inline-flex items-center gap-1.5">
                                                         <PanelButton variant="secondary" size="sm" onClick={() => copyPromoterLink(p)}>
                                                             <IconCopy size={14} />
                                                             Link
                                                         </PanelButton>
-                                                        <PanelButton variant="danger" size="sm" onClick={() => void handleDeletePromoter(p)}>
+                                                        <PanelButton ariaLabel="Eliminar promotor" variant="danger" size="sm" onClick={() => void handleDeletePromoter(p)}>
                                                             <IconTrash size={14} />
                                                         </PanelButton>
                                                     </div>
@@ -411,24 +411,24 @@ export default function OrganizerPromotionsPage() {
                         <span>Nuevo código promocional o de invitación</span>
                     </div>
 
-                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                         <div>
-                            <label className="mb-1 block text-xs font-medium text-(--fg-secondary)">Código *</label>
-                            <input
+                            <label htmlFor="tickets-promociones-codigo" className="mb-1 block text-xs font-medium text-(--fg-secondary)">Código *</label>
+                            <input id="tickets-promociones-codigo"
                                 type="text"
                                 required
                                 value={code}
                                 onChange={(e) => setCode(e.target.value.toUpperCase())}
                                 placeholder="AMIGOS20"
-                                className="form-input h-10 w-full rounded-[10px] border border-(--border) bg-(--bg-subtle) px-3 text-sm uppercase"
+                                className="form-input h-10 w-full rounded-button border border-(--border) bg-(--bg-subtle) px-3 text-sm uppercase"
                             />
                         </div>
                         <div>
-                            <label className="mb-1 block text-xs font-medium text-(--fg-secondary)">Tipo de descuento</label>
-                            <select
+                            <label htmlFor="tickets-promociones-tipo-de-descuento" className="mb-1 block text-xs font-medium text-(--fg-secondary)">Tipo de descuento</label>
+                            <select id="tickets-promociones-tipo-de-descuento"
                                 value={discountType}
                                 onChange={(e) => setDiscountType(e.target.value as TicketCouponDiscountType)}
-                                className="form-input h-10 w-full rounded-[10px] border border-(--border) bg-(--surface) px-3 text-sm"
+                                className="form-input h-10 w-full rounded-button border border-(--border) bg-(--surface) px-3 text-sm"
                             >
                                 <option value="percent">Porcentaje (%)</option>
                                 <option value="fixed">Monto fijo (CLP)</option>
@@ -438,25 +438,25 @@ export default function OrganizerPromotionsPage() {
                             <label className="mb-1 block text-xs font-medium text-(--fg-secondary)">
                                 {discountType === 'percent' ? 'Porcentaje (1-100) *' : 'Descuento en CLP *'}
                             </label>
-                            <input
+                            <input aria-label={discountType === 'percent' ? 'Porcentaje de descuento' : 'Descuento en pesos'}
                                 type="number"
                                 min={1}
                                 max={discountType === 'percent' ? 100 : undefined}
                                 required
                                 value={discountValue}
                                 onChange={(e) => setDiscountValue(e.target.value)}
-                                className="form-input h-10 w-full rounded-[10px] border border-(--border) bg-(--bg-subtle) px-3 text-sm"
+                                className="form-input h-10 w-full rounded-button border border-(--border) bg-(--bg-subtle) px-3 text-sm"
                             />
                         </div>
                         <div>
-                            <label className="mb-1 block text-xs font-medium text-(--fg-secondary)">Evento (opcional)</label>
-                            <select
+                            <label htmlFor="tickets-promociones-evento-opcional" className="mb-1 block text-xs font-medium text-(--fg-secondary)">Evento (opcional)</label>
+                            <select id="tickets-promociones-evento-opcional"
                                 value={eventId}
                                 onChange={(e) => {
                                     setEventId(e.target.value);
                                     setSelectedTypeIds([]);
                                 }}
-                                className="form-input h-10 w-full rounded-[10px] border border-(--border) bg-(--surface) px-3 text-sm"
+                                className="form-input h-10 w-full rounded-button border border-(--border) bg-(--surface) px-3 text-sm"
                             >
                                 <option value="">Todos mis eventos</option>
                                 {events.map((ev) => (
@@ -466,45 +466,45 @@ export default function OrganizerPromotionsPage() {
                         </div>
                     </div>
 
-                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                         <div>
-                            <label className="mb-1 block text-xs font-medium text-(--fg-secondary)">Límite de usos</label>
-                            <input
+                            <label htmlFor="tickets-promociones-limite-de-usos" className="mb-1 block text-xs font-medium text-(--fg-secondary)">Límite de usos</label>
+                            <input id="tickets-promociones-limite-de-usos"
                                 type="number"
                                 min={1}
                                 value={maxUses}
                                 onChange={(e) => setMaxUses(e.target.value)}
                                 placeholder="Ilimitado"
-                                className="form-input h-10 w-full rounded-[10px] border border-(--border) bg-(--bg-subtle) px-3 text-sm"
+                                className="form-input h-10 w-full rounded-button border border-(--border) bg-(--bg-subtle) px-3 text-sm"
                             />
                         </div>
                         <div>
-                            <label className="mb-1 block text-xs font-medium text-(--fg-secondary)">Compra mínima (CLP)</label>
-                            <input
+                            <label htmlFor="tickets-promociones-compra-minima-clp" className="mb-1 block text-xs font-medium text-(--fg-secondary)">Compra mínima (CLP)</label>
+                            <input id="tickets-promociones-compra-minima-clp"
                                 type="number"
                                 min={0}
                                 value={minOrderAmount}
                                 onChange={(e) => setMinOrderAmount(e.target.value)}
-                                className="form-input h-10 w-full rounded-[10px] border border-(--border) bg-(--bg-subtle) px-3 text-sm"
+                                className="form-input h-10 w-full rounded-button border border-(--border) bg-(--bg-subtle) px-3 text-sm"
                             />
                         </div>
                         <div>
-                            <label className="mb-1 block text-xs font-medium text-(--fg-secondary)">Válido hasta</label>
-                            <input
+                            <label htmlFor="tickets-promociones-valido-hasta" className="mb-1 block text-xs font-medium text-(--fg-secondary)">Válido hasta</label>
+                            <input id="tickets-promociones-valido-hasta"
                                 type="datetime-local"
                                 value={endsAt}
                                 onChange={(e) => setEndsAt(e.target.value)}
-                                className="form-input h-10 w-full rounded-[10px] border border-(--border) bg-(--bg-subtle) px-3 text-sm"
+                                className="form-input h-10 w-full rounded-button border border-(--border) bg-(--bg-subtle) px-3 text-sm"
                             />
                         </div>
                         <div>
-                            <label className="mb-1 block text-xs font-medium text-(--fg-secondary)">Descripción interna</label>
-                            <input
+                            <label htmlFor="tickets-promociones-descripcion-interna" className="mb-1 block text-xs font-medium text-(--fg-secondary)">Descripción interna</label>
+                            <input id="tickets-promociones-descripcion-interna"
                                 type="text"
                                 value={description}
                                 onChange={(e) => setDescription(e.target.value)}
                                 placeholder="Prensa, preventa club de fans…"
-                                className="form-input h-10 w-full rounded-[10px] border border-(--border) bg-(--bg-subtle) px-3 text-sm"
+                                className="form-input h-10 w-full rounded-button border border-(--border) bg-(--bg-subtle) px-3 text-sm"
                             />
                         </div>
                     </div>
@@ -557,7 +557,7 @@ export default function OrganizerPromotionsPage() {
                     </div>
                 ) : (
                     <div className="overflow-x-auto">
-                        <table className="w-full text-left text-sm">
+                        <table className="table-stack w-full text-left text-sm">
                             <thead className="border-b border-(--border) bg-(--bg-subtle) text-xs font-semibold text-(--fg-muted)">
                                 <tr>
                                     <th className="px-4 py-3">Código</th>
@@ -571,34 +571,34 @@ export default function OrganizerPromotionsPage() {
                             <tbody className="divide-y divide-(--border)">
                                 {coupons.map((coupon) => (
                                     <tr key={coupon.id}>
-                                        <td className="px-4 py-3">
+                                        <td data-label="Código" className="px-4 py-3">
                                             <p className="font-mono font-semibold text-(--fg)">{coupon.code}</p>
                                             {coupon.description ? (
                                                 <p className="text-xs text-(--fg-muted)">{coupon.description}</p>
                                             ) : null}
                                         </td>
-                                        <td className="px-4 py-3 text-xs font-medium text-(--fg)">
+                                        <td data-label="Beneficio" className="px-4 py-3 text-xs font-medium text-(--fg)">
                                             {coupon.discountType === 'percent'
                                                 ? `${coupon.discountValue}% de descuento`
                                                 : `${formatClp(coupon.discountValue)} de descuento`}
                                             {coupon.minOrderAmount > 0 ? (
-                                                <span className="block text-[11px] text-(--fg-muted)">
+                                                <span className="block text-2xs text-(--fg-muted)">
                                                     Mínimo {formatClp(coupon.minOrderAmount)}
                                                 </span>
                                             ) : null}
                                         </td>
-                                        <td className="px-4 py-3 text-xs text-(--fg-secondary)">
+                                        <td data-label="Alcance" className="px-4 py-3 text-xs text-(--fg-secondary)">
                                             {coupon.eventTitle ?? 'Todos los eventos'}
                                             {coupon.endsAt ? (
-                                                <span className="block text-[11px] text-(--fg-muted)">
+                                                <span className="block text-2xs text-(--fg-muted)">
                                                     Vence {formatShortDate(coupon.endsAt)}
                                                 </span>
                                             ) : null}
                                         </td>
-                                        <td className="px-4 py-3 text-xs font-semibold text-(--fg)">
+                                        <td data-label="Usos" className="px-4 py-3 text-xs font-semibold text-(--fg)">
                                             {coupon.usedCount} / {coupon.maxUses ?? '∞'}
                                         </td>
-                                        <td className="px-4 py-3">
+                                        <td data-label="Estado" className="px-4 py-3">
                                             <button
                                                 type="button"
                                                 onClick={() => void handleToggle(coupon)}
@@ -611,7 +611,7 @@ export default function OrganizerPromotionsPage() {
                                                 {coupon.isActive ? 'Activo' : 'Pausado'}
                                             </button>
                                         </td>
-                                        <td className="px-4 py-3 text-right">
+                                        <td data-label="Acciones" className="px-4 py-3 text-right">
                                             <div className="inline-flex items-center gap-1.5">
                                                 {coupon.eventId ? (
                                                     <PanelButton
@@ -623,7 +623,7 @@ export default function OrganizerPromotionsPage() {
                                                         Link
                                                     </PanelButton>
                                                 ) : null}
-                                                <PanelButton
+                                                <PanelButton ariaLabel="Eliminar cupón"
                                                     variant="danger"
                                                     size="sm"
                                                     onClick={() => void handleDelete(coupon)}

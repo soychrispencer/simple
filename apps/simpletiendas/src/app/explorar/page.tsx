@@ -47,7 +47,7 @@ function ToggleSwitch({
                     {icon}
                     <span>{label}</span>
                 </div>
-                {sublabel ? <p className="mt-0.5 text-[11px] text-(--fg-muted)">{sublabel}</p> : null}
+                {sublabel ? <p className="mt-0.5 text-2xs text-(--fg-muted)">{sublabel}</p> : null}
             </div>
             <span
                 className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
@@ -210,7 +210,7 @@ function ExplorarContent() {
                     }}
                     label="Despacho gratis"
                     sublabel="Envío sin recargo"
-                    icon={<IconTruck size={14} className="text-emerald-500" />}
+                    icon={<IconTruck size={14} className="text-success" />}
                 />
                 <ToggleSwitch
                     checked={dealsOnly}
@@ -220,7 +220,7 @@ function ExplorarContent() {
                     }}
                     label="Oportunidades directas"
                     sublabel="Con rebaja publicada"
-                    icon={<IconBolt size={14} className="text-(--accent)" />}
+                    icon={<IconBolt size={14} className="text-(--accent-ink)" />}
                 />
                 <ToggleSwitch
                     checked={verifiedOnly}
@@ -230,7 +230,7 @@ function ExplorarContent() {
                     }}
                     label="Vitrinas Verificadas"
                     sublabel="RUT auditado en Chile"
-                    icon={<IconShieldCheck size={14} className="text-(--accent)" />}
+                    icon={<IconShieldCheck size={14} className="text-(--accent-ink)" />}
                 />
                 <ToggleSwitch
                     checked={pickupOnly}
@@ -240,14 +240,14 @@ function ExplorarContent() {
                     }}
                     label="Retiro presencial"
                     sublabel="Sin costo en tienda"
-                    icon={<IconMapPin size={14} className="text-(--accent)" />}
+                    icon={<IconMapPin size={14} className="text-(--accent-ink)" />}
                 />
             </div>
 
             {/* Filtro real por Región de la vitrina */}
             <div className="border-t border-(--border) pt-4">
-                <p className="mb-2 text-xs font-extrabold tracking-wide text-(--fg) uppercase">Región de la vitrina</p>
-                <select
+                <p className="mb-2 text-xs font-bold tracking-wide text-(--fg) uppercase">Región de la vitrina</p>
+                <select aria-label="Región de la vitrina"
                     value={regionFilter}
                     onChange={(e) => {
                         setRegionFilter(e.target.value);
@@ -269,7 +269,7 @@ function ExplorarContent() {
                             setRegionFilter(deliveryLocation.regionId);
                             setPage(1);
                         }}
-                        className="mt-1.5 text-[11px] font-bold text-(--accent) hover:underline"
+                        className="mt-1.5 text-2xs font-bold text-(--accent-ink) hover:underline"
                     >
                         Filtrar en mi región ({deliveryLocation.communeName})
                     </button>
@@ -278,7 +278,7 @@ function ExplorarContent() {
 
             {/* Categorías */}
             <div className="border-t border-(--border) pt-4">
-                <p className="mb-2.5 text-xs font-extrabold tracking-wide text-(--fg) uppercase">Categorías</p>
+                <p className="mb-2.5 text-xs font-bold tracking-wide text-(--fg) uppercase">Categorías</p>
                 <ul className="space-y-1 text-xs">
                     <li>
                         <button
@@ -312,7 +312,7 @@ function ExplorarContent() {
                                 >
                                     <span className="truncate">{cat.name}</span>
                                     {typeof cat.productCount === 'number' ? (
-                                        <span className="text-[11px] opacity-75">({cat.productCount})</span>
+                                        <span className="text-2xs opacity-75">({cat.productCount})</span>
                                     ) : null}
                                 </button>
                             </li>
@@ -323,7 +323,7 @@ function ExplorarContent() {
 
             {/* Precio */}
             <div className="border-t border-(--border) pt-4">
-                <p className="mb-2.5 text-xs font-extrabold tracking-wide text-(--fg) uppercase">Precio</p>
+                <p className="mb-2.5 text-xs font-bold tracking-wide text-(--fg) uppercase">Precio</p>
                 <div className="mb-3 space-y-1 text-xs text-(--fg-muted)">
                     <button
                         type="button"
@@ -331,7 +331,7 @@ function ExplorarContent() {
                             setMinPrice('');
                             setMaxPrice('25000');
                         }}
-                        className="block hover:text-(--accent)"
+                        className="block hover:text-(--accent-ink)"
                     >
                         Hasta $25.000
                     </button>
@@ -341,7 +341,7 @@ function ExplorarContent() {
                             setMinPrice('25000');
                             setMaxPrice('55000');
                         }}
-                        className="block hover:text-(--accent)"
+                        className="block hover:text-(--accent-ink)"
                     >
                         $25.000 a $55.000
                     </button>
@@ -351,7 +351,7 @@ function ExplorarContent() {
                             setMinPrice('55000');
                             setMaxPrice('');
                         }}
-                        className="block hover:text-(--accent)"
+                        className="block hover:text-(--accent-ink)"
                     >
                         Más de $55.000
                     </button>
@@ -363,7 +363,7 @@ function ExplorarContent() {
                         placeholder="Mínimo"
                         value={minPrice}
                         onChange={(e) => setMinPrice(e.target.value)}
-                        className="h-8 w-full rounded-lg border border-(--border) bg-(--bg) px-2.5 text-xs outline-none focus:border-(--accent)"
+                        className="form-input form-input--sm"
                     />
                     <span className="text-xs text-(--fg-muted)">–</span>
                     <input
@@ -372,14 +372,14 @@ function ExplorarContent() {
                         placeholder="Máximo"
                         value={maxPrice}
                         onChange={(e) => setMaxPrice(e.target.value)}
-                        className="h-8 w-full rounded-lg border border-(--border) bg-(--bg) px-2.5 text-xs outline-none focus:border-(--accent)"
+                        className="form-input form-input--sm"
                     />
                 </div>
             </div>
 
             {/* Condición */}
             <div className="border-t border-(--border) pt-4">
-                <p className="mb-2.5 text-xs font-extrabold tracking-wide text-(--fg) uppercase">Condición</p>
+                <p className="mb-2.5 text-xs font-bold tracking-wide text-(--fg) uppercase">Condición</p>
                 <div className="space-y-1 text-xs">
                     {[
                         { value: '', label: 'Todas' },
@@ -412,13 +412,13 @@ function ExplorarContent() {
                 <div className="mb-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                     <div>
                         <div className="flex items-center gap-1.5 text-xs text-(--fg-muted)">
-                            <Link href="/" className="hover:text-(--accent)">Inicio</Link>
+                            <Link href="/" className="hover:text-(--accent-ink)">Inicio</Link>
                             <span>/</span>
                             <span className="font-medium text-(--fg)">
                                 {activeCategoryObj ? activeCategoryObj.name : 'Catálogo'}
                             </span>
                         </div>
-                        <h1 className="mt-1 text-xl font-extrabold text-(--fg) sm:text-2xl">
+                        <h1 className="type-public-title mt-1 text-(--fg)">
                             {q.trim()
                                 ? `Resultados para "${q.trim()}"`
                                 : dealsOnly
@@ -436,14 +436,14 @@ function ExplorarContent() {
                         <button
                             type="button"
                             onClick={() => setMobileFiltersOpen((v) => !v)}
-                            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-(--border) bg-(--surface) px-3 text-xs font-bold text-(--fg) lg:hidden"
+                            className="inline-flex h-9 items-center gap-1.5 rounded-button border border-(--border) bg-(--surface) px-3 text-xs font-bold text-(--fg) lg:hidden"
                         >
                             <IconAdjustmentsHorizontal size={15} /> Filtros
                         </button>
 
                         <div className="flex items-center gap-2">
-                            <span className="hidden text-xs text-(--fg-muted) sm:inline">Ordenar por:</span>
-                            <select
+                            <span className="hidden whitespace-nowrap text-xs text-(--fg-muted) sm:inline">Ordenar por:</span>
+                            <select aria-label="Ordenar por"
                                 value={sort}
                                 onChange={(e) => setSort(e.target.value)}
                                 className="form-select h-9 rounded-xl border border-(--border) bg-(--surface) px-3 text-xs font-semibold text-(--fg) outline-none focus:border-(--accent)"
@@ -527,7 +527,7 @@ function ExplorarContent() {
                         <button
                             type="button"
                             onClick={clearAllFilters}
-                            className="ml-1 text-xs font-bold text-(--accent) hover:underline"
+                            className="ml-1 text-xs font-bold text-(--accent-ink) hover:underline"
                         >
                             Limpiar filtros
                         </button>
@@ -542,7 +542,7 @@ function ExplorarContent() {
                 ) : null}
 
                 {/* Layout Retail: Sidebar Izquierda (3 cols) + Grilla 4 Columnas (9 cols) */}
-                <div className="grid gap-6 lg:grid-cols-12">
+                <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
                     <aside className="hidden lg:col-span-3 lg:block">
                         <div className="sticky top-24 rounded-2xl border border-(--border) bg-(--surface) p-4">
                             {sidebarContent}
@@ -577,7 +577,7 @@ function ExplorarContent() {
                                                     setPage((p) => Math.max(1, p - 1));
                                                     window.scrollTo({ top: 0, behavior: 'smooth' });
                                                 }}
-                                                className="inline-flex h-8 items-center gap-1 rounded-lg border border-(--border) bg-(--bg) px-2.5 text-xs font-semibold text-(--fg) disabled:opacity-40"
+                                                className="inline-flex h-8 items-center gap-1 rounded-button border border-(--border) bg-(--bg) px-2.5 text-xs font-semibold text-(--fg) disabled:opacity-40"
                                             >
                                                 <IconChevronLeft size={14} /> Anterior
                                             </button>
@@ -591,7 +591,7 @@ function ExplorarContent() {
                                                     }}
                                                     className={`inline-flex h-8 w-8 items-center justify-center rounded-lg text-xs font-bold transition-colors ${
                                                         page === pageNum
-                                                            ? 'bg-(--accent) text-white'
+                                                            ? 'bg-(--button-primary-bg) text-(--accent-contrast)'
                                                             : 'border border-(--border) bg-(--bg) text-(--fg) hover:border-(--accent)'
                                                     }`}
                                                 >
@@ -605,7 +605,7 @@ function ExplorarContent() {
                                                     setPage((p) => Math.min(totalPages, p + 1));
                                                     window.scrollTo({ top: 0, behavior: 'smooth' });
                                                 }}
-                                                className="inline-flex h-8 items-center gap-1 rounded-lg border border-(--border) bg-(--bg) px-2.5 text-xs font-semibold text-(--fg) disabled:opacity-40"
+                                                className="inline-flex h-8 items-center gap-1 rounded-button border border-(--border) bg-(--bg) px-2.5 text-xs font-semibold text-(--fg) disabled:opacity-40"
                                             >
                                                 Siguiente <IconChevronRight size={14} />
                                             </button>
@@ -623,7 +623,7 @@ function ExplorarContent() {
                                 <button
                                     type="button"
                                     onClick={clearAllFilters}
-                                    className="mt-4 inline-flex h-10 items-center rounded-xl bg-(--accent) px-5 text-xs font-bold text-white"
+                                    className="mt-4 inline-flex h-10 items-center rounded-button bg-(--button-primary-bg) px-5 text-xs font-bold text-(--accent-contrast)"
                                 >
                                     Ver todo el catálogo
                                 </button>

@@ -52,8 +52,7 @@ export function PanelSheet({
             height={height}
             zIndexClass="z-[90]"
             constrainContent={constrainHeight}
-            overlayClassName="panel-sheet-scrim cursor-default"
-            panelClassName="panel-sheet-panel rounded-t-3xl sm:rounded-3xl"
+            panelClassName="panel-sheet-panel"
         >
             {children}
         </PanelScrollShell>

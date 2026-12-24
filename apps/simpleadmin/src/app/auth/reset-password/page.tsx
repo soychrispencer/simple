@@ -29,7 +29,7 @@ export default function ResetPasswordPage() {
         setSubmitting(true);
         try {
             await confirmAdminPasswordReset({ token, password });
-            setSuccess('Tu contraseña fue actualizada. Redirigiendo...');
+            setSuccess('Tu contraseña fue actualizada. Redirigiendo…');
             window.setTimeout(() => window.location.replace('/'), 800);
         } catch (err) {
             setError(err instanceof Error ? err.message : 'No pudimos restablecer tu contraseña.');

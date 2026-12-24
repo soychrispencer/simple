@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 import { randomBytes } from 'node:crypto';
 import { and, eq, gt, isNull } from 'drizzle-orm';
 import { normalizeTimezone, resolveOperatorDisplayLabel, type OperatorTier } from '@simple/utils';
@@ -189,7 +190,7 @@ export function createEnsureAgendaProfile(deps: { ensurePrimaryAccountForUser: E
                         planExpiresAt = accountSubscription.expiresAt ?? null;
                     }
                 } catch (error) {
-                    console.warn('[agenda] could not load account plan while creating a professional profile', {
+                    logger.warn('[agenda] could not load account plan while creating a professional profile', {
                         accountId: account.id,
                         error: error instanceof Error ? error.message : String(error),
                     });

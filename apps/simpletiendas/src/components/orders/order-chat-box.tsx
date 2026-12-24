@@ -65,13 +65,13 @@ export function OrderChatBox({
         <section className="rounded-2xl border border-(--border) bg-(--surface) p-5">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-(--border) pb-3">
                 <div className="flex items-center gap-2">
-                    <IconMessage size={18} className="text-(--accent)" />
+                    <IconMessage size={18} className="text-(--accent-ink)" />
                     <h3 className="text-sm font-bold text-(--fg)">
                         Canal directo con {counterpartName}
                     </h3>
                 </div>
-                <span className="inline-flex items-center gap-1 text-[11px] text-(--fg-muted)">
-                    <IconShieldCheck size={13} className="text-(--accent)" />
+                <span className="inline-flex items-center gap-1 text-2xs text-(--fg-muted)">
+                    <IconShieldCheck size={13} className="text-(--accent-ink)" />
                     Respaldo verificable del pedido
                 </span>
             </div>
@@ -94,13 +94,13 @@ export function OrderChatBox({
                                 <div
                                     className={`max-w-[85%] rounded-2xl px-3.5 py-2 ${
                                         mine
-                                            ? 'bg-(--accent) text-white'
+                                            ? 'bg-(--button-primary-bg) text-(--accent-contrast)'
                                             : 'border border-(--border) bg-(--surface) text-(--fg)'
                                     }`}
                                 >
                                     <p className="whitespace-pre-line leading-4.5">{msg.body}</p>
                                 </div>
-                                <span className="mt-0.5 px-1 text-[10px] text-(--fg-muted)">
+                                <span className="mt-0.5 px-1 text-2xs text-(--fg-muted)">
                                     {msg.senderName} ·{' '}
                                     {new Date(msg.createdAt).toLocaleTimeString('es-CL', {
                                         hour: '2-digit',
@@ -113,7 +113,7 @@ export function OrderChatBox({
                 )}
             </div>
 
-            {error ? <p className="mt-2 text-xs text-red-500">{error}</p> : null}
+            {error ? <p className="mt-2 text-xs text-error">{error}</p> : null}
 
             <form onSubmit={handleSend} className="mt-3 flex gap-2">
                 <input
@@ -121,7 +121,7 @@ export function OrderChatBox({
                     value={draft}
                     onChange={(e) => setDraft(e.target.value)}
                     placeholder={`Escribe un mensaje a ${counterpartName}…`}
-                    className="h-9 flex-1 rounded-xl border border-(--border) bg-(--bg) px-3 text-xs outline-none focus:border-(--accent)"
+                    className="form-input form-input--sm flex-1"
                 />
                 <PanelButton type="submit" variant="primary" disabled={sending || !draft.trim()} className="h-9 px-3.5 text-xs">
                     <IconSend size={14} className="mr-1" />

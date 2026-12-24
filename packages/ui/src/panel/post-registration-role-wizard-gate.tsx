@@ -196,8 +196,8 @@ export function PostRegistrationRoleWizardGate({
         return (
             <div className="flex min-h-[60vh] flex-col items-center justify-center text-center" role="status" aria-live="polite">
                 <BrandLogo appId={`simple${vertical}` as 'simplepropiedades' | 'simpleautos' | 'simpleagenda' | 'simpleserenatas'} size="sm" className="mb-5" />
-                <span aria-hidden="true" className="h-5 w-5 animate-spin rounded-full border-2 border-[var(--border)] border-t-[var(--accent)] motion-reduce:animate-none" />
-                <p className="mt-4 text-sm" style={{ color: 'var(--fg-muted)' }}>Preparando tu espacio…</p>
+                <span aria-hidden="true" className="h-5 w-5 animate-spin rounded-full border-2 border-(--border) border-t-(--accent) motion-reduce:animate-none" />
+                <p className="mt-4 text-sm text-(--fg-muted)">Preparando tu espacio…</p>
             </div>
         );
     }
@@ -223,9 +223,9 @@ export function PostRegistrationRoleWizardGate({
                 <div ref={deferredResumePromptRef}>
                     <PanelCard size="md" className="flex flex-wrap items-center justify-between gap-4 border">
                         <div>
-                            <p className="font-semibold" style={{ color: 'var(--fg)' }}>Tu espacio está listo para completar</p>
-                            <p className="mt-1 text-sm leading-5" style={{ color: 'var(--fg-muted)' }}>Cuando quieras, te ayudamos a elegir el punto de partida que mejor se adapta a ti.</p>
-                            {bannerError ? <p role="alert" className="mt-2 text-sm" style={{ color: 'var(--danger)' }}>{bannerError}</p> : null}
+                            <p className="font-semibold text-(--fg)">Tu espacio está listo para completar</p>
+                            <p className="mt-1 text-sm leading-5 text-(--fg-muted)">Cuando quieras, te ayudamos a elegir el punto de partida que mejor se adapta a ti.</p>
+                            {bannerError ? <p role="alert" className="mt-2 text-sm text-(--danger)">{bannerError}</p> : null}
                         </div>
                         <PanelButton type="button" variant="secondary" loading={resumingWizard} onClick={() => void resumeWizard()}>Continuar configuración</PanelButton>
                     </PanelCard>

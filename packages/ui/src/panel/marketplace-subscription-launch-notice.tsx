@@ -15,19 +15,19 @@ export function MarketplaceSubscriptionLaunchNotice({ appLabel }: Props) {
             <PanelCard size="md" className="space-y-4">
                 <div className="flex flex-wrap items-start gap-3">
                     <span
-                        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
-                        style={{ background: 'color-mix(in oklab, var(--accent) 14%, transparent)', color: 'var(--accent-ink)' }}
+                        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-(--accent-ink)"
+                        style={{ background: 'color-mix(in oklab, var(--accent) 14%, transparent)' }}
                     >
                         <IconRocket size={20} />
                     </span>
                     <div className="min-w-0 flex-1 space-y-2">
                         <div className="flex flex-wrap items-center gap-2">
-                            <h2 className="text-lg font-semibold" style={{ color: 'var(--fg)' }}>
+                            <h2 className="text-lg font-semibold text-(--fg)">
                                 {MARKETPLACE_SUBSCRIPTION_LAUNCH_NOTICE.title}
                             </h2>
                             <PanelStatusBadge label={MARKETPLACE_SUBSCRIPTION_LAUNCH_NOTICE.badge} tone="info" />
                         </div>
-                        <p className="text-sm leading-relaxed" style={{ color: 'var(--fg-muted)' }}>
+                        <p className="text-sm leading-relaxed text-(--fg-muted)">
                             Estamos en período de lanzamiento: todas las funciones de {appLabel} están disponibles sin costo
                             mientras incorporamos usuarios. Pronto activaremos los planes de suscripción.
                         </p>

@@ -99,6 +99,8 @@ export const fansCreatorProfiles = pgTable('fans_creator_profiles', {
   userIdx: index('fans_creator_profiles_user_idx').on(table.userId),
   operatorIdx: index('fans_creator_profiles_operator_idx').on(table.operatorUserId),
   kindLaneIdx: index('fans_creator_profiles_kind_lane_idx').on(table.creatorKind, table.contentLane, table.verificationStatus),
+  accountFkIdx: index('fans_creator_profiles_account_fk_idx').on(table.accountId).where(sql`${table.accountId} IS NOT NULL`),
+  twinRealPersonUserFkIdx: index('fans_creator_profiles_twin_real_person_user_fk_idx').on(table.twinRealPersonUserId).where(sql`${table.twinRealPersonUserId} IS NOT NULL`),
 }));
 
 export const fansCreatorVerifications = pgTable('fans_creator_verifications', {
@@ -123,6 +125,8 @@ export const fansCreatorVerifications = pgTable('fans_creator_verifications', {
   createdAt: timestamp('created_at').notNull().defaultNow(),
 }, (table) => ({
   profileIdx: index('fans_creator_verifications_profile_idx').on(table.profileId, table.status),
+  applicantUserFkIdx: index('fans_creator_verifications_applicant_user_fk_idx').on(table.applicantUserId),
+  reviewedByUserFkIdx: index('fans_creator_verifications_reviewed_by_user_fk_idx').on(table.reviewedByUserId).where(sql`${table.reviewedByUserId} IS NOT NULL`),
 }));
 
 export const fansTiers = pgTable('fans_tiers', {
@@ -160,6 +164,7 @@ export const fansVaultItems = pgTable('fans_vault_items', {
   createdAt: timestamp('created_at').notNull().defaultNow(),
 }, (table) => ({
   creatorFolderIdx: index('fans_vault_items_creator_idx').on(table.creatorProfileId, table.folderName, table.createdAt),
+  uploadedByUserFkIdx: index('fans_vault_items_uploaded_by_user_fk_idx').on(table.uploadedByUserId).where(sql`${table.uploadedByUserId} IS NOT NULL`),
 }));
 
 export const fansPosts = pgTable('fans_posts', {
@@ -193,6 +198,8 @@ export const fansPosts = pgTable('fans_posts', {
 }, (table) => ({
   feedIdx: index('fans_posts_feed_idx').on(table.moderationStatus, table.visibility, table.createdAt),
   creatorIdx: index('fans_posts_creator_idx').on(table.creatorProfileId, table.createdAt),
+  authorUserFkIdx: index('fans_posts_author_user_fk_idx').on(table.authorUserId).where(sql`${table.authorUserId} IS NOT NULL`),
+  minTierFkIdx: index('fans_posts_min_tier_fk_idx').on(table.minTierId).where(sql`${table.minTierId} IS NOT NULL`),
 }));
 
 export const fansPostMedia = pgTable('fans_post_media', {
@@ -202,6 +209,7 @@ export const fansPostMedia = pgTable('fans_post_media', {
   sortOrder: integer('sort_order').notNull().default(0),
 }, (table) => ({
   postIdx: index('fans_post_media_post_idx').on(table.postId, table.sortOrder),
+  vaultItemFkIdx: index('fans_post_media_vault_item_fk_idx').on(table.vaultItemId),
 }));
 
 export const fansPostCollaborators = pgTable('fans_post_collaborators', {
@@ -217,6 +225,7 @@ export const fansPostCollaborators = pgTable('fans_post_collaborators', {
 }, (table) => ({
   postCollabUnique: uniqueIndex('fans_post_collaborators_unique_idx').on(table.postId, table.collaboratorProfileId),
   collabInboxIdx: index('fans_post_collaborators_inbox_idx').on(table.collaboratorProfileId, table.consentStatus),
+  creatorProfileFkIdx: index('fans_post_collaborators_creator_profile_fk_idx').on(table.creatorProfileId),
 }));
 
 export const fansFollows = pgTable('fans_follows', {
@@ -227,6 +236,7 @@ export const fansFollows = pgTable('fans_follows', {
   createdAt: timestamp('created_at').notNull().defaultNow(),
 }, (table) => ({
   uniqueFollow: uniqueIndex('fans_follows_unique_idx').on(table.fanUserId, table.creatorProfileId),
+  creatorProfileFkIdx: index('fans_follows_creator_profile_fk_idx').on(table.creatorProfileId),
 }));
 
 export const fansSubscriptions = pgTable('fans_subscriptions', {
@@ -246,6 +256,7 @@ export const fansSubscriptions = pgTable('fans_subscriptions', {
 }, (table) => ({
   uniqueSub: uniqueIndex('fans_subscriptions_unique_idx').on(table.fanUserId, table.creatorProfileId),
   creatorStatusIdx: index('fans_subscriptions_creator_status_idx').on(table.creatorProfileId, table.status),
+  tierFkIdx: index('fans_subscriptions_tier_fk_idx').on(table.tierId).where(sql`${table.tierId} IS NOT NULL`),
 }));
 
 export const fansContentUnlocks = pgTable('fans_content_unlocks', {
@@ -261,6 +272,9 @@ export const fansContentUnlocks = pgTable('fans_content_unlocks', {
 }, (table) => ({
   fanPostIdx: index('fans_content_unlocks_fan_post_idx').on(table.fanUserId, table.postId),
   fanVaultIdx: index('fans_content_unlocks_fan_vault_idx').on(table.fanUserId, table.vaultItemId),
+  creatorProfileFkIdx: index('fans_content_unlocks_creator_profile_fk_idx').on(table.creatorProfileId),
+  postFkIdx: index('fans_content_unlocks_post_fk_idx').on(table.postId).where(sql`${table.postId} IS NOT NULL`),
+  vaultItemFkIdx: index('fans_content_unlocks_vault_item_fk_idx').on(table.vaultItemId).where(sql`${table.vaultItemId} IS NOT NULL`),
 }));
 
 export const fansPostLikes = pgTable('fans_post_likes', {
@@ -270,6 +284,7 @@ export const fansPostLikes = pgTable('fans_post_likes', {
   createdAt: timestamp('created_at').notNull().defaultNow(),
 }, (table) => ({
   uniqueLike: uniqueIndex('fans_post_likes_unique_idx').on(table.postId, table.userId),
+  userFkIdx: index('fans_post_likes_user_fk_idx').on(table.userId),
 }));
 
 export const fansPostComments = pgTable('fans_post_comments', {
@@ -283,6 +298,7 @@ export const fansPostComments = pgTable('fans_post_comments', {
 }, (table) => ({
   postIdx: index('fans_post_comments_post_idx').on(table.postId, table.createdAt),
   parentIdx: index('fans_post_comments_parent_idx').on(table.parentCommentId),
+  userFkIdx: index('fans_post_comments_user_fk_idx').on(table.userId),
 }));
 
 export const fansCommentLikes = pgTable('fans_comment_likes', {
@@ -292,6 +308,7 @@ export const fansCommentLikes = pgTable('fans_comment_likes', {
   createdAt: timestamp('created_at').notNull().defaultNow(),
 }, (table) => ({
   uniqueCommentLike: uniqueIndex('fans_comment_likes_unique_idx').on(table.commentId, table.userId),
+  userFkIdx: index('fans_comment_likes_user_fk_idx').on(table.userId),
 }));
 
 export const fansStoryVotes = pgTable('fans_story_votes', {
@@ -302,6 +319,7 @@ export const fansStoryVotes = pgTable('fans_story_votes', {
   createdAt: timestamp('created_at').notNull().defaultNow(),
 }, (table) => ({
   uniqueVote: uniqueIndex('fans_story_votes_unique_idx').on(table.postId, table.userId),
+  userFkIdx: index('fans_story_votes_user_fk_idx').on(table.userId),
 }));
 
 export const fansTipMenuItems = pgTable('fans_tip_menu_items', {
@@ -314,7 +332,9 @@ export const fansTipMenuItems = pgTable('fans_tip_menu_items', {
   isActive: boolean('is_active').notNull().default(true),
   sortOrder: integer('sort_order').notNull().default(0),
   createdAt: timestamp('created_at').notNull().defaultNow(),
-});
+}, (table) => ({
+  creatorProfileFkIdx: index('fans_tip_menu_items_creator_profile_fk_idx').on(table.creatorProfileId),
+}));
 
 export const fansCustomRequests = pgTable('fans_custom_requests', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -331,6 +351,8 @@ export const fansCustomRequests = pgTable('fans_custom_requests', {
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 }, (table) => ({
   creatorIdx: index('fans_custom_requests_creator_idx').on(table.creatorProfileId, table.status),
+  deliveredVaultItemFkIdx: index('fans_custom_requests_delivered_vault_item_fk_idx').on(table.deliveredVaultItemId).where(sql`${table.deliveredVaultItemId} IS NOT NULL`),
+  fanUserFkIdx: index('fans_custom_requests_fan_user_fk_idx').on(table.fanUserId),
 }));
 
 export const fansPromoLinks = pgTable('fans_promo_links', {
@@ -347,6 +369,7 @@ export const fansPromoLinks = pgTable('fans_promo_links', {
   createdAt: timestamp('created_at').notNull().defaultNow(),
 }, (table) => ({
   codeUnique: uniqueIndex('fans_promo_links_code_idx').on(table.code),
+  creatorProfileFkIdx: index('fans_promo_links_creator_profile_fk_idx').on(table.creatorProfileId),
 }));
 
 export const fansConversations = pgTable('fans_conversations', {
@@ -360,6 +383,7 @@ export const fansConversations = pgTable('fans_conversations', {
   createdAt: timestamp('created_at').notNull().defaultNow(),
 }, (table) => ({
   uniquePair: uniqueIndex('fans_conversations_pair_idx').on(table.creatorProfileId, table.fanUserId),
+  fanUserFkIdx: index('fans_conversations_fan_user_fk_idx').on(table.fanUserId),
 }));
 
 export const fansMessages = pgTable('fans_messages', {
@@ -379,6 +403,9 @@ export const fansMessages = pgTable('fans_messages', {
   createdAt: timestamp('created_at').notNull().defaultNow(),
 }, (table) => ({
   convCreatedIdx: index('fans_messages_conv_created_idx').on(table.conversationId, table.createdAt),
+  senderUserFkIdx: index('fans_messages_sender_user_fk_idx').on(table.senderUserId).where(sql`${table.senderUserId} IS NOT NULL`),
+  sentByUserFkIdx: index('fans_messages_sent_by_user_fk_idx').on(table.sentByUserId).where(sql`${table.sentByUserId} IS NOT NULL`),
+  vaultItemFkIdx: index('fans_messages_vault_item_fk_idx').on(table.vaultItemId).where(sql`${table.vaultItemId} IS NOT NULL`),
 }));
 
 /** Agencia como entidad propia: gestiona los perfiles cuyo operador es owner_user_id. */
@@ -405,6 +432,7 @@ export const fansAgencyTeam = pgTable('fans_agency_team', {
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 }, (table) => ({
   memberIdx: uniqueIndex('fans_agency_team_member_idx').on(table.agencyId, table.memberUserId),
+  memberUserFkIdx: index('fans_agency_team_member_user_fk_idx').on(table.memberUserId),
 }));
 
 export const fansAgencyMemberships = pgTable('fans_agency_memberships', {
@@ -419,6 +447,7 @@ export const fansAgencyMemberships = pgTable('fans_agency_memberships', {
   createdAt: timestamp('created_at').notNull().defaultNow(),
 }, (table) => ({
   uniqueMember: uniqueIndex('fans_agency_memberships_unique_idx').on(table.creatorProfileId, table.memberUserId),
+  memberUserFkIdx: index('fans_agency_memberships_member_user_fk_idx').on(table.memberUserId),
 }));
 
 export const fansLedgerEntries = pgTable('fans_ledger_entries', {
@@ -445,6 +474,9 @@ export const fansLedgerEntries = pgTable('fans_ledger_entries', {
 }, (table) => ({
   creatorStatusIdx: index('fans_ledger_creator_status_idx').on(table.creatorProfileId, table.status, table.createdAt),
   txGroupIdx: index('fans_ledger_tx_group_idx').on(table.transactionGroupId),
+  attributedUserFkIdx: index('fans_ledger_entries_attributed_user_fk_idx').on(table.attributedUserId).where(sql`${table.attributedUserId} IS NOT NULL`),
+  beneficiaryUserFkIdx: index('fans_ledger_entries_beneficiary_user_fk_idx').on(table.beneficiaryUserId).where(sql`${table.beneficiaryUserId} IS NOT NULL`),
+  payerUserFkIdx: index('fans_ledger_entries_payer_user_fk_idx').on(table.payerUserId).where(sql`${table.payerUserId} IS NOT NULL`),
 }));
 
 export const fansPayoutRequests = pgTable('fans_payout_requests', {
@@ -457,7 +489,10 @@ export const fansPayoutRequests = pgTable('fans_payout_requests', {
   destinationLabel: varchar('destination_label', { length: 160 }).notNull(),
   status: varchar('status', { length: 25 }).notNull().default('completed_simulated'),
   createdAt: timestamp('created_at').notNull().defaultNow(),
-});
+}, (table) => ({
+  creatorProfileFkIdx: index('fans_payout_requests_creator_profile_fk_idx').on(table.creatorProfileId),
+  requestedByUserFkIdx: index('fans_payout_requests_requested_by_user_fk_idx').on(table.requestedByUserId).where(sql`${table.requestedByUserId} IS NOT NULL`),
+}));
 
 export const fansAbuseReports = pgTable('fans_abuse_reports', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -473,6 +508,10 @@ export const fansAbuseReports = pgTable('fans_abuse_reports', {
   createdAt: timestamp('created_at').notNull().defaultNow(),
 }, (table) => ({
   statusIdx: index('fans_abuse_reports_status_idx').on(table.status, table.createdAt),
+  reporterUserFkIdx: index('fans_abuse_reports_reporter_user_fk_idx').on(table.reporterUserId).where(sql`${table.reporterUserId} IS NOT NULL`),
+  resolvedByUserFkIdx: index('fans_abuse_reports_resolved_by_user_fk_idx').on(table.resolvedByUserId).where(sql`${table.resolvedByUserId} IS NOT NULL`),
+  targetPostFkIdx: index('fans_abuse_reports_target_post_fk_idx').on(table.targetPostId).where(sql`${table.targetPostId} IS NOT NULL`),
+  targetProfileFkIdx: index('fans_abuse_reports_target_profile_fk_idx').on(table.targetProfileId),
 }));
 
 export const fansBookmarks = pgTable('fans_bookmarks', {
@@ -483,6 +522,7 @@ export const fansBookmarks = pgTable('fans_bookmarks', {
 }, (table) => ({
   uniqueBookmark: uniqueIndex('fans_bookmarks_unique_idx').on(table.fanUserId, table.postId),
   userIdx: index('fans_bookmarks_user_idx').on(table.fanUserId, table.createdAt),
+  postFkIdx: index('fans_bookmarks_post_fk_idx').on(table.postId),
 }));
 
 export const fansNotifications = pgTable('fans_notifications', {
@@ -524,6 +564,10 @@ export const fansLiveRooms = pgTable('fans_live_rooms', {
   endedAt: timestamp('ended_at'),
 }, (table) => ({
   statusIdx: index('fans_live_rooms_status_idx').on(table.status, table.viewersCount),
+  coHostProfileFkIdx: index('fans_live_rooms_co_host_profile_fk_idx').on(table.coHostProfileId).where(sql`${table.coHostProfileId} IS NOT NULL`),
+  coHostUserFkIdx: index('fans_live_rooms_co_host_user_fk_idx').on(table.coHostUserId).where(sql`${table.coHostUserId} IS NOT NULL`),
+  hostProfileFkIdx: index('fans_live_rooms_host_profile_fk_idx').on(table.hostProfileId),
+  hostUserFkIdx: index('fans_live_rooms_host_user_fk_idx').on(table.hostUserId),
 }));
 
 export const fansLiveMessages = pgTable('fans_live_messages', {
@@ -537,6 +581,7 @@ export const fansLiveMessages = pgTable('fans_live_messages', {
   createdAt: timestamp('created_at').notNull().defaultNow(),
 }, (table) => ({
   roomIdx: index('fans_live_messages_room_idx').on(table.roomId, table.createdAt),
+  senderUserFkIdx: index('fans_live_messages_sender_user_fk_idx').on(table.senderUserId).where(sql`${table.senderUserId} IS NOT NULL`),
 }));
 
 export const fansCheckoutOrders = pgTable('fans_checkout_orders', {
@@ -566,6 +611,7 @@ export const fansCheckoutOrders = pgTable('fans_checkout_orders', {
   payerIdx: index('fans_checkout_orders_payer_idx').on(table.payerUserId, table.createdAt),
   creatorReviewIdx: index('fans_checkout_orders_creator_review_idx').on(table.creatorProfileId, table.status, table.proofSubmittedAt),
   txHashUniqueIdx: uniqueIndex('fans_checkout_orders_tx_hash_idx').on(table.txHash),
+  reviewedByUserFkIdx: index('fans_checkout_orders_reviewed_by_user_fk_idx').on(table.reviewedByUserId).where(sql`${table.reviewedByUserId} IS NOT NULL`),
 }));
 
 export const fansCollections = pgTable('fans_collections', {
@@ -581,6 +627,7 @@ export const fansCollections = pgTable('fans_collections', {
   createdAt: timestamp('created_at').notNull().defaultNow(),
 }, (table) => ({
   creatorIdx: index('fans_collections_creator_idx').on(table.creatorProfileId, table.isActive, table.createdAt),
+  coverVaultItemFkIdx: index('fans_collections_cover_vault_item_fk_idx').on(table.coverVaultItemId).where(sql`${table.coverVaultItemId} IS NOT NULL`),
 }));
 
 export const fansCollectionItems = pgTable('fans_collection_items', {
@@ -590,6 +637,7 @@ export const fansCollectionItems = pgTable('fans_collection_items', {
   sortOrder: integer('sort_order').notNull().default(0),
 }, (table) => ({
   collectionVaultUniqueIdx: uniqueIndex('fans_collection_items_unique_idx').on(table.collectionId, table.vaultItemId),
+  vaultItemFkIdx: index('fans_collection_items_vault_item_fk_idx').on(table.vaultItemId),
 }));
 
 export const fansVipPasses = pgTable('fans_vip_passes', {
@@ -606,6 +654,17 @@ export const fansVipPasses = pgTable('fans_vip_passes', {
 }, (table) => ({
   codeUniqueIdx: uniqueIndex('fans_vip_passes_code_idx').on(table.code),
   creatorIdx: index('fans_vip_passes_creator_idx').on(table.creatorProfileId, table.isActive, table.createdAt),
+}));
+
+/** Un canje por persona y pase: al vencer no se puede volver a usar el mismo código. */
+export const fansVipPassRedemptions = pgTable('fans_vip_pass_redemptions', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  passId: uuid('pass_id').references(() => fansVipPasses.id, { onDelete: 'cascade' }).notNull(),
+  userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+}, (table) => ({
+  passUserUniqueIdx: uniqueIndex('fans_vip_pass_redemptions_pass_user_idx').on(table.passId, table.userId),
+  userFkIdx: index('fans_vip_pass_redemptions_user_fk_idx').on(table.userId),
 }));
 
 export const fansCreatorQuickReplies = pgTable('fans_creator_quick_replies', {
@@ -628,6 +687,7 @@ export const fansFanNotes = pgTable('fans_fan_notes', {
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 }, (table) => ({
   creatorFanUniqueIdx: uniqueIndex('fans_fan_notes_unique_idx').on(table.creatorProfileId, table.fanUserId),
+  fanUserFkIdx: index('fans_fan_notes_fan_user_fk_idx').on(table.fanUserId),
 }));
 
 export const fansSaasPlanConfigs = pgTable('fans_saas_plan_configs', {
@@ -657,6 +717,7 @@ export const fansStudioAuditLogs = pgTable('fans_studio_audit_logs', {
   createdAt: timestamp('created_at').notNull().defaultNow(),
 }, (table) => ({
   creatorCreatedIdx: index('fans_studio_audit_logs_creator_idx').on(table.creatorProfileId, table.createdAt),
+  actorUserFkIdx: index('fans_studio_audit_logs_actor_user_fk_idx').on(table.actorUserId).where(sql`${table.actorUserId} IS NOT NULL`),
 }));
 
 export const fansUserSettings = pgTable('fans_user_settings', {
@@ -677,4 +738,5 @@ export const fansUserBlocks = pgTable('fans_user_blocks', {
   createdAt: timestamp('created_at').notNull().defaultNow(),
 }, (table) => ({
   pairIdx: uniqueIndex('fans_user_blocks_pair_idx').on(table.blockerUserId, table.blockedProfileId),
+  blockedProfileFkIdx: index('fans_user_blocks_blocked_profile_fk_idx').on(table.blockedProfileId),
 }));

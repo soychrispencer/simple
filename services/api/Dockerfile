@@ -16,7 +16,7 @@ COPY *.mjs ./
 COPY *.cjs ./
 COPY *.json ./
 
-RUN pnpm install
+RUN pnpm install --frozen-lockfile
 # Build packages in dependency order
 RUN pnpm --filter=@simple/types run build
 RUN pnpm --filter=@simple/config run build
@@ -68,7 +68,7 @@ COPY scripts ./scripts
 
 # Install pnpm; drizzle-kit is a local production dependency so its config imports resolve.
 RUN npm install -g pnpm@10
-RUN pnpm install --prod
+RUN pnpm install --prod --frozen-lockfile
 
 # Make entrypoint executable
 RUN chmod +x /app/services/api/entrypoint.sh

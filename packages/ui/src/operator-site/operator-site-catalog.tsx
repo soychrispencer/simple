@@ -68,7 +68,7 @@ export function OperatorSiteOffersBlock({ catalog }: { catalog: OperatorSiteCata
                                             <button
                                                 type="button"
                                                 onClick={() => handleCopyCode(promo.id, promo.code!)}
-                                                className="rounded-md border border-current/25 px-2 py-0.5 text-[11px] font-semibold transition-opacity hover:opacity-80"
+                                                className="rounded-md border border-current/25 px-2 py-0.5 text-2xs font-semibold transition-opacity hover:opacity-80"
                                             >
                                                 {copiedPromoId === promo.id ? 'Copiado' : 'Copiar'}
                                             </button>

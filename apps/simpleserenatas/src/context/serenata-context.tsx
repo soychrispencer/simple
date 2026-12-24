@@ -1,5 +1,6 @@
 'use client';
 
+import { todayKey } from '@simple/utils';
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import { groupSlugFromPanelPath, isPanelSection, panelSectionHref, sectionFromPanelPath } from '@/lib/panel-routes';
@@ -28,7 +29,7 @@ import {
     workApiAs,
 } from '@/lib/app-mode';
 import { CLIENT_MARKETPLACE_HREF } from '@/lib/client-marketplace';
-import { today, type FormStatus } from '@/components/panel/shared';
+import { type FormStatus } from '@/components/panel/shared';
 import { confirmCheckout } from '@/lib/payments';
 import { unlockSolicitudesAlertSound } from '@/lib/solicitudes-alert-sound';
 import { useOwnerSolicitudesAlerts } from '@/hooks/use-owner-solicitudes-alerts';
@@ -119,7 +120,7 @@ export function SerenataProvider({ children }: { children: ReactNode }) {
 
     const [section, setSection] = useState<Section>('home');
     const [preferredRole, setPreferredRole] = useState<SerenataRole>('client');
-    const [agendaDate, setAgendaDate] = useState(today);
+    const [agendaDate, setAgendaDate] = useState(() => todayKey());
     const [checkoutStatus, setCheckoutStatus] = useState<FormStatus>({ loading: false, error: null, ok: null });
     const [handledSerenataPurchaseId, setHandledSerenataPurchaseId] = useState<string | null>(null);
 

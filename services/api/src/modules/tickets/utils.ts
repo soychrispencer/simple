@@ -1,7 +1,10 @@
+import { logger } from '@simple/logger';
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { Context } from 'hono';
 import { db } from '../../db/index.js';
 import { ticketAuditLogs } from '../../db/schema/tickets.js';
+
+export { formatClp } from '@simple/utils';
 
 export class TicketDomainError extends Error {
     statusCode: number;
@@ -15,7 +18,7 @@ export class TicketDomainError extends Error {
     }
 }
 
-function getTicketsSecret(): string {
+export function getTicketsSecret(): string {
     const raw = (process.env.TICKETS_QR_SECRET || process.env.SESSION_SECRET || '').trim();
     if (!raw) {
         if (process.env.NODE_ENV === 'production') {
@@ -41,6 +44,46 @@ export function generateOpaqueToken(byteLength = 32): string {
 export function generatePublicCode(prefix: string): string {
     const suffix = randomBytes(5).toString('hex').toUpperCase();
     return `${prefix}-${suffix}`;
+}
+
+/** Código corto para compartir, sin caracteres que se confundan al leerlos. */
+export function generateReferralCode(length = 8): string {
+    const alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+    return [...randomBytes(length)].map((b) => alphabet[b % alphabet.length]).join('');
+}
+
+/** Acceso a una sola entrada. Depende del token del QR: al transferirla, el enlace anterior muere. */
+export function computeTicketAccessToken(ticketId: string, tokenHash: string): string {
+    return createHmac('sha256', getTicketsSecret()).update(`ticket-access:${ticketId}:${tokenHash}`).digest('base64url');
+}
+
+export function verifyTicketAccessToken(ticketId: string, tokenHash: string, supplied: string): boolean {
+    const a = Buffer.from(computeTicketAccessToken(ticketId, tokenHash));
+    const b = Buffer.from(supplied.trim());
+    return a.length === b.length && timingSafeEqual(a, b);
+}
+
+/** Cada cuántos segundos cambia el QR dinámico. */
+export const DYNAMIC_QR_STEP_SECONDS = 20;
+
+export function deriveDynamicQrKey(rawToken: string): string {
+    return createHash('sha256').update(`st-dynamic:${rawToken}`).digest('hex');
+}
+
+export function buildDynamicQrPayload(publicCode: string, dynamicKey: string, at = Date.now()): string {
+    const step = Math.floor(at / 1000 / DYNAMIC_QR_STEP_SECONDS);
+    const mac = createHmac('sha256', dynamicKey).update(`${publicCode}:${step}`).digest('hex').slice(0, 16);
+    return `ST2.${publicCode}.${step}.${mac}`;
+}
+
+/** Acepta el código vigente y los dos vecinos, para tolerar relojes algo desfasados. */
+export function verifyDynamicQr(input: { publicCode: string; step: number; mac: string; dynamicKey: string; at: number }): boolean {
+    const current = Math.floor(input.at / 1000 / DYNAMIC_QR_STEP_SECONDS);
+    if (Math.abs(current - input.step) > 2) return false;
+    const expected = createHmac('sha256', input.dynamicKey).update(`${input.publicCode}:${input.step}`).digest('hex').slice(0, 16);
+    const a = Buffer.from(expected);
+    const b = Buffer.from(input.mac);
+    return a.length === b.length && timingSafeEqual(a, b);
 }
 
 export function computeOrderAccessToken(orderId: string, secretNonce: string): string {
@@ -90,9 +133,17 @@ export function buildQrPayload(rawToken: string): string {
     return `ST1.${rawToken}`;
 }
 
-export function parseQrPayload(input: string): { kind: 'token'; rawToken: string } | { kind: 'code'; publicCode: string } | null {
+export function parseQrPayload(input: string):
+    | { kind: 'token'; rawToken: string }
+    | { kind: 'code'; publicCode: string }
+    | { kind: 'dynamic'; publicCode: string; step: number; mac: string }
+    | null {
     const trimmed = input.trim();
     if (!trimmed) return null;
+    const dynamic = /^ST2\.(ST-[A-Z0-9]{6,20})\.(\d{1,12})\.([a-f0-9]{16})$/i.exec(trimmed);
+    if (dynamic) {
+        return { kind: 'dynamic', publicCode: dynamic[1]!.toUpperCase(), step: Number(dynamic[2]), mac: dynamic[3]!.toLowerCase() };
+    }
     if (trimmed.startsWith('ST1.')) {
         const rawToken = trimmed.slice(4).trim();
         return rawToken ? { kind: 'token', rawToken } : null;
@@ -117,14 +168,6 @@ export function slugifyTicketText(value: string, fallback = 'evento'): string {
 export function resolveTicketsAppOrigin(): string {
     const configured = (process.env.TICKETS_APP_URL || process.env.MERCADO_PAGO_PUBLIC_ORIGIN_TICKETS || '').trim();
     return (configured || 'http://localhost:3006').replace(/\/+$/, '');
-}
-
-export function formatClp(amount: number): string {
-    return new Intl.NumberFormat('es-CL', {
-        style: 'currency',
-        currency: 'CLP',
-        maximumFractionDigits: 0,
-    }).format(amount);
 }
 
 export function formatEventDateCl(isoOrDate: Date | string, timezone = 'America/Santiago'): string {
@@ -170,6 +213,6 @@ export async function logTicketAudit(input: {
             userAgent,
         });
     } catch (error) {
-        console.error('[tickets-audit] failed to record audit event', error);
+        logger.error('[tickets-audit] failed to record audit event', error);
     }
 }

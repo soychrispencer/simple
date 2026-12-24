@@ -1,3 +1,4 @@
+import { monthStart } from '@simple/utils';
 import { randomUUID } from 'node:crypto';
 import { boostOrdersByUser } from '../cache/domain-maps.js';
 import type { BoostOrder as DomainBoostOrder } from '../../lib/domain-types.js';
@@ -154,8 +155,7 @@ export function countFreeBoostsUsedThisMonth(
     accountId?: string | null,
     legacyPersonalOwnerUserId?: string,
 ): number {
-    const now = new Date();
-    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+    const currentMonthStart = monthStart(new Date()).getTime();
     const orders = accountId
         ? getAllBoostOrdersNormalized().filter((order) => (
             order.vertical === vertical
@@ -166,7 +166,7 @@ export function countFreeBoostsUsedThisMonth(
             ))
         ))
         : getBoostOrdersForUser(userId, vertical);
-    return orders.filter((order) => order.createdAt >= monthStart && order.price === 0).length;
+    return orders.filter((order) => order.createdAt >= currentMonthStart && order.price === 0).length;
 }
 
 export function createBoostOrderRecord(input: {
@@ -197,7 +197,7 @@ export function createBoostOrderRecord(input: {
     });
 
     if (hasRunningForTarget) {
-        return { ok: false, error: 'Ya tienes un boost vigente para este recurso' };
+        return { ok: false, error: 'Ya tienes un impulso vigente para este recurso' };
     }
 
     const reserved = countReservedSlots(input.vertical, input.section);
@@ -230,21 +230,4 @@ export function createBoostOrderRecord(input: {
     });
 
     return { ok: true, order: nextOrder };
-}
-
-export function setBoostOrdersByUser(userId: string, orders: BoostOrder[]) {
-    boostOrdersByUser.set(userId, orders as DomainBoostOrder[]);
-}
-
-export function getBoostOrdersByUser(userId: string): BoostOrder[] {
-    return (boostOrdersByUser.get(userId) ?? []).map((order) => {
-        const targetType = order.targetType ?? inferBoostTargetType(order.vertical);
-        const targetId = order.targetId ?? order.listingId ?? '';
-        return {
-            ...order,
-            targetType,
-            targetId,
-            listingId: targetType === 'listing' ? targetId : (order.listingId ?? ''),
-        } as BoostOrder;
-    });
 }

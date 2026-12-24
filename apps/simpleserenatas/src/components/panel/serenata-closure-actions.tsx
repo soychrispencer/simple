@@ -1,12 +1,11 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import { PanelButton } from '@simple/ui/panel';
+import { PanelScrollModal, PanelButton } from '@simple/ui/panel';
 import { PanelField } from '@simple/ui/panel';
 import { IconCheck, IconLoader2, IconX } from '@tabler/icons-react';
 import { type Serenata, serenatasApi } from '@/lib/serenatas-api';
 import { isEventBeforeToday, needsClosure } from '@/lib/serenata-dates';
-import { PanelSheet } from './panel-sheet';
 import { FieldTextarea, FormFeedback, type FormStatus } from './shared';
 
 export function canOwnerCompleteSerenata(item: Serenata, timezone?: string): boolean {
@@ -132,10 +131,24 @@ export function SerenataClosureActions({
                 <p className={`text-xs text-danger ${inline ? 'basis-full w-full' : 'w-full'}`}>{status.error}</p>
             ) : null}
             {cancelOpen ? (
-                <PanelSheet ariaLabel="Cancelar serenata" onClose={() => setCancelOpen(false)} maxWidthClass="sm:max-w-lg">
-                    <div className="p-5">
-                        <h3 className="text-lg font-semibold text-fg">Cancelar serenata</h3>
-                        <p className="mt-2 text-sm text-fg-muted">Indica el motivo. El cliente recibirá una notificación.</p>
+                <PanelScrollModal
+                title="Cancelar serenata"
+                description="Indica el motivo. El cliente recibirá una notificación."
+                onClose={() => setCancelOpen(false)}
+                size="lg"
+                zIndexClass="z-[90]"
+                footer={(
+                    <div className="modal-actions">
+                            <PanelButton variant="secondary" disabled={loadingAction === 'cancel'} onClick={() => setCancelOpen(false)}>
+                                Volver
+                            </PanelButton>
+                            <PanelButton variant="danger" disabled={loadingAction === 'cancel'} onClick={() => void submitCancel()}>
+                                {loadingAction === 'cancel' ? <IconLoader2 size={15} className="animate-spin" /> : null}
+                                Confirmar cancelación
+                            </PanelButton>
+                    </div>
+                )}
+            >
                         <PanelField className="mt-4" label="Motivo" required>
                             <FieldTextarea
                                 value={cancelReason}
@@ -145,17 +158,7 @@ export function SerenataClosureActions({
                             />
                         </PanelField>
                         <FormFeedback status={status} />
-                        <ButtonsRow className="mt-5">
-                            <PanelButton className="flex-1" disabled={loadingAction === 'cancel'} onClick={() => void submitCancel()}>
-                                {loadingAction === 'cancel' ? <IconLoader2 size={15} className="animate-spin" /> : null}
-                                Confirmar cancelación
-                            </PanelButton>
-                            <PanelButton className="flex-1" variant="secondary" disabled={loadingAction === 'cancel'} onClick={() => setCancelOpen(false)}>
-                                Volver
-                            </PanelButton>
-                        </ButtonsRow>
-                    </div>
-                </PanelSheet>
+        </PanelScrollModal>
             ) : null}
         </>
     );

@@ -23,7 +23,7 @@ export default function PublicListingDetailSellerCard({
     sellerName,
     sellerBadge,
     profileHref,
-    profileLinkLabel = 'Ver perfil completo',
+    profileLinkLabel = 'Ver perfil',
     avatarUrl,
     title = 'Vendedor',
     className,

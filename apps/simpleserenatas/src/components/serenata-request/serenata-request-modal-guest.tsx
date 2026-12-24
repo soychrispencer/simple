@@ -53,7 +53,7 @@ export function SerenataRequestModalGuest({
                 <p className="mt-1 text-sm text-fg-muted">{group.name}</p>
                 <div className="mt-3 flex flex-wrap items-baseline gap-2">
                     {hasPromo ? <span className="text-sm font-semibold text-fg-muted line-through">{money(service.price)}</span> : null}
-                    <span className="text-lg font-semibold text-accent">{money(serviceEffectivePrice(service))}</span>
+                    <span className="text-lg font-semibold text-(--accent-ink)">{money(serviceEffectivePrice(service))}</span>
                 </div>
             </PanelCard>
 
@@ -71,7 +71,7 @@ export function SerenataRequestModalGuest({
                     Iniciar sesión
                 </PanelButton>
                 <PanelButton className="w-full" variant="secondary" onClick={openRegister}>
-                    Registrarse
+                    Crear cuenta
                 </PanelButton>
             </div>
         </div>

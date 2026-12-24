@@ -108,7 +108,7 @@ export function BusinessBlockedDaysSection({
                             </div>
 
                             {form.mode === 'fullDay' ? (
-                                <div className="grid gap-4 sm:grid-cols-2">
+                                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                     <PanelField label="Desde" required>
                                         <input
                                             type="date"
@@ -127,7 +127,7 @@ export function BusinessBlockedDaysSection({
                                     </PanelField>
                                 </div>
                             ) : (
-                                <div className="grid gap-4 sm:grid-cols-3">
+                                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                                     <PanelField label="Fecha" required>
                                         <input
                                             type="date"
@@ -204,7 +204,7 @@ export function BusinessBlockedDaysSection({
                                         label="Quitar bloqueo"
                                         onClick={() => onDeleteSlot(slot.id)}
                                         disabled={isDeleting}
-                                        className="border border-border hover:border-red-500/40 hover:bg-red-500/10"
+                                        className="border border-border hover:border-error-border hover:bg-error-subtle"
                                     >
                                         {isDeleting ? <IconLoader2 size={13} className="animate-spin" /> : <IconTrash size={13} />}
                                     </PanelIconButton>

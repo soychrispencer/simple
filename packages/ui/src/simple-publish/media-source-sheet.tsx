@@ -27,18 +27,18 @@ export function MediaSourceSheet({
     if (!open) return null;
 
     return (
-        <div className="fixed inset-0 z-[80] flex items-end justify-center sm:items-center sm:p-4">
+        <div className="fixed inset-0 z-[80] m-0 flex items-end justify-center sm:items-center sm:p-4">
             <button
                 type="button"
                 aria-label="Cerrar"
-                className="absolute inset-0 bg-black/50 backdrop-blur-[2px]"
+                className="absolute inset-0 modal-overlay"
                 onClick={onClose}
             />
             <div
                 role="dialog"
                 aria-modal="true"
                 aria-label={title}
-                className="relative z-[1] w-full max-w-md animate-slide-up rounded-t-3xl border border-(--border) bg-(--surface) p-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl sm:p-5"
+                className="modal-panel relative z-[1] w-full max-w-md rounded-t-3xl border border-(--border) bg-(--surface) p-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl sm:p-5"
             >
                 <div className="mb-3 flex justify-center sm:hidden" aria-hidden>
                     <span className="h-1 w-10 rounded-full bg-(--border)" />

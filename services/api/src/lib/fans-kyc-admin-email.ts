@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 import { inArray } from 'drizzle-orm';
 import type { DrizzleDb } from '../db/index.js';
 import { users } from '../db/schema.js';
@@ -51,7 +52,7 @@ export async function sendFansKycReviewRequestEmail(
     const subject = `SimpleFans: nueva verificación de @${input.handle}`;
     if (!transporter) {
         if (isProduction) throw new Error('Fans KYC email delivery is not configured');
-        console.info(`[fans-kyc-email] (dev) ${subject} → ${recipients.length} destinatario(s): ${actionUrl}`);
+        logger.info(`[fans-kyc-email] (dev) ${subject} → ${recipients.length} destinatario(s): ${actionUrl}`);
         return 'skipped';
     }
 

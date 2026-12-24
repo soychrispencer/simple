@@ -1,6 +1,10 @@
 import { sql } from 'drizzle-orm';
-import { pgTable, uuid, varchar, text, timestamp, jsonb, decimal, integer, boolean, uniqueIndex, index, primaryKey } from 'drizzle-orm/pg-core';
+import { boolean, decimal, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid, varchar } from 'drizzle-orm/pg-core';
 import { users } from './users.js';
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// SimpleSerenatas
+// ═══════════════════════════════════════════════════════════════════════════════
 
 export const serenataMusicians = pgTable('serenata_musicians', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -20,8 +24,7 @@ export const serenataMusicians = pgTable('serenata_musicians', {
   hasMariachiAttire: boolean('has_mariachi_attire').notNull().default(false),
   commissionRateBps: integer('commission_rate_bps').notNull().default(0),
   commissionVatRateBps: integer('commission_vat_rate_bps').notNull().default(1900),
-  /** Vacío hasta que activa la prueba Pro opcional. */
-  trialEndsAt: timestamp('trial_ends_at'),
+  trialEndsAt: timestamp('trial_ends_at'), // vacío hasta activar la prueba Pro
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 }, (table) => ({
@@ -56,8 +59,7 @@ export const serenataOwners = pgTable('serenata_owners', {
   subscriptionPrice: integer('subscription_price').notNull().default(9990),
   commissionRateBps: integer('commission_rate_bps').notNull().default(0),
   commissionVatRateBps: integer('commission_vat_rate_bps').notNull().default(1900),
-  /** Vacío hasta que activa la prueba Pro opcional. */
-  trialEndsAt: timestamp('trial_ends_at'),
+  trialEndsAt: timestamp('trial_ends_at'), // vacío hasta activar la prueba Pro
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 }, (table) => ({
@@ -212,6 +214,7 @@ export const serenataSongCatalog = pgTable('serenata_song_catalog', {
 }, (table) => ({
   titleNormIdx: uniqueIndex('serenata_song_catalog_title_norm_idx').on(table.titleNormalized),
   presetIdx: index('serenata_song_catalog_preset_idx').on(table.isPreset),
+  createdByUserFkIdx: index('serenata_song_catalog_created_by_user_fk_idx').on(table.createdByUserId).where(sql`${table.createdByUserId} IS NOT NULL`),
 }));
 
 export const serenataRepertoireSongs = pgTable('serenata_repertoire_songs', {
@@ -232,6 +235,7 @@ export const serenataRepertoireSongs = pgTable('serenata_repertoire_songs', {
   providerCatalogIdx: uniqueIndex('serenata_repertoire_provider_catalog_idx')
     .on(table.providerGroupId, table.catalogSongId)
     .where(sql`${table.catalogSongId} is not null`),
+  catalogSongFkIdx: index('serenata_repertoire_songs_catalog_song_fk_idx').on(table.catalogSongId).where(sql`${table.catalogSongId} IS NOT NULL`),
 }));
 
 export const serenataServiceSongs = pgTable('serenata_service_songs', {
@@ -239,6 +243,7 @@ export const serenataServiceSongs = pgTable('serenata_service_songs', {
   repertoireSongId: uuid('repertoire_song_id').references(() => serenataRepertoireSongs.id, { onDelete: 'cascade' }).notNull(),
 }, (table) => ({
   pk: primaryKey({ columns: [table.serviceId, table.repertoireSongId] }),
+  repertoireSongFkIdx: index('serenata_service_songs_repertoire_song_fk_idx').on(table.repertoireSongId),
 }));
 
 export const serenataSongScores = pgTable('serenata_song_scores', {
@@ -266,6 +271,7 @@ export const serenataSongSelections = pgTable('serenata_song_selections', {
   createdAt: timestamp('created_at').notNull().defaultNow(),
 }, (table) => ({
   serenataIdx: index('serenata_song_selections_serenata_idx').on(table.serenataId),
+  repertoireSongFkIdx: index('serenata_song_selections_repertoire_song_fk_idx').on(table.repertoireSongId).where(sql`${table.repertoireSongId} IS NOT NULL`),
 }));
 
 export const serenataProviderGroupMembers = pgTable('serenata_provider_group_members', {
@@ -285,6 +291,7 @@ export const serenataProviderGroupMembers = pgTable('serenata_provider_group_mem
   musicianIdx: index('serenata_provider_group_members_musician_idx').on(table.musicianId),
   statusIdx: index('serenata_provider_group_members_status_idx').on(table.status),
   uniqueProviderMusician: uniqueIndex('serenata_provider_group_members_unique_idx').on(table.providerGroupId, table.musicianId),
+  invitedByUserFkIdx: index('serenata_provider_group_members_invited_by_user_fk_idx').on(table.invitedByUserId).where(sql`${table.invitedByUserId} IS NOT NULL`),
 }));
 
 export const serenataProviderGroupMemberInvites = pgTable('serenata_provider_group_member_invites', {
@@ -303,6 +310,8 @@ export const serenataProviderGroupMemberInvites = pgTable('serenata_provider_gro
   tokenIdx: uniqueIndex('serenata_provider_group_member_invites_token_idx').on(table.token),
   providerIdx: index('serenata_provider_group_member_invites_provider_idx').on(table.providerGroupId),
   statusIdx: index('serenata_provider_group_member_invites_status_idx').on(table.status),
+  invitedByUserFkIdx: index('serenata_provider_group_member_invites_invited_by_user_fk_idx').on(table.invitedByUserId),
+  musicianFkIdx: index('serenata_provider_group_member_invites_musician_fk_idx').on(table.musicianId).where(sql`${table.musicianId} IS NOT NULL`),
 }));
 
 export const serenataAvailabilityRules = pgTable('serenata_availability_rules', {
@@ -338,6 +347,7 @@ export const serenataSavedProviderGroups = pgTable('serenata_saved_provider_grou
   savedAt: timestamp('saved_at').notNull().defaultNow(),
 }, (table) => ({
   uniqueUserGroup: uniqueIndex('serenata_saved_provider_groups_user_group_idx').on(table.userId, table.providerGroupId),
+  providerGroupFkIdx: index('serenata_saved_provider_groups_provider_group_fk_idx').on(table.providerGroupId),
 }));
 
 export const serenataProviderGroupApplications = pgTable('serenata_provider_group_applications', {
@@ -359,6 +369,7 @@ export const serenataProviderGroupApplications = pgTable('serenata_provider_grou
 }, (table) => ({
   userIdx: index('serenata_provider_group_applications_user_idx').on(table.userId),
   statusIdx: index('serenata_provider_group_applications_status_idx').on(table.status),
+  providerGroupFkIdx: index('serenata_provider_group_applications_provider_group_fk_idx').on(table.providerGroupId).where(sql`${table.providerGroupId} IS NOT NULL`),
 }));
 
 export const serenataGroups = pgTable('serenata_groups', {
@@ -438,6 +449,9 @@ export const serenatas = pgTable('serenatas', {
   providerGroupIdx: index('serenatas_provider_group_idx').on(table.providerGroupId),
   groupIdx: index('serenatas_group_idx').on(table.groupId),
   eventDateIdx: index('serenatas_event_date_idx').on(table.eventDate),
+  cancelledByFkIdx: index('serenatas_cancelled_by_fk_idx').on(table.cancelledBy).where(sql`${table.cancelledBy} IS NOT NULL`),
+  completedByFkIdx: index('serenatas_completed_by_fk_idx').on(table.completedBy).where(sql`${table.completedBy} IS NOT NULL`),
+  selectedServiceFkIdx: index('serenatas_selected_service_fk_idx').on(table.selectedServiceId).where(sql`${table.selectedServiceId} IS NOT NULL`),
 }));
 
 export const serenataMusicianPayouts = pgTable('serenata_musician_payouts', {
@@ -457,6 +471,7 @@ export const serenataMusicianPayouts = pgTable('serenata_musician_payouts', {
   ownerIdx: index('serenata_musician_payouts_owner_idx').on(table.ownerId),
   serenataIdx: index('serenata_musician_payouts_serenata_idx').on(table.serenataId),
   statusIdx: index('serenata_musician_payouts_status_idx').on(table.ownerId, table.status),
+  musicianFkIdx: index('serenata_musician_payouts_musician_fk_idx').on(table.musicianId).where(sql`${table.musicianId} IS NOT NULL`),
 }));
 
 export const serenataOffers = pgTable('serenata_offers', {
@@ -509,4 +524,6 @@ export const serenataGroupInvites = pgTable('serenata_group_invites', {
   tokenIdx: uniqueIndex('serenata_group_invites_token_idx').on(table.token),
   groupIdx: index('serenata_group_invites_group_idx').on(table.groupId),
   statusIdx: index('serenata_group_invites_status_idx').on(table.status),
+  invitedByUserFkIdx: index('serenata_group_invites_invited_by_user_fk_idx').on(table.invitedByUserId),
+  musicianFkIdx: index('serenata_group_invites_musician_fk_idx').on(table.musicianId).where(sql`${table.musicianId} IS NOT NULL`),
 }));

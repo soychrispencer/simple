@@ -13,7 +13,6 @@ export function Header({ variant = 'site' }: { variant?: 'site' | 'panel' } = {}
         : [
             { href: '/#eventos', label: 'Eventos' },
             { href: '/mis-entradas', label: 'Mis entradas' },
-            { href: '/#ahorro', label: 'Sin comisiones' },
             { href: '/#planes', label: 'Planes' },
             { href: '/panel', label: 'Soy organizador' },
         ];

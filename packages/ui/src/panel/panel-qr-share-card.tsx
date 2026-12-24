@@ -17,7 +17,8 @@ export type PanelQrShareCardProps = {
     /** Color hexadecimal sin '#' para los módulos del QR (ej. '3B0764' o '111827'). */
     qrHexColor?: string;
     /** Color hexadecimal con '#' para el marco del cartel imprimible. */
-    accentHex?: string;
+    /** Color de la app que lo usa, para la tarjeta imprimible. */
+    accentHex: string;
     className?: string;
 };
 
@@ -35,7 +36,7 @@ export function PanelQrShareCard({
     printSubtitle = 'Escanea con la cámara de tu celular para acceder directo sin comisiones.',
     whatsappMessage,
     qrHexColor = '1F2937',
-    accentHex = '#7C3AED',
+    accentHex,
     className,
 }: PanelQrShareCardProps) {
     const [copied, setCopied] = useState(false);
@@ -94,22 +95,22 @@ export function PanelQrShareCard({
         <PanelCard size="md" className={joinClasses('flex flex-col items-center justify-between text-center', className)}>
             <div>
                 <span
-                    className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-semibold"
-                    style={{ background: 'var(--accent-subtle)', color: 'var(--accent-ink, var(--accent))' }}
+                    className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-2xs font-semibold bg-(--accent-subtle)"
+                    style={{ color: 'var(--accent-ink, var(--accent))' }}
                 >
                     <IconQrcode size={13} /> {badgeLabel}
                 </span>
-                <h3 className="mt-2 text-base font-semibold" style={{ color: 'var(--fg)' }}>
+                <h3 className="mt-2 text-base font-semibold text-(--fg)">
                     {displayName}
                 </h3>
                 {subtitle ? (
-                    <p className="mt-0.5 text-xs" style={{ color: 'var(--fg-muted)' }}>
+                    <p className="mt-0.5 text-xs text-(--fg-muted)">
                         {subtitle}
                     </p>
                 ) : null}
             </div>
 
-            <div className="my-4 rounded-2xl border bg-white p-3.5 shadow-xs" style={{ borderColor: 'var(--border)' }}>
+            <div className="my-4 rounded-2xl border bg-white p-3.5 shadow-xs border-(--border)">
                 <img src={qrImageUrl} alt={`QR ${displayName}`} className="h-40 w-40 object-contain" />
             </div>
 
@@ -134,12 +135,7 @@ export function PanelQrShareCard({
                         href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border px-3 text-xs font-semibold transition-colors"
-                        style={{
-                            borderColor: 'rgba(16, 185, 129, 0.35)',
-                            background: 'rgba(16, 185, 129, 0.1)',
-                            color: '#047857',
-                        }}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-button border px-3 text-xs font-semibold transition-colors border-(--color-success-border) bg-(--color-success-subtle) text-(--color-success)"
                     >
                         <IconBrandWhatsapp size={15} /> WhatsApp
                     </a>

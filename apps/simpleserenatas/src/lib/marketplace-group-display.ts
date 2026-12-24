@@ -1,32 +1,5 @@
-import type { ProviderBookingMode, ProviderGroup, ProviderGroupService, ProviderGroupStatus } from '@/lib/serenatas-api';
-import { platformResponseSlaLabel } from '@/lib/marketplace-response-sla';
+import type { ProviderGroup, ProviderGroupService } from '@/lib/serenatas-api';
 import { serviceEffectivePrice } from '@/lib/service-pricing';
-
-export function providerGroupStatusLabel(status: ProviderGroupStatus | null | undefined): string {
-    switch (status) {
-        case 'active':
-            return 'Publicado';
-        case 'paused':
-            return 'Pausado (oculto)';
-        case 'rejected':
-            return 'Rechazado';
-        case 'draft':
-        default:
-            return 'Borrador';
-    }
-}
-
-export function bookingModeLabel(mode: ProviderBookingMode | null | undefined): string {
-    switch (mode) {
-        case 'auto_if_available':
-            return 'Automático si hay cupo';
-        case 'auto_decline':
-            return 'Automático o rechazar sin cupo';
-        case 'manual':
-        default:
-            return 'Manual — revisar cada solicitud';
-    }
-}
 
 export type MarketplaceGroupSort = 'recommended' | 'price_asc' | 'name_asc';
 
@@ -38,14 +11,6 @@ export const MARKETPLACE_SORT_OPTIONS: { value: MarketplaceGroupSort; label: str
 
 export function profileLocation(group: ProviderGroup) {
     return [group.comunaBase, group.region].filter(Boolean).join(', ') || 'Zona por confirmar';
-}
-
-export function zonesLabel(group: ProviderGroup, maxVisible = 3) {
-    if (group.serviceComunas.length === 0) return 'Zonas por publicar';
-    const visible = group.serviceComunas.slice(0, maxVisible).join(', ');
-    return group.serviceComunas.length > maxVisible
-        ? `${visible} +${group.serviceComunas.length - maxVisible}`
-        : visible;
 }
 
 /** Cobertura en tarjetas (texto corto + tooltip con detalle). */
@@ -69,12 +34,6 @@ export function profileBaseLocationLines(group: ProviderGroup) {
     const region = group.region?.trim() || '';
     const full = profileLocation(group);
     return { comuna, region, full };
-}
-
-export function zonesText(group: ProviderGroup) {
-    return group.serviceComunas.length > 0
-        ? group.serviceComunas.join(', ')
-        : 'Zonas de atención por publicar.';
 }
 
 /** Texto breve para perfil: pocas comunas nombradas, el resto resumido. */
@@ -117,20 +76,10 @@ export function providerPublicMediaMissing(group: Pick<ProviderGroup, 'logoUrl' 
     return missing;
 }
 
-export function hasProviderPublicMedia(group: Pick<ProviderGroup, 'logoUrl' | 'coverUrl'>) {
-    return providerPublicMediaMissing(group).length === 0;
-}
-
 export function formatGroupRating(group: Pick<ProviderGroup, 'ratingAverage' | 'ratingCount'>): string | null {
     const { average, count } = normalizeGroupRating(group);
     if (count <= 0) return null;
     return `${average.toFixed(1)} (${count})`;
-}
-
-export function formatGroupRatingShort(group: Pick<ProviderGroup, 'ratingAverage' | 'ratingCount'>): string | null {
-    const { average, count } = normalizeGroupRating(group);
-    if (count <= 0) return null;
-    return average.toFixed(1);
 }
 
 export function groupDescriptionFallback(group: ProviderGroup) {
@@ -168,19 +117,6 @@ export function extraServicesLabel(group: ProviderGroup) {
     return `+${extra} servicio${extra === 1 ? '' : 's'} más`;
 }
 
-export function contactAvailabilityLabel(group: ProviderGroup) {
-    if (group.whatsapp || group.phone) {
-        return 'Teléfono y WhatsApp al confirmar la solicitud';
-    }
-    return 'Por definir';
-}
-
-
-export function policySlaLabel(hours: number | null | undefined) {
-    const value = hours ?? 24;
-    return `${value} h para responder`;
-}
-
 export function filterMarketplaceGroupsByName(items: ProviderGroup[], query: string) {
     const q = query.trim().toLowerCase();
     if (!q) return items;
@@ -216,11 +152,4 @@ export function extraServicesCount(group: ProviderGroup) {
     const preview = group.servicesPreview?.length ?? 0;
     const total = group.activeServicesCount ?? preview;
     return Math.max(0, total - preview);
-}
-
-export function bookingPolicySummary(group: ProviderGroup) {
-    return {
-        sla: platformResponseSlaLabel(),
-        mode: bookingModeLabel(group.bookingMode),
-    };
 }

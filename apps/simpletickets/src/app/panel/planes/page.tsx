@@ -4,7 +4,7 @@ import { Suspense, useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { IconCheck, IconCreditCard, IconSparkles } from '@tabler/icons-react';
 import type { TicketBillingOverviewResponse } from '@simple/types';
-import { PanelButton, PanelCard, PanelNotice, useToast } from '@simple/ui/panel';
+import { PanelButton, PanelCard, PanelNotice, PanelStatCard, useToast } from '@simple/ui/panel';
 import { TicketsSettingsShell } from '@/components/panel/tickets-settings-shell';
 import {
     createTicketBillingCheckout,
@@ -41,7 +41,7 @@ function BillingPlansContent() {
                         toast('Tu plan SimpleTickets fue activado correctamente.', 'success');
                     }
                 })
-                .catch(() => {})
+                .catch(() => toast('No pudimos confirmar tu pago todavía. Si ya pagaste, el plan se activará solo en unos minutos.', 'error'))
                 .finally(() => {
                     void load();
                 });
@@ -86,40 +86,32 @@ function BillingPlansContent() {
                 <PanelCard className="p-8 text-center text-sm text-(--fg-muted)">Cargando configuración de planes…</PanelCard>
             ) : (
                 <>
-                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                        <PanelCard className="p-4">
-                            <p className="text-xs text-(--fg-muted)">Plan activo</p>
-                            <p className="mt-1 text-xl font-semibold text-(--fg)">{data.activePlanName}</p>
-                            <p className="text-[11px] text-(--accent)">
-                                {data.subscriptionExpiresAt
-                                    ? `Vigente hasta ${formatShortDate(data.subscriptionExpiresAt)}`
-                                    : 'Sin fecha de expiración'}
-                            </p>
-                        </PanelCard>
-                        <PanelCard className="p-4">
-                            <p className="text-xs text-(--fg-muted)">Eventos activos</p>
-                            <p className="mt-1 text-xl font-semibold text-(--fg)">
-                                {data.usage.activeEvents} / {data.limits.maxActiveEvents ?? '∞'}
-                            </p>
-                            <p className="text-[11px] text-(--fg-muted)">
-                                Licencias por evento disponibles: {data.availableEventLicenses}
-                            </p>
-                        </PanelCard>
-                        <PanelCard className="p-4">
-                            <p className="text-xs text-(--fg-muted)">Marcas organizadoras</p>
-                            <p className="mt-1 text-xl font-semibold text-(--fg)">
-                                {data.usage.organizersCount} / {data.limits.maxOrganizersPerAccount ?? 1}
-                            </p>
-                            <p className="text-[11px] text-(--fg-muted)">Multi-marca en Productora</p>
-                        </PanelCard>
-                        <PanelCard className="p-4">
-                            <p className="text-xs text-(--fg-muted)">Comisión por ticket vendido</p>
-                            <p className="mt-1 text-xl font-semibold text-(--accent)">0%</p>
-                            <p className="text-[11px] text-(--fg-muted)">Recaudación directa a tu Mercado Pago</p>
-                        </PanelCard>
+                    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                        <PanelStatCard
+                            label="Plan activo"
+                            value={data.activePlanName}
+                            meta={data.subscriptionExpiresAt
+                                ? `Vigente hasta ${formatShortDate(data.subscriptionExpiresAt)}`
+                                : 'Sin fecha de término'}
+                        />
+                        <PanelStatCard
+                            label="Eventos activos"
+                            value={data.limits.maxActiveEvents ? `${data.usage.activeEvents} / ${data.limits.maxActiveEvents}` : String(data.usage.activeEvents)}
+                            meta={`Licencias por evento disponibles: ${data.availableEventLicenses}`}
+                        />
+                        <PanelStatCard
+                            label="Marcas organizadoras"
+                            value={`${data.usage.organizersCount} / ${data.limits.maxOrganizersPerAccount ?? 1}`}
+                            meta="Varias marcas en Productora"
+                        />
+                        <PanelStatCard
+                            label="Comisión por entrada"
+                            value="0%"
+                            meta="Cobras directo en tu Mercado Pago"
+                        />
                     </div>
 
-                    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
                         {data.plans.map((plan) => {
                             const isCurrent = plan.planId === data.activePlanId;
                             const limits = plan.limits ?? {};
@@ -134,7 +126,7 @@ function BillingPlansContent() {
                                         <div className="flex items-center justify-between gap-2">
                                             <h2 className="text-base font-semibold text-(--fg)">{plan.name}</h2>
                                             {plan.isHypothesis ? (
-                                                <span className="rounded-full border border-(--border) px-2 py-0.5 text-[10px] font-semibold uppercase text-(--fg-muted)">
+                                                <span className="rounded-full border border-(--border) px-2 py-0.5 text-2xs font-semibold uppercase text-(--fg-muted)">
                                                     Propuesto
                                                 </span>
                                             ) : null}
@@ -215,7 +207,7 @@ function BillingPlansContent() {
                                 <span>Historial de licencias y activaciones</span>
                             </div>
                             <div className="overflow-x-auto">
-                                <table className="w-full text-left text-xs">
+                                <table className="table-stack w-full text-left text-xs">
                                     <thead className="border-b border-(--border) bg-(--bg-subtle) text-(--fg-muted)">
                                         <tr>
                                             <th className="px-4 py-2.5">Plan</th>
@@ -228,11 +220,11 @@ function BillingPlansContent() {
                                     <tbody className="divide-y divide-(--border)">
                                         {data.licenses.map((lic) => (
                                             <tr key={lic.id}>
-                                                <td className="px-4 py-2.5 font-semibold uppercase">{lic.planId}</td>
-                                                <td className="px-4 py-2.5">{lic.status}</td>
-                                                <td className="px-4 py-2.5">{lic.eventTitle ?? 'Espacio completo'}</td>
-                                                <td className="px-4 py-2.5">{formatShortDate(lic.grantedAt)}</td>
-                                                <td className="px-4 py-2.5">{lic.expiresAt ? formatShortDate(lic.expiresAt) : 'Sin vencimiento'}</td>
+                                                <td data-label="Plan" className="px-4 py-2.5 font-semibold uppercase">{lic.planId}</td>
+                                                <td data-label="Estado" className="px-4 py-2.5">{lic.status}</td>
+                                                <td data-label="Evento asociado" className="px-4 py-2.5">{lic.eventTitle ?? 'Espacio completo'}</td>
+                                                <td data-label="Activado" className="px-4 py-2.5">{formatShortDate(lic.grantedAt)}</td>
+                                                <td data-label="Vigencia" className="px-4 py-2.5">{lic.expiresAt ? formatShortDate(lic.expiresAt) : 'Sin vencimiento'}</td>
                                             </tr>
                                         ))}
                                     </tbody>

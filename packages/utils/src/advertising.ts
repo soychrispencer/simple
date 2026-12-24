@@ -1,5 +1,4 @@
 import { API_BASE } from '@simple/config';
-import { apiRequest as apiRequestBase } from './api-client.js';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -155,15 +154,6 @@ export function getCampaignDestinationHref(campaign: AdCampaign): string {
     return '#';
 }
 
-export function getActiveHeroCampaignsForPlacement(
-    campaigns: AdCampaign[],
-    placementSection?: AdPlacementSection,
-): AdCampaign[] {
-    const heroes = getActiveHeroCampaigns(campaigns);
-    if (!placementSection) return heroes;
-    return heroes.filter((campaign) => !campaign.placementSection || campaign.placementSection === placementSection);
-}
-
 export function isValidHttpUrl(url: string): boolean {
     try { return new URL(url).protocol === 'http:' || new URL(url).protocol === 'https:'; } catch { return false; }
 }
@@ -210,7 +200,7 @@ export function createAdvertisingClient(vertical: 'autos' | 'propiedades' | 'age
             method: 'POST', body: JSON.stringify({ vertical, ...input }),
         });
         if (status === 401) return { ok: false, error: 'Tu sesión expiró.', unauthorized: true };
-        if (!data) return { ok: false, error: 'No pudimos conectar con el backend.' };
+        if (!data) return { ok: false, error: 'No pudimos conectar. Revisa tu internet e inténtalo de nuevo.' };
         return { ok: !!data.ok, item: data.item, error: data.error };
     }
 
@@ -219,7 +209,7 @@ export function createAdvertisingClient(vertical: 'autos' | 'propiedades' | 'age
             method: 'PATCH', body: JSON.stringify({ action: 'content', ...input }),
         });
         if (status === 401) return { ok: false, error: 'Tu sesión expiró.', unauthorized: true };
-        if (!data) return { ok: false, error: 'No pudimos conectar con el backend.' };
+        if (!data) return { ok: false, error: 'No pudimos conectar. Revisa tu internet e inténtalo de nuevo.' };
         return { ok: !!data.ok, item: data.item, error: data.error };
     }
 
@@ -228,14 +218,14 @@ export function createAdvertisingClient(vertical: 'autos' | 'propiedades' | 'age
             method: 'PATCH', body: JSON.stringify({ action: 'lifecycle', status: lifecycleStatus }),
         });
         if (rs === 401) return { ok: false, error: 'Tu sesión expiró.', unauthorized: true };
-        if (!data) return { ok: false, error: 'No pudimos conectar con el backend.' };
+        if (!data) return { ok: false, error: 'No pudimos conectar. Revisa tu internet e inténtalo de nuevo.' };
         return { ok: !!data.ok, item: data.item, error: data.error };
     }
 
     async function deleteAdCampaign(campaignId: string) {
         const { status, data } = await apiRequest<DeleteResponse>(`/api/advertising/campaigns/${encodeURIComponent(campaignId)}`, { method: 'DELETE' });
         if (status === 401) return { ok: false, error: 'Tu sesión expiró.', unauthorized: true };
-        if (!data) return { ok: false, error: 'No pudimos conectar con el backend.' };
+        if (!data) return { ok: false, error: 'No pudimos conectar. Revisa tu internet e inténtalo de nuevo.' };
         return { ok: !!data.ok, error: data.error };
     }
 

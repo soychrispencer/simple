@@ -70,11 +70,8 @@ export function ExploreCreatorCard({
 
     return (
         <article
-            className="rounded-3xl border overflow-hidden flex flex-col justify-between transition hover:shadow-md"
-            style={{
-                borderColor: cr.isFeatured ? 'color-mix(in srgb, #F59E0B 45%, var(--border))' : 'var(--border)',
-                background: 'var(--surface)',
-            }}
+            className="rounded-3xl border overflow-hidden flex flex-col justify-between transition hover:shadow-md bg-(--surface)"
+            style={{ borderColor: cr.isFeatured ? 'color-mix(in srgb, #F59E0B 45%, var(--border))' : 'var(--border)' }}
         >
             <div>
                 <Link
@@ -90,18 +87,18 @@ export function ExploreCreatorCard({
                     ) : null}
                     <div className="absolute top-2.5 left-2.5">
                         {cr.isFeatured ? (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-500 px-2.5 py-0.5 text-[10px] font-extrabold text-slate-950 shadow">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-warning-solid px-2.5 py-0.5 text-2xs font-bold text-white shadow">
                                 <IconStarFilled size={10} /> Destacado
                             </span>
                         ) : null}
                     </div>
                     <div className="absolute top-2.5 right-2.5 flex items-center gap-1">
                         {cr.activeVipPass ? (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600/95 px-2.5 py-0.5 text-[10px] font-extrabold text-white shadow">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-success-solid/95 px-2.5 py-0.5 text-2xs font-bold text-white shadow">
                                 <IconGift size={11} /> Acceso exclusivo {cr.activeVipPass.durationHours}h
                             </span>
                         ) : cr.maxTrialDays > 0 ? (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600/95 px-2.5 py-0.5 text-[10px] font-extrabold text-white shadow">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-success-solid/95 px-2.5 py-0.5 text-2xs font-bold text-white shadow">
                                 {cr.maxTrialDays} días gratis
                             </span>
                         ) : null}
@@ -110,7 +107,7 @@ export function ExploreCreatorCard({
 
                 <div className="px-4 pb-3 -mt-9 relative space-y-2">
                     <div className="flex items-end justify-between gap-2">
-                        <Link
+                        <Link aria-label={`Ver el perfil de ${cr.displayName}`}
                             href={`/creador/${cr.handle}`}
                             className="rounded-full border-4 border-(--surface) shrink-0 shadow"
                         >
@@ -139,31 +136,31 @@ export function ExploreCreatorCard({
 
                     <div>
                         <div className="flex items-center gap-1.5 flex-wrap">
-                            <Link href={`/creador/${cr.handle}`} className="text-base font-extrabold hover:underline">
+                            <Link href={`/creador/${cr.handle}`} className="text-base font-bold hover:underline">
                                 {cr.displayName}
                             </Link>
                             <CreatorKindBadge creatorKind={cr.creatorKind} verificationStatus={cr.verificationStatus} compact />
                             {cr.contentLane === 'adult_verified' ? <ContentLaneBadge lane={cr.contentLane} /> : null}
                         </div>
-                        <div className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
+                        <div className="text-2xs text-(--fg-muted)">
                             @{cr.handle} · {cr.countryCode} · {cr.subscribersCount} suscriptores · {cr.followersCount} seguidores
                         </div>
                     </div>
 
                     {cr.headline || cr.bio ? (
-                        <p className="text-xs line-clamp-2 leading-relaxed" style={{ color: 'var(--fg-muted)' }}>
+                        <p className="text-xs line-clamp-2 leading-relaxed text-(--fg-muted)">
                             {cr.headline || cr.bio}
                         </p>
                     ) : null}
 
                     <div className="flex flex-wrap gap-1.5 pt-0.5">
                         {cr.agendaSlug ? (
-                            <span className="inline-flex items-center gap-1 rounded-full border border-(--border) px-2 py-0.5 text-[10px] font-semibold">
+                            <span className="inline-flex items-center gap-1 rounded-full border border-(--border) px-2 py-0.5 text-2xs font-semibold">
                                 <IconCalendar size={11} style={{ color: accentInk }} /> Sesiones 1 a 1
                             </span>
                         ) : null}
                         {cr.collectionsCount > 0 ? (
-                            <span className="inline-flex items-center gap-1 rounded-full border border-(--border) px-2 py-0.5 text-[10px] font-semibold">
+                            <span className="inline-flex items-center gap-1 rounded-full border border-(--border) px-2 py-0.5 text-2xs font-semibold">
                                 <IconPackage size={11} style={{ color: accentInk }} /> {cr.collectionsCount} pack{cr.collectionsCount === 1 ? '' : 's'}
                             </span>
                         ) : null}
@@ -171,14 +168,14 @@ export function ExploreCreatorCard({
                 </div>
             </div>
 
-            <div className="px-4 py-3 border-t flex items-center justify-between gap-2" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
+            <div className="px-4 py-3 border-t flex items-center justify-between gap-2 border-(--border) bg-(--bg)">
                 <div className="text-xs">
                     {cr.minPriceAmount !== null ? (
                         <span>
                             Desde <strong style={{ color: accentInk }}>{formatApproximateCurrency(cr.minPriceAmount, cr.currency, displayCurrency)}</strong>/mes
                         </span>
                     ) : (
-                        <span style={{ color: 'var(--fg-muted)' }}>Perfil gratuito</span>
+                        <span className="text-(--fg-muted)">Perfil gratuito</span>
                     )}
                 </div>
                 <Link

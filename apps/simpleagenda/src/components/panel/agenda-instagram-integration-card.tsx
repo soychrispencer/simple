@@ -141,7 +141,7 @@ export function AgendaInstagramIntegrationCard() {
             </div>
 
             {error && (
-                <p role="alert" className="text-xs" style={{ color: 'var(--color-error)' }}>
+                <p role="alert" className="text-xs text-(--color-error)">
                     {error}
                 </p>
             )}

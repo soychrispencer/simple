@@ -1,3 +1,4 @@
+import { geminiApiKey, generateGeminiText } from '../../lib/gemini.js';
 import type { FansCreatorKind } from './pricing.js';
 
 export async function generateFansCopilotSuggestion(input: {
@@ -8,7 +9,7 @@ export async function generateFansCopilotSuggestion(input: {
     fanName?: string;
     fanLtvFormatted?: string;
 }): Promise<{ text: string; provider: 'gemini' | 'local_template'; transparencyNote: string }> {
-    const apiKey = (process.env.GOOGLE_AI_API_KEY || process.env.GEMINI_API_KEY || '').trim();
+    const apiKey = geminiApiKey();
     const disclosureContext = input.creatorKind === 'human_verified'
         ? 'Creador real verificado.'
         : 'Perfil IA verificado; prohibido fingir ser una persona física real o prometer encuentros presenciales.';
@@ -24,29 +25,12 @@ export async function generateFansCopilotSuggestion(input: {
                 'Devuelve una sola propuesta breve, persuasiva, elegante y directa (máximo 350 caracteres), sin comillas ni explicaciones.',
             ].filter(Boolean).join('\n');
 
-            const res = await fetch(
-                `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
-                {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        contents: [{ parts: [{ text: prompt }] }],
-                    }),
-                },
-            );
-            if (res.ok) {
-                const payload = (await res.json()) as {
-                    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-                };
-                const text = payload.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-                if (text) {
-                    return {
-                        text,
-                        provider: 'gemini',
-                        transparencyNote: 'Sugerencia generada por IA; requiere revisión o aprobación del operador.',
-                    };
-                }
-            }
+            const text = await generateGeminiText(prompt, apiKey);
+            return {
+                text,
+                provider: 'gemini',
+                transparencyNote: 'Sugerencia generada por IA; requiere revisión o aprobación del operador.',
+            };
         } catch {
             // Fall back cleanly to local deterministic copy if Gemini is unreachable locally.
         }

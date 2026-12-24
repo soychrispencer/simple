@@ -9,7 +9,3 @@
     font-family: var(--font-display, var(--font-sans));
     letter-spacing: -0.02em;
 }
-
-.tiendas-nums {
-    font-variant-numeric: tabular-nums;
-}

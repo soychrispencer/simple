@@ -1,9 +1,10 @@
+import { JsonLd } from '@simple/ui/content';
 import type { Metadata } from 'next';
 import './globals.css';
 import { ThemeProvider } from '@simple/ui/theme';
 import { simpleFontClassName } from '@simple/ui/fonts';
 import { ClientProviders } from '@/components/client-providers';
-import { buildSimpleAppMetadata } from '@simple/config';
+import { buildSimpleAppMetadata, simpleAppViewport } from '@simple/config';
 
 export const metadata: Metadata = buildSimpleAppMetadata('simplepropiedades');
 
@@ -19,7 +20,7 @@ const siteSchema = {
             url: APP_URL,
             logo: {
                 '@type': 'ImageObject',
-                url: `${APP_URL}/icon.png`,
+                url: `${APP_URL}/icon`,
             },
         },
         {
@@ -41,6 +42,8 @@ const siteSchema = {
     ],
 };
 
+export const viewport = simpleAppViewport;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
     return (
         <html lang="es" data-scroll-behavior="smooth" suppressHydrationWarning>
@@ -48,10 +51,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 <ThemeProvider>
                     <ClientProviders>{children}</ClientProviders>
                 </ThemeProvider>
-                <script
-                    type="application/ld+json"
-                    dangerouslySetInnerHTML={{ __html: JSON.stringify(siteSchema) }}
-                />
+                <JsonLd data={siteSchema} />
             </body>
         </html>
     );

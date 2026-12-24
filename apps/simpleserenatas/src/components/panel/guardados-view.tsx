@@ -65,7 +65,7 @@ export function GuardadosView() {
                         divider={index > 0}
                         className="flex items-center gap-4 px-4 py-3"
                     >
-                        <Link href={item.href} className="relative h-16 w-24 shrink-0 overflow-hidden rounded-lg">
+                        <Link aria-label={`Ver ${item.title}`} href={item.href} className="relative h-16 w-24 shrink-0 overflow-hidden rounded-lg">
                             <img
                                 src={item.image || FALLBACK_COVER}
                                 alt=""

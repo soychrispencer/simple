@@ -42,9 +42,9 @@ function HubCatalogSearchForm({ mode }: { mode: 'servicios' | 'productos' }) {
     }
 
     return (
-        <form onSubmit={handleSubmit} className="grid gap-3 p-3 sm:p-4 md:grid-cols-[1fr_200px_auto]">
+        <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-3 p-3 sm:p-4 md:grid-cols-[1fr_200px_auto]">
             <div className="relative">
-                <IconSearch size={15} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--fg-muted)]" />
+                <IconSearch size={15} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-(--fg-muted)" />
                 <input
                     className="form-input h-11 pl-10"
                     value={query}
@@ -52,7 +52,7 @@ function HubCatalogSearchForm({ mode }: { mode: 'servicios' | 'productos' }) {
                     placeholder={meta.placeholder}
                 />
             </div>
-            <select className="form-input h-11" value={region} onChange={(event) => setRegion(event.target.value)}>
+            <select aria-label="Región" className="form-input h-11" value={region} onChange={(event) => setRegion(event.target.value)}>
                 <option value="">Todas las regiones</option>
                 {LOCATION_REGIONS.map((item) => (
                     <option key={item.id} value={item.name}>{item.name}</option>
@@ -81,7 +81,7 @@ function HubSearchShellContent() {
                                     setActiveTab(tab.key);
                                     if (!isListingTab(tab.key)) setShowAdvanced(false);
                                 }}
-                                className="h-8 shrink-0 rounded-md border px-3 text-sm font-medium transition-all sm:h-9 sm:px-4 hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)] hover:text-[var(--fg)]"
+                                className="h-8 shrink-0 rounded-md border px-3 text-sm font-medium transition sm:h-9 sm:px-4 hover:border-(--border-strong) hover:bg-(--bg-subtle) hover:text-(--fg)"
                                 style={{
                                     background: activeTab === tab.key ? 'var(--button-primary-bg)' : 'transparent',
                                     color: activeTab === tab.key ? 'var(--button-primary-color)' : 'var(--fg-secondary)',
@@ -98,9 +98,9 @@ function HubSearchShellContent() {
                             type="button"
                             variant="secondary"
                             size="sm"
-                            className="h-8 w-8 shrink-0 justify-center px-0 sm:h-9 sm:w-auto sm:px-3"
+                            className="h-9 w-9 shrink-0 justify-center px-0! sm:w-auto sm:px-3!"
                             onClick={() => setShowAdvanced((current) => !current)}
-                            aria-label="Mostrar filtros avanzados"
+                            ariaLabel="Mostrar filtros avanzados"
                         >
                             <IconAdjustmentsHorizontal size={15} />
                             <span className="hidden sm:inline">Más filtros</span>

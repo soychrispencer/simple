@@ -11,7 +11,7 @@ const SOURCE_OPTIONS = [
     { value: 'propiedades', label: 'SimplePropiedades' },
     { value: 'agenda', label: 'SimpleAgenda' },
     { value: 'serenatas', label: 'SimpleSerenatas' },
-    { value: 'platform', label: 'SimplePlataforma' },
+    { value: 'platform', label: 'Simple' },
     { value: 'general', label: 'Otro / general' },
 ];
 
@@ -92,13 +92,13 @@ export function CaptureConversationDialog({ onClose, onCapture }: {
             onClose={onClose}
             size="md"
             footer={(
-                <div className="flex justify-end gap-2 px-5 py-4">
+                <div className="modal-actions">
                     <PanelButton variant="secondary" onClick={onClose} disabled={saving}>Cancelar</PanelButton>
                     <PanelButton onClick={() => void save()} loading={saving} disabled={saving || (channel === 'email' ? !email.trim() : !phone.trim()) || !message.trim() || !sourceVertical || !purpose}>{channel === 'email' ? <IconMail size={16} /> : <IconBrandWhatsapp size={16} />} Registrar respuesta</PanelButton>
                 </div>
             )}
         >
-            <div className="grid gap-4 p-5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Field label="Canal donde llegó" className="sm:col-span-2"><ModernSelect value={channel} onChange={(value) => setChannel(value as typeof channel)} options={CHANNEL_OPTIONS} ariaLabel="Canal donde llegó la respuesta" /></Field>
                 {channel === 'email' ? (
                     <Field label="Correo del contacto"><input className="form-input" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="nombre@empresa.cl" type="email" autoComplete="email" /></Field>
@@ -110,7 +110,7 @@ export function CaptureConversationDialog({ onClose, onCapture }: {
                 <Field label="Simple / servicio relacionado" className="sm:col-span-2"><ModernSelect value={sourceVertical} onChange={setSourceVertical} options={SOURCE_OPTIONS} ariaLabel="Servicio relacionado" /></Field>
                 <Field label="Motivo del contacto"><ModernSelect value={purpose} onChange={setPurpose} options={PURPOSE_OPTIONS} ariaLabel="Motivo del contacto" /></Field>
                 <Field label="Campaña o gestión (opcional)"><input className="form-input" value={campaignName} onChange={(event) => setCampaignName(event.target.value)} placeholder="Ej. Piloto SimpleAgenda octubre" /></Field>
-                <p className="text-xs text-[var(--fg-muted)] sm:col-span-2">Los mensajes quedan separados por contacto, canal y servicio. Así SimpleAgenda y las alianzas de SimplePropiedades mantienen historiales distintos.</p>
+                <p className="text-xs text-(--fg-muted) sm:col-span-2">Los mensajes quedan separados por contacto, canal y servicio. Así SimpleAgenda y las alianzas de SimplePropiedades mantienen historiales distintos.</p>
                 {error ? <PanelNotice tone="error" className="sm:col-span-2">{error}</PanelNotice> : null}
             </div>
         </PanelScrollModal>
@@ -118,5 +118,5 @@ export function CaptureConversationDialog({ onClose, onCapture }: {
 }
 
 function Field({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
-    return <label className={`block space-y-1.5 ${className ?? ''}`}><span className="text-xs font-medium text-[var(--fg-muted)]">{label}</span>{children}</label>;
+    return <label className={`block space-y-1.5 ${className ?? ''}`}><span className="text-xs font-medium text-(--fg-muted)">{label}</span>{children}</label>;
 }

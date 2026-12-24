@@ -61,7 +61,7 @@ export function FeaturedBoostSliderSection<T extends string = string>({
                             key={tab.key}
                             type="button"
                             onClick={() => onTabChange(tab.key)}
-                            className={`featured-boost-tab h-9 rounded-button border px-4 text-sm transition-all hover:border-(--border-strong) hover:bg-(--bg-subtle) hover:text-(--fg) ${
+                            className={`featured-boost-tab h-9 rounded-button border px-4 text-sm transition hover:border-(--border-strong) hover:bg-(--bg-subtle) hover:text-(--fg) ${
                                 activeTab === tab.key ? 'featured-boost-tab--active' : ''
                             }`}
                         >

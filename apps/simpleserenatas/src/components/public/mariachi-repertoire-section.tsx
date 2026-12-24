@@ -66,10 +66,10 @@ export function MariachiRepertoireSection({ groupSlug }: { groupSlug: string }) 
                     <IconSearch className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-muted" />
                     <input
                         type="text"
-                        placeholder="Buscar canción o artista..."
+                        placeholder="Buscar canción o artista…"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        className="w-full rounded-xl border border-border bg-surface py-2.5 pl-10 pr-10 text-sm text-fg outline-none placeholder:text-fg-muted focus:border-accent-border focus:ring-2 focus:ring-accent/20"
+                        className="form-input pl-10 pr-10"
                     />
                     {searchQuery ? (
                         <button
@@ -104,7 +104,7 @@ export function MariachiRepertoireSection({ groupSlug }: { groupSlug: string }) 
                                 onClick={() => setSelectedTag(null)}
                                 className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
                                     selectedTag === null
-                                        ? 'border-accent-border bg-accent-soft text-accent'
+                                        ? 'border-accent-border bg-accent-soft text-(--accent-ink)'
                                         : 'border-border bg-surface text-fg-muted hover:text-fg'
                                 }`}
                             >
@@ -117,7 +117,7 @@ export function MariachiRepertoireSection({ groupSlug }: { groupSlug: string }) 
                                     onClick={() => setSelectedTag(selectedTag === tag ? null : tag)}
                                     className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
                                         selectedTag === tag
-                                            ? 'border-accent-border bg-accent-soft text-accent'
+                                            ? 'border-accent-border bg-accent-soft text-(--accent-ink)'
                                             : 'border-border bg-surface text-fg-muted hover:text-fg'
                                     }`}
                                 >
@@ -134,7 +134,7 @@ export function MariachiRepertoireSection({ groupSlug }: { groupSlug: string }) 
                         <p className="mt-1 text-sm text-fg-muted">Puedes consultar por otra canción al enviar la solicitud.</p>
                     </div>
                 ) : (
-                    <ul className="grid gap-2 sm:grid-cols-2">
+                    <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                         {filteredSongs.map((song) => (
                             <li key={song.id} className="flex min-w-0 items-center gap-3 rounded-xl border border-border bg-surface p-3">
                                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-bg-subtle text-fg-muted">

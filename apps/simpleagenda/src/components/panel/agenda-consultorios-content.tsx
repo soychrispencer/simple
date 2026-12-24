@@ -20,7 +20,6 @@ import { agendaBusinessLocationToProfilePayload } from '@/components/panel/agend
 import { AddressBookManager, useGoogleMapsBrowserKey, type AddressBookManagerSubmitInput } from '@simple/ui/address-book';
 import { PanelNotice, usePanelUndo } from '@simple/ui/panel';
 import {
-    AGENDA_LOCATIONS_CHANGED_EVENT,
     AGENDA_PRICING,
     dispatchAgendaLocationsChanged,
     getCommunesForRegion,
@@ -113,7 +112,7 @@ export function AgendaBusinessLocationsContent() {
         dispatchAgendaLocationsChanged();
         setMessage(draft.id ? 'Dirección actualizada.' : 'Dirección agregada.');
         return true;
-    }, [loadLocations]);
+    }, [activeLocationsCount, hasFullAccess, loadLocations]);
 
     const onDeleteEntry = useCallback(async (entryId: string) => {
         const entry = entries.find((item) => item.id === entryId);

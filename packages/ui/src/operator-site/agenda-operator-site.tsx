@@ -12,6 +12,7 @@
  * Estilos: operator-site-pro.css (clases `sp-`).
  */
 
+import { JsonLd } from '../content/json-ld';
 import Image from 'next/image';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
@@ -1294,7 +1295,7 @@ function MobileBookBar({ visible, onBook, whatsappHref, modality, nextShortLabel
                     Reservar hora
                     {nextShortLabel
                         ? <span className="sp-mobilebar__hint">· {nextShortLabel}</span>
-                        : modality ? <span className="sp-mobilebar__hint">· {modality.short}</span> : null}
+                        : modality && !(modality.online && modality.inPerson) ? <span className="sp-mobilebar__hint">· {modality.short}</span> : null}
                 </button>
             </div>
         </div>
@@ -1675,11 +1676,7 @@ export function AgendaOperatorSite({
                     nextShortLabel={services.length === 1 ? nextAvailable?.shortLabel : null}
                 />
                 {structuredData ? (
-                    <script
-                        type="application/ld+json"
-                        // eslint-disable-next-line react/no-danger
-                        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, '\\u003c') }}
-                    />
+                    <JsonLd data={structuredData} />
                 ) : null}
             </div>
         </OperatorSiteThemeShell>

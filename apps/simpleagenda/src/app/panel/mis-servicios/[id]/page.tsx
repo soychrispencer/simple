@@ -1,14 +1,15 @@
 'use client';
 
+import { formatClp } from '@/lib/format';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { use } from 'react';
 import {
     IconUserPlus, IconLoader2, IconTrash, IconCheck, IconAlertCircle, IconUsersGroup, IconCalendarEvent, IconMapPin, IconVideo, IconUser, IconUserCheck, IconUserX, IconMail, IconPhone, IconCurrencyDollar, IconEdit, IconPlayerStop, IconCircleCheck, IconArrowBackUp, } from '@tabler/icons-react';
-import { PanelCard, usePanelConfirm, usePanelUndo } from '@simple/ui/panel';
+import { ClpInput, PanelCard, usePanelConfirm, usePanelUndo } from '@simple/ui/panel';
 import { PanelButton, PanelField, PanelNotice, PanelEmptyState, AGENDA_BUSINESS_SERVICIOS_PAGE } from '@simple/ui/panel';
 import type { AgendaGroupAttendeeStatus, AgendaGroupSessionStatus } from '@simple/utils';
-import { isAgendaGroupService } from '@simple/utils';
+import { formatClpInput, isAgendaGroupService } from '@simple/utils';
 import { AgendaScrollModal } from '@/components/panel/agenda-scroll-modal';
 import { AgendaMisServiciosShell, AgendaMisServiciosLoading } from '@/components/panel/agenda-mis-servicios-shell';
 import { CalendarMascot } from '@/components/agenda/calendar-mascot';
@@ -44,7 +45,6 @@ const emptyForm = (): AttendeeForm => ({
     notes: '',
 });
 
-const formatCLP = (n: number) => n.toLocaleString('es-CL');
 
 const formatDateTime = (iso: string): string => {
     const d = new Date(iso);
@@ -332,16 +332,16 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
 
             <PanelCard size="md" className="mb-4">
                 <div className="flex items-start gap-3">
-                    <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}>
+                    <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-(--accent-soft) text-(--accent-ink)">
                         <IconUsersGroup size={18} />
                     </div>
                     <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap mb-2">
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium" style={statusTone_}>
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-2xs font-medium" style={statusTone_}>
                                 {sessionStatusLabel[sessionStatus]}
                             </span>
                         </div>
-                        <div className="flex items-center gap-3 flex-wrap text-xs mb-1" style={{ color: 'var(--fg-muted)' }}>
+                        <div className="flex items-center gap-3 flex-wrap text-xs mb-1 text-(--fg-muted)">
                             <span className="flex items-center gap-1">
                                 <IconCalendarEvent size={12} /> {session ? formatDateTime(session.startsAt) : '—'} · {service.durationMinutes} min{service.sessionRepeatWeekly ? ' · cada semana' : ''}
                             </span>
@@ -357,15 +357,15 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
                             ) : null}
                             {service.price && (
                                 <span className="flex items-center gap-1">
-                                    <IconCurrencyDollar size={12} /> ${formatCLP(Number(service.price))}
+                                    <IconCurrencyDollar size={12} /> {formatClp(Number(service.price))}
                                 </span>
                             )}
                         </div>
                         {service.description && (
-                            <p className="text-xs mt-2" style={{ color: 'var(--fg-muted)' }}>{service.description}</p>
+                            <p className="text-xs mt-2 text-(--fg-muted)">{service.description}</p>
                         )}
 
-                        <div className="flex items-center gap-2 flex-wrap mt-3 pt-3" style={{ borderTop: '1px solid var(--border)' }}>
+                        <div className="flex items-center gap-2 flex-wrap mt-3 pt-3 border-t border-(--border)">
                             {sessionStatus === 'scheduled' && (
                                 <>
                                     <PanelButton
@@ -436,7 +436,7 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
                                     <div className="flex flex-wrap items-center gap-2">
                                         <span className="text-sm font-semibold">{booking.clientName ?? 'Sin nombre'}</span>
                                         {paymentLabel[booking.paymentStatus] ? (
-                                            <span className="rounded-full bg-(--bg-muted) px-2 py-0.5 text-[11px] font-medium text-fg-muted">{paymentLabel[booking.paymentStatus]}</span>
+                                            <span className="rounded-full bg-(--bg-muted) px-2 py-0.5 text-2xs font-medium text-fg-muted">{paymentLabel[booking.paymentStatus]}</span>
                                         ) : null}
                                     </div>
                                     <div className="mt-0.5 flex flex-wrap items-center gap-3 text-xs text-fg-muted">
@@ -469,17 +469,17 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
                         return (
                             <PanelCard key={a.id} size="sm">
                                 <div className="flex items-start gap-3">
-                                    <div className="w-9 h-9 rounded-full flex items-center justify-center shrink-0" style={{ background: 'var(--bg-muted)', color: 'var(--fg-muted)' }}>
+                                    <div className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 bg-(--bg-muted) text-(--fg-muted)">
                                         <IconUser size={14} />
                                     </div>
                                     <div className="flex-1 min-w-0">
                                         <div className="flex items-center gap-2 flex-wrap">
-                                            <span className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>{a.clientName}</span>
-                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium" style={tone}>
+                                            <span className="text-sm font-semibold text-(--fg)">{a.clientName}</span>
+                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-2xs font-medium" style={tone}>
                                                 {statusLabel[a.status]}
                                             </span>
                                         </div>
-                                        <div className="flex items-center gap-3 flex-wrap text-xs mt-0.5" style={{ color: 'var(--fg-muted)' }}>
+                                        <div className="flex items-center gap-3 flex-wrap text-xs mt-0.5 text-(--fg-muted)">
                                             {a.clientEmail && (
                                                 <span className="flex items-center gap-1">
                                                     <IconMail size={11} /> {a.clientEmail}
@@ -492,7 +492,7 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
                                             )}
                                             {a.pricePaid && (
                                                 <span className="flex items-center gap-1">
-                                                    <IconCurrencyDollar size={11} /> ${formatCLP(Number(a.pricePaid))} pagado
+                                                    <IconCurrencyDollar size={11} /> {formatClp(Number(a.pricePaid))} pagado
                                                 </span>
                                             )}
                                         </div>
@@ -501,30 +501,30 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
                                         {a.status === 'registered' && (
                                             <>
                                                 <span title="Marcar como asistió">
-                                                    <PanelButton
+                                                    <PanelButton ariaLabel="Marcar como asistió"
                                                         variant="ghost"
                                                         size="sm"
                                                         onClick={() => void handleChangeStatus(a, 'attended')}
                                                         disabled={actionId === a.id}
                                                     >
-                                                        <IconUserCheck size={14} style={{ color: 'var(--color-success)' }} />
+                                                        <IconUserCheck size={14} className="text-(--color-success)" />
                                                     </PanelButton>
                                                 </span>
                                                 <span title="Marcar como no asistió">
-                                                    <PanelButton
+                                                    <PanelButton ariaLabel="Marcar como no asistió"
                                                         variant="ghost"
                                                         size="sm"
                                                         onClick={() => void handleChangeStatus(a, 'no_show')}
                                                         disabled={actionId === a.id}
                                                     >
-                                                        <IconUserX size={14} style={{ color: 'var(--color-warning)' }} />
+                                                        <IconUserX size={14} className="text-(--color-warning)" />
                                                     </PanelButton>
                                                 </span>
                                             </>
                                         )}
                                         {(a.status === 'attended' || a.status === 'no_show') && (
                                             <span title="Volver a inscrito">
-                                                <PanelButton
+                                                <PanelButton ariaLabel="Volver a inscrito"
                                                     variant="ghost"
                                                     size="sm"
                                                     onClick={() => void handleChangeStatus(a, 'registered')}
@@ -535,7 +535,7 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
                                             </span>
                                         )}
                                         <span title="Editar">
-                                            <PanelButton
+                                            <PanelButton ariaLabel="Editar asistente"
                                                 variant="ghost"
                                                 size="sm"
                                                 onClick={() => openEditAttendee(a)}
@@ -544,7 +544,7 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
                                                 <IconEdit size={14} />
                                             </PanelButton>
                                         </span>
-                                        <PanelButton
+                                        <PanelButton ariaLabel="Eliminar asistente"
                                             variant="ghost"
                                             size="sm"
                                             onClick={() => handleDelete(a.id)}
@@ -578,7 +578,7 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
                 >
                     <div className="flex flex-col gap-4 px-5 py-4">
                             {error && (
-                                <div className="flex items-start gap-2 p-3 rounded-xl text-xs" style={{ background: 'var(--color-error-bg)', color: 'var(--color-error)' }}>
+                                <div className="flex items-start gap-2 p-3 rounded-xl text-xs bg-(--color-error-bg) text-(--color-error)">
                                     <IconAlertCircle size={14} style={{ flexShrink: 0, marginTop: 1 }} />
                                     {error}
                                 </div>
@@ -589,8 +589,7 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
                                     <select
                                         value={form.clientId}
                                         onChange={(e) => handleClientSelect(e.target.value)}
-                                        className="w-full h-9 px-3 rounded-xl text-sm"
-                                        style={{ background: 'var(--bg)', border: '1px solid var(--border)', color: 'var(--fg)' }}
+                                        className="form-select form-input--sm"
                                     >
                                         <option value="">Otro / invitado</option>
                                         {clients.map((c) => (
@@ -608,8 +607,7 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
                                     value={form.clientName}
                                     onChange={(e) => setForm((f) => ({ ...f, clientName: e.target.value }))}
                                     placeholder="Nombre del asistente"
-                                    className="w-full h-9 px-3 rounded-xl text-sm"
-                                    style={{ background: 'var(--bg)', border: '1px solid var(--border)', color: 'var(--fg)' }}
+                                    className="form-input form-input--sm"
                                 />
                             </PanelField>
 
@@ -620,8 +618,7 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
                                         value={form.clientEmail}
                                         onChange={(e) => setForm((f) => ({ ...f, clientEmail: e.target.value }))}
                                         placeholder="email@ejemplo.com"
-                                        className="w-full h-9 px-3 rounded-xl text-sm"
-                                        style={{ background: 'var(--bg)', border: '1px solid var(--border)', color: 'var(--fg)' }}
+                                        className="form-input form-input--sm"
                                     />
                                 </PanelField>
                                 <PanelField label="Teléfono">
@@ -630,22 +627,17 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
                                         value={form.clientPhone}
                                         onChange={(e) => setForm((f) => ({ ...f, clientPhone: e.target.value }))}
                                         placeholder="+56 9..."
-                                        className="w-full h-9 px-3 rounded-xl text-sm"
-                                        style={{ background: 'var(--bg)', border: '1px solid var(--border)', color: 'var(--fg)' }}
+                                        className="form-input form-input--sm"
                                     />
                                 </PanelField>
                             </div>
 
                             <PanelField label="Monto pagado" hint="Opcional. Deja vacío si aún no paga.">
-                                <input
-                                    type="number"
-                                    min={0}
-                                    step={100}
+                                <ClpInput
                                     value={form.pricePaid}
-                                    onChange={(e) => setForm((f) => ({ ...f, pricePaid: e.target.value }))}
-                                    placeholder={service.price ?? '0'}
-                                    className="w-full h-9 px-3 rounded-xl text-sm"
-                                    style={{ background: 'var(--bg)', border: '1px solid var(--border)', color: 'var(--fg)' }}
+                                    onValueChange={(pricePaid) => setForm((f) => ({ ...f, pricePaid }))}
+                                    placeholder={formatClpInput(service.price) || '0'}
+                                    className="form-input form-input--sm"
                                 />
                             </PanelField>
 
@@ -654,8 +646,7 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
                                     value={form.notes}
                                     onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
                                     rows={2}
-                                    className="w-full px-3 py-2 rounded-xl text-sm resize-none"
-                                    style={{ background: 'var(--bg)', border: '1px solid var(--border)', color: 'var(--fg)' }}
+                                    className="form-textarea min-h-0 resize-none"
                                 />
                             </PanelField>
                     </div>

@@ -51,7 +51,7 @@ export interface SidebarProps {
     variant?: 'card' | 'plain';
 }
 
-function SidebarAvatar({ user, className = 'w-8 h-8 rounded-[10px]' }: { user: UserInfo; className?: string }) {
+function SidebarAvatar({ user, className = 'w-8 h-8 rounded-button' }: { user: UserInfo; className?: string }) {
     const userName = user?.name || 'Usuario';
     const userInitial = userName.charAt(0).toUpperCase();
     const baseClass = `${className} flex items-center justify-center overflow-hidden text-sm font-semibold`;
@@ -100,7 +100,7 @@ export function Sidebar({
     if (variant === 'plain' && !fixed) {
         return (
             <aside className="hidden lg:block w-60 shrink-0 pr-6 pt-4 pb-2">
-                <div className="sticky top-24 flex flex-col">
+                <div className="no-scrollbar sticky top-24 flex max-h-[calc(100dvh-7rem)] flex-col overflow-y-auto">
                     <PlainSidebarList navItems={navItems} activeHref={activeHref} />
                 </div>
             </aside>
@@ -164,7 +164,7 @@ function CardSidebar({
         if (fixed) {
             return 'hidden md:flex fixed left-0 top-0 bottom-0 z-40 flex-col transition-all duration-300';
         }
-        return `hidden lg:block px-2 pt-3 pb-2 shrink-0 transition-[width] duration-200 ${collapsed ? 'w-29' : 'w-73'}`;
+        return `panel-sidebar-card hidden lg:block pl-6 pr-2 pt-3 pb-2 shrink-0 transition-[width] duration-200 ${collapsed ? 'w-33' : 'w-77'}`;
     }, [collapsed, fixed]);
 
     const outerStyle = fixed
@@ -177,7 +177,7 @@ function CardSidebar({
 
     const innerClassName = fixed
         ? 'flex items-center h-16 px-4 border-b flex-shrink-0'
-        : 'sticky top-4 rounded-card border p-3 flex flex-col';
+        : 'sticky top-24 max-h-[calc(100dvh-7rem)] rounded-card border p-3 flex flex-col';
 
     const innerStyle = fixed
         ? { borderColor: 'var(--border)' }
@@ -200,13 +200,8 @@ function CardSidebar({
                         <button
                             type="button"
                             onClick={onToggle}
-                            className="flex h-10 w-10 items-center justify-center rounded-[10px] border transition-colors hover:bg-[var(--bg-subtle)] hover:border-[var(--border-strong)] hover:text-[var(--fg)]"
-                            style={{
-                                borderColor: 'var(--border)',
-                                background: 'var(--surface)',
-                                color: 'var(--fg-muted)',
-                                boxShadow: 'var(--shadow-xs)',
-                            }}
+                            className="flex h-10 w-10 items-center justify-center rounded-button border transition-colors hover:bg-(--bg-subtle) hover:border-(--border-strong) hover:text-(--fg) shadow-xs"
+                            style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg-muted)' }}
                             aria-label={collapsed ? 'Expandir sidebar' : 'Contraer sidebar'}
                         >
                             {collapsed ? <IconChevronRight size={15} /> : <IconChevronLeft size={15} />}
@@ -219,7 +214,7 @@ function CardSidebar({
                 ) : accountHref ? (
                     <Link
                         href={accountHref}
-                        className={`group mb-3 rounded-xl border transition-colors hover:bg-[var(--bg-subtle)] hover:border-[var(--border-strong)] ${collapsed ? 'p-1.5 flex justify-center' : 'p-2.5 flex items-center gap-2.5'}`}
+                        className={`group mb-3 rounded-xl border transition-colors hover:bg-(--bg-subtle) hover:border-(--border-strong) ${collapsed ? 'p-1.5 flex justify-center' : 'p-2.5 flex items-center gap-2.5'}`}
                         style={{
                             borderColor: 'var(--border)',
                             background: accountActive ? 'var(--bg-subtle)' : undefined,
@@ -231,30 +226,29 @@ function CardSidebar({
                         {!collapsed ? (
                             <>
                                 <span className="min-w-0 flex-1">
-                                    <span className="block text-sm truncate" style={{ color: 'var(--fg)' }}>
+                                    <span className="block text-sm truncate text-(--fg)">
                                         {userName}
                                     </span>
-                                    <span className="block text-xs truncate" style={{ color: 'var(--fg-muted)' }}>
+                                    <span className="block text-xs truncate text-(--fg-muted)">
                                         {accountLabel} · {userRoleLabel}
                                     </span>
                                 </span>
-                                <IconSettings size={15} stroke={1.8} className="shrink-0" style={{ color: 'var(--fg-muted)' }} aria-hidden />
+                                <IconSettings size={15} stroke={1.8} className="shrink-0 text-(--fg-muted)" aria-hidden />
                             </>
                         ) : null}
                     </Link>
                 ) : (
                     <div
-                        className={`mb-3 rounded-xl border ${collapsed ? 'p-1.5 flex justify-center' : 'p-2.5 flex items-center gap-2.5'}`}
-                        style={{ borderColor: 'var(--border)' }}
+                        className={`border-(--border) mb-3 rounded-xl border ${collapsed ? 'p-1.5 flex justify-center' : 'p-2.5 flex items-center gap-2.5'}`}
                         title={collapsed ? `${userName} · ${userRoleLabel}` : undefined}
                     >
                         <SidebarAvatar user={user} />
                         {!collapsed ? (
                             <span className="min-w-0 flex-1">
-                                <span className="block text-sm truncate" style={{ color: 'var(--fg)' }}>
+                                <span className="block text-sm truncate text-(--fg)">
                                     {userName}
                                 </span>
-                                <span className="block text-xs truncate" style={{ color: 'var(--fg-muted)' }}>
+                                <span className="block text-xs truncate text-(--fg-muted)">
                                     {userRoleLabel}
                                 </span>
                             </span>
@@ -266,7 +260,7 @@ function CardSidebar({
                     <button
                         type="button"
                         onClick={onSearchClick}
-                        className={`mb-3 flex h-9 w-full items-center rounded-[10px] border text-sm transition-colors hover:bg-[var(--bg-subtle)] hover:border-[var(--border-strong)] ${collapsed ? 'justify-center' : 'gap-2 px-2.5'}`}
+                        className={`mb-3 flex h-9 w-full items-center rounded-button border text-sm transition-colors hover:bg-(--bg-subtle) hover:border-(--border-strong) ${collapsed ? 'justify-center' : 'gap-2 px-2.5'}`}
                         style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
                         aria-label="Buscar en el panel"
                         title="Buscar (Ctrl+K)"
@@ -275,29 +269,32 @@ function CardSidebar({
                         {!collapsed ? (
                             <>
                                 <span className="flex-1 text-left">Buscar</span>
-                                <kbd className="rounded border px-1 text-[10px] font-medium" style={{ borderColor: 'var(--border)' }}>Ctrl K</kbd>
+                                <kbd className="rounded border px-1 text-2xs font-medium border-(--border)">Ctrl K</kbd>
                             </>
                         ) : null}
                     </button>
                 ) : null}
 
-                <PanelGroupedNavList
-                    items={navItems}
-                    activeHref={resolvedActiveHref}
-                    collapsed={collapsed}
-                />
+                {/* Si el menú es más alto que la pantalla, se desplaza solo la lista. */}
+                <div className="no-scrollbar -mx-1 min-h-0 flex-1 overflow-y-auto px-1">
+                    <PanelGroupedNavList
+                        items={navItems}
+                        activeHref={resolvedActiveHref}
+                        collapsed={collapsed}
+                    />
+                </div>
 
                 {footerHref ? (
-                    <div className="pt-3 mt-3 border-t" style={{ borderColor: 'var(--border)' }}>
+                    <div className="pt-3 mt-3 border-t border-(--border)">
                         <Link
                             href={footerHref}
-                            className={`group flex h-10 items-center rounded-[10px] border transition-colors hover:bg-[var(--bg-subtle)] hover:border-[var(--border-strong)] hover:text-[var(--fg)] ${
+                            className={`group flex h-10 items-center rounded-button border transition-colors hover:bg-(--bg-subtle) hover:border-(--border-strong) hover:text-(--fg) ${
                                 collapsed ? 'justify-center' : 'gap-2 px-2.5'
                             }`}
                             style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
                             title={collapsed ? footerLabel : undefined}
                         >
-                            <span className="w-7 h-7 rounded-lg flex items-center justify-center bg-[var(--bg-muted)]">
+                            <span className="w-7 h-7 rounded-lg flex items-center justify-center bg-(--bg-muted)">
                                 <FooterIcon size={13} stroke={1.9} />
                             </span>
                             {!collapsed ? <span className="text-sm">{footerLabel}</span> : null}

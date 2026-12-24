@@ -556,7 +556,7 @@ function MessagesContent() {
 
         return (
         <FansShell currency={currency} onCurrencyChange={setCurrency}>
-            <div className={`mx-auto px-3 sm:px-0 py-4 space-y-3 ${activeConv?.isCreatorView ? 'max-w-6xl' : 'max-w-4xl'}`}>
+            <div className={`mx-auto py-4 space-y-3 ${activeConv?.isCreatorView ? 'max-w-6xl' : 'max-w-4xl'}`}>
                 {!authLoading && !user ? (
                     <GuestAccessCard
                         badge="Mensajes directos"
@@ -567,17 +567,17 @@ function MessagesContent() {
                 ) : (
                     <>
                         {statusNote && !activeConv ? (
-                            <div className="rounded-2xl border px-4 py-2.5 text-xs font-semibold flex items-center justify-between" style={{ borderColor: 'var(--accent)', background: 'var(--accent-subtle)', color: 'var(--accent)' }}>
+                            <div className="rounded-2xl border px-4 py-2.5 text-xs font-semibold flex items-center justify-between bg-(--accent-subtle) text-(--accent-ink) border-(--accent)">
                                 <span>{statusNote}</span>
                                 <button type="button" onClick={() => setStatusNote(null)}>Cerrar</button>
                             </div>
                         ) : null}
                         {canManageBroadcast && studioProfile ? (
-                            <div className="rounded-3xl border p-3.5 space-y-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                            <div className="rounded-3xl border p-3.5 space-y-3 bg-(--surface) border-(--border)">
                                 <div className="flex flex-wrap items-center justify-between gap-2">
                                     <div className="text-xs font-bold flex items-center gap-1.5">
                                         <span>Herramientas de creador</span>
-                                        <span style={{ color: 'var(--fg-muted)' }}>· @{studioProfile.handle}</span>
+                                        <span className="text-(--fg-muted)">· @{studioProfile.handle}</span>
                                     </div>
                                     <div className="flex flex-wrap items-center gap-1.5">
                                         <button
@@ -587,7 +587,7 @@ function MessagesContent() {
                                             style={{
                                                 borderColor: creatorToolsOpen === 'broadcast' ? 'var(--accent)' : 'var(--border)',
                                                 background: creatorToolsOpen === 'broadcast' ? 'var(--accent-subtle)' : 'var(--bg)',
-                                                color: creatorToolsOpen === 'broadcast' ? 'var(--accent)' : 'var(--fg)',
+                                                color: creatorToolsOpen === 'broadcast' ? 'var(--accent-ink)' : 'var(--fg)',
                                             }}
                                         >
                                             <IconSend size={13} /> Difusión masiva
@@ -599,7 +599,7 @@ function MessagesContent() {
                                             style={{
                                                 borderColor: creatorToolsOpen === 'top_fans' ? 'var(--accent)' : 'var(--border)',
                                                 background: creatorToolsOpen === 'top_fans' ? 'var(--accent-subtle)' : 'var(--bg)',
-                                                color: creatorToolsOpen === 'top_fans' ? 'var(--accent)' : 'var(--fg)',
+                                                color: creatorToolsOpen === 'top_fans' ? 'var(--accent-ink)' : 'var(--fg)',
                                             }}
                                         >
                                             <IconUsers size={13} /> Fans destacados ({crmFans.length})
@@ -610,11 +610,10 @@ function MessagesContent() {
                                 {creatorToolsOpen === 'broadcast' ? (
                                     <form onSubmit={handleSendBroadcast} className="rounded-2xl bg-(--bg-subtle) p-3 space-y-2.5">
                                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                            <select
+                                            <select aria-label="Destinatarios del mensaje masivo"
                                                 value={broadcastSegment}
                                                 onChange={(e) => setBroadcastSegment(e.target.value as typeof broadcastSegment)}
-                                                className="min-w-0 h-8 rounded-xl border px-2 text-[11px]"
-                                                style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                                                className="form-select form-input--sm min-w-0"
                                             >
                                                 <option value="all_followers">Toda tu audiencia</option>
                                                 <option value="active_subs">Suscriptores activos</option>
@@ -623,11 +622,10 @@ function MessagesContent() {
                                                 <option value="expiring_subs">Suscripciones por vencer</option>
                                             </select>
                                             <div className="flex min-w-0 gap-1.5">
-                                                <select
+                                                <select aria-label="Archivo adjunto del mensaje masivo"
                                                     value={broadcastVaultId}
                                                     onChange={(e) => setBroadcastVaultId(e.target.value)}
-                                                    className="flex-1 min-w-0 h-8 rounded-xl border px-2 text-[11px] truncate"
-                                                    style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                                                    className="form-select form-input--sm flex-1 min-w-0 truncate"
                                                 >
                                                     <option value="">Sin media adjunta</option>
                                                     {vaultItems.map((vi) => (
@@ -635,8 +633,7 @@ function MessagesContent() {
                                                     ))}
                                                 </select>
                                                 <label
-                                                    className="h-8 shrink-0 rounded-xl border px-2.5 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
-                                                    style={{ borderColor: 'var(--accent)', color: 'var(--accent)', background: 'var(--surface)' }}
+                                                    className="h-8 shrink-0 rounded-xl border px-2.5 text-2xs font-bold inline-flex items-center gap-1 cursor-pointer text-(--accent-ink) bg-(--surface) border-(--accent)"
                                                     title="Subir archivo directo"
                                                 >
                                                     <IconUpload size={12} /> {uploadingBroadcastMedia ? 'Subiendo…' : 'Subir'}
@@ -650,15 +647,14 @@ function MessagesContent() {
                                                 </label>
                                                 {broadcastVaultId ? (
                                                     <div className="relative w-24 shrink-0">
-                                                        <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[10px] font-bold" style={{ color: 'var(--fg-muted)' }}>US$</span>
+                                                        <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-2xs font-bold text-(--fg-muted)">US$</span>
                                                         <input
                                                             type="number"
                                                             min={0}
                                                             value={broadcastPpvPrice}
                                                             onChange={(e) => setBroadcastPpvPrice(e.target.value)}
                                                             aria-label="Precio PPV en USD"
-                                                            className="w-full h-8 rounded-xl border pl-8 pr-1.5 text-[11px] font-semibold"
-                                                            style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                                                            className="form-input form-input--sm pl-8"
                                                         />
                                                     </div>
                                                 ) : null}
@@ -668,15 +664,13 @@ function MessagesContent() {
                                             <input
                                                 value={broadcastText}
                                                 onChange={(e) => setBroadcastText(e.target.value)}
-                                                placeholder="Escribe el mensaje que recibirán tus fans..."
-                                                className="flex-1 min-w-0 h-9 rounded-xl border px-3 text-xs"
-                                                style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                                                placeholder="Escribe el mensaje que recibirán tus fans…"
+                                                className="form-input form-input--sm flex-1 min-w-0"
                                             />
                                             <button
                                                 type="submit"
                                                 disabled={sendingBroadcast || !broadcastText.trim()}
-                                                className="h-9 shrink-0 rounded-xl px-4 text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-50"
-                                                style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                                                className="h-9 shrink-0 rounded-button px-4 text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-50 bg-(--button-primary-bg) text-(--accent-contrast)"
                                             >
                                                 <IconSend size={14} /> {sendingBroadcast ? 'Enviando…' : 'Enviar difusión'}
                                             </button>
@@ -687,7 +681,7 @@ function MessagesContent() {
                                 {creatorToolsOpen === 'top_fans' ? (
                                     <div className="rounded-2xl bg-(--bg-subtle) p-3 space-y-2">
                                         {crmFans.length === 0 ? (
-                                            <p className="text-xs py-2" style={{ color: 'var(--fg-muted)' }}>Aún no hay seguidores o compras registradas.</p>
+                                            <p className="text-xs py-2 text-(--fg-muted)">Aún no hay seguidores o compras registradas.</p>
                                         ) : (
                                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-52 overflow-y-auto">
                                                 {crmFans.slice(0, 12).map((f) => (
@@ -696,12 +690,12 @@ function MessagesContent() {
                                                             <CreatorAvatar name={f.name} size="sm" />
                                                             <div className="min-w-0">
                                                                 <div className="font-bold truncate">{f.name}</div>
-                                                                <div className="text-[11px] truncate" style={{ color: 'var(--fg-muted)' }}>
+                                                                <div className="text-2xs truncate text-(--fg-muted)">
                                                                     {f.isActiveSub ? `${f.tierName ?? 'Suscriptor exclusivo'}${f.isExpiringSoon ? ' · Por vencer' : ''}` : 'Seguidor'} · {f.unlocksCount} compras
                                                                 </div>
                                                             </div>
                                                         </div>
-                                                        <div className="font-extrabold shrink-0" style={{ color: 'var(--accent)' }}>
+                                                        <div className="font-bold shrink-0 text-(--accent-ink)">
                                                             {formatApproximateCurrency(f.ltvAmount, studioProfile.currency || 'USD', currency)}
                                                         </div>
                                                     </div>
@@ -714,16 +708,15 @@ function MessagesContent() {
                         ) : null}
 
                         <div
-                        className="grid grid-cols-1 md:grid-cols-12 rounded-3xl border overflow-hidden min-h-[72vh]"
-                        style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                        className={`grid grid-cols-1 md:grid-cols-12 rounded-card border border-(--border) overflow-hidden md:min-h-[72vh] bg-(--surface) ${activeConv ? 'min-h-[72vh]' : ''}`}
                     >
                         {/* Conversations Sidebar */}
-                        <div className="md:col-span-3 border-b md:border-b-0 md:border-r p-3 space-y-2" style={{ borderColor: 'var(--border)' }}>
-                            <div className="text-xs font-bold uppercase tracking-wider px-1" style={{ color: 'var(--fg-muted)' }}>
+                        <div className="md:col-span-3 border-b md:border-b-0 md:border-r p-3 space-y-2 border-(--border)">
+                            <div className="text-xs font-bold uppercase tracking-wider px-1 text-(--fg-muted)">
                                 Mensajes ({conversations.length})
                             </div>
                             {conversations.length === 0 ? (
-                                <p className="text-xs px-1 py-4" style={{ color: 'var(--fg-muted)' }}>
+                                <p className="text-xs px-1 py-4 text-(--fg-muted)">
                                     Aún no tienes chats. Abre el perfil de cualquier creador y toca Mensaje.
                                 </p>
                             ) : conversations.map((conv) => {
@@ -741,8 +734,7 @@ function MessagesContent() {
                                     >
                                         {selected ? (
                                             <span
-                                                className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full"
-                                                style={{ background: 'var(--accent)' }}
+                                                className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-(--accent)"
                                                 aria-hidden="true"
                                             />
                                         ) : null}
@@ -757,21 +749,21 @@ function MessagesContent() {
                                                 <div className="text-xs font-bold truncate flex items-center gap-1">
                                                     {title}
                                                     {conv.creator?.isAiProfile && !conv.isCreatorView ? (
-                                                        <IconRobot size={13} style={{ color: 'var(--fans-ai)' }} />
+                                                        <IconRobot size={13} className="text-(--fans-ai)" />
                                                     ) : null}
                                                 </div>
-                                                <div className="text-[11px] truncate" style={{ color: 'var(--fg-muted)' }}>
+                                                <div className="text-2xs truncate text-(--fg-muted)">
                                                     {conv.lastMessagePreview || 'Sin mensajes'}
                                                 </div>
                                                 {conv.isCreatorView ? (
-                                                    <div className="text-[10px] font-semibold mt-0.5" style={{ color: 'var(--accent)' }}>
+                                                    <div className="text-2xs font-semibold mt-0.5 text-(--accent-ink)">
                                                         Total: {formatApproximateCurrency(conv.fanLtvAmount, conv.creator?.currency ?? 'USD', currency)}
                                                     </div>
                                                 ) : null}
                                             </div>
                                         </div>
                                         {conv.unreadCount > 0 ? (
-                                            <span className="rounded-full px-1.5 py-0.5 text-[10px] font-bold text-white shrink-0" style={{ background: 'var(--accent)' }}>
+                                            <span className="rounded-full px-1.5 py-0.5 text-2xs font-bold text-(--accent-contrast) shrink-0 bg-(--button-primary-bg)">
                                                 {conv.unreadCount}
                                             </span>
                                         ) : null}
@@ -781,14 +773,14 @@ function MessagesContent() {
                         </div>
 
                         {/* Active Thread */}
-                        <div className={`${activeConv?.isCreatorView ? 'md:col-span-6' : 'md:col-span-9'} flex flex-col justify-between`}>
+                        <div className={`${activeConv?.isCreatorView ? 'md:col-span-6' : 'md:col-span-9'} ${activeConv ? 'flex' : 'hidden md:flex'} flex-col justify-between`}>
                             {!activeConv ? (
-                                <div className="p-8 text-center text-xs my-auto" style={{ color: 'var(--fg-muted)' }}>
+                                <div className="p-8 text-center text-xs my-auto text-(--fg-muted)">
                                     Selecciona una conversación para chatear.
                                 </div>
                             ) : (
                                 <>
-                                    <div className="p-3.5 border-b flex flex-wrap items-center justify-between gap-2" style={{ borderColor: 'var(--border)' }}>
+                                    <div className="p-3.5 border-b flex flex-wrap items-center justify-between gap-2 border-(--border)">
                                         <div className="flex items-center gap-2.5 min-w-0">
                                             <CreatorAvatar
                                                 src={activeConv.isCreatorView ? null : activeConv.creator?.avatarUrl}
@@ -800,17 +792,17 @@ function MessagesContent() {
                                                 <div className="font-bold text-sm flex items-center gap-1.5">
                                                     {activeConv.isCreatorView ? activeConv.fan.name : activeConv.creator?.displayName}
                                                     {!activeConv.isCreatorView && activeConv.creator?.isAiProfile ? (
-                                                        <span className="rounded-full px-2 py-0.5 text-[10px] font-bold" style={{ background: 'var(--fans-ai-subtle)', color: 'var(--fans-ai)' }}>
+                                                        <span className="rounded-full px-2 py-0.5 text-2xs font-bold bg-(--fans-ai-subtle) text-(--fans-ai)">
                                                             Perfil IA
                                                         </span>
                                                     ) : null}
                                                     {typingLabel ? (
-                                                        <span className="text-[11px] font-semibold animate-pulse" style={{ color: 'var(--accent)' }}>
+                                                        <span className="text-2xs font-semibold animate-pulse text-(--accent-ink)">
                                                             · {typingLabel}
                                                         </span>
                                                     ) : null}
                                                 </div>
-                                                <div className="text-[11px] truncate" style={{ color: 'var(--fg-muted)' }}>
+                                                <div className="text-2xs truncate text-(--fg-muted)">
                                                     {activeConv.isCreatorView
                                                         ? `Total comprado: ${formatApproximateCurrency(activeConv.fanLtvAmount, activeConv.creator?.currency ?? 'USD', currency)} · ${activeConv.unlockedVaultIds.length} archivos`
                                                         : `@${activeConv.creator?.handle} · Mensaje directo`}
@@ -819,10 +811,10 @@ function MessagesContent() {
                                         </div>
                                         {activeConv.isCreatorView ? (
                                             <div className="flex items-center gap-1.5">
-                                                <span className="rounded-full px-2.5 py-1 text-[10px] font-bold" style={{ background: 'var(--accent-subtle)', color: 'var(--accent)' }}>
+                                                <span className="rounded-full px-2.5 py-1 text-2xs font-bold bg-(--accent-subtle) text-(--accent-ink)">
                                                     Total: {formatApproximateCurrency(activeConv.fanLtvAmount, activeConv.creator?.currency ?? 'USD', currency)}
                                                 </span>
-                                                <span className="rounded-full border border-(--border) px-2.5 py-1 text-[10px] font-semibold">
+                                                <span className="rounded-full border border-(--border) px-2.5 py-1 text-2xs font-semibold">
                                                     {activeConv.unlockedVaultIds.length} compras
                                                 </span>
                                             </div>
@@ -843,19 +835,19 @@ function MessagesContent() {
                                                         }}
                                                     >
                                                         {m.isAiGenerated ? (
-                                                            <div className="text-[10px] font-semibold opacity-85 flex items-center gap-1">
+                                                            <div className="text-2xs font-semibold opacity-85 flex items-center gap-1">
                                                                 <IconSparkles size={11} /> Generado por Asistente IA
                                                             </div>
                                                         ) : activeConv.isCreatorView && mine && (m as any).sentByName ? (
-                                                            <div className="text-[10px] font-semibold opacity-80">
+                                                            <div className="text-2xs font-semibold opacity-80">
                                                                 Enviado por {(m as any).sentByName}
                                                             </div>
                                                         ) : null}
                                                         {m.media ? (
                                                             <div className="rounded-xl overflow-hidden bg-black/20">
                                                                 {m.media.mediaType === 'audio' && m.isUnlocked && m.media.url ? (
-                                                                    <div className="p-2.5 bg-slate-900/80 text-white">
-                                                                        <div className="text-[10px] font-semibold mb-1">{m.media.title}</div>
+                                                                    <div className="p-2.5 bg-media/80 text-white">
+                                                                        <div className="text-2xs font-semibold mb-1">{m.media.title}</div>
                                                                         <audio src={m.media.url} controls className="w-56 h-8" />
                                                                     </div>
                                                                 ) : m.media.mediaType === 'video' && m.isUnlocked && m.media.url ? (
@@ -886,7 +878,7 @@ function MessagesContent() {
                                                                             amount: m.ppvPriceAmount,
                                                                             currency: m.currency,
                                                                         })}
-                                                                        className="w-full py-2 px-3 bg-slate-900 text-white font-bold flex items-center justify-center gap-1"
+                                                                        className="w-full py-2 px-3 bg-media text-white font-bold flex items-center justify-center gap-1"
                                                                     >
                                                                         <IconLock size={13} /> Desbloquear por {formatFansMoney(m.ppvPriceAmount, m.currency)}
                                                                     </button>
@@ -901,12 +893,12 @@ function MessagesContent() {
                                     </div>
 
                                     {statusNote ? (
-                                        <div className="mx-3.5 mb-2 rounded-xl px-3 py-1.5 text-[11px] font-medium flex items-center gap-1.5" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}>
+                                        <div className="mx-3.5 mb-2 rounded-xl px-3 py-1.5 text-2xs font-medium flex items-center gap-1.5 bg-(--accent-soft) text-(--accent-ink)">
                                             <IconAlertTriangle size={13} /> {statusNote}
                                         </div>
                                     ) : null}
 
-                                    <form onSubmit={handleSend} className="p-3 border-t space-y-2" style={{ borderColor: 'var(--border)' }}>
+                                    <form onSubmit={handleSend} className="p-3 border-t space-y-2 border-(--border)">
                                         {activeConv.isCreatorView ? (
                                             <>
                                                 {/* Quick Replies Bar */}
@@ -914,8 +906,7 @@ function MessagesContent() {
                                                     {quickReplies.map((qr) => (
                                                         <span
                                                             key={qr.id}
-                                                            className="inline-flex items-center gap-1 rounded-full border pl-2.5 pr-1.5 py-1 text-[11px] font-semibold"
-                                                            style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
+                                                            className="inline-flex items-center gap-1 rounded-full border pl-2.5 pr-1.5 py-1 text-2xs font-semibold bg-(--bg) border-(--border)"
                                                         >
                                                             <button
                                                                 type="button"
@@ -937,7 +928,7 @@ function MessagesContent() {
                                                                     });
                                                                     setQuickReplies((prev) => prev.filter((item) => item.id !== qr.id));
                                                                 }}
-                                                                className="text-[10px] opacity-60 hover:opacity-100"
+                                                                className="text-2xs opacity-60 hover:opacity-100"
                                                             >
                                                                 <IconX size={11} />
                                                             </button>
@@ -946,42 +937,38 @@ function MessagesContent() {
                                                     <button
                                                         type="button"
                                                         onClick={() => setShowReplyBuilder((v) => !v)}
-                                                        className="inline-flex items-center gap-1 rounded-full border border-dashed px-2.5 py-1 text-[11px] font-semibold"
-                                                        style={{ borderColor: 'var(--accent)', color: 'var(--accent)' }}
+                                                        className="inline-flex items-center gap-1 rounded-full border border-dashed px-2.5 py-1 text-2xs font-semibold text-(--accent-ink) border-(--accent)"
                                                     >
                                                         <IconPlus size={11} /> Respuesta rápida
                                                     </button>
                                                 </div>
 
                                                 {showReplyBuilder ? (
-                                                    <div className="rounded-2xl border p-2.5 space-y-2 text-xs" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
+                                                    <div className="rounded-2xl border p-2.5 space-y-2 text-xs bg-(--bg) border-(--border)">
                                                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
                                                             <input
                                                                 type="text"
                                                                 value={newReplyTitle}
                                                                 onChange={(e) => setNewReplyTitle(e.target.value)}
                                                                 placeholder="Etiqueta (ej: Bienvenida)"
-                                                                className="h-8 rounded-xl border px-2 text-xs"
-                                                                style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                                                                className="form-input form-input--sm"
                                                             />
                                                             <input
                                                                 type="text"
                                                                 value={newReplyBody}
                                                                 onChange={(e) => setNewReplyBody(e.target.value)}
                                                                 placeholder="Texto (usa {nombre} para personalizar)"
-                                                                className="sm:col-span-2 h-8 rounded-xl border px-2 text-xs"
-                                                                style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                                                                className="form-input form-input--sm sm:col-span-2"
                                                             />
                                                         </div>
                                                         <div className="flex justify-end gap-1.5">
-                                                            <button type="button" onClick={() => setShowReplyBuilder(false)} className="h-7 rounded-lg px-2.5 text-[11px] border" style={{ borderColor: 'var(--border)' }}>
+                                                            <button type="button" onClick={() => setShowReplyBuilder(false)} className="h-7 rounded-lg px-2.5 text-2xs border border-(--border)">
                                                                 Cancelar
                                                             </button>
                                                             <button
                                                                 type="button"
                                                                 onClick={(ev) => void handleCreateQuickReply(ev)}
-                                                                className="h-7 rounded-lg px-3 text-[11px] font-bold"
-                                                                style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                                                                className="h-7 rounded-button px-3 text-2xs font-bold bg-(--button-primary-bg) text-(--accent-contrast)"
                                                             >
                                                                 Guardar plantilla
                                                             </button>
@@ -990,14 +977,13 @@ function MessagesContent() {
                                                 ) : null}
 
                                                 {recordedAudioUrl ? (
-                                                    <div className="rounded-2xl border p-2.5 flex flex-wrap items-center justify-between gap-2" style={{ borderColor: 'var(--accent)', background: 'var(--accent-subtle)' }}>
+                                                    <div className="rounded-2xl border p-2.5 flex flex-wrap items-center justify-between gap-2 bg-(--accent-subtle) border-(--accent)">
                                                         <audio src={recordedAudioUrl} controls className="h-8 max-w-[220px]" />
                                                         <div className="flex items-center gap-1.5">
                                                             <button
                                                                 type="button"
                                                                 onClick={discardRecordedAudio}
-                                                                className="h-8 rounded-xl border px-2.5 text-[11px] font-semibold inline-flex items-center gap-1 text-rose-500"
-                                                                style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                                                                className="h-8 rounded-button border px-2.5 text-2xs font-semibold inline-flex items-center gap-1 text-error bg-(--surface) border-(--border)"
                                                             >
                                                                 <IconTrash size={12} /> Descartar
                                                             </button>
@@ -1005,21 +991,19 @@ function MessagesContent() {
                                                                 type="button"
                                                                 disabled={sendingAudio}
                                                                 onClick={() => void handleSendRecordedAudio()}
-                                                                className="h-8 rounded-xl px-3 text-[11px] font-bold"
-                                                                style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                                                                className="h-8 rounded-button px-3 text-2xs font-bold bg-(--button-primary-bg) text-(--accent-contrast)"
                                                             >
-                                                                {sendingAudio ? 'Subiendo...' : 'Enviar audio'}
+                                                                {sendingAudio ? 'Subiendo…' : 'Enviar audio'}
                                                             </button>
                                                         </div>
                                                     </div>
                                                 ) : null}
 
                                                 <div className="flex flex-wrap gap-2 items-center">
-                                                    <select
+                                                    <select aria-label="Reutilizar un archivo"
                                                         value={selectedVaultId}
                                                         onChange={(e) => setSelectedVaultId(e.target.value)}
-                                                        className="h-8 rounded-xl border px-2 text-[11px] flex-1 min-w-[140px]"
-                                                        style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
+                                                        className="form-select form-input--sm flex-1 min-w-[140px]"
                                                     >
                                                         <option value="">Reutilizar media (opcional)</option>
                                                         {vaultItems.map((vi) => {
@@ -1032,8 +1016,7 @@ function MessagesContent() {
                                                         })}
                                                     </select>
                                                     <label
-                                                        className="h-8 rounded-xl border px-2.5 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
-                                                        style={{ borderColor: 'var(--accent)', color: 'var(--accent)', background: 'var(--bg)' }}
+                                                        className="h-8 rounded-xl border px-2.5 text-2xs font-bold inline-flex items-center gap-1 cursor-pointer text-(--accent-ink) bg-(--bg) border-(--accent)"
                                                         title="Subir foto o video directo"
                                                     >
                                                         <IconUpload size={13} /> {uploadingDmMedia ? 'Subiendo…' : 'Subir'}
@@ -1047,30 +1030,28 @@ function MessagesContent() {
                                                     </label>
                                                     {selectedVaultId ? (
                                                         <div className="relative w-24 shrink-0">
-                                                            <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[10px] font-bold" style={{ color: 'var(--fg-muted)' }}>US$</span>
+                                                            <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-2xs font-bold text-(--fg-muted)">US$</span>
                                                             <input
                                                                 type="number"
                                                                 min={0}
                                                                 value={ppvPriceDraft}
                                                                 onChange={(e) => setPpvPriceDraft(e.target.value)}
                                                                 aria-label="Precio PPV en USD"
-                                                                className="w-full h-8 rounded-xl border pl-8 pr-1.5 text-[11px] font-semibold"
-                                                                style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
+                                                                className="form-input form-input--sm pl-8"
                                                             />
                                                         </div>
                                                     ) : null}
                                                     <button
                                                         type="button"
                                                         onClick={handleCopilotSuggest}
-                                                        className="h-8 rounded-xl px-2.5 text-[11px] font-semibold inline-flex items-center gap-1"
-                                                        style={{ background: 'var(--fans-ai-subtle)', color: 'var(--fans-ai)' }}
+                                                        className="h-8 rounded-button px-2.5 text-2xs font-semibold inline-flex items-center gap-1 bg-(--fans-ai-subtle) text-(--fans-ai)"
                                                     >
                                                         <IconSparkles size={13} /> Sugerir respuesta
                                                     </button>
                                                     <button
                                                         type="button"
                                                         onClick={() => void handleToggleVoiceRecording()}
-                                                        className={`h-8 rounded-xl px-2.5 text-[11px] font-semibold inline-flex items-center gap-1 border ${isRecordingAudio ? 'bg-rose-600 text-white border-rose-600 animate-pulse' : 'border-(--border)'}`}
+                                                        className={`h-8 rounded-button px-2.5 text-2xs font-semibold inline-flex items-center gap-1 border ${isRecordingAudio ? 'bg-live text-white border-live animate-pulse' : 'border-(--border)'}`}
                                                     >
                                                         {isRecordingAudio ? (
                                                             <>
@@ -1091,8 +1072,7 @@ function MessagesContent() {
                                                     value={tipDraft}
                                                     onChange={(e) => setTipDraft(e.target.value)}
                                                     placeholder={`Aporte opcional (${activeConv.creator?.currency ?? 'CLP'})`}
-                                                    className="w-48 h-8 rounded-xl border px-2.5 text-[11px]"
-                                                    style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
+                                                    className="form-input form-input--sm w-48"
                                                 />
                                                 {Number(tipDraft) > 0 && activeConv.creator ? (
                                                     <button
@@ -1114,8 +1094,7 @@ function MessagesContent() {
                                                             title: `Aporte directo para @${activeConv.creator!.handle}`,
                                                             returnPath: `/mensajes?conv=${activeConv.id}`,
                                                         })}
-                                                        className="h-8 rounded-xl px-3 text-[11px] font-bold"
-                                                        style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                                                        className="h-8 rounded-button px-3 text-2xs font-bold bg-(--button-primary-bg) text-(--accent-contrast)"
                                                     >
                                                         Pagar aporte
                                                     </button>
@@ -1135,14 +1114,12 @@ function MessagesContent() {
                                                         void fansFetch(`/api/fans/messages/conversations/${activeConv.id}/typing`, { method: 'POST' });
                                                     }
                                                 }}
-                                                placeholder="Escribe un mensaje directo..."
-                                                className="flex-1 h-10 rounded-2xl border px-3.5 text-xs outline-none"
-                                                style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
+                                                placeholder="Escribe un mensaje directo…"
+                                                className="form-input flex-1"
                                             />
                                             <button
                                                 type="submit"
-                                                className="h-10 w-11 rounded-2xl flex items-center justify-center"
-                                                style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                                                className="h-10 w-11 rounded-button flex items-center justify-center bg-(--button-primary-bg) text-(--accent-contrast)"
                                                 aria-label="Enviar mensaje"
                                             >
                                                 <IconSend size={17} />
@@ -1155,16 +1132,16 @@ function MessagesContent() {
 
                         {/* Creator Side-Panel CRM */}
                         {activeConv?.isCreatorView ? (
-                            <aside className="md:col-span-3 border-t md:border-t-0 md:border-l p-3.5 space-y-3" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
-                                <div className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5" style={{ color: 'var(--fg-muted)' }}>
-                                    <IconUserCheck size={14} style={{ color: 'var(--accent)' }} /> Ficha del fan
+                            <aside className="md:col-span-3 border-t md:border-t-0 md:border-l p-3.5 space-y-3 border-(--border) bg-(--bg)">
+                                <div className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 text-(--fg-muted)">
+                                    <IconUserCheck size={14} className="text-(--accent-ink)" /> Ficha del fan
                                 </div>
-                                <div className="rounded-2xl border p-3 space-y-2 text-xs" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                                <div className="rounded-2xl border p-3 space-y-2 text-xs bg-(--surface) border-(--border)">
                                     <div className="font-bold text-sm truncate">{activeConv.fan.name}</div>
                                     <div className="flex items-center justify-between">
-                                        <span style={{ color: 'var(--fg-muted)' }}>Estado</span>
+                                        <span className="text-(--fg-muted)">Estado</span>
                                         <span
-                                            className="rounded-full px-2 py-0.5 text-[10px] font-bold"
+                                            className="rounded-full px-2 py-0.5 text-2xs font-bold"
                                             style={{
                                                 background: fanCrm?.isActiveSub ? 'rgba(16,185,129,0.15)' : 'var(--bg)',
                                                 color: fanCrm?.isActiveSub ? '#10B981' : 'var(--fg-muted)',
@@ -1176,35 +1153,33 @@ function MessagesContent() {
                                         </span>
                                     </div>
                                     <div className="flex flex-wrap items-center justify-between gap-1.5">
-                                        <span style={{ color: 'var(--fg-muted)' }}>Total gastado</span>
-                                        <span className="font-extrabold" style={{ color: 'var(--accent)' }}>
+                                        <span className="text-(--fg-muted)">Total gastado</span>
+                                        <span className="font-bold text-(--accent-ink)">
                                             {formatApproximateCurrency(fanCrm?.ltvAmount ?? activeConv.fanLtvAmount, activeConv.creator?.currency ?? 'USD', currency)}
                                         </span>
                                     </div>
                                     <div className="flex flex-wrap items-center justify-between gap-1.5">
-                                        <span style={{ color: 'var(--fg-muted)' }}>Compras</span>
+                                        <span className="text-(--fg-muted)">Compras</span>
                                         <span className="font-bold">{fanCrm?.unlocksCount ?? activeConv.unlockedVaultIds.length} archivo(s)</span>
                                     </div>
                                 </div>
 
                                 <div className="space-y-1.5">
-                                    <label className="text-[11px] font-bold block">Notas privadas del creador</label>
-                                    <textarea
+                                    <label htmlFor="fans-mensajes-notas-privadas-del-creador" className="text-2xs font-bold block">Notas privadas del creador</label>
+                                    <textarea id="fans-mensajes-notas-privadas-del-creador"
                                         rows={5}
                                         value={fanNoteDraft}
                                         onChange={(e) => setFanNoteDraft(e.target.value)}
                                         placeholder="Gustos, pedidos frecuentes, fecha especial, recordatorios…"
-                                        className="w-full rounded-2xl border p-2.5 text-xs outline-none"
-                                        style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                                        className="form-textarea min-h-0"
                                     />
                                     <button
                                         type="button"
                                         disabled={savingNote}
                                         onClick={() => void handleSaveFanNote()}
-                                        className="w-full h-8 rounded-xl text-[11px] font-bold inline-flex items-center justify-center gap-1"
-                                        style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                                        className="w-full h-8 rounded-button text-2xs font-bold inline-flex items-center justify-center gap-1 bg-(--button-primary-bg) text-(--accent-contrast)"
                                     >
-                                        <IconCheck size={13} /> {savingNote ? 'Guardando...' : 'Guardar nota'}
+                                        <IconCheck size={13} /> {savingNote ? 'Guardando…' : 'Guardar nota'}
                                     </button>
                                 </div>
                             </aside>

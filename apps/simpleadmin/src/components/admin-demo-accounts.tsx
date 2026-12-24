@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { API_BASE } from '@simple/config';
-import { PanelButton, PanelNotice, PanelPageHeader } from '@simple/ui/panel';
+import { PanelButton, PanelNotice, PanelPageHeader, usePanelConfirm } from '@simple/ui/panel';
 
 type Industry = { id: string; label: string; profession: string };
 type DemoAccount = { email: string; slug: string; displayName: string | null };
@@ -10,6 +10,7 @@ type Loaded = { url: string; clients: number; appointments: number };
 
 /** Cuentas demo de SimpleAgenda para presentaciones: se elige el rubro y se llenan de nuevo. */
 export function AdminDemoAccounts() {
+    const { confirm } = usePanelConfirm();
     const [industries, setIndustries] = useState<Industry[]>([]);
     const [accounts, setAccounts] = useState<DemoAccount[]>([]);
     const [email, setEmail] = useState('');
@@ -31,7 +32,10 @@ export function AdminDemoAccounts() {
 
     const submit = async () => {
         const label = industries.find((item) => item.id === industry)?.label ?? industry;
-        if (!window.confirm(`Se borrará todo lo que tenga la agenda de ${email.trim()} y se llenará con datos de ejemplo de ${label}. ¿Continuar?`)) return;
+        if (!await confirm({
+            title: '¿Reemplazar los datos de esta agenda?', message: `Se borrará todo lo que tenga la agenda de ${email.trim()} y se llenará con datos de ejemplo de ${label}.`,
+            confirmLabel: 'Borrar y llenar', tone: 'danger',
+        })) return;
         setBusy(true);
         setError('');
         setLoaded(null);

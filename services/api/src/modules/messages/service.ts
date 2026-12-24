@@ -1,5 +1,5 @@
+import { logger } from '@simple/logger';
 import { eq, and, or, desc, asc } from 'drizzle-orm';
-import type { z } from 'zod';
 import type { MessageThreadListingDisplay } from './message-thread-context.js';
 import type { MessageEntryRecord, MessageSenderRole, MessageThreadRecord } from './row-mappers.js';
 import { agendaAppointments, timelineEvents } from '../../db/schema.js';
@@ -35,7 +35,7 @@ async function resolveTimelineRefsForThread(
                 };
             }
         } catch (error) {
-            console.error('[timeline] resolve agenda message refs failed', error);
+            logger.error('[timeline] resolve agenda message refs failed', error);
         }
     }
     return {
@@ -70,7 +70,7 @@ function emitMessageTimeline(
             },
         });
     }).catch((error: unknown) => {
-        console.error('[timeline] message emit failed', type, error);
+        logger.error(`[timeline] message emit failed ${type}`, error);
     });
 }
 
@@ -432,7 +432,7 @@ export async function createMessageEntry(
             { entryId: entry.id, senderRole: input.senderRole },
         );
     }).catch((error: unknown) => {
-        console.error('[timeline] message entry emit failed', error);
+        logger.error('[timeline] message entry emit failed', error);
     });
     return entry;
 }

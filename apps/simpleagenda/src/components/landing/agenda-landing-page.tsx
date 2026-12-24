@@ -1,3 +1,4 @@
+import { JsonLd } from '@simple/ui/content';
 import Image from 'next/image';
 import Link from 'next/link';
 import {
@@ -7,7 +8,7 @@ import {
     IconCheck,
     IconChevronDown,
 } from '@tabler/icons-react';
-import { AGENDA_PLAN_CATALOG, AGENDA_PRICING, isPlatformLaunchActive } from '@simple/utils';
+import { AGENDA_PRICING, isPlatformLaunchActive } from '@simple/utils';
 import { AgendaHomepageExperience } from '@/components/landing/agenda-homepage-experience';
 import { PlanComparisonTable } from '@/components/landing/plan-comparison-table';
 import { MobileStickyCTA } from '@/components/landing/mobile-sticky-cta';
@@ -152,11 +153,11 @@ export function AgendaLandingPage({ hero, initialIndustry, extraQuestions = [] }
                             <div className="mt-4"><PlanComparisonTable /></div>
                         </details>
                         <section className="agenda-company mt-6">
-                            <div className="grid gap-5 md:grid-cols-[1fr_auto] md:items-center">
+                            <div className="grid grid-cols-1 gap-5 md:grid-cols-[1fr_auto] md:items-center">
                                 <div>
                                     <p className="agenda-eyebrow mb-2">¿Más de {AGENDA_PRICING.teamsMaxProfessionals} profesionales o multi-sucursal?</p>
                                     <h3 className="text-xl font-bold">Plan a medida para clínicas grandes</h3>
-                                    <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--fg-secondary)]">
+                                    <p className="mt-2 max-w-2xl text-sm leading-relaxed text-(--fg-secondary)">
                                         Si tu organización supera los {AGENDA_PRICING.teamsMaxProfessionals} profesionales o necesita flujos y sucursales a medida, te armamos una propuesta directa.
                                     </p>
                                 </div>
@@ -173,10 +174,10 @@ export function AgendaLandingPage({ hero, initialIndustry, extraQuestions = [] }
             )}
 
             <section className="agenda-content-band agenda-content-band--tint">
-                <div className="container-app grid gap-6 sm:gap-8 md:grid-cols-[1fr_1.35fr] md:gap-10">
+                <div className="container-app grid grid-cols-1 gap-6 sm:gap-8 md:grid-cols-[1fr_1.35fr] md:gap-10">
                     <div>
                         <h2 className="agenda-heading">Preguntas frecuentes</h2>
-                        <p className="mt-4 max-w-sm text-[var(--fg-secondary)]">¿Te quedó alguna duda? Te respondemos personas, no un bot.</p>
+                        <p className="mt-4 max-w-sm text-(--fg-secondary)">¿Te quedó alguna duda? Te respondemos personas, no un bot.</p>
                         <TrackedLink
                             event="contact_whatsapp"
                             eventProps={{ source: 'preguntas' }}
@@ -189,14 +190,14 @@ export function AgendaLandingPage({ hero, initialIndustry, extraQuestions = [] }
                             Escríbenos por WhatsApp
                         </TrackedLink>
                     </div>
-                    <div className="divide-y divide-[var(--border)] border-y border-[var(--border)]">
+                    <div className="divide-y divide-(--border) border-y border-(--border)">
                         {allQuestions.map(([question, answer]) => (
                             <details key={question} className="group">
                                 <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 py-3 font-semibold marker:content-none">
                                     {question}
                                     <span className="agenda-accordion-icon group-open:rotate-180"><IconChevronDown size={17} aria-hidden="true" /></span>
                                 </summary>
-                                <p className="pb-4 text-[var(--fg-secondary)]">{answer}</p>
+                                <p className="pb-4 text-(--fg-secondary)">{answer}</p>
                             </details>
                         ))}
                     </div>
@@ -215,18 +216,15 @@ export function AgendaLandingPage({ hero, initialIndustry, extraQuestions = [] }
             </section>
             <MobileStickyCTA />
             {/* Preguntas frecuentes para Google (resultado enriquecido). */}
-            <script
-                type="application/ld+json"
-                dangerouslySetInnerHTML={{
-                    __html: JSON.stringify({
-                        '@context': 'https://schema.org',
-                        '@type': 'FAQPage',
-                        mainEntity: allQuestions.map(([question, answer]) => ({
-                            '@type': 'Question',
-                            name: question,
-                            acceptedAnswer: { '@type': 'Answer', text: answer },
-                        })),
-                    }).replace(/</g, '\\u003c'),
+            <JsonLd
+                data={{
+                    '@context': 'https://schema.org',
+                    '@type': 'FAQPage',
+                    mainEntity: allQuestions.map(([question, answer]) => ({
+                        '@type': 'Question',
+                        name: question,
+                        acceptedAnswer: { '@type': 'Answer', text: answer },
+                    })),
                 }}
             />
         </div>

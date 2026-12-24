@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 import { isDevMercadoPagoPreapprovalId } from '../mercadopago/checkout-helpers.js';
 import { cancelPreapproval, getPreapprovalById } from '../mercadopago/service.js';
 import { loadCurrentSubscriptionFromDb, persistUserSubscription, type DbSubscriptionRow } from '../subscriptions/persist-db.js';
@@ -46,7 +47,7 @@ export async function resolvePaidPeriodEnd(sub: DbSubscriptionRow, preapprovalId
             if (!Number.isNaN(date.getTime())) return date;
         }
     } catch (error) {
-        console.warn('[agenda] No se pudo leer el próximo cobro en Mercado Pago:', error instanceof Error ? error.message : error);
+        logger.warn('[agenda] No se pudo leer el próximo cobro en Mercado Pago:', { error: error instanceof Error ? error.message : String(error) });
     }
     const end = new Date(sub.startedAt);
     const months = sub.billingCycle === 'annual' ? 12 : 1;
@@ -95,7 +96,7 @@ export async function endAgendaPlanFromAdmin(
     try {
         await cancelPreapproval(preapprovalId);
     } catch (error) {
-        console.warn('[agenda] MP cancel preapproval (admin):', error);
+        logger.warn('[agenda] MP cancel preapproval (admin):', { error: error instanceof Error ? error.message : String(error) });
         return { ok: false, error: 'No pudimos cortar la renovación en Mercado Pago. Intenta de nuevo.', status: 502 };
     }
 

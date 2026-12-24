@@ -111,7 +111,7 @@ export function SongCatalogTagPicker({
 
     return (
         <div ref={wrapRef} className="relative">
-            <label className="block text-xs font-medium text-fg-muted">Canciones</label>
+            <label htmlFor="serenatas-song-catalog-tag-picker-canciones" className="block text-xs font-medium text-fg-muted">Canciones</label>
             <div
                 className={[
                     'mt-1 flex min-h-11 flex-wrap items-center gap-1.5 rounded-xl border border-border bg-surface px-2 py-1.5',
@@ -141,7 +141,7 @@ export function SongCatalogTagPicker({
                     </span>
                 ))}
                 {selected.length < MAX_TAGS ? (
-                    <input
+                    <input id="serenatas-song-catalog-tag-picker-canciones"
                         ref={inputRef}
                         type="text"
                         disabled={disabled}
@@ -159,7 +159,7 @@ export function SongCatalogTagPicker({
                 <button
                     type="button"
                     disabled={disabled || !trimmedQuery}
-                    className="ml-auto shrink-0 rounded-lg p-1.5 text-fg-muted hover:bg-bg-subtle hover:text-accent disabled:opacity-40"
+                    className="ml-auto shrink-0 rounded-lg p-1.5 text-fg-muted hover:bg-bg-subtle hover:text-(--accent-ink) disabled:opacity-40"
                     aria-label="Agregar canción"
                     onClick={() => {
                         if (!trimmedQuery) return;
@@ -172,7 +172,7 @@ export function SongCatalogTagPicker({
                     <IconPlus size={18} />
                 </button>
             </div>
-            <p className="mt-1 text-[11px] text-fg-muted">
+            <p className="mt-1 text-2xs text-fg-muted">
                 Busca en el banco y agrégalas con Enter o +. Límite por tanda: {MAX_TAGS}.
             </p>
 
@@ -203,7 +203,7 @@ export function SongCatalogTagPicker({
                         <li className="border-t border-border">
                             <button
                                 type="button"
-                                className="w-full px-3 py-2.5 text-left text-sm font-medium text-accent hover:bg-accent-soft"
+                                className="w-full px-3 py-2.5 text-left text-sm font-medium text-(--accent-ink) hover:bg-accent-soft"
                                 onClick={() => requestCreate(trimmedQuery)}
                             >
                                 Nueva canción: «{trimmedQuery}»…

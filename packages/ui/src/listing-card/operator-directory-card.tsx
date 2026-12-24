@@ -6,7 +6,7 @@ import type { KeyboardEvent, ReactNode } from 'react';
 import { getPanelButtonClassName, getPanelButtonStyle } from '../panel/panel-button.js';
 
 const CARD_SHELL_CLASS =
-    'group/card flex h-full flex-col overflow-hidden rounded-[1.1rem] border border-border bg-surface shadow-sm ring-1 ring-black/[0.03] transition-[box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:shadow-md focus-within:ring-2 focus-within:ring-[var(--accent)] focus-within:ring-offset-2 dark:ring-white/10';
+    'group/card flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-sm ring-1 ring-black/[0.03] transition-[box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:shadow-md focus-within:ring-2 focus-within:ring-(--accent) focus-within:ring-offset-2 dark:ring-white/10';
 
 const LOGO_FRAME =
     'flex shrink-0 items-center justify-center overflow-hidden rounded-card border-2 border-white/90 bg-accent-soft font-bold text-accent-ink shadow-md';
@@ -213,7 +213,7 @@ export function OperatorDirectoryCardStat({
 }) {
     return (
         <div className={`min-w-0 flex-1 ${align === 'right' ? 'text-right' : ''}`}>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-fg-muted">
+            <p className="text-2xs font-semibold uppercase tracking-[0.14em] text-fg-muted">
                 {label}
             </p>
             <p className={`mt-1 flex min-w-0 items-center gap-1.5 text-sm font-medium text-fg-secondary ${align === 'right' ? 'justify-end' : ''}`}>
@@ -249,7 +249,7 @@ export function OperatorDirectoryCardSection({
     return (
         <div className="flex items-start justify-between gap-3 border-t border-border pt-3">
             <div className="min-w-0">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-fg-muted">
+                <p className="text-2xs font-semibold uppercase tracking-[0.14em] text-fg-muted">
                     {label}
                 </p>
                 {title ? (
@@ -277,14 +277,14 @@ export function OperatorDirectoryHeroBadge({
 }) {
     if (tone === 'dark') {
         return (
-            <span className="inline-flex items-center gap-1 rounded-full border border-white/25 bg-black/45 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-white backdrop-blur">
+            <span className="inline-flex items-center gap-1 rounded-full border border-white/25 bg-black/45 px-2.5 py-1 text-2xs font-semibold uppercase tracking-wide text-white backdrop-blur">
                 {children}
             </span>
         );
     }
 
     return (
-        <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-(--fg) shadow-sm">
+        <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-neutral-900 shadow-sm">
             {children}
         </span>
     );

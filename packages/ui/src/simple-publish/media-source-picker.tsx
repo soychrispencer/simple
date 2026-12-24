@@ -121,7 +121,7 @@ function SourceCard({
         >
             <span
                 className={joinClasses(
-                    'flex items-center justify-center rounded-2xl bg-(--surface) text-(--accent) shadow-sm',
+                    'flex items-center justify-center rounded-2xl bg-(--surface) text-(--accent-ink) shadow-sm',
                     empty ? 'h-12 w-12' : 'h-10 w-10',
                 )}
             >

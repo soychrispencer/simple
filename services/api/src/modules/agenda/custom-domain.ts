@@ -1,3 +1,5 @@
+import { logger } from '@simple/logger';
+import { fetchExternal } from '../../lib/fetch-external.js';
 import dns from 'node:dns/promises';
 import net from 'node:net';
 
@@ -140,7 +142,7 @@ export async function syncCustomDomainWithCoolify(input: {
     };
 
     try {
-        const currentRes = await fetch(`${coolifyUrl}/api/v1/applications/${appUuid}`, {
+        const currentRes = await fetchExternal(`${coolifyUrl}/api/v1/applications/${appUuid}`, {
             method: 'GET',
             headers,
         });
@@ -174,7 +176,7 @@ export async function syncCustomDomainWithCoolify(input: {
         }
 
         const nextFqdn = [...nextSet].join(',');
-        const patchRes = await fetch(`${coolifyUrl}/api/v1/applications/${appUuid}`, {
+        const patchRes = await fetchExternal(`${coolifyUrl}/api/v1/applications/${appUuid}`, {
             method: 'PATCH',
             headers,
             body: JSON.stringify({ domains: nextFqdn }),
@@ -190,7 +192,7 @@ export async function syncCustomDomainWithCoolify(input: {
 
         return { ok: true, synced: true };
     } catch (error) {
-        console.error('[agenda] Coolify domain sync error:', error);
+        logger.error('[agenda] Coolify domain sync error:', error);
         return {
             ok: false,
             synced: false,

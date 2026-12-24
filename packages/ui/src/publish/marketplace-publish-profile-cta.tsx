@@ -18,8 +18,7 @@ export function MarketplacePublishProfileCta({
         <div className="rounded-2xl border border-(--border) bg-(--bg-subtle) p-4">
             <div className="flex items-start gap-3">
                 <span
-                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
-                    style={{ background: 'var(--accent-subtle)', color: 'var(--accent-ink)' }}
+                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-(--accent-subtle) text-(--accent-ink)"
                 >
                     <IconUserCircle size={20} />
                 </span>

@@ -43,7 +43,7 @@ export async function apiFetch<T>(path: string, init: ApiClientOptions = {}): Pr
  * Simplified API request wrapper matching the app-level `apiRequest` signature.
  * Delegates to `apiFetch` for timeout/abort handling.
  */
-export async function apiRequest<T>(path: string, init?: RequestInit): Promise<{ status: number; data: T | null }> {
+export async function apiRequest<T>(path: string, init?: ApiClientOptions): Promise<{ status: number; data: T | null }> {
     const result = await apiFetch<T>(path, init);
     return { status: result.status, data: result.data };
 }

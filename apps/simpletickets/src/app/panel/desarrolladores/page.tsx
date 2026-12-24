@@ -180,7 +180,7 @@ export default function OrganizerDevelopersPage() {
                 </PanelNotice>
             ) : null}
 
-            <div className="grid gap-6 lg:grid-cols-2">
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 {/* API Keys */}
                 <PanelCard className="p-5 space-y-4">
                     <div className="flex items-center gap-2 text-sm font-semibold text-(--fg)">
@@ -194,7 +194,7 @@ export default function OrganizerDevelopersPage() {
                             value={keyName}
                             onChange={(e) => setKeyName(e.target.value)}
                             placeholder="Ej: CRM Productora / App Puerta"
-                            className="form-input h-9 flex-1 rounded-[8px] border border-(--border) bg-(--bg-subtle) px-3 text-sm"
+                            className="form-input h-9 flex-1 rounded-button border border-(--border) bg-(--bg-subtle) px-3 text-sm"
                         />
                         <PanelButton type="submit" size="sm">
                             <IconPlus size={14} />
@@ -217,7 +217,7 @@ export default function OrganizerDevelopersPage() {
                                         </p>
                                     </div>
                                     {k.isActive ? (
-                                        <PanelButton variant="danger" size="sm" onClick={() => void handleRevokeKey(k)}>
+                                        <PanelButton ariaLabel="Revocar llave" variant="danger" size="sm" onClick={() => void handleRevokeKey(k)}>
                                             <IconTrash size={14} />
                                         </PanelButton>
                                     ) : null}
@@ -241,7 +241,7 @@ export default function OrganizerDevelopersPage() {
                                 value={webhookUrl}
                                 onChange={(e) => setWebhookUrl(e.target.value)}
                                 placeholder="https://tu-sistema.cl/webhooks/simpletickets"
-                                className="form-input h-9 flex-1 rounded-[8px] border border-(--border) bg-(--bg-subtle) px-3 text-sm"
+                                className="form-input h-9 flex-1 rounded-button border border-(--border) bg-(--bg-subtle) px-3 text-sm"
                             />
                             <PanelButton type="submit" size="sm">
                                 <IconPlus size={14} />
@@ -252,7 +252,7 @@ export default function OrganizerDevelopersPage() {
                             {WEBHOOK_EVENT_OPTIONS.map((ev) => {
                                 const checked = selectedEvents.includes(ev);
                                 return (
-                                    <label key={ev} className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-(--border) px-2 py-1 text-[11px]">
+                                    <label key={ev} className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-(--border) px-2 py-1 text-2xs">
                                         <input
                                             type="checkbox"
                                             checked={checked}
@@ -277,7 +277,7 @@ export default function OrganizerDevelopersPage() {
                                 <div key={ep.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-(--border) p-3 text-xs">
                                     <div className="min-w-0 flex-1">
                                         <p className="truncate font-mono font-semibold text-(--fg)">{ep.url}</p>
-                                        <p className="text-[11px] text-(--fg-muted)">
+                                        <p className="text-2xs text-(--fg-muted)">
                                             Último HTTP: {ep.lastStatusCode ?? '—'} · Eventos: {ep.events.join(', ')}
                                         </p>
                                     </div>
@@ -286,7 +286,7 @@ export default function OrganizerDevelopersPage() {
                                             <IconSend size={13} />
                                             Ping
                                         </PanelButton>
-                                        <PanelButton variant="danger" size="sm" onClick={() => void handleDeleteWebhook(ep)}>
+                                        <PanelButton ariaLabel="Eliminar aviso automático" variant="danger" size="sm" onClick={() => void handleDeleteWebhook(ep)}>
                                             <IconTrash size={13} />
                                         </PanelButton>
                                     </div>
@@ -303,7 +303,7 @@ export default function OrganizerDevelopersPage() {
                         Entregas recientes de webhooks ({deliveries.length})
                     </div>
                     <div className="overflow-x-auto">
-                        <table className="w-full text-left text-xs">
+                        <table className="table-stack w-full text-left text-xs">
                             <thead className="border-b border-(--border) bg-(--bg-subtle) text-(--fg-muted)">
                                 <tr>
                                     <th className="px-4 py-2.5">Evento</th>
@@ -315,10 +315,10 @@ export default function OrganizerDevelopersPage() {
                             <tbody className="divide-y divide-(--border)">
                                 {deliveries.map((d) => (
                                     <tr key={d.id}>
-                                        <td className="px-4 py-2 font-mono font-semibold">{d.eventName}</td>
-                                        <td className="px-4 py-2">{d.status}</td>
-                                        <td className="px-4 py-2">{d.responseStatus ?? d.errorMessage ?? '—'}</td>
-                                        <td className="px-4 py-2">{formatShortDate(d.deliveredAt)}</td>
+                                        <td data-label="Evento" className="px-4 py-2 font-mono font-semibold">{d.eventName}</td>
+                                        <td data-label="Estado" className="px-4 py-2">{d.status}</td>
+                                        <td data-label="HTTP" className="px-4 py-2">{d.responseStatus ?? d.errorMessage ?? '—'}</td>
+                                        <td data-label="Fecha" className="px-4 py-2">{formatShortDate(d.deliveredAt)}</td>
                                     </tr>
                                 ))}
                             </tbody>

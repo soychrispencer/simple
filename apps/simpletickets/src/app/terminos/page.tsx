@@ -1,12 +1,18 @@
+import { buildSimplePageMetadata } from '@simple/config';
 import { Header } from '@/components/layout/header';
 import { Footer } from '@/components/layout/footer';
+
+export const metadata = buildSimplePageMetadata('simpletickets', {
+    title: 'Términos y condiciones',
+    description: 'Condiciones de uso de SimpleTickets para compradores y organizadores.',
+});
 
 export default function TermsPage() {
     return (
         <>
             <Header variant="site" />
             <main className="mx-auto max-w-3xl flex-1 px-4 py-12 sm:px-6">
-                <h1 className="text-2xl font-semibold text-(--fg)">Términos y Condiciones de Compra y Uso</h1>
+                <h1 className="type-public-title text-(--fg)">Términos y Condiciones de Compra y Uso</h1>
                 <p className="mt-2 text-xs text-(--fg-muted)">Información de transparencia al consumidor (Ley N° 19.496)</p>
                 <div className="mt-6 space-y-4 text-sm leading-relaxed text-(--fg-secondary)">
                     <p>

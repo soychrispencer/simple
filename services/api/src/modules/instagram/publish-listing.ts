@@ -1,3 +1,4 @@
+import { fetchExternal } from '../../lib/fetch-external.js';
 import { randomUUID } from 'node:crypto';
 import { logger } from '@simple/logger';
 import type { VerticalType } from '@simple/types';
@@ -278,7 +279,7 @@ async function publishListingImages(
             url: coverUrl,
         });
     } catch (e) {
-        console.error('[instagram] failed to prepare cover image:', {
+        logger.error('[instagram] failed to prepare cover image:', undefined, {
             listingId: listing.id,
             templateId: options.template?.id ?? null,
             error: e instanceof Error ? e.message : String(e),
@@ -326,7 +327,7 @@ async function publishListingImages(
                 continue;
             }
 
-            const check = await fetch(url, { method: 'HEAD' }).catch((e) => {
+            const check = await fetchExternal(url, { method: 'HEAD' }).catch((e) => {
                 deps.logDebug(`[instagram] HEAD check failed for image ${i}: ${e.message}`);
                 return null;
             });

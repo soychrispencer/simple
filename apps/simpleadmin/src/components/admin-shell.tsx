@@ -100,7 +100,7 @@ export function AdminShell({ children, user }: { children: ReactNode; user: Admi
     }));
 
     return (
-        <div className="min-h-screen bg-[var(--bg)] text-[var(--fg)]">
+        <div className="min-h-dvh bg-(--bg) text-(--fg)">
             <MarketplaceHeader
                 brandAppId="simpleadmin"
                 publicLinks={[]}
@@ -123,7 +123,7 @@ export function AdminShell({ children, user }: { children: ReactNode; user: Admi
                 roleLabel={roleLabel}
                 collapsedStorageKey="simpleadmin:sidebar:collapsed"
                 footerHref={platformUrl}
-                footerLabel="Ir a SimplePlataforma"
+                footerLabel="Ir a Simple"
                 footerIcon={IconArrowLeft}
                 showVerificationBanner={false}
                 mobileDrawerTitle="SimpleAdmin"

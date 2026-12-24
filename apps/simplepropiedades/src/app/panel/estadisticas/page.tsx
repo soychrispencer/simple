@@ -70,10 +70,10 @@ export default function EstadisticasPage() {
             {!loading && catalogUnavailable ? (
                 <PanelCard size="md" className="space-y-4">
                     <div>
-                        <p className="text-base font-semibold" style={{ color: 'var(--fg)' }}>
+                        <p className="text-base font-semibold text-(--fg)">
                             No pudimos consultar tu acceso a estadísticas
                         </p>
-                        <p className="mt-1 text-sm leading-6" style={{ color: 'var(--fg-muted)' }}>
+                        <p className="mt-1 text-sm leading-6 text-(--fg-muted)">
                             Revisa el estado de tu cuenta e inténtalo de nuevo.
                         </p>
                     </div>
@@ -84,14 +84,14 @@ export default function EstadisticasPage() {
             ) : !loading && !analyticsEnabled ? (
                 <PanelCard size="md" className="space-y-4">
                     <div>
-                        <p className="text-base font-semibold" style={{ color: 'var(--fg)' }}>
+                        <p className="text-base font-semibold text-(--fg)">
                             {isCompanyAgent
                                 ? 'Estadísticas para administradores del espacio'
                                 : isIndividual
                                     ? 'Estadísticas para una actividad profesional'
                                     : 'Conoce qué está funcionando'}
                         </p>
-                        <p className="mt-1 text-sm leading-6" style={{ color: 'var(--fg-muted)' }}>
+                        <p className="mt-1 text-sm leading-6 text-(--fg-muted)">
                             {isCompanyAgent
                                 ? 'El dueño o administrador del espacio puede revisar las métricas y el plan. Tus publicaciones y contactos asignados siguen disponibles.'
                                 : isIndividual

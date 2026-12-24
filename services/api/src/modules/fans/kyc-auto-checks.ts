@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 /**
  * Ayudas automáticas para revisar verificaciones de creadores (sin proveedor externo).
  *
@@ -88,7 +89,7 @@ export function extractDatesFromText(raw: string): string[] {
         if (iso) found.add(iso);
     }
     // 1990-12-31 · 1990/12/31
-    for (const m of text.matchAll(/\b(\d{4})[./\-](\d{1,2})[./\-](\d{1,2})\b/g)) {
+    for (const m of text.matchAll(/\b(\d{4})[./-](\d{1,2})[./-](\d{1,2})\b/g)) {
         const iso = isoDate(Number(m[1]), Number(m[2]), Number(m[3]));
         if (iso) found.add(iso);
     }
@@ -353,12 +354,12 @@ export async function runKycAutoChecks(input: {
     const date = await readDocumentText(input.documentImage)
         .then((text) => evaluateDeclaredBirthDate(input.declaredBirthDate, text))
         .catch((err): KycDateCheck => {
-            console.error('[kyc-auto] OCR falló', err);
+            logger.error('[kyc-auto] OCR falló', err);
             return { status: 'error', declared: input.declaredBirthDate, foundDates: [], declaredIsMinor: false };
         });
 
     const face = await compareFaces(input.documentImage, input.selfieImage).catch((err): KycFaceCheck => {
-        console.error('[kyc-auto] comparación de caras falló', err);
+        logger.error('[kyc-auto] comparación de caras falló', err);
         return { status: 'error', similarity: null, selfieRealScore: null, selfieFaces: 0 };
     });
 

@@ -219,9 +219,9 @@ export function AdminUsersDashboard({ currentUser }: { currentUser: AdminSession
                 actions={<PanelButton variant="secondary" onClick={() => void loadUsers()} disabled={loading}><IconRefresh size={16} /> Actualizar</PanelButton>}
             />
 
-            <div className="mb-4 grid gap-3 lg:grid-cols-[minmax(220px,1fr)_190px_175px_185px]">
+            <div className="mb-4 grid grid-cols-1 gap-3 lg:grid-cols-[minmax(220px,1fr)_190px_175px_185px]">
                 <label className="relative">
-                    <IconSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--fg-muted)]" size={17} />
+                    <IconSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-(--fg-muted)" size={17} />
                     <input
                         className="form-input pl-10"
                         value={query}
@@ -260,15 +260,15 @@ export function AdminUsersDashboard({ currentUser }: { currentUser: AdminSession
                 />
             </div>
 
-            <div className="mb-5 grid gap-3 sm:grid-cols-3">
+            <div className="mb-5 grid grid-cols-2 gap-3 max-sm:[&>:last-child]:col-span-2 sm:grid-cols-3">
                 <PanelStatCard label="Usuarios filtrados" value={String(result.summary.total)} meta={vertical === 'all' ? 'En todas las plataformas' : verticalLabel(vertical)} icon={<IconUsers size={17} />} />
                 <PanelStatCard label="Con plataforma" value={String(result.summary.withPlatform)} meta="Acceso activo" icon={<IconUserCheck size={17} />} />
                 <PanelStatCard label="Suscripción activa" value={String(result.summary.withActiveSubscription)} meta={result.summary.suspended ? `${result.summary.suspended} suspendidos` : 'Sin suspendidos'} />
             </div>
 
             {checkedIds.length > 0 ? (
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-y border-[var(--border)] bg-[var(--bg-subtle)] px-4 py-3">
-                    <p className="text-sm font-medium text-[var(--fg)]">{checkedIds.length} seleccionados</p>
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-y border-(--border) bg-(--bg-subtle) px-4 py-3">
+                    <p className="text-sm font-medium text-(--fg)">{checkedIds.length} seleccionados</p>
                     <div className="flex gap-2">
                         <PanelButton size="sm" variant="secondary" onClick={() => setCheckedIds([])}>Limpiar</PanelButton>
                         {capabilities.sendEmail ? <PanelButton size="sm" onClick={() => setModal({ type: 'email', userIds: checkedIds })}><IconMail size={15} /> Enviar correo</PanelButton> : null}
@@ -279,8 +279,8 @@ export function AdminUsersDashboard({ currentUser }: { currentUser: AdminSession
             {error ? <PanelNotice tone="error" className="mb-4">{error}</PanelNotice> : null}
 
             <PanelList>
-                <PanelListHeader className="grid-cols-[36px_minmax(220px,1.2fr)_minmax(150px,0.75fr)_120px_minmax(150px,0.75fr)_110px]">
-                    <input type="checkbox" checked={allVisibleChecked} onChange={toggleAll} aria-label="Seleccionar usuarios visibles" className="h-4 w-4 accent-[var(--fg)]" />
+                <PanelListHeader className="gap-3 grid-cols-[24px_minmax(0,1.6fr)_minmax(0,1fr)_minmax(64px,0.5fr)_minmax(0,1fr)_112px]">
+                    <input type="checkbox" checked={allVisibleChecked} onChange={toggleAll} aria-label="Seleccionar usuarios visibles" className="h-4 w-4 accent-(--fg)" />
                     <span>Usuario</span>
                     <span>Plataforma</span>
                     <span>Plan</span>
@@ -295,13 +295,13 @@ export function AdminUsersDashboard({ currentUser }: { currentUser: AdminSession
                 ) : result.items.map((user) => {
                     const planBadge = primaryPlanBadge(user);
                     return (
-                        <PanelListRow key={user.id} className="grid gap-3 p-4 md:grid-cols-[36px_minmax(220px,1.2fr)_minmax(150px,0.75fr)_120px_minmax(150px,0.75fr)_110px] md:items-center">
-                            <input type="checkbox" checked={checkedIds.includes(user.id)} onChange={() => toggleChecked(user.id)} aria-label={`Seleccionar ${user.name}`} className="h-4 w-4 accent-[var(--fg)]" />
+                        <PanelListRow key={user.id} className="grid grid-cols-1 gap-3 p-4 md:grid-cols-[24px_minmax(0,1.6fr)_minmax(0,1fr)_minmax(64px,0.5fr)_minmax(0,1fr)_112px] md:items-center">
+                            <input type="checkbox" checked={checkedIds.includes(user.id)} onChange={() => toggleChecked(user.id)} aria-label={`Seleccionar ${user.name}`} className="h-4 w-4 accent-(--fg)" />
                             <button type="button" onClick={() => openUserSheet(user.id)} className="flex min-w-0 items-center gap-3 text-left">
                                 <UserAvatar user={user} />
                                 <span className="min-w-0">
-                                    <span className="block truncate text-sm font-semibold text-[var(--fg)]">{user.name}</span>
-                                    <span className="block truncate text-xs text-[var(--fg-muted)]">{user.email}</span>
+                                    <span className="block truncate text-sm font-semibold text-(--fg)">{user.name}</span>
+                                    <span className="block truncate text-xs text-(--fg-muted)">{user.email}</span>
                                     <span className="mt-1.5 flex flex-wrap gap-1.5">
                                         <PanelStatusBadge label={roleLabel(user.role)} />
                                         <PanelStatusBadge label={statusLabel(user.status)} tone={statusTone(user.status)} />
@@ -309,15 +309,15 @@ export function AdminUsersDashboard({ currentUser }: { currentUser: AdminSession
                                 </span>
                             </button>
                             <div>
-                                <p className="text-sm font-medium text-[var(--fg)]">{user.primaryPlatform?.label ?? verticalLabel(user.likelySignupVertical)}</p>
-                                <p className="line-clamp-1 text-xs text-[var(--fg-muted)]">
+                                <p className="text-sm font-medium text-(--fg)">{user.primaryPlatform?.label ?? verticalLabel(user.likelySignupVertical)}</p>
+                                <p className="line-clamp-1 text-xs text-(--fg-muted)">
                                     {user.agendaProfile?.slug ? `/${user.agendaProfile.slug}` : platformSummary(user)}
                                 </p>
                             </div>
                             <div>
                                 <PanelStatusBadge label={planBadge.label} tone={planBadge.tone} size="sm" />
                             </div>
-                            <p className="text-xs text-[var(--fg-muted)]">{activitySummary(user)}</p>
+                            <p className="text-xs text-(--fg-muted)">{activitySummary(user)}</p>
                             <div className="flex items-center justify-end gap-1">
                                 {capabilities.manageSubscriptions ? (
                                     <PanelIconButton
@@ -347,7 +347,7 @@ export function AdminUsersDashboard({ currentUser }: { currentUser: AdminSession
             </PanelList>
 
             <div className="mt-4 flex items-center justify-between gap-3">
-                <p className="text-xs text-[var(--fg-muted)]">
+                <p className="text-xs text-(--fg-muted)">
                     Página {result.page} de {result.pageCount} · {result.total} resultado{result.total === 1 ? '' : 's'}
                 </p>
                 <div className="flex gap-2">

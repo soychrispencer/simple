@@ -96,10 +96,6 @@ export function formatAgendaProMonthlyPrice(): string {
     return `$${AGENDA_PRICING.proMonthlyNetClp.toLocaleString('es-CL')} + IVA / mes`;
 }
 
-export function formatAgendaProPlusMonthlyPrice(): string {
-    return `$${AGENDA_PRICING.proPlusMonthlyNetClp.toLocaleString('es-CL')} + IVA / mes`;
-}
-
 export function formatAgendaProAnnualMonthlyPrice(): string {
     return `$${AGENDA_PRICING.proAnnualMonthlyEquivalentNetClp.toLocaleString('es-CL')} + IVA / mes`;
 }
@@ -119,12 +115,4 @@ export function formatAgendaTeamsMonthlyPrice(): string {
 
 export function formatAgendaTeamsAnnualTotalPrice(): string {
     return `$${AGENDA_PRICING.teamsAnnualTotalNetClp.toLocaleString('es-CL')} + IVA / año`;
-}
-
-export function formatAgendaProPlusAnnualMonthlyPrice(): string {
-    return `$${AGENDA_PRICING.proPlusAnnualMonthlyEquivalentNetClp.toLocaleString('es-CL')} + IVA / mes`;
-}
-
-export function formatAgendaProPlusAnnualTotalPrice(): string {
-    return `$${AGENDA_PRICING.proPlusAnnualTotalNetClp.toLocaleString('es-CL')} + IVA / año`;
 }

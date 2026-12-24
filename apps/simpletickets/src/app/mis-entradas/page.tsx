@@ -19,7 +19,7 @@ import {
     recoverTicketOrdersByEmail,
     type BuyerOrderSummary,
 } from '@/lib/tickets-api';
-import { formatClp, formatShortDate, orderStatusLabel } from '@/lib/format';
+import { formatClp, formatShortDate, orderStatusLabel, plural } from '@/lib/format';
 
 export default function MyTicketsPage() {
     const { isLoggedIn, openAuth } = useAuth();
@@ -73,17 +73,18 @@ export default function MyTicketsPage() {
                 <section className="border-b border-(--border) bg-(--bg-subtle)">
                     <div className="container-app py-10 lg:py-12">
                         <p className="tickets-eyebrow">Portal comprador</p>
-                        <h1 className="mt-1.5 text-3xl font-bold tracking-tight text-(--fg) sm:text-4xl">
-                            Mis entradas y QRs
+                        <h1 className="type-public-title mt-1.5 text-(--fg)">
+                            Mis entradas
                         </h1>
                         <p className="mt-2 max-w-2xl text-sm text-(--fg-secondary) sm:text-base">
-                            Accede a tus entradas digitales, descarga tus PDFs o transfiere tickets de forma segura, incluso si compraste sin crear cuenta.
+                            Ábrelas, descárgalas o pásalas a otra persona, aunque hayas comprado sin crear cuenta.
                         </p>
+                        <Link href="/guardados" className="tk-btn-ghost mt-4">Eventos guardados</Link>
                     </div>
                 </section>
 
                 <section className="container-app py-10">
-                    <div className="grid gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] lg:items-start">
+                    <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] lg:items-start">
                         {/* Orders list for logged-in users */}
                         <div className="space-y-4">
                             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -119,7 +120,7 @@ export default function MyTicketsPage() {
                                     <button
                                         type="button"
                                         onClick={() => openAuth('login')}
-                                        className="inline-flex h-10 items-center gap-2 rounded-[10px] bg-(--accent) px-4 text-sm font-semibold text-(--accent-contrast) transition hover:opacity-90"
+                                        className="inline-flex h-10 items-center gap-2 rounded-button bg-(--button-primary-bg) px-4 text-sm font-semibold text-(--accent-contrast) transition hover:opacity-90"
                                     >
                                         Iniciar sesión
                                         <IconArrowRight size={15} />
@@ -134,7 +135,7 @@ export default function MyTicketsPage() {
                                     </p>
                                     <Link
                                         href="/#eventos"
-                                        className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-(--border) bg-(--bg-subtle) px-4 text-sm font-semibold text-(--fg)"
+                                        className="inline-flex h-10 items-center gap-2 rounded-button border border-(--border) bg-(--bg-subtle) px-4 text-sm font-semibold text-(--fg)"
                                     >
                                         Explorar cartelera
                                     </Link>
@@ -150,7 +151,7 @@ export default function MyTicketsPage() {
                                                             {order.publicId}
                                                         </span>
                                                         <span
-                                                            className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                                                            className={`rounded-full px-2.5 py-0.5 text-2xs font-semibold ${
                                                                 order.status === 'paid'
                                                                     ? 'bg-(--color-success-bg) text-(--color-success-text)'
                                                                     : 'bg-(--bg-subtle) text-(--fg-secondary)'
@@ -172,13 +173,13 @@ export default function MyTicketsPage() {
                                                             {order.event.venueName}
                                                         </span>
                                                         <span className="tickets-nums font-medium text-(--fg-secondary)">
-                                                            {order.ticketCount} entrada(s) · {order.totalAmount === 0 ? 'Gratis' : formatClp(order.totalAmount)}
+                                                            {plural(order.ticketCount, 'entrada')} · {order.totalAmount === 0 ? 'Gratis' : formatClp(order.totalAmount)}
                                                         </span>
                                                     </div>
                                                 </div>
                                                 <Link
                                                     href={order.orderUrl}
-                                                    className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-[10px] bg-(--accent) px-4 text-xs font-semibold text-(--accent-contrast) transition hover:opacity-90"
+                                                    className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-button bg-(--button-primary-bg) px-4 text-xs font-semibold text-(--accent-contrast) transition hover:opacity-90"
                                                 >
                                                     <IconQrcode size={15} />
                                                     Ver QR y PDF
@@ -208,16 +209,16 @@ export default function MyTicketsPage() {
 
                             <form onSubmit={handleRecover} className="space-y-3">
                                 <div>
-                                    <label className="mb-1 block text-xs font-medium text-(--fg-secondary)">
+                                    <label htmlFor="tickets-mis-entradas-correo-de-compra" className="mb-1 block text-xs font-medium text-(--fg-secondary)">
                                         Correo de compra
                                     </label>
-                                    <input
+                                    <input id="tickets-mis-entradas-correo-de-compra"
                                         type="email"
                                         required
                                         value={email}
                                         onChange={(e) => setEmail(e.target.value)}
                                         placeholder="tu@correo.cl"
-                                        className="form-input h-10 w-full rounded-[10px]"
+                                        className="form-input h-10 w-full rounded-button"
                                     />
                                 </div>
 
@@ -237,7 +238,7 @@ export default function MyTicketsPage() {
                                 <button
                                     type="submit"
                                     disabled={recovering}
-                                    className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-[10px] bg-(--fg) px-4 text-sm font-semibold text-(--bg) transition hover:opacity-90 disabled:opacity-50"
+                                    className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-button bg-(--fg) px-4 text-sm font-semibold text-(--bg) transition hover:opacity-90 disabled:opacity-50"
                                 >
                                     {recovering ? 'Enviando enlace…' : 'Enviar enlace a mi correo'}
                                 </button>

@@ -42,6 +42,15 @@ const RANGES = [
 ];
 
 /** Uso del panel: qué secciones se abren y cuántas personas distintas las usan. */
+/** "/panel/mi-negocio/horarios" → "Mi negocio › Horarios" */
+const WORD_LABELS: Record<string, string> = { analytics: 'Estadísticas', configuracion: 'Configuración', 'mi-pagina': 'Mi página', suscripcion: 'Suscripción', estadisticas: 'Estadísticas', plataformas: 'Tus apps', publicaciones: 'Publicaciones', reportes: 'Reportes' };
+
+const sectionLabel = (path: string) => {
+    const parts = path.split('/').filter((part) => part && part !== 'panel');
+    if (parts.length === 0) return 'Inicio';
+    return parts.map((part) => (part.startsWith(':') || part.startsWith('[') ? 'Detalle' : WORD_LABELS[part] ?? `${part.charAt(0).toUpperCase()}${part.slice(1).replaceAll('-', ' ')}`)).join(' › ');
+};
+
 export function AdminPanelUsageDashboard() {
     const [vertical, setVertical] = useState<Vertical>('agenda');
     const [days, setDays] = useState('30');
@@ -90,8 +99,8 @@ export function AdminPanelUsageDashboard() {
             {error ? <PanelNotice tone="error" className="mb-5">{error}</PanelNotice> : null}
 
             {data ? (
-                <div className="mb-6 grid gap-3 sm:grid-cols-3">
-                    <PanelStatCard label="Personas que usaron el panel" value={String(data.totals.users)} meta={`Desde el ${data.since}`} icon={<IconUsers size={17} />} />
+                <div className="mb-6 grid grid-cols-2 gap-3 max-sm:[&>:last-child]:col-span-2 sm:grid-cols-3">
+                    <PanelStatCard label="Personas que usaron el panel" value={String(data.totals.users)} meta={`Desde el ${data.since.split('-').reverse().join('-')}`} icon={<IconUsers size={17} />} />
                     <PanelStatCard label="Secciones abiertas" value={String(data.totals.views)} meta="Visitas en total" icon={<IconChartBar size={17} />} />
                     <PanelStatCard label="Día con más personas" value={String(peak)} meta="Personas distintas en un día" />
                 </div>
@@ -109,15 +118,15 @@ export function AdminPanelUsageDashboard() {
                         <span className="text-right">Visitas</span>
                     </PanelListHeader>
                     {data.sections.map((row) => (
-                        <PanelListRow key={row.section} className="grid-cols-[minmax(0,1fr)_7rem_7rem] items-center">
+                        <PanelListRow key={row.section} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-3 md:grid-cols-[minmax(0,1fr)_7rem_7rem] md:gap-x-0">
                             <div className="min-w-0">
-                                <p className="truncate font-mono text-xs text-fg">{row.section}</p>
+                                <p className="truncate text-sm font-medium text-fg" title={row.section}>{sectionLabel(row.section)}</p>
                                 <div className="mt-1.5 h-1.5 rounded-full bg-(--bg-subtle)">
                                     <div className="h-1.5 rounded-full bg-(--accent)" style={{ width: `${Math.round((row.users / maxUsers) * 100)}%` }} />
                                 </div>
                             </div>
-                            <span className="text-right text-sm font-semibold tabular-nums">{row.users}</span>
-                            <span className="text-right text-sm tabular-nums text-fg-secondary">{row.views}</span>
+                            <span className="text-right text-sm font-semibold tabular-nums">{row.users}<span className="ml-1 text-xs font-normal text-fg-muted md:hidden">{row.users === 1 ? 'persona' : 'personas'}</span></span>
+                            <span className="hidden text-right text-sm tabular-nums text-fg-secondary md:block">{row.views}</span>
                         </PanelListRow>
                     ))}
                 </PanelList>

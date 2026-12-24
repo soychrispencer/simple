@@ -2,7 +2,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { ModernSelect } from './modern-select';
-import React from 'react';
 
 const mockOptions = [
     { value: '1', label: 'Opción 1' },

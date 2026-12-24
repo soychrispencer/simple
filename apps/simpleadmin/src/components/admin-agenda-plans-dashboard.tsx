@@ -17,6 +17,7 @@ import {
     PanelStatCard,
     PanelStatusBadge,
     SkeletonList,
+    PanelScrollModal,
 } from '@simple/ui/panel';
 import {
     deleteAdminAgendaProfile,
@@ -147,10 +148,10 @@ export function AdminAgendaPlansDashboard({ user }: { user: AdminSessionUser }) 
             />
 
             <PanelNotice tone="info" className="mb-5">
-                Cada cuenta nueva recibe 14 días de prueba Pro sin tarjeta ni cobro automático. Al terminar, pasa a Gratis; Pro (\$14.990 + IVA, 50 WhatsApps/mes) y Negocios (\$34.990 + IVA, 3 profesionales y 120 WhatsApps/mes) se activan por suscripción o desde la ficha del usuario.
+                Cada cuenta nueva recibe 14 días de prueba Pro sin tarjeta ni cobro automático. Al terminar, pasa a Gratis; Pro ($14.990 + IVA, 50 WhatsApps/mes) y Negocios ($34.990 + IVA, 3 profesionales y 120 WhatsApps/mes) se activan por suscripción o desde la ficha del usuario.
             </PanelNotice>
 
-            <div className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="mb-6 grid grid-cols-2 gap-3 xl:grid-cols-4">
                 <PanelStatCard label="Cuentas Agenda" value={String(summary.total)} meta="Perfiles registrados" icon={<IconUsers size={17} />} />
                 <PanelStatCard label="Pruebas Pro" value={String(summary.trial)} meta="Acceso 14 días" icon={<IconCreditCard size={17} />} />
                 <PanelStatCard label="Pro activos" value={String(summary.pro)} meta={formatAgendaProMonthlyPrice()} />
@@ -172,18 +173,18 @@ export function AdminAgendaPlansDashboard({ user }: { user: AdminSessionUser }) 
                 </PanelNotice>
             ) : null}
 
-            <div className="mb-8 grid gap-4 lg:grid-cols-3">
+            <div className="mb-8 grid grid-cols-1 gap-4 lg:grid-cols-3">
                 {VISIBLE_CATALOG_PLANS.map((plan) => (
                     <PanelCard key={plan.id} className="flex flex-col p-5">
                         <div className="flex items-start justify-between gap-3">
                             <div>
-                                <h2 className="text-base font-semibold text-[var(--fg)]">{plan.name}</h2>
-                                <p className="mt-1 text-sm font-medium text-[var(--fg-secondary)]">{planPriceLabel(plan)}</p>
+                                <h2 className="text-base font-semibold text-(--fg)">{plan.name}</h2>
+                                <p className="mt-1 text-sm font-medium text-(--fg-secondary)">{planPriceLabel(plan)}</p>
                             </div>
                             <PanelStatusBadge label="Disponible" tone="success" />
                         </div>
-                        <p className="mt-3 text-xs leading-relaxed text-[var(--fg-muted)]">{plan.description}</p>
-                        <ul className="mt-4 grid gap-2 text-xs leading-relaxed text-[var(--fg-secondary)]">
+                        <p className="mt-3 text-xs leading-relaxed text-(--fg-muted)">{plan.description}</p>
+                        <ul className="mt-4 grid gap-2 text-xs leading-relaxed text-(--fg-secondary)">
                             {plan.features.map((feature) => <li key={feature} className="flex gap-2"><span aria-hidden="true">•</span><span>{feature}</span></li>)}
                         </ul>
                     </PanelCard>
@@ -191,13 +192,14 @@ export function AdminAgendaPlansDashboard({ user }: { user: AdminSessionUser }) 
             </div>
 
             <PanelPageHeader
+                as="h2"
                 title="Cuentas y planes actuales"
                 description="Filtra por cuenta o estado y abre directo la ficha para ajustar plan, fecha o créditos extra de WhatsApp."
             />
 
-            <div className="mb-4 grid gap-3 sm:grid-cols-[minmax(220px,1fr)_240px]">
+            <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(220px,1fr)_240px]">
                 <label className="relative">
-                    <IconSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--fg-muted)]" size={17} />
+                    <IconSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-(--fg-muted)" size={17} />
                     <input
                         className="form-input pl-10"
                         value={query}
@@ -210,7 +212,7 @@ export function AdminAgendaPlansDashboard({ user }: { user: AdminSessionUser }) 
             </div>
 
             <PanelList>
-                <PanelListHeader className="grid-cols-[minmax(220px,1.2fr)_130px_150px_130px_150px]">
+                <PanelListHeader className="gap-3 grid-cols-[minmax(0,1.5fr)_minmax(0,0.6fr)_minmax(0,1fr)_minmax(0,0.9fr)_144px]">
                     <span>Cuenta</span>
                     <span>Plan</span>
                     <span>Estado</span>
@@ -224,31 +226,31 @@ export function AdminAgendaPlansDashboard({ user }: { user: AdminSessionUser }) 
                 ) : filtered.map((item) => {
                     const orphan = isOrphanProfile(item);
                     return (
-                    <PanelListRow key={item.profileId} className="grid gap-3 p-4 md:grid-cols-[minmax(220px,1.2fr)_130px_150px_130px_150px] md:items-center">
+                    <PanelListRow key={item.profileId} className="grid grid-cols-1 gap-3 p-4 md:grid-cols-[minmax(0,1.5fr)_minmax(0,0.6fr)_minmax(0,1fr)_minmax(0,0.9fr)_144px] md:items-center">
                         <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
-                                <p className="truncate text-sm font-semibold text-[var(--fg)]">{item.displayName || item.userName}</p>
+                                <p className="truncate text-sm font-semibold text-(--fg)">{item.displayName || item.userName}</p>
                                 {orphan ? <PanelStatusBadge label="Sin usuario" tone="warning" size="sm" /> : null}
                             </div>
-                            <p className="truncate text-xs text-[var(--fg-muted)]">
+                            <p className="truncate text-xs text-(--fg-muted)">
                                 {item.userEmail || 'Cuenta eliminada'} · /{item.slug}
                             </p>
                             {item.whatsappExtraCredits ? (
-                                <p className="mt-0.5 text-[11px] font-medium text-[var(--fg-secondary)]">+{item.whatsappExtraCredits} WA extra</p>
+                                <p className="mt-0.5 text-2xs font-medium text-(--fg-secondary)">+{item.whatsappExtraCredits} WA extra</p>
                             ) : null}
                         </div>
-                        <p className="text-sm text-[var(--fg-secondary)]">{planNameLabel(item)}</p>
+                        <p className="text-sm text-(--fg-secondary)">{planNameLabel(item)}</p>
                         <PanelStatusBadge
                             label={agendaPlanOriginLabel(agendaPlanOrigin(item), item.planExpiresAt)}
                             tone={agendaPlanOriginTone(agendaPlanOrigin(item))}
                         />
-                        <div className="text-xs text-[var(--fg-secondary)]">
+                        <div className="text-xs text-(--fg-secondary)">
                             {item.isPublished ? (
                                 <a
                                     href={`https://simpleagenda.app/${item.slug}`}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="inline-flex items-center gap-1 font-medium text-[var(--fg)] hover:underline"
+                                    className="inline-flex items-center gap-1 font-medium text-(--fg) hover:underline"
                                 >
                                     Publicado <IconExternalLink size={12} />
                                 </a>
@@ -258,7 +260,7 @@ export function AdminAgendaPlansDashboard({ user }: { user: AdminSessionUser }) 
                             {!orphan ? (
                                 <Link
                                     href={`/cuentas?vertical=agenda&q=${encodeURIComponent(item.userEmail)}&user=${encodeURIComponent(item.userId)}&tab=subscriptions`}
-                                    className="inline-flex h-9 items-center justify-center rounded-lg border border-[var(--border)] px-3 text-xs font-medium text-[var(--fg)] transition-colors hover:bg-[var(--bg-subtle)]"
+                                    className="inline-flex h-9 items-center justify-center rounded-button border border-(--border) px-3 text-xs font-medium text-(--fg) transition-colors hover:bg-(--bg-subtle)"
                                 >
                                     Gestionar plan
                                 </Link>
@@ -266,7 +268,7 @@ export function AdminAgendaPlansDashboard({ user }: { user: AdminSessionUser }) 
                             <button
                                 type="button"
                                 onClick={() => openDeleteDialog(item)}
-                                className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-medium text-[var(--danger)] transition-colors hover:bg-[var(--bg-subtle)]"
+                                className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-medium text-(--danger) transition-colors hover:bg-(--bg-subtle)"
                             >
                                 <IconTrash size={13} /> Eliminar perfil
                             </button>
@@ -277,28 +279,12 @@ export function AdminAgendaPlansDashboard({ user }: { user: AdminSessionUser }) 
             </PanelList>
 
             {deleteTarget ? (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-label="Confirmar eliminación de perfil">
-                    <PanelCard size="lg" className="w-full max-w-md space-y-4">
-                        <div className="space-y-1">
-                            <h3 className="text-base font-semibold text-[var(--fg)]">Eliminar perfil de SimpleAgenda</h3>
-                            <p className="text-xs leading-relaxed text-[var(--fg-muted)]">
-                                Se eliminará permanentemente <strong>{deleteTarget.displayName || deleteTarget.userName}</strong> ({deleteTarget.userEmail || 'sin usuario'}) con sus clientes, citas y servicios. Esta acción no se puede deshacer.
-                            </p>
-                        </div>
-                        <label className="block space-y-1.5">
-                            <span className="text-xs font-medium text-[var(--fg)]">
-                                Escribe <code className="rounded bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono">{deleteTarget.slug}</code> para confirmar
-                            </span>
-                            <input
-                                type="text"
-                                className="form-input w-full"
-                                value={deleteSlugInput}
-                                onChange={(e) => setDeleteSlugInput(e.target.value)}
-                                placeholder={deleteTarget.slug}
-                                autoFocus
-                            />
-                        </label>
-                        <div className="flex justify-end gap-2 pt-1">
+                <PanelScrollModal
+                    title="Eliminar perfil de SimpleAgenda"
+                    onClose={() => { if (!deleting) setDeleteTarget(null); }}
+                    size="md"
+                    footer={(
+                        <div className="modal-actions">
                             <PanelButton variant="secondary" onClick={() => setDeleteTarget(null)} disabled={deleting}>
                                 Cancelar
                             </PanelButton>
@@ -310,8 +296,27 @@ export function AdminAgendaPlansDashboard({ user }: { user: AdminSessionUser }) 
                                 {deleting ? 'Eliminando…' : 'Eliminar perfil'}
                             </PanelButton>
                         </div>
-                    </PanelCard>
-                </div>
+                    )}
+                >
+                    <div className="space-y-4">
+                            <p className="text-sm leading-relaxed text-(--fg-secondary)">
+                                Se eliminará permanentemente <strong>{deleteTarget.displayName || deleteTarget.userName}</strong> ({deleteTarget.userEmail || 'sin usuario'}) con sus clientes, citas y servicios. Esta acción no se puede deshacer.
+                            </p>
+                        <label className="block space-y-1.5">
+                            <span className="text-xs font-medium text-(--fg)">
+                                Escribe <code className="rounded bg-(--bg-subtle) px-1.5 py-0.5 font-mono">{deleteTarget.slug}</code> para confirmar
+                            </span>
+                            <input
+                                type="text"
+                                className="form-input w-full"
+                                value={deleteSlugInput}
+                                onChange={(e) => setDeleteSlugInput(e.target.value)}
+                                placeholder={deleteTarget.slug}
+                                autoFocus
+                            />
+                        </label>
+                    </div>
+                </PanelScrollModal>
             ) : null}
         </div>
     );

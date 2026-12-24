@@ -17,7 +17,7 @@ export function PropertyHubSection() {
             <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
                 <div className="max-w-2xl space-y-2">
                     <p className="text-sm font-medium text-fg-muted">Todo para tu hogar</p>
-                    <h2 className="text-2xl font-semibold text-fg md:text-3xl">Servicios y productos cerca de ti</h2>
+                    <h2 className="type-public-title text-fg">Servicios y productos cerca de ti</h2>
                     <p className="text-base text-fg-secondary">
                         Aseo, mudanzas, tasaciones y artículos para el hogar — de negocios verificados en SimplePropiedades.
                     </p>
@@ -32,7 +32,7 @@ export function PropertyHubSection() {
                 </div>
             </div>
 
-            <div className="grid gap-4 lg:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                 <PanelCard size="lg" className="space-y-4 p-5">
                     <div className="flex items-center gap-3">
                         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-bg-subtle text-fg">

@@ -1,12 +1,18 @@
+import { buildSimplePageMetadata } from '@simple/config';
 import { Header } from '@/components/layout/header';
 import { Footer } from '@/components/layout/footer';
+
+export const metadata = buildSimplePageMetadata('simpletickets', {
+    title: 'Política de privacidad',
+    description: 'Qué datos usa SimpleTickets para emitir tus entradas y cómo los protege.',
+});
 
 export default function PrivacyPage() {
     return (
         <>
             <Header variant="site" />
             <main className="mx-auto max-w-3xl flex-1 px-4 py-12 sm:px-6">
-                <h1 className="text-2xl font-semibold text-(--fg)">Política de Privacidad y Protección de Datos</h1>
+                <h1 className="type-public-title text-(--fg)">Política de Privacidad y Protección de Datos</h1>
                 <p className="mt-2 text-xs text-(--fg-muted)">Conforme a la Ley N° 21.719 de Protección de Datos Personales (Chile)</p>
                 <div className="mt-6 space-y-4 text-sm leading-relaxed text-(--fg-secondary)">
                     <p>

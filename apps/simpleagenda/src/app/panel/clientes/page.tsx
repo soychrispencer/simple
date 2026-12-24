@@ -306,7 +306,7 @@ export default function ClientesPage() {
         <div className="container-app panel-page py-4 lg:py-8">
             <div className="flex items-center justify-between gap-3 mb-5 lg:mb-6">
                 <div className="min-w-0">
-                    <h1 className="text-2xl font-bold agenda-panel-fg">{vocab.Clients}</h1>
+                    <h1 className="type-page-title agenda-panel-fg">{vocab.Clients}</h1>
                     <p className="text-sm mt-0.5 agenda-panel-muted">
                         {clients.length} {clients.length !== 1 ? vocab.clients : vocab.client}
                     </p>
@@ -354,7 +354,7 @@ export default function ClientesPage() {
                     type="text"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Buscar por nombre, correo o teléfono..."
+                    placeholder="Buscar por nombre, correo o teléfono…"
                     className="field-input field-input-with-leading-icon"
                 />
             </div>
@@ -378,7 +378,7 @@ export default function ClientesPage() {
                                 }}
                             >
                                 {label}
-                                <span className="text-[10px] opacity-70">{filterCounts[key]}</span>
+                                <span className="text-2xs opacity-70">{filterCounts[key]}</span>
                             </button>
                         );
                     })}
@@ -401,7 +401,7 @@ export default function ClientesPage() {
                             >
                                 <IconTag size={10} />
                                 {t.name}
-                                <span className="text-[10px] opacity-70">{count}</span>
+                                <span className="text-2xs opacity-70">{count}</span>
                             </button>
                         );
                     })}
@@ -432,27 +432,29 @@ export default function ClientesPage() {
                     onClose={() => setShowForm(false)}
                     bodyClassName="agenda-panel-popover"
                     footer={(
-                        <div className="flex gap-3">
+                        <div className="modal-actions">
                             <button
-                                onClick={() => void handleSave()}
-                                disabled={saving}
-                                className="flex-1 inline-flex items-center justify-center gap-2 disabled:opacity-60 agenda-panel-btn-accent h-10 rounded-button text-sm font-medium"
-                            >
-                                {saving && <IconLoader2 size={14} className="animate-spin" />}
-                                {saving ? 'Guardando...' : `Crear ${vocab.client}`}
-                            </button>
-                            <button
+                                type="button"
                                 onClick={() => setShowForm(false)}
-                                className="px-4 border transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline inline-flex items-center justify-center h-10 rounded-button text-sm font-medium"
+                                className="inline-flex items-center justify-center gap-2 border transition-colors hover:bg-(--bg-subtle) disabled:opacity-60 agenda-panel-btn-outline h-10 rounded-button px-4 text-sm font-medium"
                             >
                                 Cancelar
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => void handleSave()}
+                                disabled={saving}
+                                className="inline-flex items-center justify-center gap-2 disabled:opacity-60 agenda-panel-btn-accent h-10 rounded-button px-4 text-sm font-medium"
+                            >
+                                {saving && <IconLoader2 size={14} className="animate-spin" />}
+                                {saving ? 'Guardando…' : `Crear ${vocab.client}`}
                             </button>
                         </div>
                     )}
                 >
                     <div className="flex flex-col gap-4">
                         <ClientFormFields values={form} onChange={setForm} vocab={vocab} clients={clients} idPrefix="client-create" />
-                        {error && <p className="text-sm" style={{ color: 'var(--color-error)' }}>{error}</p>}
+                        {error && <p className="text-sm text-(--color-error)">{error}</p>}
                     </div>
                 </AgendaScrollModal>
             )}
@@ -463,7 +465,7 @@ export default function ClientesPage() {
 
             {/* List */}
             {loadError ? (
-                <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-800 dark:text-red-100">
+                <div role="alert" className="rounded-xl border border-error-border bg-error-subtle px-4 py-3 text-sm text-error">
                     <p>No se pudieron cargar los {vocab.clients}: {loadError}</p>
                     <button type="button" className="mt-2 font-semibold underline" onClick={() => void load()}>Reintentar</button>
                 </div>
@@ -479,7 +481,7 @@ export default function ClientesPage() {
                     <p className="text-sm font-medium mb-1 agenda-panel-fg">
                         {isFiltering ? 'Sin resultados' : vocab.noClients}
                     </p>
-                    <p className="text-sm" style={{ color: 'var(--fg-muted)' }}>
+                    <p className="text-sm text-(--fg-muted)">
                         {query
                             ? `No encontramos ${vocab.clients} con "${query}"`
                             : selectedTagId
@@ -501,7 +503,7 @@ export default function ClientesPage() {
                                 style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
                             >
                                 {/* Avatar */}
-                                <span aria-hidden className="w-10 h-10 rounded-full flex items-center justify-center text-sm font-semibold shrink-0" style={{ background: 'var(--accent-subtle)', color: 'var(--accent-ink)' }}>
+                                <span aria-hidden className="w-10 h-10 rounded-full flex items-center justify-center text-sm font-semibold shrink-0 bg-(--accent-subtle) text-(--accent-ink)">
                                     {initials(client)}
                                 </span>
 
@@ -519,7 +521,7 @@ export default function ClientesPage() {
                                             return (
                                                 <span
                                                     key={tid}
-                                                    className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-medium"
+                                                    className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-2xs font-medium"
                                                     style={{
                                                         background: t.color ? `${t.color}22` : 'var(--accent-soft)',
                                                         color: t.color ?? 'var(--accent-ink)',
@@ -530,12 +532,12 @@ export default function ClientesPage() {
                                             );
                                         })}
                                         {(client.tagIds?.length ?? 0) > 2 && (
-                                            <span className="text-[10px]" style={{ color: 'var(--fg-muted)' }}>
+                                            <span className="text-2xs text-(--fg-muted)">
                                                 +{(client.tagIds!.length) - 2}
                                             </span>
                                         )}
                                     </div>
-                                    <p className="text-xs mt-0.5" style={{ color: 'var(--fg-muted)' }}>
+                                    <p className="text-xs mt-0.5 text-(--fg-muted)">
                                         {meta ?? ([client.email, client.phone].filter(Boolean).join(' · ') || 'Sin contacto registrado')}
                                     </p>
                                 </Link>
@@ -547,10 +549,9 @@ export default function ClientesPage() {
                                             href={buildWhatsAppClickUrl(reactivationPhone, makeReactivationMessage(client, bookingUrl))}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="inline-flex items-center gap-1.5 border px-2.5 transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline justify-center h-9 rounded-button text-sm font-medium"
-                                            style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
+                                            className="inline-flex items-center gap-1.5 border px-2.5 transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline justify-center h-9 rounded-button text-sm font-medium border-(--border) text-(--fg-secondary)"
                                         >
-                                            <IconBrandWhatsapp size={14} style={{ color: 'var(--brand-whatsapp)' }} aria-hidden />
+                                            <IconBrandWhatsapp size={14} className="text-(--whatsapp-ink)" aria-hidden />
                                             Escribir
                                         </a>
                                     ) : (
@@ -579,18 +580,18 @@ export default function ClientesPage() {
                     onClose={() => setEditClient(null)}
                     bodyClassName="agenda-panel-popover"
                     footer={(
-                        <div className="flex gap-3">
-                            <button onClick={() => void handleEditSave()} disabled={editSaving} className="flex-1 inline-flex items-center justify-center gap-2 disabled:opacity-60 agenda-panel-btn-accent h-10 rounded-button text-sm font-medium">
+                        <div className="modal-actions">
+                            <button type="button" onClick={() => setEditClient(null)} className="inline-flex items-center justify-center gap-2 border transition-colors hover:bg-(--bg-subtle) disabled:opacity-60 agenda-panel-btn-outline h-10 rounded-button px-4 text-sm font-medium">Cancelar</button>
+                            <button type="button" onClick={() => void handleEditSave()} disabled={editSaving} className="inline-flex items-center justify-center gap-2 disabled:opacity-60 agenda-panel-btn-accent h-10 rounded-button px-4 text-sm font-medium">
                                 {editSaving ? <IconLoader2 size={14} className="animate-spin" /> : <IconCheck size={14} />}
-                                {editSaving ? 'Guardando...' : 'Guardar cambios'}
+                                {editSaving ? 'Guardando…' : 'Guardar cambios'}
                             </button>
-                            <button onClick={() => setEditClient(null)} className="px-4 border transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline inline-flex items-center justify-center h-10 rounded-button text-sm font-medium">Cancelar</button>
                         </div>
                     )}
                 >
                     <div className="flex flex-col gap-4">
                         <ClientFormFields values={editForm} onChange={setEditForm} vocab={vocab} clients={clients} excludeClientId={editClient.id} defaultExpanded idPrefix="client-edit" />
-                        {editError && <p className="flex items-center gap-1.5 text-sm" style={{ color: 'var(--color-error)' }}><IconAlertCircle size={13} />{editError}</p>}
+                        {editError && <p className="flex items-center gap-1.5 text-sm text-(--color-error)"><IconAlertCircle size={13} />{editError}</p>}
                     </div>
                 </AgendaScrollModal>
             )}
@@ -638,8 +639,7 @@ function ContactMenu({ client }: { client: AgendaClient }) {
             <button
                 onClick={(e) => { e.preventDefault(); setOpen((v) => !v); }}
                 aria-label="Contactar"
-                className="inline-flex items-center gap-1 w-9 h-9 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 justify-center rounded-button text-xs font-medium border transition-colors hover:bg-(--bg-subtle)"
-                style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
+                className="inline-flex items-center gap-1 w-9 h-9 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 justify-center rounded-button text-xs font-medium border transition-colors hover:bg-(--bg-subtle) text-(--fg-muted) border-(--border)"
             >
                 <IconPhone size={14} className="sm:hidden" />
                 <span className="hidden sm:inline">Contactar</span>
@@ -647,17 +647,15 @@ function ContactMenu({ client }: { client: AgendaClient }) {
             </button>
             {open && (
                 <div
-                    className="absolute right-0 top-full mt-1 z-50 min-w-[160px] rounded-xl border py-1 shadow-lg"
-                    style={{ background: 'var(--surface)', borderColor: 'var(--border)' }}
+                    className="absolute right-0 top-full mt-1 z-50 min-w-[160px] rounded-xl border py-1 shadow-lg bg-(--surface) border-(--border)"
                 >
                     {client.phone && (
                         <a
                             href={`tel:${client.phone}`}
                             onClick={() => setOpen(false)}
-                            className="flex items-center gap-2.5 px-3 py-2 text-xs hover:bg-(--bg-subtle) transition-colors"
-                            style={{ color: 'var(--fg-secondary)' }}
+                            className="flex items-center gap-2.5 px-3 py-2 text-xs hover:bg-(--bg-subtle) transition-colors text-(--fg-secondary)"
                         >
-                            <IconPhone size={13} style={{ color: 'var(--fg-muted)' }} />
+                            <IconPhone size={13} className="text-(--fg-muted)" />
                             Llamar
                         </a>
                     )}
@@ -665,10 +663,9 @@ function ContactMenu({ client }: { client: AgendaClient }) {
                         <a
                             href={`mailto:${client.email}`}
                             onClick={() => setOpen(false)}
-                            className="flex items-center gap-2.5 px-3 py-2 text-xs hover:bg-(--bg-subtle) transition-colors"
-                            style={{ color: 'var(--fg-secondary)' }}
+                            className="flex items-center gap-2.5 px-3 py-2 text-xs hover:bg-(--bg-subtle) transition-colors text-(--fg-secondary)"
                         >
-                            <IconMail size={13} style={{ color: 'var(--fg-muted)' }} />
+                            <IconMail size={13} className="text-(--fg-muted)" />
                             Correo
                         </a>
                     )}
@@ -678,10 +675,9 @@ function ContactMenu({ client }: { client: AgendaClient }) {
                             target="_blank"
                             rel="noopener noreferrer"
                             onClick={() => setOpen(false)}
-                            className="flex items-center gap-2.5 px-3 py-2 text-xs hover:bg-(--bg-subtle) transition-colors"
-                            style={{ color: 'var(--fg-secondary)' }}
+                            className="flex items-center gap-2.5 px-3 py-2 text-xs hover:bg-(--bg-subtle) transition-colors text-(--fg-secondary)"
                         >
-                            <IconBrandWhatsapp size={13} style={{ color: 'var(--brand-whatsapp)' }} />
+                            <IconBrandWhatsapp size={13} className="text-(--whatsapp-ink)" />
                             WhatsApp
                         </a>
                     )}
@@ -699,6 +695,7 @@ function ClientRowMenu({ client, clientLabel, onEdit, onDelete }: {
     onDelete: () => void;
 }) {
     const [open, setOpen] = useState(false);
+    const [upwards, setUpwards] = useState(false);
     const ref = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
@@ -721,34 +718,38 @@ function ClientRowMenu({ client, clientLabel, onEdit, onDelete }: {
         <div ref={ref} className="relative">
             <button
                 type="button"
-                onClick={(e) => { e.preventDefault(); setOpen((v) => !v); }}
+                onClick={(e) => {
+                    e.preventDefault();
+                    // Cerca del borde inferior abre hacia arriba: abajo lo taparía la barra de navegación.
+                    setUpwards(window.innerHeight - e.currentTarget.getBoundingClientRect().bottom < 260);
+                    setOpen((v) => !v);
+                }}
                 aria-label={`Más opciones de ${client.firstName}`}
                 aria-haspopup="menu"
                 aria-expanded={open}
-                className="w-9 h-9 sm:w-8 sm:h-8 rounded-button flex items-center justify-center border transition-colors hover:bg-(--bg-subtle)"
-                style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)', background: 'var(--surface)' }}
+                className="w-9 h-9 sm:w-8 sm:h-8 rounded-button flex items-center justify-center border transition-colors hover:bg-(--bg-subtle) text-(--fg-muted)"
+                style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
             >
                 <IconDots size={15} />
             </button>
             {open && (
                 <div
                     role="menu"
-                    className="absolute right-0 top-full mt-1 z-50 min-w-[180px] rounded-xl border py-1 shadow-lg"
-                    style={{ background: 'var(--surface)', borderColor: 'var(--border)' }}
+                    className={`absolute right-0 z-50 min-w-[180px] rounded-xl border border-(--border) bg-(--surface) py-1 shadow-lg ${upwards ? 'bottom-full mb-1' : 'top-full mt-1'}`}
                 >
                     <Link role="menuitem" href={`/panel/clientes/${client.id}`} className={itemClass} style={{ color: 'var(--fg-secondary)' }}>
-                        <IconId size={13} style={{ color: 'var(--fg-muted)' }} />
+                        <IconId size={13} className="text-(--fg-muted)" />
                         Ver ficha
                     </Link>
                     <Link role="menuitem" href={`/panel/agenda?nueva=1&cliente=${client.id}`} className={itemClass} style={{ color: 'var(--fg-secondary)' }}>
-                        <IconCalendarPlus size={13} style={{ color: 'var(--fg-muted)' }} />
+                        <IconCalendarPlus size={13} className="text-(--fg-muted)" />
                         Agendar cita
                     </Link>
                     <button role="menuitem" type="button" onClick={(e) => { setOpen(false); onEdit(e); }} className={itemClass} style={{ color: 'var(--fg-secondary)' }}>
-                        <IconEdit size={13} style={{ color: 'var(--fg-muted)' }} />
+                        <IconEdit size={13} className="text-(--fg-muted)" />
                         Editar datos
                     </button>
-                    <div className="my-1 border-t" style={{ borderColor: 'var(--border)' }} />
+                    <div className="my-1 border-t border-(--border)" />
                     <button role="menuitem" type="button" onClick={(e) => { e.preventDefault(); setOpen(false); onDelete(); }} className={itemClass} style={{ color: 'var(--color-error)' }}>
                         <IconTrash size={13} />
                         Eliminar {clientLabel}

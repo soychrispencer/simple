@@ -3,11 +3,10 @@
 import { usePathname } from 'next/navigation';
 import { AuthProvider, AuthModal } from '@simple/auth';
 import { NavigationProvider } from '@simple/ui/navigation';
-import { shouldShowMarketplaceSiteChrome } from '@simple/ui/layout';
+import { shouldShowMarketplaceSiteChrome, ScrollTopButton } from '@simple/ui/layout';
 import { Header } from '@/components/layout/header';
 import { Footer } from '@/components/layout/footer';
 import { MobileNav } from '@/components/layout/mobile-nav';
-import { ScrollTopButton } from '@/components/layout/scroll-top-button';
 
 export function ClientProviders({ children }: { children: React.ReactNode }) {
     const pathname = usePathname() ?? '';
@@ -17,13 +16,13 @@ export function ClientProviders({ children }: { children: React.ReactNode }) {
         <AuthProvider appId="simpleautos">
             <NavigationProvider>
                 {showSiteChrome ? (
-                    <div className="flex flex-col min-h-screen">
+                    <div className="flex flex-col min-h-dvh">
                         <Header />
                         <main className="flex-1">{children}</main>
                         <Footer />
                     </div>
                 ) : (
-                    <main className="min-h-screen flex-1">{children}</main>
+                    <main className="min-h-dvh flex-1">{children}</main>
                 )}
                 <MobileNav />
                 <AuthModal />

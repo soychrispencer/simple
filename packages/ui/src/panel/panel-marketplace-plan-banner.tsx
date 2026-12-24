@@ -52,11 +52,11 @@ export function PanelMarketplacePlanBanner({
                     label={planLabel}
                     tone={launchMode ? 'info' : billingStatus === 'trial' ? 'info' : billingStatus === 'pro' ? 'success' : 'neutral'}
                 />
-                <span className="text-sm" style={{ color: 'var(--fg-muted)' }}>
+                <span className="text-sm text-(--fg-muted)">
                     {listingCount}/{formatListingLimit(maxListings)} avisos
                 </span>
                 {billingStatus === 'trial' && trialDaysRemaining != null ? (
-                    <span className="text-sm" style={{ color: 'var(--accent-ink)' }}>
+                    <span className="text-sm text-(--accent-ink)">
                         {trialDaysRemaining} {trialDaysRemaining === 1 ? 'día' : 'días'} de prueba Pro
                     </span>
                 ) : null}
@@ -79,14 +79,14 @@ export function PanelMarketplacePlanBanner({
             ) : null}
 
             {showProfileCta ? (
-                <div className="rounded-2xl border p-4 space-y-3" style={{ borderColor: 'var(--border)', background: 'var(--bg-muted)' }}>
+                <div className="rounded-2xl border p-4 space-y-3 bg-(--bg-muted) border-(--border)">
                     <div className="flex items-start gap-3">
-                        <span className="inline-flex h-9 w-9 items-center justify-center rounded-full" style={{ background: 'color-mix(in oklab, var(--accent) 14%, transparent)', color: 'var(--accent-ink)' }}>
+                        <span className="inline-flex h-9 w-9 items-center justify-center rounded-full text-(--accent-ink)" style={{ background: 'color-mix(in oklab, var(--accent) 14%, transparent)' }}>
                             <IconSparkles size={16} />
                         </span>
                         <div className="space-y-1">
-                            <p className="text-sm font-medium" style={{ color: 'var(--fg)' }}>Activa tu perfil profesional</p>
-                            <p className="text-sm leading-relaxed" style={{ color: 'var(--fg-muted)' }}>
+                            <p className="text-sm font-medium text-(--fg)">Activa tu perfil profesional</p>
+                            <p className="text-sm leading-relaxed text-(--fg-muted)">
                                 Completa tu perfil en Mi negocio y activa la ficha pública para generar confianza en tus avisos.
                             </p>
                         </div>

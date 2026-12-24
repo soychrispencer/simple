@@ -57,7 +57,7 @@ export function createAuthSessionRuntime(deps: AuthSessionRuntimeDeps) {
         return c.json(
             {
                 ok: false,
-                error: 'Debes verificar tu correo para acceder a esta seccion del panel.',
+                error: 'Debes verificar tu correo para acceder a esta sección del panel.',
                 code: 'EMAIL_VERIFICATION_REQUIRED',
             },
             403,

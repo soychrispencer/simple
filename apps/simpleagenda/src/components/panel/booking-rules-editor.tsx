@@ -275,7 +275,7 @@ export function BookingRulesEditor({
             </Card>
 
             <Card title="¿Qué pasa cuando reservan?">
-                <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Confirmación de citas">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Confirmación de citas">
                     {[
                         { value: true, icon: <IconBolt size={18} />, title: 'Se confirma sola', text: 'Si la hora está libre, queda tomada. No tienes que hacer nada.' },
                         { value: false, icon: <IconUserCheck size={18} />, title: 'La apruebo yo', text: 'Queda pendiente hasta que la aceptes o la rechaces en el panel.' },

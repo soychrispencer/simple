@@ -67,7 +67,7 @@ export function MariachiReviewsSection({ group }: { group: ProviderGroup }) {
                                         <IconStarFilled
                                             key={index}
                                             size={14}
-                                            className={index < review.rating ? 'text-amber-500' : 'text-amber-500/25'}
+                                            className={index < review.rating ? 'text-warning' : 'text-warning'}
                                             aria-hidden
                                         />
                                     ))}

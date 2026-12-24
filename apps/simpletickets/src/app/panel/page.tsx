@@ -23,10 +23,14 @@ import {
     PanelStatusBadge,
     SkeletonCard,
     SkeletonList,
+    PanelEmptyState,
+    getPanelButtonClassName,
+    getPanelButtonStyle,
+    PanelNotice,
 } from '@simple/ui/panel';
 import { TicketsOnboardingRail } from '@/components/panel/tickets-onboarding-rail';
 import { fetchTicketsOverview, type OrganizerOverviewResponse } from '@/lib/tickets-api';
-import { eventStatusLabel, formatClp, formatShortDate } from '@/lib/format';
+import { eventStatusLabel, formatClp, formatShortDate, plural } from '@/lib/format';
 
 type AttentionTask = {
     key: string;
@@ -65,7 +69,7 @@ export default function TicketsPanelDashboardPage() {
         return (
             <div className="space-y-6">
                 <PanelPageHeader title="Inicio" description="Cargando resumen de tu productora…" />
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
                     <SkeletonCard />
                     <SkeletonCard />
                     <SkeletonCard />
@@ -78,9 +82,7 @@ export default function TicketsPanelDashboardPage() {
 
     if (error || !data) {
         return (
-            <div className="rounded-2xl border border-(--color-error-border) bg-(--color-error-bg) p-5 text-sm text-(--color-error-text)">
-                {error ?? 'No pudimos cargar tu resumen.'}
-            </div>
+            <PanelNotice tone="error">{error ?? 'No pudimos cargar tu resumen.'}</PanelNotice>
         );
     }
 
@@ -88,7 +90,6 @@ export default function TicketsPanelDashboardPage() {
     const draftEvents = data.events.filter((e) => e.status === 'draft');
     const upcomingEvents = data.events.slice(0, 6);
     const todayLabel = fmtTodayLabel(fmt.timezone || 'America/Santiago');
-    const firstName = data.organizer.displayName.split(' ')[0] || data.organizer.displayName;
 
     const attentionTasks: AttentionTask[] = [];
     if (!data.payment.connected) {
@@ -114,7 +115,7 @@ export default function TicketsPanelDashboardPage() {
     if (draftEvents.length > 0) {
         attentionTasks.push({
             key: 'draft-events',
-            title: `Tienes ${draftEvents.length} evento(s) en borrador`,
+            title: `Tienes ${plural(draftEvents.length, 'evento')} en borrador`,
             detail: `Último borrador: ${draftEvents[0].title}`,
             actionLabel: 'Revisar y publicar',
             href: `/panel/eventos/${encodeURIComponent(draftEvents[0].id)}`,
@@ -126,7 +127,7 @@ export default function TicketsPanelDashboardPage() {
         <div className="space-y-6">
             <PanelPageHeader
                 title="Inicio"
-                description={`Hola, ${firstName} · ${todayLabel}`}
+                description={`${data.organizer.displayName} · ${todayLabel}`}
                 actions={
                     <Link href="/panel/eventos">
                         <PanelButton variant="secondary" size="sm">
@@ -150,7 +151,7 @@ export default function TicketsPanelDashboardPage() {
                     <div className="flex items-center justify-between">
                         <h2 className="text-base font-semibold text-(--fg)">Requiere tu atención</h2>
                         <span className="tickets-nums text-xs font-medium text-(--fg-muted)">
-                            {attentionTasks.length} pendiente(s)
+                            {plural(attentionTasks.length, 'pendiente')}
                         </span>
                     </div>
                     <div className="divide-y divide-(--border)">
@@ -187,7 +188,7 @@ export default function TicketsPanelDashboardPage() {
             ) : null}
 
             {/* KPIs */}
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
                 <Link href="/panel/eventos" className="block group">
                     <PanelCard className="p-4 transition group-hover:border-(--border-strong)">
                         <p className="text-xs font-medium text-(--fg-muted)">Eventos activos</p>
@@ -199,7 +200,7 @@ export default function TicketsPanelDashboardPage() {
                     <PanelCard className="p-4 transition group-hover:border-(--border-strong)">
                         <p className="text-xs font-medium text-(--fg-muted)">Entradas vendidas</p>
                         <p className="tickets-nums mt-1 text-2xl font-semibold text-(--fg)">{data.summary.paidTickets}</p>
-                        <p className="tickets-nums mt-1 text-xs text-(--fg-muted)">{data.summary.paidOrders} órdenes pagadas</p>
+                        <p className="tickets-nums mt-1 text-xs text-(--fg-muted)">{data.summary.paidOrders} {data.summary.paidOrders === 1 ? 'orden pagada' : 'órdenes pagadas'}</p>
                     </PanelCard>
                 </Link>
                 <Link href="/panel/ventas" className="block group">
@@ -230,21 +231,17 @@ export default function TicketsPanelDashboardPage() {
                         <p className="text-xs text-(--fg-muted)">Accede rápido al scanner de puerta, cartelera pública o edición.</p>
                     </div>
                     <Link href="/panel/eventos" className="inline-flex items-center gap-1 text-xs font-semibold text-(--accent-ink)">
-                        Ver todos <IconArrowRight size={14} />
+                        <span className="whitespace-nowrap">Ver todos</span> <IconArrowRight size={14} />
                     </Link>
                 </div>
 
                 {upcomingEvents.length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-(--border) p-8 text-center">
-                        <IconCalendarEvent size={28} className="mx-auto mb-2 text-(--fg-muted)" />
-                        <p className="text-sm font-medium text-(--fg)">Aún no has creado eventos</p>
-                        <p className="mt-1 text-xs text-(--fg-muted)">
-                            Crea tu primer evento en borrador, configura tus entradas y publícalo cuando estés listo.
-                        </p>
-                        <Link href="/panel/eventos/nuevo" className="mt-4 inline-block">
-                            <PanelButton variant="accent" size="sm">Crear primer evento</PanelButton>
-                        </Link>
-                    </div>
+                    <PanelEmptyState
+                        illustration={<IconCalendarEvent size={28} className="text-(--fg-muted)" />}
+                        title="Aún no has creado eventos"
+                        description="Crea tu primer evento en borrador, configura tus entradas y publícalo cuando estés listo."
+                        action={<Link href="/panel/eventos/nuevo" className={getPanelButtonClassName()} style={getPanelButtonStyle('accent')}>Crear primer evento</Link>}
+                    />
                 ) : (
                     <div className="divide-y divide-(--border)">
                         {upcomingEvents.map((event) => {
@@ -295,7 +292,7 @@ export default function TicketsPanelDashboardPage() {
             </PanelCard>
 
             {/* Quick links */}
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <Link href="/panel/ventas" className="rounded-2xl border border-(--border) bg-(--surface) p-4 transition hover:border-(--border-strong)">
                     <IconReceipt size={20} className="text-(--accent-ink)" />
                     <p className="mt-2 text-sm font-semibold text-(--fg)">Órdenes y reportes</p>
@@ -308,7 +305,7 @@ export default function TicketsPanelDashboardPage() {
                 </Link>
                 <Link href="/panel/accesos" className="rounded-2xl border border-(--border) bg-(--surface) p-4 transition hover:border-(--border-strong)">
                     <IconQrcode size={20} className="text-(--accent-ink)" />
-                    <p className="mt-2 text-sm font-semibold text-(--fg)">Control de acceso PWA</p>
+                    <p className="mt-2 text-sm font-semibold text-(--fg)">Escanear en la puerta</p>
                     <p className="mt-0.5 text-xs text-(--fg-muted)">Escanea QR desde la cámara del teléfono en tiempo real.</p>
                 </Link>
             </div>

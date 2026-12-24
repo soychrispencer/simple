@@ -83,7 +83,7 @@ export function BusinessCatalogAgendaPreconsultFields({
                                 type="button"
                                 aria-label="Eliminar"
                                 onClick={() => removeField(field.id)}
-                                className="flex h-8 w-8 items-center justify-center rounded-lg border border-border text-red-600"
+                                className="flex h-8 w-8 items-center justify-center rounded-lg border border-border text-error"
                             >
                                 <IconX size={14} />
                             </button>
@@ -131,7 +131,7 @@ export function BusinessCatalogAgendaPreconsultFields({
                 <button
                     type="button"
                     onClick={addField}
-                    className="inline-flex items-center gap-2 rounded-xl border border-dashed border-border px-3 py-2 text-xs font-medium text-fg-secondary hover:bg-bg-subtle"
+                    className="inline-flex items-center gap-2 rounded-button border border-dashed border-border px-3 py-2 text-xs font-medium text-fg-secondary hover:bg-bg-subtle"
                 >
                     <IconPlus size={13} /> Agregar pregunta
                 </button>

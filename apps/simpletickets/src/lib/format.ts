@@ -1,13 +1,6 @@
 import type { TicketEventStatus, TicketOrderStatus } from '@simple/types';
 
-export function formatClp(amount: number | null | undefined): string {
-    if (amount == null || !Number.isFinite(amount)) return '$0';
-    return new Intl.NumberFormat('es-CL', {
-        style: 'currency',
-        currency: 'CLP',
-        maximumFractionDigits: 0,
-    }).format(amount);
-}
+export { formatClp } from '@simple/utils';
 
 export function formatEventDate(iso: string, timezone = 'America/Santiago'): string {
     const date = new Date(iso);
@@ -19,6 +12,7 @@ export function formatEventDate(iso: string, timezone = 'America/Santiago'): str
         year: 'numeric',
         hour: '2-digit',
         minute: '2-digit',
+        hourCycle: 'h23',
         timeZone: timezone || 'America/Santiago',
     }).format(date);
 }
@@ -31,6 +25,7 @@ export function formatShortDate(iso: string, timezone = 'America/Santiago'): str
         month: 'short',
         hour: '2-digit',
         minute: '2-digit',
+        hourCycle: 'h23',
         timeZone: timezone || 'America/Santiago',
     }).format(date);
 }
@@ -74,4 +69,9 @@ export function getOrCreateScannerDeviceId(): string {
         window.localStorage.setItem(key, id);
     }
     return id;
+}
+
+/** "1 entrada", "3 entradas". */
+export function plural(count: number, one: string, many = `${one}s`): string {
+    return `${count} ${count === 1 ? one : many}`;
 }

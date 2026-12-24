@@ -31,11 +31,11 @@ export function ProfessionalRutNotice({ onSaved }: { onSaved: (rut: string) => v
 
     return (
         <div className="mb-5 flex flex-wrap items-center gap-3 rounded-2xl border p-4 agenda-pagos-surface">
-            <IconId size={18} className="shrink-0" style={{ color: 'var(--accent-ink)' }} />
+            <IconId size={18} className="shrink-0 text-(--accent-ink)" />
             <div className="min-w-[14rem] flex-1">
-                <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>Agrega tu RUT a los comprobantes</p>
+                <p className="text-sm font-semibold text-(--fg)">Agrega tu RUT a los comprobantes</p>
                 <p className="text-xs agenda-pagos-muted">Lo piden la Isapre o el seguro para reembolsar. Solo aparece en certificados y comprobantes.</p>
-                {error ? <p role="alert" className="mt-1 text-xs" style={{ color: 'var(--color-error)' }}>{error}</p> : null}
+                {error ? <p role="alert" className="mt-1 text-xs text-(--color-error)">{error}</p> : null}
             </div>
             <div className="flex items-center gap-2">
                 <input
@@ -51,8 +51,7 @@ export function ProfessionalRutNotice({ onSaved }: { onSaved: (rut: string) => v
                     type="button"
                     onClick={() => void save()}
                     disabled={saving || !value.trim()}
-                    className="inline-flex items-center gap-1.5 rounded-button px-3 py-2 text-sm font-semibold disabled:opacity-60"
-                    style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                    className="inline-flex items-center gap-1.5 rounded-button px-3 py-2 text-sm font-semibold disabled:opacity-60 bg-(--accent) text-(--accent-contrast)"
                 >
                     {saving ? <IconLoader2 size={14} className="animate-spin" /> : null}
                     Guardar

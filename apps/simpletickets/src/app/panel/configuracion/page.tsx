@@ -5,6 +5,7 @@ import { IconCheck, IconLink, IconPlus, IconUnlink } from '@tabler/icons-react';
 import { useAuth } from '@simple/auth';
 import type { TicketOrganizerView } from '@simple/types';
 import { PanelAccountSwitcher, PanelButton, PanelCard, PanelQrShareCard, SkeletonCard, usePanelConfirm, useToast } from '@simple/ui/panel';
+import { Field } from '@/components/panel/fields';
 import { TicketsSettingsShell } from '@/components/panel/tickets-settings-shell';
 import {
     createOrganizerBrand,
@@ -38,6 +39,9 @@ export default function OrganizerSettingsPage() {
     const [acceptsBankTransfer, setAcceptsBankTransfer] = useState(false);
     const [bankTransferInstructions, setBankTransferInstructions] = useState('');
 
+    const [metaPixelId, setMetaPixelId] = useState('');
+    const [gaMeasurementId, setGaMeasurementId] = useState('');
+
     function hydrateBrandForm(brand: TicketOrganizerView) {
         setSelectedBrandId(brand.id ?? '');
         setDisplayName(brand.displayName ?? '');
@@ -48,6 +52,8 @@ export default function OrganizerSettingsPage() {
         setTaxId(brand.taxId ?? '');
         setAcceptsBankTransfer(Boolean(brand.acceptsBankTransfer));
         setBankTransferInstructions(brand.bankTransferInstructions ?? '');
+        setMetaPixelId(brand.metaPixelId ?? '');
+        setGaMeasurementId(brand.gaMeasurementId ?? '');
     }
 
     const loadAll = useCallback(async () => {
@@ -94,6 +100,8 @@ export default function OrganizerSettingsPage() {
                 taxId: taxId || null,
                 acceptsBankTransfer,
                 bankTransferInstructions: bankTransferInstructions || null,
+                metaPixelId: metaPixelId.trim() || null,
+                gaMeasurementId: gaMeasurementId.trim() || null,
             });
             setBrands((prev) => prev.map((b) => (b.id === updated.id ? updated : b)));
             hydrateBrandForm(updated);
@@ -193,7 +201,7 @@ export default function OrganizerSettingsPage() {
                             </PanelButton>
                         </div>
                     ) : (
-                        <PanelButton variant="accent" size="sm" onClick={handleConnectMp}>
+                        <PanelButton variant="accent" size="sm" className="shrink-0 whitespace-nowrap" onClick={handleConnectMp}>
                             <IconLink size={15} />
                             Conectar Mercado Pago
                         </PanelButton>
@@ -223,7 +231,7 @@ export default function OrganizerSettingsPage() {
                                 key={b.id}
                                 type="button"
                                 onClick={() => hydrateBrandForm(b)}
-                                className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+                                className={`rounded-button border px-3 py-1.5 text-xs font-semibold transition ${
                                     b.id === selectedBrandId
                                         ? 'border-(--accent) bg-(--accent-soft) text-(--accent)'
                                         : 'border-(--border) bg-(--bg-subtle) text-(--fg-secondary)'
@@ -243,7 +251,7 @@ export default function OrganizerSettingsPage() {
                             value={newBrandName}
                             onChange={(e) => setNewBrandName(e.target.value)}
                             placeholder="Nombre de la nueva marca / productora"
-                            className="form-input h-9 flex-1 rounded-[8px] border border-(--border) bg-(--surface) px-3 text-sm"
+                            className="form-input h-9 flex-1 rounded-button border border-(--border) bg-(--surface) px-3 text-sm"
                         />
                         <PanelButton type="submit" size="sm" disabled={creatingBrand}>
                             {creatingBrand ? 'Creando…' : 'Crear marca'}
@@ -252,66 +260,66 @@ export default function OrganizerSettingsPage() {
                 ) : null}
 
                 <form onSubmit={handleSaveProfile} className="space-y-4">
-                    <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div>
-                            <label className="mb-1 block text-xs font-semibold text-(--fg-secondary)">Nombre público *</label>
-                            <input
+                            <label htmlFor="tickets-configuracion-nombre-publico" className="mb-1 block text-xs font-semibold text-(--fg-secondary)">Nombre público *</label>
+                            <input id="tickets-configuracion-nombre-publico"
                                 type="text"
                                 required
                                 value={displayName}
                                 onChange={(e) => setDisplayName(e.target.value)}
-                                className="form-input h-10 w-full rounded-[10px] border border-(--border) bg-(--bg-subtle) px-3 text-sm"
+                                className="form-input h-10 w-full rounded-button border border-(--border) bg-(--bg-subtle) px-3 text-sm"
                             />
                         </div>
                         <div>
-                            <label className="mb-1 block text-xs font-semibold text-(--fg-secondary)">URL pública (/organizador/...)</label>
-                            <input
+                            <label htmlFor="tickets-configuracion-url-publica-organizador" className="mb-1 block text-xs font-semibold text-(--fg-secondary)">URL pública (/organizador/...)</label>
+                            <input id="tickets-configuracion-url-publica-organizador"
                                 type="text"
                                 required
                                 value={slug}
                                 onChange={(e) => setSlug(e.target.value)}
-                                className="form-input h-10 w-full rounded-[10px] border border-(--border) bg-(--bg-subtle) px-3 text-sm"
+                                className="form-input h-10 w-full rounded-button border border-(--border) bg-(--bg-subtle) px-3 text-sm"
                             />
                         </div>
                     </div>
 
                     <div>
-                        <label className="mb-1 block text-xs font-semibold text-(--fg-secondary)">Descripción breve</label>
-                        <textarea
+                        <label htmlFor="tickets-configuracion-descripcion-breve" className="mb-1 block text-xs font-semibold text-(--fg-secondary)">Descripción breve</label>
+                        <textarea id="tickets-configuracion-descripcion-breve"
                             rows={3}
                             value={bio}
                             onChange={(e) => setBio(e.target.value)}
-                            className="form-input w-full rounded-[10px] border border-(--border) bg-(--bg-subtle) p-3 text-sm"
+                            className="form-input w-full rounded-button border border-(--border) bg-(--bg-subtle) p-3 text-sm"
                         />
                     </div>
 
-                    <div className="grid gap-4 sm:grid-cols-3">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                         <div>
-                            <label className="mb-1 block text-xs font-semibold text-(--fg-secondary)">Email de soporte</label>
-                            <input
+                            <label htmlFor="tickets-configuracion-email-de-soporte" className="mb-1 block text-xs font-semibold text-(--fg-secondary)">Email de soporte</label>
+                            <input id="tickets-configuracion-email-de-soporte"
                                 type="email"
                                 value={supportEmail}
                                 onChange={(e) => setSupportEmail(e.target.value)}
-                                className="form-input h-10 w-full rounded-[10px] border border-(--border) bg-(--bg-subtle) px-3 text-sm"
+                                className="form-input h-10 w-full rounded-button border border-(--border) bg-(--bg-subtle) px-3 text-sm"
                             />
                         </div>
                         <div>
-                            <label className="mb-1 block text-xs font-semibold text-(--fg-secondary)">Razón social (SERNAC)</label>
-                            <input
+                            <label htmlFor="tickets-configuracion-razon-social-sernac" className="mb-1 block text-xs font-semibold text-(--fg-secondary)">Razón social (SERNAC)</label>
+                            <input id="tickets-configuracion-razon-social-sernac"
                                 type="text"
                                 value={legalName}
                                 onChange={(e) => setLegalName(e.target.value)}
-                                className="form-input h-10 w-full rounded-[10px] border border-(--border) bg-(--bg-subtle) px-3 text-sm"
+                                className="form-input h-10 w-full rounded-button border border-(--border) bg-(--bg-subtle) px-3 text-sm"
                             />
                         </div>
                         <div>
-                            <label className="mb-1 block text-xs font-semibold text-(--fg-secondary)">RUT organizador</label>
-                            <input
+                            <label htmlFor="tickets-configuracion-rut-organizador" className="mb-1 block text-xs font-semibold text-(--fg-secondary)">RUT organizador</label>
+                            <input id="tickets-configuracion-rut-organizador"
                                 type="text"
                                 value={taxId}
                                 onChange={(e) => setTaxId(e.target.value)}
                                 placeholder="76.123.456-7"
-                                className="form-input h-10 w-full rounded-[10px] border border-(--border) bg-(--bg-subtle) px-3 text-sm"
+                                className="form-input h-10 w-full rounded-button border border-(--border) bg-(--bg-subtle) px-3 text-sm"
                             />
                         </div>
                     </div>
@@ -333,20 +341,26 @@ export default function OrganizerSettingsPage() {
                         </label>
                         {acceptsBankTransfer ? (
                             <div>
-                                <label className="mb-1 block text-xs font-semibold text-(--fg-secondary)">
+                                <label htmlFor="tickets-configuracion-datos-bancarios-e-instrucciones-para-el" className="mb-1 block text-xs font-semibold text-(--fg-secondary)">
                                     Datos bancarios e instrucciones para el comprador
                                 </label>
-                                <textarea
+                                <textarea id="tickets-configuracion-datos-bancarios-e-instrucciones-para-el"
                                     rows={4}
                                     value={bankTransferInstructions}
                                     onChange={(e) => setBankTransferInstructions(e.target.value)}
                                     placeholder={'Banco Estado · Cuenta Vista\nN° 123456789 · RUT 76.123.456-7\nTitular: Productora SpA · pagos@productora.cl\nIndica el código de orden (ORD-...) en el comentario.'}
-                                    className="form-input w-full rounded-[10px] border border-(--border) bg-(--surface) p-3 text-sm"
+                                    className="form-input w-full rounded-button border border-(--border) bg-(--surface) p-3 text-sm"
                                 />
                             </div>
                         ) : null}
                     </div>
 
+                    <fieldset className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <legend className="mb-2 text-sm font-semibold text-(--fg)">Mide tu publicidad</legend>
+                        <Field label="Pixel de Meta" inputMode="numeric" value={metaPixelId} onChange={setMetaPixelId} placeholder="1234567890" />
+                        <Field label="Google Analytics" value={gaMeasurementId} onChange={setGaMeasurementId} placeholder="G-XXXXXXX" />
+                        <p className="tk-hint sm:col-span-2">Se activan en tus eventos solo si la persona acepta la medición.</p>
+                    </fieldset>
                     <div className="flex justify-end">
                         <PanelButton type="submit" variant="primary" size="sm" disabled={saving}>
                             {saving ? 'Guardando…' : 'Guardar cambios'}
@@ -357,7 +371,7 @@ export default function OrganizerSettingsPage() {
 
             {slug ? (
                 <PanelQrShareCard
-                    publicUrl={`${typeof window !== 'undefined' ? window.location.origin : 'https://simpletickets.app'}/organizador/${slug}`}
+                    publicUrl={`${typeof window !== 'undefined' ? window.location.origin : ''}/organizador/${slug}`}
                     displayName={displayName || 'Tu productora'}
                     subtitle="Comparte tu cartelera pública o imprime el cartel QR para boletería, afiches o redes sociales."
                     printPillLabel="SIMPLETICKETS · CARTELERA OFICIAL"

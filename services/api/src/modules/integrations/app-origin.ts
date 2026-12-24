@@ -43,10 +43,6 @@ export function getMarketplaceAppOrigin(vertical: VerticalType): string {
     }
 }
 
-export function getDefaultIntegrationOrigin(): string {
-    return getMarketplaceAppOrigin('autos');
-}
-
 export function getIntegrationFallbackReturn(vertical: VerticalType = 'autos'): string {
     return `${getMarketplaceAppOrigin(vertical)}/panel/mi-cuenta/integraciones#integraciones`;
 }
@@ -87,19 +83,6 @@ export function finalizeIntegrationReturnUrl(
     } catch {
         return fallback;
     }
-}
-
-export function normalizeIntegrationReturnUrl(
-    returnTo: string | undefined,
-    vertical: VerticalType,
-): string {
-    return finalizeIntegrationReturnUrl(returnTo, vertical, isProductionDeployment() ? 'api.simpleplataforma.app' : 'localhost');
-}
-
-export function resolveIntegrationConnectOrigin(
-    vertical: VerticalType,
-): string {
-    return getMarketplaceAppOrigin(vertical);
 }
 
 export function resolveInstagramOAuthState(

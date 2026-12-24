@@ -78,7 +78,7 @@ export default function OrganizerAttendeesPage() {
                 ) : null}
             />
 
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <PanelSelect
                     value={selectedEventId}
                     onChange={(e) => setSelectedEventId(e.target.value)}
@@ -94,7 +94,7 @@ export default function OrganizerAttendeesPage() {
                         value={q}
                         onChange={(e) => setQ(e.target.value)}
                         placeholder="Buscar nombre, correo o código ST-..."
-                        className="form-input form-input-has-leading-icon h-10 w-full rounded-[10px]"
+                        className="form-input form-input-has-leading-icon h-10 w-full rounded-button"
                     />
                 </div>
                 <PanelSelect
@@ -115,7 +115,7 @@ export default function OrganizerAttendeesPage() {
                     <div className="p-8 text-center text-sm text-(--fg-muted)">No hay asistentes registrados para este filtro.</div>
                 ) : (
                     <div className="overflow-x-auto">
-                        <table className="w-full text-left text-sm">
+                        <table className="table-stack w-full text-left text-sm">
                             <thead className="border-b border-(--border) bg-(--bg-subtle) text-xs font-semibold text-(--fg-muted)">
                                 <tr>
                                     <th className="px-4 py-3">Código</th>
@@ -128,28 +128,28 @@ export default function OrganizerAttendeesPage() {
                             <tbody className="divide-y divide-(--border)">
                                 {attendees.map((att) => (
                                     <tr key={att.id}>
-                                        <td className="px-4 py-3 font-mono text-xs font-semibold text-(--fg)">{att.code}</td>
-                                        <td className="px-4 py-3">
+                                        <td data-label="Código" className="px-4 py-3 font-mono text-xs font-semibold text-(--fg)">{att.code}</td>
+                                        <td data-label="Asistente" className="px-4 py-3">
                                             <div className="text-xs font-medium text-(--fg)">{att.attendeeName}</div>
-                                            <div className="text-[11px] text-(--fg-muted)">{att.attendeeEmail}</div>
+                                            <div className="text-2xs text-(--fg-muted)">{att.attendeeEmail}</div>
                                         </td>
-                                        <td className="px-4 py-3 text-xs text-(--fg-secondary)">{att.ticketTypeName}</td>
-                                        <td className="px-4 py-3 text-xs">
+                                        <td data-label="Entrada" className="px-4 py-3 text-xs text-(--fg-secondary)">{att.ticketTypeName}{att.seatLabel ? ` · ${att.seatLabel}` : ''}{att.answers?.map((a) => <span key={a.label} className="block text-2xs text-(--fg-muted)">{a.label}: {a.value}</span>)}</td>
+                                        <td data-label="Estado" className="px-4 py-3 text-xs">
                                             {att.status === 'admitted' ? (
-                                                <span className="rounded-full bg-(--color-success-bg) px-2 py-0.5 text-[11px] font-semibold text-(--color-success-text)">
+                                                <span className="rounded-full bg-(--color-success-bg) px-2 py-0.5 text-2xs font-semibold text-(--color-success-text)">
                                                     Ingresada {att.checkedInAt ? `· ${formatShortDate(att.checkedInAt)}` : ''}
                                                 </span>
                                             ) : att.status === 'void' ? (
-                                                <span className="rounded-full bg-(--color-error-bg) px-2 py-0.5 text-[11px] font-semibold text-(--color-error-text)">
+                                                <span className="rounded-full bg-(--color-error-bg) px-2 py-0.5 text-2xs font-semibold text-(--color-error-text)">
                                                     Anulada
                                                 </span>
                                             ) : (
-                                                <span className="rounded-full border border-(--border) px-2 py-0.5 text-[11px] font-medium text-(--fg-secondary)">
+                                                <span className="rounded-full border border-(--border) px-2 py-0.5 text-2xs font-medium text-(--fg-secondary)">
                                                     Válida
                                                 </span>
                                             )}
                                         </td>
-                                        <td className="px-4 py-3 text-right">
+                                        <td data-label="Acciones" className="px-4 py-3 text-right">
                                             {att.status === 'pending' ? (
                                                 <PanelButton variant="secondary" size="sm" onClick={() => void handleVoid(att)}>
                                                     <IconBan size={14} />

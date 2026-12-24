@@ -1,15 +1,21 @@
+import { buildSimplePageMetadata } from '@simple/config';
 import { Header } from '@/components/layout/header';
 import { Footer } from '@/components/layout/footer';
+
+export const metadata = buildSimplePageMetadata('simpletiendas', {
+    title: 'Términos y condiciones',
+    description: 'Condiciones de uso de SimpleTiendas para compradores y vendedores.',
+});
 
 export default function TerminosPage() {
     return (
         <>
             <Header />
             <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-12">
-                <p className="mb-2 text-xs font-semibold tracking-wider text-(--accent) uppercase">
+                <p className="mb-2 text-xs font-semibold tracking-wider text-(--accent-ink) uppercase">
                     SimpleTiendas · Ecosistema Simple
                 </p>
-                <h1 className="mb-2 text-3xl font-bold tracking-tight">Términos y Condiciones</h1>
+                <h1 className="type-public-title mb-2">Términos y Condiciones</h1>
                 <p className="mb-8 text-xs text-(--fg-muted)">Última actualización: diciembre de 2026</p>
 
                 <div className="space-y-6 text-sm leading-6 text-(--fg-muted)">
@@ -52,7 +58,7 @@ export default function TerminosPage() {
                         <h2 className="mb-1.5 text-base font-bold text-(--fg)">6. Contacto y Reclamos</h2>
                         <p>
                             Para reportar incidencias, disputas entre usuarios o consultas legales, escríbenos a{' '}
-                            <a href="mailto:hola@simpleplataforma.app" className="font-semibold text-(--accent) hover:underline">
+                            <a href="mailto:hola@simpleplataforma.app" className="font-semibold text-(--accent-ink) hover:underline">
                                 hola@simpleplataforma.app
                             </a>
                             .

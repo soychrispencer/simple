@@ -2,76 +2,48 @@
 
 import { useState } from 'react';
 import { IconCheck } from '@tabler/icons-react';
+import type { TicketTicketTypeView } from '@simple/types';
 import { joinPublicWaitlist } from '@/lib/tickets-api';
 
-export function WaitlistCard({ eventSlug }: { eventSlug: string }) {
-    const [name, setName] = useState('');
-    const [email, setEmail] = useState('');
+export function WaitlistCard({ eventSlug, types }: { eventSlug: string; types: TicketTicketTypeView[] }) {
+    const [form, setForm] = useState({ fullName: '', email: '', ticketTypeId: '', quantity: 1 });
     const [busy, setBusy] = useState(false);
     const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
 
-    async function handleSubmit(e: React.FormEvent) {
+    async function submit(e: React.FormEvent) {
         e.preventDefault();
-        if (!name.trim() || !email.trim()) return;
         setBusy(true);
         setFeedback(null);
         try {
-            await joinPublicWaitlist(eventSlug, {
-                fullName: name.trim(),
-                email: email.trim(),
-                quantity: 1,
-            });
-            setFeedback({
-                ok: true,
-                text: 'Te anotamos en la lista de espera. Te avisaremos por correo si se liberan cupos.',
-            });
-            setName('');
-            setEmail('');
+            await joinPublicWaitlist(eventSlug, { ...form, ticketTypeId: form.ticketTypeId || null });
+            setFeedback({ ok: true, text: 'Listo. Te escribiremos por orden de llegada en cuanto se liberen cupos.' });
         } catch (err) {
-            setFeedback({
-                ok: false,
-                text: err instanceof Error ? err.message : 'No pudimos registrarte en la lista de espera.',
-            });
+            setFeedback({ ok: false, text: err instanceof Error ? err.message : 'No pudimos anotarte en la lista de espera.' });
         } finally {
             setBusy(false);
         }
     }
 
+    if (feedback?.ok) return <p role="status" className="tk-ok"><IconCheck size={15} className="shrink-0" />{feedback.text}</p>;
     return (
-        <form onSubmit={handleSubmit} className="rounded-xl border border-(--border) bg-(--bg-subtle) p-4 space-y-2.5">
+        <form onSubmit={submit} className="tk-panel space-y-2.5">
             <div>
-                <p className="text-xs font-semibold text-(--fg)">¿Sin cupos? Únete a la lista de espera</p>
-                <p className="text-[11px] text-(--fg-muted)">Te avisamos al instante si se liberan entradas.</p>
+                <p className="text-sm font-semibold text-(--fg)">Lista de espera</p>
+                <p className="text-xs text-(--fg-muted)">Si se liberan entradas, te avisamos por correo.</p>
             </div>
-            <input
-                type="text"
-                required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Tu nombre"
-                className="form-input h-9 w-full rounded-[8px] text-xs"
-            />
-            <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="tu@correo.cl"
-                className="form-input h-9 w-full rounded-[8px] text-xs"
-            />
-            <button
-                type="submit"
-                disabled={busy}
-                className="h-9 w-full rounded-[8px] border border-(--border) bg-(--surface) text-xs font-semibold text-(--fg) transition hover:border-(--border-strong) disabled:opacity-50"
-            >
-                {busy ? 'Registrando…' : 'Avísame si se liberan entradas'}
-            </button>
-            {feedback ? (
-                <p className={`flex items-start gap-1.5 text-[11px] ${feedback.ok ? 'text-(--accent-ink)' : 'text-(--color-error-text)'}`}>
-                    {feedback.ok ? <IconCheck size={14} className="mt-0.5 shrink-0" /> : null}
-                    <span>{feedback.text}</span>
-                </p>
-            ) : null}
+            <input required minLength={2} aria-label="Tu nombre" placeholder="Tu nombre" className="tk-input" value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} />
+            <input required type="email" aria-label="Tu correo" placeholder="tu@correo.cl" className="tk-input" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+            <div className="flex gap-2">
+                <select aria-label="Tipo de entrada" className="tk-input min-w-0 flex-1" value={form.ticketTypeId} onChange={(e) => setForm({ ...form, ticketTypeId: e.target.value })}>
+                    <option value="">Cualquier entrada</option>
+                    {types.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                </select>
+                <select aria-label="Cantidad" className="form-input tickets-nums h-10 shrink-0 rounded-button text-sm" value={form.quantity} onChange={(e) => setForm({ ...form, quantity: Number(e.target.value) })}>
+                    {[1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n}</option>)}
+                </select>
+            </div>
+            {feedback ? <p className="tk-error">{feedback.text}</p> : null}
+            <button type="submit" disabled={busy} className="tk-btn-ghost w-full">{busy ? 'Anotando…' : 'Avísame'}</button>
         </form>
     );
 }

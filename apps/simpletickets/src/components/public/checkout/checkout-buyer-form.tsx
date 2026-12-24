@@ -2,267 +2,168 @@
 
 import Link from 'next/link';
 import { IconAlertCircle, IconLock } from '@tabler/icons-react';
-import type { TicketCouponPreviewResponse } from '@simple/types';
+import type { TicketAnswerMap, TicketEventQuestion } from '@simple/types';
 import { formatClp } from '@/lib/format';
+import type { Checkout } from './use-checkout';
 
-export function CheckoutBuyerForm({
-    totalSelected,
-    finalTotal,
-    appliedCoupon,
-    buyerFirstName,
-    buyerLastName,
-    buyerEmail,
-    buyerPhone,
-    couponCode,
-    couponFeedback,
-    applyingCoupon,
-    acceptsBankTransfer,
-    bankTransferInstructions,
-    paymentMethod,
-    transferReference,
-    acceptTerms,
-    marketingOptIn,
-    submitting,
-    error,
-    onChangeFirstName,
-    onChangeLastName,
-    onChangeEmail,
-    onChangePhone,
-    onChangeCouponCode,
-    onApplyCoupon,
-    onChangePaymentMethod,
-    onChangeTransferReference,
-    onChangeAcceptTerms,
-    onChangeMarketingOptIn,
-    onBackToSelect,
-    onSubmit,
-}: {
-    totalSelected: number;
-    finalTotal: number;
-    appliedCoupon: TicketCouponPreviewResponse | null;
-    buyerFirstName: string;
-    buyerLastName: string;
-    buyerEmail: string;
-    buyerPhone: string;
-    couponCode: string;
-    couponFeedback: string | null;
-    applyingCoupon: boolean;
-    acceptsBankTransfer: boolean;
-    bankTransferInstructions: string | null;
-    paymentMethod: 'mercadopago' | 'bank_transfer';
-    transferReference: string;
-    acceptTerms: boolean;
-    marketingOptIn: boolean;
-    submitting: boolean;
-    error: string | null;
-    onChangeFirstName: (v: string) => void;
-    onChangeLastName: (v: string) => void;
-    onChangeEmail: (v: string) => void;
-    onChangePhone: (v: string) => void;
-    onChangeCouponCode: (v: string) => void;
-    onApplyCoupon: () => void;
-    onChangePaymentMethod: (v: 'mercadopago' | 'bank_transfer') => void;
-    onChangeTransferReference: (v: string) => void;
-    onChangeAcceptTerms: (v: boolean) => void;
-    onChangeMarketingOptIn: (v: boolean) => void;
-    onBackToSelect: () => void;
-    onSubmit: (e: React.FormEvent) => void;
-}) {
+function QuestionFields({ questions, answers, onChange, idPrefix }: { questions: TicketEventQuestion[]; answers: TicketAnswerMap; onChange: (next: TicketAnswerMap) => void; idPrefix: string }) {
     return (
-        <form onSubmit={onSubmit} className="mt-4 space-y-3.5">
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-(--bg-subtle) px-3.5 py-2.5 text-xs text-(--fg-secondary)">
-                <div>
-                    <span className="tickets-nums font-medium">{totalSelected} entrada(s)</span> · Total:{' '}
-                    <strong className="tickets-nums text-(--fg)">
-                        {finalTotal === 0 ? 'Gratis' : formatClp(finalTotal)}
-                    </strong>
-                    {appliedCoupon ? (
-                        <span className="ml-1.5 font-medium text-(--accent-ink)">(cupón {appliedCoupon.code})</span>
-                    ) : null}
-                </div>
-                <button
-                    type="button"
-                    onClick={onBackToSelect}
-                    className="font-semibold text-(--accent-ink) underline"
-                >
-                    Cambiar
-                </button>
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-2">
-                <div>
-                    <label className="mb-1 block text-xs font-medium text-(--fg-secondary)">Nombre *</label>
-                    <input
-                        type="text"
-                        required
-                        value={buyerFirstName}
-                        onChange={(e) => onChangeFirstName(e.target.value)}
-                        className="form-input h-10 w-full rounded-[10px]"
-                        placeholder="Camila"
-                    />
-                </div>
-                <div>
-                    <label className="mb-1 block text-xs font-medium text-(--fg-secondary)">Apellido *</label>
-                    <input
-                        type="text"
-                        required
-                        value={buyerLastName}
-                        onChange={(e) => onChangeLastName(e.target.value)}
-                        className="form-input h-10 w-full rounded-[10px]"
-                        placeholder="Rojas"
-                    />
-                </div>
-            </div>
-
-            <div>
-                <label className="mb-1 block text-xs font-medium text-(--fg-secondary)">Correo electrónico *</label>
-                <input
-                    type="email"
-                    required
-                    value={buyerEmail}
-                    onChange={(e) => onChangeEmail(e.target.value)}
-                    className="form-input h-10 w-full rounded-[10px]"
-                    placeholder="camila@correo.cl"
-                />
-                <p className="mt-1 text-[11px] text-(--fg-muted)">
-                    Enviaremos tus entradas QR y enlace de descarga a este correo.
-                </p>
-            </div>
-
-            <div>
-                <label className="mb-1 block text-xs font-medium text-(--fg-secondary)">Teléfono (opcional)</label>
-                <input
-                    type="tel"
-                    value={buyerPhone}
-                    onChange={(e) => onChangePhone(e.target.value)}
-                    className="form-input h-10 w-full rounded-[10px]"
-                    placeholder="+56 9 1234 5678"
-                />
-            </div>
-
-            <div>
-                <label className="mb-1 block text-xs font-medium text-(--fg-secondary)">Código de descuento (opcional)</label>
-                <div className="flex gap-2">
-                    <input
-                        type="text"
-                        value={couponCode}
-                        onChange={(e) => onChangeCouponCode(e.target.value)}
-                        className="form-input h-10 flex-1 rounded-[10px] uppercase"
-                        placeholder="EJ: AMIGOS10"
-                    />
-                    <button
-                        type="button"
-                        disabled={applyingCoupon || !couponCode.trim()}
-                        onClick={onApplyCoupon}
-                        className="h-10 rounded-[10px] border border-(--border) bg-(--surface) px-3.5 text-xs font-semibold text-(--fg) transition hover:bg-(--bg-subtle) disabled:opacity-40"
-                    >
-                        {applyingCoupon ? 'Validando…' : 'Aplicar'}
-                    </button>
-                </div>
-                {couponFeedback ? (
-                    <p className={`mt-1 text-[11px] ${appliedCoupon ? 'text-(--accent-ink) font-medium' : 'text-(--fg-muted)'}`}>
-                        {couponFeedback}
-                    </p>
-                ) : null}
-            </div>
-
-            {finalTotal > 0 && acceptsBankTransfer ? (
-                <div className="space-y-2.5 rounded-xl border border-(--border) bg-(--bg-subtle) p-3.5">
-                    <p className="text-xs font-semibold text-(--fg)">Medio de pago</p>
-                    <div className="grid grid-cols-2 gap-2">
-                        <button
-                            type="button"
-                            onClick={() => onChangePaymentMethod('mercadopago')}
-                            className={`rounded-lg border px-3 py-2 text-left text-xs transition ${
-                                paymentMethod === 'mercadopago'
-                                    ? 'border-(--accent) bg-(--accent-soft) font-semibold text-(--fg)'
-                                    : 'border-(--border) bg-(--surface) text-(--fg-secondary)'
-                            }`}
-                        >
-                            Mercado Pago
-                            <span className="mt-0.5 block text-[10px] font-normal text-(--fg-muted)">QR inmediato</span>
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => onChangePaymentMethod('bank_transfer')}
-                            className={`rounded-lg border px-3 py-2 text-left text-xs transition ${
-                                paymentMethod === 'bank_transfer'
-                                    ? 'border-(--accent) bg-(--accent-soft) font-semibold text-(--fg)'
-                                    : 'border-(--border) bg-(--surface) text-(--fg-secondary)'
-                            }`}
-                        >
-                            Transferencia
-                            <span className="mt-0.5 block text-[10px] font-normal text-(--fg-muted)">Validación manual</span>
-                        </button>
+        <>
+            {questions.map((q) => {
+                const id = `${idPrefix}-${q.id}`;
+                const value = answers[q.id];
+                const set = (v: string | boolean) => onChange({ ...answers, [q.id]: v });
+                if (q.type === 'checkbox') {
+                    return (
+                        <label key={q.id} className="tk-check">
+                            <input type="checkbox" required={q.required} checked={value === true} onChange={(e) => set(e.target.checked)} />
+                            <span>{q.label}{q.required ? ' *' : ''}</span>
+                        </label>
+                    );
+                }
+                return (
+                    <div key={q.id}>
+                        <label className="tk-label" htmlFor={id}>{q.label}{q.required ? ' *' : ''}</label>
+                        {q.type === 'select' ? (
+                            <select id={id} required={q.required} className="tk-input" value={typeof value === 'string' ? value : ''} onChange={(e) => set(e.target.value)}>
+                                <option value="">Elige una opción</option>
+                                {q.options.map((o) => <option key={o} value={o}>{o}</option>)}
+                            </select>
+                        ) : (
+                            <input id={id} required={q.required} maxLength={1000} className="tk-input" value={typeof value === 'string' ? value : ''} onChange={(e) => set(e.target.value)} />
+                        )}
                     </div>
-                    {paymentMethod === 'bank_transfer' ? (
-                        <div className="space-y-2 pt-1">
-                            {bankTransferInstructions ? (
-                                <pre className="whitespace-pre-wrap rounded-lg border border-(--border) bg-(--surface) p-2.5 font-sans text-[11px] leading-relaxed text-(--fg-secondary)">
-                                    {bankTransferInstructions}
-                                </pre>
-                            ) : null}
-                            <input
-                                type="text"
-                                value={transferReference}
-                                onChange={(e) => onChangeTransferReference(e.target.value)}
-                                placeholder="Nombre de quien transfiere o N° comprobante (opcional)"
-                                className="form-input h-9 w-full rounded-[8px] text-xs"
-                            />
-                        </div>
+                );
+            })}
+        </>
+    );
+}
+
+export function CheckoutBuyerForm({ checkout }: { checkout: Checkout }) {
+    const { event, settings, buyer, setBuyer, answers, setAnswers, attendees, setAttendee, attendeeSlots, attendeeQuestions, total, quote, resale, paymentMethod, setPaymentMethod, submitting, error } = checkout;
+    const orderQuestions = resale ? [] : settings.questions.filter((q) => q.scope === 'order');
+    const canTransfer = Boolean(event.organizer?.acceptsBankTransfer);
+    const canCard = event.organizer?.mpConnected !== false;
+    const method = paymentMethod;
+
+    return (
+        <form
+            onSubmit={(e) => { e.preventDefault(); void checkout.submit(); }}
+            className="mt-4 space-y-4"
+        >
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                    <label className="tk-label" htmlFor="buyer-first">Nombre *</label>
+                    <input id="buyer-first" required autoComplete="given-name" className="tk-input" value={buyer.firstName} onChange={(e) => setBuyer({ ...buyer, firstName: e.target.value })} />
+                </div>
+                <div>
+                    <label className="tk-label" htmlFor="buyer-last">Apellido *</label>
+                    <input id="buyer-last" required autoComplete="family-name" className="tk-input" value={buyer.lastName} onChange={(e) => setBuyer({ ...buyer, lastName: e.target.value })} />
+                </div>
+            </div>
+            <div>
+                <label className="tk-label" htmlFor="buyer-email">Correo *</label>
+                <input id="buyer-email" type="email" required autoComplete="email" className="tk-input" value={buyer.email} onChange={(e) => setBuyer({ ...buyer, email: e.target.value })} />
+                <p className="tk-hint">Aquí llegan tus entradas. Revísalo bien.</p>
+            </div>
+            <div>
+                <label className="tk-label" htmlFor="buyer-phone">Teléfono (opcional)</label>
+                <input id="buyer-phone" type="tel" autoComplete="tel" className="tk-input" value={buyer.phone} onChange={(e) => setBuyer({ ...buyer, phone: e.target.value })} />
+            </div>
+
+            <QuestionFields questions={orderQuestions} answers={answers} onChange={setAnswers} idPrefix="order" />
+
+            {attendeeSlots.length ? (
+                <fieldset className="space-y-3">
+                    <legend className="text-sm font-semibold text-(--fg)">Quiénes asisten</legend>
+                    {attendeeSlots.map((slot, index) => {
+                        const a = attendees[slot.key] ?? { firstName: '', lastName: '', email: '', answers: {} };
+                        return (
+                            <div key={slot.key} className="tk-panel space-y-2.5">
+                                <div className="flex items-center justify-between gap-2">
+                                    <p className="text-xs font-semibold text-(--fg-secondary)">{slot.label}</p>
+                                    {index === 0 ? (
+                                        <button type="button" className="text-xs font-semibold text-(--accent-ink) underline" onClick={() => setAttendee(slot.key, { firstName: buyer.firstName, lastName: buyer.lastName, email: buyer.email })}>Soy yo</button>
+                                    ) : null}
+                                </div>
+                                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                    <input required aria-label={`Nombre, ${slot.label}`} placeholder="Nombre" className="tk-input" value={a.firstName} onChange={(e) => setAttendee(slot.key, { firstName: e.target.value })} />
+                                    <input required aria-label={`Apellido, ${slot.label}`} placeholder="Apellido" className="tk-input" value={a.lastName} onChange={(e) => setAttendee(slot.key, { lastName: e.target.value })} />
+                                </div>
+                                <input type="email" aria-label={`Correo, ${slot.label}`} placeholder="Correo (opcional, le enviamos su entrada)" className="tk-input" value={a.email} onChange={(e) => setAttendee(slot.key, { email: e.target.value })} />
+                                <QuestionFields questions={attendeeQuestions} answers={a.answers} onChange={(next) => setAttendee(slot.key, { answers: next })} idPrefix={slot.key} />
+                            </div>
+                        );
+                    })}
+                </fieldset>
+            ) : null}
+
+            {settings.donationsEnabled && !resale ? (
+                <fieldset className="tk-panel space-y-2">
+                    <legend className="sr-only">Aporte voluntario</legend>
+                    <p className="text-xs font-semibold text-(--fg)">{settings.donationLabel} (opcional)</p>
+                    <div className="flex flex-wrap gap-2">
+                        {[0, 1000, 2000, 5000].map((amount) => (
+                            <button key={amount} type="button" className="tk-btn-ghost tickets-nums" aria-pressed={checkout.donation === amount} onClick={() => checkout.setDonation(amount)}>
+                                {amount ? formatClp(amount) : 'Ahora no'}
+                            </button>
+                        ))}
+                        <input type="number" min={0} step={500} inputMode="numeric" aria-label="Otro monto" placeholder="Otro monto" className="tk-input tickets-nums max-w-32"
+                            value={checkout.donation || ''} onChange={(e) => checkout.setDonation(Math.max(0, Math.round(Number(e.target.value) || 0)))} />
+                    </div>
+                </fieldset>
+            ) : null}
+
+            {!resale && ((quote?.total ?? 0) > 0 || checkout.appliedGiftCard) ? (
+                <div>
+                    <label className="tk-label" htmlFor="gift-card">¿Tienes una tarjeta de regalo o saldo a favor?</label>
+                    <div className="flex gap-2">
+                        <input id="gift-card" className="tk-input uppercase" value={checkout.giftCardCode} onChange={(e) => checkout.setGiftCardCode(e.target.value)} />
+                        <button type="button" className="tk-btn-ghost" onClick={checkout.applyGiftCard}>Usar</button>
+                    </div>
+                    {quote?.giftCardError ? <p className="tk-hint text-(--color-error-text)">{quote.giftCardError}</p> : null}
+                    {quote?.giftCardAmount ? <p className="tk-hint text-(--accent-ink)">Se descuentan {formatClp(quote.giftCardAmount)} de tu tarjeta.</p> : null}
+                </div>
+            ) : null}
+
+            {total > 0 && canTransfer ? (
+                <fieldset className="space-y-2.5">
+                    <legend className="tk-label">Medio de pago</legend>
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        {([['mercadopago', 'Mercado Pago', 'Tarjetas y saldo. Entradas al instante.'], ['bank_transfer', 'Transferencia', 'El organizador la confirma.']] as const)
+                            .filter(([value]) => value === 'bank_transfer' || canCard)
+                            .map(([value, title, detail]) => (
+                                <button key={value} type="button" aria-pressed={method === value} onClick={() => setPaymentMethod(value)}
+                                    className={`rounded-xl border p-3 text-left text-sm transition ${method === value ? 'border-(--accent) bg-(--accent-soft) font-semibold text-(--fg)' : 'border-(--border) bg-(--surface) text-(--fg-secondary)'}`}>
+                                    {title}<span className="mt-0.5 block text-2xs font-normal text-(--fg-muted)">{detail}</span>
+                                </button>
+                            ))}
+                    </div>
+                    {method === 'bank_transfer' ? (
+                        <>
+                            <p className="tk-hint">Verás los datos de la cuenta al reservar. Tu cupo queda guardado 24 horas.</p>
+                            <input aria-label="Referencia de la transferencia" placeholder="Nombre de quien transfiere (opcional)" className="tk-input" value={checkout.transferReference} onChange={(e) => checkout.setTransferReference(e.target.value)} />
+                        </>
                     ) : null}
-                </div>
+                </fieldset>
             ) : null}
 
-            <label className="flex items-start gap-2 text-xs text-(--fg-secondary)">
-                <input
-                    type="checkbox"
-                    checked={acceptTerms}
-                    onChange={(e) => onChangeAcceptTerms(e.target.checked)}
-                    className="mt-0.5"
-                />
-                <span>
-                    Acepto los <Link href="/terminos" className="underline">términos</Link> y la{' '}
-                    <Link href="/privacidad" className="underline">política de privacidad</Link> (Ley 21.719).
-                </span>
-            </label>
+            <div className="space-y-2">
+                <label className="tk-check">
+                    <input type="checkbox" checked={checkout.acceptTerms} onChange={(e) => checkout.setAcceptTerms(e.target.checked)} />
+                    <span>Acepto los <Link href="/terminos" target="_blank" className="underline">términos</Link> y la <Link href="/privacidad" target="_blank" className="underline">política de privacidad</Link>.</span>
+                </label>
+                <label className="tk-check">
+                    <input type="checkbox" checked={checkout.marketingOptIn} onChange={(e) => checkout.setMarketingOptIn(e.target.checked)} />
+                    <span>Quiero enterarme de próximos eventos de este organizador.</span>
+                </label>
+            </div>
 
-            <label className="flex items-start gap-2 text-xs text-(--fg-muted)">
-                <input
-                    type="checkbox"
-                    checked={marketingOptIn}
-                    onChange={(e) => onChangeMarketingOptIn(e.target.checked)}
-                    className="mt-0.5"
-                />
-                <span>Quiero recibir novedades de futuros eventos de este organizador.</span>
-            </label>
-
-            {error ? (
-                <div className="flex items-start gap-2 rounded-xl border border-(--color-error-border) bg-(--color-error-bg) p-3 text-xs text-(--color-error-text)">
-                    <IconAlertCircle size={16} className="mt-0.5 shrink-0" />
-                    <span>{error}</span>
-                </div>
-            ) : null}
-
-            <button
-                type="submit"
-                disabled={submitting}
-                className="flex h-11 w-full items-center justify-center gap-2 rounded-[10px] bg-(--accent) text-sm font-semibold text-(--accent-contrast) transition hover:opacity-90 disabled:opacity-50"
-            >
+            {error ? <p role="alert" className="tk-error"><IconAlertCircle size={16} className="shrink-0" />{error}</p> : null}
+            <button type="submit" disabled={submitting || !checkout.ready} className="tk-btn w-full">
                 <IconLock size={15} />
-                {submitting
-                    ? 'Reservando entradas…'
-                    : finalTotal === 0
-                        ? 'Confirmar entradas gratis'
-                        : paymentMethod === 'bank_transfer'
-                            ? `Reservar por transferencia (${formatClp(finalTotal)})`
-                            : `Ir a pagar ${formatClp(finalTotal)}`}
+                {submitting ? 'Reservando…' : total === 0 ? 'Confirmar entradas' : method === 'bank_transfer' ? `Reservar por ${formatClp(total)}` : `Pagar ${formatClp(total)}`}
             </button>
-            <p className="text-center text-[11px] text-(--fg-muted)">
-                {paymentMethod === 'bank_transfer' && finalTotal > 0
-                    ? 'Tu cupo queda reservado por 24 horas mientras el organizador confirma tu transferencia.'
-                    : 'Reserva garantizada por 15 minutos al iniciar el pago.'}
-            </p>
         </form>
     );
 }

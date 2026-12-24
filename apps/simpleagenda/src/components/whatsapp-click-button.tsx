@@ -46,8 +46,7 @@ export function WhatsAppClickButton({
             href={href}
             target="_blank"
             rel="noreferrer"
-            className={`inline-flex items-center justify-center gap-2 rounded-xl text-sm font-medium transition-opacity hover:opacity-90 ${className}`}
-            style={{ background: 'var(--brand-whatsapp)', color: 'var(--agenda-ink)' }}
+            className={`bg-(--brand-whatsapp) text-(--agenda-ink) inline-flex items-center justify-center gap-2 rounded-xl text-sm font-medium transition-opacity hover:opacity-90 ${className}`}
             title={title}
             aria-label={ariaLabel ?? label}
         >

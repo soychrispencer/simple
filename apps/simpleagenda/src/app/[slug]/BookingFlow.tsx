@@ -26,7 +26,7 @@ import { track } from '@/lib/analytics';
 import { PublicWaitlistForm } from './public-waitlist-form';
 import { PanelScrollModal } from '@simple/ui/panel';
 import { ReservationTicket } from '@/components/agenda/reservation-ticket';
-import { detectBrowserTimezone, timezoneShortLabel, resolveBookingModality, bookingTermsFromRecord } from '@simple/utils';
+import { detectBrowserTimezone, timezoneShortLabel, resolveBookingModality, bookingTermsFromRecord, todayKey } from '@simple/utils';
 import {
     buildBookingShareWaMessage,
     buildWhatsAppClickUrl,
@@ -237,18 +237,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
     const [bookingModality, setBookingModality] = useState<'online' | 'presential'>('online');
 
     // Date picker state
-    const todayYmd = (() => {
-        try {
-            return new Intl.DateTimeFormat('en-CA', {
-                timeZone: professionalTz,
-                year: 'numeric',
-                month: '2-digit',
-                day: '2-digit',
-            }).format(new Date());
-        } catch {
-            return new Date().toISOString().slice(0, 10);
-        }
-    })();
+    const todayYmd = todayKey(professionalTz);
     const [todayY, todayM, todayD] = todayYmd.split('-').map(Number);
     const [viewYear, setViewYear] = useState(todayY);
     const [viewMonth, setViewMonth] = useState(todayM - 1);
@@ -520,7 +509,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
         setPromoError(null);
         setAppliedPromo(null);
         if (!isDemo) track('public_booking_start');
-    }, [isDemo, todayY, todayM]);
+    }, [isDemo, profile.locations, todayY, todayM]);
 
     const [waitlistServiceId, setWaitlistServiceId] = useState('');
     useImperativeHandle(ref, () => ({
@@ -979,7 +968,6 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                 onClose={close}
                 size={step === 'date' && selectedService?.kind !== 'group_event' ? '3xl' : 'md'}
                 zIndexClass="z-[80]"
-                overlayClassName="bg-black/40 backdrop-blur-[2px]"
                 panelClassName={hasCustomAccent ? 'booking-modal booking-modal--custom-accent' : 'booking-modal'}
                 titleId="booking-step-title"
                 footer={step === 'info' ? (
@@ -1082,7 +1070,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                     <IconChevronRight size={16} className="shrink-0 booking-muted" aria-hidden />
                                 </button>
                             ) : null}
-                            <div className="grid gap-6 sm:grid-cols-2">
+                            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
                                 <div>
                                 <div className="flex items-center justify-between mb-4">
                                     <button type="button" aria-label="Mes anterior" onClick={prevMonth} className="w-8 h-8 rounded-button flex items-center justify-center border hover:bg-(--bg-subtle) transition-colors booking-btn-outline">
@@ -1199,7 +1187,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                         <span className="booking-fg min-w-0 text-xs font-medium">
                                             {formatDate(selectedSlot.startsAt, clientTz)}
                                             {showDualTimezone ? (
-                                                <span className="block text-[11px] font-normal booking-muted mt-0.5">
+                                                <span className="block text-2xs font-normal booking-muted mt-0.5">
                                                     {formatTime(selectedSlot.startsAt, professionalTz)} hora del profesional
                                                 </span>
                                             ) : null}
@@ -1264,7 +1252,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                             <IconMail size={11} className="inline mr-1" />Email <span className="font-normal">(recomendado)</span>
                                         </label>
                                         <input id="agenda-booking-email" type="email" autoComplete="email" value={clientEmail} onChange={(e) => { setClientEmail(e.target.value); setInfoError(''); }} placeholder="tu@email.com" className="booking-input" />
-                                        <p className="mt-1.5 text-[11px] leading-relaxed booking-muted">
+                                        <p className="mt-1.5 text-2xs leading-relaxed booking-muted">
                                             Aquí te llega la confirmación y el enlace para cambiar o cancelar tu cita. Si prefieres, deja solo tu teléfono.
                                         </p>
                                     </div>
@@ -1289,7 +1277,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                                 </span>
                                                 <span className="min-w-0">
                                                     <span className="block text-xs font-medium booking-fg">Acepto recibir recordatorios de esta cita por WhatsApp</span>
-                                                    <span className="block text-[11px] leading-relaxed mt-0.5 booking-muted">SimpleAgenda te enviará solo avisos relacionados con tu cita. Responde BAJA cuando quieras dejar de recibirlos.</span>
+                                                    <span className="block text-2xs leading-relaxed mt-0.5 booking-muted">SimpleAgenda te enviará solo avisos relacionados con tu cita. Responde BAJA cuando quieras dejar de recibirlos.</span>
                                                 </span>
                                             </button>
                                         )}
@@ -1383,8 +1371,8 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                         {isRecurring && (
                                             <div className="mt-3 grid grid-cols-2 gap-2">
                                                 <div>
-                                                    <label className="text-xs font-medium block mb-1.5 booking-muted">Frecuencia</label>
-                                                    <select
+                                                    <label htmlFor="agenda-bookingflow-frecuencia" className="text-xs font-medium block mb-1.5 booking-muted">Frecuencia</label>
+                                                    <select id="agenda-bookingflow-frecuencia"
                                                         value={recurrenceFrequency}
                                                         onChange={(e) => setRecurrenceFrequency(e.target.value as RecurrenceFrequency)}
                                                         className="booking-input"
@@ -1395,8 +1383,8 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                                     </select>
                                                 </div>
                                                 <div>
-                                                    <label className="text-xs font-medium block mb-1.5 booking-muted">Sesiones</label>
-                                                    <input
+                                                    <label htmlFor="agenda-bookingflow-sesiones" className="text-xs font-medium block mb-1.5 booking-muted">Sesiones</label>
+                                                    <input id="agenda-bookingflow-sesiones"
                                                         type="number"
                                                         min={2}
                                                         max={26}
@@ -1413,7 +1401,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                     {/* Cupón / código de descuento */}
                                     {selectedService?.price && (
                                         <div className="rounded-xl border p-3 booking-subtle">
-                                            <label className="text-xs font-medium block mb-1.5 booking-muted">
+                                            <label htmlFor="agenda-bookingflow-tienes-un-cupon-de-descuento" className="text-xs font-medium block mb-1.5 booking-muted">
                                                 ¿Tienes un cupón de descuento?
                                             </label>
                                             {appliedPromo ? (
@@ -1421,7 +1409,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                                     <IconCheck size={14} className="shrink-0" />
                                                     <div className="flex-1 min-w-0">
                                                         <p className="text-xs font-semibold truncate">{appliedPromo.label}</p>
-                                                        <p className="text-[11px] opacity-90">
+                                                        <p className="text-2xs opacity-90">
                                                             {formattedPrice(String(appliedPromo.originalPrice), selectedService.currency)} → <strong>{formattedPrice(String(appliedPromo.finalPrice), selectedService.currency)}</strong>
                                                         </p>
                                                     </div>
@@ -1436,7 +1424,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                                 </div>
                                             ) : (
                                                 <div className="flex gap-2">
-                                                    <input
+                                                    <input id="agenda-bookingflow-tienes-un-cupon-de-descuento"
                                                         type="text"
                                                         value={promoCode}
                                                         onChange={(e) => { setPromoCode(e.target.value.toUpperCase()); setPromoError(null); }}
@@ -1455,7 +1443,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                                 </div>
                                             )}
                                             {promoError && (
-                                                <p className="flex items-center gap-1 text-[11px] mt-1.5 booking-error">
+                                                <p className="flex items-center gap-1 text-2xs mt-1.5 booking-error">
                                                     <IconAlertCircle size={11} /> {promoError}
                                                 </p>
                                             )}
@@ -1699,10 +1687,10 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                     </div>
                                 ) : null}
                                 <div className="flex flex-col gap-3 mb-5">
-                                    {/* MercadoPago automatic checkout */}
+                                    {/* Mercado Pago automatic checkout */}
                                     {profile.paymentMethods.mpConnected && effectiveSessionPrice > 0 && (
                                         <div className="rounded-xl border p-4 booking-subtle">
-                                            <p className="text-xs font-semibold mb-1 booking-fg">MercadoPago</p>
+                                            <p className="text-xs font-semibold mb-1 booking-fg">Mercado Pago</p>
                                             <p className="text-xs mb-3 booking-muted">
                                                 Paga de forma segura con tarjeta, débito o efectivo. Tienes 30 minutos para completar el pago antes de que la hora se libere.
                                             </p>
@@ -1884,7 +1872,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                         >
                                             <IconVideo size={16} aria-hidden /> {meetingProviderLabel(confirmedAppt.meetingUrl) === 'Videollamada' ? 'Unirse a la videollamada' : `Unirse a ${meetingProviderLabel(confirmedAppt.meetingUrl)}`}
                                         </a>
-                                        <p className="text-[11px] mt-1.5 booking-muted">
+                                        <p className="text-2xs mt-1.5 booking-muted">
                                             El enlace sirve el día de la cita. También te lo enviamos por correo.
                                         </p>
                                     </div>
@@ -1937,7 +1925,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                     </button>
                                 )}
                                 {isConfirmed && confirmedAppt && selectedSlot && !isDemo && (
-                                    <div className="mb-3 grid gap-2 sm:grid-cols-2">
+                                    <div className="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
                                         <button type="button"
                                             onClick={() => downloadCalendarEvent(confirmedAppt, selectedSlot, selectedService?.name ?? 'Cita de SimpleAgenda')}
                                             className="flex items-center justify-center gap-2 border px-3 booking-btn-secondary min-h-11 rounded-button text-sm font-semibold">
@@ -1967,8 +1955,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                         )}
                                         target="_blank"
                                         rel="noreferrer"
-                                        className="mb-3 inline-flex w-full items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold"
-                                        style={{ background: 'var(--brand-whatsapp)', color: 'var(--agenda-ink)' }}
+                                        className="mb-3 inline-flex w-full items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold bg-(--brand-whatsapp) text-(--agenda-ink)"
                                     >
                                         <IconBrandWhatsapp size={16} />
                                         Guardar o compartir por WhatsApp

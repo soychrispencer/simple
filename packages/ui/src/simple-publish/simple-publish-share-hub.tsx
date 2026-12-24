@@ -81,7 +81,7 @@ function ShareIntegrationRow({
             <div className="min-w-0 flex-1">
                 <p className="text-sm leading-snug font-medium text-(--fg)">{label}</p>
                 {reason ? (
-                    <p className="mt-0.5 text-[10px] leading-snug text-(--fg-muted)">{reason}</p>
+                    <p className="mt-0.5 text-2xs leading-snug text-(--fg-muted)">{reason}</p>
                 ) : null}
                 {labelAction ? (
                     <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -248,7 +248,7 @@ function ManualIntegrationRow({
                     ) : pending ? (
                         <IconCheck size={14} />
                     ) : null}
-                    {item.busy ? 'Guardando...' : pending ? 'Listo' : 'Publicar'}
+                    {item.busy ? 'Guardando…' : pending ? 'Listo' : 'Publicar'}
                 </PanelButton>
             )}
         />
@@ -322,7 +322,7 @@ function IntegrationRow({
                         {item.busy ? (
                             <IconLoader2 size={14} className="animate-spin" />
                         ) : null}
-                        {item.busy ? 'Publicando...' : 'Publicar'}
+                        {item.busy ? 'Publicando…' : 'Publicar'}
                     </PanelButton>
                 )
             ) : (
@@ -444,13 +444,13 @@ export function SimplePublishShareHub({
                                     <IconLoader2 size={14} className="animate-spin" />
                                 ) : null}
                                 {publishAllAction.busy
-                                    ? 'Publicando...'
+                                    ? 'Publicando…'
                                     : (publishAllAction.label ?? 'Publicar en todas')}
                             </PanelButton>
                         ) : null}
                     </div>
                     {publishAllAction?.disabled && publishAllAction.disabledReason ? (
-                        <p className="text-[10px] leading-snug text-(--fg-muted)">
+                        <p className="text-2xs leading-snug text-(--fg-muted)">
                             {publishAllAction.disabledReason}
                         </p>
                     ) : null}

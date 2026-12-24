@@ -13,7 +13,7 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
             <PanelConfirmProvider>
                 <PanelUndoProvider>
                     <PanelInstallAppProvider>
-                        <div className="tickets-panel-workspace flex min-h-screen min-w-0 flex-col bg-(--bg) text-(--fg)">
+                        <div className="tickets-panel-workspace flex min-h-dvh min-w-0 flex-col bg-(--bg) text-(--fg)">
                             <div className="shrink-0">
                                 <Header variant="panel" />
                             </div>

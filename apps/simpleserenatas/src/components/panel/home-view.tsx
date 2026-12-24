@@ -1,5 +1,6 @@
 'use client';
 
+import { eventDateYmd } from '@/lib/serenata-dates';
 import { useEffect, useState } from 'react';
 import { IconChevronRight } from '@tabler/icons-react';
 import { PanelBlockHeader } from '@simple/ui/panel';
@@ -15,7 +16,6 @@ import { isUpcomingScheduled, needsClosure, resolveSerenataBusinessTimezone } fr
 import {
     money,
     SerenataRow,
-    toInputDate,
 } from './shared';
 import { useSerenataPanelFormat } from '@/hooks/use-serenata-panel-format';
 import { MusicianAvailabilityToggle } from './musician-availability-toggle';
@@ -43,8 +43,8 @@ export function HomeView(props: {
 }
 
 function sortSerenatasByEvent(a: Serenata, b: Serenata) {
-    const dateA = toInputDate(a.eventDate) ?? '';
-    const dateB = toInputDate(b.eventDate) ?? '';
+    const dateA = eventDateYmd(a.eventDate) ?? '';
+    const dateB = eventDateYmd(b.eventDate) ?? '';
     if (dateA !== dateB) return dateA.localeCompare(dateB);
     return (a.eventTime ?? '').localeCompare(b.eventTime ?? '');
 }
@@ -64,7 +64,6 @@ function ViewAllAction({ label, onClick }: { label: string; onClick: () => void 
 
 function ClientHome(props: Parameters<typeof HomeView>[0]) {
     const { accountUser } = useSerenata();
-    const fmt = useSerenataPanelFormat(false);
     const personalTimezone = normalizeTimezone(accountUser?.timezone);
     const pending = props.serenatas.filter(
         (item) =>
@@ -101,7 +100,7 @@ function ClientHome(props: Parameters<typeof HomeView>[0]) {
                 />
             </div>
 
-            <div className="grid gap-4 lg:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                 <PanelCard size="md">
                     <PanelBlockHeader
                         title="En seguimiento"
@@ -306,7 +305,7 @@ function WorkHome(props: Parameters<typeof HomeView>[0]) {
                 )}
             </div>
 
-            <div className="grid gap-4 lg:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                 {ownerActive ? (
                     <PanelCard size="md">
                         <PanelBlockHeader
@@ -342,7 +341,7 @@ function WorkHome(props: Parameters<typeof HomeView>[0]) {
                                                     {item.eventTime} · {item.comuna ?? 'Sin comuna'}
                                                 </p>
                                             </div>
-                                            <span className="shrink-0 text-sm font-semibold text-accent">{money(item.price)}</span>
+                                            <span className="shrink-0 text-sm font-semibold text-(--accent-ink)">{money(item.price)}</span>
                                         </button>
                                     </PanelListRow>
                                 ))}
@@ -395,7 +394,7 @@ function WorkHome(props: Parameters<typeof HomeView>[0]) {
                                                     {item.comuna ? ` · ${item.comuna}` : ''}
                                                 </p>
                                             </div>
-                                            <span className="shrink-0 text-xs font-semibold text-accent">
+                                            <span className="shrink-0 text-xs font-semibold text-(--accent-ink)">
                                                 {item.instrument ?? 'Instrumento'}
                                             </span>
                                         </button>
@@ -434,7 +433,7 @@ function WorkHome(props: Parameters<typeof HomeView>[0]) {
                                             <p className="truncate text-sm font-semibold text-fg">{item.recipientName}</p>
                                             <p className="mt-1 text-xs text-fg-muted">{fmt.formatShortSerenataDate(item)}</p>
                                         </div>
-                                        <span className="shrink-0 text-sm font-semibold text-accent">Conformar</span>
+                                        <span className="shrink-0 text-sm font-semibold text-(--accent-ink)">Conformar</span>
                                     </button>
                                 </PanelListRow>
                             ))}

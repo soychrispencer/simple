@@ -203,7 +203,7 @@ export function BusinessServiceListRow({
                             label="Eliminar servicio"
                             onClick={onDelete}
                             disabled={deleting || actionsDisabled}
-                            className="border border-border hover:border-red-500/40 hover:bg-red-500/10"
+                            className="border border-border hover:border-error-border hover:bg-error-subtle"
                         >
                             {deleting ? (
                                 <IconLoader2 size={13} className="animate-spin" />

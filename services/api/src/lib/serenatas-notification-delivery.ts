@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 import { touchUserLastNotificationAt } from './notification-delivery-meta.js';
 import { logUserNotificationDelivery } from './user-notification-log.js';
 import {
@@ -9,20 +10,6 @@ import {
     sendSerenataInvitationEmail,
     sendSerenataRequestEmail,
 } from './serenatas-email.js';
-
-const SERENATA_TIMEZONE = 'America/Santiago';
-
-function eventDateYmd(eventDate: Date | string): string | null {
-    if (typeof eventDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(eventDate)) return eventDate;
-    const date = eventDate instanceof Date ? eventDate : new Date(eventDate);
-    if (Number.isNaN(date.getTime())) return null;
-    return new Intl.DateTimeFormat('en-CA', {
-        timeZone: SERENATA_TIMEZONE,
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-    }).format(date);
-}
 
 export async function deliverSerenataInvitation(
     userId: string,
@@ -42,7 +29,7 @@ export async function deliverSerenataInvitation(
         message: input.message,
         panelPath: input.panelPath,
     }).catch((error) => {
-        console.error('[serenatas-notification] invitation email failed', { userId, error });
+        logger.error('[serenatas-notification] invitation email failed', undefined, { userId, error });
     });
 }
 
@@ -67,7 +54,7 @@ export async function deliverSerenataInvitationBatch(
             message: item.message,
             panelPath: item.panelPath,
         }).catch((error) => {
-            console.error('[serenatas-notification] invitation email failed', { userId: item.userId, error });
+            logger.error('[serenatas-notification] invitation email failed', undefined, { userId: item.userId, error });
         });
     }));
 }
@@ -92,7 +79,7 @@ export async function deliverSerenataRequestNotification(
         message: input.message,
         panelPath: input.panelPath,
     }).catch((error) => {
-        console.error('[serenatas-notification] request email failed', { userId, error });
+        logger.error('[serenatas-notification] request email failed', undefined, { userId, error });
     });
 }
 
@@ -116,7 +103,7 @@ export async function deliverSerenataAgendaNotification(
         message: input.message,
         panelPath: input.panelPath,
     }).catch((error) => {
-        console.error('[serenatas-notification] agenda email failed', { userId, error });
+        logger.error('[serenatas-notification] agenda email failed', undefined, { userId, error });
     });
 }
 
@@ -172,7 +159,7 @@ export async function deliverSerenataPaymentPendingNotification(
         message: input.message,
         panelPath: input.panelPath ?? '/panel',
     }).catch((error) => {
-        console.error('[serenatas-notification] payment-pending email failed', { userId, error });
+        logger.error('[serenatas-notification] payment-pending email failed', undefined, { userId, error });
     });
 }
 

@@ -37,13 +37,6 @@ export function minutesFromHm(value: string | null | undefined): number | null {
     return hours * 60 + minutes;
 }
 
-export function hmFromMinutes(totalMinutes: number): string {
-    const normalized = ((totalMinutes % (24 * 60)) + (24 * 60)) % (24 * 60);
-    const hours = Math.floor(normalized / 60);
-    const minutes = normalized % 60;
-    return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
-}
-
 /** Cierra después de medianoche (p. ej. 12:00 → 02:00). */
 export function scheduleCrossesMidnight(startHm: string, endHm: string): boolean {
     const start = minutesFromHm(startHm);

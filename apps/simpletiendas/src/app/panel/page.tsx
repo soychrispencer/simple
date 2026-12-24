@@ -71,13 +71,13 @@ export default function SellerOverviewPage() {
                     <span className="inline-flex flex-wrap items-center gap-2">
                         <PanelStatusBadge tone="accent" label={`Plan ${plan.name} · 0% comisión`} />
                         {store.isVerified ? (
-                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-success">
                                 <IconShieldCheck size={14} /> Verificada
                             </span>
                         ) : null}
                         <Link
                             href={`/tienda/${store.slug}`}
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-(--accent) hover:underline"
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-(--accent-ink) hover:underline"
                         >
                             Ver vitrina /{store.slug} <IconExternalLink size={12} />
                         </Link>
@@ -95,9 +95,9 @@ export default function SellerOverviewPage() {
             {(!hasPayments || !hasProducts) ? (
                 <PanelCard size="md" className="border-(--accent-border) bg-(--accent-soft)">
                     <PanelBlockHeader title="Deja tu tienda lista para vender en 3 pasos simples" />
-                    <div className="grid gap-3 sm:grid-cols-3">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                         <Link href="/panel/mi-tienda" className="flex items-start gap-2.5 rounded-xl border border-(--border) bg-(--surface) p-3.5 text-xs transition-colors hover:border-(--accent-border)">
-                            <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white">
+                            <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-success-solid text-white">
                                 <IconCheck size={13} />
                             </span>
                             <div>
@@ -106,7 +106,7 @@ export default function SellerOverviewPage() {
                             </div>
                         </Link>
                         <Link href="/panel/mi-tienda" className="flex items-start gap-2.5 rounded-xl border border-(--border) bg-(--surface) p-3.5 text-xs transition-colors hover:border-(--accent-border)">
-                            <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${hasPayments ? 'bg-emerald-500 text-white' : 'bg-(--accent) text-white'}`}>
+                            <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-2xs font-bold ${hasPayments ? 'bg-success-solid text-(--accent-contrast)' : 'bg-(--button-primary-bg) text-white'}`}>
                                 {hasPayments ? <IconCheck size={13} /> : '2'}
                             </span>
                             <div>
@@ -115,7 +115,7 @@ export default function SellerOverviewPage() {
                             </div>
                         </Link>
                         <Link href="/panel/publicar" className="flex items-start gap-2.5 rounded-xl border border-(--border) bg-(--surface) p-3.5 text-xs transition-colors hover:border-(--accent-border)">
-                            <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${hasProducts ? 'bg-emerald-500 text-white' : 'bg-(--accent) text-white'}`}>
+                            <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-2xs font-bold ${hasProducts ? 'bg-success-solid text-(--accent-contrast)' : 'bg-(--button-primary-bg) text-white'}`}>
                                 {hasProducts ? <IconCheck size={13} /> : '3'}
                             </span>
                             <div>
@@ -132,7 +132,7 @@ export default function SellerOverviewPage() {
                 <PanelStatCard
                     label="Ventas directas"
                     value={formatClp(metrics.revenueClp)}
-                    meta={`${metrics.paidOrdersCount} pedidos pagados`}
+                    meta={metrics.paidOrdersCount === 1 ? '1 pedido pagado' : `${metrics.paidOrdersCount} pedidos pagados`}
                 />
                 <PanelStatCard
                     label="Comisión ahorrada"
@@ -154,7 +154,7 @@ export default function SellerOverviewPage() {
             </div>
 
             {/* Accesos operativos alineados a SimpleAutos / SimpleTickets */}
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Link href="/panel/productos" className="block">
                     <PanelCard size="md" className="flex items-center justify-between gap-4 transition-colors hover:border-(--accent-border)">
                         <div>
@@ -181,7 +181,7 @@ export default function SellerOverviewPage() {
                     <PanelBlockHeader
                         title="Productos con stock bajo"
                         actions={(
-                            <Link href="/panel/productos" className="inline-flex items-center gap-1 text-xs font-semibold text-(--accent) hover:underline">
+                            <Link href="/panel/productos" className="inline-flex items-center gap-1 text-xs font-semibold text-(--accent-ink) hover:underline">
                                 Editar stock <IconArrowRight size={13} />
                             </Link>
                         )}
@@ -190,7 +190,7 @@ export default function SellerOverviewPage() {
                         {lowStockProducts.map((p, index) => (
                             <PanelListRow key={p.id} divider={index > 0} className="flex items-center justify-between px-4 py-3 text-xs">
                                 <span className="font-medium text-(--fg)">{p.title}</span>
-                                <span className="rounded-full bg-amber-500/10 px-2.5 py-0.5 font-semibold text-amber-600">
+                                <span className="rounded-full bg-warning-subtle px-2.5 py-0.5 font-semibold text-warning">
                                     Quedan {p.stock} u.
                                 </span>
                             </PanelListRow>

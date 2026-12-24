@@ -18,7 +18,7 @@ export function AuthRouteRedirect({ target }: Props) {
     }, [router, searchParams, target]);
 
     return (
-        <p className="p-8 text-center text-sm" style={{ color: 'var(--fg-muted)' }}>
+        <p className="p-8 text-center text-sm text-(--fg-muted)">
             Redirigiendo…
         </p>
     );

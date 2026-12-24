@@ -67,7 +67,7 @@ function PanelNavList({
     );
 }
 
-function PanelUserAvatar({ user, sizeClass = 'h-8 w-8 rounded-[10px]' }: { user: UserInfo; sizeClass?: string }) {
+function PanelUserAvatar({ user, sizeClass = 'h-8 w-8 rounded-button' }: { user: UserInfo; sizeClass?: string }) {
     const userName = user?.name?.trim() || 'Usuario';
     const userInitial = userName.charAt(0).toUpperCase();
     const className = `flex ${sizeClass} items-center justify-center overflow-hidden text-sm font-semibold`;
@@ -187,27 +187,22 @@ export function PanelShell({
                 <div className="fixed inset-0 z-[60] lg:hidden">
                     <button
                         type="button"
-                        className="absolute inset-0 bg-black/40 backdrop-blur-[2px]"
+                        className="absolute inset-0 modal-overlay"
                         aria-label="Cerrar menú del panel"
                         onClick={() => setMobileOpen(false)}
                     />
                     <aside className="absolute left-0 top-0 h-full w-[min(340px,88vw)] p-3">
                         <div
-                            className="flex h-full flex-col rounded-card border p-3"
-                            style={{
-                                borderColor: 'var(--border)',
-                                background: 'var(--surface)',
-                                boxShadow: 'var(--shadow-md)',
-                            }}
+                            className="flex h-full flex-col rounded-card border p-3 bg-(--surface) shadow-md border-(--border)"
                         >
                             <div className="mb-3 flex items-center justify-between gap-2 px-1">
-                                <span className="text-sm" style={{ color: 'var(--fg-muted)' }}>
+                                <span className="text-sm text-(--fg-muted)">
                                     {mobileDrawerTitle} · {roleLabel}
                                 </span>
                                 <button
                                     type="button"
                                     onClick={() => setMobileOpen(false)}
-                                    className="flex h-8 w-8 items-center justify-center rounded-[10px] border transition-colors hover:bg-[var(--bg-subtle)] hover:border-[var(--border-strong)] hover:text-[var(--fg)]"
+                                    className="flex h-8 w-8 items-center justify-center rounded-button border transition-colors hover:bg-(--bg-subtle) hover:border-(--border-strong) hover:text-(--fg)"
                                     style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
                                     aria-label="Cerrar menú"
                                 >
@@ -221,33 +216,30 @@ export function PanelShell({
                                 <Link
                                     href={accountHref}
                                     onClick={() => setMobileOpen(false)}
-                                    className="mb-3 flex items-center gap-2.5 rounded-xl border p-2.5 transition-colors hover:bg-[var(--bg-subtle)]"
-                                    style={{ borderColor: 'var(--border)' }}
+                                    className="mb-3 flex items-center gap-2.5 rounded-xl border p-2.5 transition-colors hover:bg-(--bg-subtle) border-(--border)"
                                 >
                                     <PanelUserAvatar user={{ ...user, name: userName, role: roleLabel }} />
                                     <span className="min-w-0 flex-1">
-                                        <span className="block truncate text-sm" style={{ color: 'var(--fg)' }}>
+                                        <span className="block truncate text-sm text-(--fg)">
                                             {userName}
                                         </span>
-                                        <span className="block truncate text-xs" style={{ color: 'var(--fg-muted)' }}>
+                                        <span className="block truncate text-xs text-(--fg-muted)">
                                             {accountLabel} · {roleLabel}
                                         </span>
                                     </span>
-                                    <IconSettings size={16} stroke={1.8} className="shrink-0" style={{ color: 'var(--fg-muted)' }} aria-hidden />
+                                    <IconSettings size={16} stroke={1.8} className="shrink-0 text-(--fg-muted)" aria-hidden />
                                 </Link>
                             ) : (
                                 <div
-                                    className="mb-3 flex items-center gap-2.5 rounded-xl border p-2.5"
-                                    style={{ borderColor: 'var(--border)' }}
+                                    className="mb-3 flex items-center gap-2.5 rounded-xl border p-2.5 border-(--border)"
                                 >
                                     <PanelUserAvatar user={{ ...user, name: userName, role: roleLabel }} />
                                     <span className="min-w-0 flex-1">
-                                        <span className="block truncate text-sm" style={{ color: 'var(--fg)' }}>
+                                        <span className="block truncate text-sm text-(--fg)">
                                             {userName}
                                         </span>
                                         <span
-                                            className="mt-1 inline-flex rounded-[5px] border px-1.5 py-[0.2rem] text-[10px] font-medium uppercase tracking-[0.04em]"
-                                            style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
+                                            className="mt-1 inline-flex rounded-md border px-1.5 py-[0.2rem] text-2xs font-medium uppercase tracking-[0.04em] text-(--fg-muted) border-(--border)"
                                         >
                                             {roleLabel}
                                         </span>
@@ -259,8 +251,7 @@ export function PanelShell({
                                 <button
                                     type="button"
                                     onClick={() => { setMobileOpen(false); openPanelCommandPalette(); }}
-                                    className="mb-3 flex h-10 w-full items-center gap-2 rounded-[10px] border px-2.5 text-sm transition-colors hover:bg-[var(--bg-subtle)]"
-                                    style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
+                                    className="mb-3 flex h-10 w-full items-center gap-2 rounded-button border px-2.5 text-sm transition-colors hover:bg-(--bg-subtle) text-(--fg-muted) border-(--border)"
                                 >
                                     <IconSearch size={15} stroke={1.9} aria-hidden />
                                     Buscar
@@ -274,14 +265,14 @@ export function PanelShell({
                             />
 
                             {footer ? (
-                                <div className="mt-3 border-t pt-3" style={{ borderColor: 'var(--border)' }}>
+                                <div className="mt-3 border-t pt-3 border-(--border)">
                                     <Link
                                         href={footer.href}
                                         onClick={() => setMobileOpen(false)}
-                                        className="group flex h-10 items-center gap-2 rounded-[10px] border px-2.5 transition-colors hover:bg-[var(--bg-subtle)] hover:border-[var(--border-strong)] hover:text-[var(--fg)]"
+                                        className="group flex h-10 items-center gap-2 rounded-button border px-2.5 transition-colors hover:bg-(--bg-subtle) hover:border-(--border-strong) hover:text-(--fg)"
                                         style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
                                     >
-                                        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--bg-muted)]">
+                                        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-(--bg-muted)">
                                             {FooterIcon ? <FooterIcon size={13} stroke={1.9} /> : null}
                                         </span>
                                         <span className="text-sm">{footer.label}</span>
@@ -296,16 +287,16 @@ export function PanelShell({
             <section className="min-w-0 flex-1 overflow-x-clip">
                 {showVerificationBanner && !isVerified ? (
                     <div
-                        className="flex items-center justify-between border-b px-4 py-3"
-                        style={{ background: 'var(--color-warning-subtle)', borderColor: 'rgba(217, 119, 6, 0.3)' }}
+                        className="flex items-center justify-between border-b px-4 py-3 bg-(--color-warning-subtle)"
+                        style={{ borderColor: 'rgba(217, 119, 6, 0.3)' }}
                     >
                         <div className="flex flex-1 items-center gap-3">
                             <div className="text-lg">⚠️</div>
                             <div className="flex-1">
-                                <p className="text-sm font-medium" style={{ color: 'var(--fg)' }}>
+                                <p className="text-sm font-medium text-(--fg)">
                                     Tu email aún no está verificado
                                 </p>
-                                <p className="mt-1 text-xs" style={{ color: 'var(--fg-muted)' }}>
+                                <p className="mt-1 text-xs text-(--fg-muted)">
                                     Revisa tu bandeja de entrada para confirmar tu email y desbloquear todas las funciones.
                                 </p>
                             </div>

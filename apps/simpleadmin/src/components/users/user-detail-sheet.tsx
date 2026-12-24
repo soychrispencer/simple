@@ -1,5 +1,6 @@
 'use client';
 
+import { localDateKey, todayKey } from '@simple/utils';
 import { useEffect, useState } from 'react';
 import {
     IconBrandWhatsapp,
@@ -68,13 +69,13 @@ type SubscriptionForm = {
 function addMonthsIsoDate(months: number): string {
     const d = new Date();
     d.setMonth(d.getMonth() + months);
-    return d.toISOString().slice(0, 10);
+    return localDateKey(d);
 }
 
 function addDaysIsoDate(days: number): string {
     const d = new Date();
     d.setDate(d.getDate() + days);
-    return d.toISOString().slice(0, 10);
+    return localDateKey(d);
 }
 
 function billingSourceLabel(status?: string | null, providerStatus?: string | null, cycle?: string | null) {
@@ -379,7 +380,7 @@ export function UserDetailSheet({
                 if (vertical === 'agenda') {
                     const origin = agendaPlanOrigin(selectedAccountSubs?.agenda ?? {});
                     const isGift = subForm.agenda.plan !== 'free' && origin !== 'mercadopago' && origin !== 'ending';
-                    if (isGift && (!subForm.agenda.expiresAt || subForm.agenda.expiresAt <= new Date().toISOString().slice(0, 10))) {
+                    if (isGift && (!subForm.agenda.expiresAt || subForm.agenda.expiresAt <= todayKey())) {
                         setSubFeedback({ type: 'error', message: 'Para regalar un plan indica hasta qué fecha dura (una fecha futura).' });
                         return;
                     }
@@ -448,14 +449,14 @@ export function UserDetailSheet({
                         : { tone: 'info' as const, text: 'Regalo: elige hasta qué fecha dura. Ese día pasa a Gratis solo; si quiere seguir, se suscribe y paga.' };
 
         return (
-            <div key={vertical} className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 space-y-4">
+            <div key={vertical} className="rounded-2xl border border-(--border) bg-(--surface) p-4 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                         <div className="flex items-center gap-2">
-                            <h4 className="text-sm font-semibold text-[var(--fg)]">{verticalLabel(vertical)}</h4>
+                            <h4 className="text-sm font-semibold text-(--fg)">{verticalLabel(vertical)}</h4>
                             <PanelStatusBadge label={billingOrigin} tone={badgeTone} size="sm" />
                         </div>
-                        <p className="mt-0.5 text-xs text-[var(--fg-muted)]">
+                        <p className="mt-0.5 text-xs text-(--fg-muted)">
                             Estado actual: {getSubscriptionSummary({ ...user, subscriptions: selectedAccountSubs }, vertical)}
                         </p>
                     </div>
@@ -463,8 +464,8 @@ export function UserDetailSheet({
 
                 {/* Pill plan selector */}
                 <div className="space-y-1.5">
-                    <span className="text-xs font-medium text-[var(--fg-muted)]">Plan asignado</span>
-                    <div className="grid gap-2 sm:grid-cols-3">
+                    <span className="text-xs font-medium text-(--fg-muted)">Plan asignado</span>
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                         {PLAN_OPTIONS[vertical].map((opt) => {
                             const active = selectedPlan === opt.value;
                             return (
@@ -475,8 +476,8 @@ export function UserDetailSheet({
                                     onClick={() => setSubField(vertical, 'plan', opt.value)}
                                     className={`rounded-xl border px-3 py-2 text-left text-xs transition-all disabled:opacity-60 ${
                                         active
-                                            ? 'border-[var(--accent)] bg-[var(--accent-soft,var(--bg-subtle))] font-semibold text-[var(--fg)] ring-1 ring-[var(--accent)]'
-                                            : 'border-[var(--border)] text-[var(--fg-secondary)] hover:bg-[var(--bg-subtle)]'
+                                            ? 'border-(--accent) bg-[var(--accent-soft,var(--bg-subtle))] font-semibold text-(--fg) ring-1 ring-(--accent)'
+                                            : 'border-(--border) text-(--fg-secondary) hover:bg-(--bg-subtle)'
                                     }`}
                                 >
                                     {opt.label}
@@ -490,7 +491,7 @@ export function UserDetailSheet({
 
                 {/* Status + Expiration + Quick presets */}
                 {(!isAgenda || (selectedPlan !== 'free' && !agendaPaying)) ? (
-                    <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         {!isAgenda ? (
                             <Field label="Estado">
                                 <ModernSelect
@@ -503,7 +504,7 @@ export function UserDetailSheet({
                         ) : null}
                         <div className={isAgenda ? 'sm:col-span-2 space-y-2' : 'space-y-2'}>
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                                <span className="text-xs font-medium text-[var(--fg-muted)]">{isAgenda ? 'Regalo hasta' : 'Fecha de expiración'}</span>
+                                <span className="text-xs font-medium text-(--fg-muted)">{isAgenda ? 'Regalo hasta' : 'Fecha de expiración'}</span>
                                 <div className="flex flex-wrap gap-1.5">
                                     {(isAgenda
                                         ? [
@@ -522,14 +523,14 @@ export function UserDetailSheet({
                                             type="button"
                                             disabled={!capabilities.manageSubscriptions || savingSubs}
                                             onClick={() => setSubField(vertical, 'expiresAt', preset.value)}
-                                            className="rounded-lg border border-[var(--border)] px-2 py-0.5 text-[11px] font-medium text-[var(--fg-secondary)] hover:bg-[var(--bg-subtle)]"
+                                            className="rounded-lg border border-(--border) px-2 py-0.5 text-2xs font-medium text-(--fg-secondary) hover:bg-(--bg-subtle)"
                                         >
                                             {preset.label}
                                         </button>
                                     ))}
                                 </div>
                             </div>
-                            <input
+                            <input aria-label="Vencimiento del plan"
                                 className="form-input"
                                 type="date"
                                 disabled={!capabilities.manageSubscriptions || savingSubs}
@@ -542,11 +543,11 @@ export function UserDetailSheet({
 
                 {/* Extra WhatsApp Credits for SimpleAgenda */}
                 {isAgenda ? (
-                    <div className="border-t border-[var(--border)] pt-3 flex flex-wrap items-end justify-between gap-3">
+                    <div className="border-t border-(--border) pt-3 flex flex-wrap items-end justify-between gap-3">
                         <div className="space-y-1">
-                            <span className="text-xs font-medium text-[var(--fg-muted)]">Créditos extra de WhatsApp (cortesía / soporte)</span>
+                            <span className="text-xs font-medium text-(--fg-muted)">Créditos extra de WhatsApp (cortesía / soporte)</span>
                             <div className="flex items-center gap-2">
-                                <input
+                                <input aria-label="Créditos extra de WhatsApp (cortesía / soporte)"
                                     type="number"
                                     min={0}
                                     disabled={!capabilities.manageSubscriptions || savingSubs}
@@ -558,7 +559,7 @@ export function UserDetailSheet({
                                     type="button"
                                     disabled={!capabilities.manageSubscriptions || savingSubs}
                                     onClick={() => setSubField('agenda', 'whatsappExtraCredits', String((Number(subForm.agenda.whatsappExtraCredits) || 0) + 50))}
-                                    className="rounded-lg border border-[var(--border)] px-2.5 py-2 text-xs font-medium hover:bg-[var(--bg-subtle)]"
+                                    className="rounded-button border border-(--border) px-2.5 py-2 text-xs font-medium hover:bg-(--bg-subtle)"
                                 >
                                     +50 WA
                                 </button>
@@ -566,13 +567,13 @@ export function UserDetailSheet({
                                     type="button"
                                     disabled={!capabilities.manageSubscriptions || savingSubs}
                                     onClick={() => setSubField('agenda', 'whatsappExtraCredits', String((Number(subForm.agenda.whatsappExtraCredits) || 0) + 100))}
-                                    className="rounded-lg border border-[var(--border)] px-2.5 py-2 text-xs font-medium hover:bg-[var(--bg-subtle)]"
+                                    className="rounded-button border border-(--border) px-2.5 py-2 text-xs font-medium hover:bg-(--bg-subtle)"
                                 >
                                     +100 WA
                                 </button>
                             </div>
                         </div>
-                        <p className="text-[11px] text-[var(--fg-muted)] max-w-xs">
+                        <p className="text-2xs text-(--fg-muted) max-w-xs">
                             Se suman al cupo mensual del plan (Pro: 50/mes · Negocios: 120/mes).
                         </p>
                     </div>
@@ -586,7 +587,7 @@ export function UserDetailSheet({
 
     return (
         <div
-            className="fixed inset-0 z-[75] flex justify-end bg-black/40 backdrop-blur-[1px]"
+            className="modal-overlay fixed inset-0 z-[75] flex justify-end"
             role="dialog"
             aria-modal="true"
             aria-label={`Ficha de ${user.name}`}
@@ -594,25 +595,25 @@ export function UserDetailSheet({
                 if (event.target === event.currentTarget) onClose();
             }}
         >
-            <div className="flex h-full w-full max-w-3xl flex-col border-l border-[var(--border)] bg-[var(--surface)] shadow-2xl">
+            <div className="flex h-full w-full max-w-3xl flex-col border-l border-(--border) bg-(--surface) shadow-2xl">
                 {/* Sticky Top Header */}
-                <header className="shrink-0 border-b border-[var(--border)] px-5 py-4">
+                <header className="shrink-0 border-b border-(--border) px-5 py-4">
                     <div className="flex items-start justify-between gap-3">
                         <div className="flex min-w-0 items-center gap-3">
                             <UserAvatar user={user} size="lg" />
                             <div className="min-w-0">
                                 <div className="flex flex-wrap items-center gap-2">
-                                    <h2 className="truncate text-base font-semibold text-[var(--fg)]">{user.name}</h2>
+                                    <h2 className="truncate text-base font-semibold text-(--fg)">{user.name}</h2>
                                     <PanelStatusBadge label={planBadge.label} tone={planBadge.tone} size="sm" />
                                     <PanelStatusBadge label={statusLabel(user.status)} tone={statusTone(user.status)} size="sm" />
                                     <PanelStatusBadge label={roleLabel(user.role)} size="sm" />
                                 </div>
-                                <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-[var(--fg-muted)]">
+                                <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-(--fg-muted)">
                                     <span className="truncate">{user.email}</span>
                                     <button
                                         type="button"
                                         onClick={() => void copyText(user.email, 'email')}
-                                        className="inline-flex items-center gap-1 rounded border border-[var(--border)] px-1.5 py-0.5 text-[11px] hover:bg-[var(--bg-subtle)]"
+                                        className="inline-flex items-center gap-1 rounded border border-(--border) px-1.5 py-0.5 text-2xs hover:bg-(--bg-subtle)"
                                     >
                                         {copiedField === 'email' ? <IconCheck size={11} /> : <IconCopy size={11} />}
                                         {copiedField === 'email' ? 'Copiado' : 'Copiar'}
@@ -622,7 +623,7 @@ export function UserDetailSheet({
                                             href={`https://wa.me/${waDigits}`}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="inline-flex items-center gap-1 rounded border border-[var(--border)] px-1.5 py-0.5 text-[11px] text-[var(--fg)] hover:bg-[var(--bg-subtle)]"
+                                            className="inline-flex items-center gap-1 rounded border border-(--border) px-1.5 py-0.5 text-2xs text-(--fg) hover:bg-(--bg-subtle)"
                                         >
                                             <IconBrandWhatsapp size={11} /> WhatsApp
                                         </a>
@@ -641,7 +642,7 @@ export function UserDetailSheet({
                                 type="button"
                                 onClick={onClose}
                                 aria-label="Cerrar ficha"
-                                className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border)] text-[var(--fg-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--fg)]"
+                                className="flex h-8 w-8 items-center justify-center rounded-lg border border-(--border) text-(--fg-muted) hover:bg-(--bg-subtle) hover:text-(--fg)"
                             >
                                 <IconX size={16} />
                             </button>
@@ -660,14 +661,14 @@ export function UserDetailSheet({
                                     role="tab"
                                     aria-selected={active}
                                     onClick={() => setTab(item.id)}
-                                    className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                                    className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-button px-3 py-1.5 text-xs font-semibold transition-colors ${
                                         active
-                                            ? 'bg-[var(--bg-subtle)] text-[var(--fg)] border border-[var(--border)]'
-                                            : 'text-[var(--fg-muted)] hover:text-[var(--fg)]'
+                                            ? 'bg-(--bg-subtle) text-(--fg) border border-(--border)'
+                                            : 'text-(--fg-muted) hover:text-(--fg)'
                                     }`}
                                 >
                                     {item.label}
-                                    {badgeDot ? <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent)]" /> : null}
+                                    {badgeDot ? <span className="h-1.5 w-1.5 rounded-full bg-(--accent)" /> : null}
                                 </button>
                             );
                         })}
@@ -704,7 +705,7 @@ export function UserDetailSheet({
                                 ) : null}
                             >
                                 {editingProfile ? (
-                                    <div className="grid gap-3 rounded-2xl border border-[var(--border)] p-4 sm:grid-cols-2">
+                                    <div className="grid grid-cols-1 gap-3 rounded-2xl border border-(--border) p-4 sm:grid-cols-2">
                                         <Field label="Nombre"><input className="form-input" value={name} onChange={(e) => setName(e.target.value)} /></Field>
                                         <Field label="Teléfono / WhatsApp"><input className="form-input" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+569..." /></Field>
                                         <Field label="RUT"><input className="form-input" value={rut} onChange={(e) => setRut(e.target.value)} placeholder="12345678-9" /></Field>
@@ -713,10 +714,10 @@ export function UserDetailSheet({
                                         <Field label="Estado"><ModernSelect value={status} onChange={(v) => setStatus(v as AdminUserStatus)} options={STATUS_OPTIONS.filter((o) => o.value !== 'all') as Array<{ value: AdminUserStatus; label: string }>} disabled={user.id === currentUserId} /></Field>
                                     </div>
                                 ) : (
-                                    <dl className="grid gap-3 rounded-2xl border border-[var(--border)] p-4 sm:grid-cols-2 lg:grid-cols-3">
+                                    <dl className="grid grid-cols-1 gap-3 rounded-2xl border border-(--border) p-4 sm:grid-cols-2 lg:grid-cols-3">
                                         <Info label="Teléfono / WhatsApp" value={user.phone || 'Sin teléfono'} />
                                         <Info label="RUT" value={user.rut || 'Sin RUT'} />
-                                        <Info label="Acceso" value={user.provider === 'google' ? 'Google OAuth' : 'Correo y clave'} />
+                                        <Info label="Acceso" value={user.provider === 'google' ? 'Google' : 'Correo y clave'} />
                                         <Info label="Plataforma base" value={verticalLabel(user.primaryVertical)} />
                                         <Info label="Actividad" value={activitySummary(user)} />
                                         <Info label="Registro" value={formatDateTime(user.createdAt)} />
@@ -730,21 +731,21 @@ export function UserDetailSheet({
                                 <Section
                                     title="Perfil público en SimpleAgenda"
                                     action={agendaUrl ? (
-                                        <a href={agendaUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-medium text-[var(--fg)] hover:underline">
+                                        <a href={agendaUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-medium text-(--fg) hover:underline">
                                             Abrir página <IconExternalLink size={12} />
                                         </a>
                                     ) : null}
                                 >
-                                    <dl className="grid gap-3 rounded-2xl border border-[var(--border)] p-4 sm:grid-cols-2 lg:grid-cols-3">
+                                    <dl className="grid grid-cols-1 gap-3 rounded-2xl border border-(--border) p-4 sm:grid-cols-2 lg:grid-cols-3">
                                         <Info label="Nombre público" value={user.agendaProfile.displayName || user.name} />
                                         <div>
-                                            <dt className="text-xs text-[var(--fg-muted)]">Enlace</dt>
-                                            <dd className="mt-0.5 flex items-center gap-2 text-sm font-medium text-[var(--fg)]">
+                                            <dt className="text-xs text-(--fg-muted)">Enlace</dt>
+                                            <dd className="mt-0.5 flex items-center gap-2 text-sm font-medium text-(--fg)">
                                                 <span className="truncate">/{user.agendaProfile.slug}</span>
-                                                <button
+                                                <button aria-label="Copiar dirección de la página"
                                                     type="button"
                                                     onClick={() => void copyText(user.agendaProfile!.slug, 'slug')}
-                                                    className="inline-flex items-center gap-1 rounded border border-[var(--border)] px-1.5 py-0.5 text-[11px] hover:bg-[var(--bg-subtle)]"
+                                                    className="inline-flex items-center gap-1 rounded border border-(--border) px-1.5 py-0.5 text-2xs hover:bg-(--bg-subtle)"
                                                 >
                                                     {copiedField === 'slug' ? <IconCheck size={10} /> : <IconCopy size={10} />}
                                                 </button>
@@ -784,15 +785,15 @@ export function UserDetailSheet({
                             ) : null}
 
                             <Section title="Calidad de cuenta y señales">
-                                <div className="rounded-2xl border border-[var(--border)] p-4 space-y-2.5">
+                                <div className="rounded-2xl border border-(--border) p-4 space-y-2.5">
                                     <div className="flex flex-wrap items-center justify-between gap-2">
-                                        <p className="text-sm font-semibold text-[var(--fg)]">{user.realness.label}</p>
-                                        <span className="text-xs font-medium text-[var(--fg-muted)]">Puntaje: {user.realness.score}/100</span>
+                                        <p className="text-sm font-semibold text-(--fg)">{user.realness.label}</p>
+                                        <span className="text-xs font-medium text-(--fg-muted)">Puntaje: {user.realness.score}/100</span>
                                     </div>
                                     {user.realness.reasons.length > 0 ? (
                                         <ul className="flex flex-wrap gap-1.5">
                                             {user.realness.reasons.map((reason) => (
-                                                <li key={reason} className="rounded-full border border-[var(--border)] bg-[var(--bg-subtle)] px-2.5 py-0.5 text-xs text-[var(--fg-secondary)]">
+                                                <li key={reason} className="rounded-full border border-(--border) bg-(--bg-subtle) px-2.5 py-0.5 text-xs text-(--fg-secondary)">
                                                     {reason}
                                                 </li>
                                             ))}
@@ -823,10 +824,10 @@ export function UserDetailSheet({
                                     />
                                 </Section>
                             ) : selectedAccount ? (
-                                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--border)] bg-[var(--bg-subtle)] px-4 py-3">
+                                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-(--border) bg-(--bg-subtle) px-4 py-3">
                                     <div>
-                                        <p className="text-sm font-semibold text-[var(--fg)]">{selectedAccount.name}</p>
-                                        <p className="text-xs text-[var(--fg-muted)]">
+                                        <p className="text-sm font-semibold text-(--fg)">{selectedAccount.name}</p>
+                                        <p className="text-xs text-(--fg-muted)">
                                             {selectedAccount.isPersonal ? 'Espacio personal' : `Espacio empresa (${selectedAccount.type})`} · Rol: {selectedAccount.role}
                                         </p>
                                     </div>
@@ -852,11 +853,11 @@ export function UserDetailSheet({
                                             if (!exists) return null;
                                             const fields = subForm.serenatas[profileType];
                                             return (
-                                                <div key={profileType} className="rounded-2xl border border-[var(--border)] p-4 space-y-3">
-                                                    <h4 className="text-xs font-semibold uppercase tracking-wide text-[var(--fg-muted)]">
+                                                <div key={profileType} className="rounded-2xl border border-(--border) p-4 space-y-3">
+                                                    <h4 className="text-xs font-semibold uppercase tracking-wide text-(--fg-muted)">
                                                         Perfil {profileType === 'provider' ? 'Proveedor' : 'Músico'}
                                                     </h4>
-                                                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                                                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                                                         <Field label="Plan">
                                                             <ModernSelect value={fields.plan} onChange={(value) => setSerenatasField(profileType, 'plan', value)} options={PLAN_OPTIONS.serenatas} disabled={!capabilities.manageSubscriptions || savingSubs} />
                                                         </Field>
@@ -878,8 +879,8 @@ export function UserDetailSheet({
                             ) : null}
 
                             {secondaryVerticals.length > 0 ? (
-                                <details className="group rounded-2xl border border-[var(--border)] p-4">
-                                    <summary className="cursor-pointer list-none text-xs font-semibold uppercase tracking-wide text-[var(--fg-muted)]">
+                                <details className="group rounded-2xl border border-(--border) p-4">
+                                    <summary className="cursor-pointer list-none text-xs font-semibold uppercase tracking-wide text-(--fg-muted)">
                                         Otras plataformas del ecosistema ({secondaryVerticals.map((v) => verticalLabel(v)).join(', ')})
                                     </summary>
                                     <div className="mt-4 space-y-3">
@@ -894,12 +895,12 @@ export function UserDetailSheet({
                         <>
                             <Section title="Plataformas activadas">
                                 {user.platformAccesses.length ? (
-                                    <div className="divide-y divide-[var(--border)] rounded-2xl border border-[var(--border)]">
+                                    <div className="divide-y divide-(--border) rounded-2xl border border-(--border)">
                                         {user.platformAccesses.map((access) => (
                                             <div key={access.app} className="flex items-center justify-between gap-3 px-4 py-3">
                                                 <div>
-                                                    <p className="text-sm font-medium text-[var(--fg)]">{access.label}</p>
-                                                    <p className="text-xs text-[var(--fg-muted)]">
+                                                    <p className="text-sm font-medium text-(--fg)">{access.label}</p>
+                                                    <p className="text-xs text-(--fg-muted)">
                                                         Activada {formatDateTime(access.activatedAt)}
                                                         {access.lastLoginAt ? ` · Último acceso ${formatDateTime(access.lastLoginAt)}` : ''}
                                                     </p>
@@ -908,11 +909,11 @@ export function UserDetailSheet({
                                             </div>
                                         ))}
                                     </div>
-                                ) : <p className="text-sm text-[var(--fg-muted)]">Sin plataformas activadas.</p>}
+                                ) : <p className="text-sm text-(--fg-muted)">Sin plataformas activadas.</p>}
                             </Section>
 
                             <Section title="Actividad en catálogos y agenda">
-                                <dl className="grid grid-cols-2 gap-3 rounded-2xl border border-[var(--border)] p-4 sm:grid-cols-4">
+                                <dl className="grid grid-cols-2 gap-3 rounded-2xl border border-(--border) p-4 sm:grid-cols-4">
                                     <Info label="Total registros" value={String(user.totalListings)} />
                                     <Info label="Agenda" value={String(user.agendaListings)} />
                                     <Info label="Autos" value={String(user.autosListings)} />
@@ -931,15 +932,11 @@ export function UserDetailSheet({
                                                     type="button"
                                                     disabled={active}
                                                     onClick={() => onSerenatasProfile(option.value)}
-                                                    className="flex min-h-11 flex-col items-center justify-center rounded-xl border px-2 py-2 text-sm font-medium transition-colors disabled:cursor-default"
-                                                    style={{
-                                                        borderColor: active ? 'var(--success)' : 'var(--border)',
-                                                        background: active ? 'var(--bg-subtle)' : 'var(--surface)',
-                                                        color: 'var(--fg)',
-                                                    }}
+                                                    className="flex min-h-11 flex-col items-center justify-center rounded-xl border px-2 py-2 text-sm font-medium transition-colors disabled:cursor-default text-(--fg)"
+                                                    style={{ borderColor: active ? 'var(--success)' : 'var(--border)', background: active ? 'var(--bg-subtle)' : 'var(--surface)' }}
                                                 >
                                                     <span>{option.label}</span>
-                                                    <span className="text-[11px] font-normal text-[var(--fg-muted)]">{active ? 'Activo' : 'Agregar'}</span>
+                                                    <span className="text-2xs font-normal text-(--fg-muted)">{active ? 'Activo' : 'Agregar'}</span>
                                                 </button>
                                             );
                                         })}
@@ -952,14 +949,14 @@ export function UserDetailSheet({
                     {tab === 'actions' ? (
                         <>
                             <Section title="Acciones administrativas rápidas">
-                                <div className="grid gap-3 sm:grid-cols-2">
+                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                     {capabilities.manageUsers ? (
-                                        <div className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--border)] p-4">
+                                        <div className="flex items-center justify-between gap-3 rounded-2xl border border-(--border) p-4">
                                             <div>
-                                                <p className="text-sm font-medium text-[var(--fg)]">
+                                                <p className="text-sm font-medium text-(--fg)">
                                                     {user.status === 'suspended' ? 'Reactivar cuenta' : 'Suspender cuenta'}
                                                 </p>
-                                                <p className="text-xs text-[var(--fg-muted)]">
+                                                <p className="text-xs text-(--fg-muted)">
                                                     {user.status === 'suspended'
                                                         ? 'Devuelve acceso como cuenta verificada.'
                                                         : 'Bloquea acceso al panel sin borrar datos.'}
@@ -977,10 +974,10 @@ export function UserDetailSheet({
                                         </div>
                                     ) : null}
                                     {capabilities.sendEmail ? (
-                                        <div className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--border)] p-4">
+                                        <div className="flex items-center justify-between gap-3 rounded-2xl border border-(--border) p-4">
                                             <div>
-                                                <p className="text-sm font-medium text-[var(--fg)]">Enviar correo directo</p>
-                                                <p className="text-xs text-[var(--fg-muted)]">Usa plantillas oficiales de Simple.</p>
+                                                <p className="text-sm font-medium text-(--fg)">Enviar correo directo</p>
+                                                <p className="text-xs text-(--fg-muted)">Usa plantillas oficiales de Simple.</p>
                                             </div>
                                             <PanelButton size="sm" variant="secondary" onClick={onEmail}>
                                                 <IconMail size={14} /> Redactar
@@ -992,10 +989,10 @@ export function UserDetailSheet({
 
                             {capabilities.deleteUsers ? (
                                 <Section title="Zona peligrosa">
-                                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border)] p-4">
+                                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-(--border) p-4">
                                         <div>
-                                            <p className="text-sm font-semibold text-[var(--fg)]">Eliminar cuenta permanentemente</p>
-                                            <p className="text-xs text-[var(--fg-muted)]">Borra usuario, accesos, citas y datos en todas las plataformas.</p>
+                                            <p className="text-sm font-semibold text-(--fg)">Eliminar cuenta permanentemente</p>
+                                            <p className="text-xs text-(--fg-muted)">Borra usuario, accesos, citas y datos en todas las plataformas.</p>
                                         </div>
                                         <PanelButton size="sm" variant="danger" onClick={onDelete}>
                                             <IconTrash size={14} /> Eliminar cuenta
@@ -1008,27 +1005,27 @@ export function UserDetailSheet({
                                 {auditLogsError ? (
                                     <PanelNotice tone="error">{auditLogsError}</PanelNotice>
                                 ) : loadingAuditLogs ? (
-                                    <div className="rounded-2xl border border-[var(--border)] p-4 text-xs text-[var(--fg-muted)]">
+                                    <div className="rounded-2xl border border-(--border) p-4 text-xs text-(--fg-muted)">
                                         Cargando movimientos registrados...
                                     </div>
                                 ) : auditLogs.length === 0 ? (
-                                    <div className="rounded-2xl border border-[var(--border)] p-4 text-xs text-[var(--fg-muted)]">
+                                    <div className="rounded-2xl border border-(--border) p-4 text-xs text-(--fg-muted)">
                                         Aún no hay acciones administrativas registradas para este usuario.
                                     </div>
                                 ) : (
-                                    <ol className="divide-y divide-[var(--border)] rounded-2xl border border-[var(--border)]">
+                                    <ol className="divide-y divide-(--border) rounded-2xl border border-(--border)">
                                         {auditLogs.map((entry) => (
                                             <li key={entry.id} className="space-y-1 px-4 py-3 text-xs">
                                                 <div className="flex flex-wrap items-center justify-between gap-2">
-                                                    <span className="font-semibold text-[var(--fg)]">
+                                                    <span className="font-semibold text-(--fg)">
                                                         {AUDIT_ACTION_LABELS[entry.action] ?? entry.action}
                                                     </span>
-                                                    <span className="text-[var(--fg-muted)]">
+                                                    <span className="text-(--fg-muted)">
                                                         {entry.createdAt ? new Date(entry.createdAt).toLocaleString('es-CL') : '—'}
                                                     </span>
                                                 </div>
-                                                <p className="text-[var(--fg-secondary)]">{formatAuditSummary(entry)}</p>
-                                                <p className="text-[11px] text-[var(--fg-muted)]">
+                                                <p className="text-(--fg-secondary)">{formatAuditSummary(entry)}</p>
+                                                <p className="text-2xs text-(--fg-muted)">
                                                     Por: {entry.actorName || entry.actorEmail || entry.actorUserId}
                                                 </p>
                                             </li>
@@ -1042,8 +1039,8 @@ export function UserDetailSheet({
 
                 {/* Sticky Footer when Subscription changes exist */}
                 {tab === 'subscriptions' && hasSubChanges ? (
-                    <footer className="shrink-0 border-t border-[var(--border)] bg-[var(--bg-subtle)] px-5 py-3 flex items-center justify-between gap-3">
-                        <p className="text-xs font-medium text-[var(--fg-secondary)]">
+                    <footer className="shrink-0 border-t border-(--border) bg-(--bg-subtle) px-5 py-3 flex items-center justify-between gap-3">
+                        <p className="text-xs font-medium text-(--fg-secondary)">
                             Tienes cambios de plan o créditos pendientes de guardar.
                         </p>
                         <div className="flex gap-2">
@@ -1074,7 +1071,7 @@ export function UserDetailSheet({
 export function UserAvatar({ user, size = 'md' }: { user: AdminUserSnapshot; size?: 'md' | 'lg' }) {
     const initials = user.name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join('') || user.email[0]?.toUpperCase() || 'U';
     return (
-        <div className={`flex shrink-0 items-center justify-center rounded-full border font-semibold ${size === 'lg' ? 'h-11 w-11 text-sm' : 'h-9 w-9 text-xs'}`} style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)', color: 'var(--fg)' }}>
+        <div className={`border-(--border) bg-(--bg-subtle) text-(--fg) flex shrink-0 items-center justify-center rounded-full border font-semibold ${size === 'lg' ? 'h-11 w-11 text-sm' : 'h-9 w-9 text-xs'}`}>
             {initials}
         </div>
     );
@@ -1084,7 +1081,7 @@ function Section({ title, action, children }: { title: string; action?: React.Re
     return (
         <section>
             <div className="mb-2 flex items-center justify-between gap-3">
-                <h3 className="text-xs font-semibold uppercase tracking-wide text-[var(--fg-muted)]">{title}</h3>
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-(--fg-muted)">{title}</h3>
                 {action}
             </div>
             {children}
@@ -1095,8 +1092,8 @@ function Section({ title, action, children }: { title: string; action?: React.Re
 function Info({ label, value, mono = false }: { label: string; value: string; mono?: boolean }) {
     return (
         <div>
-            <dt className="text-xs text-[var(--fg-muted)]">{label}</dt>
-            <dd className={`mt-0.5 break-all text-sm font-medium text-[var(--fg)] ${mono ? 'font-mono text-xs' : ''}`}>{value}</dd>
+            <dt className="text-xs text-(--fg-muted)">{label}</dt>
+            <dd className={`mt-0.5 break-all text-sm font-medium text-(--fg) ${mono ? 'font-mono text-xs' : ''}`}>{value}</dd>
         </div>
     );
 }
@@ -1104,7 +1101,7 @@ function Info({ label, value, mono = false }: { label: string; value: string; mo
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
     return (
         <label className="block space-y-1.5">
-            <span className="text-xs font-medium text-[var(--fg-muted)]">{label}</span>
+            <span className="text-xs font-medium text-(--fg-muted)">{label}</span>
             {children}
         </label>
     );

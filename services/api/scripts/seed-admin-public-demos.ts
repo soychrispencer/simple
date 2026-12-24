@@ -315,7 +315,7 @@ async function main() {
 
     const admin = await db.query.users.findFirst({ where: eq(users.email, ADMIN_EMAIL) });
     if (!admin) {
-        console.error(`No existe ${ADMIN_EMAIL}. Ejecuta: pnpm --filter=@simple/api run seed:admins`);
+        console.error(`No existe ${ADMIN_EMAIL}. Ejecuta: pnpm --filter=@simple/api run db:seed`);
         process.exit(1);
     }
 

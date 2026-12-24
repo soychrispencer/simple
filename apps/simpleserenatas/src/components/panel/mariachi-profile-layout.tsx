@@ -83,7 +83,7 @@ export function MariachiProfileHero({ group }: { group: ProviderGroup }) {
                         className="h-full w-full object-cover"
                     />
                 ) : (
-                    <div className="flex h-full w-full items-center justify-center bg-accent-soft text-sm font-semibold text-accent">
+                    <div className="flex h-full w-full items-center justify-center bg-accent-soft text-sm font-semibold text-(--accent-ink)">
                         Portada pendiente
                     </div>
                 )}
@@ -92,7 +92,7 @@ export function MariachiProfileHero({ group }: { group: ProviderGroup }) {
                     aria-hidden
                 />
                 {showNewBadge ? (
-                    <span className="absolute left-3 top-3 z-10 rounded-full bg-white px-3 py-1 text-xs font-semibold text-(--fg) shadow-sm sm:left-6 sm:top-6">
+                    <span className="absolute left-3 top-3 z-10 rounded-full bg-white px-3 py-1 text-xs font-semibold text-neutral-900 shadow-sm sm:left-6 sm:top-6">
                         Nuevo
                     </span>
                 ) : null}
@@ -103,10 +103,10 @@ export function MariachiProfileHero({ group }: { group: ProviderGroup }) {
                 />
                 <div className="absolute inset-x-0 bottom-0 p-4 sm:p-6">
                     <div className="flex min-w-0 items-end gap-3">
-                        <MarketplaceGroupLogo group={group} size="profile" frameClassName="flex shrink-0 items-center justify-center overflow-hidden rounded-card border-2 border-white/90 bg-accent-soft font-bold text-accent shadow-md" />
+                        <MarketplaceGroupLogo group={group} size="profile" frameClassName="flex shrink-0 items-center justify-center overflow-hidden rounded-card border-2 border-white/90 bg-accent-soft font-bold text-(--accent-ink) shadow-md" />
                         <div className="min-w-0 pb-0.5">
                             <h1
-                                className="truncate text-2xl font-bold leading-tight text-white sm:text-3xl lg:text-4xl"
+                                className="type-page-title truncate text-white"
                                 title={group.name}
                             >
                                 {group.name}
@@ -124,7 +124,7 @@ export function MariachiProfileHero({ group }: { group: ProviderGroup }) {
             <MariachiProfileHeroStats group={group} />
 
             <div
-                className={`grid gap-5 px-4 py-5 sm:px-5 md:px-6 ${showDescription ? 'md:grid-cols-2' : ''}`}
+                className={`grid grid-cols-1 gap-5 px-4 py-5 sm:px-5 md:px-6 ${showDescription ? 'md:grid-cols-2' : ''}`}
             >
                 {showDescription ? (
                     <div className="min-w-0">
@@ -156,7 +156,7 @@ export function MariachiProfileServicesList({
 }) {
     return (
         <PanelCard className="min-w-0 p-4 sm:p-5">
-            <h2 className="text-lg font-bold text-fg sm:text-xl">Servicios para contratar</h2>
+            <h2 className="type-section-title text-fg">Servicios para contratar</h2>
             <p className="mt-1 text-sm leading-relaxed text-fg-muted">
                 Elige un paquete y envía tu solicitud. El mariachi confirma disponibilidad y detalles.
             </p>
@@ -182,7 +182,7 @@ export function MariachiProfileServicesList({
                                         {service.name}
                                     </p>
                                     {isFeatured ? (
-                                        <span className="shrink-0 rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-semibold text-accent">
+                                        <span className="shrink-0 rounded-full bg-accent-soft px-2 py-0.5 text-2xs font-semibold text-(--accent-ink)">
                                             Recomendado
                                         </span>
                                     ) : null}
@@ -218,7 +218,7 @@ export function MariachiProfilePromotionsList({
     if (promotions.length === 0) return null;
     return (
         <PanelCard className="min-w-0 p-4 sm:p-5">
-            <h2 className="text-lg font-bold text-fg sm:text-xl">Ofertas activas</h2>
+            <h2 className="type-section-title text-fg">Ofertas activas</h2>
             <ul className="mt-4 grid gap-3">
                 {promotions.map((promo) => {
                     const datesLabel = formatPromotionDates(promo);
@@ -265,11 +265,11 @@ export function MariachiProfilePacksList({
     if (packs.length === 0) return null;
     return (
         <PanelCard className="min-w-0 p-4 sm:p-5">
-            <h2 className="text-lg font-bold text-fg sm:text-xl">Packs y bonos</h2>
+            <h2 className="type-section-title text-fg">Packs y bonos</h2>
             <p className="mt-1 text-sm leading-relaxed text-fg-muted">
                 Compra varias serenatas con un solo pago y úsalas cuando las necesites.
             </p>
-            <ul className="mt-5 grid gap-3 sm:gap-4 md:grid-cols-2">
+            <ul className="mt-5 grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2">
                 {packs.map((pack) => (
                     <li
                         key={pack.id}

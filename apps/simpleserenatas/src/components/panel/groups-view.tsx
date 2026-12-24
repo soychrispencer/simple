@@ -1,9 +1,10 @@
 'use client';
 
+import { todayKey } from '@simple/utils';
 import { useCallback, useEffect, useMemo, useState, type DragEvent, type ReactNode } from 'react';
-import { PanelBlockHeader } from '@simple/ui/panel';
-import { PanelButton, PanelCard, PanelEmptyState, PanelField, PanelNotice, PanelStatusBadge, usePanelConfirm, type PanelConfirmOptions } from '@simple/ui/panel';
-import { IconArrowDown, IconArrowUp, IconEdit, IconLoader2, IconPlus, IconTrash, IconUser, IconUserPlus, IconX } from '@tabler/icons-react';
+import { PanelScrollModal, PanelBlockHeader } from '@simple/ui/panel';
+import { PanelButton, PanelCard, PanelEmptyState, PanelField, PanelNotice, PanelStatusBadge, usePanelConfirm, useToast, type PanelConfirmOptions } from '@simple/ui/panel';
+import { IconArrowDown, IconArrowUp, IconEdit, IconLoader2, IconPlus, IconTrash, IconUser, IconUserPlus } from '@tabler/icons-react';
 import type {
     MusicianDirectoryItem,
     MusicianPublicProfile,
@@ -17,8 +18,7 @@ import type {
 import { serenatasApi } from '@/lib/serenatas-api';
 import { useProviderGroupScope } from '@/hooks/use-provider-group-scope';
 import { validateChileMobilePhone, formatChileMobileHint } from '@/lib/chile-phone';
-import { PanelSheet } from './panel-sheet';
-import { EmptyBlock, FieldInput, FormFeedback, InstrumentSelect, type FormStatus } from './shared';
+import { FieldInput, FormFeedback, InstrumentSelect, type FormStatus } from './shared';
 import {
     buildGroupInstrumentSlots,
     groupRequiredInstruments,
@@ -285,7 +285,7 @@ export function GroupsView({
                     }
                 />
             ) : (
-                <div className="grid min-w-0 gap-8 xl:grid-cols-[minmax(0,1.1fr)_390px]">
+                <div className="grid grid-cols-1 min-w-0 gap-8 xl:grid-cols-[minmax(0,1.1fr)_390px]">
                     <div className="grid min-w-0 content-start gap-5">
                         <div className="flex items-center justify-between gap-3">
                             <p className="text-xs font-medium uppercase tracking-wide text-fg-muted">
@@ -339,7 +339,7 @@ export function GroupsView({
                                                         type="button"
                                                         variant="secondary"
                                                         size="sm"
-                                                        aria-label={`Editar ${group.name}`}
+                                                        ariaLabel={`Editar ${group.name}`}
                                                         onClick={() => setEditGroup(group)}
                                                     >
                                                         <IconEdit size={14} aria-hidden />
@@ -350,7 +350,7 @@ export function GroupsView({
                                                         variant="danger"
                                                         size="sm"
                                                         disabled={deleting}
-                                                        aria-label={`Eliminar ${group.name}`}
+                                                        ariaLabel={`Eliminar ${group.name}`}
                                                         onClick={() => void deleteMusicianGroup(group)}
                                                     >
                                                         {deleting ? <IconLoader2 size={14} className="animate-spin" /> : <IconTrash size={14} />}
@@ -368,7 +368,9 @@ export function GroupsView({
                                                         onDropMusician={(musicianId) => void addRegisteredMusicianToGroup(group, musicianId, slot.index)}
                                                         onOpenProfile={(musicianId) => setProfileMusicianId(musicianId)}
                                                         onRemoveMember={async (member) => {
-                                                            await serenatasApi.updateGroupMember(group.id, member.id, { status: 'cancelled' });
+                                                            setActionError(null);
+                                                            const response = await serenatasApi.updateGroupMember(group.id, member.id, { status: 'cancelled' });
+                                                            if (!response.ok) setActionError(response.error ?? 'No pudimos quitar al músico del grupo.');
                                                             if (activeMariachi?.id) await loadMusicianGroups(activeMariachi?.id);
                                                             await refresh();
                                                         }}
@@ -711,6 +713,7 @@ function PendingProviderMemberInviteRow({
     refresh: () => Promise<void>;
 }) {
     const [busy, setBusy] = useState(false);
+    const { toast } = useToast();
     const label = invite.displayName ?? invite.email ?? invite.phone ?? 'Invitado';
     const channel = invite.email && invite.phone
         ? 'Correo y WhatsApp'
@@ -720,7 +723,8 @@ function PendingProviderMemberInviteRow({
 
     async function cancel() {
         setBusy(true);
-        await serenatasApi.cancelProviderGroupMemberInvite(mariachiId, invite.id);
+        const response = await serenatasApi.cancelProviderGroupMemberInvite(mariachiId, invite.id);
+        if (!response.ok) toast(response.error ?? 'No pudimos cancelar la invitación.', 'error');
         await refresh();
         setBusy(false);
     }
@@ -815,11 +819,13 @@ function ProviderMemberRow({
     onOpenProfile?: () => void;
 }) {
     const [busy, setBusy] = useState(false);
+    const { toast } = useToast();
     const rosterBadge = providerMemberRosterBadge(member);
 
     async function removeFromMariachi() {
         setBusy(true);
-        await serenatasApi.updateProviderGroupMember(mariachi.id, member.id, { status: 'removed' });
+        const response = await serenatasApi.updateProviderGroupMember(mariachi.id, member.id, { status: 'removed' });
+        if (!response.ok) toast(response.error ?? 'No pudimos quitar al músico.', 'error');
         await refresh();
         setBusy(false);
     }
@@ -932,18 +938,23 @@ function InviteProviderMemberModal({
     }
 
     return (
-        <PanelSheet onClose={onClose} ariaLabel="Invitar músico" maxWidthClass="sm:max-w-md">
-            <PanelCard size="lg">
-                <div className="flex items-start justify-between gap-4">
-                    <div>
-                        <h2 className="text-lg font-semibold text-fg">Invitar músico</h2>
-                        <p className="mt-0.5 text-sm text-fg-muted">Indica correo, WhatsApp o ambos para contactarlo.</p>
+        <PanelScrollModal
+                title="Invitar músico"
+                description="Indica correo, WhatsApp o ambos para contactarlo."
+                onClose={onClose}
+                size="md"
+                zIndexClass="z-[90]"
+                footer={(
+                    <div className="modal-actions">
+                        <PanelButton variant="secondary" disabled={status.loading} onClick={onClose}>Cancelar</PanelButton>
+                    <PanelButton disabled={status.loading} onClick={() => void submit()}>
+                        {status.loading ? <IconLoader2 size={14} className="animate-spin" /> : <IconUserPlus size={14} />}
+                        Enviar invitación
+                    </PanelButton>
                     </div>
-                    <button type="button" className="rounded-xl bg-bg-subtle p-2 text-fg-muted" onClick={onClose}>
-                        <IconX size={18} />
-                    </button>
-                </div>
-                <div className="mt-5 grid gap-3">
+                )}
+            >
+                <div className="grid gap-3">
                     <PanelField label="Nombre" hint="Opcional.">
                         <FieldInput
                             value={displayName}
@@ -974,14 +985,8 @@ function InviteProviderMemberModal({
                             placeholder="Invitación para integrar mi mariachi"
                         />
                     </PanelField>
-                    <FormFeedback status={status} />
-                    <PanelButton disabled={status.loading} onClick={() => void submit()}>
-                        {status.loading ? <IconLoader2 size={14} className="animate-spin" /> : <IconUserPlus size={14} />}
-                        Enviar invitación
-                    </PanelButton>
-                </div>
-            </PanelCard>
-        </PanelSheet>
+                    <FormFeedback status={status} />                </div>
+        </PanelScrollModal>
     );
 }
 
@@ -1217,18 +1222,22 @@ function EditGroupModal({
     }
 
     return (
-        <PanelSheet onClose={onClose} ariaLabel="Editar grupo" maxWidthClass="sm:max-w-lg">
-            <PanelCard size="lg">
-                <div className="flex items-start justify-between gap-4">
-                    <div>
-                        <h2 className="text-lg font-semibold text-fg">Editar grupo</h2>
-                        <p className="mt-1 text-sm text-fg-muted">Nombre, cupos e instrumentos en el orden que se muestran.</p>
+        <PanelScrollModal
+                title="Editar grupo"
+                description="Nombre, cupos e instrumentos en el orden que se muestran."
+                onClose={onClose}
+                size="lg"
+                zIndexClass="z-[90]"
+                footer={(
+                    <div className="modal-actions">
+                        <PanelButton variant="secondary" disabled={status.loading} onClick={onClose}>Cancelar</PanelButton>
+                    <PanelButton disabled={status.loading} onClick={() => void save()}>
+                        {status.loading ? <IconLoader2 size={14} className="animate-spin" /> : 'Guardar cambios'}
+                    </PanelButton>
                     </div>
-                    <button type="button" className="rounded-xl bg-bg-subtle p-2 text-fg-muted" onClick={onClose}>
-                        <IconX size={18} />
-                    </button>
-                </div>
-                <div className="mt-5 grid gap-4">
+                )}
+            >
+                <div className="grid gap-4">
                     <PanelField label="Nombre del grupo">
                         <FieldInput
                             value={name}
@@ -1242,13 +1251,8 @@ function EditGroupModal({
                     >
                         <RequiredInstrumentsEditor slots={slots} onChange={setSlots} />
                     </PanelField>
-                    <FormFeedback status={status} />
-                    <PanelButton disabled={status.loading} onClick={() => void save()}>
-                        {status.loading ? <IconLoader2 size={14} className="animate-spin" /> : 'Guardar cambios'}
-                    </PanelButton>
-                </div>
-            </PanelCard>
-        </PanelSheet>
+                    <FormFeedback status={status} />                </div>
+        </PanelScrollModal>
     );
 }
 
@@ -1283,7 +1287,7 @@ function CreateMusicianGroupModal({
             providerGroupId: mariachi.id,
             requiredInstruments,
             maxMusicians: requiredInstruments.length,
-            date: new Date().toISOString().slice(0, 10),
+            date: todayKey(),
         });
         if (!response.ok || !response.item) {
             setStatus({ loading: false, error: response.error ?? 'No pudimos crear el grupo.', ok: null });
@@ -1294,18 +1298,23 @@ function CreateMusicianGroupModal({
     }
 
     return (
-        <PanelSheet onClose={onClose} ariaLabel="Nuevo grupo de músicos" maxWidthClass="sm:max-w-lg">
-            <PanelCard size="lg">
-                <div className="flex items-start justify-between gap-4">
-                    <div>
-                        <h2 className="text-lg font-semibold text-fg">Nuevo grupo de músicos</h2>
-                        <p className="mt-1 text-sm text-fg-muted">Para {mariachi.name}. Define los instrumentos en el orden que quieres ver los cupos.</p>
+        <PanelScrollModal
+                title="Nuevo grupo de músicos"
+                description={`Para ${mariachi.name}. Define los instrumentos en el orden que quieres ver los cupos.`}
+                onClose={onClose}
+                size="lg"
+                zIndexClass="z-[90]"
+                footer={(
+                    <div className="modal-actions">
+                        <PanelButton variant="secondary" disabled={status.loading} onClick={onClose}>Cancelar</PanelButton>
+                    <PanelButton disabled={status.loading} onClick={() => void create()}>
+                        {status.loading ? <IconLoader2 size={14} className="animate-spin" /> : <IconPlus size={15} />}
+                        Crear grupo
+                    </PanelButton>
                     </div>
-                    <button type="button" className="rounded-xl bg-bg-subtle p-2 text-fg-muted" onClick={onClose}>
-                        <IconX size={18} />
-                    </button>
-                </div>
-                <div className="mt-5 grid gap-4">
+                )}
+            >
+                <div className="grid gap-4">
                     <PanelField label="Nombre del grupo">
                         <FieldInput
                             value={name}
@@ -1316,14 +1325,8 @@ function CreateMusicianGroupModal({
                     <PanelField label="Instrumentos requeridos" hint="No es obligatorio que el músico tenga ese instrumento como principal; sirve para organizar el grupo.">
                         <RequiredInstrumentsEditor slots={slots} onChange={setSlots} />
                     </PanelField>
-                    <FormFeedback status={status} />
-                    <PanelButton disabled={status.loading} onClick={() => void create()}>
-                        {status.loading ? <IconLoader2 size={14} className="animate-spin" /> : <IconPlus size={15} />}
-                        Crear grupo
-                    </PanelButton>
-                </div>
-            </PanelCard>
-        </PanelSheet>
+                    <FormFeedback status={status} />                </div>
+        </PanelScrollModal>
     );
 }
 
@@ -1349,12 +1352,14 @@ function PendingInviteRow({
     refresh: () => Promise<void>;
 }) {
     const [busy, setBusy] = useState(false);
+    const { toast } = useToast();
     const label = invite.email ?? invite.phone ?? 'Invitado';
     const channel = invite.email ? 'Correo enviado' : 'WhatsApp';
 
     async function cancel() {
         setBusy(true);
-        await serenatasApi.cancelGroupInvite(groupId, invite.id);
+        const response = await serenatasApi.cancelGroupInvite(groupId, invite.id);
+        if (!response.ok) toast(response.error ?? 'No pudimos cancelar la invitación.', 'error');
         await refresh();
         setBusy(false);
     }

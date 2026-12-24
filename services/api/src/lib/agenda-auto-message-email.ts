@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 import { isProduction } from '../env.js';
 import { getEmailBrandProfile } from './email-brand.js';
 import { ensureEmailLogoCache } from './email-brand-logo.js';
@@ -29,7 +30,7 @@ export async function sendAgendaAutoMessageEmail(input: AgendaAutoMessageEmail):
     const transporter = getAuthMailerTransporter();
     if (!transporter) {
         if (isProduction) throw new Error('Agenda email delivery is not configured');
-        console.info(`[agenda-auto-message] (dev) ${input.subject} → ${input.to}\n${input.body}\n${input.actionUrl}\nBaja: ${input.unsubscribeUrl}`);
+        logger.info(`[agenda-auto-message] (dev) ${input.subject} → ${input.to}\n${input.body}\n${input.actionUrl}\nBaja: ${input.unsubscribeUrl}`);
         return 'sent';
     }
     const brand = getEmailBrandProfile(appUrl);

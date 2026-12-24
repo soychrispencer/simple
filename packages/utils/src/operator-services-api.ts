@@ -5,7 +5,6 @@ import type {
     OperatorServicePromotionRecord,
     OperatorServiceRecord,
     PublicOperatorCatalog,
-    PublicOperatorProviderSummary,
     PublicOperatorServiceItem,
 } from './operator-service-config.js';
 import { isOperatorPromotionActiveNow } from './operator-service-config.js';
@@ -144,15 +143,6 @@ export async function fetchPublicOperatorCatalog(
         catalog,
         error: data?.ok ? undefined : (data?.error ?? 'No se pudo cargar el catálogo.'),
     };
-}
-
-/** @deprecated Usar fetchPublicOperatorCatalog */
-export async function fetchPublicOperatorServices(
-    vertical: PublicProfileVertical,
-    filters?: { q?: string; category?: string; region?: string; limit?: number },
-) {
-    const { catalog } = await fetchPublicOperatorCatalog(vertical, filters);
-    return catalog.services;
 }
 
 export async function fetchPublicOperatorServiceById(vertical: PublicProfileVertical, id: string) {

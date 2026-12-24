@@ -7,12 +7,6 @@ const LEGACY_TAB_ALIASES: Record<string, FinanzasTab> = {
     cobros: 'resumen',
 };
 
-export function isFinanzasTab(value: string | null | undefined): value is FinanzasTab {
-    if (!value) return false;
-    if (FINANZAS_TABS.includes(value as FinanzasTab)) return true;
-    return value in LEGACY_TAB_ALIASES;
-}
-
 export function normalizeFinanzasTab(value: string | null | undefined): FinanzasTab {
     if (!value) return 'resumen';
     if (FINANZAS_TABS.includes(value as FinanzasTab)) return value as FinanzasTab;

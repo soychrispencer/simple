@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type {
     ActiveSubscription,
     AppUser,
@@ -268,7 +269,7 @@ export function createSubscriptionAccess(store: SubscriptionAccessStore) {
     }
 
     function makeSubscriptionId(vertical: VerticalType, planId: Exclude<SubscriptionPlanId, 'free'>): string {
-        return `sub-${vertical}-${planId}-${Date.now()}-${Math.floor(Math.random() * 100_000)}`;
+        return `sub-${vertical}-${planId}-${Date.now()}-${randomUUID().slice(0, 8)}`;
     }
 
     function formatPlanLimit(value: number): string {

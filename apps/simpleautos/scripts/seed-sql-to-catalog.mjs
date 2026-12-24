@@ -278,7 +278,7 @@ async function main() {
     };
 
     await fs.mkdir(path.dirname(outputPath), { recursive: true });
-    await fs.writeFile(outputPath, `${JSON.stringify(payload, null, 2)}\n`, 'utf8');
+    await fs.writeFile(outputPath, `${JSON.stringify(payload)}\n`, 'utf8');
 
     console.log(`[seed-sql-to-catalog] Catalog generated at: ${outputPath}`);
     console.log(`[seed-sql-to-catalog] Brands: ${brands.length}`);

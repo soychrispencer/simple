@@ -44,13 +44,13 @@ function RegionChip({
             onClick={onClick}
             className={`rounded-lg border px-2.5 py-1.5 text-left text-xs font-medium transition ${
                 active
-                    ? 'border-(--accent-border) bg-(--accent-soft) text-(--accent)'
+                    ? 'border-(--accent-border) bg-(--accent-soft) text-(--accent-ink)'
                     : 'border-border bg-bg-subtle text-fg hover:border-(--accent-border)'
             }`}
         >
             <span className="line-clamp-2 leading-snug">{label}</span>
             {count > 0 ? (
-                <span className="mt-0.5 block text-[10px] font-semibold opacity-80">{count} sel.</span>
+                <span className="mt-0.5 block text-2xs font-semibold opacity-80">{count} sel.</span>
             ) : null}
         </button>
     );
@@ -166,8 +166,7 @@ export function WorkZonesPicker({ value, onChange, disabled = false }: WorkZones
                 >
                     <div className="flex items-start gap-3">
                         <span
-                            className="flex size-11 shrink-0 items-center justify-center rounded-2xl"
-                            style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}
+                            className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-(--accent-soft) text-(--accent-ink)"
                         >
                             <IconMapPin size={22} stroke={1.75} aria-hidden />
                         </span>
@@ -196,7 +195,7 @@ export function WorkZonesPicker({ value, onChange, disabled = false }: WorkZones
                         {visibleChips.map((communeName) => (
                             <span
                                 key={communeName}
-                                className="inline-flex items-center gap-1 rounded-full border border-(--accent-border) bg-(--accent-soft) px-2.5 py-1 text-xs font-medium text-(--accent)"
+                                className="inline-flex items-center gap-1 rounded-full border border-(--accent-border) bg-(--accent-soft) px-2.5 py-1 text-xs font-medium text-(--accent-ink)"
                             >
                                 <IconMapPin size={12} aria-hidden />
                                 {communeName}
@@ -239,7 +238,7 @@ export function WorkZonesPicker({ value, onChange, disabled = false }: WorkZones
                                 <button
                                     type="button"
                                     onClick={() => setOpen(false)}
-                                    className="rounded-xl bg-bg-subtle p-2 text-fg-muted hover:text-fg"
+                                    className="-mr-2 -mt-1.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-button text-(--fg-muted) transition hover:bg-(--bg-subtle) hover:text-(--fg)"
                                     aria-label="Cerrar"
                                 >
                                     <IconX size={18} />
@@ -270,8 +269,7 @@ export function WorkZonesPicker({ value, onChange, disabled = false }: WorkZones
 
                             <div className="flex flex-wrap items-center gap-2">
                                 <span
-                                    className="rounded-full px-2.5 py-1 text-xs font-semibold"
-                                    style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}
+                                    className="rounded-full px-2.5 py-1 text-xs font-semibold bg-(--accent-soft) text-(--accent-ink)"
                                 >
                                     {draft.length} seleccionada{draft.length === 1 ? '' : 's'}
                                 </span>
@@ -293,7 +291,7 @@ export function WorkZonesPicker({ value, onChange, disabled = false }: WorkZones
                                     {searchResults.length === 0 ? (
                                         <p className="p-2 text-sm text-fg-muted">Sin resultados para tu búsqueda.</p>
                                     ) : (
-                                        <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                                        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                                             {searchResults.map((item) => {
                                                 const selected = selectedSet.has(item.communeName);
                                                 return (
@@ -303,14 +301,14 @@ export function WorkZonesPicker({ value, onChange, disabled = false }: WorkZones
                                                             onClick={() => toggleCommune(item.communeName)}
                                                             className={`flex w-full items-center gap-2 rounded-xl border px-3 py-2 text-left text-sm transition ${
                                                                 selected
-                                                                    ? 'border-(--accent-border) bg-(--accent-soft) text-(--accent)'
+                                                                    ? 'border-(--accent-border) bg-(--accent-soft) text-(--accent-ink)'
                                                                     : 'border-border bg-bg-subtle text-fg hover:border-(--accent-border)'
                                                             }`}
                                                         >
                                                             <span
                                                                 className={`flex size-5 shrink-0 items-center justify-center rounded-md border ${
                                                                     selected
-                                                                        ? 'border-(--accent) bg-(--accent) text-(--accent-contrast)'
+                                                                        ? 'border-(--accent) bg-(--button-primary-bg) text-(--accent-contrast)'
                                                                         : 'border-border bg-surface'
                                                                 }`}
                                                             >
@@ -368,9 +366,9 @@ export function WorkZonesPicker({ value, onChange, disabled = false }: WorkZones
                                                 <button
                                                     type="button"
                                                     onClick={toggleActiveRegion}
-                                                    className={`w-full shrink-0 rounded-xl border px-3 py-2 text-xs font-semibold transition sm:w-auto sm:py-1.5 ${
+                                                    className={`w-full shrink-0 rounded-button border px-3 py-2 text-xs font-semibold transition sm:w-auto sm:py-1.5 ${
                                                         activeRegionAllSelected
-                                                            ? 'border-(--accent-border) bg-(--accent-soft) text-(--accent)'
+                                                            ? 'border-(--accent-border) bg-(--accent-soft) text-(--accent-ink)'
                                                             : 'border-border bg-bg-subtle text-fg hover:border-(--accent-border)'
                                                     }`}
                                                 >
@@ -394,14 +392,14 @@ export function WorkZonesPicker({ value, onChange, disabled = false }: WorkZones
                                                                 onClick={() => toggleCommune(commune.name)}
                                                                 className={`flex w-full items-center gap-2 rounded-lg border px-2.5 py-2 text-left text-sm transition sm:py-1.5 ${
                                                                     selected
-                                                                        ? 'border-(--accent-border) bg-(--accent-soft) font-medium text-(--accent)'
+                                                                        ? 'border-(--accent-border) bg-(--accent-soft) font-medium text-(--accent-ink)'
                                                                         : 'border-transparent bg-bg-subtle text-fg hover:border-border'
                                                                 }`}
                                                             >
                                                                 <span
                                                                     className={`flex size-4 shrink-0 items-center justify-center rounded border ${
                                                                         selected
-                                                                            ? 'border-(--accent) bg-(--accent) text-(--accent-contrast)'
+                                                                            ? 'border-(--accent) bg-(--button-primary-bg) text-(--accent-contrast)'
                                                                             : 'border-border bg-surface'
                                                                     }`}
                                                                 >

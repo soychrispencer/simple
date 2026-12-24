@@ -1,3 +1,5 @@
+import { parseNumberFromString } from './format.js';
+
 /**
  * Specs de footer en cards (máx. 4), según tipo de propiedad o vehículo.
  */
@@ -36,15 +38,6 @@ export type VehicleCardSpecInput = {
 function asTrimmed(value: unknown): string {
     if (value == null) return '';
     return String(value).trim();
-}
-
-function asFiniteNumber(value: unknown): number | null {
-    if (typeof value === 'number' && Number.isFinite(value)) return value;
-    if (typeof value !== 'string') return null;
-    const digits = value.replace(/[^\d]/g, '');
-    if (!digits) return null;
-    const parsed = Number(digits);
-    return Number.isFinite(parsed) ? parsed : null;
 }
 
 function formatCount(value: number): string {
@@ -127,11 +120,11 @@ export function buildPropertyCardSummaryTags(input: PropertyCardSpecInput): stri
                 ? 'Disponibilidad confirmada'
                 : 'Disponibilidad por confirmar',
         );
-        const units = asFiniteNumber(input.availableUnits);
+        const units = parseNumberFromString(input.availableUnits);
         if (units != null) appendUnique(summary, `${formatCount(units)} unidades`);
 
-        const from = asFiniteNumber(input.usableAreaFrom);
-        const to = asFiniteNumber(input.usableAreaTo);
+        const from = parseNumberFromString(input.usableAreaFrom);
+        const to = parseNumberFromString(input.usableAreaTo);
         if (from != null && to != null && to > from) {
             appendUnique(summary, `${formatCount(from)}-${formatCount(to)} m²`);
         } else if (from != null) {
@@ -144,12 +137,12 @@ export function buildPropertyCardSummaryTags(input: PropertyCardSpecInput): stri
     }
 
     const propertyType = asTrimmed(input.propertyType);
-    const rooms = asFiniteNumber(input.rooms);
-    const bathrooms = asFiniteNumber(input.bathrooms);
-    const parking = asFiniteNumber(input.parkingSpaces);
-    const storage = asFiniteNumber(input.storageUnits);
-    const totalArea = asFiniteNumber(input.totalArea);
-    const usableArea = asFiniteNumber(input.usableArea);
+    const rooms = parseNumberFromString(input.rooms);
+    const bathrooms = parseNumberFromString(input.bathrooms);
+    const parking = parseNumberFromString(input.parkingSpaces);
+    const storage = parseNumberFromString(input.storageUnits);
+    const totalArea = parseNumberFromString(input.totalArea);
+    const usableArea = parseNumberFromString(input.usableArea);
     const commercialUse = asTrimmed(input.commercialUse);
     const condition = asTrimmed(input.condition);
 
@@ -202,7 +195,7 @@ export function buildPropertyCardSummaryTags(input: PropertyCardSpecInput): stri
  */
 export function buildVehicleCardSummaryTags(input: VehicleCardSpecInput): string[] {
     const summary: string[] = [];
-    const year = asFiniteNumber(input.year);
+    const year = parseNumberFromString(input.year);
     if (year != null && year >= 1900 && year <= 2100) {
         appendUnique(summary, String(Math.trunc(year)));
     }
@@ -212,7 +205,7 @@ export function buildVehicleCardSummaryTags(input: VehicleCardSpecInput): string
         || defaultVehicleTypeLabel(input.vehicleType);
     appendUnique(summary, typeLabel);
 
-    const mileage = asFiniteNumber(input.mileage);
+    const mileage = parseNumberFromString(input.mileage);
     if (mileage != null) {
         const suffix = vehicleUsesHourMeter(input.vehicleType) ? 'h' : 'km';
         appendUnique(summary, `${formatCount(mileage)} ${suffix}`);

@@ -23,6 +23,7 @@ import sharp from 'sharp';
 import { accounts, accountUsers, users, userPlatformAccess } from '../src/db/schema.js';
 import {
     ticketAccessPoints,
+    ticketAddons,
     ticketAttendees,
     ticketCoupons,
     ticketEventLicenses,
@@ -73,6 +74,14 @@ function escapeXml(str: string): string {
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
+}
+
+/** Un evento de demostración que ya pasó vuelve a quedar en el futuro. */
+function upcoming(event: { endsAt: Date }, days: number, hours: number) {
+    if (event.endsAt > new Date()) return {};
+    const startsAt = new Date(Date.now() + days * 86_400_000);
+    startsAt.setHours(21, 0, 0, 0);
+    return { startsAt, endsAt: new Date(startsAt.getTime() + hours * 3600_000) };
 }
 
 async function generateEventPosterPng(input: {
@@ -311,7 +320,7 @@ async function main() {
             }
             await db.insert(ticketSeats).values(seatValues);
         } else {
-            await db.update(ticketEvents).set({ coverImageUrl: cover1 }).where(eq(ticketEvents.id, event1.id));
+            await db.update(ticketEvents).set({ coverImageUrl: cover1, ...upcoming(event1, 7, 3) }).where(eq(ticketEvents.id, event1.id));
         }
 
         // Evento 2: Concierto pagado + cupones + código exclusivo BACKSTAGE100 + promotor DIEGO
@@ -526,7 +535,44 @@ async function main() {
                 console.info(`Orden demo creada -> /orden/${samplePublicId}?token=${demoOrderToken}`);
             }
         } else {
-            await db.update(ticketEvents).set({ coverImageUrl: cover2 }).where(eq(ticketEvents.id, event2.id));
+            await db.update(ticketEvents).set({ coverImageUrl: cover2, ...upcoming(event2, 14, 4) }).where(eq(ticketEvents.id, event2.id));
+        }
+
+        // Sin Mercado Pago local, la compra pagada se prueba con transferencia.
+        await db.update(ticketOrganizers).set({
+            acceptsBankTransfer: true,
+            bankTransferInstructions: 'Banco de Prueba, cuenta corriente 000-000 (demostración, no transferir).',
+        }).where(eq(ticketOrganizers.id, organizer!.id));
+
+        // Funciones modernas de los eventos 1 y 2 (se vuelven a aplicar en cada ejecución).
+        await db.update(ticketEvents).set({
+            settings: { allowResale: true, preventOrphanSeats: true, certificateEnabled: true, showAttendeeCount: true },
+        }).where(eq(ticketEvents.slug, 'los-rios-acustico-bellavista'));
+        await db.update(ticketEvents).set({
+            settings: {
+                allowResale: true, allowReentry: true, dynamicQr: true, cashlessEnabled: true, certificateEnabled: true, donationsEnabled: true,
+                donationLabel: 'Apoya a las bandas emergentes', referralEnabled: true, referralFriendPercent: 10, referralGoal: 3, referralReward: 'Una bebida gratis en la barra',
+                questions: [
+                    { id: 'banda', label: '¿A qué banda vienes a ver?', type: 'text', options: [], required: false, scope: 'order' },
+                    { id: 'comida', label: '¿Qué prefieres comer?', type: 'select', options: ['Vegano', 'Vegetariano', 'Como de todo'], required: true, scope: 'attendee' },
+                ],
+                program: [
+                    { id: 'puertas', time: '20:00', title: 'Apertura de puertas', description: '' },
+                    { id: 'primera', time: '21:00', title: 'Primera banda', description: 'Set de 45 minutos' },
+                    { id: 'cierre', time: '22:30', title: 'Banda principal', description: '' },
+                ],
+                faqs: [{ id: 'salir', question: '¿Puedo salir y volver a entrar?', answer: 'Sí. Muestra tu entrada al salir y al volver.' }],
+            },
+        }).where(eq(ticketEvents.id, event2!.id));
+        await db.update(ticketTypes).set({
+            pricePhases: [{ id: 'lanzamiento', name: 'Lanzamiento', price: 9000, endsAt: null, maxSold: 40 }],
+        }).where(and(eq(ticketTypes.eventId, event2!.id), eq(ticketTypes.name, 'Entrada General')));
+        const [demoAddon] = await db.select({ id: ticketAddons.id }).from(ticketAddons).where(eq(ticketAddons.eventId, event2!.id)).limit(1);
+        if (!demoAddon) {
+            await db.insert(ticketAddons).values([
+                { accountId, eventId: event2!.id, name: 'Estacionamiento', description: 'Un auto por toda la noche', priceAmount: 5000, stock: 30, sortOrder: 0 },
+                { accountId, eventId: event2!.id, name: 'Polera del ciclo', description: 'Retira en la entrada', priceAmount: 12000, stock: 50, sortOrder: 1 },
+            ]);
         }
 
         // Evento 3: Evento agotado (`sold_out`) con Lista de Espera activa
@@ -588,7 +634,7 @@ async function main() {
                 sortOrder: 0,
             });
         } else {
-            await db.update(ticketEvents).set({ coverImageUrl: cover3 }).where(eq(ticketEvents.id, event3.id));
+            await db.update(ticketEvents).set({ coverImageUrl: cover3, ...upcoming(event3, 21, 3) }).where(eq(ticketEvents.id, event3.id));
         }
 
         console.info('Seed SimpleTickets listo:');

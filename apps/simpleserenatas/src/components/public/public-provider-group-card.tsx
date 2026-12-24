@@ -70,7 +70,7 @@ export function PublicProviderGroupCard({
             name={group.name}
             coverUrl={group.coverUrl}
             coverFallback={
-                <div className="flex h-full w-full items-center justify-center bg-accent-soft text-sm font-semibold text-accent">
+                <div className="flex h-full w-full items-center justify-center bg-accent-soft text-sm font-semibold text-(--accent-ink)">
                     Portada pendiente
                 </div>
             }
@@ -103,7 +103,7 @@ export function PublicProviderGroupCard({
                     }}
                 >
                     {favorite ? (
-                        <IconHeartFilled size={18} className="text-red-400" aria-hidden />
+                        <IconHeartFilled size={18} className="text-live" aria-hidden />
                     ) : (
                         <IconHeart size={18} aria-hidden />
                     )}
@@ -117,7 +117,7 @@ export function PublicProviderGroupCard({
                     icon={<IconMap size={15} aria-hidden />}
                 />
                 <div className="shrink-0 text-right">
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-fg-muted">
+                    <p className="text-2xs font-semibold uppercase tracking-[0.14em] text-fg-muted">
                         Desde
                     </p>
                     <p className="mt-1 text-xl font-bold leading-none tracking-tight text-fg">
@@ -138,7 +138,7 @@ export function PublicProviderGroupCard({
                     label="Servicio principal"
                     empty={
                         <>
-                            <IconMusic size={16} className="shrink-0 text-accent" aria-hidden />
+                            <IconMusic size={16} className="shrink-0 text-(--accent-ink)" aria-hidden />
                             Servicios pendientes de publicar
                         </>
                     }

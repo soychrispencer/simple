@@ -3,11 +3,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@simple/auth';
 import { MarketplaceHeader, type MarketplacePublicLink } from '@simple/marketplace-header';
-import { getPanelNavItems, isPanelNavActive } from '@/components/panel/panel-nav-config';
 import { fetchPanelNotifications } from '@/lib/panel-notifications';
 import { fetchSubscriptionCatalog } from '@/lib/payments';
 import { clearSavedListingsCache, fetchCurrentAccountContext, syncSavedListingsFromApi } from '@simple/utils';
-import { useMarketplacePanelBilling } from '@simple/ui/panel';
+import { getMarketplacePanelNavItems, isMarketplacePanelNavActive, useMarketplacePanelBilling } from '@simple/ui/panel';
 
 const publicLinks: MarketplacePublicLink[] = [
     {
@@ -74,9 +73,9 @@ export function Header() {
     }, [user?.id]);
     const getRoleAwarePanelNavItems = useCallback(() => {
         if (!user?.id || panelAccountContext?.userId !== user.id) {
-            return getPanelNavItems('agent', false, null);
+            return getMarketplacePanelNavItems('agent', false, null);
         }
-        return getPanelNavItems(
+        return getMarketplacePanelNavItems(
             panelAccountContext.role,
             panelAccountContext.isPersonal,
             billing?.accountKind ?? null,
@@ -86,9 +85,10 @@ export function Header() {
     return (
         <MarketplaceHeader
             brandAppId="simpleautos"
+            desktopNavigationAt="lg"
             publicLinks={publicLinks}
             getPanelNavItems={getRoleAwarePanelNavItems}
-            isPanelNavActive={isPanelNavActive}
+            isPanelNavActive={isMarketplacePanelNavActive}
             fetchPanelNotifications={fetchPanelNotifications}
             savedListings={savedListings}
         />

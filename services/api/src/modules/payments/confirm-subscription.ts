@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 import type { PaidSubscriptionPlanRecord, SerenataBillingProfileType, VerticalType } from '../../lib/domain-types.js';
 import { persistPaymentOrderToDb } from './persist.js';
 import { findSubscriptionAccountIdByProviderId, loadCurrentSubscriptionFromDb, persistUserSubscription } from '../subscriptions/persist-db.js';
@@ -212,7 +213,7 @@ export async function confirmSubscriptionFromPreapproval(
         try {
             await (deps.cancelPreapproval ?? cancelPreapproval)(replacedPreapprovalId);
         } catch (error) {
-            console.error('[payments] ALERTA: Negocios quedó activo pero no se pudo cortar el cobro de Pro en Mercado Pago. Córtalo a mano.', {
+            logger.error('[payments] ALERTA: Negocios quedó activo pero no se pudo cortar el cobro de Pro en Mercado Pago. Córtalo a mano.', undefined, {
                 userId: input.userId,
                 proPreapprovalId: replacedPreapprovalId,
                 businessPreapprovalId: input.providerPreapprovalId,

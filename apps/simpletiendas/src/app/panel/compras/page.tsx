@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { IconArrowRight, IconShieldCheck, IconShoppingBag } from '@tabler/icons-react';
 import type { TiendaOrderView } from '@simple/types';
-import { PanelPageHeader } from '@simple/ui/panel';
+import { PanelPageHeader, PanelEmptyState, getPanelButtonClassName, getPanelButtonStyle } from '@simple/ui/panel';
 import { formatClp, orderStatusMeta } from '@/lib/format';
 import { tiendasFetch } from '@/lib/tiendas-api';
 
@@ -29,13 +29,7 @@ export default function BuyerOrdersPage() {
             {loading ? (
                 <div className="rounded-2xl border border-(--border) bg-(--surface) p-8 text-sm text-(--fg-muted)">Cargando tus compras…</div>
             ) : orders.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-(--border) bg-(--surface) p-12 text-center">
-                    <IconShoppingBag size={34} className="mx-auto mb-2 text-(--fg-muted)" />
-                    <p className="mb-4 text-sm font-semibold">Aún no has realizado compras</p>
-                    <Link href="/explorar" className="inline-flex h-10 items-center rounded-xl bg-(--accent) px-5 text-xs font-semibold text-white">
-                        Explorar catálogo
-                    </Link>
-                </div>
+                <PanelEmptyState illustration={<IconShoppingBag size={28} className="text-(--fg-muted)" />} title="Aún no has realizado compras" description="Cuando compres en una tienda, verás aquí el estado de tu pedido." action={<Link href="/explorar" className={getPanelButtonClassName()} style={getPanelButtonStyle('primary')}>Explorar productos</Link>} />
             ) : (
                 <div className="space-y-3.5">
                     {orders.map((order) => {
@@ -50,7 +44,7 @@ export default function BuyerOrdersPage() {
                                     <div className="flex items-center gap-2">
                                         <span className="text-sm font-bold">{order.orderNumber}</span>
                                         <span className="text-xs text-(--fg-muted)">· {order.storeName}</span>
-                                        {order.storeIsVerified ? <IconShieldCheck size={15} className="text-(--accent)" /> : null}
+                                        {order.storeIsVerified ? <IconShieldCheck size={15} className="text-(--accent-ink)" /> : null}
                                     </div>
                                     <span className="rounded-full bg-(--accent-subtle) px-3 py-1 text-xs font-semibold text-(--accent-ink)">
                                         {meta.label}
@@ -58,8 +52,8 @@ export default function BuyerOrdersPage() {
                                 </div>
                                 <div className="mt-2 flex items-center justify-between text-xs text-(--fg-muted)">
                                     <span>{order.items.length} producto(s) · {new Date(order.createdAt).toLocaleDateString('es-CL')}</span>
-                                    <span className="inline-flex items-center gap-1 text-sm font-extrabold text-(--fg)">
-                                        {formatClp(order.totalClp)} <IconArrowRight size={15} className="text-(--accent)" />
+                                    <span className="inline-flex items-center gap-1 text-sm font-bold text-(--fg)">
+                                        {formatClp(order.totalClp)} <IconArrowRight size={15} className="text-(--accent-ink)" />
                                     </span>
                                 </div>
                             </Link>

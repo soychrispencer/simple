@@ -1052,11 +1052,10 @@ const FALLBACK_COMMUNES: CatalogCommune[] = [
 
 const FALLBACK_VERSIONS: CatalogVersion[] = [];
 
-const CATALOG_PATHS = [
-    '/seeds/simpleautos-catalog.json',
-    '/seeds/autos-catalog.json',
-    '/seeds/supabase-autos-catalog.json',
-];
+const CATALOG_PATH = '/seeds/simpleautos-catalog.json';
+
+/** El catálogo pesa más de 1 MB: se descarga y normaliza una sola vez por visita. */
+let loadedCatalog: PublishWizardCatalog | null = null;
 
 const GENERIC_VERSION_OPTIONS_BY_TYPE: Record<VehicleCatalogType, string[]> = {
     car: ['Base', 'Comfort', 'Full', 'Manual', 'Automático', 'Turbo', 'Hybrid', '4x4'],
@@ -1729,22 +1728,18 @@ function normalizeCatalogPayload(payload: unknown): Omit<PublishWizardCatalog, '
 }
 
 export async function loadPublishWizardCatalog(signal?: AbortSignal): Promise<PublishWizardCatalog> {
-    for (const path of CATALOG_PATHS) {
-        try {
-            const response = await fetch(path, {
-                method: 'GET',
-                cache: 'no-store',
-                signal,
-            });
-            if (!response.ok) continue;
-            const payload = await response.json();
-            const normalized = normalizeCatalogPayload(payload);
+    if (loadedCatalog) return loadedCatalog;
+    try {
+        const response = await fetch(CATALOG_PATH, { signal });
+        if (response.ok) {
+            const normalized = normalizeCatalogPayload(await response.json());
             if (normalized) {
-                return { ...normalized, source: 'seed-file' };
+                loadedCatalog = { ...normalized, source: 'seed-file' };
+                return loadedCatalog;
             }
-        } catch {
-            // Fallback local si seed file ausente o inválido.
         }
+    } catch {
+        // Sin catálogo o con formato inválido: se usan los datos locales de respaldo.
     }
     return {
         brands: FALLBACK_BRANDS,
@@ -1788,55 +1783,6 @@ export function getModelsForBrand(
         .filter((model) => model.brandId === brandId)
         .filter((model) => model.vehicleTypes.includes(vehicleType))
         .sort((a, b) => a.name.localeCompare(b.name, 'es'));
-}
-
-export function getVersionsForModel(
-    catalog: PublishWizardCatalog,
-    modelId: string,
-    vehicleType: VehicleCatalogType,
-    year?: string
-): CatalogVersion[] {
-    if (!modelId) return [];
-    return catalog.versions
-        .filter((version) => version.modelId === modelId)
-        .filter((version) => version.vehicleTypes.includes(vehicleType))
-        .filter((version) => !year || !version.year || version.year === year)
-        .sort((a, b) => a.name.localeCompare(b.name, 'es'));
-}
-
-export function resolveCatalogBrandId(
-    catalog: PublishWizardCatalog,
-    vehicleType: VehicleCatalogType,
-    raw: string | null | undefined,
-): string {
-    const value = raw?.trim();
-    if (!value) return '';
-    const normalized = value.toLowerCase();
-    const brands = getBrandsForVehicleType(catalog, vehicleType);
-    const byId = brands.find((brand) => brand.id === normalized);
-    if (byId) return byId.id;
-    const byName = brands.find((brand) => brand.name.toLowerCase() === normalized);
-    if (byName) return byName.id;
-    const byNormalizedName = brands.find((brand) => normalizeCatalogText(brand.name) === normalizeCatalogText(value));
-    return byNormalizedName?.id ?? '';
-}
-
-export function resolveCatalogModelId(
-    catalog: PublishWizardCatalog,
-    brandId: string,
-    vehicleType: VehicleCatalogType,
-    raw: string | null | undefined,
-): string {
-    const value = raw?.trim();
-    if (!value || !brandId) return '';
-    const normalized = value.toLowerCase();
-    const models = getModelsForBrand(catalog, brandId, vehicleType);
-    const byId = models.find((model) => model.id === normalized);
-    if (byId) return byId.id;
-    const byName = models.find((model) => model.name.toLowerCase() === normalized);
-    if (byName) return byName.id;
-    const byNormalizedName = models.find((model) => normalizeCatalogText(model.name) === normalizeCatalogText(value));
-    return byNormalizedName?.id ?? '';
 }
 
 export function getCommunesForRegion(catalog: PublishWizardCatalog, regionId: string): CatalogCommune[] {

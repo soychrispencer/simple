@@ -1,3 +1,4 @@
+import { JsonLd } from '@simple/ui/content';
 import type { Metadata } from 'next';
 import type { TiendaProductDetailView } from '@simple/types';
 import {
@@ -117,12 +118,7 @@ export default async function ProductSeoLayout({
 
     return (
         <>
-            {jsonLd ? (
-                <script
-                    type="application/ld+json"
-                    dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-                />
-            ) : null}
+            {jsonLd ? <JsonLd data={jsonLd} /> : null}
             {children}
         </>
     );

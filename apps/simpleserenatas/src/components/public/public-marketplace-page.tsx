@@ -214,7 +214,7 @@ export function PublicMarketplacePage() {
     );
 
     return (
-        <div className="flex min-h-screen min-w-0 flex-col overflow-x-hidden bg-(--bg) text-(--fg)">
+        <div className="flex min-h-dvh min-w-0 flex-col overflow-x-hidden bg-(--bg) text-(--fg)">
             <SerenatasChromeHeader publicLinks={serenatasPublicNavLinks} />
 
             <main className="flex-1 border-b border-border">
@@ -260,7 +260,7 @@ export function PublicMarketplacePage() {
                     )}
                 >
                     {status.error ? (
-                        <div className="rounded-card border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-800 dark:text-amber-100">
+                        <div className="rounded-card border border-warning-border bg-warning-subtle p-4 text-sm text-warning">
                             {status.error}
                         </div>
                     ) : status.loading ? null : items.length > 0 ? (
@@ -268,7 +268,7 @@ export function PublicMarketplacePage() {
                             {boosted.length > 0 ? (
                                 <OperatorDirectoryBoostedSection
                                     title="Destacados"
-                                    description="Mariachis con boost activo en el catálogo."
+                                    description="Mariachis con impulso activo en el catálogo."
                                 >
                                     {boosted.map((group) => (
                                         <PublicProviderGroupCard
@@ -300,7 +300,7 @@ export function PublicMarketplacePage() {
                         </>
                     ) : (
                         <div className="rounded-card border border-border bg-surface p-8 text-center">
-                            <div className="mx-auto flex size-12 items-center justify-center rounded-button bg-accent-soft text-accent">
+                            <div className="mx-auto flex size-12 items-center justify-center rounded-button bg-accent-soft text-(--accent-ink)">
                                 <IconSearch size={24} />
                             </div>
                             <h2 className="mt-4 text-xl font-bold text-fg">No encontramos mariachis con esos filtros</h2>

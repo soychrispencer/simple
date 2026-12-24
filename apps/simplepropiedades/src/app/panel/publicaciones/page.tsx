@@ -1,53 +1,46 @@
 'use client';
 
+import { parseNumberFromString } from '@simple/utils';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
-    IconBrandWhatsapp,
-    IconChevronLeft,
-    IconChevronRight,
-    IconClock,
     IconCopy,
-    IconDots,
-    IconEdit,
     IconEye,
     IconGridDots,
-    IconHeart,
-    IconHome2,
     IconList,
-    IconMapPin,
     IconPlayerPause,
     IconPlus,
     IconRefresh,
-    IconShare3,
-    IconSquarePlus,
-    IconTrendingUp,
     IconTrash,
-    IconX,
-    IconPlugConnected,
-    IconExternalLink,
     IconEyeOff,
     IconCheck,
-    IconRocket,
-    IconChartBar,
     IconPencil,
+    IconVideo,
 } from '@tabler/icons-react';
 import PanelSectionHeader from '@/components/panel/panel-section-header';
 import { ListingShareSheet } from '@/components/panel/listing-share-sheet';
 import { ModernSelect } from '@simple/ui/forms';
-import { fetchInstagramIntegrationStatus, generateSmartTemplates, publishListingToInstagramEnhanced, type InstagramPublicationView, type InstagramTemplateView, } from '@/lib/instagram';
 import {
-    type ListingStatus, type PanelListing, type PanelListingAssignmentContext, type PortalKey, fetchMyPanelListings, fetchPanelListingAssignments, updatePanelListingAssignee, publishListingToPortal, renewPanelListing, updatePanelListingStatus, deletePanelListing, } from '@/lib/panel-listings';
-import { InstagramTemplatePreview } from '@simple/ui/integrations';
-import { PanelIconButton } from '@simple/ui/panel';
+    type ListingStatus,
+    type PanelListing,
+    type PanelListingAssignmentContext,
+    type PortalKey,
+    fetchMyPanelListings,
+    fetchPanelListingAssignments,
+    updatePanelListingAssignee,
+    publishListingToPortal,
+    renewPanelListing,
+    updatePanelListingStatus,
+    deletePanelListing,
+    generatePanelListingVideo,
+} from '@simple/utils';
 import { useAuth } from '@simple/auth';
-import { PanelButton, PanelNotice, PanelPillNav, PanelSegmentedToggle, PanelStatusBadge, PanelScrollModal, MarketplaceMyCatalogPublications, getPanelButtonClassName, getPanelButtonStyle } from '@simple/ui/panel';
+import { PanelNotice, PanelPillNav, PanelSegmentedToggle, MarketplaceMyCatalogPublications, getPanelButtonClassName, getPanelButtonStyle, usePanelConfirm } from '@simple/ui/panel';
 import type { CatalogPublicationKind } from '@simple/ui/panel';
 import { OwnerListingCard } from '@simple/ui/listings';
 import type { OwnerListingAction, OwnerListingStatus, ListingVariant } from '@simple/ui/listings';
 
-const PORTAL_ORDER: PortalKey[] = ['yapo', 'mercadolibre', 'facebook'];
 
 type FilterKey = 'all' | 'active' | 'review_required' | 'paused' | 'sold' | 'draft';
 type KindTab = 'listings' | 'services' | 'products';
@@ -61,12 +54,6 @@ const STATUS_LABELS: Record<ListingStatus, string> = {
     sold: 'Vendida',
 };
 
-function statusText(status: string): string {
-    if (status === 'published') return 'Publicado';
-    if (status === 'ready') return 'Listo';
-    if (status === 'failed') return 'Revisar';
-    return 'Pendiente';
-}
 
 function listingStatusTone(status: ListingStatus): 'neutral' | 'success' | 'warning' | 'info' {
     if (status === 'active') return 'success';
@@ -106,34 +93,9 @@ function publicationBadgeMeta(listing: PanelListing): { label: string; tone: 'ne
     return { label: STATUS_LABELS[listing.status] ?? 'Borrador', tone: listingStatusTone(listing.status) };
 }
 
-function publicationLifecycleHint(listing: PanelListing): string | null {
-    if (listing.publicationLifecycle?.state === 'review_required') {
-        return 'Renueva este aviso para mantener su vigencia.';
-    }
-    if (listing.publicationLifecycle?.state === 'review_expired') {
-        return 'Necesita renovación antes de volver a exponerse con normalidad.';
-    }
-    if (listing.status === 'active' && listing.publicationLifecycle?.nextReviewAt) {
-        const daysLeft = Math.max(
-            0,
-            Math.ceil((listing.publicationLifecycle.nextReviewAt - Date.now()) / (24 * 60 * 60 * 1000))
-        );
-        return `Próxima revisión en ${daysLeft} día${daysLeft === 1 ? '' : 's'}.`;
-    }
-    return null;
-}
-
-function getListingCommune(listing: PanelListing): string {
-    const commune = listing.locationData?.communeName?.trim();
-    if (commune) return commune;
-
-    const parts = (listing.location || '')
-        .split(',')
-        .map((item) => item.trim())
-        .filter(Boolean);
-
-    if (parts.length >= 3) return parts[1];
-    return parts[0] || 'Chile';
+function listingHasVideo(listing: PanelListing): boolean {
+    const media = (listing.rawData as { media?: { videoUrl?: unknown; discoverVideo?: unknown } } | null | undefined)?.media;
+    return Boolean(media?.videoUrl || media?.discoverVideo);
 }
 
 function getListingTags(listing: PanelListing): string[] {
@@ -183,6 +145,7 @@ function getListingTags(listing: PanelListing): string[] {
 }
 
 export default function PublicacionesPage() {
+    const { confirm } = usePanelConfirm();
     const router = useRouter();
     const searchParams = useSearchParams();
     const { user, authLoading, requireAuth } = useAuth();
@@ -207,37 +170,15 @@ export default function PublicacionesPage() {
             setKindTab(tab);
         }
     }, [searchParams]);
-    const [instagramPublications, setInstagramPublications] = useState<InstagramPublicationView[]>([]);
     const [notice, setNotice] = useState<string | null>(null);
     const [statusBusyKey, setStatusBusyKey] = useState<string | null>(null);
-    const [portalBusyKey, setPortalBusyKey] = useState<string | null>(null);
-    const [instagramBusyKey, setInstagramBusyKey] = useState<string | null>(null);
 
-    // Instagram Preview States
-    const [instagramPreviewOpen, setInstagramPreviewOpen] = useState(false);
-    const [previewListing, setPreviewListing] = useState<PanelListing | null>(null);
     const [shareListing, setShareListing] = useState<PanelListing | null>(null);
-    const [previewCaption, setPreviewCaption] = useState('');
-    const [isPublishingInstagram, setIsPublishingInstagram] = useState(false);
-    const [isInstagramSuccess, setIsInstagramSuccess] = useState(false);
-    const [lastPublishedPermalink, setLastPublishedPermalink] = useState<string | null>(null);
-    const [instagramCarouselIndex, setInstagramCarouselIndex] = useState(0);
-    const [instagramTemplates, setInstagramTemplates] = useState<InstagramTemplateView[]>([]);
-    const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(null);
-    const [templatesLoading, setTemplatesLoading] = useState(false);
-    const [actionMenuOpenId, setActionMenuOpenId] = useState<string | null>(null);
-    const [shareMenuOpenId, setShareMenuOpenId] = useState<string | null>(null);
-
-    const closeMenus = () => {
-        setActionMenuOpenId(null);
-        setShareMenuOpenId(null);
-    };
 
     const loadListings = async () => {
         setLoading(true);
-        const [result, igResult, assignmentResult] = await Promise.all([
-            fetchMyPanelListings(),
-            fetchInstagramIntegrationStatus(),
+        const [result, assignmentResult] = await Promise.all([
+            fetchMyPanelListings('propiedades'),
             fetchPanelListingAssignments('propiedades'),
         ]);
         if (result.unauthorized) {
@@ -246,9 +187,6 @@ export default function PublicacionesPage() {
             setLoading(false);
             requireAuth(() => void loadListings());
             return;
-        }
-        if (igResult) {
-            setInstagramPublications(igResult.recentPublications || []);
         }
         setListingAssignmentContext(assignmentResult);
         setListings(result.items);
@@ -338,8 +276,36 @@ export default function PublicacionesPage() {
         void loadListings();
     };
 
+    const onCreateVideo = async (listing: PanelListing) => {
+        const hasVideo = listingHasVideo(listing);
+        if (hasVideo) {
+            const confirmed = await confirm({
+                title: 'Reemplazar video',
+                message: `«${listing.title}» ya tiene un video. Si continúas, lo cambiamos por uno nuevo hecho con sus fotos.`,
+                confirmLabel: 'Reemplazar',
+            });
+            if (!confirmed) return;
+        }
+        setStatusBusyKey(`${listing.id}:video`);
+        setNotice('Estamos creando el video con tus fotos. Puede tardar hasta un minuto.');
+        const result = await generatePanelListingVideo(listing.id, hasVideo);
+        setStatusBusyKey(null);
+        if (!result.ok) {
+            setNotice(result.error || 'No se pudo crear el video.');
+            if (result.unauthorized) requireAuth(() => { void onCreateVideo(listing); });
+            return;
+        }
+        setNotice('Video listo. Ya se muestra en tu aviso.');
+        void loadListings();
+    };
+
     const onDeleteListing = async (listing: PanelListing) => {
-        const confirmed = window.confirm('¿Estás seguro que deseas eliminar esta publicación? Esta acción no se puede deshacer.');
+        const confirmed = await confirm({
+            title: 'Eliminar publicación',
+            message: `¿Eliminar «${listing.title}»? Esta acción no se puede deshacer.`,
+            confirmLabel: 'Eliminar',
+            tone: 'danger',
+        });
         if (!confirmed) return;
 
         if (!user) {
@@ -368,18 +334,6 @@ export default function PublicacionesPage() {
         void loadListings();
     };
 
-    const buildPublicUrl = (listing: PanelListing): string => {
-        if (typeof window === 'undefined') return listing.href || getFallbackHref(listing.section);
-        if (!listing.href) return `${window.location.origin}${getFallbackHref(listing.section)}`;
-        if (/^https?:\/\//i.test(listing.href)) return listing.href;
-        return `${window.location.origin}${listing.href}`;
-    };
-
-    const activeTemplate = useMemo(
-        () => instagramTemplates.find((template) => template.id === selectedTemplateId) ?? instagramTemplates[0] ?? null,
-        [instagramTemplates, selectedTemplateId]
-    );
-
     const onPublishPortal = async (listing: PanelListing, portal: PortalKey) => {
         if (!user) {
             setNotice('Tu sesión expiró. Vuelve a iniciar sesión para continuar.');
@@ -388,11 +342,7 @@ export default function PublicacionesPage() {
             });
             return;
         }
-        const key = `${listing.id}:${portal}`;
-        setPortalBusyKey(key);
         const result = await publishListingToPortal(listing.id, portal);
-        setPortalBusyKey(null);
-        closeMenus();
 
         if (!result.ok) {
             if (result.unauthorized) {
@@ -414,100 +364,6 @@ export default function PublicacionesPage() {
         void loadListings();
     };
 
-    const copyListingLink = async (listing: PanelListing) => {
-        const url = buildPublicUrl(listing);
-        try {
-            await navigator.clipboard.writeText(url);
-            setNotice('Link copiado correctamente.');
-        } catch {
-            setNotice('No se pudo copiar el link.');
-        }
-        closeMenus();
-    };
-
-    const shareOnWhatsapp = (listing: PanelListing) => {
-        const url = buildPublicUrl(listing);
-        const text = `${listing.title}\n${listing.price}\n${url}`;
-        window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
-        closeMenus();
-    };
-
-    const loadInstagramTemplatesForListing = async (listingId: string) => {
-        setTemplatesLoading(true);
-        const result = await generateSmartTemplates(listingId);
-        if (!result.ok || !result.recommendedTemplate) {
-            setInstagramTemplates([]);
-            setSelectedTemplateId(null);
-            setTemplatesLoading(false);
-            if (result.error) setNotice(result.error);
-            return;
-        }
-
-        const allTemplates = [result.recommendedTemplate, ...(result.alternatives ?? [])];
-        const order = ['essential-watermark', 'professional-centered', 'signature-complete'];
-        const nextTemplates = [...allTemplates].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
-        setInstagramTemplates(nextTemplates);
-        setSelectedTemplateId(result.recommendedTemplate.id ?? nextTemplates[0]?.id ?? null);
-        setTemplatesLoading(false);
-    };
-
-    const shareOnInstagram = (listing: PanelListing) => {
-        closeMenus();
-        if (!user) {
-            setNotice('Tu sesión expiró. Vuelve a iniciar sesión para continuar.');
-            return;
-        }
-
-        const baseDescription = listing.description?.trim() ? listing.description : `🏠 ${listing.title}\n💰 ${listing.price || 'Consultar precio'}\n📍 ${getListingCommune(listing)}`;
-        const defaultCaption = `${baseDescription}\n\n🔗 Ver más: https://simplepropiedades.app/propiedad/${listing.id}\n\n#SimplePropiedades #PropiedadesChile #Inmuebles #VentaPropiedades #Casa`;
-
-        setPreviewListing(listing);
-        setPreviewCaption(defaultCaption);
-        setInstagramCarouselIndex(0);
-        setIsInstagramSuccess(false);
-        setLastPublishedPermalink(null);
-        setInstagramTemplates([]);
-        setSelectedTemplateId(null);
-        setInstagramPreviewOpen(true);
-        void loadInstagramTemplatesForListing(listing.id);
-    };
-
-    const handleConfirmInstagramPublish = async () => {
-        if (!previewListing) return;
-        if (templatesLoading || !activeTemplate) {
-            setNotice('Espera a que cargue el template de portada antes de publicar.');
-            return;
-        }
-
-        setIsPublishingInstagram(true);
-        const key = `${previewListing.id}:instagram`;
-        setInstagramBusyKey(key);
-
-        try {
-            const result = await publishListingToInstagramEnhanced(previewListing.id, {
-                useAI: true,
-                useTemplates: Boolean(activeTemplate),
-                captionOverride: previewCaption,
-                templateId: activeTemplate?.id ?? null,
-                layoutVariant: activeTemplate?.layoutVariant ?? 'portrait',
-                tone: 'professional',
-                targetAudience: previewListing.section === 'project' ? 'investors' : 'families',
-            });
-            const publication = result.publication ?? result.result;
-            if (result.ok && publication) {
-                setIsInstagramSuccess(true);
-                setLastPublishedPermalink(publication.instagramPermalink || null);
-            } else {
-                setNotice(result.error ?? 'No se pudo publicar en Instagram.');
-            }
-        } catch (error) {
-            setNotice('Error inesperado al publicar en Instagram.');
-        } finally {
-            setIsPublishingInstagram(false);
-            setInstagramBusyKey(null);
-            closeMenus();
-        }
-    };
 
     const filters = useMemo(() => [
         { id: 'all' as const, label: 'Todas', count: listings.length },
@@ -549,7 +405,7 @@ export default function PublicacionesPage() {
     }, [filter, listings]);
 
     const toOwnerCardData = (listing: PanelListing, mode: 'grid' | 'list') => {
-        const amount = parseInt(String(listing.price).replace(/[^\d]/g, ''), 10);
+        const amount = parseNumberFromString(String(listing.price)) ?? 0;
         const priceCaption = /^UF\b/i.test(String(listing.price).trim())
             ? 'UF'
             : /^USD\b/i.test(String(listing.price).trim())
@@ -603,13 +459,13 @@ export default function PublicacionesPage() {
             label: 'Duplicar',
             icon: <IconCopy size={14} />,
             onSelect: async () => {
-                const { duplicatePanelListing } = await import('@/lib/panel-listings');
+                const { duplicatePanelListing } = await import('@simple/utils');
                 const result = await duplicatePanelListing(listing.id);
                 if (result.ok && result.item) {
-                    setNotice(`Publicación duplicada: "${result.item.title}". Recargando...`);
+                    setNotice(`Publicación duplicada: "${result.item.title}". Recargando…`);
                     await loadListings();
                 } else {
-                    alert(result.error ?? 'No se pudo duplicar la publicación');
+                    setNotice(result.error ?? 'No se pudo duplicar la publicación');
                 }
             },
         });
@@ -626,12 +482,18 @@ export default function PublicacionesPage() {
             secondaryActions.push({
                 key: 'active',
                 label: listing.status === 'sold' ? 'Reactivar' : 'Activar',
-                icon: <IconCheck size={14} className="text-green-500" />,
+                icon: <IconCheck size={14} className="text-success" />,
                 tone: 'primary',
                 onSelect: () => void onChangeListingStatus(listing, 'active'),
             });
         }
         if (listing.status === 'active') {
+            secondaryActions.push({
+                key: 'video',
+                label: 'Crear video con mis fotos',
+                icon: <IconVideo size={14} />,
+                onSelect: () => void onCreateVideo(listing),
+            });
             secondaryActions.push({
                 key: 'paused',
                 label: 'Pausar',
@@ -709,7 +571,7 @@ export default function PublicacionesPage() {
             <PanelSectionHeader
                 title="Publicaciones"
                 description={kindTab === 'listings'
-                    ? `${listings.length} avisos`
+                    ? `${listings.length} ${listings.length === 1 ? 'aviso' : 'avisos'}`
                     : kindTab === 'services'
                         ? 'Edita servicios, packs y promociones de tu catálogo'
                         : 'Edita stock, precios y visibilidad de tus productos'}
@@ -796,7 +658,7 @@ export default function PublicacionesPage() {
                 </div>
             </div>
 
-            {loading ? <PanelNotice tone="neutral">Cargando publicaciones...</PanelNotice> : null}
+            {loading ? <PanelNotice tone="neutral">Cargando publicaciones…</PanelNotice> : null}
             {!loading && filtered.length === 0 ? <PanelNotice tone="neutral">No tienes publicaciones en este estado.</PanelNotice> : null}
 
             {!loading && filtered.length > 0 ? (
@@ -827,7 +689,7 @@ export default function PublicacionesPage() {
                                             value={listingAssignmentContext.assignments.find((item) => item.listingId === listing.id)?.assignedUserId ?? ''}
                                             disabled={statusBusyKey === `${listing.id}:assignee`}
                                             onChange={(event) => void onAssignListing(listing, event.target.value || null)}
-                                            className="h-10 w-full rounded-lg border border-(--border) bg-(--surface) px-3 text-sm text-(--fg) outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                                            className="form-select"
                                         >
                                             <option value="">Sin responsable</option>
                                             {listingAssignmentContext.members.map((member) => (
@@ -845,180 +707,6 @@ export default function PublicacionesPage() {
             ) : null}
 
             </>
-            )}
-
-            {/* Instagram Preview Modal */}
-            {instagramPreviewOpen && previewListing && (
-                <PanelScrollModal
-                    open
-                    title={isInstagramSuccess ? '¡Publicación exitosa! 🎉' : 'Vista previa de Instagram'}
-                    onClose={() => setInstagramPreviewOpen(false)}
-                    size="6xl"
-                    height="tall"
-                    zIndexClass="z-[120]"
-                    overlayClassName="bg-black/70 backdrop-blur-sm"
-                    bodyClassName="flex flex-col p-4 md:p-6"
-                    footer={!isInstagramSuccess ? (
-                        <div className="flex flex-col gap-3 sm:ml-auto sm:max-w-md sm:flex-row">
-                            <PanelButton
-                                variant="secondary"
-                                className="flex-1"
-                                onClick={() => setInstagramPreviewOpen(false)}
-                            >
-                                Cancelar
-                            </PanelButton>
-                            <PanelButton
-                                variant="primary"
-                                className="flex-1"
-                                onClick={handleConfirmInstagramPublish}
-                                disabled={isPublishingInstagram || templatesLoading || !activeTemplate}
-                            >
-                                {isPublishingInstagram ? 'Publicando...' : templatesLoading ? 'Cargando template...' : 'Publicar ahora'}
-                            </PanelButton>
-                        </div>
-                    ) : undefined}
-                >
-                            {isInstagramSuccess ? (
-                                <div className="flex flex-col items-center py-8 text-center">
-                                    <div className="mb-6 flex h-24 w-24 items-center justify-center rounded-full bg-green-500/10 text-green-500 ring-4 ring-green-500/20">
-                                        <IconPlugConnected size={48} />
-                                    </div>
-                                    <h4 className="mb-2 text-2xl font-bold" style={{ color: 'var(--fg)' }}>¡Publicado Exitosamente!</h4>
-                                    <p className="mb-8 max-w-sm text-sm" style={{ color: 'var(--fg-secondary)' }}>
-                                        Tu propiedad ha sido publicada en tu cuenta de Instagram. Puede tardar unos segundos en aparecer en tu feed.
-                                    </p>
-                                    
-                                    <div className="flex w-full gap-3">
-                                        {lastPublishedPermalink && (
-                                            <a 
-                                                href={lastPublishedPermalink} 
-                                                target="_blank" 
-                                                rel="noreferrer" 
-                                                className="flex-1"
-                                            >
-                                                <PanelButton variant="primary" className="w-full">
-                                                    <IconExternalLink size={14} /> Ver en Instagram
-                                                </PanelButton>
-                                            </a>
-                                        )}
-                                        <PanelButton 
-                                            variant="secondary" 
-                                            className="flex-1"
-                                            onClick={() => setInstagramPreviewOpen(false)}
-                                        >
-                                            Cerrar
-                                        </PanelButton>
-                                    </div>
-                                </div>
-                            ) : (
-                                <div className="flex flex-col md:flex-row gap-6 md:gap-8 h-full min-h-0 relative">
-                                    {isPublishingInstagram && (
-                                        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-black/60 backdrop-blur-sm rounded-xl text-white">
-                                            <div className="mb-4 h-12 w-12 animate-spin rounded-full border-4 border-white border-t-transparent" />
-                                            <h4 className="text-lg font-bold">Publicando en Instagram...</h4>
-                                            <p className="mt-2 max-w-xs text-center text-sm opacity-80">
-                                                Conectando con los servidores de Meta. Esto puede tomar unos segundos, por favor espera.
-                                            </p>
-                                        </div>
-                                    )}
-                                    <div className="w-full md:w-1/2 flex flex-col gap-3">
-                                        <InstagramTemplatePreview
-                                            className="w-full max-w-[420px] mx-auto group"
-                                            imageUrl={getListingImages(previewListing)[instagramCarouselIndex] ?? null}
-                                            template={instagramCarouselIndex === 0 ? activeTemplate : null}
-                                            layoutVariant={activeTemplate?.layoutVariant ?? 'portrait'}
-                                            fallback={<IconHome2 size={48} />}
-                                        >
-                                            {getListingImages(previewListing).length > 1 && (
-                                                <>
-                                                    <button 
-                                                        type="button"
-                                                        onClick={() => setInstagramCarouselIndex(prev => prev > 0 ? prev - 1 : getListingImages(previewListing).length - 1)}
-                                                        className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-black/50 p-2 text-white transition-opacity hover:bg-black/70"
-                                                    >
-                                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6"/></svg>
-                                                    </button>
-                                                    <button 
-                                                        type="button"
-                                                        onClick={() => setInstagramCarouselIndex(prev => prev < getListingImages(previewListing).length - 1 ? prev + 1 : 0)}
-                                                        className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-black/50 p-2 text-white transition-opacity hover:bg-black/70"
-                                                    >
-                                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>
-                                                    </button>
-                                                    <div className="absolute bottom-4 left-0 right-0 flex justify-center gap-1.5">
-                                                        {getListingImages(previewListing).map((_, i) => (
-                                                            <div key={i} className={`h-1.5 rounded-full transition-all ${i === instagramCarouselIndex ? 'w-4 bg-white' : 'w-1.5 bg-white/50'}`} />
-                                                        ))}
-                                                    </div>
-                                                </>
-                                            )}
-                                        </InstagramTemplatePreview>
-                                    </div>
-
-                                {/* Lado derecho: Descripción editable */}
-                                <div className="w-full md:w-1/2 flex flex-col min-h-0 flex-1">
-                                    <div
-                                        className="mb-4 rounded-[1.25rem] border p-4"
-                                        style={{
-                                            borderColor: 'var(--border)',
-                                            background: 'var(--surface)',
-                                        }}
-                                    >
-                                        <div className="mb-3">
-                                            <div className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>Templates de SimplePropiedades</div>
-                                            <div className="text-[11px]" style={{ color: 'var(--fg-secondary)' }}>
-                                                {templatesLoading ? 'Analizando la ficha y el contexto del aviso...' : activeTemplate ? `3:4 · ${activeTemplate.score}/100` : 'Sin template'}
-                                            </div>
-                                        </div>
-                                        <div className="flex gap-2">
-                                            {instagramTemplates.map((template) => {
-                                                const isSelected = template.id === activeTemplate?.id;
-                                                return (
-                                                    <button
-                                                        key={template.id}
-                                                        type="button"
-                                                        onClick={() => setSelectedTemplateId(template.id)}
-                                                        className="flex-1 rounded-lg border px-3 py-2 text-center text-xs font-semibold transition-all"
-                                                        style={{
-                                                            borderColor: isSelected ? 'var(--fg)' : 'var(--border)',
-                                                            background: isSelected ? 'var(--fg)' : 'var(--surface)',
-                                                            color: isSelected ? '#fff' : 'var(--fg)',
-                                                        }}
-                                                    >
-                                                        {template.name}
-                                                    </button>
-                                                );
-                                            })}
-                                        </div>
-                                    </div>
-                                    <div className="mb-2 flex items-center justify-between shrink-0">
-                                        <label 
-                                            className="text-xs font-semibold uppercase tracking-wider"
-                                            style={{ color: 'var(--fg-muted)' }}
-                                        >
-                                            Pie de foto (Editable)
-                                        </label>
-                                        <span className="text-[10px] opacity-50" style={{ color: 'var(--fg)' }}>
-                                            {previewCaption.length} / 2200
-                                        </span>
-                                    </div>
-                                    <textarea
-                                        value={previewCaption}
-                                        onChange={(e) => setPreviewCaption(e.target.value)}
-                                        className="mb-4 w-full flex-1 rounded-xl border p-4 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                        style={{ 
-                                            background: 'var(--surface-sunken)', 
-                                            borderColor: 'var(--border)',
-                                            color: 'var(--fg)',
-                                            minHeight: '180px',
-                                            resize: 'none'
-                                        }}
-                                        placeholder="Escribe el pie de foto..."
-                                    />
-                                </div>
-                                </div>
-                            )}
-                </PanelScrollModal>
             )}
 
             {shareListing ? (

@@ -10,8 +10,4 @@ export type {
   InstagramOverlayVariant,
   InstagramTemplateView,
 } from './templates.js';
-export * from './ai.js';
-export * from './analytics.js';
-export * from './ab-testing.js';
-export * from './scheduler.js';
 export { createInstagramRouter, createInstagramPublicImageRouter, type InstagramRouterDeps } from './router.js';

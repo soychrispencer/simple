@@ -4,18 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { API_BASE } from '@simple/config';
 
 import type { VerticalType } from '@simple/types';
-
-type SimplePlatformApp =
-    | 'simpleagenda'
-    | 'simpleautos'
-    | 'simpleplataforma'
-    | 'simplepropiedades'
-    | 'simpleserenatas'
-    | 'simpleadmin'
-    | 'simpletickets'
-    | 'simpleresto'
-    | 'simplefans'
-    | 'simpletiendas';
+import { resolveAppFromBrowser, type SimplePlatformApp } from './google-oauth';
 
 type PlatformAccess = {
     app: SimplePlatformApp;
@@ -124,22 +113,6 @@ function sameUser(a: User, b: User): boolean {
         && a.residenceLocalityId === b.residenceLocalityId
         && a.residenceLocalityName === b.residenceLocalityName
         && JSON.stringify(a.platformAccesses ?? []) === JSON.stringify(b.platformAccesses ?? []);
-}
-
-function resolveAppFromBrowser(): SimplePlatformApp | null {
-    if (typeof window === 'undefined') return null;
-    const hostname = window.location.hostname.toLowerCase();
-    const port = window.location.port;
-    if (hostname.includes('simpleagenda') || port === '3004') return 'simpleagenda';
-    if (hostname.includes('simpleautos') || port === '3002') return 'simpleautos';
-    if (hostname.includes('simplepropiedades') || port === '3003') return 'simplepropiedades';
-    if (hostname.includes('simpleserenatas') || port === '3005') return 'simpleserenatas';
-    if (hostname.includes('simpletickets') || port === '3006') return 'simpletickets';
-    if (hostname.includes('simpleresto') || port === '3007') return 'simpleresto';
-    if (hostname.includes('simplefans') || port === '3008') return 'simplefans';
-    if (hostname.includes('simpletiendas') || port === '3009') return 'simpletiendas';
-    if (hostname.includes('simpleadmin') || port === '3000') return 'simpleadmin';
-    return null;
 }
 
 // Sin límite, una petición colgada (red móvil, proxy, SMTP lento en el API) deja el modal

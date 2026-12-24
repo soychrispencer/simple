@@ -1,6 +1,5 @@
 'use client';
 
-import type { ReactNode } from 'react';
 import { joinClasses } from '../shared/join-classes';
 
 export type PanelCardProps = {

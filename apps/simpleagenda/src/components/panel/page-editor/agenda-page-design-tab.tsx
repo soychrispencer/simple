@@ -119,7 +119,7 @@ export function AgendaPageDesignTab({ profile, appearance, onChange, disabled }:
                                     <h2 className="text-sm font-semibold text-fg">Estilo de página</h2>
                                     <p className="text-xs text-fg-muted">Elige cómo se presenta tu portada y tus servicios.</p>
                                 </div>
-                                <div className="grid gap-3 sm:grid-cols-3">
+                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                                     {LAYOUT_OPTIONS.map((option) => {
                                         const selected = appearance.layout === option.id;
                                         const isRecommended = recommendedLayout === option.id;
@@ -144,11 +144,11 @@ export function AgendaPageDesignTab({ profile, appearance, onChange, disabled }:
                                                         ) : null}
                                                     </div>
                                                     {isRecommended ? (
-                                                        <span className="mt-1 inline-block rounded-full bg-(--accent-subtle) px-2 py-0.5 text-[10px] font-semibold text-accent-ink">
+                                                        <span className="mt-1 inline-block rounded-full bg-(--accent-subtle) px-2 py-0.5 text-2xs font-semibold text-accent-ink">
                                                             Recomendado
                                                         </span>
                                                     ) : null}
-                                                    <p className="mt-1 text-[11px] leading-snug text-fg-muted">{option.description}</p>
+                                                    <p className="mt-1 text-2xs leading-snug text-fg-muted">{option.description}</p>
                                                 </div>
                                             </button>
                                         );

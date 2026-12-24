@@ -19,7 +19,7 @@ export type ValuationSupplementFormProps = {
     onChange: (id: string, value: string) => void;
 };
 
-const inputClassName = 'w-full rounded-xl border border-(--border) bg-(--surface) px-3 py-2.5 text-sm text-(--fg) outline-none transition focus:border-(--color-primary)';
+const inputClassName = 'form-input';
 
 export function ValuationSupplementForm({ fields, values, onChange }: ValuationSupplementFormProps) {
     if (fields.length === 0) return null;

@@ -1,5 +1,4 @@
-import type { PublicProfileAccountKind, PublicProfileVertical } from './public-profile-settings.js';
-import { resolveOperatorSubtypeLabel } from './operator-profile-config.js';
+import type { PublicProfileAccountKind } from './public-profile-settings.js';
 
 export type AutosListingOperation = 'sale' | 'rent' | 'auction';
 export type PropiedadesListingOperation = 'sale' | 'rent' | 'project';
@@ -80,24 +79,4 @@ export function resolvePropiedadesPublishDefaults(
     }
 
     return { suggested: 'sale', hint: null };
-}
-
-export function resolveOperatorPublishHint(
-    vertical: PublicProfileVertical,
-    profile: OperatorProfileInput,
-): string | null {
-    if (vertical === 'autos') {
-        return resolveAutosPublishDefaults(profile).hint;
-    }
-    return resolvePropiedadesPublishDefaults(profile).hint;
-}
-
-export function resolveOperatorSubtypeHint(
-    vertical: PublicProfileVertical,
-    profile: OperatorProfileInput,
-): string | null {
-    if (!profile.operatorSubtype) return null;
-    const label = resolveOperatorSubtypeLabel(vertical, profile.accountKind, profile.operatorSubtype);
-    if (!label) return null;
-    return `Perfil configurado como ${label}.`;
 }

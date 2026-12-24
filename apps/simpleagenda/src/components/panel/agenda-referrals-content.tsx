@@ -39,7 +39,6 @@ import {
     type AgendaClient,
 } from '@/lib/agenda-api';
 import { usePanelFormatters } from '@simple/auth';
-import { useEscapeClose } from '@/lib/use-modal-a11y';
 
 const STATUS_LABELS: Record<ReferralStatus, string> = {
     pending: 'Pendiente',
@@ -100,7 +99,6 @@ export function AgendaReferralsContent() {
 
     useEffect(() => { void load(); }, []);
 
-    useEscapeClose(showCreate, () => setShowCreate(false));
 
     const activeClients = useMemo(
         () => clients.filter((c) => c.status === 'active').sort((a, b) => clientFullName(a).localeCompare(clientFullName(b))),
@@ -157,7 +155,7 @@ export function AgendaReferralsContent() {
                     title="Recomendaciones"
                     description={`Quién te recomendó a quién, para agradecerle a tus ${vocab.clients}.`}
                 />
-                <div className="mt-4 flex items-center gap-2 text-sm" style={{ color: 'var(--fg-muted)' }}>
+                <div className="mt-4 flex items-center gap-2 text-sm text-(--fg-muted)">
                     <IconLoader2 size={16} className="animate-spin" aria-hidden />
                     Cargando referidos...
                 </div>
@@ -265,7 +263,7 @@ export function AgendaReferralsContent() {
                                         <PanelButton
                                             variant="secondary"
                                             size="sm"
-                                            aria-label="Eliminar referido"
+                                            ariaLabel="Eliminar referido"
                                             onClick={() => handleDelete(r)}
                                         >
                                             <IconTrash size={14} />
@@ -284,13 +282,13 @@ export function AgendaReferralsContent() {
                     size="md"
                     onClose={() => setShowCreate(false)}
                     footer={(
-                        <div className="flex gap-2">
-                            <PanelButton variant="accent" className="flex-1" disabled={creating} onClick={() => void handleCreate()}>
-                                {creating ? <IconLoader2 size={14} className="animate-spin" /> : <IconUserPlus size={14} />}
-                                Guardar
-                            </PanelButton>
+                        <div className="modal-actions">
                             <PanelButton variant="secondary" onClick={() => setShowCreate(false)}>
                                 Cancelar
+                            </PanelButton>
+                            <PanelButton variant="accent" disabled={creating} onClick={() => void handleCreate()}>
+                                {creating ? <IconLoader2 size={14} className="animate-spin" /> : <IconUserPlus size={14} />}
+                                Guardar
                             </PanelButton>
                         </div>
                     )}

@@ -1,8 +1,8 @@
 'use client';
 
-import type { PanelListing } from '@/lib/panel-listings';
+import type { PanelListing } from '@simple/utils';
 import { ShareToSocialPanel } from '@/components/panel/share-to-social-panel';
-import { listingHasShareableVideo } from '@/lib/listing-media';
+import { listingHasShareableVideo } from '@simple/utils';
 import { PanelScrollSheet } from '@simple/ui/panel';
 
 type Props = {

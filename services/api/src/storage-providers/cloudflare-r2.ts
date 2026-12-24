@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 import type { StorageProvider, StorageUploadInput, StorageUploadResult } from '@simple/config';
 import { S3Client, PutObjectCommand, DeleteObjectCommand, HeadObjectCommand } from '@aws-sdk/client-s3';
 import { readUploadBuffer } from './file-buffer.js';
@@ -114,7 +115,7 @@ export class CloudflareR2Provider implements StorageProvider {
                 uploadedAt: now,
             };
         } catch (error) {
-            console.error('[R2Storage] Upload error:', error);
+            logger.error('[R2Storage] Upload error:', error);
             const message = error instanceof Error ? error.message : 'Unknown error';
             throw new Error(`No pudimos subir el archivo a R2: ${message}`, { cause: error });
         }
@@ -135,7 +136,7 @@ export class CloudflareR2Provider implements StorageProvider {
 
             await (isPrivate ? this.privateClient! : this.publicClient).send(command);
         } catch (error) {
-            console.error('[R2Storage] Delete error:', error);
+            logger.error('[R2Storage] Delete error:', error);
             throw new Error(`Failed to delete file from R2: ${error instanceof Error ? error.message : 'Unknown error'}`, { cause: error });
         }
     }
@@ -164,7 +165,7 @@ export class CloudflareR2Provider implements StorageProvider {
             if (error.name === 'NotFound' || error.$metadata?.httpStatusCode === 404) {
                 return true;
             }
-            console.error('[R2Storage] Health check failed:', error);
+            logger.error('[R2Storage] Health check failed:', error);
             return false;
         }
     }

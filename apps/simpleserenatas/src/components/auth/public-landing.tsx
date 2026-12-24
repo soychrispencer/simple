@@ -95,7 +95,7 @@ export function PublicLanding({
     );
 
     return (
-        <div className="flex min-h-screen min-w-0 flex-col overflow-x-hidden bg-(--bg) text-(--fg)">
+        <div className="flex min-h-dvh min-w-0 flex-col overflow-x-hidden bg-(--bg) text-(--fg)">
             {header ?? <LandingHeader onLogin={onLogin} onRegister={onRegister} />}
 
             <main className="flex-1">
@@ -108,13 +108,13 @@ export function PublicLanding({
                     <div className="absolute inset-0 -z-10 bg-black/55" aria-hidden />
                     <div className="absolute inset-x-0 bottom-0 -z-10 h-1/2 bg-gradient-to-t from-black/75 to-transparent" aria-hidden />
 
-                    <div className="container-app vertical-hero-texture flex min-h-[calc(100svh-9rem)] max-w-6xl flex-col justify-center section-marketing sm:min-h-[calc(100svh-11rem)]">
+                    <div className="container-app vertical-hero-texture flex min-h-[calc(100svh-9rem)] flex-col justify-center section-marketing sm:min-h-[calc(100svh-11rem)]">
                         <div className="max-w-3xl">
                             <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/12 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-white backdrop-blur">
                                 <IconSparkles size={14} />
                                 Marketplace de mariachis
                             </div>
-                            <h1 className="max-w-3xl text-4xl font-bold tracking-tight text-white text-balance sm:text-6xl lg:text-7xl">
+                            <h1 className="type-hero-title max-w-3xl text-white text-balance">
                                 Encuentra mariachis para tu serenata
                             </h1>
                             <p className="mt-5 max-w-2xl text-base leading-relaxed text-white/82 sm:text-xl">
@@ -173,17 +173,17 @@ export function PublicLanding({
                 <FeaturedMariachisSection date={search.date} onOpen={openMariachi} />
 
                 <section id="como-funciona" className="border-b py-14 border-border bg-bg-subtle scroll-mt-20 sm:py-18">
-                    <div className="container-app max-w-6xl">
-                        <div className="grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-start">
+                    <div className="container-app">
+                        <div className="grid grid-cols-1 gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-start">
                             <div>
-                                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
+                                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-(--accent-ink)">
                                     Cómo funciona
                                 </p>
-                                <h2 className="mt-2 text-3xl font-bold tracking-tight text-fg sm:text-4xl">
+                                <h2 className="type-public-title mt-2 text-fg">
                                     De la idea a la serenata en tres pasos
                                 </h2>
                             </div>
-                            <div className="grid gap-4 sm:grid-cols-3">
+                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                                 {HOW_IT_WORKS.map((step, index) => (
                                     <StepCard key={step.title} step={step} index={index + 1} />
                                 ))}
@@ -193,13 +193,13 @@ export function PublicLanding({
                 </section>
 
                 <section className="border-b py-14 border-border sm:py-18">
-                    <div className="container-app max-w-6xl">
-                        <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
+                    <div className="container-app">
+                        <div className="grid grid-cols-1 gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
                             <div className="max-w-xl">
-                                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
+                                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-(--accent-ink)">
                                     Para cada ocasión
                                 </p>
-                                <h2 className="mt-3 text-3xl font-bold leading-tight tracking-tight text-fg sm:text-4xl">
+                                <h2 className="type-public-title mt-3 text-fg">
                                     La música correcta para el momento correcto
                                 </h2>
                             </div>
@@ -209,7 +209,7 @@ export function PublicLanding({
                                         key={occasion}
                                         className="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium border-border bg-surface text-fg-secondary"
                                     >
-                                        <IconHeart size={15} className="text-accent" />
+                                        <IconHeart size={15} className="text-(--accent-ink)" />
                                         {occasion}
                                     </span>
                                 ))}
@@ -219,25 +219,25 @@ export function PublicLanding({
                 </section>
 
                 <section id="para-duenos" className="border-b py-14 border-border bg-bg-subtle scroll-mt-20 sm:py-18">
-                    <div className="container-app max-w-6xl">
+                    <div className="container-app">
                         <div className="mx-auto max-w-2xl text-center">
-                            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
+                            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-(--accent-ink)">
                                 {copy.sectionEyebrow}
                             </p>
-                            <h2 className="mt-2 text-3xl font-bold tracking-tight text-fg sm:text-4xl">
+                            <h2 className="type-public-title mt-2 text-fg">
                                 {copy.sectionTitle}
                             </h2>
                             <p className="mt-3 text-sm leading-relaxed text-fg-muted sm:text-base">
                                 {copy.sectionSubtitle}
                             </p>
                         </div>
-                        <div className="mt-8 grid gap-4 sm:grid-cols-3 max-w-4xl mx-auto">
+                        <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3 max-w-4xl mx-auto">
                             {ownerBenefits.map((item) => (
                                 <div
                                     key={item.title}
                                     className="rounded-card border p-5 text-center border-border bg-surface"
                                 >
-                                    <div className="mx-auto mb-3 flex size-10 items-center justify-center rounded-button bg-accent-soft text-accent">
+                                    <div className="mx-auto mb-3 flex size-10 items-center justify-center rounded-button bg-accent-soft text-(--accent-ink)">
                                         <item.icon size={20} />
                                     </div>
                                     <h3 className="text-sm font-semibold text-fg">{item.title}</h3>
@@ -263,8 +263,8 @@ export function PublicLanding({
                 </section>
 
                 <section id="musicos" className="py-14 scroll-mt-20 sm:py-18">
-                    <div className="container-app max-w-6xl">
-                        <div className="grid gap-5 lg:grid-cols-2">
+                    <div className="container-app">
+                        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
                             <AudienceCard
                                 icon={IconUsersGroup}
                                 title="¿Tienes un mariachi?"
@@ -299,7 +299,7 @@ function StepCard({
     return (
         <div className="rounded-card border p-5 border-border bg-surface">
             <div className="mb-5 flex items-center justify-between">
-                <div className="flex size-11 items-center justify-center rounded-button bg-accent-soft text-accent">
+                <div className="flex size-11 items-center justify-center rounded-button bg-accent-soft text-(--accent-ink)">
                     <step.icon size={22} />
                 </div>
                 <span className="text-sm font-bold text-fg-muted">{String(index).padStart(2, '0')}</span>
@@ -329,7 +329,7 @@ function AudienceCard({
 }) {
     const content = (
         <>
-            <div className="flex size-12 shrink-0 items-center justify-center rounded-button bg-accent-soft text-accent">
+            <div className="flex size-12 shrink-0 items-center justify-center rounded-button bg-accent-soft text-(--accent-ink)">
                 <Icon size={24} />
             </div>
             <div className="min-w-0 flex-1">
@@ -347,7 +347,7 @@ function AudienceCard({
     );
 
     const className =
-        'grid gap-5 rounded-card border p-6 border-border bg-surface shadow-sm sm:grid-cols-[auto_1fr] sm:p-7';
+        'grid grid-cols-1 gap-5 rounded-card border p-6 border-border bg-surface shadow-sm sm:grid-cols-[auto_1fr] sm:p-7';
 
     if (href) {
         return (

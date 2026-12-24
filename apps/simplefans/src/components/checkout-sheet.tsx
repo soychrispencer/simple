@@ -32,11 +32,11 @@ import {
     convertFansAmount,
     fansFetch,
     formatFansMoney,
-    isManualPaymentProviderId,
     quoteFansPrepaid,
     resolveLocalCurrencyForCountry,
 } from '@/lib/fans-api';
 import { PAYMENT_METHOD_FEES_FOR_FAN, isPaymentMethodFeeId } from '@/lib/payment-method-fees';
+import { PanelScrollModal } from '@simple/ui/panel';
 import { PaymentFeeBadge } from '@/components/payment-fee-badge';
 
 export type CheckoutTarget =
@@ -654,38 +654,27 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
     }
 
     return (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-0 backdrop-blur-sm sm:items-center sm:p-4">
-            <div
-                className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-3xl border p-5 shadow-2xl sm:rounded-3xl sm:p-6"
-                style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }}
-            >
-                <div className="flex items-start justify-between gap-3">
+        <PanelScrollModal
+            titleId="fans-checkout-title"
+            headerContent={(
                     <div>
                         <span
-                            className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
-                            style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}
+                            className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-2xs font-semibold bg-(--accent-soft) text-(--accent-ink)"
                         >
                             <IconShieldCheck className="h-3.5 w-3.5" />
                             {target.kind === 'saas_plan' || target.kind === 'capacity_pack' || target.kind === 'featured_boost'
                                 ? 'SimpleFans · Cobro directo'
                                 : 'Pago directo protegido'}
                         </span>
-                        <h3 className="mt-2 text-lg font-semibold" style={{ color: 'var(--fg)' }}>{heading}</h3>
-                        <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>{subheading}</p>
+                        <h3 id="fans-checkout-title" className="mt-2 text-lg font-semibold text-(--fg)">{heading}</h3>
+                        <p className="text-xs text-(--fg-muted)">{subheading}</p>
                     </div>
-                    <button
-                        type="button"
-                        onClick={success ? finishSuccess : onClose}
-                        aria-label="Cerrar"
-                        className="rounded-full p-1.5 transition hover:opacity-80"
-                        style={{ color: 'var(--fg-muted)' }}
-                    >
-                        <IconX className="h-5 w-5" />
-                    </button>
-                </div>
-
+            )}
+            onClose={success ? finishSuccess : onClose}
+            height="tall"
+        >
                 {success ? (
-                    <div className="mt-5 text-center space-y-3 py-4 fans-pop-in">
+                    <div className="text-center space-y-3 py-4 fans-pop-in">
                         <div
                             className={`mx-auto h-16 w-16 rounded-full flex items-center justify-center shadow-lg ${success.tone === 'done' ? 'fans-celebrate' : ''}`}
                             style={success.tone === 'done'
@@ -694,13 +683,12 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                         >
                             {success.tone === 'done' ? <IconCheck className="h-8 w-8" strokeWidth={3} /> : <IconClockHour4 className="h-8 w-8" />}
                         </div>
-                        <h4 className="text-xl font-extrabold tracking-tight">{success.title}</h4>
-                        <p className="text-sm max-w-sm mx-auto" style={{ color: 'var(--fg-muted)' }}>{success.body}</p>
+                        <h4 className="text-xl font-bold tracking-tight">{success.title}</h4>
+                        <p className="text-sm max-w-sm mx-auto text-(--fg-muted)">{success.body}</p>
                         <button
                             type="button"
                             onClick={finishSuccess}
-                            className="mt-2 inline-flex h-11 items-center gap-2 rounded-full px-6 text-sm font-bold shadow-lg transition hover:opacity-90 active:scale-95"
-                            style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                            className="mt-2 inline-flex h-11 items-center gap-2 rounded-button px-6 text-sm font-bold shadow-lg transition hover:opacity-90 active:scale-95 bg-(--button-primary-bg) text-(--accent-contrast)"
                         >
                             {target.kind === 'saas_plan' || target.kind === 'capacity_pack' || target.kind === 'featured_boost'
                                 ? 'Volver al Estudio'
@@ -711,16 +699,15 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                         </button>
                     </div>
                 ) : redirectUrl ? (
-                    <div className="mt-5 rounded-2xl border p-5 text-center" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
-                        <IconCircleCheck className="mx-auto h-9 w-9" style={{ color: 'var(--accent)' }} />
-                        <p className="mt-2 text-sm font-semibold">Redirigiendo a Mercado Pago...</p>
-                        <p className="mt-1 text-xs" style={{ color: 'var(--fg-muted)' }}>
+                    <div className="mt-5 rounded-2xl border p-5 text-center bg-(--bg) border-(--border)">
+                        <IconCircleCheck className="mx-auto h-9 w-9 text-(--accent-ink)" />
+                        <p className="mt-2 text-sm font-semibold">Redirigiendo a Mercado Pago…</p>
+                        <p className="mt-1 text-xs text-(--fg-muted)">
                             Si no te redirige automáticamente en un segundo, haz clic abajo para completar tu pago.
                         </p>
                         <a
                             href={redirectUrl}
-                            className="mt-4 inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition hover:opacity-95"
-                            style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                            className="mt-4 inline-flex items-center gap-2 rounded-button px-4 py-2.5 text-sm font-semibold transition hover:opacity-95 bg-(--button-primary-bg) text-(--accent-contrast)"
                         >
                             Ir a Mercado Pago
                             <IconExternalLink className="h-4 w-4" />
@@ -728,20 +715,20 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                     </div>
                 ) : usdcOrder ? (
                     <div className="mt-4 space-y-4">
-                        <div className="rounded-2xl border p-4" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
+                        <div className="rounded-2xl border p-4 bg-(--bg) border-(--border)">
                             <div className="flex items-center justify-between gap-2">
-                                <span className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>Red de envío</span>
-                                <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-300">
+                                <span className="text-xs font-medium text-(--fg-muted)">Red de envío</span>
+                                <span className="rounded-full bg-success-subtle px-2.5 py-0.5 text-2xs font-semibold text-success">
                                     {usdcOrder.networkLabel}
                                 </span>
                             </div>
 
-                            <div className="mt-3 flex items-center justify-between gap-2 border-t pt-3" style={{ borderColor: 'var(--border)' }}>
+                            <div className="mt-3 flex items-center justify-between gap-2 border-t pt-3 border-(--border)">
                                 <div>
-                                    <div className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>Monto exacto a transferir</div>
+                                    <div className="text-2xs text-(--fg-muted)">Monto exacto a transferir</div>
                                     <div className="text-lg font-bold">
                                         {usdcOrder.amountUsd} USDC
-                                        <span className="ml-1.5 text-xs font-normal" style={{ color: 'var(--fg-muted)' }}>
+                                        <span className="ml-1.5 text-xs font-normal text-(--fg-muted)">
                                             ({formatFansMoney(usdcOrder.amount, usdcOrder.currency)})
                                         </span>
                                     </div>
@@ -749,30 +736,27 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                                 <button
                                     type="button"
                                     onClick={() => handleCopy('amount', String(usdcOrder.amountUsd))}
-                                    className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium"
-                                    style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                                    className="inline-flex items-center gap-1 rounded-button border px-2.5 py-1.5 text-xs font-medium bg-(--surface) border-(--border)"
                                 >
-                                    {copiedField === 'amount' ? <IconCheck className="h-3.5 w-3.5 text-emerald-600" /> : <IconCopy className="h-3.5 w-3.5" />}
+                                    {copiedField === 'amount' ? <IconCheck className="h-3.5 w-3.5 text-success" /> : <IconCopy className="h-3.5 w-3.5" />}
                                     {copiedField === 'amount' ? 'Copiado' : 'Copiar'}
                                 </button>
                             </div>
 
-                            <div className="mt-3 border-t pt-3" style={{ borderColor: 'var(--border)' }}>
-                                <div className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>Billetera de destino (directa)</div>
+                            <div className="mt-3 border-t pt-3 border-(--border)">
+                                <div className="text-2xs text-(--fg-muted)">Billetera de destino (directa)</div>
                                 <div className="mt-1 flex items-center gap-2">
                                     <code
-                                        className="flex-1 break-all rounded-lg border px-2.5 py-2 text-xs"
-                                        style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                                        className="flex-1 break-all rounded-lg border px-2.5 py-2 text-xs bg-(--surface) border-(--border)"
                                     >
                                         {usdcOrder.walletAddress}
                                     </code>
                                     <button
                                         type="button"
                                         onClick={() => handleCopy('wallet', usdcOrder.walletAddress)}
-                                        className="inline-flex shrink-0 items-center gap-1 rounded-lg border px-2.5 py-2 text-xs font-medium"
-                                        style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                                        className="inline-flex shrink-0 items-center gap-1 rounded-button border px-2.5 py-2 text-xs font-medium bg-(--surface) border-(--border)"
                                     >
-                                        {copiedField === 'wallet' ? <IconCheck className="h-3.5 w-3.5 text-emerald-600" /> : <IconCopy className="h-3.5 w-3.5" />}
+                                        {copiedField === 'wallet' ? <IconCheck className="h-3.5 w-3.5 text-success" /> : <IconCopy className="h-3.5 w-3.5" />}
                                         {copiedField === 'wallet' ? 'Copiado' : 'Copiar'}
                                     </button>
                                 </div>
@@ -781,8 +765,7 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                             {walletDeepLink && (
                                 <a
                                     href={walletDeepLink}
-                                    className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-xs font-semibold transition hover:opacity-90"
-                                    style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                                    className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-xs font-semibold transition hover:opacity-90 bg-(--surface) border-(--border)"
                                 >
                                     <IconWallet className="h-3.5 w-3.5" />
                                     Abrir en mi billetera
@@ -791,23 +774,22 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                         </div>
 
                         <div>
-                            <label className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>
+                            <label htmlFor="fans-checkout-sheet-codigo-de-transaccion-enviado-tx-hash-fi" className="text-xs font-medium text-(--fg-muted)">
                                 Código de transacción enviado (TX Hash / Firma)
                             </label>
-                            <input
+                            <input id="fans-checkout-sheet-codigo-de-transaccion-enviado-tx-hash-fi"
                                 value={txHash}
                                 onChange={(e) => setTxHash(e.target.value)}
-                                placeholder={usdcOrder.network === 'solana' ? 'Firma de transacción Solana...' : '0x... (66 caracteres)'}
-                                className="mt-1.5 w-full rounded-xl border px-3 py-2.5 font-mono text-xs"
-                                style={{ borderColor: 'var(--border)', background: 'var(--bg)', color: 'var(--fg)' }}
+                                placeholder={usdcOrder.network === 'solana' ? 'Firma de transacción Solana…' : '0x... (66 caracteres)'}
+                                className="form-input mt-1.5 font-mono"
                             />
-                            <p className="mt-1 text-[11px]" style={{ color: 'var(--fg-muted)' }}>
+                            <p className="mt-1 text-2xs text-(--fg-muted)">
                                 Verificamos la transferencia en tiempo real en la red {usdcOrder.networkLabel} antes de activar el acceso.
                             </p>
                         </div>
 
                         {error && (
-                            <div className="flex items-start gap-2 rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-700 dark:text-red-300">
+                            <div className="flex items-start gap-2 rounded-xl border border-error-border bg-error-subtle p-3 text-xs text-error">
                                 <IconAlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                                 <span>{error}</span>
                             </div>
@@ -820,8 +802,7 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                                     setUsdcOrder(null);
                                     setError(null);
                                 }}
-                                className="rounded-full border px-4 py-2.5 text-xs font-semibold transition hover:bg-(--bg-subtle)"
-                                style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
+                                className="rounded-full border px-4 py-2.5 text-xs font-semibold transition hover:bg-(--bg-subtle) text-(--fg-muted) border-(--border)"
                             >
                                 Cambiar método
                             </button>
@@ -829,43 +810,42 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                                 type="button"
                                 disabled={submitting}
                                 onClick={handleVerifyUsdc}
-                                className="flex flex-1 items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold transition hover:opacity-95 disabled:opacity-50 cursor-pointer"
-                                style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                                className="flex flex-1 items-center justify-center gap-2 rounded-button px-4 py-2.5 text-sm font-semibold transition hover:opacity-95 disabled:opacity-50 cursor-pointer bg-(--button-primary-bg) text-(--accent-contrast)"
                             >
-                                {submitting ? 'Verificando en blockchain...' : 'Verificar transferencia'}
+                                {submitting ? 'Verificando en blockchain…' : 'Verificar transferencia'}
                                 <IconArrowRight className="h-4 w-4" />
                             </button>
                         </div>
                     </div>
                 ) : manualOrder ? (
                     <div className="mt-4 space-y-4">
-                        <div className="rounded-2xl border p-4 space-y-3" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
+                        <div className="rounded-2xl border p-4 space-y-3 bg-(--bg) border-(--border)">
                             <div className="flex items-center justify-between gap-2">
                                 <div>
                                     {manualOrder.local ? (
                                         <>
-                                            <div className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>Transfiere aprox.</div>
+                                            <div className="text-2xs text-(--fg-muted)">Transfiere aprox.</div>
                                             <div className="text-lg font-bold">
                                                 {formatFansMoney(manualOrder.local.localAmount, manualOrder.local.localCurrency)} {manualOrder.local.localCurrency}
                                             </div>
-                                            <div className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
+                                            <div className="text-2xs text-(--fg-muted)">
                                                 Equivale a {formatFansMoney(manualOrder.amount, manualOrder.currency)} · tipo de cambio del día
                                             </div>
                                         </>
                                     ) : (
                                         <>
-                                            <div className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>Monto a pagar</div>
+                                            <div className="text-2xs text-(--fg-muted)">Monto a pagar</div>
                                             <div className="text-lg font-bold">{formatFansMoney(manualOrder.amount, manualOrder.currency)}</div>
                                         </>
                                     )}
                                 </div>
-                                <span className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}>
+                                <span className="rounded-full px-2.5 py-0.5 text-2xs font-semibold bg-(--accent-soft) text-(--accent-ink)">
                                     {manualOrder.providerLabel}
                                 </span>
                             </div>
 
                             {manualOrder.bankTransferData ? (
-                                <dl className="space-y-1.5 border-t pt-3 text-xs" style={{ borderColor: 'var(--border)' }}>
+                                <dl className="space-y-1.5 border-t pt-3 text-xs border-(--border)">
                                     {([
                                         ['Banco', manualOrder.bankTransferData.bank],
                                         ['Tipo de cuenta', manualOrder.bankTransferData.accountType],
@@ -875,7 +855,7 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                                         ['Correo', manualOrder.bankTransferData.holderEmail],
                                     ] as const).filter(([, value]) => Boolean(value)).map(([label, value]) => (
                                         <div key={label} className="flex items-center justify-between gap-2">
-                                            <dt style={{ color: 'var(--fg-muted)' }}>{label}</dt>
+                                            <dt className="text-(--fg-muted)">{label}</dt>
                                             <dd className="flex items-center gap-1.5 font-medium text-right">
                                                 <span className="break-all">{value}</span>
                                                 <button
@@ -884,7 +864,7 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                                                     aria-label={`Copiar ${label}`}
                                                     className="shrink-0 rounded-md p-1 transition hover:opacity-70"
                                                 >
-                                                    {copiedField === label ? <IconCheck className="h-3.5 w-3.5 text-emerald-600" /> : <IconCopy className="h-3.5 w-3.5" />}
+                                                    {copiedField === label ? <IconCheck className="h-3.5 w-3.5 text-success" /> : <IconCopy className="h-3.5 w-3.5" />}
                                                 </button>
                                             </dd>
                                         </div>
@@ -897,26 +877,24 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                                     href={manualOrder.paymentLinkUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="flex w-full items-center justify-center gap-1.5 rounded-full px-4 py-2.5 text-sm font-semibold transition hover:opacity-95"
-                                    style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                                    className="flex w-full items-center justify-center gap-1.5 rounded-button px-4 py-2.5 text-sm font-semibold transition hover:opacity-95 bg-(--button-primary-bg) text-(--accent-contrast)"
                                 >
                                     Ir al link de pago
                                     <IconExternalLink className="h-4 w-4" />
                                 </a>
                             ) : null}
 
-                            <div className="flex items-center justify-between gap-2 border-t pt-3 text-xs" style={{ borderColor: 'var(--border)' }}>
+                            <div className="flex items-center justify-between gap-2 border-t pt-3 text-xs border-(--border)">
                                 <div>
-                                    <div style={{ color: 'var(--fg-muted)' }}>Escribe esta referencia en el mensaje del pago</div>
+                                    <div className="text-(--fg-muted)">Escribe esta referencia en el mensaje del pago</div>
                                     <div className="font-mono font-bold">{manualOrder.reference}</div>
                                 </div>
                                 <button
                                     type="button"
                                     onClick={() => handleCopy('reference', manualOrder.reference)}
-                                    className="inline-flex shrink-0 items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium"
-                                    style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                                    className="inline-flex shrink-0 items-center gap-1 rounded-button border px-2.5 py-1.5 text-xs font-medium bg-(--surface) border-(--border)"
                                 >
-                                    {copiedField === 'reference' ? <IconCheck className="h-3.5 w-3.5 text-emerald-600" /> : <IconCopy className="h-3.5 w-3.5" />}
+                                    {copiedField === 'reference' ? <IconCheck className="h-3.5 w-3.5 text-success" /> : <IconCopy className="h-3.5 w-3.5" />}
                                     {copiedField === 'reference' ? 'Copiado' : 'Copiar'}
                                 </button>
                             </div>
@@ -926,9 +904,9 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                             className="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed p-4 text-center text-xs transition hover:opacity-90"
                             style={{ borderColor: proofFile ? 'var(--accent)' : 'var(--border)', background: proofFile ? 'var(--accent-soft)' : 'var(--bg)' }}
                         >
-                            <IconPhotoUp className="h-6 w-6" style={{ color: 'var(--accent)' }} />
+                            <IconPhotoUp className="h-6 w-6 text-(--accent-ink)" />
                             <span className="font-semibold">{proofFile ? proofFile.name : 'Sube la captura del comprobante'}</span>
-                            <span style={{ color: 'var(--fg-muted)' }}>JPG, PNG o WEBP · máx. 8 MB</span>
+                            <span className="text-(--fg-muted)">JPG, PNG o WEBP · máx. 8 MB</span>
                             <input
                                 type="file"
                                 accept="image/jpeg,image/png,image/webp"
@@ -937,12 +915,12 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                             />
                         </label>
 
-                        <p className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
+                        <p className="text-2xs text-(--fg-muted)">
                             @{creator?.handle ?? 'el creador'} revisa el pago y confirma tu acceso. Te avisamos apenas lo haga.
                         </p>
 
                         {error && (
-                            <div className="flex items-start gap-2 rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-700 dark:text-red-300">
+                            <div className="flex items-start gap-2 rounded-xl border border-error-border bg-error-subtle p-3 text-xs text-error">
                                 <IconAlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                                 <span>{error}</span>
                             </div>
@@ -956,8 +934,7 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                                     setProofFile(null);
                                     setError(null);
                                 }}
-                                className="rounded-full border px-4 py-2.5 text-xs font-semibold transition hover:bg-(--bg-subtle)"
-                                style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
+                                className="rounded-full border px-4 py-2.5 text-xs font-semibold transition hover:bg-(--bg-subtle) text-(--fg-muted) border-(--border)"
                             >
                                 Cambiar método
                             </button>
@@ -965,10 +942,9 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                                 type="button"
                                 disabled={submitting || !proofFile}
                                 onClick={handleSubmitProof}
-                                className="flex flex-1 items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold transition hover:opacity-95 disabled:opacity-50 cursor-pointer"
-                                style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                                className="flex flex-1 items-center justify-center gap-2 rounded-button px-4 py-2.5 text-sm font-semibold transition hover:opacity-95 disabled:opacity-50 cursor-pointer bg-(--button-primary-bg) text-(--accent-contrast)"
                             >
-                                {submitting ? 'Enviando...' : 'Enviar comprobante'}
+                                {submitting ? 'Enviando…' : 'Enviar comprobante'}
                                 <IconArrowRight className="h-4 w-4" />
                             </button>
                         </div>
@@ -977,7 +953,7 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                     <>
                         {prepaidAvailable && (
                             <div className="mt-4">
-                                <div className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>¿Por cuánto tiempo?</div>
+                                <div className="text-xs font-medium text-(--fg-muted)">¿Por cuánto tiempo?</div>
                                 <div className="mt-1.5 grid grid-cols-4 gap-1.5">
                                     {FANS_PREPAID_OPTIONS.map((option) => {
                                         const selected = prepaidMonths === option.months;
@@ -986,15 +962,15 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                                                 key={option.months}
                                                 type="button"
                                                 onClick={() => setPrepaidMonths(option.months)}
-                                                className="rounded-xl border px-1 py-2 text-center text-xs transition"
+                                                className="rounded-button border px-1 py-2 text-center text-xs transition"
                                                 style={
                                                     selected
-                                                        ? { borderColor: 'var(--accent)', background: 'var(--accent-soft)', color: 'var(--accent)' }
+                                                        ? { borderColor: 'var(--accent)', background: 'var(--accent-soft)', color: 'var(--accent-ink)' }
                                                         : { borderColor: 'var(--border)', background: 'var(--bg)', color: 'var(--fg)' }
                                                 }
                                             >
                                                 <div className="font-semibold">{option.months === 1 ? '1 mes' : `${option.months} meses`}</div>
-                                                <div className="text-[10px]" style={{ color: selected ? 'var(--accent)' : 'var(--fg-muted)' }}>
+                                                <div className="text-2xs" style={{ color: selected ? 'var(--accent-ink)' : 'var(--fg-muted)' }}>
                                                     {option.discountPct > 0 ? `−${option.discountPct}%` : 'Mensual'}
                                                 </div>
                                             </button>
@@ -1008,7 +984,7 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                             <div className="mt-4 space-y-3">
                                 {target.tipMenu && target.tipMenu.length > 0 && (
                                     <div className="space-y-1.5">
-                                        <label className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>Opciones sugeridas</label>
+                                        <label className="text-xs font-medium text-(--fg-muted)">Opciones sugeridas</label>
                                         <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                                             {target.tipMenu.map((item) => (
                                                 <button
@@ -1023,7 +999,7 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                                                     }
                                                 >
                                                     <div className="font-semibold">{item.title}</div>
-                                                    <div className="mt-0.5 font-medium" style={{ color: 'var(--accent)' }}>
+                                                    <div className="mt-0.5 font-medium text-(--accent-ink)">
                                                         {formatFansMoney(item.priceAmount, item.currency)}
                                                     </div>
                                                 </button>
@@ -1034,7 +1010,7 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
 
                                 {!selectedMenuId && !target.tipMenuItemId && (
                                     <div>
-                                        <label className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>Monto libre ({currency})</label>
+                                        <label className="text-xs font-medium text-(--fg-muted)">Monto libre ({currency})</label>
                                         <div className="mt-1.5 flex gap-2">
                                             {(currency === 'USD' ? [5, 10, 25, 50] : [2000, 5000, 10000, 25000]).map((preset) => (
                                                 <button
@@ -1044,7 +1020,7 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                                                     className="flex-1 rounded-lg border py-1.5 text-xs font-medium"
                                                     style={
                                                         tipAmount === preset
-                                                            ? { borderColor: 'var(--accent)', background: 'var(--accent-soft)', color: 'var(--accent)' }
+                                                            ? { borderColor: 'var(--accent)', background: 'var(--accent-soft)', color: 'var(--accent-ink)' }
                                                             : { borderColor: 'var(--border)', color: 'var(--fg-muted)' }
                                                     }
                                                 >
@@ -1052,13 +1028,12 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                                                 </button>
                                             ))}
                                         </div>
-                                        <input
+                                        <input aria-label="Monto de la propina"
                                             type="number"
                                             min={1}
                                             value={tipAmount}
                                             onChange={(e) => setTipAmount(Math.max(1, Number(e.target.value)))}
-                                            className="mt-2 w-full rounded-xl border px-3 py-2 text-sm"
-                                            style={{ borderColor: 'var(--border)', background: 'var(--bg)', color: 'var(--fg)' }}
+                                            className="form-input mt-2"
                                         />
                                     </div>
                                 )}
@@ -1068,24 +1043,22 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                                     value={tipNote}
                                     onChange={(e) => setTipNote(e.target.value)}
                                     placeholder="Agrega un mensaje para el creador (opcional)"
-                                    className="w-full rounded-xl border px-3 py-2 text-xs"
-                                    style={{ borderColor: 'var(--border)', background: 'var(--bg)', color: 'var(--fg)' }}
+                                    className="form-input"
                                 />
                             </div>
                         )}
 
                         {(target.kind === 'subscription' || target.kind === 'ppv_post' || target.kind === 'collection') && creator && (
                             <div className="mt-4">
-                                <label className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>¿Tienes un código de descuento?</label>
+                                <label htmlFor="fans-checkout-sheet-tienes-un-codigo-de-descuento" className="text-xs font-medium text-(--fg-muted)">¿Tienes un código de descuento?</label>
                                 <div className="mt-1.5 flex gap-2">
                                     <div className="relative flex-1">
-                                        <IconTag className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5" style={{ color: 'var(--fg-muted)' }} />
-                                        <input
+                                        <IconTag className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-(--fg-muted)" />
+                                        <input id="fans-checkout-sheet-tienes-un-codigo-de-descuento"
                                             value={promoInput}
                                             onChange={(e) => setPromoInput(e.target.value.toUpperCase())}
                                             placeholder="Ej. VIP15"
-                                            className="w-full rounded-xl border py-2 pl-8 pr-3 text-xs uppercase"
-                                            style={{ borderColor: 'var(--border)', background: 'var(--bg)', color: 'var(--fg)' }}
+                                            className="form-input uppercase pl-9"
                                         />
                                     </div>
                                     <button
@@ -1098,7 +1071,7 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                                     </button>
                                 </div>
                                 {promoMsg && (
-                                    <p className={`mt-1 text-[11px] font-medium ${appliedPromo ? 'text-emerald-600' : 'text-amber-600'}`}>
+                                    <p className={`mt-1 text-2xs font-medium ${appliedPromo ? 'text-success' : 'text-warning'}`}>
                                         {promoMsg}
                                     </p>
                                 )}
@@ -1118,7 +1091,7 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                                         <IconSparkles className="h-3.5 w-3.5 text-violet-500" />
                                         Perfil IA transparente
                                     </div>
-                                    <p className="mt-0.5 text-[11px]" style={{ color: 'var(--fg-muted)' }}>
+                                    <p className="mt-0.5 text-2xs text-(--fg-muted)">
                                         {creator.aiDisclosureText || 'Confirmo que entiendo que este es un perfil gestionado con inteligencia artificial.'}
                                     </p>
                                 </div>
@@ -1126,9 +1099,9 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                         )}
 
                         <div className="mt-4">
-                            <div className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>Elige cómo pagar</div>
+                            <div className="text-xs font-medium text-(--fg-muted)">Elige cómo pagar</div>
                             {noMethodAvailable ? (
-                                <div className="mt-2 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs text-amber-800 dark:text-amber-200">
+                                <div className="mt-2 rounded-2xl border border-warning-border bg-warning-subtle p-4 text-xs text-warning">
                                     <div className="font-semibold">Cobro directo aún no disponible</div>
                                     <p className="mt-1">
                                         {target.kind === 'saas_plan' || target.kind === 'capacity_pack' || target.kind === 'featured_boost'
@@ -1170,7 +1143,7 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                                                     </span>
                                                     <div>
                                                         <div className="text-xs font-semibold">{opt.label}</div>
-                                                        <div className="mt-0.5 text-[11px]" style={{ color: 'var(--fg-muted)' }}>
+                                                        <div className="mt-0.5 text-2xs text-(--fg-muted)">
                                                             {opt.available ? opt.description : opt.unavailableReason || opt.description}
                                                         </div>
                                                         {opt.available && !isPlatformTarget && isPaymentMethodFeeId(opt.id) ? (
@@ -1182,10 +1155,10 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                                                 </div>
                                                 {opt.available && opt.confirmation ? (
                                                     <span
-                                                        className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                                                        className={`shrink-0 rounded-full px-2 py-0.5 text-2xs font-semibold ${
                                                             opt.confirmation === 'automatic'
-                                                                ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                                                                : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                                                                ? 'bg-success-subtle text-success'
+                                                                : 'bg-warning-subtle text-warning'
                                                         }`}
                                                     >
                                                         {opt.confirmation === 'automatic' ? 'Acceso inmediato' : 'Confirma el creador'}
@@ -1199,7 +1172,7 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                         </div>
 
                         <div className="mt-4 rounded-2xl bg-(--bg-subtle) p-3.5 text-xs">
-                            <div className="flex items-center justify-between" style={{ color: 'var(--fg-muted)' }}>
+                            <div className="flex items-center justify-between text-(--fg-muted)">
                                 <span>Subtotal</span>
                                 <span>
                                     {formatFansMoney(
@@ -1209,26 +1182,26 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                                 </span>
                             </div>
                             {target.kind === 'subscription' && effectiveMonths > 1 && (
-                                <div className="mt-1 flex items-center justify-between text-emerald-600">
+                                <div className="mt-1 flex items-center justify-between text-success">
                                     <span>Ahorro por prepagar {effectiveMonths} meses</span>
                                     <span>-{formatFansMoney(target.amount * effectiveMonths - baseAmount, currency)}</span>
                                 </div>
                             )}
                             {appliedPromo && promoDiscounted < baseAmount && (
-                                <div className="mt-1 flex items-center justify-between text-emerald-600">
+                                <div className="mt-1 flex items-center justify-between text-success">
                                     <span>Descuento ({appliedPromo.code})</span>
                                     <span>-{formatFansMoney(baseAmount - promoDiscounted, currency)}</span>
                                 </div>
                             )}
                             {!isPlatformTarget && (
-                                <div className="mt-1 flex items-center justify-between" style={{ color: 'var(--fg-muted)' }}>
+                                <div className="mt-1 flex items-center justify-between text-(--fg-muted)">
                                     <span>Comisión SimpleFans</span>
-                                    <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                                    <span className="font-semibold text-success">
                                         0% ($0)
                                     </span>
                                 </div>
                             )}
-                            <div className="mt-2 flex items-center justify-between border-t pt-2 text-sm font-bold" style={{ borderColor: 'var(--border)' }}>
+                            <div className="mt-2 flex items-center justify-between border-t pt-2 text-sm font-bold border-(--border)">
                                 <span>Total</span>
                                 <span>{formatFansMoney(promoDiscounted, currency)}</span>
                             </div>
@@ -1241,13 +1214,13 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                                 if (mpTargetCurrency === 'USD') return null;
                                 const convertedLocal = convertFansAmount(promoDiscounted, 'USD', mpTargetCurrency);
                                 return (
-                                    <div className="mt-1.5 flex items-center justify-between text-[11px]" style={{ color: 'var(--fg-muted)' }}>
+                                    <div className="mt-1.5 flex items-center justify-between text-2xs text-(--fg-muted)">
                                         <span>Cobro en Mercado Pago ({mpTargetCurrency})</span>
                                         <span className="font-semibold">≈ {formatFansMoney(convertedLocal, mpTargetCurrency)}</span>
                                     </div>
                                 );
                             })() : selectedMethod === 'usdc_direct' ? (
-                                <div className="mt-1.5 flex items-center justify-between text-[11px]" style={{ color: 'var(--fg-muted)' }}>
+                                <div className="mt-1.5 flex items-center justify-between text-2xs text-(--fg-muted)">
                                     <span>Transferencia exacta</span>
                                     <span className="font-semibold">{promoDiscounted} USDC (1:1 USD)</span>
                                 </div>
@@ -1255,7 +1228,7 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                         </div>
 
                         {error && (
-                            <div className="mt-3 flex items-start gap-2 rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-700 dark:text-red-300">
+                            <div className="mt-3 flex items-start gap-2 rounded-xl border border-error-border bg-error-subtle p-3 text-xs text-error">
                                 <IconAlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                                 <span>{error}</span>
                             </div>
@@ -1265,11 +1238,10 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                             type="button"
                             disabled={submitting || noMethodAvailable || !chosenOption?.available}
                             onClick={handleInitiate}
-                            className="mt-4 flex w-full items-center justify-center gap-2 rounded-full px-4 py-3 text-sm font-semibold transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
-                            style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                            className="mt-4 flex w-full items-center justify-center gap-2 rounded-button px-4 py-3 text-sm font-semibold transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer bg-(--button-primary-bg) text-(--accent-contrast)"
                         >
                             {submitting
-                                ? 'Iniciando cobro...'
+                                ? 'Iniciando cobro…'
                                 : selectedMethod === 'usdc_direct'
                                     ? 'Ver datos de transferencia USDC'
                                     : selectedMethod === 'bank_transfer'
@@ -1281,7 +1253,6 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                         </button>
                     </>
                 )}
-            </div>
-        </div>
+        </PanelScrollModal>
     );
 }

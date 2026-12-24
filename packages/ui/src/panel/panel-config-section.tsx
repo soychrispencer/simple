@@ -63,27 +63,24 @@ export function PanelConfigSection(props: PanelConfigSectionProps) {
 
     return (
         <div className={joinClasses('space-y-3', className)}>
-            <h3 className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>
+            <h3 className="text-sm font-semibold text-(--fg)">
                 {title}
             </h3>
 
             {showProgress && !loading && !allReady && requiredItems.length > 0 && (
                 <div className="mb-6">
                     <div className="flex items-center justify-between mb-2">
-                        <span className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>
+                        <span className="text-xs font-medium text-(--fg-muted)">
                             {completedRequired} de {requiredItems.length} secciones esenciales
                         </span>
-                        <span className="text-xs font-semibold" style={{ color: 'var(--accent-ink)' }}>
+                        <span className="text-xs font-semibold text-(--accent-ink)">
                             {Math.round((completedRequired / requiredItems.length) * 100)}%
                         </span>
                     </div>
-                    <div className="h-1.5 rounded-full overflow-hidden" style={{ background: 'var(--border)' }}>
+                    <div className="h-1.5 rounded-full overflow-hidden bg-(--border)">
                         <div
-                            className="h-full rounded-full transition-all duration-500"
-                            style={{
-                                width: `${(completedRequired / requiredItems.length) * 100}%`,
-                                background: 'var(--accent)',
-                            }}
+                            className="h-full rounded-full transition-all duration-500 bg-(--accent)"
+                            style={{ width: `${(completedRequired / requiredItems.length) * 100}%` }}
                         />
                     </div>
                 </div>
@@ -96,7 +93,7 @@ export function PanelConfigSection(props: PanelConfigSectionProps) {
                     const pendingRequired = isRequired && !isDone;
 
                     const content = (
-                        <div className="flex items-center gap-3 p-3 rounded-xl border transition-colors hover:bg-[var(--bg-subtle)] hover:border-[var(--border-strong)]" style={{ borderColor: pendingRequired ? 'var(--accent-border)' : 'var(--border)', background: pendingRequired ? 'var(--accent-soft)' : 'var(--surface)' }}>
+                        <div className="flex items-center gap-3 p-3 rounded-xl border transition-colors hover:bg-(--bg-subtle) hover:border-(--border-strong)" style={{ borderColor: pendingRequired ? 'var(--accent-border)' : 'var(--border)', background: pendingRequired ? 'var(--accent-soft)' : 'var(--surface)' }}>
                             <div
                                 className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-colors"
                                 style={{
@@ -119,22 +116,22 @@ export function PanelConfigSection(props: PanelConfigSectionProps) {
 
                             <div className="min-w-0 flex-1">
                                 <div className="flex items-center gap-2">
-                                    <p className="text-sm font-medium" style={{ color: 'var(--fg)' }}>
+                                    <p className="text-sm font-medium text-(--fg)">
                                         {item.title}
                                     </p>
                                     {!isDone && !isRequired && (
-                                        <span className="text-[10px] font-medium px-1.5 py-0.5 rounded" style={{ background: 'var(--bg-muted)', color: 'var(--fg-muted)' }}>
+                                        <span className="text-2xs font-medium px-1.5 py-0.5 rounded bg-(--bg-muted) text-(--fg-muted)">
                                             Opcional
                                         </span>
                                     )}
                                     {item.badge && (
-                                        <span className="text-[10px] font-medium px-1.5 py-0.5 rounded" style={{ background: 'var(--bg-muted)', color: 'var(--fg-muted)' }}>
+                                        <span className="text-2xs font-medium px-1.5 py-0.5 rounded bg-(--bg-muted) text-(--fg-muted)">
                                             {item.badge}
                                         </span>
                                     )}
                                 </div>
                                 {item.description && (
-                                    <p className="text-xs mt-1" style={{ color: 'var(--fg-muted)' }}>
+                                    <p className="text-xs mt-1 text-(--fg-muted)">
                                         {item.description}
                                     </p>
                                 )}

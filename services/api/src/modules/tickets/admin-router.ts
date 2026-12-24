@@ -25,14 +25,14 @@ export type AdminTicketsRouterDeps = {
 
 export function createAdminTicketsRouter(deps: AdminTicketsRouterDeps) {
     const { db, authUser, isAdminRole } = deps;
-    const router = new Hono();
+    const router = new Hono<{ Variables: { adminUser: AppUser } }>();
 
     router.use('*', async (c, next) => {
         const user = await authUser(c);
         if (!user || !isAdminRole(user.role)) {
             return c.json({ ok: false, error: 'Requiere permisos de administrador Simple.' }, 403);
         }
-        c.set('adminUser' as any, user);
+        c.set('adminUser', user);
         await next();
     });
 
@@ -284,7 +284,7 @@ export function createAdminTicketsRouter(deps: AdminTicketsRouterDeps) {
         if (!parsed.success) {
             return c.json({ ok: false, error: 'Datos de licencia inválidos.' }, 400);
         }
-        const adminUser = c.get('adminUser' as any) as AppUser;
+        const adminUser = c.get('adminUser');
         const license = await grantPilotTicketLicense({
             accountId: c.req.param('accountId'),
             actorUserId: adminUser.id,

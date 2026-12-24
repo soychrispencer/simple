@@ -34,6 +34,7 @@ import {
     reelSpecPlaceholder,
     shortenListingLocation,
     type MarketplaceReelSpec,
+    ListingReportDialog,
 } from '@simple/ui/listings';
 
 const FILTERS: Array<{ value: SocialSection; label: string }> = [
@@ -66,11 +67,13 @@ function sectionLabel(section: SocialSection): string {
 }
 
 function DiscoverClipShareMenu({
+    listingId,
     href,
     title,
     price,
     onCopied,
 }: {
+    listingId: string;
     href: string;
     title: string;
     price: string;
@@ -78,6 +81,7 @@ function DiscoverClipShareMenu({
 }) {
     const menuAnchorRef = useRef<HTMLDivElement>(null);
     const [open, setOpen] = useState(false);
+    const [reportOpen, setReportOpen] = useState(false);
 
     const shareUrl = () => {
         if (typeof window === 'undefined') return href;
@@ -89,9 +93,7 @@ function DiscoverClipShareMenu({
         shareText: `Mira esto: ${title} - ${price}`,
         onClose: () => setOpen(false),
         onCopied: (message) => onCopied(message || 'Link copiado'),
-        onReport: () => {
-            alert('Función de reportar próximamente disponible');
-        },
+        onReport: () => setReportOpen(true),
         onOpenListing: () => {
             if (typeof window === 'undefined') return;
             window.open(shareUrl(), '_blank', 'noopener,noreferrer');
@@ -118,6 +120,7 @@ function DiscoverClipShareMenu({
                 onClose={() => setOpen(false)}
                 items={items}
             />
+            <ListingReportDialog open={reportOpen} listingId={listingId} title={title} onClose={() => setReportOpen(false)} />
         </div>
     );
 }
@@ -237,10 +240,10 @@ export default function FeedPage() {
     const emptyState = useMemo(
         () => (
             <div className="h-[calc(100vh-12rem)] rounded-card border flex flex-col items-center justify-center gap-4 px-6 text-center border-(--border) bg-(--surface)">
-                <p className="text-base font-semibold" style={{ color: 'var(--fg)' }}>
+                <p className="text-base font-semibold text-(--fg)">
                     Descubre es solo para videos
                 </p>
-                <p className="max-w-sm text-sm" style={{ color: 'var(--fg-muted)' }}>
+                <p className="max-w-sm text-sm text-(--fg-muted)">
                     Sube un video al publicar tu propiedad para aparecer aquí. Las publicaciones solo con fotos no entran a este feed.
                 </p>
                 <PanelButtonLink href="/panel/publicar" variant="accent">
@@ -258,7 +261,7 @@ export default function FeedPage() {
                     <button
                         key={filter.value}
                         onClick={() => setSection(filter.value)}
-                        className="h-8 px-3.5 rounded-lg text-sm border"
+                        className="h-8 px-3.5 rounded-button text-sm border"
                         style={{
                             borderColor: section === filter.value ? 'var(--fg)' : 'var(--border)',
                             background: section === filter.value ? 'var(--fg)' : 'var(--surface)',
@@ -272,7 +275,7 @@ export default function FeedPage() {
 
             {loading ? (
                 <div className="h-[calc(100vh-12rem)] rounded-card border flex items-center justify-center border-(--border) bg-(--surface)">
-                    <p className="text-sm inline-flex items-center gap-2" style={{ color: 'var(--fg-muted)' }}>
+                    <p className="text-sm inline-flex items-center gap-2 text-(--fg-muted)">
                         <IconLoader2 size={14} className="animate-spin" />
                         Cargando contenido...
                     </p>
@@ -311,20 +314,20 @@ export default function FeedPage() {
 
                                 <div className="absolute top-3 left-3 right-3 z-20 flex items-center justify-between gap-2">
                                     <div className="flex flex-wrap items-center gap-1.5">
-                                        <span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/35 px-2 py-1 text-[11px] text-white backdrop-blur">
+                                        <span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/35 px-2 py-1 text-2xs text-white backdrop-blur">
                                             <IconClockHour4 size={11} />
                                             {clip.publishedAgo}
                                         </span>
-                                        <span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/35 px-2 py-1 text-[11px] text-white backdrop-blur">
+                                        <span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/35 px-2 py-1 text-2xs text-white backdrop-blur">
                                             <IconEye size={11} />
                                             {clip.views.toLocaleString('es-CL')}
                                         </span>
-                                        <span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/35 px-2 py-1 text-[11px] text-white backdrop-blur">
+                                        <span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/35 px-2 py-1 text-2xs text-white backdrop-blur">
                                             <IconBookmark size={11} />
                                             {clip.saves.toLocaleString('es-CL')}
                                         </span>
                                     </div>
-                                    <span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/35 px-2 py-1 text-[11px] text-white backdrop-blur">
+                                    <span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/35 px-2 py-1 text-2xs text-white backdrop-blur">
                                         <IconPlayerPlayFilled size={10} />
                                         {sectionLabel(clip.section)}
                                     </span>
@@ -376,7 +379,7 @@ export default function FeedPage() {
                                                         type="button"
                                                         onClick={(event) => handleFollow(clip, event)}
                                                         disabled={followBusy}
-                                                        className="h-7 shrink-0 rounded-md border border-white/25 px-1.5 text-[10px] font-medium text-white backdrop-blur"
+                                                        className="h-7 shrink-0 rounded-md border border-white/25 px-1.5 text-2xs font-medium text-white backdrop-blur"
                                                         style={{ background: isFollowing ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.35)' }}
                                                         aria-label={isFollowing ? 'Siguiendo' : 'Seguir'}
                                                     >
@@ -421,6 +424,7 @@ export default function FeedPage() {
                                         </div>
                                         <span className="marketplace-reel-card__meta-menu">
                                             <DiscoverClipShareMenu
+                                                listingId={clip.id}
                                                 href={clip.href}
                                                 title={clip.title}
                                                 price={clip.price}

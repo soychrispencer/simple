@@ -8,15 +8,20 @@ import {
     ticketOrganizers,
     tickets,
     ticketTokens,
+    ticketTransfers,
 } from '../../db/schema/tickets.js';
 import { formatAuthFromAddress, getAuthMailerTransporter } from '../../lib/auth-email.js';
 import { getEmailBrandProfileForVertical } from '../../lib/email-brand.js';
 import { ensureEmailLogoCache } from '../../lib/email-brand-logo.js';
 import { buildActionEmailPackage, buildActionEmailText, escapeHtml } from '../../lib/email-template.js';
 import { generateQrPngBuffer } from './issuance.js';
+import { plainTextToHtml } from './mailer.js';
+import { getQrReleaseAt } from './order-view.js';
+import { resolveEventSettings } from './pricing.js';
 import {
     buildQrPayload,
     computeOrderAccessToken,
+    computeTicketAccessToken,
     decryptTicketQrSecret,
     formatClp,
     formatEventDateCl,
@@ -26,6 +31,12 @@ import {
 export type TicketDeliveryKind =
     | 'confirmation_tickets'
     | 'resend'
+    | 'attendee_ticket'
+    /** Aviso con texto ya redactado en el payload: subject, headline, body, buttonLabel, actionUrl. */
+    | 'notice'
+    | 'event_changed'
+    | 'qr_released'
+    | 'payment_recovery'
     | 'refund'
     | 'event_cancelled'
     | 'event_reminder_24h'
@@ -114,9 +125,19 @@ export async function deliverSingleTicketEmail(deliveryId: string): Promise<{ st
     let bodyHtml: string;
     let textBody: string;
     let buttonLabel = 'Ver entradas y descargar PDF';
+    let isPartialRecipient = false;
     const extraAttachments: Array<{ filename: string; content: Buffer; cid?: string; contentType?: string }> = [];
 
-    if (delivery.kind === 'refund' || delivery.kind === 'event_cancelled') {
+    let actionUrl = orderUrl;
+    const custom = delivery.payload ?? {};
+    if (typeof custom.body === 'string' && ['notice', 'event_changed', 'qr_released', 'payment_recovery'].includes(delivery.kind)) {
+        subject = `${brand.appName}: ${String(custom.subject ?? event.title)}`;
+        headline = String(custom.headline ?? event.title);
+        bodyHtml = plainTextToHtml(custom.body);
+        textBody = custom.body;
+        buttonLabel = String(custom.buttonLabel ?? 'Ver mi compra');
+        if (typeof custom.actionPath === 'string') actionUrl = `${appOrigin}${custom.actionPath}`;
+    } else if (delivery.kind === 'refund' || delivery.kind === 'event_cancelled') {
         subject = delivery.kind === 'event_cancelled'
             ? `${brand.appName}: evento cancelado — ${event.title}`
             : `${brand.appName}: devolución registrada (${order.publicId})`;
@@ -124,8 +145,8 @@ export async function deliverSingleTicketEmail(deliveryId: string): Promise<{ st
             ? `Evento cancelado: ${event.title}`
             : `Devolución de tu orden ${order.publicId}`;
         const reason = typeof delivery.payload?.reason === 'string' ? delivery.payload.reason : '';
-        bodyHtml = `<p style="margin:0 0 12px;">Hola ${escapeHtml(order.buyerFirstName)}, te confirmamos la actualización de tu orden <strong>${escapeHtml(order.publicId)}</strong> por <strong>${escapeHtml(formatClp(order.totalAmount))}</strong>.</p>${reason ? `<p style="margin:0 0 12px;color:#525252;">Motivo: ${escapeHtml(reason)}</p>` : ''}<p style="margin:0;">Las entradas asociadas fueron anuladas y no son válidas para el ingreso.</p>`;
-        textBody = `${headline}. Orden ${order.publicId}.`;
+        bodyHtml = `<p style="margin:0 0 12px;">Hola ${escapeHtml(order.buyerFirstName)}, ${escapeHtml(describeRefund(order, delivery.payload ?? {}))}</p>${reason ? `<p style="margin:0 0 12px;color:#525252;">Motivo: ${escapeHtml(reason)}</p>` : ''}<p style="margin:0;">Las entradas incluidas fueron anuladas y no son válidas para el ingreso.</p>`;
+        textBody = `${headline}. ${describeRefund(order, delivery.payload ?? {})}`;
         buttonLabel = 'Ver estado de la orden';
     } else if (delivery.kind === 'event_reminder_24h') {
         const dateLabel = formatEventDateCl(event.startsAt, event.timezone);
@@ -137,13 +158,23 @@ export async function deliverSingleTicketEmail(deliveryId: string): Promise<{ st
     } else if (delivery.kind === 'event_followup') {
         subject = `${brand.appName}: gracias por asistir a ${event.title}`;
         headline = `Gracias por ser parte de ${event.title}`;
-        bodyHtml = `<p style="margin:0 0 12px;">Hola <strong>${escapeHtml(order.buyerFirstName)}</strong>, esperamos que hayas disfrutado <strong>${escapeHtml(event.title)}</strong> organizado por ${escapeHtml(organizer?.displayName ?? 'Organizador')}.</p><p style="margin:0;">Puedes seguir descubriendo próximos eventos sin comisiones por entrada en SimpleTickets.</p>`;
+        bodyHtml = `<p style="margin:0 0 12px;">Hola <strong>${escapeHtml(order.buyerFirstName)}</strong>, esperamos que hayas disfrutado <strong>${escapeHtml(event.title)}</strong> organizado por ${escapeHtml(organizer?.displayName ?? 'Organizador')}.</p><p style="margin:0;">¿Nos cuentas cómo estuvo? Tu opinión ayuda a otras personas y al organizador.</p>`;
         textBody = `Gracias por asistir a ${event.title}.`;
-        buttonLabel = 'Ver mi orden';
+        buttonLabel = 'Contar cómo estuvo';
     } else {
+        // Un asistente o nuevo titular recibe solo sus entradas, nunca las del resto de la compra.
+        const transferred = delivery.payload?.transferredTicketCode;
+        const onlyCodes: string[] | null = Array.isArray(delivery.payload?.ticketCodes)
+            ? delivery.payload.ticketCodes.map(String)
+            : typeof transferred === 'string' ? [transferred] : null;
+        isPartialRecipient = onlyCodes !== null;
         const orderTickets = await db.select()
             .from(tickets)
-            .where(eq(tickets.orderId, order.id))
+            .where(and(
+                eq(tickets.orderId, order.id),
+                inArray(tickets.status, ['valid', 'used']),
+                ...(onlyCodes ? [inArray(tickets.publicCode, onlyCodes)] : []),
+            ))
             .orderBy(asc(tickets.createdAt));
 
         const items = await db.select()
@@ -151,36 +182,37 @@ export async function deliverSingleTicketEmail(deliveryId: string): Promise<{ st
             .where(eq(ticketOrderItems.orderId, order.id));
         const itemMap = new Map(items.map((item) => [item.id, item]));
 
+        const settings = resolveEventSettings(event.settings);
+        const releaseAt = getQrReleaseAt(event, settings);
+        const givenAway = await listGivenAwayTicketIds(order.id, order.buyerEmail);
         const ticketBlocks: string[] = [];
         for (const [idx, t] of orderTickets.entries()) {
+            if (!onlyCodes && givenAway.has(t.id)) continue;
             const [tok] = await db.select()
                 .from(ticketTokens)
                 .where(eq(ticketTokens.ticketId, t.id))
                 .limit(1);
+            if (onlyCodes && tok) {
+                actionUrl = `${appOrigin}/entrada/${encodeURIComponent(t.publicCode)}?t=${encodeURIComponent(computeTicketAccessToken(t.id, tok.tokenHash))}`;
+            }
             const rawToken = tok?.tokenEncrypted ? decryptTicketQrSecret(tok.tokenEncrypted) : null;
-            const qrPayload = rawToken ? buildQrPayload(rawToken) : t.publicCode;
-            const qrBuffer = await generateQrPngBuffer(qrPayload);
-            const cid = `ticket-qr-${idx}@simpletickets`;
-            extraAttachments.push({
-                filename: `${t.publicCode}.png`,
-                content: qrBuffer,
-                cid,
-                contentType: 'image/png',
-            });
-            const typeName = itemMap.get(t.orderItemId)?.ticketTypeNameSnapshot ?? 'Entrada';
-            ticketBlocks.push(`
-                <div style="border:1px solid #e5e5e5;border-radius:12px;padding:14px;margin:12px 0;background:#fafafa;">
-                    <div style="font-size:12px;font-weight:700;color:#0E7490;">${escapeHtml(typeName)} · ${escapeHtml(t.publicCode)}</div>
-                    <div style="margin-top:10px;text-align:center;">
-                        <img src="cid:${cid}" alt="QR ${escapeHtml(t.publicCode)}" width="176" height="176" style="display:inline-block;border-radius:8px;background:#ffffff;padding:6px;border:1px solid #e5e5e5;" />
-                    </div>
-                </div>
-            `);
+            const typeName = [itemMap.get(t.orderItemId)?.ticketTypeNameSnapshot ?? 'Entrada', t.seatLabel].filter(Boolean).join(' · ');
+            let qrHtml = '';
+            if (rawToken && !settings.dynamicQr && !releaseAt) {
+                const cid = `ticket-qr-${idx}@simpletickets`;
+                extraAttachments.push({ filename: `${t.publicCode}.png`, content: await generateQrPngBuffer(buildQrPayload(rawToken)), cid, contentType: 'image/png' });
+                qrHtml = `<div style="margin-top:10px;text-align:center;"><img src="cid:${cid}" alt="QR ${escapeHtml(t.publicCode)}" width="176" height="176" style="display:inline-block;border-radius:8px;background:#ffffff;padding:6px;border:1px solid #e5e5e5;" /></div>`;
+            }
+            const linkHtml = onlyCodes && orderTickets.length > 1
+                ? `<div style="margin-top:8px;"><a href="${escapeHtml(actionUrl)}">Abrir esta entrada</a></div>` : '';
+            ticketBlocks.push(`<div style="border:1px solid #e5e5e5;border-radius:12px;padding:14px;margin:12px 0;background:#fafafa;"><div style="font-size:12px;font-weight:700;color:#0E7490;">${escapeHtml(typeName)} · ${escapeHtml(t.publicCode)}</div>${qrHtml}${linkHtml}</div>`);
         }
+        if (releaseAt) ticketBlocks.push(`<p style="margin:12px 0;">Los códigos QR se liberan el ${escapeHtml(formatEventDateCl(releaseAt, event.timezone))}. Te avisaremos por correo.</p>`);
+        else if (settings.dynamicQr) ticketBlocks.push('<p style="margin:12px 0;">Este evento usa un QR que cambia solo para evitar copias: ábrelo desde tu teléfono al llegar.</p>');
 
         const dateLabel = formatEventDateCl(event.startsAt, event.timezone);
         bodyHtml = `
-            <p style="margin:0 0 10px;">Hola <strong>${escapeHtml(order.buyerFirstName)}</strong>, tu compra fue confirmada.</p>
+            <p style="margin:0 0 10px;">Hola${isPartialRecipient ? '' : ` <strong>${escapeHtml(order.buyerFirstName)}</strong>`}, ${isPartialRecipient ? 'tienes una entrada para este evento' : 'tu compra fue confirmada'}.</p>
             <p style="margin:0 0 12px;color:#525252;">
                 <strong>${escapeHtml(event.title)}</strong><br/>
                 ${escapeHtml(dateLabel)}<br/>
@@ -188,9 +220,15 @@ export async function deliverSingleTicketEmail(deliveryId: string): Promise<{ st
                 Organiza: ${escapeHtml(organizer?.displayName ?? 'Organizador')}
             </p>
             ${ticketBlocks.join('')}
-            <p style="margin:12px 0 0;font-size:12px;color:#737373;">Orden ${escapeHtml(order.publicId)} · Total: ${order.totalAmount <= 0 ? 'Gratis' : escapeHtml(formatClp(order.totalAmount))} · Comisión SimpleTickets: $0.</p>
+            ${isPartialRecipient ? '' : `<p style="margin:12px 0 0;font-size:12px;color:#737373;">Orden ${escapeHtml(order.publicId)} · Total: ${order.totalAmount <= 0 ? 'Gratis' : escapeHtml(formatClp(order.totalAmount))} · Comisión SimpleTickets: $0.</p>`}
         `;
         textBody = `Hola ${order.buyerFirstName}, tus entradas para ${event.title} (${dateLabel}, ${event.venueName}) están listas. Orden: ${order.publicId}. Descárgalas en ${orderUrl}`;
+    }
+
+    // El enlace de la orden abre todas las entradas: solo se entrega a quien compró.
+    if (isPartialRecipient) {
+        buttonLabel = 'Abrir mi entrada';
+        textBody = `Tienes una entrada para ${event.title}. Ábrela en ${actionUrl}`;
     }
 
     const mail = buildActionEmailPackage({
@@ -200,7 +238,7 @@ export async function deliverSingleTicketEmail(deliveryId: string): Promise<{ st
         headline,
         bodyHtml,
         buttonLabel,
-        actionUrl: orderUrl,
+        actionUrl,
         footnote: `Organizado por ${organizer?.displayName ?? 'Organizador'}. Si necesitas ayuda con este evento escribe a ${organizer?.supportEmail || organizer?.contactEmail || brand.supportEmail}.`,
     });
 
@@ -214,7 +252,7 @@ export async function deliverSingleTicketEmail(deliveryId: string): Promise<{ st
                 headline,
                 body: textBody,
                 buttonLabel,
-                actionUrl: orderUrl,
+                actionUrl,
                 footnote: `Organizado por ${organizer?.displayName ?? 'Organizador'}.`,
                 supportEmail: organizer?.supportEmail || organizer?.contactEmail || brand.supportEmail,
             }),
@@ -264,95 +302,66 @@ export async function processPendingTicketDeliveries(limit = 20): Promise<{ proc
     return { processed: due.length, sent };
 }
 
-/**
- * Programa recordatorios automáticos 24h antes del inicio del evento
- * y agradecimientos post-evento para órdenes pagadas (idempotente por orden + tipo).
- */
+function describeRefund(order: typeof ticketOrders.$inferSelect, payload: Record<string, unknown>): string {
+    const money = Number(payload.amount ?? 0);
+    const credit = typeof payload.creditCode === 'string' ? payload.creditCode : null;
+    const giftCard = Number(payload.giftCardAmount ?? 0);
+    const parts = [`actualizamos tu orden ${order.publicId}.`];
+    if (credit) parts.push(`Tienes ${formatClp(money)} de saldo para próximos eventos con el código ${credit}.`);
+    else if (money > 0 && payload.manual) parts.push(`El organizador te transferirá ${formatClp(money)}.`);
+    else if (money > 0) parts.push(`Devolvimos ${formatClp(money)} a tu medio de pago. Puede tardar algunos días en aparecer.`);
+    if (giftCard > 0) parts.push(`También volvieron ${formatClp(giftCard)} a tu tarjeta de regalo.`);
+    if (payload.pendingRefund) parts.push('El organizador se pondrá en contacto contigo por la devolución.');
+    return parts.join(' ');
+}
+
+/** Entradas que quien compró ya transfirió a otra persona. */
+async function listGivenAwayTicketIds(orderId: string, buyerEmail: string): Promise<Set<string>> {
+    const rows = await db.select().from(ticketTransfers).where(eq(ticketTransfers.fromOrderId, orderId)).orderBy(asc(ticketTransfers.transferredAt));
+    const last = new Map(rows.map((r) => [r.ticketId, r.toEmail.toLowerCase()]));
+    return new Set([...last].filter(([, email]) => email !== buyerEmail.toLowerCase()).map(([id]) => id));
+}
+
+/** Encola un correo por orden pagada del evento, una sola vez por tipo. */
+export async function queueEventNotice(eventId: string, kind: TicketDeliveryKind, payload: Record<string, unknown> = {}, options?: { repeat?: boolean }): Promise<number> {
+    const result = await db.execute(sql`
+        INSERT INTO ticket_deliveries (account_id, order_id, recipient_email, kind, status, attempts, next_retry_at, payload)
+        SELECT o.account_id, o.id, o.buyer_email, ${kind}, 'queued', 0, now(), ${JSON.stringify(payload)}::jsonb
+        FROM ticket_orders o
+        WHERE o.event_id = ${eventId} AND o.status IN ('paid', 'partially_refunded') AND o.channel <> 'addons' AND o.buyer_email <> ''
+          ${options?.repeat ? sql`` : sql`AND NOT EXISTS (SELECT 1 FROM ticket_deliveries d WHERE d.order_id = o.id AND d.kind = ${kind})`}
+        RETURNING id`);
+    return (result as unknown as { rows?: unknown[]; length?: number }).rows?.length ?? (result as unknown as unknown[]).length ?? 0;
+}
+
+/** Recordatorio 24 h antes, aviso de QR disponible y agradecimiento posterior. */
 export async function scheduleEventRemindersAndFollowups(): Promise<{ remindersQueued: number; followupsQueued: number }> {
     const now = new Date();
-    const in24h = new Date(now.getTime() + 24 * 3600_000);
-    const twoHoursAgo = new Date(now.getTime() - 2 * 3600_000);
-    const twoDaysAgo = new Date(now.getTime() - 48 * 3600_000);
-
-    const [upcomingEvents, finishedEvents] = await Promise.all([
-        db.select({ id: ticketEvents.id, accountId: ticketEvents.accountId })
-            .from(ticketEvents)
-            .where(and(
-                inArray(ticketEvents.status, ['published', 'sold_out']),
-                gte(ticketEvents.startsAt, now),
-                lte(ticketEvents.startsAt, in24h),
-            ))
-            .limit(20),
-        db.select({ id: ticketEvents.id, accountId: ticketEvents.accountId })
-            .from(ticketEvents)
-            .where(and(
-                inArray(ticketEvents.status, ['published', 'sold_out', 'completed']),
-                gte(ticketEvents.endsAt, twoDaysAgo),
-                lte(ticketEvents.endsAt, twoHoursAgo),
-            ))
-            .limit(20),
+    const hours = (n: number) => new Date(now.getTime() + n * 3_600_000);
+    const [upcoming, releasing, finished] = await Promise.all([
+        db.select({ id: ticketEvents.id }).from(ticketEvents).where(and(
+            inArray(ticketEvents.status, ['published', 'sold_out', 'sales_paused']), gte(ticketEvents.startsAt, now), lte(ticketEvents.startsAt, hours(24)),
+        )),
+        db.select().from(ticketEvents).where(and(
+            inArray(ticketEvents.status, ['published', 'sold_out', 'sales_paused']), gte(ticketEvents.startsAt, now),
+            sql`(${ticketEvents.settings}->>'qrReleaseHours') IS NOT NULL`,
+            sql`${ticketEvents.startsAt} - make_interval(hours => (${ticketEvents.settings}->>'qrReleaseHours')::int) <= now()`,
+        )),
+        db.select({ id: ticketEvents.id }).from(ticketEvents).where(and(
+            inArray(ticketEvents.status, ['published', 'sold_out', 'sales_paused', 'completed']), gte(ticketEvents.endsAt, hours(-48)), lte(ticketEvents.endsAt, hours(-2)),
+        )),
     ]);
-
     let remindersQueued = 0;
     let followupsQueued = 0;
-
-    for (const ev of upcomingEvents) {
-        const paidOrders = await db.select({ id: ticketOrders.id, buyerEmail: ticketOrders.buyerEmail })
-            .from(ticketOrders)
-            .where(and(eq(ticketOrders.eventId, ev.id), eq(ticketOrders.status, 'paid')))
-            .limit(200);
-        if (paidOrders.length === 0) continue;
-        const existing = await db.select({ orderId: ticketDeliveries.orderId })
-            .from(ticketDeliveries)
-            .where(and(
-                inArray(ticketDeliveries.orderId, paidOrders.map((o) => o.id)),
-                eq(ticketDeliveries.kind, 'event_reminder_24h'),
-            ));
-        const sentSet = new Set(existing.map((r) => r.orderId));
-        for (const ord of paidOrders) {
-            if (sentSet.has(ord.id)) continue;
-            await db.insert(ticketDeliveries).values({
-                accountId: ev.accountId,
-                orderId: ord.id,
-                recipientEmail: ord.buyerEmail,
-                kind: 'event_reminder_24h',
-                status: 'queued',
-                attempts: 0,
-                nextRetryAt: now,
-                payload: {},
-            });
-            remindersQueued += 1;
-        }
+    for (const ev of upcoming) remindersQueued += await queueEventNotice(ev.id, 'event_reminder_24h');
+    for (const ev of releasing) {
+        remindersQueued += await queueEventNotice(ev.id, 'qr_released', {
+            subject: `tus códigos QR para ${ev.title} ya están disponibles`,
+            headline: 'Tus códigos QR ya están disponibles',
+            body: `Ya puedes abrir las entradas de ${ev.title}.\n\n${formatEventDateCl(ev.startsAt, ev.timezone)}\n${ev.venueName} · ${ev.venueAddress}`,
+            buttonLabel: 'Ver mis códigos QR',
+        });
     }
-
-    for (const ev of finishedEvents) {
-        const paidOrders = await db.select({ id: ticketOrders.id, buyerEmail: ticketOrders.buyerEmail })
-            .from(ticketOrders)
-            .where(and(eq(ticketOrders.eventId, ev.id), eq(ticketOrders.status, 'paid')))
-            .limit(200);
-        if (paidOrders.length === 0) continue;
-        const existing = await db.select({ orderId: ticketDeliveries.orderId })
-            .from(ticketDeliveries)
-            .where(and(
-                inArray(ticketDeliveries.orderId, paidOrders.map((o) => o.id)),
-                eq(ticketDeliveries.kind, 'event_followup'),
-            ));
-        const sentSet = new Set(existing.map((r) => r.orderId));
-        for (const ord of paidOrders) {
-            if (sentSet.has(ord.id)) continue;
-            await db.insert(ticketDeliveries).values({
-                accountId: ev.accountId,
-                orderId: ord.id,
-                recipientEmail: ord.buyerEmail,
-                kind: 'event_followup',
-                status: 'queued',
-                attempts: 0,
-                nextRetryAt: now,
-                payload: {},
-            });
-            followupsQueued += 1;
-        }
-    }
-
+    for (const ev of finished) followupsQueued += await queueEventNotice(ev.id, 'event_followup');
     return { remindersQueued, followupsQueued };
 }

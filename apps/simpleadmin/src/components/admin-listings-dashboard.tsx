@@ -162,7 +162,7 @@ export function AdminListingsDashboard({ currentUser }: { currentUser: AdminSess
                 )}
             />
 
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
                 <PanelStatCard label="Total avisos" value={String(stats.total)} meta="En catálogo" icon={<IconBuildingStore size={17} />} />
                 <PanelStatCard label="Activas" value={String(stats.active)} meta="Visibles al público" icon={<IconCheck size={17} />} />
                 <PanelStatCard label="Pausadas / borrador" value={String(stats.pausedOrDraft)} meta="Fuera de vitrina" icon={<IconPlayerPause size={17} />} />
@@ -175,14 +175,14 @@ export function AdminListingsDashboard({ currentUser }: { currentUser: AdminSess
             </div>
 
             <PanelCard className="p-4">
-                <div className="grid gap-3 md:grid-cols-[1fr_200px_200px]">
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-[1fr_200px_200px]">
                     <div className="relative">
-                        <IconSearch size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--fg-muted)]" />
+                        <IconSearch size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-(--fg-muted)" />
                         <input
                             type="search"
                             value={query}
                             onChange={(event) => setQuery(event.target.value)}
-                            placeholder="Buscar por título, slug, titular o correo..."
+                            placeholder="Buscar por título, slug, titular o correo…"
                             className="form-input pl-9"
                         />
                     </div>
@@ -206,9 +206,9 @@ export function AdminListingsDashboard({ currentUser }: { currentUser: AdminSess
             {feedback ? <PanelNotice tone="success">{feedback}</PanelNotice> : null}
 
             <PanelList>
-                <PanelListHeader className="grid-cols-[minmax(220px,1.5fr)_130px_110px_minmax(180px,1.2fr)_180px]">
+                <PanelListHeader className="gap-3 grid-cols-[minmax(0,1.5fr)_minmax(0,0.7fr)_96px_minmax(0,1.1fr)_minmax(0,1fr)]">
                     <span>Publicación</span>
-                    <span>Vertical</span>
+                    <span>App</span>
                     <span>Estado</span>
                     <span>Titular</span>
                     <span className="text-right">Moderación</span>
@@ -227,16 +227,16 @@ export function AdminListingsDashboard({ currentUser }: { currentUser: AdminSess
                         return (
                             <PanelListRow
                                 key={item.id}
-                                className="grid gap-3 p-4 md:grid-cols-[minmax(220px,1.5fr)_130px_110px_minmax(180px,1.2fr)_180px] md:items-center"
+                                className="grid grid-cols-1 gap-3 p-4 md:grid-cols-[minmax(0,1.5fr)_minmax(0,0.7fr)_96px_minmax(0,1.1fr)_minmax(0,1fr)] md:items-center"
                             >
                                 <div className="min-w-0">
-                                    <p className="truncate text-sm font-medium text-[var(--fg)]">{item.title}</p>
-                                    <p className="mt-0.5 truncate text-xs text-[var(--fg-muted)]">
+                                    <p className="truncate text-sm font-medium text-(--fg)">{item.title}</p>
+                                    <p className="mt-0.5 truncate text-xs text-(--fg-muted)">
                                         {SECTION_LABELS[item.section] ?? item.section}
                                         {item.price ? ` · ${item.price}` : ''}
                                         {item.href ? ` · /${item.href}` : ''}
                                     </p>
-                                    <p className="mt-0.5 text-[11px] text-[var(--fg-muted)]">
+                                    <p className="mt-0.5 text-2xs text-(--fg-muted)">
                                         Actualizada {new Date(item.updatedAt).toLocaleDateString('es-CL')}
                                     </p>
                                 </div>
@@ -254,11 +254,11 @@ export function AdminListingsDashboard({ currentUser }: { currentUser: AdminSess
                                 </div>
 
                                 <div className="min-w-0">
-                                    <p className="truncate text-xs font-medium text-[var(--fg)]">{item.ownerName}</p>
-                                    <p className="truncate text-xs text-[var(--fg-muted)]">{item.ownerEmail || 'Sin correo'}</p>
+                                    <p className="truncate text-xs font-medium text-(--fg)">{item.ownerName}</p>
+                                    <p className="truncate text-xs text-(--fg-muted)">{item.ownerEmail || 'Sin correo'}</p>
                                     <Link
                                         href={`/cuentas?q=${encodeURIComponent(item.ownerEmail || item.ownerName)}&user=${encodeURIComponent(item.ownerId)}`}
-                                        className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-[var(--fg)] underline decoration-[var(--border)] underline-offset-2 hover:decoration-[var(--fg)]"
+                                        className="mt-1 inline-flex items-center gap-1 text-2xs font-medium text-(--fg) underline decoration-(--border) underline-offset-2 hover:decoration-(--fg)"
                                     >
                                         <IconUserSearch size={12} /> Abrir ficha
                                     </Link>

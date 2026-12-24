@@ -4,7 +4,7 @@ Scripts de mantenimiento y soporte para desarrollo local y deploy.
 
 ## Scripts actuales
 
-- `ensure-ui-built.mjs` — Build de `@simple/ui` antes de dev de apps
+- `pnpm run build:packages` (raíz) — compila solo los paquetes compartidos que cambiaron; lo ejecutan `dev:*` y `typecheck`
 - `setup-env.mjs` — Configurar variables de entorno
 - `free-dev-ports.mjs` — Liberar puertos de desarrollo
 - `wait-for-api.mjs` — Esperar a que el API esté listo

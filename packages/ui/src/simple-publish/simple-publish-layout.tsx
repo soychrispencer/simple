@@ -52,7 +52,7 @@ export function SimplePublishLayout({
     }, [stepIndex]);
 
     return (
-        <div className="min-h-screen bg-(--bg)">
+        <div className="min-h-dvh bg-(--bg)">
             <header
                 className="sticky top-0 z-50 border-b border-(--border)/80 backdrop-blur-md"
                 style={{ background: 'color-mix(in oklab, var(--surface) 96%, transparent)' }}
@@ -68,7 +68,7 @@ export function SimplePublishLayout({
                     </button>
 
                     <div className="min-w-0 flex-1 text-center">
-                        <p className="truncate text-sm font-semibold text-(--fg)">{pageTitle}</p>
+                        <h1 className="truncate text-sm font-semibold text-(--fg)">{pageTitle}</h1>
                         {subtitle ? (
                             <p className="truncate text-xs text-(--fg-muted)">{subtitle}</p>
                         ) : null}

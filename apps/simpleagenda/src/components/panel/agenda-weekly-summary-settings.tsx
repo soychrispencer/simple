@@ -70,7 +70,7 @@ export function AgendaWeeklySummarySettings() {
                     Enviarme uno ahora
                 </button>
                 {message ? (
-                    <p role={message.tone === 'error' ? 'alert' : 'status'} className={`text-xs ${message.tone === 'error' ? 'text-red-700 dark:text-red-300' : 'text-fg-muted'}`}>
+                    <p role={message.tone === 'error' ? 'alert' : 'status'} className={`text-xs ${message.tone === 'error' ? 'text-error' : 'text-fg-muted'}`}>
                         {message.text}
                     </p>
                 ) : null}

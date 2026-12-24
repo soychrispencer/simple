@@ -58,9 +58,9 @@ export function PanelAuthGuard({ children, appLabel, brandAppId, allowAnonymous 
                     <BrandLogo appId={brandAppId} size="md" className="mb-6" />
                     <span
                         aria-hidden="true"
-                        className="h-5 w-5 animate-spin rounded-full border-2 border-[var(--border)] border-t-[var(--accent)]"
+                        className="h-5 w-5 animate-spin rounded-full border-2 border-(--border) border-t-(--accent)"
                     />
-                    <p className="mt-4 text-sm" style={{ color: 'var(--fg-muted)' }}>
+                    <p className="mt-4 text-sm text-(--fg-muted)">
                         Preparando tu espacio…
                     </p>
                     <span className="sr-only">Verificando tu sesión.</span>
@@ -75,13 +75,13 @@ export function PanelAuthGuard({ children, appLabel, brandAppId, allowAnonymous 
             <div className="container-app py-20 text-center">
                 <div className="mx-auto flex max-w-2xl flex-col items-center">
                     <BrandLogo appId={brandAppId} size="md" className="mb-6" />
-                    <h2 className="mb-2 text-xl font-semibold tracking-tight sm:text-2xl" style={{ color: 'var(--fg)' }}>
+                    <h2 className="mb-2 text-xl font-semibold tracking-tight sm:text-2xl text-(--fg)">
                         {ACCESS_COPY[brandAppId]?.title ?? 'Tu espacio de trabajo Simple'}
                     </h2>
                     <p className="mb-2 text-sm leading-6 sm:text-base" style={{ color: 'var(--fg-secondary, var(--fg-muted))' }}>
                         {ACCESS_COPY[brandAppId]?.description ?? 'Simple reúne las herramientas que necesitas para trabajar en un mismo espacio.'}
                     </p>
-                    <p className="mb-6 text-sm" style={{ color: 'var(--fg-muted)' }}>
+                    <p className="mb-6 text-sm text-(--fg-muted)">
                         Crea tu cuenta para elegir cómo trabajas o inicia sesión para continuar.
                     </p>
                     <div className="flex flex-wrap justify-center gap-3">

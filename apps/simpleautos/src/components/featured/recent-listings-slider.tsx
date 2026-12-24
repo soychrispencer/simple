@@ -63,7 +63,7 @@ export default function RecentListingsSlider() {
 
     const loadItems = useCallback(async () => {
         setLoading(true);
-        const listings = await fetchPublicListings(section);
+        const listings = (await fetchPublicListings(section)) ?? [];
         setItems(selectRecentPublicListings(listings, MAX_CARDS));
         setLoading(false);
     }, [section]);
@@ -84,21 +84,20 @@ export default function RecentListingsSlider() {
     }
 
     return (
-        <section className="min-w-0 overflow-x-hidden" style={{ borderTop: '1px solid var(--border)' }}>
+        <section className="min-w-0 overflow-x-hidden border-t border-(--border)">
             <div className="container-app section-marketing min-w-0">
                 <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
                     <div>
-                        <h2 className="type-section-title" style={{ color: 'var(--fg)' }}>
+                        <h2 className="type-section-title text-(--fg)">
                             Recién llegados
                         </h2>
-                        <p className="text-sm mt-1" style={{ color: 'var(--fg-secondary)' }}>
+                        <p className="text-sm mt-1 text-(--fg-secondary)">
                             Las últimas publicaciones de vehículos.
                         </p>
                     </div>
                     <Link
                         href={sectionMeta.href}
-                        className="text-sm font-medium inline-flex items-center gap-1"
-                        style={{ color: 'var(--fg-muted)' }}
+                        className="text-sm font-medium inline-flex items-center gap-1 text-(--fg-muted)"
                     >
                         Ver {sectionMeta.label.toLowerCase()} <IconArrowRight size={12} />
                     </Link>
@@ -110,7 +109,7 @@ export default function RecentListingsSlider() {
                             key={key}
                             type="button"
                             onClick={() => setSection(key)}
-                            className={`featured-boost-tab h-9 rounded-button border px-4 text-sm transition-all hover:border-(--border-strong) hover:bg-(--bg-subtle) hover:text-(--fg) ${
+                            className={`featured-boost-tab h-9 rounded-button border px-4 text-sm transition hover:border-(--border-strong) hover:bg-(--bg-subtle) hover:text-(--fg) ${
                                 section === key ? 'featured-boost-tab--active' : ''
                             }`}
                         >

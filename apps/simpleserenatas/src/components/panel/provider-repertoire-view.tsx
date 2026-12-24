@@ -1,8 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { IconMusic, IconTrash, IconSearch, IconX, IconMusicOff, IconPlus } from '@tabler/icons-react';
-import { PanelButton } from '@simple/ui/panel';
+import { IconTrash, IconSearch, IconX, IconMusicOff, IconPlus } from '@tabler/icons-react';
+import { PanelButton, PanelEmptyState } from '@simple/ui/panel';
 import { PanelCard, PanelNotice } from '@simple/ui/panel';
 import { useProviderGroupScope } from '@/hooks/use-provider-group-scope';
 import { serenatasApi, type CatalogSong, type RepertoireSong, type SongScore } from '@/lib/serenatas-api';
@@ -116,7 +116,11 @@ export function ProviderRepertoireView({ refresh }: { refresh: () => Promise<voi
             setScores([]);
         }
 
-        await serenatasApi.deleteRepertoireSong(mariachi.id, songId);
+        const response = await serenatasApi.deleteRepertoireSong(mariachi.id, songId);
+        if (!response.ok) {
+            setFormStatus({ loading: false, error: response.error ?? 'No pudimos eliminar la canción.', ok: null });
+            return;
+        }
         await loadSongs();
     }
 
@@ -146,10 +150,14 @@ export function ProviderRepertoireView({ refresh }: { refresh: () => Promise<voi
             setFormStatus({ loading: false, error: uploaded.error ?? 'Error al subir PDF.', ok: null });
             return;
         }
-        await serenatasApi.saveRepertoireSongScore(activeGroup.id, scoreSong.id, instrument, {
+        const saved = await serenatasApi.saveRepertoireSongScore(activeGroup.id, scoreSong.id, instrument, {
             storageUrl: uploaded.url,
             originalFilename: file.name,
         });
+        if (!saved.ok) {
+            setFormStatus({ loading: false, error: saved.error ?? 'No pudimos guardar la partitura.', ok: null });
+            return;
+        }
         const response = await serenatasApi.repertoireSongScores(activeGroup.id, scoreSong.id);
         setScores(response.ok ? response.items : []);
         setFormStatus({ loading: false, error: null, ok: `Partitura de ${instrument} guardada.` });
@@ -173,13 +181,13 @@ export function ProviderRepertoireView({ refresh }: { refresh: () => Promise<voi
                         onChange={setPending}
                         excludeCatalogIds={excludeCatalogIds}
                         disabled={formStatus.loading}
-                        placeholder="Buscar canción para agregar..."
+                        placeholder="Buscar canción para agregar…"
                         onRequestCreateNew={(query) => setCreateModalQuery(query)}
                     />
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                         <button
                             type="button"
-                            className="inline-flex w-fit items-center gap-1 text-sm font-medium text-accent hover:underline"
+                            className="inline-flex w-fit items-center gap-1 text-sm font-medium text-(--accent-ink) hover:underline"
                             onClick={() => setCreateModalQuery('')}
                         >
                             <IconPlus size={14} /> Crear canción nueva
@@ -202,10 +210,10 @@ export function ProviderRepertoireView({ refresh }: { refresh: () => Promise<voi
                         <IconSearch className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-muted" />
                         <input
                             type="text"
-                            placeholder="Buscar en mi repertorio..."
+                            placeholder="Buscar en mi repertorio…"
                             value={localSearch}
                             onChange={(e) => setLocalSearch(e.target.value)}
-                            className="w-full rounded-xl border border-border bg-surface py-2.5 pl-10 pr-10 text-sm text-fg outline-none placeholder:text-fg-muted focus:border-accent-border focus:ring-2 focus:ring-accent/20"
+                            className="form-input pl-10 pr-10"
                         />
                         {localSearch ? (
                             <button
@@ -229,18 +237,11 @@ export function ProviderRepertoireView({ refresh }: { refresh: () => Promise<voi
                     </div>
 
                     {listLoading ? (
-                        <p className="rounded-xl border border-border px-4 py-5 text-sm text-fg-muted">Cargando canciones...</p>
+                        <p className="rounded-xl border border-border px-4 py-5 text-sm text-fg-muted">Cargando canciones…</p>
                     ) : songs.length === 0 ? (
-                        <div className="rounded-xl border border-dashed border-border px-4 py-8 text-center">
-                            <IconMusicOff className="mx-auto h-7 w-7 text-fg-muted" />
-                            <p className="mt-3 text-sm font-semibold text-fg">Todavía no hay canciones</p>
-                            <p className="mt-1 text-sm text-fg-muted">Usa el buscador de arriba para agregar tu primer tema.</p>
-                        </div>
+                        <PanelEmptyState illustration={<IconMusicOff size={28} className="text-fg-muted" />} title="Todavía no hay canciones" description="Usa el buscador de arriba para agregar tu primer tema." />
                     ) : filteredLocalSongs.length === 0 ? (
-                        <div className="rounded-xl border border-border px-4 py-8 text-center">
-                            <p className="text-sm font-semibold text-fg">Sin resultados</p>
-                            <p className="mt-1 text-sm text-fg-muted">Prueba con otro título, artista o etiqueta.</p>
-                        </div>
+                        <PanelEmptyState description="Prueba con otro título, artista o etiqueta." />
                     ) : (
                     <div className="divide-y divide-border rounded-xl border border-border">
                         {filteredLocalSongs.map((song) => {
@@ -295,9 +296,9 @@ export function ProviderRepertoireView({ refresh }: { refresh: () => Promise<voi
                                             </div>
 
                                             {scoreLoading ? (
-                                                <p className="py-2 text-sm text-fg-muted">Cargando archivos...</p>
+                                                <p className="py-2 text-sm text-fg-muted">Cargando archivos…</p>
                                             ) : (
-                                                <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                                                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
                                                     {COMMON_INSTRUMENTS.map((instrument) => {
                                                         const existing = scores.find((score) => score.instrument === instrument);
                                                         return (
@@ -316,7 +317,7 @@ export function ProviderRepertoireView({ refresh }: { refresh: () => Promise<voi
                                                                         <button
                                                                             type="button"
                                                                             onClick={() => setPreviewScore(existing)}
-                                                                            className="rounded-lg bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent hover:bg-accent hover:text-white"
+                                                                            className="rounded-lg bg-accent-soft px-2.5 py-1 text-xs font-semibold text-(--accent-ink) hover:bg-accent hover:text-white"
                                                                         >
                                                                             Ver
                                                                         </button>

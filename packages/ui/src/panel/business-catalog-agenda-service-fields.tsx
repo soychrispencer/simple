@@ -86,7 +86,7 @@ export function AgendaServiceKindSelector({
 
     return (
         <PanelField label="Tipo de servicio" className="md:col-span-2">
-            <div className="grid gap-2.5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 {options.map((option) => {
                     const active = value === option.id;
                     const Icon = option.icon;
@@ -112,7 +112,7 @@ export function AgendaServiceKindSelector({
                                 <span className="flex items-center gap-1.5 text-sm font-semibold text-fg">
                                     {option.title}
                                     {option.proBadge ? (
-                                        <span className="rounded-full bg-(--accent-soft) px-2 py-0.5 text-[10px] font-semibold text-accent-ink">
+                                        <span className="rounded-full bg-(--accent-soft) px-2 py-0.5 text-2xs font-semibold text-accent-ink">
                                             Pro
                                         </span>
                                     ) : null}

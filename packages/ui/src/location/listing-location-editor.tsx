@@ -18,7 +18,6 @@ import {
     fieldError,
     fieldInvalid,
     joinClasses,
-    addressSummary,
     buildLocationQuery,
     buildSavedAddressSelectOptions,
     listPublishAddressBookEntries,
@@ -128,7 +127,7 @@ export function LocationMapPreview({ location, title = 'Mapa público', subtitle
                     <p className="text-sm font-semibold loc-editor-fg">{title}</p>
                     <p className="text-xs mt-1 loc-editor-muted">{subtitleText}</p>
                 </div>
-                <span className="loc-editor-badge text-[11px] px-2 py-1 rounded-full">
+                <span className="loc-editor-badge text-2xs px-2 py-1 rounded-full">
                     {statusLabel}
                 </span>
             </div>
@@ -369,10 +368,6 @@ export function ListingLocationEditor(props: ListingLocationEditorProps) {
         )?.externalUrl || null
         : null;
     const kindOptions = ADDRESS_KIND_OPTIONS;
-    const savedAddressSelectValue = location.sourceMode === 'saved_address' && location.sourceAddressId
-        ? location.sourceAddressId
-        : '__new__';
-    const savedAddressOptions = buildSavedAddressSelectOptions(addressBook, publishVertical);
     const regionField = (
         <Field label="Región" required error={fieldError(errors, 'regionId')}>
             <StyledSelect value={location.regionId || ''} onChange={(nextValue) => onChange(patchListingLocation(location, {
@@ -574,7 +569,7 @@ export function ListingLocationEditor(props: ListingLocationEditorProps) {
                                             <p className="truncate text-sm font-semibold loc-editor-fg">
                                                 {entry.label || entry.addressLine1 || 'Dirección'}
                                             </p>
-                                            <p className="mt-0.5 truncate text-[11px] loc-editor-muted">
+                                            <p className="mt-0.5 truncate text-2xs loc-editor-muted">
                                                 {[entry.communeName, entry.regionName].filter(Boolean).join(' · ') || entry.addressLine1}
                                             </p>
                                         </button>
@@ -594,7 +589,7 @@ export function ListingLocationEditor(props: ListingLocationEditorProps) {
                                     )}
                                 >
                                     <p className="text-sm font-semibold loc-editor-fg">Nueva</p>
-                                    <p className="mt-0.5 text-[11px] loc-editor-muted">Buscar o escribir</p>
+                                    <p className="mt-0.5 text-2xs loc-editor-muted">Buscar o escribir</p>
                                 </button>
                             </div>
                         ) : (
@@ -687,7 +682,7 @@ export function ListingLocationEditor(props: ListingLocationEditorProps) {
                 <Field label="Dirección guardada" error={fieldError(errors, 'sourceAddressId')}>
                     <StyledSelect
                         value={location.sourceAddressId || ''}
-                        placeholder={addressBookLoading ? 'Cargando...' : 'Seleccionar'}
+                        placeholder={addressBookLoading ? 'Cargando…' : 'Seleccionar'}
                         disabled={addressBookLoading || addressBook.length === 0}
                         options={buildSavedAddressSelectOptions(addressBook, publishVertical)}
                         onChange={(nextValue) => {
@@ -730,7 +725,7 @@ export function ListingLocationEditor(props: ListingLocationEditorProps) {
                         </div>
                     ) : <div />}
                     <div className="flex items-center gap-2 flex-wrap">
-                        {onGeocode ? <PanelButton type="button" variant="secondary" size="sm" className="h-9 px-3 text-xs" onClick={() => void onGeocode()} loading={geocoding}>{geocoding ? 'Actualizando mapa...' : 'Actualizar mapa'}</PanelButton> : null}
+                        {onGeocode ? <PanelButton type="button" variant="secondary" size="sm" className="h-9 px-3 text-xs" onClick={() => void onGeocode()} loading={geocoding}>{geocoding ? 'Actualizando mapa…' : 'Actualizar mapa'}</PanelButton> : null}
                         {showPublicPreviewCard ? <PanelButton type="button" variant="secondary" size="sm" className="h-9 px-3 text-xs" onClick={() => onChange(patchListingLocation(location, { publicMapEnabled: !location.publicMapEnabled }))} disabled={location.visibilityMode === 'hidden'}>{location.publicMapEnabled ? 'Ocultar mapa' : 'Mostrar mapa'}</PanelButton> : null}
                         {onSaveToAddressBook ? <PanelButton type="button" variant="secondary" size="sm" className="h-9 px-3 text-xs" onClick={() => void onSaveToAddressBook()}>Guardar en libreta</PanelButton> : null}
                     </div>

@@ -166,7 +166,7 @@ export const SIMPLE_BRAND_ARTWORK = {
   "simpletiendas": {
     "id": "simpletiendas",
     "name": "Tiendas",
-    "color": "#7C3AED",
+    "color": "#7859FF",
     "glyph": "#FFFFFF",
     "optical": [
       0,

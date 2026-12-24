@@ -1,5 +1,5 @@
 import type { VerticalType } from '@simple/types';
-import { asObject, asString } from '../shared/index.js';
+import { asObject, asString, parseNumberFromString } from '../shared/index.js';
 import {
     AUTOS_PORTAL_REQUIREMENTS,
     PROPERTIES_PORTAL_REQUIREMENTS,
@@ -71,16 +71,6 @@ function listingFieldLabel(key: string): string {
     }
 }
 
-function parseNumberFromString(value: unknown): number | null {
-    if (typeof value === 'number' && Number.isFinite(value)) return value;
-    if (typeof value !== 'string') return null;
-    const cleaned = value.replace(/[^\d,.-]/g, '').trim();
-    if (!cleaned) return null;
-    const normalized = cleaned.replace(/\./g, '').replace(',', '.');
-    const parsed = Number(normalized);
-    return Number.isFinite(parsed) ? parsed : null;
-}
-
 function locationIdsFromRecord(record: PortalCoverageListing) {
     const payload = asObject(record.rawData);
     const location = asObject(payload.location);
@@ -97,7 +87,6 @@ export function getAutosPortalCoverage(
     const payload = asObject(record.rawData);
     const setup = asObject(payload.setup);
     const basic = asObject(payload.basic);
-    const location = asObject(payload.location);
     const media = asObject(payload.media);
     const commercial = asObject(payload.commercial);
     const { regionId, communeId } = locationIdsFromRecord(record);
@@ -175,7 +164,6 @@ export function getPropertiesPortalCoverage(
     const payload = asObject(record.rawData);
     const basic = asObject(payload.basic);
     const media = asObject(payload.media);
-    const location = asObject(payload.location);
     const { regionId, communeId } = locationIdsFromRecord(record);
 
     const rooms = asString(basic.rooms);

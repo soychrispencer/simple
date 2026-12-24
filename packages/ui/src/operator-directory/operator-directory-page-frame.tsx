@@ -96,7 +96,7 @@ export function OperatorDirectoryPageFrame({
             {breadcrumb ? <div className="mb-6">{breadcrumb}</div> : null}
 
             <div className="mb-6 max-w-2xl">
-                <h1 className="text-3xl font-bold tracking-tight text-fg sm:text-4xl">{title}</h1>
+                <h1 className="type-public-title text-fg">{title}</h1>
                 {description ? (
                     <p className="mt-2 text-sm leading-relaxed text-fg-muted sm:text-base">{description}</p>
                 ) : null}
@@ -125,7 +125,7 @@ export function OperatorDirectoryPageFrame({
                             <span className="ml-2 font-normal text-fg-muted">{resultsLabel}</span>
                         </span>
                         {filterChips.length > 0 ? (
-                            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-accent-soft px-1.5 text-[11px] font-bold text-accent-ink">
+                            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-accent-soft px-1.5 text-2xs font-bold text-accent-ink">
                                 {filterChips.length}
                             </span>
                         ) : null}

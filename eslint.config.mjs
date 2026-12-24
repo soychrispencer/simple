@@ -1,4 +1,5 @@
 import js from '@eslint/js';
+import reactHooksPlugin from 'eslint-plugin-react-hooks';
 import tsParser from '@typescript-eslint/parser';
 
 const noopRule = { meta: { schema: [] }, create: () => ({}) };
@@ -6,7 +7,6 @@ const stubPlugin = (rules) => ({
     rules: Object.fromEntries(rules.map((name) => [name, noopRule])),
 });
 
-const reactHooksPlugin = stubPlugin(['exhaustive-deps', 'rules-of-hooks']);
 const reactPlugin = stubPlugin(['no-danger', 'jsx-key', 'no-unescaped-entities']);
 const nextPlugin = stubPlugin(['no-img-element', 'no-html-link-for-pages']);
 const tsPlugin = stubPlugin([
@@ -115,6 +115,7 @@ export default [
     {
         ignores: [
             '**/node_modules/**',
+            '.claude/**',
             '**/.next/**',
             '**/dist/**',
             '**/build/**',
@@ -168,6 +169,8 @@ export default [
             'no-undef': 'off',
             'no-empty': ['warn', { allowEmptyCatch: true }],
             'no-useless-escape': 'warn',
+            'react-hooks/rules-of-hooks': 'error',
+            'react-hooks/exhaustive-deps': 'warn',
         },
     },
     {
@@ -189,6 +192,14 @@ export default [
         },
         rules: {
             'no-undef': 'off',
+        },
+    },
+    {
+        // El backend no usa React: una función "use…" ahí no es un hook.
+        files: ['services/**/*.ts'],
+        rules: {
+            'react-hooks/rules-of-hooks': 'off',
+            'react-hooks/exhaustive-deps': 'off',
         },
     },
 ];

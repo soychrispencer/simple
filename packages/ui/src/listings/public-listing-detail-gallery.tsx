@@ -1,6 +1,5 @@
 'use client';
 
-import Image from 'next/image';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
     IconBookmark,
@@ -13,7 +12,8 @@ import {
     IconVideo,
     IconX,
 } from '@tabler/icons-react';
-import { buildListingDetailMediaSlides, LISTING_IMAGE_WIDTHS, optimizeListingImageUrl, type ListingDetailMediaSlide } from '@simple/utils';
+import { buildListingDetailMediaSlides, LISTING_IMAGE_WIDTHS, type ListingDetailMediaSlide } from '@simple/utils';
+import { ListingImage } from './listing-image';
 
 export type PublicListingDetailGalleryProps = {
     listingId: string;
@@ -233,40 +233,18 @@ function TileMedia({
     poster?: string;
     priority?: boolean;
 }) {
-    if (slide.type !== 'image') {
-        if (poster) {
-            const src = optimizeListingImageUrl(poster, {
-                width: priority ? LISTING_IMAGE_WIDTHS.detail : LISTING_IMAGE_WIDTHS.card,
-            });
-            return (
-                <Image
-                    src={src}
-                    alt=""
-                    fill
-                    className="public-listing-detail-gallery__tile-img"
-                    sizes={priority ? '(max-width: 1024px) 100vw, 60vw' : '(max-width: 1024px) 50vw, 20vw'}
-                    quality={priority ? 75 : 65}
-                    priority={priority}
-                    unoptimized={src !== poster}
-                />
-            );
-        }
-        return <span className="public-listing-detail-gallery__tile-fallback" aria-hidden />;
-    }
+    const width = priority ? LISTING_IMAGE_WIDTHS.detail : LISTING_IMAGE_WIDTHS.card;
+    const src = slide.type === 'image' ? slide.url : poster;
+    if (!src) return <span className="public-listing-detail-gallery__tile-fallback" aria-hidden />;
 
-    const src = optimizeListingImageUrl(slide.url, {
-        width: priority ? LISTING_IMAGE_WIDTHS.detail : LISTING_IMAGE_WIDTHS.card,
-    });
     return (
-        <Image
+        <ListingImage
             src={src}
-            alt={title}
-            fill
+            alt={slide.type === 'image' ? title : ''}
+            width={width}
             className="public-listing-detail-gallery__tile-img"
             sizes={priority ? '(max-width: 1024px) 100vw, 60vw' : '(max-width: 1024px) 50vw, 20vw'}
-            quality={priority ? 75 : 65}
             priority={priority}
-            unoptimized={src !== slide.url}
         />
     );
 }
@@ -377,33 +355,25 @@ function LightboxThumb({
     poster?: string;
 }) {
     if (slide.type === 'image') {
-        const src = optimizeListingImageUrl(slide.url, { width: LISTING_IMAGE_WIDTHS.thumb });
-        return (
-            <Image
-                src={src}
-                alt=""
-                width={72}
-                height={54}
-                className="h-full w-full object-cover"
-                loading="lazy"
-                quality={60}
-                unoptimized={src !== slide.url}
-            />
-        );
+        return <ListingImage
+            src={slide.url}
+            alt=""
+            width={LISTING_IMAGE_WIDTHS.thumb}
+            dimensions={{ width: 72, height: 54 }}
+            sizes="72px"
+            className="h-full w-full object-cover"
+        />;
     }
     if (poster) {
-        const src = optimizeListingImageUrl(poster, { width: LISTING_IMAGE_WIDTHS.thumb });
         return (
             <span className="public-listing-detail-lightbox__thumb-video">
-                <Image
-                    src={src}
+                <ListingImage
+                    src={poster}
                     alt=""
-                    width={72}
-                    height={54}
+                    width={LISTING_IMAGE_WIDTHS.thumb}
+                    dimensions={{ width: 72, height: 54 }}
+                    sizes="72px"
                     className="h-full w-full object-cover"
-                    loading="lazy"
-                    quality={60}
-                    unoptimized={src !== poster}
                 />
                 <span className="public-listing-detail-lightbox__thumb-video-icon">
                     <IconVideo size={16} />
@@ -457,18 +427,16 @@ function LightboxMedia({
         );
     }
 
-    const src = optimizeListingImageUrl(slide.url, { width: LISTING_IMAGE_WIDTHS.detail });
     return (
-        <Image
+        <ListingImage
             key={slide.url}
-            src={src}
+            src={slide.url}
             alt={title}
-            width={1600}
-            height={1200}
+            width={LISTING_IMAGE_WIDTHS.detail}
+            dimensions={{ width: 1600, height: 1200 }}
+            sizes="100vw"
             className="public-listing-detail-lightbox__media public-listing-detail-lightbox__media--photo"
-            quality={85}
             priority
-            unoptimized={src !== slide.url}
         />
     );
 }

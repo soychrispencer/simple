@@ -1,7 +1,7 @@
 'use client';
 
 import { IconLoader2, IconSparkles } from '@tabler/icons-react';
-import { PanelBlockHeader, PanelSwitch } from './panel-primitives.js';
+import { PanelBlockHeader } from './panel-primitives.js';
 import { PanelButton } from './panel-button.js';
 import { PanelCard } from './panel-card.js';
 import { PanelField } from './panel-display.js';
@@ -52,7 +52,7 @@ export function BusinessBookingPoliciesSection({
                 ) : undefined}
             />
             {generating ? (
-                <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Puede tardar hasta medio minuto.</p>
+                <p className="text-xs text-(--fg-muted)">Puede tardar hasta medio minuto.</p>
             ) : generateError ? (
                 <p className="text-xs" role="alert" style={{ color: 'var(--color-danger, #b91c1c)' }}>{generateError}</p>
             ) : null}

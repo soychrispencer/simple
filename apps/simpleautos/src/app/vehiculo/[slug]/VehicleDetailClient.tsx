@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import Link from 'next/link';
 import {
     IconCalendar,
@@ -8,14 +7,15 @@ import {
     IconGauge,
     IconGasStation,
     IconManualGearbox,
-    IconChevronDown,
 } from '@tabler/icons-react';
-import { PublicBreadcrumbs } from '@/components/layout/public-breadcrumbs';
-import PublicListingContactCard from '@/components/listings/public-listing-contact-card';
+import { PublicBreadcrumbs } from '@simple/ui/layout';
+import { useAuth } from '@simple/auth';
+import { PublicListingContactCard } from '@simple/ui/listings';
 import { SellerProductsCrossSell } from '@/components/listings/seller-products-cross-sell';
 import { buildSimuladorCreditoHrefFromListing } from '@/lib/financiamiento/listing-href';
 import { type PublicListing } from '@/lib/public-listings';
-import { buildVehicleJsonLd, JsonLd } from '@/lib/schema';
+import { JsonLd } from '@simple/ui/content';
+import { buildVehicleJsonLd } from '@/lib/schema';
 import {
     PublicListingDetailGallery,
     PublicListingDetailHeader,
@@ -24,9 +24,8 @@ import {
     PublicListingDetailSpecGrid,
     PublicListingDetailSpecItem,
 } from '@simple/ui/listings';
-import { PanelBlockHeader } from '@simple/ui/panel';
-import { PanelCard } from '@simple/ui/panel';
 import { isVehicleConditionValue } from '@simple/utils';
+import { CollapsibleSection } from '@simple/ui/listings';
 
 function sectionBadgeTone(section: PublicListing['section']) {
     if (section === 'auction') return 'info' as const;
@@ -59,41 +58,8 @@ interface VehicleDetailClientProps {
     item: PublicListing;
 }
 
-function CollapsibleSection({
-    title,
-    children,
-    defaultExpanded = false,
-}: {
-    title: string;
-    children: React.ReactNode;
-    defaultExpanded?: boolean;
-}) {
-    const [isExpanded, setIsExpanded] = useState(defaultExpanded);
-
-    return (
-        <PanelCard size="lg">
-            <button
-                type="button"
-                onClick={() => setIsExpanded(!isExpanded)}
-                className="flex w-full items-center justify-between text-left"
-                aria-expanded={isExpanded}
-            >
-                <PanelBlockHeader title={title} className="mb-0" />
-                <IconChevronDown
-                    size={20}
-                    className="transition-transform duration-200"
-                    style={{
-                        transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)',
-                        color: 'var(--fg-secondary)',
-                    }}
-                />
-            </button>
-            {isExpanded && <div className="mt-4">{children}</div>}
-        </PanelCard>
-    );
-}
-
 export default function VehicleDetailClient({ item }: VehicleDetailClientProps) {
+    const { user } = useAuth();
     const sectionHref = item.section === 'rent'
         ? '/arriendos'
         : item.section === 'auction'
@@ -109,6 +75,8 @@ export default function VehicleDetailClient({ item }: VehicleDetailClientProps) 
                 avatarUrl={item.seller?.avatarUrl}
             />
             <PublicListingContactCard
+                vertical="autos"
+                user={user}
                 listingId={item.id}
                 listingTitle={item.title}
                 sourcePage={item.href}
@@ -125,12 +93,11 @@ export default function VehicleDetailClient({ item }: VehicleDetailClientProps) 
         <div className="mt-5 space-y-2">
             <Link
                 href={buildSimuladorCreditoHrefFromListing(item)}
-                className="flex w-full items-center justify-center rounded-xl border px-4 py-3 text-sm font-semibold transition-colors hover:bg-[var(--bg-subtle)]"
-                style={{ borderColor: 'var(--border)', color: 'var(--fg)' }}
+                className="flex w-full items-center justify-center rounded-button border px-4 py-3 text-sm font-semibold transition-colors hover:bg-(--bg-subtle) text-(--fg) border-(--border)"
             >
                 Simular crédito automotriz
             </Link>
-            <p className="text-center text-xs text-[var(--fg-muted)]">
+            <p className="text-center text-xs text-(--fg-muted)">
                 Referencial · pie habitual desde ~20% · sujeto a evaluación comercial
             </p>
         </div>
@@ -195,7 +162,7 @@ export default function VehicleDetailClient({ item }: VehicleDetailClientProps) 
                     </PublicListingDetailSpecGrid>
 
                     <CollapsibleSection title="Descripción del vendedor" defaultExpanded={true}>
-                        <div className="text-sm leading-relaxed whitespace-pre-wrap md:text-base" style={{ color: 'var(--fg-secondary)' }}>
+                        <div className="text-sm leading-relaxed whitespace-pre-wrap md:text-base text-(--fg-secondary)">
                             {item.description || 'Esta publicación no incluye descripción adicional.'}
                         </div>
                     </CollapsibleSection>

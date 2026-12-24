@@ -1,3 +1,4 @@
+import { fetchExternal } from '../../../lib/fetch-external.js';
 import { FANS_CURRENCY_META, type FansContentLane, type FansCurrencyCode } from '../pricing.js';
 
 export type UsdcNetworkId = 'base' | 'polygon' | 'arbitrum' | 'optimism' | 'solana';
@@ -289,7 +290,7 @@ export async function verifyUsdcTransferOnChain(input: {
 
     try {
         if (input.network === 'solana') {
-            const res = await fetch(cfg.rpcUrl, {
+            const res = await fetchExternal(cfg.rpcUrl, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -325,7 +326,7 @@ export async function verifyUsdcTransferOnChain(input: {
             };
         }
 
-        const res = await fetch(cfg.rpcUrl, {
+        const res = await fetchExternal(cfg.rpcUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({

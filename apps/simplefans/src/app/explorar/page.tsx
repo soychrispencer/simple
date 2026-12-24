@@ -84,20 +84,17 @@ function ExploreDirectoryContent() {
 
     return (
         <FansShell currency={currency} onCurrencyChange={setCurrency}>
-            <div className="mx-auto max-w-4xl px-3 sm:px-0 py-4 space-y-4">
+            <div className="mx-auto max-w-4xl py-4 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <h1 className="text-xl font-extrabold flex items-center gap-2 tracking-tight">
-                            <IconSparkles size={20} style={{ color: 'var(--accent)' }} /> Explorar creadores
-                        </h1>
-                        <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
+                        <h1 className="type-page-title">Explorar creadores</h1>
+                        <p className="mt-1 text-sm text-(--fg-muted)">
                             Creadores reales verificados, perfiles IA y salas activas sin comisiones ocultas.
                         </p>
                     </div>
                     <Link
                         href="/studio"
-                        className="h-9 px-4 rounded-full text-xs font-bold inline-flex items-center shrink-0 transition hover:opacity-90"
-                        style={{ background: 'var(--fans-ink)', color: 'var(--fans-ink-contrast)' }}
+                        className="h-9 px-4 rounded-button text-xs font-bold inline-flex items-center shrink-0 transition hover:opacity-90 bg-(--button-primary-bg) text-(--accent-contrast)"
                     >
                         Crear perfil
                     </Link>
@@ -105,28 +102,27 @@ function ExploreDirectoryContent() {
 
                 {/* Compact 1-line Search & Expandable Filters */}
                 <section
-                    className="rounded-2xl border p-2 space-y-2"
-                    style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                    className="rounded-2xl border p-2 space-y-2 bg-(--surface) border-(--border)"
                 >
                     <div className="flex items-center gap-1.5">
                         <div className="relative flex-1 min-w-0">
-                            <IconSearch size={15} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--fg-muted)' }} />
+                            <IconSearch size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-(--fg-muted)" />
                             <input
                                 type="search"
                                 value={searchInput}
                                 onChange={(e) => setSearchInput(e.target.value)}
-                                placeholder="Buscar creadores por nombre, @usuario o especialidad..."
-                                className="w-full h-9 rounded-xl border border-(--border) bg-(--bg) pl-8 pr-3 text-xs outline-none"
+                                placeholder="Buscar creadores por nombre, @usuario o especialidad…"
+                                className="form-input form-input--sm pl-8"
                             />
                         </div>
                         <button
                             type="button"
                             onClick={() => setFiltersOpen((v) => !v)}
-                            className="h-9 px-3 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 transition"
+                            className="h-9 px-3 rounded-button border text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 transition"
                             style={{
                                 borderColor: filtersOpen || activeFilterCount > 0 ? 'var(--accent)' : 'var(--border)',
                                 background: filtersOpen || activeFilterCount > 0 ? 'var(--accent-subtle)' : 'var(--bg)',
-                                color: filtersOpen || activeFilterCount > 0 ? 'var(--accent)' : 'var(--fg-muted)',
+                                color: filtersOpen || activeFilterCount > 0 ? 'var(--accent-ink)' : 'var(--fg-muted)',
                             }}
                             aria-expanded={filtersOpen}
                         >
@@ -134,8 +130,7 @@ function ExploreDirectoryContent() {
                             <span className="hidden sm:inline">Filtros</span>
                             {activeFilterCount > 0 ? (
                                 <span
-                                    className="h-4 min-w-[16px] px-1 rounded-full text-[10px] font-bold inline-flex items-center justify-center"
-                                    style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                                    className="h-4 min-w-[16px] px-1 rounded-full text-2xs font-bold inline-flex items-center justify-center bg-(--button-primary-bg) text-(--accent-contrast)"
                                 >
                                     {activeFilterCount}
                                 </span>
@@ -161,11 +156,11 @@ function ExploreDirectoryContent() {
                                         key={cat.id}
                                         type="button"
                                         onClick={() => setCategory(cat.id)}
-                                        className="h-7 shrink-0 rounded-full px-3 text-[11px] font-semibold border transition"
+                                        className="h-7 shrink-0 rounded-full px-3 text-2xs font-semibold border transition"
                                         style={{
                                             borderColor: category === cat.id ? 'var(--accent)' : 'var(--border)',
                                             background: category === cat.id ? 'var(--accent-subtle)' : 'transparent',
-                                            color: category === cat.id ? 'var(--accent)' : 'var(--fg-muted)',
+                                            color: category === cat.id ? 'var(--accent-ink)' : 'var(--fg-muted)',
                                         }}
                                     >
                                         {cat.label}
@@ -187,11 +182,11 @@ function ExploreDirectoryContent() {
                                                 key={f.id}
                                                 type="button"
                                                 onClick={() => setKindFilter(f.id)}
-                                                className="inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold border transition"
+                                                className="inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-2xs font-semibold border transition"
                                                 style={{
                                                     borderColor: active ? 'var(--accent)' : 'var(--border)',
                                                     background: active ? 'var(--accent-subtle)' : 'transparent',
-                                                    color: active ? 'var(--accent)' : 'var(--fg-muted)',
+                                                    color: active ? 'var(--accent-ink)' : 'var(--fg-muted)',
                                                 }}
                                             >
                                                 <Icon size={13} /> {f.label}
@@ -202,7 +197,7 @@ function ExploreDirectoryContent() {
                                     <button
                                         type="button"
                                         onClick={() => setOnlyVipPass((v) => !v)}
-                                        className="inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold border transition"
+                                        className="inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-2xs font-semibold border transition"
                                         style={{
                                             borderColor: onlyVipPass ? '#10B981' : 'var(--border)',
                                             background: onlyVipPass ? 'rgba(16,185,129,0.12)' : 'transparent',
@@ -215,11 +210,11 @@ function ExploreDirectoryContent() {
                                     <button
                                         type="button"
                                         onClick={() => setOnlyAgenda((v) => !v)}
-                                        className="inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold border transition"
+                                        className="inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-2xs font-semibold border transition"
                                         style={{
                                             borderColor: onlyAgenda ? 'var(--accent)' : 'var(--border)',
                                             background: onlyAgenda ? 'var(--accent-subtle)' : 'transparent',
-                                            color: onlyAgenda ? 'var(--accent)' : 'var(--fg-muted)',
+                                            color: onlyAgenda ? 'var(--accent-ink)' : 'var(--fg-muted)',
                                         }}
                                     >
                                         <IconCalendar size={13} /> Sesiones 1 a 1
@@ -242,7 +237,7 @@ function ExploreDirectoryContent() {
                                                 }
                                                 setLaneFilter(l.id);
                                             }}
-                                            className="inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold transition"
+                                            className="inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-2xs font-semibold transition"
                                             style={{
                                                 background: laneFilter === l.id ? 'var(--fans-adult-subtle)' : 'transparent',
                                                 color: laneFilter === l.id ? 'var(--fans-adult)' : 'var(--fg-muted)',
@@ -262,9 +257,9 @@ function ExploreDirectoryContent() {
                 {loading ? (
                     <ExploreSkeleton count={4} />
                 ) : creators.length === 0 ? (
-                    <div className="rounded-3xl border p-8 text-center space-y-2" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                    <div className="rounded-3xl border p-8 text-center space-y-2 bg-(--surface) border-(--border)">
                         <div className="text-sm font-bold">No encontramos creadores con esos filtros</div>
-                        <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
+                        <p className="text-xs text-(--fg-muted)">
                             Prueba limpiar la búsqueda o ampliar las categorías.
                         </p>
                     </div>
@@ -273,10 +268,10 @@ function ExploreDirectoryContent() {
                         {featuredCreators.length > 0 ? (
                             <section className="space-y-3">
                                 <div className="flex items-center justify-between gap-2 px-1">
-                                    <h2 className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5" style={{ color: 'var(--fg)' }}>
-                                        <IconStarFilled size={13} className="text-amber-500" /> Creadores destacados
+                                    <h2 className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 text-(--fg)">
+                                        <IconStarFilled size={13} className="text-rating" /> Creadores destacados
                                     </h2>
-                                    <Link href="/studio?tab=wallet" className="text-xs font-semibold hover:underline" style={{ color: 'var(--accent)' }}>
+                                    <Link href="/studio?tab=wallet" className="text-xs font-semibold hover:underline text-(--accent-ink)">
                                         Destacar mi perfil →
                                     </Link>
                                 </div>
@@ -296,11 +291,11 @@ function ExploreDirectoryContent() {
                         {regularCreators.length > 0 ? (
                             <section className="space-y-3">
                                 <div className="flex items-center justify-between gap-2 px-1">
-                                    <h2 className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--fg-muted)' }}>
+                                    <h2 className="text-xs font-bold uppercase tracking-wider text-(--fg-muted)">
                                         {featuredCreators.length > 0 ? 'Más creadores' : 'Creadores en Simple'}
                                     </h2>
                                     {featuredCreators.length === 0 ? (
-                                        <Link href="/studio?tab=wallet" className="text-xs font-semibold hover:underline" style={{ color: 'var(--accent)' }}>
+                                        <Link href="/studio?tab=wallet" className="text-xs font-semibold hover:underline text-(--accent-ink)">
                                             Destacar mi perfil →
                                         </Link>
                                     ) : null}

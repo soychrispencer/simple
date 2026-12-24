@@ -1,8 +1,6 @@
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { db } from '../../db/index.js';
 import {
-    ticketAttendees,
-    ticketCoupons,
     ticketEvents,
     ticketOrderItems,
     ticketOrders,
@@ -10,19 +8,25 @@ import {
     ticketPayments,
     ticketPromoters,
 } from '../../db/schema/tickets.js';
-import { deliverSingleTicketEmail, enqueueTicketDeliveryTx } from './deliveries.js';
+import { deliverSingleTicketEmail } from './deliveries.js';
 import { TicketDomainError } from './events.js';
-import { confirmOrderReservationsTx, releaseExpiredTicketReservations, releaseOrderReservationsTx, reserveTicketInventoryTx } from './inventory.js';
-import { issueTicketsForOrderTx } from './issuance.js';
+import { fulfillPaidOrderTx, releaseOrderHoldsTx } from './fulfillment.js';
+import { releaseExpiredTicketReservations, reserveTicketInventoryTx } from './inventory.js';
 import { getValidOrganizerMpAccessToken } from './organizers.js';
-import { resolveAndApplyCouponTx } from './promotions.js';
-import { confirmOrderSeatsTx, reserveSeatsForOrderTx } from './seatmaps-and-waitlist.js';
+import { useAccessPassTx } from './access-requests.js';
+import { reserveOrderAddonsTx } from './addons.js';
+import { normalizeTrafficSource } from './analytics.js';
+import { priceCheckout } from './checkout-pricing.js';
+import { assertBuyerLimitTx, listOrderTypeIds, reserveSelectedSeatsTx, validateCheckout } from './checkout-rules.js';
+import { resolveEventSettings } from './pricing.js';
+import { finishQueueTurn } from './queue.js';
+import { reserveResaleListingTx, settleResaleSeller } from './resale.js';
 import { dispatchTicketWebhookEvent } from './transfers-and-webhooks.js';
 import {
     computeOrderAccessToken,
     generateOpaqueToken,
+    formatClp,
     generatePublicCode,
-    logTicketAudit,
     resolveTicketsAppOrigin,
 } from './utils.js';
 import type {
@@ -55,9 +59,8 @@ export async function createTicketCheckout(input: {
     gateway?: TicketPaymentGatewayAdapter;
 }): Promise<TicketCheckoutResponse> {
     const gateway = input.gateway ?? mercadoPagoTicketsGateway;
-    const appOrigin = (input.originHeader && /^https?:\/\//i.test(input.originHeader)
-        ? input.originHeader.replace(/\/+$/, '')
-        : resolveTicketsAppOrigin());
+    const appOrigin = resolveTicketsAppOrigin();
+    const payload = input.payload;
 
     // Liberar reservas vencidas antes de intentar reservar
     await releaseExpiredTicketReservations(25).catch(() => {});
@@ -102,6 +105,9 @@ export async function createTicketCheckout(input: {
         throw new TicketDomainError('Organizador no encontrado.', 'ORGANIZER_NOT_FOUND', 404);
     }
 
+    const settings = resolveEventSettings(event.settings);
+    const { parentOrderId, isResale, seatIds } = await validateCheckout(event, settings, payload);
+
     const requestedPaymentMethod = input.payload.paymentMethod === 'bank_transfer' ? 'bank_transfer' : 'mercadopago';
     if (requestedPaymentMethod === 'bank_transfer' && !organizer.acceptsBankTransfer) {
         throw new TicketDomainError(
@@ -142,50 +148,71 @@ export async function createTicketCheckout(input: {
             paymentMethod: requestedPaymentMethod,
             transferReference: input.payload.transferReference?.trim() || null,
             status: 'pending',
+            channel: isResale ? 'resale' : parentOrderId ? 'addons' : 'online',
+            trafficSource: normalizeTrafficSource(payload.trafficSource),
+            buyerExtraData: {
+                ...(payload.answers ? { answers: payload.answers } : {}),
+                ...(payload.attendees?.length ? { attendees: payload.attendees } : {}),
+                ...(seatIds.length ? { seatIds } : {}),
+                ...(parentOrderId ? { parentOrderId } : {}),
+            },
             idempotencyKey: input.payload.idempotencyKey.trim(),
             expiresAt,
         }).returning();
 
-        const reservedItems = await reserveTicketInventoryTx(tx, {
-            eventId: event.id,
-            orderId: order.id,
-            items: input.payload.items,
-            expiresAt,
-        });
-
-        if (input.payload.seatIds?.length) {
-            const totalRequestedQty = reservedItems.reduce((sum, item) => sum + item.quantity, 0);
-            await reserveSeatsForOrderTx(tx, {
+        let lines: Array<{ ticketTypeId: string; subtotal: number }>;
+        if (isResale) {
+            const price = await reserveResaleListingTx(tx, { eventId: event.id, orderId: order.id, listingId: payload.resaleListingId!, expiresAt });
+            lines = [{ ticketTypeId: '', subtotal: price }];
+        } else if (parentOrderId) {
+            lines = [];
+        } else {
+            await assertBuyerLimitTx(tx, event.id, settings, buyerEmail, order.id, payload.items);
+            const reservedItems = await reserveTicketInventoryTx(tx, { eventId: event.id, orderId: order.id, items: payload.items, expiresAt });
+            await useAccessPassTx(tx, {
                 eventId: event.id,
                 orderId: order.id,
-                seatIds: input.payload.seatIds,
-                expectedTotalQty: totalRequestedQty,
-                expiresAt,
+                pass: payload.accessPass,
+                items: reservedItems.filter((i) => i.ticketType.requiresApproval).map((i) => ({ ticketTypeId: i.ticketType.id, quantity: i.quantity })),
             });
-        }
-
-        const subtotalAmount = reservedItems.reduce((sum, item) => sum + item.subtotal, 0);
-        let discountAmount = 0;
-        let couponId: string | null = null;
-        let promoterId: string | null = null;
-
-        if (input.payload.couponCode?.trim()) {
-            const couponApplied = await resolveAndApplyCouponTx(tx, {
-                accountId: event.accountId,
-                eventId: event.id,
-                couponCode: input.payload.couponCode,
-                items: reservedItems.map((item) => ({
+            await reserveSelectedSeatsTx(tx, { eventId: event.id, orderId: order.id, seatIds, reservedItems, settings, expiresAt });
+            for (const item of reservedItems) {
+                await tx.insert(ticketOrderItems).values({
+                    orderId: order.id,
                     ticketTypeId: item.ticketType.id,
-                    subtotal: item.subtotal,
-                })),
-                lockForUpdate: true,
-            });
-            discountAmount = couponApplied.discountAmount;
-            couponId = couponApplied.coupon.id;
-            await tx.update(ticketCoupons)
-                .set({ usedCount: sql`${ticketCoupons.usedCount} + 1`, updatedAt: new Date() })
-                .where(eq(ticketCoupons.id, couponApplied.coupon.id));
+                    ticketTypeNameSnapshot: item.ticketType.name,
+                    quantity: item.quantity,
+                    unitPrice: item.unitPrice,
+                    discountAmount: 0,
+                    subtotalAmount: item.subtotal,
+                });
+            }
+            lines = reservedItems.map((i) => ({ ticketTypeId: i.ticketType.id, subtotal: i.subtotal }));
         }
+        const addonsAmount = await reserveOrderAddonsTx(tx, {
+            eventId: event.id,
+            orderId: order.id,
+            items: payload.addons ?? [],
+            ticketTypeIds: parentOrderId ? await listOrderTypeIds(tx, parentOrderId) : lines.map((l) => l.ticketTypeId),
+        });
+        const priced = await priceCheckout(tx, {
+            event,
+            lines,
+            addonsAmount,
+            // La reventa se paga al precio publicado, sin descuentos.
+            payload: { ...payload, buyerEmail, ...(isResale ? { couponCode: null, referralCode: null, donationAmount: 0 } : {}) },
+            lock: true,
+        });
+        if (payload.expectedTotal != null && payload.expectedTotal !== priced.totalAmount) {
+            throw new TicketDomainError(
+                `El precio cambió mientras comprabas: el total ahora es ${formatClp(priced.totalAmount)}. Revísalo y vuelve a confirmar.`,
+                'PRICE_CHANGED',
+                409,
+            );
+        }
+        const { subtotalAmount, discountAmount, totalAmount } = priced;
+        const donationAmount = subtotalAmount - addonsAmount - lines.reduce((sum, l) => sum + l.subtotal, 0);
+        let promoterId: string | null = null;
 
         if (input.payload.promoterCode?.trim()) {
             const cleanPromoter = input.payload.promoterCode.trim().toLowerCase();
@@ -200,39 +227,28 @@ export async function createTicketCheckout(input: {
             if (promoter) promoterId = promoter.id;
         }
 
-        const totalAmount = Math.max(0, subtotalAmount - discountAmount);
-
-        for (const item of reservedItems) {
-            await tx.insert(ticketOrderItems).values({
-                orderId: order.id,
-                ticketTypeId: item.ticketType.id,
-                ticketTypeNameSnapshot: item.ticketType.name,
-                quantity: item.quantity,
-                unitPrice: item.unitPrice,
-                discountAmount: 0,
-                subtotalAmount: item.subtotal,
-            });
-        }
-
         const isFreeOrder = totalAmount === 0;
         const resolvedPaymentMethod = isFreeOrder ? 'free' : requestedPaymentMethod;
         const [updatedOrder] = await tx.update(ticketOrders).set({
-            couponId,
+            couponId: priced.couponId,
+            giftCardId: priced.giftCardId,
+            giftCardAmount: priced.giftCardAmount,
+            referredByOrderId: priced.referredByOrderId,
+            addonsAmount,
+            donationAmount,
             promoterId,
             subtotalAmount,
             discountAmount,
             platformFeeAmount: 0,
             totalAmount,
             paymentMethod: resolvedPaymentMethod,
-            status: isFreeOrder ? 'paid' : 'awaiting_payment',
-            paidAt: isFreeOrder ? new Date() : null,
+            status: 'awaiting_payment',
             updatedAt: new Date(),
         }).where(eq(ticketOrders.id, order.id)).returning();
 
-        let deliveryId: string | null = null;
+        let deliveryIds: string[] = [];
+        let resaleListingId: string | null = null;
         if (isFreeOrder) {
-            await confirmOrderReservationsTx(tx, order.id, event.id);
-            await confirmOrderSeatsTx(tx, order.id);
             await tx.insert(ticketPayments).values({
                 accountId: event.accountId,
                 orderId: order.id,
@@ -245,14 +261,10 @@ export async function createTicketCheckout(input: {
                 confirmedVia: 'free_checkout',
                 confirmedAt: new Date(),
             });
-            await issueTicketsForOrderTx(tx, order.id);
-            const delivery = await enqueueTicketDeliveryTx(tx, {
-                accountId: event.accountId,
-                orderId: order.id,
-                recipientEmail: buyerEmail,
-                kind: 'confirmation_tickets',
-            });
-            deliveryId = delivery.id;
+            const fulfilled = await fulfillPaidOrderTx(tx, order.id);
+            if (!fulfilled.ok) throw new TicketDomainError(fulfilled.reason, 'FULFILLMENT_FAILED', 409);
+            deliveryIds = fulfilled.deliveryIds;
+            resaleListingId = fulfilled.resaleListingId;
         } else if (resolvedPaymentMethod === 'bank_transfer') {
             await tx.insert(ticketPayments).values({
                 accountId: event.accountId,
@@ -266,15 +278,15 @@ export async function createTicketCheckout(input: {
             });
         }
 
-        return { order: updatedOrder, isFreeOrder, isBankTransfer: resolvedPaymentMethod === 'bank_transfer', deliveryId };
+        return { order: updatedOrder, isFreeOrder, isBankTransfer: resolvedPaymentMethod === 'bank_transfer', deliveryIds, resaleListingId };
     });
 
     const orderAccessToken = computeOrderAccessToken(txResult.order.id, txResult.order.accessTokenHash);
+    await finishQueueTurn(event.id, payload.queueToken);
+    if (txResult.resaleListingId) void settleResaleSeller(txResult.resaleListingId);
 
     if (txResult.isFreeOrder) {
-        if (txResult.deliveryId) {
-            void deliverSingleTicketEmail(txResult.deliveryId);
-        }
+        for (const id of txResult.deliveryIds) void deliverSingleTicketEmail(id);
         void dispatchTicketWebhookEvent({
             accountId: event.accountId,
             eventName: 'order.paid',
@@ -313,7 +325,7 @@ export async function createTicketCheckout(input: {
         const organizerAccessToken = await getValidOrganizerMpAccessToken(organizer.id);
         if (!organizerAccessToken) {
             throw new TicketDomainError(
-                'El organizador aÃºn no tiene conectada una cuenta Mercado Pago para recibir pagos.',
+                'El organizador aún no tiene conectada una cuenta Mercado Pago para recibir pagos.',
                 'ORGANIZER_MP_NOT_CONNECTED',
                 409,
             );
@@ -355,9 +367,10 @@ export async function createTicketCheckout(input: {
             },
         };
     } catch (error) {
-        // Si falla la creaciÃ³n de preferencia en MP, liberar inmediatamente los cupos reservados
+        // Si falla la creación de preferencia en MP, liberar inmediatamente los cupos reservados
         await db.transaction(async (tx) => {
-            await releaseOrderReservationsTx(tx, txResult.order.id, 'released');
+            const [locked] = await tx.select().from(ticketOrders).where(eq(ticketOrders.id, txResult.order.id)).for('update');
+            if (locked) await releaseOrderHoldsTx(tx, locked);
             await tx.update(ticketOrders)
                 .set({ status: 'failed', updatedAt: new Date() })
                 .where(eq(ticketOrders.id, txResult.order.id));
@@ -365,7 +378,3 @@ export async function createTicketCheckout(input: {
         throw error;
     }
 }
-
-/**
- * Confirma un pago verificado S2S de manera idempotente, emite tickets y encola entrega por correo.
- */

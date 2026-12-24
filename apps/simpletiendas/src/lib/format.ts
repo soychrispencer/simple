@@ -1,14 +1,6 @@
 import type { TiendaOrderStatus, TiendaPaymentMethod, TiendaProductCondition } from '@simple/types';
 
-const CLP_FORMATTER = new Intl.NumberFormat('es-CL', {
-    style: 'currency',
-    currency: 'CLP',
-    maximumFractionDigits: 0,
-});
-
-export function formatClp(amount: number | null | undefined): string {
-    return CLP_FORMATTER.format(Math.round(amount ?? 0));
-}
+export { formatClp } from '@simple/utils';
 
 export function conditionLabel(condition: TiendaProductCondition | string): string {
     if (condition === 'used') return 'Usado';

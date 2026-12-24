@@ -3,14 +3,11 @@
  * Unifica funciones que estaban duplicadas entre apps y el API.
  */
 
-/** Formatea un monto en CLP con el número completo: $60.000 / $1.250.000 (sin abreviar en K o M). */
-export function fmtCLP(amount: string | number): string {
-    return new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 }).format(Math.round(Number(amount) || 0));
-}
+const CLP_FORMATTER = new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 });
 
-/** Monto exacto en pesos chilenos ($30.000), para devoluciones y comisiones. */
-export function fmtCLPExact(amount: string | number): string {
-    return new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 }).format(Math.round(Number(amount) || 0));
+/** Formatea un monto en CLP con el número completo: $60.000 / $1.250.000 (sin abreviar en K o M). */
+export function formatClp(amount: string | number | null | undefined): string {
+    return CLP_FORMATTER.format(Math.round(Number(amount) || 0));
 }
 
 /**
@@ -47,6 +44,24 @@ export function formatClpInput(raw: string | number | null | undefined): string 
     return n.toLocaleString('es-CL');
 }
 
+/** Número escrito a la chilena: «$15.000.000», «UF 4.200,5», «45.000 km». Vacío o ilegible → null. */
+export function parseNumberFromString(value: unknown): number | null {
+    if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+    if (typeof value !== 'string') return null;
+    // Solo el primer número del texto: en «100 m2» el 2 es parte de la unidad.
+    const first = value.match(/-?\d[\d.,]*/)?.[0];
+    if (!first) return null;
+    const parsed = Number(first.replace(/\.(?=\d{3}(?!\d))/g, '').replace(/[.,]+$/, '').replace(',', '.'));
+    return Number.isFinite(parsed) ? parsed : null;
+}
+
+/** Precio de una publicación como número y moneda («UF 4.200,5» → 4200.5 CLF). */
+export function parseListingPrice(value: string): { price: number; currency: 'CLP' | 'CLF' | 'USD' } | null {
+    const price = parseNumberFromString(value);
+    if (price == null || price <= 0) return null;
+    return { price, currency: /\bUF\b/i.test(value) ? 'CLF' : /\bUSD\b/i.test(value) ? 'USD' : 'CLP' };
+}
+
 /** Precio de publicación con separador chileno, respetando UF, USD o CLP. */
 export function formatListingPrice(price: string): string {
     const trimmed = price.trim();
@@ -66,11 +81,6 @@ export function formatListingPrice(price: string): string {
     }
 
     return formatListingPriceCore(core) + suffix;
-}
-
-/** @deprecated Usa formatListingPrice */
-export function formatListingPriceCLP(price: string): string {
-    return formatListingPrice(price);
 }
 
 function formatListingPriceCore(value: string): string {
@@ -101,11 +111,7 @@ function formatListingPriceCore(value: string): string {
 }
 
 function formatListingAmountDigits(value: string): string | null {
-    const digits = value.replace(/\D/g, '');
-    if (!digits) return null;
-    const amount = Number.parseInt(digits, 10);
-    if (!Number.isFinite(amount)) return null;
-    return amount.toLocaleString('es-CL');
+    return parseNumberFromString(value)?.toLocaleString('es-CL', { maximumFractionDigits: 2 }) ?? null;
 }
 
 /** Formatea una fecha corta: "lun. 3 abr." */
@@ -193,5 +199,13 @@ export function fmtDateTimeLong(iso: string | Date, tz: string): string {
     return `${fmtDateTz(iso, tz)} a las ${fmtTime(iso, tz)}`;
 }
 
+/** Tiempo transcurrido corto: «Hace 5 min», «Hace 3 h», «Hace 2 d». */
+export function fmtTimeAgo(timestamp: number, now = Date.now()): string {
+    const minutes = Math.max(1, Math.floor((now - timestamp) / 60_000));
+    if (minutes < 60) return `Hace ${minutes} min`;
+    const hours = Math.floor(minutes / 60);
+    return hours < 24 ? `Hace ${hours} h` : `Hace ${Math.floor(hours / 24)} d`;
+}
+
 /** Alias para compatibilidad con el frontend */
-export { fmtDateMedium as formatDate, fmtCLP as formatCurrency };
+export { fmtDateMedium as formatDate, formatClp as formatCurrency };

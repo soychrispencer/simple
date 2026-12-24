@@ -27,12 +27,3 @@ export function isAgendaOperatorSitePath(pathname: string): boolean {
 
     return !RESERVED_TOP_LEVEL_SEGMENTS.has(segments[0]!.toLowerCase());
 }
-
-/** Header/footer de marketing SimpleAgenda (no aplica a landing ni panel). */
-export function shouldShowAgendaMarketplaceChrome(pathname: string): boolean {
-    const path = pathname.split('?')[0]?.split('#')[0] ?? '/';
-    if (isAgendaOperatorSitePath(pathname)) return false;
-    if (path === '/panel' || path.startsWith('/panel/')) return false;
-    if (path.startsWith('/nps/')) return false;
-    return true;
-}

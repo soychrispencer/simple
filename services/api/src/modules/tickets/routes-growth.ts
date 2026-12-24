@@ -1,3 +1,4 @@
+import { parseLimit } from '../../lib/query-params.js';
 import type { Hono } from 'hono';
 import { z } from 'zod';
 import {
@@ -124,7 +125,7 @@ export function mountGrowthTicketsRoutes(app: Hono, helpers: TicketsWorkspaceHel
             await assertAnyCapability(ctx, ['manage_finance', 'manage_events']);
             const reports = await getOrganizerTicketReports(ctx.accountId, {
                 eventId: c.req.query('eventId') || null,
-                rangeDays: c.req.query('rangeDays') ? Number(c.req.query('rangeDays')) : undefined,
+                rangeDays: parseLimit(c.req.query('rangeDays'), 30, 365),
             });
             return c.json(reports);
         } catch (error) {

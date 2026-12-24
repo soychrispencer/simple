@@ -48,13 +48,15 @@ export type PanelSwitchProps = {
 
 export function PanelBlockHeader(props: PanelBlockHeaderProps) {
     const { title, description, actions, className } = props;
+    // "mb-0" significa que el contenedor ya separa: si se dejara la clase, anularía ese espacio.
+    const spacing = className?.replace(/(^|\s)mb-0(?=\s|$)/g, ' ').trim();
     return (
-        <div className={joinClasses('mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between', className)}>
+        <div className={joinClasses(/(^|\s)mb-/.test(className ?? '') ? '' : 'mb-4', 'flex flex-wrap items-start justify-between gap-x-4 gap-y-3', spacing)}>
             <div className="min-w-0">
-                <h2 className="text-sm font-semibold text-[var(--fg)]">{title}</h2>
-                {description ? <p className="text-xs mt-1 text-[var(--fg-muted)]">{description}</p> : null}
+                <h2 className="text-sm font-semibold text-(--fg)">{title}</h2>
+                {description ? <p className="text-xs mt-1 text-(--fg-muted)">{description}</p> : null}
             </div>
-            {actions ? <div className="flex items-center gap-2 flex-wrap sm:justify-end">{actions}</div> : null}
+            {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
         </div>
     );
 }
@@ -91,21 +93,21 @@ export function PanelStatusBadge(props: PanelStatusBadgeProps) {
                         ? { background: 'color-mix(in srgb, var(--accent) 16%, transparent)', color: 'var(--accent-ink)' }
                         : { background: 'var(--bg-muted)', color: 'var(--fg-secondary)' };
     const solidTone = tone === 'success'
-        ? { background: 'var(--color-success, #16a34a)', color: '#ffffff' }
+        ? { background: 'var(--color-success-solid)', color: '#ffffff' }
         : tone === 'warning'
-            ? { background: 'var(--color-warning, #eab308)', color: 'var(--surface)' }
+            ? { background: 'var(--color-warning-solid)', color: '#ffffff' }
             : tone === 'danger'
-                ? { background: 'var(--color-danger, #ef4444)', color: '#ffffff' }
+                ? { background: 'var(--color-error-solid)', color: '#ffffff' }
                 : tone === 'info'
-                    ? { background: 'var(--color-info)', color: '#ffffff' }
+                    ? { background: 'var(--color-info-solid)', color: '#ffffff' }
                     : tone === 'accent'
-                        ? { background: 'var(--accent)', color: 'var(--accent-contrast)' }
-                        : { background: 'var(--fg-muted)', color: '#ffffff' };
+                        ? { background: 'var(--button-primary-bg)', color: 'var(--accent-contrast)' }
+                        : { background: 'var(--fg-secondary)', color: 'var(--bg)' };
     return (
         <span
             className={joinClasses(
-                'inline-flex items-center rounded-full font-medium',
-                size === 'sm' ? 'px-2.5 py-1 text-xs' : 'px-2 py-0.5 text-[10px]',
+                'inline-flex shrink-0 items-center whitespace-nowrap rounded-full font-medium',
+                size === 'sm' ? 'px-2.5 py-1 text-xs' : 'px-2 py-0.5 text-2xs',
                 className,
             )}
             style={variant === 'solid' ? solidTone : softTone}
@@ -138,7 +140,7 @@ export function PanelChoiceCard(props: PanelChoiceCardProps) {
             tabIndex={tabIndex}
             onKeyDown={onKeyDown}
             className={joinClasses(
-                'rounded-card border p-4 text-left transition-[border-color,background,opacity,transform,box-shadow] duration-150 hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0',
+                'rounded-card border p-4 text-left transition-[border-color,background,opacity,transform,box-shadow] duration-150 hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--focus-ring) disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0',
                 className,
             )}
             style={{
@@ -170,7 +172,7 @@ export function PanelSwitch(props: PanelSwitchProps) {
             disabled={disabled}
             onClick={() => onChange(!checked)}
             className={joinClasses(
-                'relative inline-flex items-center rounded-full transition-[background,opacity,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-50',
+                'tap-target relative inline-flex items-center rounded-full transition-[background,opacity,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--focus-ring) disabled:cursor-not-allowed disabled:opacity-50',
                 dimensions.track,
                 className,
             )}

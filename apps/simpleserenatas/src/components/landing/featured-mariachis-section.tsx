@@ -176,10 +176,10 @@ export function FeaturedMariachisSection({
             <div className="container-app max-w-6xl">
                 <div className="mb-7 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                     <div>
-                        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
+                        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-(--accent-ink)">
                             Catálogo
                         </p>
-                        <h2 className="mt-2 text-3xl font-bold tracking-tight text-fg sm:text-4xl">
+                        <h2 className="type-public-title mt-2 text-fg">
                             Mariachis destacados
                         </h2>
                         <p className="mt-2 max-w-2xl text-sm text-fg-muted">
@@ -206,7 +206,7 @@ export function FeaturedMariachisSection({
                         </PanelButtonLink>
                     </div>
                 ) : (
-                    <div className="grid gap-5 md:grid-cols-3">
+                    <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
                         {featured.map((group) => (
                             <PublicProviderGroupCard
                                 key={group.id}

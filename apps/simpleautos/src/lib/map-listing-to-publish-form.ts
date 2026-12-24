@@ -1,4 +1,4 @@
-import type { PanelListing } from '@/lib/panel-listings';
+import type { PanelListing } from '@simple/utils';
 import type { VehicleCatalogType } from '@/lib/publish-wizard-catalog';
 import { isSupportedExternalVideoUrl, parseVehicleEquipmentCodes, parseVehicleCondition, DEFAULT_VEHICLE_CONDITION, type VehicleConditionValue } from '@simple/utils';
 import { createEmptyListingLocation, patchListingLocation, type ListingLocation } from '@simple/types';

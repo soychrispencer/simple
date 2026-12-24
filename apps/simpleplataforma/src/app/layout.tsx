@@ -3,9 +3,11 @@ import './globals.css';
 import { ThemeProvider } from '@simple/ui/theme';
 import { simpleFontClassName } from '@simple/ui/fonts';
 import { ClientProviders } from '@/components/client-providers';
-import { buildSimpleAppMetadata } from '@simple/config';
+import { buildSimpleAppMetadata, simpleAppViewport } from '@simple/config';
 
 export const metadata: Metadata = buildSimpleAppMetadata('simpleplataforma');
+
+export const viewport = simpleAppViewport;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
     return (

@@ -93,12 +93,12 @@ export function BusinessPublicLocationCard({
 
             <PanelField label={primaryAddressField.label}>
                 {defaultAddress ? (
-                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border px-3 py-2.5" style={{ borderColor: 'var(--border)' }}>
-                        <p className="min-w-0 flex-1 text-sm leading-snug" style={{ color: 'var(--fg-secondary)' }}>
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border px-3 py-2.5 border-(--border)">
+                        <p className="min-w-0 flex-1 text-sm leading-snug text-(--fg-secondary)">
                             {defaultAddress.label}
                         </p>
                         <div className="flex shrink-0 items-center gap-2">
-                            <span className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>
+                            <span className="text-xs font-medium text-(--fg-muted)">
                                 {showPrimaryAddress ? 'Ocultar' : 'Mostrar'}
                             </span>
                             <PanelSwitch
@@ -111,7 +111,7 @@ export function BusinessPublicLocationCard({
                         </div>
                     </div>
                 ) : (
-                    <p className="text-xs leading-5" style={{ color: 'var(--fg-muted)' }}>
+                    <p className="text-xs leading-5 text-(--fg-muted)">
                         {primaryAddressField.missingDefaultHint}{' '}
                         <Link href={addressesHref} className="font-medium text-accent-ink hover:underline">
                             {primaryAddressField.missingDefaultHintLink}
@@ -130,7 +130,7 @@ export function BusinessPublicLocationCard({
                 showTimezonePreview={false}
             />
 
-            <div className="flex items-start gap-2 rounded-xl border px-3 py-2.5 text-xs" style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}>
+            <div className="flex items-start gap-2 rounded-xl border px-3 py-2.5 text-xs text-(--fg-muted) border-(--border)">
                 <IconClock size={14} className="mt-0.5 shrink-0 text-accent-ink" aria-hidden />
                 <span>
                     {businessOperatingTimezoneLabel(timezoneContext)}:{' '}

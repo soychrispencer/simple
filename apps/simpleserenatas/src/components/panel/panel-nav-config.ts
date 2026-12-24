@@ -3,7 +3,6 @@
 import type { ComponentType } from 'react';
 import {
     IconLayoutDashboard,
-    IconPlus,
     IconUsersGroup,
     IconMusic,
     IconBell,
@@ -152,16 +151,6 @@ export function getMobileBottomNavItems(
     return getPanelNavItems(mode, profiles, role).filter((t) =>
         ['home', 'invitations', 'agenda', 'serenatas'].includes(t.id),
     );
-}
-
-/** @deprecated El footer ya no usa «Más»; secciones extra vía drawer del header. */
-export function getMobileOverflowNavItems(
-    mode: AppMode,
-    profiles: Profiles,
-    activeRole?: SerenataRole,
-): PanelNavItem[] {
-    const bottomIds = new Set(getMobileBottomNavItems(mode, profiles, activeRole).map((t) => t.id));
-    return getPanelNavItems(mode, profiles, activeRole).filter((t) => !bottomIds.has(t.id));
 }
 
 export function getMarketplaceNavItems(

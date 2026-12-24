@@ -29,7 +29,7 @@ function MetricCard({
                 style={reel ? undefined : { borderColor: 'var(--border)', background: 'var(--bg-subtle)' }}
             >
                 <span style={reel ? { color: '#fff' } : { color: 'var(--accent-ink)' }}>{icon}</span>
-                <span className="text-[11px] font-medium" style={reel ? { color: '#fff' } : { color: 'var(--fg)' }}>
+                <span className="text-2xs font-medium" style={reel ? { color: '#fff' } : { color: 'var(--fg)' }}>
                     {value}
                 </span>
             </div>
@@ -38,15 +38,15 @@ function MetricCard({
 
     return (
         <div
-            className="flex items-center gap-2 rounded-lg border px-2.5 py-1.5 transition-colors hover:border-[var(--accent)]"
-            style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)' }}
+            className="flex items-center gap-2 rounded-lg border px-2.5 py-1.5 transition-colors hover:border-(--accent) bg-(--bg-subtle)"
+            style={{ borderColor: 'var(--border)' }}
         >
-            <span style={{ color: 'var(--accent-ink)' }}>{icon}</span>
+            <span className="text-(--accent-ink)">{icon}</span>
             <div className="flex flex-col leading-none">
-                <span className="text-[13px] font-semibold" style={{ color: 'var(--fg)' }}>
+                <span className="text-[13px] font-semibold text-(--fg)">
                     {value}
                 </span>
-                <span className="text-[10px]" style={{ color: 'var(--fg-muted)' }}>
+                <span className="text-2xs text-(--fg-muted)">
                     {label}
                 </span>
             </div>
@@ -139,16 +139,16 @@ export default function ListingEngagementRow({ engagement, layout = 'row', dense
                 .map((item) => (
                     <div
                         key={item.key}
-                        className="rounded-lg border px-2 py-2 text-center transition-colors hover:border-[var(--accent)]"
-                        style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)' }}
+                        className="rounded-lg border px-2 py-2 text-center transition-colors hover:border-(--accent) bg-(--bg-subtle)"
+                        style={{ borderColor: 'var(--border)' }}
                     >
-                        <div className="flex items-center justify-center gap-1" style={{ color: 'var(--accent-ink)' }}>
+                        <div className="flex items-center justify-center gap-1 text-(--accent-ink)">
                             {item.icon}
                         </div>
-                        <div className="mt-1 text-base font-semibold leading-none" style={{ color: 'var(--fg)' }}>
+                        <div className="mt-1 text-base font-semibold leading-none text-(--fg)">
                             {item.value}
                         </div>
-                        <div className="mt-0.5 text-[9px] uppercase tracking-wide" style={{ color: 'var(--fg-muted)' }}>
+                        <div className="mt-0.5 text-2xs uppercase tracking-wide text-(--fg-muted)">
                             {item.label}
                         </div>
                     </div>

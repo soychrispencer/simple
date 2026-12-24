@@ -264,11 +264,11 @@ const COMPARISON_CATEGORIES: ComparisonCategory[] = [
 function RenderValue({ value }: { value: FeatureValue }) {
     if (typeof value === 'boolean') {
         return value ? (
-            <span className="inline-flex size-6 items-center justify-center rounded-full bg-[var(--agenda-lime)] text-[var(--agenda-green)]" aria-label="Incluido">
+            <span className="inline-flex size-6 items-center justify-center rounded-full bg-(--agenda-lime) text-(--agenda-green)" aria-label="Incluido">
                 <IconCheck size={16} stroke={2.5} />
             </span>
         ) : (
-            <span className="inline-flex size-6 items-center justify-center rounded-full text-[var(--fg-muted)]" aria-label="No incluido">
+            <span className="inline-flex size-6 items-center justify-center rounded-full text-(--fg-muted)" aria-label="No incluido">
                 <IconMinus size={16} stroke={1.5} />
             </span>
         );
@@ -283,8 +283,8 @@ function RenderValue({ value }: { value: FeatureValue }) {
                 isHighlight
                     ? 'agenda-comparison-highlight font-semibold'
                     : isSubtle
-                        ? 'text-[var(--fg-muted)] italic'
-                        : 'text-[var(--fg-secondary)]'
+                        ? 'text-(--fg-muted) italic'
+                        : 'text-(--fg-secondary)'
             }`}
         >
             {value}
@@ -295,34 +295,34 @@ function RenderValue({ value }: { value: FeatureValue }) {
 export function PlanComparisonTable() {
     return (
         <>
-            <p className="mb-3 text-xs text-[var(--fg-muted)] sm:hidden">Desliza horizontalmente para comparar los tres planes.</p>
-            <div className="agenda-comparison-table min-w-0 overflow-x-auto overscroll-x-contain rounded-[var(--agenda-radius-control)] border border-[var(--border)]">
+            <p className="mb-3 text-xs text-(--fg-muted) sm:hidden">Desliza horizontalmente para comparar los tres planes.</p>
+            <div className="agenda-comparison-table min-w-0 overflow-x-auto overscroll-x-contain rounded-(--agenda-radius-control) border border-(--border)">
                 <table className="w-full min-w-[740px] table-fixed text-left" aria-label="Comparación de funciones de los planes">
                     <thead>
-                        <tr className="bg-[var(--bg-subtle)] text-sm">
+                        <tr className="bg-(--bg-subtle) text-sm">
                             <th scope="col" className="w-[29%] px-4 py-3">Función</th>
                             <th scope="col" className="w-[23.67%] px-2 py-3 text-center">Gratis</th>
-                            <th scope="col" className="agenda-comparison-highlight w-[23.67%] bg-[var(--agenda-tint)] px-2 py-3 text-center">Pro</th>
+                            <th scope="col" className="agenda-comparison-highlight w-[23.67%] bg-(--agenda-tint) px-2 py-3 text-center">Pro</th>
                             <th scope="col" className="w-[23.66%] px-2 py-3 text-center">Negocios</th>
                         </tr>
                     </thead>
                     {COMPARISON_CATEGORIES.map((category) => (
                         <tbody key={category.title}>
                             <tr>
-                                <th colSpan={4} scope="rowgroup" className="agenda-comparison-highlight border-t border-[var(--border)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs font-bold">
+                                <th colSpan={4} scope="rowgroup" className="agenda-comparison-highlight border-t border-(--border) bg-(--bg-subtle) px-4 py-2.5 text-xs font-bold">
                                     {category.title}
                                 </th>
                             </tr>
                             {category.items.map((item) => (
-                                <tr key={item.name} className="border-t border-[var(--border)]">
+                                <tr key={item.name} className="border-t border-(--border)">
                                     <th scope="row" className="break-words px-4 py-3 text-xs font-semibold sm:text-sm">
                                         {item.name}
                                         {item.description && (
-                                            <span className="mt-1 block text-[0.6875rem] font-normal leading-snug text-[var(--fg-muted)]">{item.description}</span>
+                                            <span className="mt-1 block text-[0.6875rem] font-normal leading-snug text-(--fg-muted)">{item.description}</span>
                                         )}
                                     </th>
                                     <td className="break-words px-2 py-3 text-center align-middle"><RenderValue value={item.free} /></td>
-                                    <td className="break-words bg-[var(--agenda-tint)] px-2 py-3 text-center align-middle"><RenderValue value={item.pro} /></td>
+                                    <td className="break-words bg-(--agenda-tint) px-2 py-3 text-center align-middle"><RenderValue value={item.pro} /></td>
                                     <td className="break-words px-2 py-3 text-center align-middle"><RenderValue value={item.business} /></td>
                                 </tr>
                             ))}
@@ -330,7 +330,7 @@ export function PlanComparisonTable() {
                     ))}
                 </table>
             </div>
-            <p className="mt-3 text-xs leading-relaxed text-[var(--fg-muted)]">
+            <p className="mt-3 text-xs leading-relaxed text-(--fg-muted)">
                 Los precios se muestran antes de IVA. El proveedor de pago puede cobrar tarifas propias, que se informan antes de pagar.
             </p>
         </>

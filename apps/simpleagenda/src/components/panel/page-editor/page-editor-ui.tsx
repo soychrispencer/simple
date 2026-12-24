@@ -5,8 +5,8 @@ import Link from 'next/link';
 import { IconChevronDown, IconLoader2, IconLock, IconSparkles } from '@tabler/icons-react';
 import { PanelCard } from '@simple/ui/panel';
 
-export const fieldClassName = 'mt-1.5 min-h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-sm text-fg outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent-subtle)] disabled:opacity-60';
-export const actionClassName = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 text-sm font-semibold text-fg transition hover:bg-[var(--bg-subtle)] disabled:opacity-50';
+export const fieldClassName = 'form-input mt-1.5 h-auto min-h-[42px] py-2 disabled:opacity-60';
+export const actionClassName = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-button border border-(--border) bg-(--surface) px-3.5 text-sm font-semibold text-fg transition hover:bg-(--bg-subtle) disabled:opacity-50';
 
 /** Botón ✨ que propone un texto con IA para un campo. */
 export function AiButton({ onClick, busy, disabled, reason, label = 'Proponer con IA' }: {
@@ -49,7 +49,7 @@ export function TextField({ label, value, onChange, maxLength, rows, placeholder
                 <span>{label}{required ? <span className="text-fg-muted"> *</span> : null}</span>
                 <span className="flex items-center gap-2">
                     {action}
-                    <span className="text-[11px] font-normal text-fg-muted">{value.length}/{maxLength}</span>
+                    <span className="text-2xs font-normal text-fg-muted">{value.length}/{maxLength}</span>
                 </span>
             </span>
             {rows
@@ -88,8 +88,8 @@ export function EditorBlock({ id, title, description, badge, children, onFocus }
 export type EditorSectionStatus = { tone: 'ok' | 'todo' | 'off' | 'pro'; label: string };
 
 const STATUS_CLASS: Record<EditorSectionStatus['tone'], string> = {
-    ok: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
-    todo: 'bg-amber-500/12 text-amber-800 dark:text-amber-300',
+    ok: 'bg-success-subtle text-success',
+    todo: 'bg-warning-subtle text-warning',
     off: 'bg-(--bg-subtle) text-fg-muted',
     pro: 'bg-(--bg-subtle) text-fg-secondary',
 };
@@ -123,7 +123,7 @@ export function EditorSection({ id, icon, title, description, status, open, onTo
                     <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-(--bg-subtle) text-fg-secondary" aria-hidden>{icon}</span>
                     <span className="min-w-0 flex-1 truncate text-sm font-semibold text-fg">{title}</span>
                     {status ? (
-                        <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${STATUS_CLASS[status.tone]}`}>
+                        <span className={`shrink-0 rounded-full px-2 py-0.5 text-2xs font-semibold ${STATUS_CLASS[status.tone]}`}>
                             {status.tone === 'pro' ? <IconLock size={10} className="-mt-px mr-0.5 inline" aria-hidden /> : null}
                             {status.label}
                         </span>
@@ -144,7 +144,7 @@ export function EditorSection({ id, icon, title, description, status, open, onTo
 
 export function ProBadge() {
     return (
-        <span className="inline-flex items-center gap-1 rounded-full bg-(--bg-subtle) px-2 py-0.5 text-[11px] font-semibold text-fg-secondary">
+        <span className="inline-flex items-center gap-1 rounded-full bg-(--bg-subtle) px-2 py-0.5 text-2xs font-semibold text-fg-secondary">
             <IconLock size={11} aria-hidden /> Pro
         </span>
     );

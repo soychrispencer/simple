@@ -1,5 +1,15 @@
 # Changelog — SimpleTickets
 
+## [2.0.0-local] — 2026-12-22 (sin publicar)
+
+### Fase 5 — Funciones avanzadas
+- **Migraciones `0250`, `0251` y `0252`:** 16 tablas nuevas y columnas adicionales, todas repetibles sin riesgo (`IF NOT EXISTS`).
+- **Panel:** cada evento se maneja en una sola pantalla (resumen, edición, taquilla, invitados, adicionales, butacas, solicitudes, lista de espera, fechas). Secciones nuevas: devoluciones, mensajes, tarjetas de regalo y opiniones.
+- **Comprador:** página de evento, compra, orden y entrada rediseñadas; la entrada abierta queda guardada en el teléfono y se muestra sin conexión.
+- **Butacas:** la regla que evita dejar una butaca sola vive en `@simple/types` (`findOrphanSeat`) y la usan la API y la pantalla.
+- **Devoluciones:** el comprador solo puede pedir la devolución de entradas vigentes que siguen a su nombre.
+- **Verificación:** `pnpm --filter @simple/api run verify:tickets` recorre el ciclo completo contra la base local (117 comprobaciones).
+
 ## [1.0.0] — 2026-12-06
 
 ### Fase 4 — Diferenciación Operativa y Ecosistema Productoras

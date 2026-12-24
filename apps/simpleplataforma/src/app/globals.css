@@ -5,6 +5,7 @@
 @source "../../../../packages/ui/src";
 @source "../../../../packages/auth/src";
 @import "../../../../packages/ui/src/theme-base.css";
+@import "../../../../packages/ui/src/theme-sober.css";
 
 :root {
     --accent: #111111;
@@ -38,14 +39,14 @@
 .app-propiedades { --app: #4F46E5; --app-on: #FFFFFF; --app-ink: #4F46E5; }
 .app-serenatas { --app: #E11D48; --app-on: #FFFFFF; --app-ink: #C8163E; }
 .app-fans { --app: #0284C7; --app-on: #FFFFFF; --app-ink: #0270AB; }
-.app-tiendas { --app: #7C3AED; --app-on: #FFFFFF; --app-ink: #6D28D9; }
+.app-tiendas { --app: #7859FF; --app-on: #2DD4BF; --app-ink: #5B3CE0; }
 
 .dark .app-agenda { --app-ink: #B8DB3A; }
 .dark .app-autos { --app-ink: #FF7A52; }
 .dark .app-propiedades { --app-ink: #9A94FF; }
 .dark .app-serenatas { --app-ink: #FB6B85; }
 .dark .app-fans { --app-ink: #38BDF8; }
-.dark .app-tiendas { --app-ink: #A78BFA; }
+.dark .app-tiendas { --app-ink: #B4A3FF; }
 
 /* ── Portada ──────────────────────────────────────────────────────────────── */
 .home-wrap { width: 100%; max-width: 1180px; margin: 0 auto; padding-inline: 1.25rem; }

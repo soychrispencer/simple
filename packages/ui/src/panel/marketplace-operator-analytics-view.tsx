@@ -49,33 +49,32 @@ export function MarketplaceOperatorAnalyticsView({
                 <div className="flex flex-wrap items-start gap-4">
                     <div className="flex items-center gap-3 min-w-0">
                         <span
-                            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full"
-                            style={{ background: 'var(--bg-muted)', color: 'var(--fg-muted)' }}
+                            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-(--bg-muted) text-(--fg-muted)"
                         >
                             <IconUser size={18} />
                         </span>
                         <div className="min-w-0">
-                            <p className="text-sm font-medium truncate" style={{ color: 'var(--fg)' }}>
+                            <p className="text-sm font-medium truncate text-(--fg)">
                                 {operator.displayName}
                             </p>
-                            <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
+                            <p className="text-xs text-(--fg-muted)">
                                 {operator.operatorLabel}
                                 {operator.isPublished ? ' · Perfil público activo' : ' · Perfil en borrador'}
                             </p>
                         </div>
                     </div>
                     <div className="flex flex-wrap gap-2 text-xs">
-                        <span className="rounded-full px-2.5 py-1" style={{ background: 'var(--bg-muted)', color: 'var(--fg-secondary)' }}>
+                        <span className="rounded-full px-2.5 py-1 bg-(--bg-muted) text-(--fg-secondary)">
                             {summary.activeListings} activas · {summary.totalListings} total
                         </span>
                         {operator.followers > 0 ? (
-                            <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1" style={{ background: 'var(--bg-muted)', color: 'var(--fg-secondary)' }}>
+                            <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 bg-(--bg-muted) text-(--fg-secondary)">
                                 <IconUsers size={14} />
                                 {operator.followers} seguidores
                             </span>
                         ) : null}
                         {operator.operationTags.slice(0, 4).map((tag) => (
-                            <span key={tag} className="rounded-full px-2.5 py-1" style={{ background: 'var(--bg-muted)', color: 'var(--fg-secondary)' }}>
+                            <span key={tag} className="rounded-full px-2.5 py-1 bg-(--bg-muted) text-(--fg-secondary)">
                                 {tag}
                             </span>
                         ))}
@@ -108,16 +107,15 @@ export function MarketplaceOperatorAnalyticsView({
                             {topListings.map((item, index) => (
                                 <div key={item.id} className="flex items-center gap-3">
                                     <span
-                                        className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-bold"
-                                        style={{ background: 'var(--bg-muted)', color: 'var(--fg-muted)' }}
+                                        className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-bold bg-(--bg-muted) text-(--fg-muted)"
                                     >
                                         {index + 1}
                                     </span>
                                     <div className="min-w-0 flex-1">
-                                        <p className="type-listing-title truncate" style={{ color: 'var(--fg)' }}>
+                                        <p className="type-listing-title truncate text-(--fg)">
                                             {item.title}
                                         </p>
-                                        <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
+                                        <p className="text-xs text-(--fg-muted)">
                                             {item.sectionLabel} · {item.views.toLocaleString('es-CL')} visitas · {item.favorites.toLocaleString('es-CL')} favs · {item.leads.toLocaleString('es-CL')} contactos
                                         </p>
                                     </div>
@@ -136,21 +134,17 @@ export function MarketplaceOperatorAnalyticsView({
                             {bySection.map((row) => (
                                 <div key={row.section}>
                                     <div className="mb-1 flex items-center justify-between">
-                                        <span className="text-sm" style={{ color: 'var(--fg-secondary)' }}>
+                                        <span className="text-sm text-(--fg-secondary)">
                                             {row.label} ({row.count})
                                         </span>
-                                        <span className="text-sm font-medium" style={{ color: 'var(--fg)' }}>
+                                        <span className="text-sm font-medium text-(--fg)">
                                             {row.views.toLocaleString('es-CL')} visitas
                                         </span>
                                     </div>
-                                    <div className="h-1.5 rounded-full" style={{ background: 'var(--bg-muted)' }}>
+                                    <div className="h-1.5 rounded-full bg-(--bg-muted)">
                                         <div
-                                            className="h-full rounded-full"
-                                            style={{
-                                                width: `${summary.views > 0 ? (row.views / summary.views) * 100 : 0}%`,
-                                                background: 'var(--fg)',
-                                                opacity: 0.7,
-                                            }}
+                                            className="h-full rounded-full bg-(--fg)"
+                                            style={{ width: `${summary.views > 0 ? (row.views / summary.views) * 100 : 0}%`, opacity: 0.7 }}
                                         />
                                     </div>
                                 </div>
@@ -165,21 +159,17 @@ export function MarketplaceOperatorAnalyticsView({
                 {byStatus.length === 0 ? (
                     <PanelNotice tone="neutral">No hay publicaciones para analizar estados.</PanelNotice>
                 ) : (
-                    <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         {byStatus.map((row) => (
                             <div key={row.status}>
                                 <div className="mb-1 flex items-center justify-between">
-                                    <span className="text-sm" style={{ color: 'var(--fg-secondary)' }}>{row.label}</span>
-                                    <span className="text-sm font-medium" style={{ color: 'var(--fg)' }}>{row.count}</span>
+                                    <span className="text-sm text-(--fg-secondary)">{row.label}</span>
+                                    <span className="text-sm font-medium text-(--fg)">{row.count}</span>
                                 </div>
-                                <div className="h-1.5 rounded-full" style={{ background: 'var(--bg-muted)' }}>
+                                <div className="h-1.5 rounded-full bg-(--bg-muted)">
                                     <div
-                                        className="h-full rounded-full"
-                                        style={{
-                                            width: `${summary.totalListings > 0 ? (row.count / summary.totalListings) * 100 : 0}%`,
-                                            background: 'var(--fg)',
-                                            opacity: 0.7,
-                                        }}
+                                        className="h-full rounded-full bg-(--fg)"
+                                        style={{ width: `${summary.totalListings > 0 ? (row.count / summary.totalListings) * 100 : 0}%`, opacity: 0.7 }}
                                     />
                                 </div>
                             </div>

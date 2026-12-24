@@ -1,614 +1,223 @@
 'use client';
 
-import { useSearchParams } from 'next/navigation';
-import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import jsQR from 'jsqr';
-import {
-    IconAlertTriangle,
-    IconBolt,
-    IconCamera,
-    IconCameraOff,
-    IconCameraRotate,
-    IconCheck,
-    IconPlus,
-    IconQrcode,
-    IconSearch,
-    IconVolume,
-    IconVolumeOff,
-    IconWifiOff,
-    IconX,
-} from '@tabler/icons-react';
-import type { TicketAccessOverviewResponse, TicketAttendeeView, TicketCheckinView, TicketEventView } from '@simple/types';
-import { PanelButton, PanelCard, PanelPageHeader, PanelSelect, useToast } from '@simple/ui/panel';
-import {
-    createAccessPoint,
-    fetchAccessOverview,
-    fetchEventAttendees,
-    fetchOrganizerEvents,
-    submitTicketCheckin,
-} from '@/lib/tickets-api';
-import { formatShortDate, getOrCreateScannerDeviceId } from '@/lib/format';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { IconAlertTriangle, IconBolt, IconCamera, IconCameraOff, IconCameraRotate, IconCheck, IconPlus, IconQrcode, IconVolume, IconVolumeOff, IconWifiOff, IconX } from '@tabler/icons-react';
+import type { TicketAttendeeView, TicketCheckinResult, TicketCheckinView, TicketEventView, TicketWalletView } from '@simple/types';
+import { PanelButton, PanelCard, PanelPageHeader, useToast } from '@simple/ui/panel';
+import { useDoor, type DoorScan } from '@/components/panel/door/use-door';
+import { useQrCamera } from '@/components/panel/door/use-qr-camera';
+import { WalletDesk } from '@/components/panel/door/wallet-desk';
+import { Empty, Field, messageOf, SelectField } from '@/components/panel/fields';
+import { isMovement } from '@/lib/door-offline';
+import { formatShortDate } from '@/lib/format';
+import { createAccessPoint, fetchEventAttendees, fetchOrganizerEvents } from '@/lib/tickets-api';
+import { moveWallet, redeemAddon } from '@/lib/tickets-panel-api';
 
-type ScanBannerState =
-    | { kind: 'result'; view: TicketCheckinView }
-    | { kind: 'offline'; message: string }
-    | null;
+type Mode = 'in' | 'out' | 'wallet';
+const RESULT: Record<TicketCheckinResult, { title: string; detail: string; recent: string }> = {
+    admitted: { title: 'Puede entrar', detail: '', recent: 'Entró' },
+    readmitted: { title: 'Puede volver a entrar', detail: '', recent: 'Reingresó' },
+    checked_out: { title: 'Salida registrada', detail: '', recent: 'Salió' },
+    not_inside: { title: 'No figura adentro', detail: 'No hay un ingreso registrado para marcar su salida.', recent: 'No estaba adentro' },
+    already_used: { title: 'Ya entró', detail: 'Esta entrada se usó antes.', recent: 'Ya usada' },
+    void: { title: 'Entrada anulada', detail: 'Fue devuelta, transferida o revendida.', recent: 'Anulada' },
+    wrong_event: { title: 'Es de otro evento', detail: 'Revisa el evento elegido arriba.', recent: 'Otro evento' },
+    invalid: { title: 'No es válida', detail: 'Si es una captura de pantalla, pide que abra la entrada en su celular.', recent: 'No válida' },
+};
 
-function playScanTone(kind: 'admitted' | 'rejected') {
-    if (typeof window === 'undefined') return;
+function playTone(ok: boolean) {
     try {
-        const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-        if (!AudioCtx) return;
-        const ctx = new AudioCtx();
-        const now = ctx.currentTime;
-        const freqs = kind === 'admitted' ? [880, 1175] : [310, 220];
-        freqs.forEach((freq, idx) => {
+        const ctx = new AudioContext();
+        (ok ? [880, 1175] : [310, 220]).forEach((freq, i) => {
             const osc = ctx.createOscillator();
             const gain = ctx.createGain();
-            osc.type = kind === 'admitted' ? 'sine' : 'triangle';
-            osc.frequency.setValueAtTime(freq, now + idx * 0.09);
-            gain.gain.setValueAtTime(0.14, now + idx * 0.09);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.12);
-            osc.connect(gain);
-            gain.connect(ctx.destination);
-            osc.start(now + idx * 0.09);
-            osc.stop(now + idx * 0.09 + 0.13);
+            osc.frequency.value = freq;
+            gain.gain.setValueAtTime(0.14, ctx.currentTime + i * 0.09);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.09 + 0.12);
+            osc.connect(gain).connect(ctx.destination);
+            osc.start(ctx.currentTime + i * 0.09);
+            osc.stop(ctx.currentTime + i * 0.09 + 0.13);
         });
-        window.setTimeout(() => { void ctx.close().catch(() => {}); }, 400);
-    } catch {
-        // Audio feedback is best-effort
-    }
+        window.setTimeout(() => void ctx.close(), 400);
+    } catch { /* El sonido es solo una ayuda. */ }
 }
 
-export default function AccessControlScannerPage() {
+export default function DoorPage() {
+    const { toast } = useToast();
+    const [events, setEvents] = useState<TicketEventView[]>([]);
+    const [eventId, setEventId] = useState('');
+    const [doorId, setDoorId] = useState('');
+    const [newDoor, setNewDoor] = useState('');
+    const [mode, setMode] = useState<Mode>('in');
+    const [sound, setSound] = useState(true);
+    const [code, setCode] = useState('');
+    const [last, setLast] = useState<DoorScan | null>(null);
+    const [wallet, setWallet] = useState<TicketWalletView | null>(null);
+    const [busy, setBusy] = useState(false);
+    const working = useRef(false);
+    const door = useDoor(eventId, doorId);
+    const event = events.find((e) => e.id === eventId);
+
+    useEffect(() => {
+        const saved = 'simpletickets:puerta:eventos';
+        const choose = (list: TicketEventView[]) => {
+            const asked = new URLSearchParams(window.location.search).get('eventId');
+            const active = list.filter((e) => !['draft', 'cancelled'].includes(e.status));
+            // Primero el evento en curso o el próximo.
+            const next = [...active].sort((a, b) => a.startsAt.localeCompare(b.startsAt)).find((e) => new Date(e.endsAt) > new Date());
+            setEvents(active.length ? active : list);
+            setEventId((prev) => prev || list.find((e) => e.id === asked)?.id || next?.id || list[0]?.id || '');
+        };
+        fetchOrganizerEvents().then((list) => { choose(list); localStorage.setItem(saved, JSON.stringify(list)); })
+            .catch((err) => {
+                const copy = localStorage.getItem(saved);
+                if (copy) choose(JSON.parse(copy) as TicketEventView[]);
+                else toast(messageOf(err), 'error');
+            });
+    }, [toast]);
+    const doors = door.overview?.accessPoints;
+    useEffect(() => { if (doors) setDoorId((prev) => (doors.some((d) => d.id === prev) ? prev : doors.find((d) => d.status === 'active')?.id ?? '')); }, [doors]);
+
+    const read = useCallback(async (value: string, source: 'camera' | 'manual' | 'attendee_list') => {
+        if (!value.trim() || !eventId || working.current) return false;
+        working.current = true;
+        setBusy(true);
+        try {
+            if (mode === 'wallet') {
+                setWallet(await moveWallet(eventId, { qrPayload: value.trim(), source: source === 'camera' ? 'camera' : 'manual' }));
+                return true;
+            }
+            const result = await door.scan(value, source, mode);
+            const ok = isMovement(result.view.result);
+            setLast(result);
+            if (sound) playTone(ok);
+            navigator.vibrate?.(ok ? [80] : [120, 60, 120]);
+            return ok;
+        } catch (err) {
+            toast(messageOf(err), 'error');
+            return false;
+        } finally {
+            working.current = false;
+            setBusy(false);
+        }
+    }, [door, eventId, mode, sound, toast]);
+    const camera = useQrCamera((value) => { if (!wallet) void read(value, 'camera'); });
+
+    async function addDoor(e: React.FormEvent) {
+        e.preventDefault();
+        try {
+            const created = await createAccessPoint(eventId, newDoor.trim());
+            setNewDoor('');
+            await door.refresh();
+            setDoorId(created.id);
+        } catch (err) {
+            toast(messageOf(err), 'error');
+        }
+    }
+    const allowReentry = door.overview?.allowReentry ?? event?.settings?.allowReentry ?? false;
+    const cashless = event?.settings?.cashlessEnabled ?? false;
+    const modes: Array<{ value: Mode; label: string }> = [{ value: 'in', label: 'Entrada' }, ...(allowReentry ? [{ value: 'out' as const, label: 'Salida' }] : []), ...(cashless ? [{ value: 'wallet' as const, label: 'Consumo' }] : [])];
+    const totals = door.overview?.totals;
+
     return (
-        <Suspense fallback={<div className="p-6 text-sm text-(--fg-muted)">Cargando scanner…</div>}>
-            <AccessControlScannerInner />
-        </Suspense>
+        <div className="space-y-5">
+            <PanelPageHeader title="Puerta" description={event ? `${event.title} · ${formatShortDate(event.startsAt, event.timezone)}` : 'Escanea y controla el ingreso'}
+                actions={<span role="status" className={door.online ? 'tk-chip-accent' : 'tk-chip'}>{door.online ? <IconCheck size={14} /> : <IconWifiOff size={14} />}{door.online ? 'En línea' : 'Sin conexión'}{door.pending ? ` · ${door.pending} por enviar` : ''}</span>} />
+
+            {!door.online ? <p className="tk-panel text-sm text-(--fg-secondary)">{door.copyAt ? `Puedes seguir escaneando con la lista guardada (${formatShortDate(door.copyAt)}). Al volver la conexión se envía todo. Mientras tanto usa un solo equipo: dos teléfonos sin conexión no saben lo que hizo el otro.` : 'Este teléfono todavía no tiene la lista del evento. Conéctate un momento para descargarla.'}</p> : null}
+            {door.conflicts.length ? <div role="alert" className="tk-error justify-between"><div><p className="font-semibold">Revisa estos ingresos hechos sin conexión</p>{door.conflicts.map((c, i) => <p key={i}>{c}</p>)}</div><button type="button" aria-label="Cerrar aviso" onClick={door.clearConflicts}><IconX size={16} /></button></div> : null}
+
+            <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[1.2fr_1fr]">
+                <PanelCard className="space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex gap-2">{modes.length > 1 ? modes.map((m) => <button key={m.value} type="button" aria-pressed={mode === m.value} className="tk-btn-ghost" onClick={() => { setMode(m.value); setLast(null); setWallet(null); }}>{m.label}</button>) : null}</div>
+                        <div className="flex gap-2">
+                            <button type="button" className="tk-step" aria-label={sound ? 'Silenciar' : 'Activar sonido'} onClick={() => setSound(!sound)}>{sound ? <IconVolume size={16} /> : <IconVolumeOff size={16} />}</button>
+                            {camera.active ? <>
+                                <button type="button" className="tk-step" aria-label="Cambiar de cámara" onClick={() => void camera.start(camera.facing === 'environment' ? 'user' : 'environment')}><IconCameraRotate size={16} /></button>
+                                {camera.torch !== null ? <button type="button" className="tk-step" aria-pressed={camera.torch} aria-label="Linterna" onClick={() => void camera.toggleTorch()}><IconBolt size={16} /></button> : null}
+                                <button type="button" className="tk-step" aria-label="Apagar cámara" onClick={camera.stop}><IconCameraOff size={16} /></button>
+                            </> : null}
+                        </div>
+                    </div>
+                    <div className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-xl bg-neutral-950">
+                        {camera.active ? <video ref={camera.videoRef} className="h-full w-full object-cover" playsInline muted /> : (
+                            <div className="space-y-3 text-center"><IconQrcode size={44} className="mx-auto text-neutral-500" /><PanelButton variant="accent" disabled={!eventId} onClick={() => void camera.start(camera.facing)}><IconCamera size={16} />Abrir cámara</PanelButton></div>
+                        )}
+                    </div>
+                    {camera.error ? <p className="tk-error">{camera.error}</p> : null}
+                    {last ? <ScanResult scan={last} eventId={eventId} onView={(view) => setLast({ ...last, view })} /> : null}
+                    {wallet ? <WalletDesk eventId={eventId} wallet={wallet} onChange={setWallet} /> : null}
+                    <form className="flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); void read(code, 'manual').then(() => setCode('')); }}>
+                        <Field label="O escribe el código" className="flex-1" value={code} placeholder="ST-" autoCapitalize="characters" autoComplete="off" onChange={setCode} />
+                        <PanelButton type="submit" variant="primary" disabled={busy || !code.trim()}>Validar</PanelButton>
+                    </form>
+                </PanelCard>
+
+                <div className="space-y-5">
+                    <PanelCard className="space-y-3">
+                        <SelectField label="Evento" value={eventId} onChange={(v) => { setEventId(v); setLast(null); setWallet(null); setMode('in'); }} options={events.map((e) => ({ value: e.id, label: `${e.title} · ${formatShortDate(e.startsAt, e.timezone)}` }))} />
+                        {doors?.length ? <SelectField label="Puerta" value={doorId} onChange={setDoorId} options={doors.filter((d) => d.status === 'active').map((d) => ({ value: d.id, label: d.name }))} /> : null}
+                        <form onSubmit={addDoor} className="flex items-end gap-2"><Field className="flex-1" label="Agregar otra puerta" value={newDoor} onChange={setNewDoor} /><button type="submit" className="tk-step" aria-label="Agregar puerta" disabled={newDoor.trim().length < 2}><IconPlus size={16} /></button></form>
+                        {door.copyAt ? <p className="tk-hint">Lista guardada en este teléfono: {formatShortDate(door.copyAt)}. {door.pending === 0 ? <button type="button" className="underline" onClick={() => void door.forget()}>Borrarla</button> : null}</p> : null}
+                    </PanelCard>
+                    {totals ? (
+                        <dl className="grid grid-cols-3 gap-3">{([['Entraron', totals.admitted], [allowReentry ? 'Adentro' : 'Emitidas', allowReentry ? totals.inside : totals.issued], ['Faltan', totals.remaining]] as const).map(([label, value]) => <PanelCard key={label} size="sm" className="text-center"><dt className="text-xs text-(--fg-muted)">{label}</dt><dd className="tickets-nums mt-1 text-2xl font-semibold text-(--fg)">{value}</dd></PanelCard>)}</dl>
+                    ) : null}
+                    {mode === 'in' ? <Lookup eventId={eventId} busy={busy} onAdmit={(value) => read(value, 'attendee_list')} /> : null}
+                    <PanelCard>
+                        <h2 className="mb-2 text-sm font-semibold text-(--fg)">Últimos movimientos</h2>
+                        {!door.overview?.recent.length ? <Empty>Aquí verás cada ingreso.</Empty> : <ul className="divide-y divide-(--border)">{door.overview.recent.slice(0, 12).map((r) => <li key={r.id} className="flex justify-between gap-3 py-2 text-xs"><div className="min-w-0"><p className="font-medium text-(--fg)">{RESULT[r.result]?.recent ?? r.result} · {r.attendeeName ?? 'Sin identificar'}</p><p className="truncate text-(--fg-muted)">{[r.ticketTypeName, r.accessPointName].filter(Boolean).join(' · ')}</p></div><time className="shrink-0 text-(--fg-muted)">{formatShortDate(r.receivedAt)}</time></li>)}</ul>}
+                    </PanelCard>
+                </div>
+            </div>
+        </div>
     );
 }
 
-function AccessControlScannerInner() {
+function ScanResult({ scan, eventId, onView }: { scan: DoorScan; eventId: string; onView: (view: TicketCheckinView) => void }) {
     const { toast } = useToast();
-    const searchParams = useSearchParams();
-    const initialEventId = searchParams.get('eventId') ?? '';
-
-    const [events, setEvents] = useState<TicketEventView[]>([]);
-    const [eventId, setEventId] = useState(initialEventId);
-    const [overview, setOverview] = useState<TicketAccessOverviewResponse | null>(null);
-    const [accessPointId, setAccessPointId] = useState<string>('');
-    const [newDoorName, setNewDoorName] = useState('');
-
-    const [cameraActive, setCameraActive] = useState(false);
-    const [cameraError, setCameraError] = useState<string | null>(null);
-    const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment');
-    const [torchSupported, setTorchSupported] = useState(false);
-    const [torchOn, setTorchOn] = useState(false);
-    const [soundEnabled, setSoundEnabled] = useState(true);
-    const [manualCode, setManualCode] = useState('');
-    const [lookupQuery, setLookupQuery] = useState('');
-    const [lookupResults, setLookupResults] = useState<TicketAttendeeView[]>([]);
-    const [lookupBusy, setLookupBusy] = useState(false);
-    const [validating, setValidating] = useState(false);
-    const [banner, setBanner] = useState<ScanBannerState>(null);
-    const [isOnline, setIsOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine));
-
-    const videoRef = useRef<HTMLVideoElement | null>(null);
-    const canvasRef = useRef<HTMLCanvasElement | null>(null);
-    const streamRef = useRef<MediaStream | null>(null);
-    const lastScannedRef = useRef<{ value: string; at: number } | null>(null);
-
-    useEffect(() => {
-        const onOnline = () => setIsOnline(true);
-        const onOffline = () => setIsOnline(false);
-        window.addEventListener('online', onOnline);
-        window.addEventListener('offline', onOffline);
-        return () => {
-            window.removeEventListener('online', onOnline);
-            window.removeEventListener('offline', onOffline);
-        };
-    }, []);
-
-    useEffect(() => {
-        void fetchOrganizerEvents()
-            .then((list) => {
-                setEvents(list);
-                setEventId((curr) => curr || list[0]?.id || '');
-            })
-            .catch((err) => toast(err instanceof Error ? err.message : 'Error cargando eventos', 'error'));
-    }, [toast]);
-
-    const loadOverview = useCallback(async () => {
-        if (!eventId) return;
+    const { view, offline } = scan;
+    const ok = isMovement(view.result);
+    const warn = view.result === 'already_used' || view.result === 'not_inside';
+    const text = RESULT[view.result];
+    const pending = view.addons?.filter((a) => a.redeemed < a.quantity) ?? [];
+    async function deliver(id: string) {
         try {
-            const data = await fetchAccessOverview(eventId);
-            setOverview(data);
-            setAccessPointId((curr) => curr || data.accessPoints[0]?.id || '');
+            await redeemAddon(eventId, id);
+            onView({ ...view, addons: view.addons?.map((a) => (a.id === id ? { ...a, redeemed: a.redeemed + 1 } : a)) });
         } catch (err) {
-            toast(err instanceof Error ? err.message : 'Error cargando resumen de accesos', 'error');
-        }
-    }, [eventId, toast]);
-
-    useEffect(() => {
-        void loadOverview();
-    }, [loadOverview]);
-
-    const stopCamera = useCallback(() => {
-        if (streamRef.current) {
-            for (const track of streamRef.current.getTracks()) {
-                track.stop();
-            }
-            streamRef.current = null;
-        }
-        setTorchOn(false);
-        setTorchSupported(false);
-        setCameraActive(false);
-    }, []);
-
-    useEffect(() => () => stopCamera(), [stopCamera]);
-
-    useEffect(() => {
-        if (!eventId || lookupQuery.trim().length < 2) {
-            setLookupResults([]);
-            return;
-        }
-        const timer = setTimeout(() => {
-            setLookupBusy(true);
-            void fetchEventAttendees(eventId, { q: lookupQuery.trim(), status: 'pending' })
-                .then((res) => setLookupResults(res.attendees.slice(0, 8)))
-                .catch(() => setLookupResults([]))
-                .finally(() => setLookupBusy(false));
-        }, 220);
-        return () => clearTimeout(timer);
-    }, [eventId, lookupQuery]);
-
-    const validatePayload = useCallback(async (qrPayload: string, source: 'camera' | 'manual' | 'attendee_list') => {
-        const trimmed = qrPayload.trim();
-        if (!trimmed || !eventId || validating) return;
-
-        // Regla obligatoria v1: nunca autorizar acceso sin conexión real al servidor
-        if (typeof navigator !== 'undefined' && !navigator.onLine) {
-            setBanner({
-                kind: 'offline',
-                message: 'SIN CONEXIÓN: No se puede validar el acceso sin conexión al servidor.',
-            });
-            return;
-        }
-
-        setValidating(true);
-        try {
-            const view = await submitTicketCheckin(eventId, {
-                qrPayload: trimmed,
-                deviceId: getOrCreateScannerDeviceId(),
-                accessPointId: accessPointId || null,
-                idempotencyKey: `chk-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-                scannedAt: new Date().toISOString(),
-                source,
-            });
-            setBanner({ kind: 'result', view });
-            if (soundEnabled) {
-                playScanTone(view.result === 'admitted' ? 'admitted' : 'rejected');
-            }
-            if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
-                navigator.vibrate(view.result === 'admitted' ? [80] : [120, 60, 120]);
-            }
-            await loadOverview();
-            if (source === 'attendee_list') {
-                setLookupResults((prev) => prev.filter((item) => item.code !== trimmed));
-            }
-        } catch {
-            setBanner({
-                kind: 'offline',
-                message: 'SIN CONEXIÓN: No pudimos confirmar el ticket con el servidor.',
-            });
-        } finally {
-            setValidating(false);
-        }
-    }, [eventId, accessPointId, validating, soundEnabled, loadOverview]);
-
-    async function startCamera(nextFacing: 'environment' | 'user' = facingMode) {
-        setCameraError(null);
-        stopCamera();
-        try {
-            const stream = await navigator.mediaDevices.getUserMedia({
-                video: { facingMode: { ideal: nextFacing } },
-                audio: false,
-            });
-            streamRef.current = stream;
-            const [videoTrack] = stream.getVideoTracks();
-            const caps = videoTrack?.getCapabilities?.() as { torch?: boolean } | undefined;
-            setTorchSupported(Boolean(caps?.torch));
-            setTorchOn(false);
-            setCameraActive(true);
-            requestAnimationFrame(() => {
-                if (videoRef.current) {
-                    videoRef.current.srcObject = stream;
-                    void videoRef.current.play().catch(() => {});
-                }
-            });
-        } catch {
-            setCameraError('No pudimos acceder a la cámara. Verifica los permisos del navegador o usa el ingreso manual.');
-            stopCamera();
+            toast(messageOf(err), 'error');
         }
     }
-
-    async function toggleTorch() {
-        const track = streamRef.current?.getVideoTracks()[0];
-        if (!track || !torchSupported) return;
-        const next = !torchOn;
-        try {
-            await track.applyConstraints({
-                advanced: [{ torch: next } as MediaTrackConstraintSet],
-            });
-            setTorchOn(next);
-        } catch {
-            setTorchSupported(false);
-        }
-    }
-
-    function handleFlipCamera() {
-        const next = facingMode === 'environment' ? 'user' : 'environment';
-        setFacingMode(next);
-        if (cameraActive) {
-            void startCamera(next);
-        }
-    }
-
-    useEffect(() => {
-        if (!cameraActive) return;
-        let rafId = 0;
-        let cancelled = false;
-
-        const scanFrame = () => {
-            if (cancelled) return;
-            const video = videoRef.current;
-            const canvas = canvasRef.current;
-            if (video && canvas && video.readyState >= 2 && video.videoWidth > 0) {
-                canvas.width = video.videoWidth;
-                canvas.height = video.videoHeight;
-                const ctx = canvas.getContext('2d', { willReadFrequently: true });
-                if (ctx) {
-                    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-                    const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
-                    const decoded = jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
-                    if (decoded?.data) {
-                        const now = Date.now();
-                        const prev = lastScannedRef.current;
-                        if (!prev || prev.value !== decoded.data || now - prev.at > 2500) {
-                            lastScannedRef.current = { value: decoded.data, at: now };
-                            void validatePayload(decoded.data, 'camera');
-                        }
-                    }
-                }
-            }
-            rafId = requestAnimationFrame(scanFrame);
-        };
-
-        rafId = requestAnimationFrame(scanFrame);
-        return () => {
-            cancelled = true;
-            cancelAnimationFrame(rafId);
-        };
-    }, [cameraActive, validatePayload]);
-
-    async function handleAddDoor(e: React.FormEvent) {
-        e.preventDefault();
-        if (!eventId || !newDoorName.trim()) return;
-        try {
-            const created = await createAccessPoint(eventId, newDoorName.trim());
-            setNewDoorName('');
-            setAccessPointId(created.id);
-            await loadOverview();
-            toast('Puerta creada', 'success');
-        } catch (err) {
-            toast(err instanceof Error ? err.message : 'Error creando puerta', 'error');
-        }
-    }
-
     return (
-        <div className="space-y-6">
-            <PanelPageHeader
-                title="Control de acceso (Scanner PWA)"
-                description="Validación atómica en línea: una misma entrada nunca puede ser aceptada en dos dispositivos."
-                actions={
-                    <span
-                        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
-                            isOnline
-                                ? 'bg-(--color-success-bg) text-(--color-success-text)'
-                                : 'bg-(--color-error-bg) text-(--color-error-text)'
-                        }`}
-                    >
-                        {isOnline ? <IconCheck size={14} /> : <IconWifiOff size={14} />}
-                        {isOnline ? 'En línea' : 'Sin conexión'}
-                    </span>
-                }
-            />
-
-            {/* Event & Access Point selector */}
-            <div className="grid gap-3 sm:grid-cols-2">
-                <PanelCard className="p-4">
-                    <label className="mb-1 block text-xs font-semibold text-(--fg-muted)">Evento activo</label>
-                    <PanelSelect
-                        value={eventId}
-                        onChange={(e) => {
-                            setEventId(e.target.value);
-                            setAccessPointId('');
-                            setBanner(null);
-                        }}
-                    >
-                        {events.map((ev) => (
-                            <option key={ev.id} value={ev.id}>{ev.title}</option>
-                        ))}
-                    </PanelSelect>
-                </PanelCard>
-
-                <PanelCard className="p-4">
-                    <label className="mb-1 block text-xs font-semibold text-(--fg-muted)">Puerta / Punto de acceso</label>
-                    <div className="flex flex-col gap-2 sm:flex-row">
-                        <div className="min-w-0 flex-1">
-                            <PanelSelect
-                                value={accessPointId}
-                                onChange={(e) => setAccessPointId(e.target.value)}
-                            >
-                                {overview?.accessPoints.map((ap) => (
-                                    <option key={ap.id} value={ap.id}>{ap.name}</option>
-                                ))}
-                            </PanelSelect>
-                        </div>
-                        <form onSubmit={handleAddDoor} className="flex gap-1.5">
-                            <input
-                                type="text"
-                                value={newDoorName}
-                                onChange={(e) => setNewDoorName(e.target.value)}
-                                placeholder="Nueva puerta"
-                                className="form-input h-10 w-28 rounded-[10px] border border-(--border) bg-(--bg-subtle) px-2.5 text-xs"
-                            />
-                            <PanelButton type="submit" variant="secondary" size="sm" aria-label="Agregar puerta">
-                                <IconPlus size={15} />
-                            </PanelButton>
-                        </form>
-                    </div>
-                </PanelCard>
+        <div>
+            <div role="alert" className={`flex items-start gap-3 rounded-2xl p-5 text-white ${ok ? 'bg-success-solid' : warn ? 'bg-warning-solid' : 'bg-error-solid'}`}>
+                {ok ? <IconCheck size={30} stroke={2.5} /> : warn ? <IconAlertTriangle size={30} /> : <IconX size={30} />}
+                <div className="min-w-0"><p className="text-xl font-bold">{text.title}</p>
+                    {view.ticket ? <p className="mt-1 text-sm">{view.ticket.attendeeName ?? 'Asistente'} · {view.ticket.ticketTypeName}{view.ticket.seatLabel ? ` · ${view.ticket.seatLabel}` : ''}</p> : null}
+                    {!ok && text.detail ? <p className="mt-1 text-sm">{text.detail}{view.result === 'already_used' && view.ticket?.checkedInAt ? ` Entró el ${formatShortDate(view.ticket.checkedInAt)}.` : ''}</p> : null}
+                    {offline ? <p className="mt-1 text-xs">Revisado con la lista guardada.</p> : null}</div>
             </div>
-
-            {/* Live Counters */}
-            {overview ? (
-                <div className="grid grid-cols-3 gap-3">
-                    <PanelCard className="p-4 text-center">
-                        <p className="text-xs text-(--fg-muted)">Emitidas</p>
-                        <p className="mt-1 text-2xl font-semibold text-(--fg)">{overview.totals.issued}</p>
-                    </PanelCard>
-                    <PanelCard className="p-4 text-center">
-                        <p className="text-xs text-(--fg-muted)">Ingresadas</p>
-                        <p className="mt-1 text-2xl font-semibold text-(--accent)">{overview.totals.admitted}</p>
-                    </PanelCard>
-                    <PanelCard className="p-4 text-center">
-                        <p className="text-xs text-(--fg-muted)">Restantes</p>
-                        <p className="mt-1 text-2xl font-semibold text-(--fg)">{overview.totals.remaining}</p>
-                    </PanelCard>
-                </div>
-            ) : null}
-
-            {/* Validation visual feedback */}
-            {banner ? (
-                banner.kind === 'offline' ? (
-                    <div className="rounded-2xl border-2 border-neutral-400 bg-neutral-900 p-6 text-white">
-                        <div className="flex items-center gap-3">
-                            <IconWifiOff size={28} />
-                            <div>
-                                <p className="text-lg font-bold">SIN CONEXIÓN</p>
-                                <p className="text-sm text-neutral-300">{banner.message}</p>
-                            </div>
-                        </div>
-                    </div>
-                ) : (
-                    <div
-                        className={`rounded-2xl border-2 p-6 text-white ${
-                            banner.view.result === 'admitted'
-                                ? 'border-emerald-400 bg-emerald-700'
-                                : banner.view.result === 'already_used'
-                                    ? 'border-amber-300 bg-amber-700'
-                                    : 'border-rose-400 bg-rose-700'
-                        }`}
-                    >
-                        <div className="flex items-start justify-between gap-4">
-                            <div className="flex items-center gap-3">
-                                {banner.view.result === 'admitted' ? (
-                                    <IconCheck size={32} stroke={2.5} />
-                                ) : banner.view.result === 'already_used' ? (
-                                    <IconAlertTriangle size={32} />
-                                ) : (
-                                    <IconX size={32} />
-                                )}
-                                <div>
-                                    <p className="text-xl font-bold tracking-tight">
-                                        {banner.view.result === 'admitted'
-                                            ? 'ENTRADA VÁLIDA — Acceso autorizado'
-                                            : banner.view.result === 'already_used'
-                                                ? 'YA UTILIZADA — Acceso rechazado'
-                                                : banner.view.result === 'wrong_event'
-                                                    ? 'OTRO EVENTO — No corresponde a esta puerta'
-                                                    : 'NO VÁLIDA — Entrada inexistente o anulada'}
-                                    </p>
-                                    {banner.view.ticket ? (
-                                        <p className="mt-1 text-sm text-white/90">
-                                            {banner.view.ticket.ticketTypeName} · {banner.view.ticket.attendeeName ?? 'Asistente'} ·{' '}
-                                            <span className="font-mono">{banner.view.ticket.code}</span>
-                                        </p>
-                                    ) : null}
-                                </div>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={() => setBanner(null)}
-                                className="rounded-lg bg-black/20 p-1.5 text-white hover:bg-black/30"
-                            >
-                                <IconX size={18} />
-                            </button>
-                        </div>
-                    </div>
-                )
-            ) : null}
-
-            {/* Camera + Manual Scanner */}
-            <div className="grid gap-6 lg:grid-cols-2">
-                <PanelCard className="p-5 space-y-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h2 className="text-base font-semibold text-(--fg)">Escáner de cámara</h2>
-                        <div className="flex flex-wrap items-center gap-1.5">
-                            <PanelButton
-                                variant="secondary"
-                                size="sm"
-                                onClick={() => setSoundEnabled((v) => !v)}
-                                aria-label={soundEnabled ? 'Silenciar sonidos' : 'Activar sonidos'}
-                            >
-                                {soundEnabled ? <IconVolume size={15} /> : <IconVolumeOff size={15} />}
-                            </PanelButton>
-                            {cameraActive ? (
-                                <>
-                                    <PanelButton variant="secondary" size="sm" onClick={handleFlipCamera} aria-label="Cambiar cámara">
-                                        <IconCameraRotate size={15} />
-                                    </PanelButton>
-                                    {torchSupported ? (
-                                        <PanelButton
-                                            variant={torchOn ? 'accent' : 'secondary'}
-                                            size="sm"
-                                            onClick={() => void toggleTorch()}
-                                            aria-label="Linterna"
-                                        >
-                                            <IconBolt size={15} />
-                                        </PanelButton>
-                                    ) : null}
-                                    <PanelButton variant="secondary" size="sm" onClick={stopCamera}>
-                                        <IconCameraOff size={15} />
-                                        Detener
-                                    </PanelButton>
-                                </>
-                            ) : (
-                                <PanelButton variant="accent" size="sm" disabled={!eventId} onClick={() => void startCamera()}>
-                                    <IconCamera size={15} />
-                                    Activar cámara
-                                </PanelButton>
-                            )}
-                        </div>
-                    </div>
-
-                    {cameraError ? (
-                        <p className="text-xs text-(--color-error-text)">{cameraError}</p>
-                    ) : null}
-
-                    <div className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-xl border border-(--border) bg-[#111111]">
-                        {cameraActive ? (
-                            <video ref={videoRef} className="h-full w-full object-cover" playsInline muted />
-                        ) : (
-                            <div className="text-center text-neutral-400">
-                                <IconQrcode size={44} className="mx-auto mb-2 opacity-60" />
-                                <p className="text-xs">Presiona &ldquo;Activar cámara&rdquo; para escanear códigos QR</p>
-                            </div>
-                        )}
-                        <canvas ref={canvasRef} className="hidden" />
-                    </div>
-
-                    <form
-                        onSubmit={(e) => {
-                            e.preventDefault();
-                            void validatePayload(manualCode, 'manual');
-                            setManualCode('');
-                        }}
-                        className="flex gap-2"
-                    >
-                        <input
-                            type="text"
-                            value={manualCode}
-                            onChange={(e) => setManualCode(e.target.value)}
-                            placeholder="Ingreso manual: código ST-... o payload QR"
-                            className="form-input h-10 flex-1 rounded-[10px] border border-(--border) bg-(--bg-subtle) px-3 text-sm"
-                        />
-                        <PanelButton type="submit" variant="primary" size="sm" disabled={!manualCode.trim() || validating}>
-                            Validar
-                        </PanelButton>
-                    </form>
-
-                    {/* Quick attendee search fallback in door */}
-                    <div className="border-t border-(--border) pt-4 space-y-2.5">
-                        <p className="text-xs font-semibold text-(--fg)">
-                            Plan B en puerta · Buscar asistente por nombre o correo
-                        </p>
-                        <div className="relative">
-                            <IconSearch size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-(--fg-muted)" />
-                            <input
-                                type="search"
-                                value={lookupQuery}
-                                onChange={(e) => setLookupQuery(e.target.value)}
-                                placeholder="Escribe al menos 2 letras del nombre o correo…"
-                                className="form-input form-input-has-leading-icon h-10 w-full rounded-[10px]"
-                            />
-                        </div>
-                        {lookupBusy ? (
-                            <p className="text-xs text-(--fg-muted)">Buscando asistentes pendientes…</p>
-                        ) : lookupResults.length > 0 ? (
-                            <div className="divide-y divide-(--border) rounded-xl border border-(--border) bg-(--bg-subtle)">
-                                {lookupResults.map((att) => (
-                                    <div key={att.id} className="flex items-center justify-between gap-2 px-3 py-2 text-xs">
-                                        <div className="min-w-0">
-                                            <p className="truncate font-semibold text-(--fg)">{att.attendeeName ?? 'Asistente'}</p>
-                                            <p className="truncate text-[11px] text-(--fg-muted)">
-                                                {att.ticketTypeName} · <span className="font-mono">{att.code}</span>
-                                            </p>
-                                        </div>
-                                        <PanelButton
-                                            variant="accent"
-                                            size="sm"
-                                            disabled={validating}
-                                            onClick={() => void validatePayload(att.code, 'attendee_list')}
-                                        >
-                                            <IconCheck size={14} />
-                                            Admitir
-                                        </PanelButton>
-                                    </div>
-                                ))}
-                            </div>
-                        ) : lookupQuery.trim().length >= 2 ? (
-                            <p className="text-xs text-(--fg-muted)">No hay entradas pendientes con ese criterio.</p>
-                        ) : null}
-                    </div>
-                </PanelCard>
-
-                {/* Recent scans */}
-                <PanelCard className="p-5">
-                    <h2 className="mb-3 text-base font-semibold text-(--fg)">Actividad reciente en puerta</h2>
-                    {!overview?.recent.length ? (
-                        <p className="text-xs text-(--fg-muted)">Todavía no hay validaciones registradas para este evento.</p>
-                    ) : (
-                        <div className="divide-y divide-(--border)">
-                            {overview.recent.map((item) => (
-                                <div key={item.id} className="flex items-center justify-between gap-3 py-2.5 text-xs">
-                                    <div>
-                                        <p className="font-semibold text-(--fg)">
-                                            {item.result === 'admitted'
-                                                ? 'Admitida'
-                                                : item.result === 'already_used'
-                                                    ? 'Ya utilizada'
-                                                    : item.result === 'wrong_event'
-                                                        ? 'Otro evento'
-                                                        : 'No válida'}
-                                            {item.code ? ` · ${item.code}` : ''}
-                                        </p>
-                                        <p className="text-[11px] text-(--fg-muted)">
-                                            {item.attendeeName ?? 'Sin identificar'}
-                                            {item.ticketTypeName ? ` · ${item.ticketTypeName}` : ''}
-                                            {item.accessPointName ? ` · ${item.accessPointName}` : ''}
-                                        </p>
-                                    </div>
-                                    <span className="shrink-0 text-[11px] text-(--fg-muted)">
-                                        {formatShortDate(item.receivedAt)}
-                                    </span>
-                                </div>
-                            ))}
-                        </div>
-                    )}
-                </PanelCard>
-            </div>
+            {ok && pending.length ? <ul className="tk-panel mt-3 space-y-2">{pending.map((a) => <li key={a.id} className="flex items-center justify-between gap-3 text-sm text-(--fg)"><span>{a.name}: quedan {a.quantity - a.redeemed}</span><button type="button" className="tk-btn-ghost" onClick={() => void deliver(a.id)}>Entregar 1</button></li>)}</ul> : null}
         </div>
+    );
+}
+
+function Lookup({ eventId, busy, onAdmit }: { eventId: string; busy: boolean; onAdmit: (code: string) => Promise<boolean> }) {
+    const [q, setQ] = useState('');
+    const [found, setFound] = useState<TicketAttendeeView[] | null>(null);
+    useEffect(() => {
+        if (!eventId || q.trim().length < 2) { setFound(null); return; }
+        let active = true;
+        const timer = setTimeout(() => void fetchEventAttendees(eventId, { q: q.trim(), status: 'pending' }).then((r) => { if (active) setFound(r.attendees.slice(0, 8)); }).catch(() => { if (active) setFound([]); }), 220);
+        return () => { active = false; clearTimeout(timer); };
+    }, [eventId, q]);
+    return (
+        <PanelCard className="space-y-3">
+            <Field label="Buscar por nombre o correo" type="search" value={q} onChange={setQ} />
+            {found && !found.length ? <p className="tk-hint">Nadie pendiente de entrar coincide.</p> : null}
+            {found?.length ? <ul className="divide-y divide-(--border)">{found.map((a) => <li key={a.id} className="flex items-center justify-between gap-3 py-2"><div className="min-w-0"><p className="truncate text-sm font-medium text-(--fg)">{a.attendeeName ?? 'Asistente'}</p><p className="tk-hint truncate">{a.ticketTypeName}{a.seatLabel ? ` · ${a.seatLabel}` : ''}</p></div><button type="button" disabled={busy} className="tk-btn-ghost" onClick={() => void onAdmit(a.code).then((ok) => { if (ok) setFound((prev) => prev?.filter((x) => x.id !== a.id) ?? null); })}>Dejar entrar</button></li>)}</ul> : null}
+        </PanelCard>
     );
 }

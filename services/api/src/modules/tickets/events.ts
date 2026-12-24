@@ -1,8 +1,10 @@
+import { likeContains } from '../../lib/like-pattern.js';
+import { logger } from '@simple/logger';
 import { and, asc, desc, eq, gte, ilike, inArray, lte, ne, or, sql } from 'drizzle-orm';
 import { db } from '../../db/index.js';
 import {
     ticketAccessPoints,
-    ticketCoupons,
+    ticketAddons,
     ticketEvents,
     ticketOrders,
     ticketOrganizers,
@@ -15,8 +17,20 @@ import {
     mapOrganizerToView,
 } from './organizers.js';
 import { assertTicketPlanAllows } from './billing.js';
-import { getEventSeatMap } from './seatmaps-and-waitlist.js';
-import { generatePublicCode, logTicketAudit, slugifyTicketText, TicketDomainError } from './utils.js';
+import { announceNewEvent } from './campaigns.js';
+import { queueEventNotice } from './deliveries.js';
+import {
+    assertModernTypesValid,
+    attachEventExtras,
+    hashInviteCode,
+    isInviteLocked,
+    normalizeModernTypeFields,
+    resolveCodeOnlyUnlock,
+    toPublicEventView,
+} from './event-config.js';
+import { PAID_ORDER_STATUSES, resolveEventSettings, resolveTicketTypePrice } from './pricing.js';
+import { getEventSeatMap, saveEventSeatMap } from './seatmaps-and-waitlist.js';
+import { generatePublicCode, logTicketAudit, slugifyTicketText, TicketDomainError, formatEventDateCl } from './utils.js';
 import type {
     CreateTicketEventInput,
     TicketEventStatus,
@@ -30,12 +44,19 @@ export { TicketDomainError };
 
 function mapTicketTypeToView(row: typeof ticketTypes.$inferSelect): TicketTicketTypeView {
     const available = Math.max(0, row.quota - row.soldCount - row.reservedCount);
+    const current = resolveTicketTypePrice(row);
     return {
         id: row.id,
         name: row.name,
         description: row.description,
         kind: row.kind as TicketTicketTypeView['kind'],
-        price: row.priceAmount,
+        price: current.price,
+        basePrice: row.priceAmount,
+        pricePhases: row.pricePhases ?? [],
+        currentPhase: current.phase,
+        admitsPerUnit: row.admitsPerUnit ?? 1,
+        flexiblePrice: row.flexiblePrice ?? false,
+        requiresApproval: row.requiresApproval ?? false,
         quantity: row.quota,
         sold: row.soldCount,
         reserved: row.reservedCount,
@@ -91,6 +112,10 @@ export function mapEventToView(
         onlineAccessUrl: eventRow.onlineAccessUrl,
         ticketsSold,
         grossSales,
+        settings: resolveEventSettings(eventRow.settings),
+        videoUrl: resolveEventSettings(eventRow.settings).videoUrl,
+        seriesId: eventRow.seriesId ?? null,
+        hasInviteCode: Boolean(eventRow.inviteCodeHash),
         ticketTypes: sortedTypes.map(mapTicketTypeToView),
         organizer: organizerRow ? mapOrganizerToView(organizerRow) : null,
     };
@@ -134,6 +159,7 @@ function normalizeTicketTypeInputs(items: TicketTicketTypeInput[]) {
             visibility: item.visibility ?? 'public',
             sortOrder: item.sortOrder ?? idx,
             isActive: item.isActive ?? true,
+            ...normalizeModernTypeFields(item, kind),
         };
     });
 }
@@ -165,10 +191,10 @@ export async function listOrganizerEvents(accountId: string): Promise<TicketEven
 
     const paidSums = await db.select({
         eventId: ticketOrders.eventId,
-        gross: sql<number>`COALESCE(SUM(${ticketOrders.totalAmount}), 0)::int`,
+        gross: sql<number>`COALESCE(SUM(${ticketOrders.totalAmount} - ${ticketOrders.refundedAmount}), 0)::int`,
     })
         .from(ticketOrders)
-        .where(and(inArray(ticketOrders.eventId, eventIds), eq(ticketOrders.status, 'paid')))
+        .where(and(inArray(ticketOrders.eventId, eventIds), inArray(ticketOrders.status, PAID_ORDER_STATUSES)))
         .groupBy(ticketOrders.eventId);
 
     const grossByEvent = new Map(paidSums.map((row) => [row.eventId, row.gross]));
@@ -196,16 +222,21 @@ export async function getOrganizerEventDetail(accountId: string, eventId: string
         .limit(1);
     if (!event) return null;
 
-    const [organizer, types, seatMap] = await Promise.all([
+    const [organizer, types, seatMap, [gross]] = await Promise.all([
         db.query.ticketOrganizers.findFirst({ where: eq(ticketOrganizers.id, event.organizerId) }),
         db.select().from(ticketTypes).where(eq(ticketTypes.eventId, event.id)).orderBy(asc(ticketTypes.sortOrder)),
         getEventSeatMap(event.id),
+        db.select({ total: sql<number>`COALESCE(SUM(${ticketOrders.totalAmount} - ${ticketOrders.refundedAmount}), 0)::int` })
+            .from(ticketOrders)
+            .where(and(eq(ticketOrders.eventId, event.id), inArray(ticketOrders.status, PAID_ORDER_STATUSES))),
     ]);
 
-    return {
-        ...mapEventToView(event, types, organizer ?? null),
-        seatMap,
-    };
+    return attachEventExtras(
+        { ...mapEventToView(event, types, organizer ?? null, gross?.total ?? 0), seatMap },
+        event,
+        types,
+        false,
+    );
 }
 
 export async function createTicketEvent(
@@ -228,6 +259,7 @@ export async function createTicketEvent(
     const endsAt = new Date(input.endsAt);
     assertEventDatesValid(startsAt, endsAt);
 
+    await assertModernTypesValid(accountId, input.ticketTypes ?? []);
     const normalizedTypes = normalizeTicketTypeInputs(input.ticketTypes ?? []);
     if (normalizedTypes.length === 0) {
         throw new TicketDomainError('Debes configurar al menos un tipo de entrada.', 'MISSING_TICKET_TYPES', 400);
@@ -235,9 +267,9 @@ export async function createTicketEvent(
 
     const desiredStatus: TicketEventStatus = input.status === 'published' ? 'published' : input.status === 'scheduled' ? 'scheduled' : 'draft';
     const hasPaidType = normalizedTypes.some((t) => t.priceAmount > 0);
-    if (desiredStatus === 'published' && hasPaidType && !organizer.mpAccessToken) {
+    if (desiredStatus === 'published' && hasPaidType && !organizer.mpAccessToken && !organizer.acceptsBankTransfer) {
         throw new TicketDomainError(
-            'Conecta tu cuenta de Mercado Pago antes de publicar un evento con entradas pagadas.',
+            'Conecta Mercado Pago o activa la transferencia bancaria antes de publicar un evento con entradas pagadas.',
             'MP_REQUIRED_TO_PUBLISH',
             409,
         );
@@ -284,6 +316,8 @@ export async function createTicketEvent(
             maxTicketsPerOrder: Math.max(1, Math.min(50, input.maxTicketsPerOrder ?? 10)),
             minAge: input.minAge ?? null,
             visibility: input.visibility ?? 'public',
+            inviteCodeHash: input.inviteCode?.trim() ? hashInviteCode(input.inviteCode) : null,
+            settings: input.settings ?? {},
             currency: 'CLP',
             legalOrganizerSnapshot: {
                 displayName: organizer.displayName,
@@ -301,21 +335,11 @@ export async function createTicketEvent(
         const insertedTypes: Array<typeof ticketTypes.$inferSelect> = [];
         for (const t of normalizedTypes) {
             const [row] = await tx.insert(ticketTypes).values({
+                ...t,
+                id: undefined,
                 accountId,
                 eventId: eventRow.id,
-                name: t.name,
-                description: t.description,
-                kind: t.kind,
-                priceAmount: t.priceAmount,
                 currency: 'CLP',
-                quota: t.quota,
-                minPerOrder: t.minPerOrder,
-                maxPerOrder: t.maxPerOrder,
-                salesStartAt: t.salesStartAt,
-                salesEndAt: t.salesEndAt,
-                visibility: t.visibility,
-                sortOrder: t.sortOrder,
-                isActive: t.isActive,
             }).returning();
             insertedTypes.push(row);
         }
@@ -340,6 +364,7 @@ export async function createTicketEvent(
         metadata: { title: created.eventRow.title, slug: created.eventRow.slug },
     });
 
+    if (desiredStatus === 'published') void announceNewEvent(created.eventRow.id).catch((error) => logger.error('[tickets] no se pudo anunciar el evento', error));
     return mapEventToView(created.eventRow, created.insertedTypes, organizer);
 }
 
@@ -392,6 +417,7 @@ export async function updateTicketEvent(
             .for('update');
 
         if (input.ticketTypes) {
+            await assertModernTypesValid(accountId, input.ticketTypes);
             const normalized = normalizeTicketTypeInputs(input.ticketTypes);
             const currentMap = new Map(currentTypes.map((t) => [t.id, t]));
             const incomingIds = new Set(normalized.filter((t) => t.id).map((t) => t.id!));
@@ -419,39 +445,16 @@ export async function updateTicketEvent(
                             409,
                         );
                     }
-                    await tx.update(ticketTypes).set({
-                        name: item.name,
-                        description: item.description,
-                        kind: item.kind,
-                        priceAmount: item.priceAmount,
-                        quota: item.quota,
-                        minPerOrder: item.minPerOrder,
-                        maxPerOrder: item.maxPerOrder,
-                        salesStartAt: item.salesStartAt,
-                        salesEndAt: item.salesEndAt,
-                        visibility: item.visibility,
-                        sortOrder: item.sortOrder,
-                        isActive: item.isActive,
-                        updatedAt: new Date(),
-                    }).where(eq(ticketTypes.id, item.id));
+                    if (committed > 0 && item.admitsPerUnit !== undefined && item.admitsPerUnit !== current.admitsPerUnit) {
+                        throw new TicketDomainError(
+                            `"${current.name}" ya tiene ventas: no puedes cambiar cuántas personas entran con cada una.`,
+                            'ADMITS_LOCKED',
+                            409,
+                        );
+                    }
+                    await tx.update(ticketTypes).set({ ...item, updatedAt: new Date() }).where(eq(ticketTypes.id, item.id));
                 } else {
-                    await tx.insert(ticketTypes).values({
-                        accountId,
-                        eventId,
-                        name: item.name,
-                        description: item.description,
-                        kind: item.kind,
-                        priceAmount: item.priceAmount,
-                        currency: 'CLP',
-                        quota: item.quota,
-                        minPerOrder: item.minPerOrder,
-                        maxPerOrder: item.maxPerOrder,
-                        salesStartAt: item.salesStartAt,
-                        salesEndAt: item.salesEndAt,
-                        visibility: item.visibility,
-                        sortOrder: item.sortOrder,
-                        isActive: item.isActive,
-                    });
+                    await tx.insert(ticketTypes).values({ ...item, id: undefined, accountId, eventId, currency: 'CLP' });
                 }
             }
         }
@@ -462,9 +465,13 @@ export async function updateTicketEvent(
             .orderBy(asc(ticketTypes.sortOrder));
 
         const hasPaidType = refreshedTypes.some((t) => t.isActive && t.priceAmount > 0);
-        if (nextStatus === 'published' && hasPaidType && !organizer?.mpAccessToken) {
+        if (nextStatus === 'sold_out' && refreshedTypes.some((t) => t.isActive && t.soldCount + t.reservedCount < t.quota)) {
+            // Se agregaron cupos a un evento agotado: vuelve a la venta.
+            nextStatus = 'published';
+        }
+        if (nextStatus === 'published' && existing.status !== 'published' && hasPaidType && !organizer?.mpAccessToken && !organizer?.acceptsBankTransfer) {
             throw new TicketDomainError(
-                'Conecta tu cuenta de Mercado Pago antes de publicar un evento con entradas pagadas.',
+                'Conecta Mercado Pago o activa la transferencia bancaria antes de publicar un evento con entradas pagadas.',
                 'MP_REQUIRED_TO_PUBLISH',
                 409,
             );
@@ -482,6 +489,8 @@ export async function updateTicketEvent(
             ...(input.galleryImageUrls !== undefined ? { galleryImageUrls: input.galleryImageUrls ?? [] } : {}),
             ...(input.modality !== undefined ? { modality: input.modality } : {}),
             ...(input.visibility !== undefined ? { visibility: input.visibility } : {}),
+            ...(input.inviteCode !== undefined ? { inviteCodeHash: input.inviteCode?.trim() ? hashInviteCode(input.inviteCode) : null } : {}),
+            ...(input.settings !== undefined ? { settings: { ...existing.settings, ...input.settings } } : {}),
             ...(input.onlineAccessMode !== undefined ? { onlineAccessMode: input.onlineAccessMode } : {}),
             ...(input.onlineAccessUrl !== undefined ? { onlineAccessUrl: input.onlineAccessUrl?.trim() || null } : {}),
             startsAt: nextStartsAt,
@@ -515,17 +524,37 @@ export async function updateTicketEvent(
         action: nextStatus !== existing.status ? `status_${nextStatus}` : 'update',
     });
 
-    return mapEventToView(updated.eventRow, updated.refreshedTypes, organizer ?? null);
-}
-
-export async function duplicateTicketEvent(accountId: string, userId: string, eventId: string): Promise<TicketEventView> {
-    const source = await getOrganizerEventDetail(accountId, eventId);
-    if (!source) {
-        throw new TicketDomainError('Evento no encontrado.', 'EVENT_NOT_FOUND', 404);
+    if (nextStatus === 'published' && !existing.publishedAt) {
+        void announceNewEvent(eventId).catch((error) => logger.error('[tickets] no se pudo anunciar el evento', error));
+    }
+    const dateChanged = nextStartsAt.getTime() !== existing.startsAt.getTime();
+    const venueChanged = updated.eventRow.venueName !== existing.venueName || updated.eventRow.venueAddress !== existing.venueAddress;
+    if ((dateChanged || venueChanged) && ['published', 'sold_out', 'sales_paused'].includes(existing.status) && nextStartsAt > new Date()) {
+        // Avisa a quienes ya compraron y les abre el plazo para pedir devolución.
+        const title = updated.eventRow.title;
+        await queueEventNotice(eventId, 'event_changed', {
+            subject: `cambió ${dateChanged && venueChanged ? 'la fecha y el lugar' : dateChanged ? 'la fecha' : 'el lugar'} de ${title}`,
+            headline: `Hay un cambio en ${title}`,
+            body: `Tus entradas siguen siendo válidas.\n\nNuevos datos:\n${formatEventDateCl(nextStartsAt, updated.eventRow.timezone)}\n${updated.eventRow.venueName} · ${updated.eventRow.venueAddress}\n\nSi no puedes asistir, pide la devolución desde tu compra antes de que comience el evento.`,
+            buttonLabel: 'Ver mi compra',
+        }, { repeat: true });
     }
 
-    return createTicketEvent(accountId, userId, {
-        title: `${source.title} (Copia)`,
+    return (await getOrganizerEventDetail(accountId, eventId)) ?? mapEventToView(updated.eventRow, updated.refreshedTypes, organizer ?? null);
+}
+
+/** Copia un evento con sus tipos, adicionales y mapa. Si cambia la fecha, corre también las etapas de precio y de venta. */
+async function cloneEvent(
+    accountId: string,
+    userId: string,
+    source: TicketEventView,
+    overrides: { title: string; startsAt?: string; endsAt?: string; seriesId?: string; status?: 'draft' | 'published' },
+): Promise<TicketEventView> {
+    const delta = overrides.startsAt ? new Date(overrides.startsAt).getTime() - new Date(source.startsAt).getTime() : 0;
+    const shift = (iso?: string | null) => (iso ? new Date(new Date(iso).getTime() + delta).toISOString() : null);
+    const created = await createTicketEvent(accountId, userId, {
+        organizerId: source.organizer?.id ?? null,
+        title: overrides.title,
         description: source.description,
         attendeeInfo: source.attendeeInfo,
         refundPolicyText: source.refundPolicyText,
@@ -536,9 +565,12 @@ export async function duplicateTicketEvent(accountId: string, userId: string, ev
         visibility: source.visibility,
         onlineAccessMode: source.onlineAccessMode,
         onlineAccessUrl: source.onlineAccessUrl,
-        startsAt: source.startsAt,
-        endsAt: source.endsAt,
+        startsAt: overrides.startsAt ?? source.startsAt,
+        endsAt: overrides.endsAt ?? shift(source.endsAt)!,
         timezone: source.timezone,
+        salesStartAt: source.salesStartAt,
+        salesEndAt: shift(source.salesEndAt),
+        settings: source.settings,
         venueName: source.venueName,
         venueAddress: source.venueAddress,
         venueCommune: source.venueCommune,
@@ -547,19 +579,86 @@ export async function duplicateTicketEvent(accountId: string, userId: string, ev
         maxTicketsPerOrder: source.maxTicketsPerOrder,
         minAge: source.minAge,
         categories: source.categories,
-        status: 'draft',
-        ticketTypes: source.ticketTypes.map((t) => ({
+        status: overrides.status ?? 'draft',
+        ticketTypes: source.ticketTypes.map((t, idx) => ({
             name: t.name,
             description: t.description,
             kind: t.kind,
-            price: t.price,
+            price: t.basePrice ?? t.price,
             quantity: t.quantity,
             minPerOrder: t.minPerOrder,
             maxPerOrder: t.maxPerOrder,
+            salesStartAt: t.salesStartAt,
+            salesEndAt: shift(t.salesEndAt),
             visibility: t.visibility,
-            sortOrder: t.sortOrder,
+            sortOrder: idx,
+            isActive: t.isActive,
+            pricePhases: (t.pricePhases ?? []).map((p) => ({ ...p, endsAt: shift(p.endsAt) })),
+            admitsPerUnit: t.admitsPerUnit,
+            flexiblePrice: t.flexiblePrice,
+            requiresApproval: t.requiresApproval,
+            passEventIds: (t.passEvents ?? []).map((p) => p.id),
         })),
     });
+
+    const typeMap = new Map(source.ticketTypes.map((t, idx) => [t.id, created.ticketTypes[idx]?.id]));
+    const [original] = await db.select({ inviteCodeHash: ticketEvents.inviteCodeHash }).from(ticketEvents).where(eq(ticketEvents.id, source.id));
+    await db.update(ticketEvents).set({
+        inviteCodeHash: original?.inviteCodeHash ?? null,
+        ...(overrides.seriesId ? { seriesId: overrides.seriesId } : {}),
+    }).where(eq(ticketEvents.id, created.id));
+    if (source.addons?.length) {
+        await db.insert(ticketAddons).values(source.addons.map((a) => ({
+            accountId,
+            eventId: created.id,
+            name: a.name,
+            description: a.description,
+            priceAmount: a.price,
+            stock: a.stock,
+            maxPerOrder: a.maxPerOrder,
+            ticketTypeIds: a.ticketTypeIds.map((id) => typeMap.get(id)).filter((id): id is string => Boolean(id)),
+            sortOrder: a.sortOrder,
+            isActive: a.isActive,
+        })));
+    }
+    if (source.seatMap?.sections.length) {
+        await saveEventSeatMap(accountId, userId, created.id, {
+            name: source.seatMap.name,
+            stageLabel: source.seatMap.stageLabel,
+            sections: source.seatMap.sections.map((s) => ({ ...s, ticketTypeId: s.ticketTypeId ? (typeMap.get(s.ticketTypeId) ?? null) : null })),
+        });
+    }
+    return created;
+}
+
+export async function duplicateTicketEvent(accountId: string, userId: string, eventId: string): Promise<TicketEventView> {
+    const source = await getOrganizerEventDetail(accountId, eventId);
+    if (!source) throw new TicketDomainError('Evento no encontrado.', 'EVENT_NOT_FOUND', 404);
+    return cloneEvent(accountId, userId, source, { title: `${source.title} (Copia)` });
+}
+
+/** Agrega más fechas al mismo evento; cada una tiene su propio cupo y sus propias ventas. */
+export async function addEventDates(
+    accountId: string,
+    userId: string,
+    eventId: string,
+    dates: Array<{ startsAt: string; endsAt: string }>,
+): Promise<{ ok: true; created: Array<{ id: string; slug: string; startsAt: string }> }> {
+    const source = await getOrganizerEventDetail(accountId, eventId);
+    if (!source) throw new TicketDomainError('Evento no encontrado.', 'EVENT_NOT_FOUND', 404);
+    if (['cancelled', 'completed'].includes(source.status)) {
+        throw new TicketDomainError('No puedes agregar fechas a un evento terminado o cancelado.', 'EVENT_CLOSED', 409);
+    }
+    for (const d of dates) assertEventDatesValid(new Date(d.startsAt), new Date(d.endsAt));
+    const seriesId = source.seriesId ?? source.id;
+    if (!source.seriesId) await db.update(ticketEvents).set({ seriesId }).where(eq(ticketEvents.id, source.id));
+    const status = ['published', 'sold_out', 'sales_paused'].includes(source.status) ? 'published' as const : 'draft' as const;
+    const created = [];
+    for (const d of dates) {
+        const view = await cloneEvent(accountId, userId, source, { title: source.title, ...d, seriesId, status });
+        created.push({ id: view.id, slug: view.slug, startsAt: view.startsAt });
+    }
+    return { ok: true, created };
 }
 
 export async function listPublicTicketEvents(filters?: {
@@ -568,6 +667,11 @@ export async function listPublicTicketEvents(filters?: {
     commune?: string;
     includePast?: boolean;
     limit?: number;
+    from?: string;
+    to?: string;
+    onlyFree?: boolean;
+    ids?: string[];
+    organizerId?: string;
 }): Promise<TicketEventView[]> {
     const conditions = [
         inArray(ticketEvents.status, ['published', 'sold_out']),
@@ -577,7 +681,7 @@ export async function listPublicTicketEvents(filters?: {
         conditions.push(gte(ticketEvents.endsAt, new Date()));
     }
     if (filters?.q?.trim()) {
-        const pattern = `%${filters.q.trim()}%`;
+        const pattern = likeContains(filters.q.trim());
         conditions.push(or(
             ilike(ticketEvents.title, pattern),
             ilike(ticketEvents.venueName, pattern),
@@ -587,8 +691,17 @@ export async function listPublicTicketEvents(filters?: {
     if (filters?.category?.trim() && filters.category !== 'all') {
         conditions.push(eq(ticketEvents.category, filters.category.trim()));
     }
+    const from = filters?.from ? new Date(filters.from) : null;
+    const to = filters?.to ? new Date(filters.to) : null;
+    if (from && !Number.isNaN(from.getTime())) conditions.push(gte(ticketEvents.endsAt, from));
+    if (to && !Number.isNaN(to.getTime())) conditions.push(lte(ticketEvents.startsAt, to));
+    if (filters?.ids) conditions.push(inArray(ticketEvents.id, filters.ids.length ? filters.ids : ['00000000-0000-0000-0000-000000000000']));
+    if (filters?.organizerId) conditions.push(eq(ticketEvents.organizerId, filters.organizerId));
+    if (filters?.onlyFree) {
+        conditions.push(sql`EXISTS (SELECT 1 FROM ticket_types tt WHERE tt.event_id = ${ticketEvents.id} AND tt.is_active AND tt.visibility = 'public' AND tt.price_amount = 0)`);
+    }
     if (filters?.commune?.trim()) {
-        conditions.push(ilike(ticketEvents.venueCommune, `%${filters.commune.trim()}%`));
+        conditions.push(ilike(ticketEvents.venueCommune, likeContains(filters.commune.trim())));
     }
 
     const events = await db.select()
@@ -621,9 +734,9 @@ export async function listPublicTicketEvents(filters?: {
         typesMap.set(t.eventId, arr);
     }
 
-    return events.map((event) =>
+    return events.map((event) => toPublicEventView(
         mapEventToView(event, typesMap.get(event.id) ?? [], organizerMap.get(event.organizerId) ?? null),
-    );
+    ));
 }
 
 export async function getPublicTicketEventBySlug(slug: string, code?: string | null): Promise<TicketEventView | null> {
@@ -636,56 +749,29 @@ export async function getPublicTicketEventBySlug(slug: string, code?: string | n
         .limit(1);
     if (!event) return null;
 
-    let allowCodeOnly = false;
-    let restrictedCouponTypeIds: string[] = [];
-    const cleanCode = code?.trim().toLowerCase() || '';
-    if (cleanCode) {
-        const [coupon] = await db.select()
-            .from(ticketCoupons)
-            .where(and(
-                eq(ticketCoupons.accountId, event.accountId),
-                sql`lower(${ticketCoupons.code}) = ${cleanCode}`,
-                eq(ticketCoupons.isActive, true),
-            ))
-            .limit(1);
-        const now = new Date();
-        if (
-            coupon
-            && (!coupon.eventId || coupon.eventId === event.id)
-            && (!coupon.startsAt || coupon.startsAt <= now)
-            && (!coupon.endsAt || coupon.endsAt > now)
-            && (coupon.maxUses == null || coupon.usedCount < coupon.maxUses)
-        ) {
-            allowCodeOnly = true;
-            restrictedCouponTypeIds = Array.isArray(coupon.applicableTicketTypeIds)
-                ? coupon.applicableTicketTypeIds
-                : [];
-        }
-    }
-
-    const [organizer, allActiveTypes, seatMap] = await Promise.all([
+    // Bloqueado por invitación: se muestra lo básico y se pide el código.
+    const locked = isInviteLocked(event, code);
+    const unlock = locked ? null : await resolveCodeOnlyUnlock(event, code);
+    const [organizer, activeTypes, seatMap] = await Promise.all([
         db.query.ticketOrganizers.findFirst({ where: eq(ticketOrganizers.id, event.organizerId) }),
         db.select()
             .from(ticketTypes)
             .where(and(
                 eq(ticketTypes.eventId, event.id),
                 eq(ticketTypes.isActive, true),
-                inArray(ticketTypes.visibility, allowCodeOnly ? ['public', 'code_only'] : ['public']),
+                inArray(ticketTypes.visibility, ['public', 'code_only']),
             ))
             .orderBy(asc(ticketTypes.sortOrder)),
-        getEventSeatMap(event.id),
+        locked ? null : getEventSeatMap(event.id),
     ]);
-
-    const visibleTypes = allActiveTypes.filter((t) => {
-        if (t.visibility === 'public') return true;
-        if (!allowCodeOnly) return false;
-        return restrictedCouponTypeIds.length === 0 || restrictedCouponTypeIds.includes(t.id);
-    });
-
-    return {
-        ...mapEventToView(event, visibleTypes, organizer ?? null),
-        seatMap,
-    };
+    const visibleTypes = locked ? [] : activeTypes.filter((t) => t.visibility === 'public' || Boolean(unlock?.(t.id)));
+    const view = await attachEventExtras(
+        { ...mapEventToView(event, visibleTypes, organizer ?? null), seatMap },
+        event,
+        visibleTypes,
+        true,
+    );
+    return { ...toPublicEventView(view), hasInviteCode: locked, ...(locked ? { addons: [], resale: [] } : {}) };
 }
 
 export async function listOrganizerVenues(accountId: string) {

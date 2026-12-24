@@ -45,5 +45,5 @@ export async function disconnectMercadoPagoIntegration(
         },
     );
     if (status === 401) return { ok: false, error: 'Tu sesión expiró. Vuelve a iniciar sesión.' };
-    return data ?? { ok: false, error: 'No pudimos desconectar MercadoPago.' };
+    return data ?? { ok: false, error: 'No pudimos desconectar Mercado Pago.' };
 }

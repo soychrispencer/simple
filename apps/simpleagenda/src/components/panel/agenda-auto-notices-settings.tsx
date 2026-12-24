@@ -106,7 +106,7 @@ function MessageEditor({
                 disabled={disabled}
                 className="field-input"
             />
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-fg-muted">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-2xs text-fg-muted">
                 <span>Puedes usar {placeholders.map((p) => `{${p}}`).join(', ')}.</span>
                 <span className="flex items-center gap-3">
                     {value !== DEFAULT_TEXTS[kind] ? (

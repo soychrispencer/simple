@@ -1,15 +1,16 @@
+import { JsonLd } from '@simple/ui/content';
 import type { Metadata } from 'next';
 import './globals.css';
 import { ThemeProvider } from '@simple/ui/theme';
 import { simpleFontClassName } from '@simple/ui/fonts';
 import { ClientProviders } from '@/components/client-providers';
-import { buildSimpleAppMetadata } from '@simple/config';
+import { buildSimpleAppMetadata, simpleAppViewport } from '@simple/config';
 import { isPlatformLaunchActive } from '@simple/utils';
 
 const APP_URL = (process.env.NEXT_PUBLIC_APP_URL ?? 'https://simpleagenda.app').replace(/\/$/, '');
 const APP_TITLE = 'SimpleAgenda | Agenda online para citas';
 const APP_DESCRIPTION = 'Agenda online para profesionales: tus clientes reservan una hora disponible y reciben confirmación automática mientras tú sigues atendiendo.';
-const HERO_IMAGE = '/hero/reserva-online-confirmada.png';
+const HERO_IMAGE = '/hero/compartir-simpleagenda.jpg';
 
 export const metadata: Metadata = {
     ...buildSimpleAppMetadata('simpleagenda'),
@@ -34,7 +35,7 @@ export const metadata: Metadata = {
         'Chile',
     ],
     alternates: {
-        canonical: '/',
+        canonical: './',
     },
     openGraph: {
         type: 'website',
@@ -46,8 +47,8 @@ export const metadata: Metadata = {
         images: [
             {
                 url: `${APP_URL}${HERO_IMAGE}`,
-                width: 1754,
-                height: 896,
+                width: 1200,
+                height: 630,
                 alt: 'Una profesional atiende a un cliente mientras la agenda muestra una cita confirmada en el teléfono',
             },
         ],
@@ -106,6 +107,8 @@ const siteSchema = {
     ],
 };
 
+export const viewport = simpleAppViewport;
+
 export default function RootLayout({
     children,
 }: {
@@ -119,10 +122,7 @@ export default function RootLayout({
                         {children}
                     </ClientProviders>
                 </ThemeProvider>
-                <script
-                    type="application/ld+json"
-                    dangerouslySetInnerHTML={{ __html: JSON.stringify(siteSchema) }}
-                />
+                <JsonLd data={siteSchema} />
             </body>
         </html>
     );

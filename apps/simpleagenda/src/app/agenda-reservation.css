@@ -97,12 +97,3 @@ body.simpleagenda-root .os-page[data-os-color="dark"] {
     --fg-faint: color-mix(in srgb, var(--agenda-paper) 40%, var(--agenda-ink));
     background: var(--agenda-ink);
 }
-
-body.simpleagenda-root .os-page[data-os-layout="studio"][data-os-color="dark"] .os-hero__overlay {
-    background: linear-gradient(
-        to top,
-        var(--agenda-ink) 0%,
-        color-mix(in srgb, var(--agenda-ink) 82%, transparent) 35%,
-        color-mix(in srgb, var(--agenda-ink) 55%, transparent) 100%
-    );
-}

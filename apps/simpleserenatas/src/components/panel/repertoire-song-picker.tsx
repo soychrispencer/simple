@@ -1,7 +1,6 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { PanelField } from '@simple/ui/panel';
 import type { RepertoireSong } from '@/lib/serenatas-api';
 import { FieldInput } from './shared';
 
@@ -70,7 +69,7 @@ export function RepertoireSongPicker({
             <div className="flex flex-wrap gap-1.5">
                 <button
                     type="button"
-                    className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${tag === '' ? 'border-accent-border bg-accent-soft text-accent' : 'border-border text-fg-muted'}`}
+                    className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${tag === '' ? 'border-accent-border bg-accent-soft text-(--accent-ink)' : 'border-border text-fg-muted'}`}
                     onClick={() => setTag('')}
                 >
                     Todas
@@ -79,7 +78,7 @@ export function RepertoireSongPicker({
                     <button
                         key={item}
                         type="button"
-                        className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${tag === item ? 'border-accent-border bg-accent-soft text-accent' : 'border-border text-fg-muted'}`}
+                        className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${tag === item ? 'border-accent-border bg-accent-soft text-(--accent-ink)' : 'border-border text-fg-muted'}`}
                         onClick={() => setTag(item)}
                     >
                         {item}

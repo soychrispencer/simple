@@ -6,8 +6,6 @@ import { joinClasses } from '../shared/join-classes';
 import { BottomNavPrimaryAction, BottomNavStandardItem, bottomNavItemClassName } from '../layout/bottom-nav-primary-action';
 import {
     BOTTOM_NAV_BAR_CLASS,
-    BOTTOM_NAV_ITEM_CLASS,
-    BOTTOM_NAV_ITEM_COMPACT_CLASS,
     BOTTOM_NAV_LABEL_CLASS,
     BOTTOM_NAV_LABEL_COMPACT_CLASS,
     BOTTOM_NAV_PRIMARY_LIFT_CLASS,
@@ -82,7 +80,7 @@ export function PanelPillNav(props: PanelPillNavProps) {
         activeKey,
         onChange,
         ariaLabel = 'Navegación de panel',
-        mobileLabel = 'Sección actual',
+        mobileLabel = 'Sección',
         breakpoint = 'lg',
         showMobileDropdown = true,
         size = 'md',
@@ -103,29 +101,29 @@ export function PanelPillNav(props: PanelPillNavProps) {
         ? `${visibilityClass.desktop} flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 panel-tabs-row`
         : `${visibilityClass.desktop} flex-nowrap items-center gap-2 overflow-x-auto pb-1 panel-tabs-row`;
     const triggerClass = size === 'sm'
-        ? 'w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-card text-left'
-        : 'w-full flex items-center justify-between gap-3 px-4 py-3 rounded-card text-left';
+        ? 'form-input flex items-center justify-between gap-3 text-left'
+        : 'form-input flex items-center justify-between gap-3 text-left';
 
     return (
         <>
             {showMobileDropdown ? (
-                <div className={`${visibilityClass.mobile} space-y-2`}>
-                    <p className="text-[11px] uppercase tracking-[0.16em]" style={{ color: 'var(--fg-muted)' }}>
+                <div className={`${visibilityClass.mobile} space-y-1.5`}>
+                    <p className="text-2xs font-semibold uppercase tracking-[0.08em] text-(--fg-muted)">
                         {mobileLabel}
                     </p>
                     <button
                         type="button"
                         onClick={() => setMobileOpen((current) => !current)}
                         className={triggerClass}
-                        style={{ background: 'var(--bg-muted)', color: 'var(--fg)' }}
+                        aria-expanded={mobileOpen}
                     >
-                        <div className="min-w-0 flex items-center gap-2 text-sm font-medium">
-                            {activeItem?.leading ? <span style={{ color: 'var(--fg-muted)' }}>{activeItem.leading}</span> : null}
+                        <div className="min-w-0 flex items-center gap-2 text-base md:text-sm">
+                            {activeItem?.leading ? <span className="text-(--fg-muted)">{activeItem.leading}</span> : null}
                             <span className="truncate">{activeItem?.label}</span>
                         </div>
                         <span
-                            className="shrink-0 transition-transform"
-                            style={{ transform: `rotate(${mobileOpen ? '180deg' : '0deg'})`, color: 'var(--fg-muted)' }}
+                            className="shrink-0 transition-transform text-(--fg-muted)"
+                            style={{ transform: `rotate(${mobileOpen ? '180deg' : '0deg'})` }}
                             aria-hidden="true"
                         >
                             <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
@@ -135,7 +133,7 @@ export function PanelPillNav(props: PanelPillNavProps) {
                     </button>
 
                     {mobileOpen ? (
-                        <div className="overflow-hidden rounded-card border" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
+                        <div className="overflow-hidden rounded-card border bg-(--surface) shadow-md border-(--border)">
                             {items.map((item, index) => {
                                 const isActive = item.key === activeKey;
                                 const isDisabled = Boolean(item.disabled);
@@ -175,7 +173,7 @@ export function PanelPillNav(props: PanelPillNavProps) {
                                         <span className="flex-1 truncate">{item.label}</span>
                                         {item.badge ? (
                                             <span
-                                                className="inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold"
+                                                className="inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-2xs font-semibold"
                                                 style={{
                                                     color: isWarning ? 'white' : 'var(--fg)',
                                                     background: isWarning ? 'var(--danger)' : 'var(--bg-muted)',
@@ -236,7 +234,7 @@ export function PanelPillNav(props: PanelPillNavProps) {
                             <span>{item.label}</span>
                             {item.badge ? (
                                 <span
-                                    className="inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold"
+                                    className="inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-2xs font-semibold"
                                     style={{
                                         color: isWarning ? 'white' : isActive ? 'var(--panel-tab-active-bg, var(--button-primary-bg))' : 'var(--fg)',
                                         background: isWarning ? 'var(--danger)' : isActive ? 'var(--panel-tab-active-color, var(--button-primary-color))' : 'var(--bg-muted)',
@@ -304,8 +302,7 @@ export function PanelSearchField(props: PanelSearchFieldProps) {
     return (
         <div className={joinClasses('relative', className)}>
             <span
-                className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                style={{ color: 'var(--fg-muted)' }}
+                className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none text-(--fg-muted)"
                 aria-hidden="true"
             >
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none">

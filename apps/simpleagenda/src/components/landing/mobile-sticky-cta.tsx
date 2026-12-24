@@ -57,7 +57,7 @@ export function MobileStickyCTA() {
             aria-label="Acceso rápido a SimpleAgenda"
             className="agenda-mobile-cta pointer-events-none fixed inset-x-0 bottom-0 z-40 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:hidden"
         >
-            <div className="agenda-dark-bar pointer-events-auto mx-auto flex max-w-sm items-center gap-2 p-2 shadow-[var(--agenda-shadow)]">
+            <div className="agenda-dark-bar pointer-events-auto mx-auto flex max-w-sm items-center gap-2 p-2 shadow-(--agenda-shadow)">
                 <button type="button" onClick={() => start('sticky')} className="agenda-button agenda-button--inverse min-w-0 flex-1">
                     {label}
                 </button>
